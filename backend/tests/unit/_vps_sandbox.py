@@ -26,13 +26,16 @@ def tools_present() -> bool:
 
 
 RCLONE_STUB = """#!__PY__
-import fnmatch, json, os, shutil, sys, time
+import fnmatch, json, os, re, shutil, sys, time
 
 ROOT = os.environ["RCLONE_STUB_ROOT"]
 LOCKED = [p for p in os.environ.get("RCLONE_STUB_LOCKED", "").split(",") if p]
+DENY_PUT = [p for p in os.environ.get("RCLONE_STUB_DENY_PUT", "").split(",") if p]
 LOG = os.environ.get("RCLONE_STUB_LOG")
 REFUSAL = os.environ.get("RCLONE_STUB_REFUSAL", "AccessDenied: the object is locked")
 SHORT = bool(os.environ.get("RCLONE_STUB_SHORT_UPLOAD"))
+TRUNCATE = os.environ.get("RCLONE_STUB_TRUNCATE_MATCH", "")
+REMOTE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):(.*)$", re.S)
 VALUE_FLAGS = {"s3-chunk-size", "s3-upload-concurrency", "retries", "low-level-retries", "contimeout", "timeout", "count",
                "transfers", "checkers", "include", "exclude", "min-age", "min-size", "log-level", "stats", "log-file", "filter"}
 flags, positional, args = {}, [], sys.argv[1:]
@@ -55,16 +58,27 @@ if LOG:
         fh.write(json.dumps({"argv": sys.argv[1:]}) + "\\n")
 
 
+def remote(path):  # the part after `name:` of a remote path (any remote name: r2:, PITRTOKEN:); None for a local path
+    m = REMOTE.match(path)
+    return m.group(2) if m else None
+
+
 def real(path):
-    return os.path.join(ROOT, path[3:]) if path.startswith("r2:") else path
+    rest = remote(path)
+    return os.path.join(ROOT, rest) if rest is not None else path
 
 
 def key(path):
-    return path[3:].split("/", 1)[1] if path.startswith("r2:") and "/" in path[3:] else ""
+    rest = remote(path)
+    return rest.split("/", 1)[1] if rest and "/" in rest else ""
 
 
 def locked(path):
-    return path.startswith("r2:") and any(key(path).startswith(p) for p in LOCKED)
+    return remote(path) is not None and any(key(path).startswith(p) for p in LOCKED)
+
+
+def denied(path):
+    return remote(path) is not None and any(key(path).startswith(p) for p in DENY_PUT)
 
 
 def die(msg, code=1):
@@ -100,6 +114,8 @@ def put(src, dst):
     target = real(dst)
     src = real(src)
     size = os.path.getsize(src)
+    if denied(dst):
+        die("%s: AccessDenied: this token cannot write here" % dst)
     if os.path.exists(target):
         same = os.path.getsize(target) == size
         if "immutable" in flags and same:
@@ -110,7 +126,7 @@ def put(src, dst):
             die("%s: %s" % (dst, REFUSAL))
     os.makedirs(os.path.dirname(target), exist_ok=True)
     shutil.copyfile(src, target)
-    if SHORT and target.endswith(".age"):
+    if (SHORT and target.endswith(".age")) or (TRUNCATE and TRUNCATE in dst):
         with open(target, "r+b") as fh:
             fh.truncate(max(size - 1, 0))
     if dst.startswith("r2:") and not no_head():
@@ -206,7 +222,34 @@ def save():
         json.dump(state, fh)
 
 
+def env_file_values(path):
+    values = {}
+    with open(path) as fh:
+        for line in fh:
+            line = line.rstrip("\\n")
+            if "=" in line and not line.lstrip().startswith("#"):
+                name, value = line.split("=", 1)
+                values[name] = value
+    return values
+
+
 if args[:1] == ["compose"]:
+    if "up" in args:
+        # What compose builds the container from: the --env-file, but a variable that is set in the caller's ENVIRONMENT wins
+        # over it - even an empty one. A script that edits the file and then runs `compose up` therefore gets its OLD values
+        # unless it unsets them first (lib.sh exports every name the file holds).
+        file_values = env_file_values(args[args.index("--env-file") + 1])
+        names = {k for k in set(file_values) | set(os.environ) if k.startswith("PITR_S3_")}
+        effective = {k: os.environ[k] if k in os.environ else file_values.get(k, "") for k in sorted(names)}
+        state.setdefault("ups", []).append({"args": args[args.index("up") + 1:], "env": effective})
+        box = state.setdefault("pg", {"image": "predigol-postgres:stand-in"})
+        box["status"] = "running"
+        if not state.get("ignores_up"):  # (a compose that finds nothing to change leaves the container as it was)
+            box["env"] = effective
+        bad = state.get("unhealthy_with_pitr") and effective.get("PITR_S3_BUCKET")
+        box["health"] = "unhealthy" if bad else "healthy"
+        save()
+        sys.exit(0)
     if "exec" not in args:
         sys.exit(0)
     tail = args[args.index("exec") + 1:]
@@ -214,9 +257,13 @@ if args[:1] == ["compose"]:
     assert tail[0] == "postgres", tail
     prog, rest = tail[1], tail[2:]
     if prog == "psql":
+        if state.get("psql_fails"):
+            sys.exit(1)
         query = [rest[i + 1] for i, a in enumerate(rest) if a == "-c"][-1]
         if "alembic_version" in query:
             print("0093")
+        elif "status_group = 'live'" in query:
+            print(state.get("live", 0))
         elif "json_build_object" in query:
             print(json.dumps({"core.fixtures": 10, "auth.users": 2}))
         elif "jsonb_build_object" in query and "catalog" in state:
@@ -233,7 +280,40 @@ if args[:1] == ["compose"]:
         sys.exit(1 if os.environ.get("DOCKER_STUB_RESTORE_FAILS") else 0)
     sys.exit(0)
 
-if args[:2] == ["ps", "-a"]:
+if args[:1] == ["inspect"]:  # the database container: state["pg"] = {"status", "health", "image"}; none = no such container
+    box = state.get("pg")
+    if box is None or args[-1] != "predigol-postgres":
+        sys.stderr.write("Error: No such object: %s\\n" % args[-1])
+        sys.exit(1)
+    out = args[args.index("-f") + 1]
+    env_lines = "".join("%s=%s\\n" % kv for kv in sorted(box.get("env", {}).items()))
+    out = out.replace("{{range .Config.Env}}{{println .}}{{end}}", env_lines)
+    out = out.replace("{{if .State.Health}}{{.State.Health.Status}}{{end}}", box.get("health", ""))
+    out = out.replace("{{.State.Status}}", box["status"]).replace("{{.Config.Image}}", box["image"])
+    if "{{" in out:
+        sys.stderr.write("the stand-in docker does not know the format %s\\n" % args)
+        sys.exit(9)
+    print(out)
+elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info | stanza-create | check
+    words = args[1:]
+    while words and words[0].startswith("-"):
+        words = words[2:] if words[0] in ("-u", "-e", "-w") else words[1:]
+    prog, tail = words[1], words[2:]
+    if prog != "predigol-pitr":
+        sys.stderr.write("the stand-in docker does not know %s\\n" % args)
+        sys.exit(9)
+    box = state.setdefault("pitr", {})
+    box.setdefault("calls", []).append(tail[0])
+    save()
+    if tail[0] == "info":
+        print(json.dumps([{"status": {"code": 0}}] if box.get("stanza") else []))
+    elif tail[0] == "stanza-create":
+        box["stanza"] = True
+        save()
+    elif tail[0] == "check" and state.get("pitr_check_fails"):
+        sys.stderr.write("ERROR: [082]: WAL segment was not archived before the 60000ms timeout\\n")
+        sys.exit(1)
+elif args[:2] == ["ps", "-a"]:
     if "-q" in args:
         volume = [a.split("=", 1)[1] for a in args if a.startswith("volume=")][0]
         print("\\n".join("c%d" % n for n, c in enumerate(state.get("containers", [])) if volume in state.get("uses", {}).get(c, [])))

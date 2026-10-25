@@ -100,7 +100,8 @@ Cómo se rota cada secreto: `docs/owner/SECRETS_AND_ROTATION.md`.
 7. **Datos.** Si vienen del portátil, el corte (§4) va **antes** del primer despliegue.
 8. **Arrancar.** `predigolctl deploy`: construye con la versión exacta del código, copia previa, migra, aplica
    permisos, arranca y espera a que todo esté sano.
-9. **PITR.** `predigolctl pitr init && predigolctl pitr backup`. Tras un corte ya lo hace `import`.
+9. **PITR.** `predigolctl pitr init && predigolctl pitr backup`. Tras un corte ya lo hace `import`. En un servidor que ya corre sin PITR
+   se activa con `predigolctl pitr-enable` (§7), no editando `predigol.env` a mano.
 10. **Cuenta del dueño.**
     ```
     predigolctl create-user --email TU@CORREO --role SUPER_ADMIN --name "Tu nombre"
@@ -174,6 +175,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl logs worker` | logs en vivo de un servicio |
 | `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
 | `predigolctl pitr status\|backup\|verify\|test` | el repositorio PITR |
+| `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl secrets-export` | los secretos del servidor en un fichero cifrado con la clave pública del dueño; no imprime ningún valor |
 | `predigolctl alert-test` | un mensaje de prueba a tu Telegram, por el mismo camino que usan los avisos; dice qué bot lo envió y no imprime ningún token |
 | `predigolctl alert-drill --list\|KEY\|--all\|--healthchecks NAME\|--evidence` | un simulacro: el mensaje de un aviso (o de todos) a tu Telegram por el bot de verdad, sin que el problema sea cierto; lo lanza la sesión en la ventana y tú miras el teléfono (`docs/owner/SIMULACROS_AVISOS.md`) |
@@ -317,6 +319,36 @@ solo sobre ese cubo—, los bloqueos y las reglas, y su par `age` en su portáti
 `healthcheck.sh` vigila: el último volcado verificado fuera tiene menos de 26 h, el RAW se sincronizó hace menos de 3 h
 (aviso) o 12 h (problema), la última pasada completa del RAW tiene menos de 36 h (aviso) o 5 días (problema), no hay
 ficheros vacíos nuevos en el RAW y los candados se probaron hace menos de 10 días.
+
+### Activar la copia continua de la base (PITR)
+
+Una sola vez, cuando las copias de arriba ya funcionan (hay un volcado verificado fuera) y el dueño ha creado el segundo token
+(«PITR»: *Object Read & Write* solo sobre el cubo) y lo ha añadido a `/root/r2.env` como `R2_PITR_ACCESS_KEY_ID` y
+`R2_PITR_SECRET_ACCESS_KEY`. `PITR_CIPHER_PASS` ya está en `predigol.env` (se genera una vez y se guarda en el gestor de
+contraseñas del dueño; el script nunca la crea).
+
+```
+predigolctl pitr-enable /root/r2.env --check-only    solo prueba el token: escribe, lee y borra un objeto en pitr/_probe/
+predigolctl pitr-enable /root/r2.env                 lo activa
+predigolctl pitr-enable --revert                     lo desactiva (el repositorio del cubo no se toca)
+```
+
+Se niega, sin cambiar nada, si hay un despliegue en marcha, si hay partidos en juego (`PITR_ALLOW_LIVE=<motivo>` lo permite y
+el motivo queda anotado), si el último volcado no tiene una copia verificada fuera de las últimas 26 h, si falta
+`PITR_CIPHER_PASS`, si el PITR ya está activo o si quedan menos de 20 GB libres (`PITR_ENABLE_MIN_FREE_GB`). Después de probar
+el token guarda `predigol.env.before-pitr-<fecha>`, pone `PITR_S3_*`, **recrea PostgreSQL una vez** (≈ 1 min), comprueba que el
+contenedor que corre tiene el cubo que dice el fichero y ejecuta `pitr.sh init` (crea el *stanza* y hace `check`: un segmento
+de WAL viaja al cubo y se verifica allí). Si falla cualquiera de esos pasos deja `predigol.env` byte a byte como estaba y vuelve a
+recrear PostgreSQL: archivar con errores acumula WAL en `pg_wal`, y una base que no puede archivar es peor que una que no lo
+intenta.
+
+La misma recreación publica el puerto 5432 **solo en 127.0.0.1** (`docker-compose.yml`), para el rol de solo lectura y el túnel
+del operador de las fases de acceso; desde fuera del servidor no llega nada. **Por qué solo aquí:** compose interpola `PITR_*`
+y `ports` en la definición del contenedor, así que cambiarlos hace que el siguiente `predigolctl deploy` recree PostgreSQL sin
+que nadie lo haya previsto. Este script es ese reinicio, previsto.
+
+Después, de uno en uno y fuera de un partido: `predigolctl pitr backup full` (la primera copia completa), `predigolctl pitr verify`
+(relee todo el repositorio) y `predigolctl pitr test` (una restauración de verdad a un punto, en un contenedor desechable).
 
 ### Copia de los secretos
 
@@ -477,7 +509,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `predigol.env.example`, `app.env.example` | todos los ajustes, sin secretos |
 | `bin/install.sh` | prepara un Ubuntu 24.04 nuevo, una vez |
 | `bin/predigolctl` | el mando |
-| `bin/backup.sh`, `restore-test.sh`, `raw-sync.sh`, `pitr.sh` | copias, PITR y sus pruebas |
+| `bin/backup.sh`, `restore-test.sh`, `raw-sync.sh`, `pitr.sh`, `pitr-enable.sh` | copias, PITR, sus pruebas y su activación |
 | `bin/secrets-export.sh` | los secretos del servidor en un fichero cifrado solo para el dueño (§7) |
 | `bin/offsite-tiers.sh`, `r2-setup.sh`, `r2-lock-check.sh`, `r2-restore-drill.sh` | copias fuera: niveles, puesta en marcha, prueba de los candados y simulacro de restauración (en el portátil del dueño) |
 | `bin/prune.sh` | poda de imágenes y caché de Docker; volúmenes solo con nombre y confirmación |
