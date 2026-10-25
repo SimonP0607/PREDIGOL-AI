@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,13 @@ pytestmark = pytest.mark.skipif(
 )
 
 PG = {"status": "running", "health": "healthy", "image": "predigol-postgres:stand-in"}
+RESTORE = ["--stanza=predigol", "restore", "--archive-mode=off", "--target-action=promote"]
+
+
+def _pgbackrest_calls(sb: Sandbox) -> list[list[str]]:
+    """What pgbackrest was asked inside the throwaway container: the script `docker run` was given, run for real with recorders."""
+    log = sb.root / "pgbackrest-argv.log"
+    return [json.loads(ln) for ln in log.read_text().splitlines()] if log.exists() else []
 
 
 @pytest.fixture
@@ -31,10 +39,11 @@ def test_restore_starts_its_own_container_and_waits_for_that_one(sb: Sandbox) ->
     assert list(state["boxes"]) == ["predigol-pitr-restore"], "not the container of `pitr test`"
     run = state["runs"][0]
     assert run[run.index("--name") + 1] == "predigol-pitr-restore"
-    joined = " ".join(run)
     assert "127.0.0.1:55432:5432" in run
-    assert "predigol-pitr-restore-data:/var/lib/postgresql/data" in joined
-    assert "--type=time --target=2026-10-25 12:00:00+00" in joined
+    assert "predigol-pitr-restore-data:/var/lib/postgresql/data" in " ".join(run)
+    assert run[-3:] == ["sh", "--type=time", "--target=2026-10-25 12:00:00+00"], (
+        "the options are arguments of the inner shell, not words of its script"
+    )
     assert "docker exec -it -u postgres predigol-pitr-restore psql" in result.stdout
     assert (
         "docker rm -f predigol-pitr-restore && docker volume rm predigol-pitr-restore-data"
@@ -42,10 +51,19 @@ def test_restore_starts_its_own_container_and_waits_for_that_one(sb: Sandbox) ->
     )
 
 
+def test_a_time_target_has_a_space_in_it_and_reaches_pgbackrest_as_one_argument(
+    sb: Sandbox,
+) -> None:
+    """Pasted into the container's script it became two words, and pgbackrest answered "command does not allow parameters"."""
+    result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _pgbackrest_calls(sb) == [[*RESTORE, "--type=time", "--target=2026-10-25 12:00:00+00"]]
+
+
 def test_restore_to_a_named_restore_point(sb: Sandbox) -> None:
     result = sb.run("pitr.sh", "restore", "--name", "before-the-mistake")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "--type=name --target=before-the-mistake" in " ".join(sb.docker()["runs"][0])
+    assert _pgbackrest_calls(sb) == [[*RESTORE, "--type=name", "--target=before-the-mistake"]]
 
 
 def test_a_restore_that_dies_names_the_container_to_read_the_log_of(sb: Sandbox) -> None:

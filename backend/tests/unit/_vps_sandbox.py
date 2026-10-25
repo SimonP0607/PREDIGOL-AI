@@ -209,7 +209,7 @@ else:
 """
 
 DOCKER_STUB = """#!__PY__
-import json, os, sys
+import json, os, subprocess, sys
 
 STATE = os.environ["DOCKER_STUB_STATE"]
 with open(STATE) as fh:
@@ -220,6 +220,28 @@ args = sys.argv[1:]
 def save():
     with open(STATE, "w") as fh:
         json.dump(state, fh)
+
+
+def run_inner(script, extra):
+    # `docker run --entrypoint sh IMAGE -c SCRIPT ARG0 ARGS...`: the container's shell script, run here with the real sh. The programs it
+    # calls are recorders (pgbackrest writes its argument list, one JSON line per call, to pgbackrest-argv.log beside docker.json).
+    here = os.path.dirname(STATE)
+    fake = os.path.join(here, "container-bin")
+    os.makedirs(fake, exist_ok=True)
+    bodies = {
+        "predigol-entrypoint": "#!/bin/sh\\nexit 0\\n",
+        "su-exec": "#!/bin/sh\\nshift\\nexec \\"$@\\"\\n",
+        "postgres": "#!/bin/sh\\nexit 0\\n",
+        "pgbackrest": "#!" + sys.executable + "\\nimport json, sys\\nwith open(" + repr(os.path.join(here, "pgbackrest-argv.log")) +
+                      ", 'a') as fh:\\n    fh.write(json.dumps(sys.argv[1:]) + chr(10))\\n",
+    }
+    for name, body in bodies.items():
+        path = os.path.join(fake, name)
+        with open(path, "w") as fh:
+            fh.write(body)
+        os.chmod(path, 0o755)
+    env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"])
+    return subprocess.run(["sh", "-c", script, *extra], env=env, check=False).returncode
 
 
 def env_file_values(path):
@@ -319,18 +341,25 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
     elif tail[0] == "check" and state.get("pitr_check_fails"):
         sys.stderr.write("ERROR: [082]: WAL segment was not archived before the 60000ms timeout\\n")
         sys.exit(1)
-elif args[:1] == ["run"]:  # a throwaway server (pitr.sh test / restore): it starts, and is promoted unless the state says it crashes
-    name = args[args.index("--name") + 1]
-    crashes = bool(state.get("throwaway_crashes"))
-    state.setdefault("boxes", {})[name] = {
-        "status": "exited" if crashes else "running",
-        "health": "",
-        "image": "throwaway",
-        "promoted": not crashes,
-    }
+elif args[:1] == ["run"]:  # pitr.sh test / restore (a detached, named throwaway server) and recover (a foreground one-off)
+    code = 0
+    if "--entrypoint" in args:
+        inner = args[args.index("--entrypoint") + 1:]  # sh IMAGE -c SCRIPT [ARG0 ARGS...]
+        if inner[0] == "sh" and len(inner) > 3 and inner[2] == "-c":
+            code = run_inner(inner[3], inner[4:])
     state.setdefault("runs", []).append(args)
+    if "--name" in args:
+        crashes = bool(state.get("throwaway_crashes")) or code != 0  # it never finishes recovering: it is not running any more
+        state.setdefault("boxes", {})[args[args.index("--name") + 1]] = {
+            "status": "exited" if crashes else "running",
+            "health": "",
+            "image": "throwaway",
+            "promoted": not crashes,
+        }
+        print("container-id")
     save()
-    print("container-id")
+    if "--name" not in args:
+        sys.exit(code)
 elif args[:2] == ["rm", "-f"]:
     state.get("boxes", {}).pop(args[2], None)
     state.setdefault("rm", []).append(args[2])

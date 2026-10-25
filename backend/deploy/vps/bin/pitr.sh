@@ -117,12 +117,14 @@ throwaway() {  # throwaway <pgbackrest restore options...>: restore into a new v
   ca_mount
   docker run -d --init --name "$BOX" --network "${PITR_TEST_NETWORK:-bridge}" "${env[@]}" -v "$VOL:/var/lib/postgresql/data" \
     ${PITR_TEST_PUBLISH:+-p "$PITR_TEST_PUBLISH"} \
-    --entrypoint sh "$IMAGE" -c "
+    --entrypoint sh "$IMAGE" -c '
       set -e
       predigol-entrypoint true
-      su-exec postgres pgbackrest --stanza=predigol restore --archive-mode=off --target-action=promote $*
-      exec su-exec postgres postgres -c listen_addresses='*'
-    " > /dev/null
+      su-exec postgres pgbackrest --stanza=predigol restore --archive-mode=off --target-action=promote "$@"
+      exec su-exec postgres postgres -c listen_addresses="*"
+    ' sh "$@" > /dev/null
+  # (The options reach the inner shell as ARGUMENTS, not pasted into its script: a time target has a space in it -
+  # "2026-10-08 12:00:00+00" - and pasted it became two words, which pgbackrest refuses: "command does not allow parameters".)
 }
 
 cmd_test() {
@@ -230,11 +232,11 @@ cmd_recover() {
   # The rehearsal's S3 stand-in is a service of the stack itself: it must be up for the restore to reach it.
   if compose config --services 2> /dev/null | grep -qx s3; then compose up -d s3 > /dev/null; fi
   docker run --rm --init --network "${PITR_TEST_NETWORK:-bridge}" "${env[@]}" \
-    -v "$PREDIGOL_DATA/pgdata:/var/lib/postgresql/data" --entrypoint sh "$IMAGE" -c "
+    -v "$PREDIGOL_DATA/pgdata:/var/lib/postgresql/data" --entrypoint sh "$IMAGE" -c '
       set -e
       predigol-entrypoint true
-      su-exec postgres pgbackrest --stanza=predigol restore ${target[*]}
-    "
+      su-exec postgres pgbackrest --stanza=predigol restore "$@"
+    ' sh "${target[@]}"
   log "recover: starting the database (it replays the archived WAL, then opens on a new timeline)"
   compose up -d postgres > /dev/null
   local deadline=$(( SECONDS + 7200 ))
