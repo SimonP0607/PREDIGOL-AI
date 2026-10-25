@@ -188,7 +188,11 @@ cmd_restore() {
     --name) target=(--type=name "--target=${2:?name}") ;;
     *) echo "usage: pitr.sh restore --time 'YYYY-MM-DD HH:MM:SS+00' | --name NAME" >&2; exit 2 ;;
   esac
-  BOX=predigol-pitr-restore VOL=predigol-pitr-restore-data PITR_TEST_PUBLISH="127.0.0.1:55432:5432" throwaway "${target[@]}"
+  # Plain assignments, not a prefix of the call: a prefix is undone when `throwaway` returns, and wait_promoted (and the lines below)
+  # would then look at - and tell the owner to remove - the container of `pitr test`, not this one.
+  BOX=predigol-pitr-restore
+  VOL=predigol-pitr-restore-data
+  PITR_TEST_PUBLISH="127.0.0.1:55432:5432" throwaway "${target[@]}"
   if wait_promoted 7200; then
     log "restored and promoted: docker exec -it -u postgres $BOX psql -d fbi   (or 127.0.0.1:55432)"
     log "when done: docker rm -f $BOX && docker volume rm $VOL"

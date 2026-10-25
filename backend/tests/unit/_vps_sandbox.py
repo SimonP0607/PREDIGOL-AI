@@ -280,9 +280,9 @@ if args[:1] == ["compose"]:
         sys.exit(1 if os.environ.get("DOCKER_STUB_RESTORE_FAILS") else 0)
     sys.exit(0)
 
-if args[:1] == ["inspect"]:  # the database container: state["pg"] = {"status", "health", "image"}; none = no such container
-    box = state.get("pg")
-    if box is None or args[-1] != "predigol-postgres":
+if args[:1] == ["inspect"]:  # state["pg"] = the database container, state["boxes"][name] = a throwaway one: {status, health, image}
+    box = state.get("pg") if args[-1] == "predigol-postgres" else state.get("boxes", {}).get(args[-1])
+    if box is None:
         sys.stderr.write("Error: No such object: %s\\n" % args[-1])
         sys.exit(1)
     out = args[args.index("-f") + 1]
@@ -298,7 +298,13 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
     words = args[1:]
     while words and words[0].startswith("-"):
         words = words[2:] if words[0] in ("-u", "-e", "-w") else words[1:]
-    prog, tail = words[1], words[2:]
+    container, prog, tail = words[0], words[1], words[2:]
+    if prog == "psql" and container in state.get("boxes", {}):  # a throwaway server: promoted unless it never finishes recovering
+        if state["boxes"][container]["status"] != "running":
+            sys.stderr.write("Error response from daemon: container is not running\\n")
+            sys.exit(1)
+        print("f" if state["boxes"][container].get("promoted") else "t")
+        sys.exit(0)
     if prog != "predigol-pitr":
         sys.stderr.write("the stand-in docker does not know %s\\n" % args)
         sys.exit(9)
@@ -313,6 +319,22 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
     elif tail[0] == "check" and state.get("pitr_check_fails"):
         sys.stderr.write("ERROR: [082]: WAL segment was not archived before the 60000ms timeout\\n")
         sys.exit(1)
+elif args[:1] == ["run"]:  # a throwaway server (pitr.sh test / restore): it starts, and is promoted unless the state says it crashes
+    name = args[args.index("--name") + 1]
+    crashes = bool(state.get("throwaway_crashes"))
+    state.setdefault("boxes", {})[name] = {
+        "status": "exited" if crashes else "running",
+        "health": "",
+        "image": "throwaway",
+        "promoted": not crashes,
+    }
+    state.setdefault("runs", []).append(args)
+    save()
+    print("container-id")
+elif args[:2] == ["rm", "-f"]:
+    state.get("boxes", {}).pop(args[2], None)
+    state.setdefault("rm", []).append(args[2])
+    save()
 elif args[:2] == ["ps", "-a"]:
     if "-q" in args:
         volume = [a.split("=", 1)[1] for a in args if a.startswith("volume=")][0]
@@ -347,11 +369,12 @@ elif args[:2] == ["volume", "inspect"]:
         sys.exit(1)
     print(state["volumes"][name].get("project", ""))
 elif args[:2] == ["volume", "rm"]:
-    if args[2] in state.get("volume_rm_fails", []):
-        sys.stderr.write("Error response from daemon: unable to remove volume %s\\n" % args[2])
-        sys.exit(1)
-    state["volumes"].pop(args[2])
-    state.setdefault("removed_volumes", []).append(args[2])
+    for name in [a for a in args[2:] if not a.startswith("-")]:
+        if name in state.get("volume_rm_fails", []):
+            sys.stderr.write("Error response from daemon: unable to remove volume %s\\n" % name)
+            sys.exit(1)
+        state.get("volumes", {}).pop(name, None)
+        state.setdefault("removed_volumes", []).append(name)
     save()
 else:
     sys.stderr.write("the stand-in docker does not know %s\\n" % args)
