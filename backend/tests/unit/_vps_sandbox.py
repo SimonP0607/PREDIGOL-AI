@@ -232,8 +232,8 @@ def run_inner(script, extra):
         "predigol-entrypoint": "#!/bin/sh\\nexit 0\\n",
         "su-exec": "#!/bin/sh\\nshift\\nexec \\"$@\\"\\n",
         "postgres": "#!/bin/sh\\nexit 0\\n",
-        "pgbackrest": "#!" + sys.executable + "\\nimport json, sys\\nwith open(" + repr(os.path.join(here, "pgbackrest-argv.log")) +
-                      ", 'a') as fh:\\n    fh.write(json.dumps(sys.argv[1:]) + chr(10))\\n",
+        "pgbackrest": "#!" + sys.executable + "\\nimport json, os, sys\\nwith open(" + repr(os.path.join(here, "pgbackrest-argv.log")) +
+                      ", 'a') as fh:\\n    fh.write(json.dumps(sys.argv[1:]) + chr(10))\\nsys.exit(1 if os.environ.get('PGBACKREST_STUB_FAILS') else 0)\\n",
     }
     for name, body in bodies.items():
         path = os.path.join(fake, name)
@@ -241,6 +241,8 @@ def run_inner(script, extra):
             fh.write(body)
         os.chmod(path, 0o755)
     env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"])
+    if state.get("pgbackrest_fails"):
+        env["PGBACKREST_STUB_FAILS"] = "1"
     return subprocess.run(["sh", "-c", script, *extra], env=env, check=False).returncode
 
 
@@ -426,6 +428,18 @@ emit() { echo "age-encryption.org/v1"; cat "${in:-/dev/stdin}"; }
 if [[ -n "$out" ]]; then emit > "$out"; else emit; fi
 """
 
+INSTALL_STUB = """#!/usr/bin/env bash
+# install without -o / -g (the tests do not run as root; the scripts ask for the owner postgres has inside its container)
+args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o | -g) shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+exec "$REAL_INSTALL" "${args[@]}"
+"""
+
 DATE_STUB = """#!/usr/bin/env bash
 # date, but "now" is FAKE_NOW when it is set (the scripts name a dump after the second it was taken).
 if [[ -n "${FAKE_NOW:-}" ]]; then
@@ -456,6 +470,7 @@ class Sandbox:
             ("docker", DOCKER_STUB),
             ("age", AGE_STUB),
             ("date", DATE_STUB),
+            ("install", INSTALL_STUB),
         ):
             path = self.stubs / name
             path.write_text(body.replace("__PY__", py))
@@ -522,6 +537,7 @@ class Sandbox:
             RCLONE_CONFIG=str(self.root / "rclone.conf"),
             DOCKER_STUB_STATE=str(self.docker_state),
             REAL_DATE=shutil.which("date") or "/usr/bin/date",
+            REAL_INSTALL=shutil.which("install") or "/usr/bin/install",
         )
         env.update(self.extra_env)
         env.update(extra)

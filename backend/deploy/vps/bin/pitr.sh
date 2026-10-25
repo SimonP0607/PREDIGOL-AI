@@ -217,6 +217,13 @@ cmd_recover() {
   exclusive deploy 8
   exclusive pitr
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  aside=""
+  # A recovery is what one does at the worst moment: if it stops half way, ONE message says where everything is.
+  trap 'rc=$?; trap - ERR
+    log "recover FAILED (exit $rc). Nothing was deleted. The stack was stopped for this: predigolctl up starts it again."
+    [[ -z "$aside" ]] || log "recover: the database folder that was here is $aside; to go back to it: rm -rf $PREDIGOL_DATA/pgdata && mv $aside $PREDIGOL_DATA/pgdata && predigolctl up"
+    notify "la recuperación (pitr recover) FALLÓ: el servidor está parado, mira predigolctl logs"
+    exit "$rc"' ERR
   log "recover: stopping the stack"
   compose stop > /dev/null 2>&1 || true
   docker image inspect "$IMAGE" > /dev/null 2>&1 || compose build postgres
@@ -247,6 +254,7 @@ cmd_recover() {
   log "recover: database open - revision $(sql "SELECT version_num FROM public.alembic_version"), timeline $(sql "SELECT timeline_id FROM pg_control_checkpoint()")"
   compose up -d --no-build > /dev/null
   log "recover: stack started; a full backup starts the new timeline's window"
+  trap - ERR
   cmd_backup full
   "$KIT/bin/healthcheck.sh" || true
 }

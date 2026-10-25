@@ -83,3 +83,39 @@ def test_without_a_bucket_pitr_is_not_configured(sb: Sandbox) -> None:
     sb.set_env(PITR_S3_BUCKET="")
     result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
     assert result.returncode == 3 and "not configured" in result.stdout
+
+
+# ---- recover: a failure half way says where everything is -------------------------------------------------------------------
+
+
+def test_a_recovery_that_stops_half_way_says_where_the_old_data_is_and_how_to_go_back(
+    sb: Sandbox,
+) -> None:
+    pgdata = sb.data / "pgdata"
+    pgdata.mkdir(parents=True)
+    (pgdata / "PG_VERSION").write_text("16\n")
+    sb.set_docker(pg=PG, pgbackrest_fails=True)
+    result = sb.run("pitr.sh", "recover", "--confirm", "--time", "2026-10-25 12:00:00+00")
+    assert result.returncode == 1, result.stdout + result.stderr
+    aside = next(sb.data.glob("pgdata.before-recover-*"))
+    assert (aside / "PG_VERSION").read_text() == "16\n", "nothing was deleted"
+    assert "recover FAILED (exit 1). Nothing was deleted." in result.stdout
+    assert f"rm -rf {pgdata} && mv {aside} {pgdata} && predigolctl up" in result.stdout
+
+
+def test_a_failed_recovery_with_no_old_data_does_not_invent_a_folder_to_go_back_to(
+    sb: Sandbox,
+) -> None:
+    sb.set_docker(pg=PG, pgbackrest_fails=True)
+    result = sb.run("pitr.sh", "recover", "--confirm", "--name", "before-the-mistake")
+    assert result.returncode == 1 and "recover FAILED" in result.stdout
+    assert "to go back to it" not in result.stdout
+    assert _pgbackrest_calls(sb) == [
+        [*RESTORE[:2], "--type=name", "--target=before-the-mistake", "--target-action=promote"]
+    ]
+
+
+def test_recover_asks_for_the_confirmation_and_touches_nothing_without_it(sb: Sandbox) -> None:
+    result = sb.run("pitr.sh", "recover", "--time", "2026-10-25 12:00:00+00")
+    assert result.returncode == 2 and "add --confirm" in result.stdout
+    assert "runs" not in sb.docker()
