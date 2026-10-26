@@ -128,9 +128,12 @@ free_gb=$(( $(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
 
 # ---- the token ------------------------------------------------------------------------------------------------------------
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+# NO_HEAD: rclone 1.60.x (Ubuntu 24.04 ships 1.60.1) asks R2 for HEAD <object>?versionId=... after every upload, because R2's answer to the PUT
+# carries a version id; R2 answers that HEAD with 501 NotImplemented, and rclone reports the upload as failed although the object is stored
+# (seen on the real bucket, 2026-10-26). With NO_HEAD rclone trusts the 200 of the PUT; what matters is checked below by reading the object back.
 export RCLONE_CONFIG_PITRTOKEN_TYPE=s3 RCLONE_CONFIG_PITRTOKEN_PROVIDER=Cloudflare RCLONE_CONFIG_PITRTOKEN_ENV_AUTH=false \
   RCLONE_CONFIG_PITRTOKEN_ACCESS_KEY_ID="$R2_PITR_ACCESS_KEY_ID" RCLONE_CONFIG_PITRTOKEN_SECRET_ACCESS_KEY="$R2_PITR_SECRET_ACCESS_KEY" \
-  RCLONE_CONFIG_PITRTOKEN_ENDPOINT="$ENDPOINT" RCLONE_CONFIG_PITRTOKEN_NO_CHECK_BUCKET=true
+  RCLONE_CONFIG_PITRTOKEN_ENDPOINT="$ENDPOINT" RCLONE_CONFIG_PITRTOKEN_NO_CHECK_BUCKET=true RCLONE_CONFIG_PITRTOKEN_NO_HEAD=true
 probe="$(mktemp)"; back="$(mktemp)"
 trap 'rm -f "$probe" "$back"' EXIT
 head -c 65536 /dev/urandom > "$probe"

@@ -190,6 +190,15 @@ def test_the_token_is_exercised_only_under_pitr_probe_and_travels_in_the_environ
     assert [p for p in (sb.bucket / "pitr").rglob("*") if p.is_file()] == []
 
 
+def test_the_tokens_remote_is_told_not_to_head_after_an_upload_because_the_real_r2_rejects_it() -> (
+    None
+):
+    # Seen on the real bucket (2026-10-26): rclone 1.60.1 asks HEAD <object>?versionId=... after each upload, R2 answers 501.
+    # The runs above only pass because the stand-in rclone fails an upload to a remote that lacks this; this names the reason.
+    script = (BIN / "pitr-enable.sh").read_text()
+    assert "RCLONE_CONFIG_PITRTOKEN_NO_HEAD=true" in script
+
+
 def test_check_only_proves_the_token_and_changes_nothing(sb: Sandbox) -> None:
     before = sb.env_file.read_bytes()
     result = _run(sb, str(sb.root / "r2.env"), "--check-only")

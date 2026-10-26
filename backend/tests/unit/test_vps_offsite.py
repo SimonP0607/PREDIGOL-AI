@@ -609,5 +609,9 @@ def test_the_stand_in_rclone_fails_an_upload_to_a_remote_without_no_head_like_th
     folder.mkdir()
     (folder / "f.txt").write_text("f")
     assert _stand_in(sb, "copy", str(folder), "r2:bucket/dir").returncode == 0
+    # A remote made of environment variables (what pitr-enable.sh uses) says it there:
+    assert _stand_in(sb, "copyto", str(src), "ENVR:bucket/d.txt").returncode != 0
+    ok = _stand_in(sb, "copyto", str(src), "ENVR:bucket/e.txt", RCLONE_CONFIG_ENVR_NO_HEAD="true")
+    assert ok.returncode == 0
     # Reading is not uploading: nothing follows a download.
     assert _stand_in(sb, "copyto", "r2:bucket/c.txt", str(sb.root / "back.txt")).returncode == 0

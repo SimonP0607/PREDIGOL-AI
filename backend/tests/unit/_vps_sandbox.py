@@ -86,14 +86,15 @@ def die(msg, code=1):
     sys.exit(code)
 
 
-def no_head():
+def no_head(path):
     # What the real R2 does to rclone 1.60.x (Ubuntu 24.04 ships 1.60.1), seen on the real bucket on 2026-10-26: the answer to the PUT
     # carries a version id, rclone then asks HEAD <object>?versionId=..., R2 answers 501 NotImplemented, and rclone reports the
-    # upload as failed although the object IS stored. `no_head` (in the [r2] section of the config file, as RCLONE_CONFIG_R2_NO_HEAD,
-    # or --s3-no-head) makes rclone trust the 200 of the PUT instead.
+    # upload as failed although the object IS stored. `no_head` (in the remote's section of the config file, as
+    # RCLONE_CONFIG_<NAME>_NO_HEAD, or --s3-no-head) makes rclone trust the 200 of the PUT instead.
     if "s3-no-head" in flags:
         return True
-    env = os.environ.get("RCLONE_CONFIG_R2_NO_HEAD")
+    name = REMOTE.match(path).group(1)
+    env = os.environ.get("RCLONE_CONFIG_" + name.upper() + "_NO_HEAD")
     if env is not None:
         return env.strip().lower() == "true"
     conf, section = os.environ.get("RCLONE_CONFIG", ""), None
@@ -103,7 +104,7 @@ def no_head():
                 line = line.strip()
                 if line.startswith("[") and line.endswith("]"):
                     section = line[1:-1]
-                elif section == "r2":
+                elif section == name:
                     k, _, v = line.partition("=")
                     if k.strip() == "no_head":
                         return v.strip().lower() == "true"
@@ -129,7 +130,7 @@ def put(src, dst):
     if (SHORT and target.endswith(".age")) or (TRUNCATE and TRUNCATE in dst):
         with open(target, "r+b") as fh:
             fh.truncate(max(size - 1, 0))
-    if dst.startswith("r2:") and not no_head():
+    if remote(dst) is not None and not no_head(dst):
         die("%s: Failed to copy: NotImplemented: Not Implemented status code: 501, request id: , host id: "
             % os.path.basename(dst))
     return "copied"
