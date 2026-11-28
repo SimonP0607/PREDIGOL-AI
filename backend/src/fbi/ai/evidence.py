@@ -525,6 +525,19 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
     return out
 
 
+STORY_SQL = """
+SELECT count(*) AS n, count(*) FILTER (WHERE fact_schema IS NOT NULL) AS under_schema FROM ai.evidence WHERE story_key = %(story)s AND subject_type IS NULL
+"""
+
+
+def story_state(conn: psycopg.Connection[Any], story_key: str) -> str:
+    """RP-4.1 (``fbi.ai.fact_writer``): how v1's story is written - ``new`` (no row yet), ``schema`` (every row under ``context-fact-v1``) or ``old`` (some row
+    from before it). Reads only v1's items (``subject_type IS NULL``); the claims of research v2 are another path."""
+    row = conn.execute(STORY_SQL, {"story": story_key}).fetchone()
+    n, under = (int(row[0]), int(row[1])) if row else (0, 0)
+    return "new" if n == 0 else "schema" if n == under else "old"
+
+
 LOAD_SQL = """
 SELECT e.id, e.fixture_id, e.team_id, e.provider_player_id, e.kind, e.origin, e.source_tier, e.source_domain,
        e.published_at, e.retrieved_at, e.story_key, e.status, e.status_reason, e.attributes, e.subject_type
