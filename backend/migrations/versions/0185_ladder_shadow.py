@@ -1,4 +1,4 @@
-"""The shadow of the coherent line ladder (plan RP-2.2, ``LAD-P1``): the stored figure and the projected ones side by side, frozen three hours before kick-off
+"""The shadow of the coherent line ladder (plan RP-2.2, ``LAD-P1``): the stored figure and the projected ones side by side, one photograph per match, append-only
 
 WHY THIS EXISTS
 ---------------
@@ -11,10 +11,10 @@ WHAT CHANGES (two new tables; ``lock_timeout`` 10 s; nothing else is touched)
   readings (``half``, ``pooled``) with how each was obtained (``half``, ``derived`` or ``kept``).
 * ``intel.ladder_shadow_matches``: one row per match: when the figures were taken, how many, and the violations of the battery (by test) of the stored set and of each
   projection, so that «how many refused matches become publishable» needs no recomputation.
-* **A row freezes three hours before kick-off.** The job rewrites a match while it is farther than that; the database refuses any later change (a trigger), so the
-  figure that is judged is the last one taken at least three hours before, whatever the code does. Rows are never deleted by the code.
+* **Append-only** (``intel.refuse_change``, as every table of the plan): the job takes ONE photograph of a match, between 3 and 4.5 hours before kick-off, and never
+  rewrites it; a pass that finds the match already photographed leaves it as it is.
 
-Downgrade drops both tables and the function.
+Downgrade drops both tables.
 
 Revision ID: 0185
 Revises: 0184
@@ -65,27 +65,15 @@ def upgrade() -> None:
             PRIMARY KEY (fixture_id, market, selection, line)
         )""")
     op.execute("CREATE INDEX ladder_shadow_by_kickoff ON intel.ladder_shadow (kickoff_at)")
-    op.execute("""
-        CREATE FUNCTION intel.ladder_shadow_freeze() RETURNS trigger LANGUAGE plpgsql AS $fn$
-        BEGIN
-            IF TG_OP = 'DELETE' THEN
-                RAISE EXCEPTION 'the shadow of the ladder is never deleted' USING ERRCODE = '23514';
-            END IF;
-            IF OLD.kickoff_at - interval '3 hours' <= now() THEN
-                RAISE EXCEPTION 'the shadow of the ladder froze three hours before kick-off' USING ERRCODE = '23514';
-            END IF;
-            RETURN NEW;
-        END $fn$""")
     for table in ("ladder_shadow", "ladder_shadow_matches"):
-        op.execute(f"CREATE TRIGGER {table}_freeze BEFORE UPDATE OR DELETE ON intel.{table} FOR EACH ROW EXECUTE FUNCTION intel.ladder_shadow_freeze()")
+        op.execute(f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON intel.{table} FOR EACH ROW EXECUTE FUNCTION intel.refuse_change()")
     op.execute("""
         COMMENT ON TABLE intel.ladder_shadow IS
-        'LAD-P1: each figure of a goals or handicap line as stored, and as the coherent ladder would give it (readings half and pooled), taken before the match and
-         frozen three hours before kick-off. Read only by the report of the criterion; no decision, pick or page reads it.'""")
+        'LAD-P1: each figure of a goals or handicap line as stored, and as the coherent ladder would give it (readings half and pooled), photographed once, 3 to 4.5 hours before the match,
+         and never rewritten. Read only by the report of the criterion; no decision, pick or page reads it.'""")
 
 
 def downgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '10s'")
     op.execute("DROP TABLE IF EXISTS intel.ladder_shadow")
     op.execute("DROP TABLE IF EXISTS intel.ladder_shadow_matches")
-    op.execute("DROP FUNCTION IF EXISTS intel.ladder_shadow_freeze()")

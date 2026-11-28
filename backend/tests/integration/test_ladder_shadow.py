@@ -1,6 +1,5 @@
 """The shadow of the coherent line ladder (RP-2.2, IA-220, migration 0185) against the real schema: the job keeps, for a tracked match that kicks off in the window, each stored
-figure beside its two projections and the violations of the battery; it rewrites the match while it is more than three hours away and the database refuses any change after
-that; nothing else moves. The pass runs inside the test's transaction (``commit=False``)."""
+figure beside its two projections and the violations of the battery; it takes ONE photograph of each, 3 to 4.5 hours before kick-off, and the database refuses to change or delete it; nothing else moves. The pass runs inside the test's transaction (``commit=False``)."""
 
 from __future__ import annotations
 
@@ -43,7 +42,7 @@ def provider(figs: list[Figure]) -> Any:
 def due(db: psycopg.Connection[Any], seed: Seed) -> tuple[int, datetime, datetime]:
     db.execute("UPDATE core.competitions SET is_tracked = true WHERE id = (SELECT competition_id FROM core.competition_seasons WHERE id = %s)", (seed.season_id,))
     now = db.execute("SELECT now()").fetchone()[0]  # type: ignore[index]
-    kickoff = now + timedelta(hours=30)
+    kickoff = now + timedelta(hours=4)
     db.execute("UPDATE core.fixtures SET kickoff_at = %s, status_group = 'scheduled' WHERE id = %s", (kickoff, seed.fixture_id))
     return seed.fixture_id, now, kickoff
 
@@ -67,40 +66,32 @@ def test_the_match_is_kept_with_its_figures_their_projections_and_the_violations
     assert other is not None and other[0] == 0.40
 
 
-def test_a_match_is_rewritten_while_it_is_far_and_never_left_without_its_rows(db: psycopg.Connection[Any], due: tuple[int, datetime, datetime]) -> None:
+def test_a_match_is_photographed_once_and_only_inside_its_window(db: psycopg.Connection[Any], due: tuple[int, datetime, datetime]) -> None:
     fixture, now, _ = due
-    job.run_pass(db, now=now, figures_fn=provider(contradicting()), commit=False)
-    later = now + timedelta(minutes=30)
+    assert job.run_pass(db, now=now, figures_fn=provider([]), commit=False).fixtures == 0, "a match with no figures leaves no photograph, and may be tried again"
+    assert db.execute("SELECT count(*) FROM intel.ladder_shadow_matches").fetchone() == (0,)
+    assert job.run_pass(db, now=now, figures_fn=provider(contradicting()), commit=False).fixtures == 1
     changed = [Figure(f.market, f.selection, f.line, min(f.win + 0.01, 0.99) if f.selection == "Over" else f.win, f.push, f.lo, f.hi) for f in contradicting()]
-    rep = job.run_pass(db, now=later, figures_fn=provider(changed), commit=False)
-    assert not rep.errors and rep.fixtures == 1
-    assert db.execute("SELECT count(*) FROM intel.ladder_shadow WHERE fixture_id = %s", (fixture,)).fetchone() == (8,)
-    assert db.execute("SELECT taken_at FROM intel.ladder_shadow_matches WHERE fixture_id = %s", (fixture,)).fetchone() == (later,)
-    assert job.run_pass(db, now=now, figures_fn=provider([]), commit=False).fixtures == 0, "a match with no figures leaves what was kept as it was"
-    assert db.execute("SELECT count(*) FROM intel.ladder_shadow WHERE fixture_id = %s", (fixture,)).fetchone() == (8,)
+    later = job.run_pass(db, now=now + timedelta(minutes=30), figures_fn=provider(changed), commit=False)
+    assert later.due == 0 and later.fixtures == 0, "the match already has its photograph: it is not due again"
+    assert db.execute("SELECT taken_at FROM intel.ladder_shadow_matches WHERE fixture_id = %s", (fixture,)).fetchone() == (now,)
+    assert db.execute("SELECT win FROM intel.ladder_shadow WHERE fixture_id = %s AND market = 'OU' AND selection = 'Over' AND line = 1.5", (fixture,)).fetchone() == (0.70,)
 
 
-def test_a_match_closer_than_three_hours_is_not_in_the_window_and_nothing_is_ever_deleted(db: psycopg.Connection[Any], due: tuple[int, datetime, datetime]) -> None:
+@pytest.mark.parametrize(("hours", "due_now"), [(2.9, 0), (3.1, 1), (4.4, 1), (4.6, 0), (30, 0)])
+def test_the_window_is_between_three_and_four_and_a_half_hours_before_kickoff(db: psycopg.Connection[Any], due: tuple[int, datetime, datetime], hours: float,
+                                                                           due_now: int) -> None:
     fixture, now, _ = due
-    job.run_pass(db, now=now, figures_fn=provider(contradicting()), commit=False)
-    db.execute("UPDATE core.fixtures SET kickoff_at = %s WHERE id = %s", (now + timedelta(hours=2), fixture))
-    assert job.run_pass(db, now=now + timedelta(minutes=1), figures_fn=provider(contradicting()), commit=False).due == 0
-    for sql in ("DELETE FROM intel.ladder_shadow", "DELETE FROM intel.ladder_shadow_matches"):
-        with pytest.raises(psycopg.errors.CheckViolation), db.transaction():
+    db.execute("UPDATE core.fixtures SET kickoff_at = %s WHERE id = %s", (now + timedelta(hours=hours), fixture))
+    assert job.run_pass(db, now=now, figures_fn=provider(contradicting()), commit=False).due == due_now
+
+
+def test_the_photograph_can_neither_be_changed_nor_deleted(db: psycopg.Connection[Any], due: tuple[int, datetime, datetime]) -> None:
+    job.run_pass(db, now=due[1], figures_fn=provider(contradicting()), commit=False)
+    for sql in ("UPDATE intel.ladder_shadow SET win = 0.5", "DELETE FROM intel.ladder_shadow", "UPDATE intel.ladder_shadow_matches SET figures = 0",
+                "DELETE FROM intel.ladder_shadow_matches"):
+        with pytest.raises(psycopg.Error), db.transaction():
             db.execute(sql)
-
-
-def test_the_freeze_is_decided_by_the_kickoff_stored_in_the_row(db: psycopg.Connection[Any], due: tuple[int, datetime, datetime]) -> None:
-    fixture, now, _ = due
-    job.run_pass(db, now=now, figures_fn=provider(contradicting()), commit=False)
-    db.execute("UPDATE intel.ladder_shadow SET taken_at = taken_at WHERE fixture_id = %s", (fixture,))  # kicks off in 30 hours: still allowed
-    # the row itself says the match kicks off in 2 hours (moved with the trigger off, as only the table owner can): from then on the database refuses any change
-    db.execute("ALTER TABLE intel.ladder_shadow_matches DISABLE TRIGGER ladder_shadow_matches_freeze")
-    db.execute("UPDATE intel.ladder_shadow_matches SET kickoff_at = now() + interval '2 hours', taken_at = now() - interval '1 hour' WHERE fixture_id = %s", (fixture,))
-    db.execute("ALTER TABLE intel.ladder_shadow_matches ENABLE TRIGGER ladder_shadow_matches_freeze")
-    near = (fixture,)
-    with pytest.raises(psycopg.errors.CheckViolation), db.transaction():
-        db.execute("UPDATE intel.ladder_shadow_matches SET figures = figures + 1 WHERE fixture_id = %s", (near[0],))
 
 
 def test_the_switch_is_off_unless_it_says_shadow_and_the_cadence_stays_in_bounds() -> None:

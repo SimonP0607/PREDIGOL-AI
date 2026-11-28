@@ -1,10 +1,11 @@
 """The worker's job of the shadow of the coherent line ladder (RP-2.2, ``LAD-P1``): read the figures of the next matches, project them, keep both.
 
 ``FBI_LADDER_SHADOW`` = ``off`` (the default; anything not understood is ``off``) or ``shadow``. Off, the worker does not even schedule the job. In the shadow, every
-``FBI_LADDER_SHADOW_MINUTES`` (30 by default) one pass takes the single figures (``forecast-v2``) of every tracked match that kicks off between 3 and 72 hours from now,
-projects each set with both readings of ``fbi.forecasting.ladder`` and writes the stored figure, its two projections and the violations of the battery of each set into
-``intel.ladder_shadow`` and ``intel.ladder_shadow_matches`` (revision 0185). A match is rewritten while it is farther than three hours from kick-off and the database
-refuses any change after that: what is judged is the last set taken at least three hours before. At most ``MAX_FIXTURES`` matches a pass, nearest kick-off first.
+``FBI_LADDER_SHADOW_MINUTES`` (30 by default) one pass takes the single figures (``forecast-v2``) of every tracked match that kicks off between 3 and 4.5 hours from now
+and has not been photographed yet, projects each set with both readings of ``fbi.forecasting.ladder`` and writes the stored figure, its two projections and the violations
+of the battery of each set into ``intel.ladder_shadow`` and ``intel.ladder_shadow_matches`` (revision 0185). One photograph per match, append-only: the first pass that
+finds a match in that window takes it, and nothing rewrites it (the window holds three passes at the default cadence, so one failed pass does not lose the match).
+At most ``MAX_FIXTURES`` matches a pass, nearest kick-off first.
 
 Reads: the numbers and prices as of now (``fbi.forecasting.market_reader``), the calibration state. Writes: only those two tables. No provider, no model, no text; nothing it
 writes is read by a decision, a pick or a page.
@@ -27,8 +28,8 @@ from fbi.forecasting import battery, battery_audit, ladder
 
 SWITCH: Final = "FBI_LADDER_SHADOW"
 JOB: Final = "ladder_shadow"
-FREEZE: Final = timedelta(hours=3)
-AHEAD: Final = timedelta(hours=72)
+FLOOR: Final = timedelta(hours=3)
+CEILING: Final = timedelta(hours=4, minutes=30)
 MAX_FIXTURES: Final = 60
 LOCK: Final = 0x1A218
 TIMEOUT_MS: Final = 95_000
@@ -54,7 +55,8 @@ SELECT f.id, f.kickoff_at
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
  WHERE c.is_tracked AND f.status_group = 'scheduled'
-   AND f.kickoff_at > %(at)s + %(floor)s AND f.kickoff_at <= %(at)s + %(ahead)s
+   AND f.kickoff_at > %(at)s + %(floor)s AND f.kickoff_at <= %(at)s + %(ceiling)s
+   AND NOT EXISTS (SELECT 1 FROM intel.ladder_shadow_matches m WHERE m.fixture_id = f.id)
  ORDER BY f.kickoff_at, f.id
 """
 FIGURE_SQL: Final = """
@@ -62,17 +64,12 @@ INSERT INTO intel.ladder_shadow (fixture_id, market, selection, line, kickoff_at
                                  half_win, half_push, half_kind, pooled_win, pooled_push, pooled_kind)
 VALUES (%(fixture_id)s, %(market)s, %(selection)s, %(line)s, %(kickoff_at)s, %(taken_at)s, %(win)s, %(push)s, %(lo)s, %(hi)s,
         %(half_win)s, %(half_push)s, %(half_kind)s, %(pooled_win)s, %(pooled_push)s, %(pooled_kind)s)
-ON CONFLICT (fixture_id, market, selection, line) DO UPDATE SET
-    kickoff_at = EXCLUDED.kickoff_at, taken_at = EXCLUDED.taken_at, win = EXCLUDED.win, push = EXCLUDED.push, lo = EXCLUDED.lo, hi = EXCLUDED.hi,
-    half_win = EXCLUDED.half_win, half_push = EXCLUDED.half_push, half_kind = EXCLUDED.half_kind,
-    pooled_win = EXCLUDED.pooled_win, pooled_push = EXCLUDED.pooled_push, pooled_kind = EXCLUDED.pooled_kind
+ON CONFLICT DO NOTHING
 """
 MATCH_SQL: Final = """
 INSERT INTO intel.ladder_shadow_matches (fixture_id, kickoff_at, taken_at, version, figures, stored_violations, half_violations, pooled_violations)
 VALUES (%(fixture_id)s, %(kickoff_at)s, %(taken_at)s, %(version)s, %(figures)s, %(stored)s, %(half)s, %(pooled)s)
-ON CONFLICT (fixture_id) DO UPDATE SET
-    kickoff_at = EXCLUDED.kickoff_at, taken_at = EXCLUDED.taken_at, version = EXCLUDED.version, figures = EXCLUDED.figures,
-    stored_violations = EXCLUDED.stored_violations, half_violations = EXCLUDED.half_violations, pooled_violations = EXCLUDED.pooled_violations
+ON CONFLICT DO NOTHING
 """
 
 FiguresFn = Callable[[psycopg.Connection[Any], list[int], datetime], Mapping[int, Sequence[battery.Figure]]]
@@ -136,7 +133,7 @@ def run_pass(conn: psycopg.Connection[Any], *, now: datetime, figures_fn: Figure
         if commit:
             conn.execute(f"SET statement_timeout = {TIMEOUT_MS}")
         with conn.cursor(row_factory=dict_row) as cur:
-            due = [(int(r["id"]), r["kickoff_at"]) for r in cur.execute(DUE_SQL, {"at": now, "floor": FREEZE, "ahead": AHEAD}).fetchall()][:limit]
+            due = [(int(r["id"]), r["kickoff_at"]) for r in cur.execute(DUE_SQL, {"at": now, "floor": FLOOR, "ceiling": CEILING}).fetchall()][:limit]
         rep.due = len(due)
         if commit:
             conn.commit()

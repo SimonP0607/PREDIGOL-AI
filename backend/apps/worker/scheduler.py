@@ -87,7 +87,7 @@ at worst, and a duplicated tick costs nothing at all.
     (``fbi.shadowjobs.decision_v2``, IA-093); its chains go to the cycle of states through the cycle's API. Database and RAW only; nothing
     a reader, a pick or decision-v1 sees.
   * ``ladder_shadow``  every 30 min (``FBI_LADDER_SHADOW_MINUTES``), only while ``FBI_LADDER_SHADOW`` is ``shadow`` (off by default): the stored figures of
-    the next matches beside the coherent ladder (``fbi.shadowjobs.ladder_shadow``, IA-220, ``ladder-projection-v1``), frozen 3 h before kick-off, in
+    the next matches beside the coherent ladder (``fbi.shadowjobs.ladder_shadow``, IA-220, ``ladder-projection-v1``), one photograph per match 3 to 4.5 h before kick-off, append-only, in
     ``intel.ladder_shadow`` and ``intel.ladder_shadow_matches``. Database only; no provider, no model; nothing reads it but the report of ``LAD-P1``.
   * ``lineup_estimate_shadow``  every 5 min (``FBI_LINEUP_ESTIMATE_MINUTES``), only while ``FBI_LINEUP_ESTIMATE`` is ``shadow`` (off by
     default): the estimated starters of the tracked matches at E1 and E4 (``fbi.shadowjobs.lineup_estimate``, IA-094,
