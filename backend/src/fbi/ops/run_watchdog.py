@@ -48,6 +48,7 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "decision_v2_shadow": timedelta(minutes=10),
     # the estimated starters (IA-094): no provider, no model; a walk of the teams' last 180 days per match due.
     "lineup_estimate_shadow": timedelta(minutes=20),
+    "ladder_shadow": timedelta(minutes=45),
     # player-engine-v2 (IA-129): the same walk with the dispersions, and the forecasts of every player market; at most 8 matches a pass.
     "player_forecast_shadow": timedelta(minutes=20),
     # the statistics documents of plan EA (EA-003 to EA-006): database only, one pass a night; acceptance is under 35 minutes.

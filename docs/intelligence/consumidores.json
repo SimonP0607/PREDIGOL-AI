@@ -739,7 +739,7 @@
    "sin_pruebas": 35
   },
   "forecast_v2": {
-   "archivos": 38,
+   "archivos": 39,
    "consumidores": [
     "backend/scripts/ia_coherence_audit.py",
     "backend/scripts/ia_decision_v2.py",
@@ -763,6 +763,7 @@
     "backend/src/fbi/forecasting/ladder_eval.py",
     "backend/src/fbi/forecasting/market_reader.py",
     "backend/src/fbi/forecasting/single_figure.py",
+    "backend/src/fbi/shadowjobs/ladder_shadow.py",
     "backend/src/fbi/valuation/dependence.py"
    ],
    "destino": "conservar",
@@ -774,15 +775,17 @@
     "decision": 3,
     "forecasting": 5,
     "scripts": 4,
+    "shadowjobs": 1,
     "valuation": 1
    },
    "por_clase": {
     "módulo": 14,
     "prueba": 15,
     "ruta": 5,
-    "script": 4
+    "script": 4,
+    "trabajo": 1
    },
-   "sin_pruebas": 23
+   "sin_pruebas": 24
   },
   "haiku_arm": {
    "archivos": 86,

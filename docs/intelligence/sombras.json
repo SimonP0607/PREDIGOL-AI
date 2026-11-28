@@ -371,6 +371,10 @@
   {
    "interruptor": "FBI_USER_NARRATIVE",
    "motivo": "en producción vale on, no shadow"
+  },
+  {
+   "interruptor": "FBI_LADDER_SHADOW",
+   "motivo": "nuevo (IA-220, 28-nov-2026), apagado en producción: guarda la cifra guardada junto a la escalera de líneas coherente, congelada 3 h antes del saque; su criterio de salida ya está registrado (LAD-P1, ladder-acceptance-v1). Entra en el registro de sombras cuando el dueño lo encienda"
   }
  ]
 }

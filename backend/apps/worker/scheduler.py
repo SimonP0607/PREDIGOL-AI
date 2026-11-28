@@ -86,6 +86,9 @@ at worst, and a duplicated tick costs nothing at all.
     decision-v1 decided (the mirror), and each decision is kept in ``intel.decisions_v2`` with its moment in ``intel.decision_v2_moments``
     (``fbi.shadowjobs.decision_v2``, IA-093); its chains go to the cycle of states through the cycle's API. Database and RAW only; nothing
     a reader, a pick or decision-v1 sees.
+  * ``ladder_shadow``  every 30 min (``FBI_LADDER_SHADOW_MINUTES``), only while ``FBI_LADDER_SHADOW`` is ``shadow`` (off by default): the stored figures of
+    the next matches beside the coherent ladder (``fbi.shadowjobs.ladder_shadow``, IA-220, ``ladder-projection-v1``), frozen 3 h before kick-off, in
+    ``intel.ladder_shadow`` and ``intel.ladder_shadow_matches``. Database only; no provider, no model; nothing reads it but the report of ``LAD-P1``.
   * ``lineup_estimate_shadow``  every 5 min (``FBI_LINEUP_ESTIMATE_MINUTES``), only while ``FBI_LINEUP_ESTIMATE`` is ``shadow`` (off by
     default): the estimated starters of the tracked matches at E1 and E4 (``fbi.shadowjobs.lineup_estimate``, IA-094,
     ``lineup-estimate-v1``), one row per player in ``intel.lineup_estimates``, sealed ``sin_calibrar``. Database only; no provider, no
@@ -1394,6 +1397,27 @@ async def _lineup_estimate_shadow() -> None:
     await asyncio.to_thread(_lineup_estimate_shadow_now)
 
 
+@_booked("ladder_shadow")
+def _ladder_shadow_now() -> None:
+    """The shadow of the coherent line ladder (RP-2.2, IA-220): one pass. Never raises; writes only ``intel.ladder_shadow*``."""
+    from fbi.shadowjobs import ladder_shadow as ls
+
+    if ls.mode() != "shadow":
+        job_book.skip()
+        return
+    try:
+        with _connect() as conn:
+            r = ls.run_pass(conn, now=now())
+        log.info("ladder_shadow.run", **{k: v for k, v in r.as_json().items() if k != "errors"}, errors=r.errors[:3])
+    except Exception as exc:
+        log.error("ladder_shadow.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _ladder_shadow() -> None:
+    new_run_id()
+    await asyncio.to_thread(_ladder_shadow_now)
+
+
 @_booked("player_forecast_shadow")
 def _player_forecast_shadow_now() -> None:
     """player-engine-v2 (IA-129): one pass. Never raises; writes only ``intel.player_forecasts``."""
@@ -2311,7 +2335,7 @@ WORKER_JOB_TYPES = frozenset({
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
-    "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow",
+    "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
 }) | frozenset(job_book.BOOKED_JOB_TYPES)
 """The ledger job types this worker opens (fbi.ops.run_watchdog: a run of one of these, opened before the current
 worker process and recorded without an owner, belonged to a previous worker)."""
@@ -2734,6 +2758,14 @@ async def main() -> None:
                           misfire_grace_time=les.every_minutes() * 60, next_run_time=moment + timedelta(minutes=4))
     else:
         log.info("worker.lineup_estimate_shadow_off", hint="FBI_LINEUP_ESTIMATE is not shadow: no estimated starters are kept (IA-094)")
+    from fbi.shadowjobs import ladder_shadow as lad
+
+    if lad.mode() == "shadow":
+        scheduler.add_job(_deadline("ladder_shadow", "ladder_shadow", _ladder_shadow), "interval",
+                          minutes=lad.every_minutes(), id="ladder_shadow", max_instances=1, coalesce=True,
+                          misfire_grace_time=lad.every_minutes() * 60, next_run_time=moment + timedelta(minutes=6))
+    else:
+        log.info("worker.ladder_shadow_off", hint="FBI_LADDER_SHADOW is not shadow: the coherent ladder is not kept beside the stored figures (IA-220)")
     from fbi.shadowjobs import player_forecast as pfs
 
     if pfs.mode() == "shadow":
