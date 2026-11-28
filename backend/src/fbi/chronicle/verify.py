@@ -67,8 +67,9 @@ NOT_NUMBERS: Final = frozenset({"evidence_id", "content_hash", "reading_id", "ci
 """Params that are identifiers, never a number a reader may be told."""
 NAME_FREE: Final = frozenset({"predigol", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january",
                               "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
-                              "december", "spanish", "english"})
-"""Capitalised words that are no name of the match: PrediGol, and the days and months English writes with a capital."""
+                              "december", "spanish", "english", "european"})
+"""Capitalised words that are no name of the match: PrediGol, and the days and months English writes with a capital, and the adjectives of a language or a continent
+(«a European place»: the Spanish twin writes «europeo» in lower case and was never flagged; 183 English sentences of 3.087 dropped in 7 days were lost only to it)."""
 RUMOUR_NAMED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\brumor\w*|\bcontradic\w*|\bversiones\b|\bse especula\w*"),
     "en": re.compile(r"\brumou?r\w*|\bcontradict\w*|\bconflicting\b|\bspeculat\w*"),
