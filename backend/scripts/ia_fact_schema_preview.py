@@ -39,7 +39,7 @@ def preview(conn: psycopg.Connection[Any], fixtures: list[int], *, at: datetime)
     by_kind: Counter[str] = Counter()
     missing: Counter[str] = Counter()
     examples: dict[str, str] = {}
-    real_apply, real_store = fact_writer.apply, collectors.store
+    real_apply, real_store = fact_writer.apply, collectors.__dict__["store"]
 
     def apply(c: psycopg.Connection[Any], item: Any, **kw: Any) -> tuple[Any, str]:
         kept, how = real_apply(c, item, **kw)
@@ -59,13 +59,15 @@ def preview(conn: psycopg.Connection[Any], fixtures: list[int], *, at: datetime)
 
     previous = os.environ.get(fact_writer.SWITCH)
     os.environ[fact_writer.SWITCH] = "on"
-    fact_writer.apply, collectors.store = apply, store  # type: ignore[assignment]
+    fact_writer.apply = apply  # type: ignore[assignment]
+    collectors.__dict__["store"] = store
     try:
         for fid in fixtures:
             got = collectors.collect_provider(conn, fid, at=at)
             outcomes.update(got.fact_schema)
     finally:
-        fact_writer.apply, collectors.store = real_apply, real_store
+        fact_writer.apply = real_apply
+        collectors.__dict__["store"] = real_store
         if previous is None:
             os.environ.pop(fact_writer.SWITCH, None)
         else:
