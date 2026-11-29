@@ -21,7 +21,9 @@ from tests.integration.signed_in import SAME_SITE, signed_in
 pytestmark = pytest.mark.integration
 PUBLIC = ("/api/v1/availability/competitions", "/api/v1/availability/competitions/{c}", "/api/v1/matches/{f}/availability")
 PRIVATE = ("/api/v1/admin/availability/matrix", "/api/v1/admin/availability/changes")
-NOW = datetime(2026, 11, 22, 8, 0, tzinfo=UTC)
+# The service reads the last seven days against the real clock, so the batch's "now" is the real one (to the hour): a fixed date turned into a
+# failure the day it fell out of the window (29-nov-2026) and failed every pull request's pytest.
+NOW = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
 
 
 @pytest.fixture(scope="module")
