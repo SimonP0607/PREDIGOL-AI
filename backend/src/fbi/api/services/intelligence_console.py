@@ -73,7 +73,7 @@ from fbi.api.contracts.intelligence.console import (
 from fbi.api.contracts.intelligence.vocab import CapabilityState
 from fbi.api.envelope import Envelope, ok
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services import parlay_states
+from fbi.api.services import parlay_states, pending_proposals
 from fbi.core.calendar import local_day
 from fbi.core.clock import now
 from fbi.core.config.picks import INTELLIGENCE, PicksSourceSettings
@@ -104,9 +104,10 @@ FAMILY_MODES: Final = ("off", "shadow")
 CONSOLE_RELATIONS: Final[tuple[str, ...]] = (
     "ai.feature_gates", "ai.shadow_reports", "ai.usage_scoped", "ai.user_usage", "ai.shadow_assignments", "intel.audit_checks",
     "intel.capabilities", "intel.capability_transitions", "intel.family_postmortems", "intel.family_memory", "intel.agent_attributions",
-    "picks.picks")
+    "picks.picks", *pending_proposals.RELATIONS)
 """Tables the console and the AI pages of the Admin Console read whose absence answers 500: ``ai.shadow_assignments`` (revision 0119),
-``intel.family_*`` (0118) and ``intel.agent_attributions`` (0120) are the ones a database behind the code lacked in QA (IA-079)."""
+``intel.family_*`` (0118) and ``intel.agent_attributions`` (0120) are the ones a database behind the code lacked in QA (IA-079). The last ones
+are those of the proposals' block (``pending_proposals.RELATIONS``, revisions 0165 and 0183): named there, where they are read."""
 
 MIGRATIONS: Final = Path(__file__).resolve().parents[4] / "migrations" / "versions"
 REVISION = re.compile(r"^revision\s*(?::[^=]+)?=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
@@ -580,6 +581,7 @@ def build(conn: Conn, *, at: datetime, settings: AiSettings | None = None) -> Co
         flow=attempt(conn, lambda: flow(conn, at)),
         publication_door=pick_door,
         parlay_door=attempt(conn, lambda: parlay_door_of(conn, at=at, pick_door_ready=pick_door.ready if isinstance(pick_door, PublicationDoor) else None)),
+        proposals=attempt(conn, lambda: pending_proposals.read(conn)),
         news_engine=NEWS_ENGINE, alert_queue=ALERT_QUEUE)
 
 

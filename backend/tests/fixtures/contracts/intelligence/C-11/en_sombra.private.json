@@ -1,6 +1,6 @@
 {
   "contract": "C-11",
-  "contract_version": "1.5.0",
+  "contract_version": "1.6.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-11-21T16:42:00Z",
@@ -1728,6 +1728,70 @@
         "why": "la da el dueño; el código no puede darla ni inferirla"
       }
     ]
+  },
+  "proposals": {
+    "version": "proposals-v1",
+    "can_sign_here": false,
+    "pending_total": 3,
+    "pending": [
+      {
+        "id": 3,
+        "kind": "retirada",
+        "target": "writer:fbi.ai.learning",
+        "current_version": "learning-v1.2",
+        "proposed_version": "learning-v1.2-retirado",
+        "proposed_by": "owner",
+        "reason": "Notas diarias de aprendizaje: la evaluación posterior única (eval-sel-v1) y el tablero dicen lo mismo con evidencia medida.",
+        "evidence_hash": "f08c94406b78f45ee4453f358fe83b0daadc53771ebf26047f807b4e2dfc72b8",
+        "created_at": "2026-11-17T15:02:12Z"
+      },
+      {
+        "id": 2,
+        "kind": "retirada",
+        "target": "writer:fbi.ai.patterns",
+        "current_version": "patterns-v1",
+        "proposed_version": "patterns-v1-retirado",
+        "proposed_by": "owner",
+        "reason": "Patrones con modelo: ninguna hipótesis ha llegado a regla; el tablero AD-K02 y la evaluación AD-K01 cubren la pregunta.",
+        "evidence_hash": "c1089ea338a77959980d04e1a9567b408c0b92ba45a896de223e5509e5c03037",
+        "created_at": "2026-11-17T15:02:11Z"
+      },
+      {
+        "id": 1,
+        "kind": "retirada",
+        "target": "writer:fbi.ai.analysis",
+        "current_version": "match-analysis-v1",
+        "proposed_version": "match-analysis-v1-retirado",
+        "proposed_by": "owner",
+        "reason": "Tarjetas de análisis por reglas: 57 filas por partido que repiten las del brief; un lector (picks.user_status) aún las lee, por eso se compara antes de retirar.",
+        "evidence_hash": "f39c9daa81128e132b96d6b096c6fea41938086c7932aec9edd3e585e0af3894",
+        "created_at": "2026-11-17T15:02:11Z"
+      }
+    ],
+    "oldest_pending_at": "2026-11-17T15:02:11Z",
+    "counts": [
+      {
+        "status": "pendiente_de_firma",
+        "n": 3
+      },
+      {
+        "status": "firmada",
+        "n": 0
+      },
+      {
+        "status": "rechazada",
+        "n": 0
+      },
+      {
+        "status": "aplicada",
+        "n": 0
+      },
+      {
+        "status": "revertida",
+        "n": 0
+      }
+    ],
+    "successes_without_proposal": 0
   },
   "news_engine": {
     "missing_reason": "no_entregado",
