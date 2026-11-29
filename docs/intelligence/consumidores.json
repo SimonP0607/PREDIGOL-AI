@@ -416,7 +416,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 188,
+   "archivos": 189,
    "consumidores": [
     "backend/scripts/ia_baseline.sql",
     "backend/scripts/ia_baseline_report.py",
@@ -562,7 +562,7 @@
    },
    "por_clase": {
     "módulo": 86,
-    "prueba": 77,
+    "prueba": 78,
     "ruta": 17,
     "script": 5,
     "trabajo": 2,
