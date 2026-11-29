@@ -8,7 +8,8 @@ import { Link } from "@tanstack/react-router";
 import { BookOpen, History, Info, Sigma } from "lucide-react";
 import { t } from "@/lib/i18n";
 import type { Transparency } from "@/lib/api/v1/types_transparency";
-import { Block, Note } from "./parts";
+import { cn } from "@/lib/utils";
+import { ANCHOR, Block, Note } from "./parts";
 import { changesOf, dayText, intText, reasonsOf, type Change } from "./model";
 
 /** The lines of the history shown at once; the rest open under «Ver todo el historial». */
@@ -24,7 +25,8 @@ export function ZeroNotice({ data }: { data: Transparency }) {
   const measured = data.forecasts.filter((f) => f.matches > 0);
   return (
     <section
-      className="space-y-2 rounded-xl border border-info/30 bg-info-soft p-4"
+      id="transparency-zero"
+      className={cn("space-y-2 rounded-xl border border-info/30 bg-info-soft p-4", ANCHOR)}
       data-testid="transparency-zero"
       aria-labelledby="transparency-zero-title"
     >

@@ -3,7 +3,15 @@
  * a note in small type, and a figure beside what it counts. Shared by the page and by its blocks that live apart.
  */
 import { useId, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Card } from "@/product/shared/States";
+
+/**
+ * Where a part of the page stops when a link jumps to it (UX-253): clear of the top bar and, below 1024 px, of the page's
+ * index too (SectionIndex: 52 px, plus 12 px of air). Without it the part's title ends under the bar.
+ */
+export const ANCHOR =
+  "scroll-mt-[calc(var(--app-sticky-top,4rem)+4rem)] lg:scroll-mt-[calc(var(--app-sticky-top,4rem)+1rem)]";
 
 export function Block({
   id,
@@ -20,7 +28,7 @@ export function Block({
 }) {
   const titleId = useId();
   return (
-    <Card className="p-4 sm:p-5" id={`transparency-${id}`}>
+    <Card className={cn("p-4 sm:p-5", ANCHOR)} id={`transparency-${id}`}>
       <div
         aria-labelledby={titleId}
         data-testid={`transparency-${id}`}

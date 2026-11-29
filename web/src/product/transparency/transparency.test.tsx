@@ -25,6 +25,7 @@ import type {
 } from "@/lib/api/v1/types_transparency";
 import { PickListView } from "./PickList";
 import { geometry, unitTicks } from "./Insights";
+import { activePart, transparencyParts } from "./indexParts";
 import { TransparencyBody } from "./TransparencyPage";
 import { changesOf, dayText, reasonsOf, resultTone, sampleNote, scoreText, topStop } from "./model";
 
@@ -642,5 +643,143 @@ describe("sheets T01 and T07: running units, «¿Estima bien?», by market (UX-1
     const html = await render(<TransparencyBody data={TODAY} />);
     expect(html).not.toContain('data-testid="transparency-units"');
     expect(html).not.toContain('data-testid="transparency-estimate"');
+  });
+});
+
+describe("the page's index on a phone and a tablet (UX-253; canvas sheet T08, decision C-05)", () => {
+  const noop = () => undefined;
+  const strip = (html: string) =>
+    /<nav [^>]*data-testid="transparency-index"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "";
+  /** The strip's links as [the part's id, the words on the chip]. */
+  const links = (html: string): [string, string][] =>
+    [...strip(html).matchAll(/<a [^>]*href="#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [
+      m[1] ?? "",
+      text(m[2] ?? "").trim(),
+    ]);
+  const list = (
+    <PickListView items={[PICK]} total={1} hasMore={false} loadingMore={false} onMore={noop} />
+  );
+
+  test("names the page's parts in the order a phone reads them, and every link has its part", async () => {
+    setLocale("es");
+    const html = await render(<TransparencyBody data={HISTORY} list={list} />);
+    expect(links(html)).toEqual([
+      ["transparency-summary", "Resumen"],
+      ["transparency-parlays", "Parlays"],
+      ["transparency-picks", "Pick a pick"],
+      ["transparency-forecast", "Pronóstico"],
+      ["transparency-how", "Cómo se decide"],
+    ]);
+    // each link leads somewhere, and the chips follow the page: a tap never jumps backwards past the next chip
+    const at = links(html).map(([id]) => html.indexOf(` id="${id}"`));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // the strip is the first thing of the body, above the summary
+    expect(html.indexOf('data-testid="transparency-index"')).toBeLessThan(
+      html.indexOf('data-testid="transparency-summary"'),
+    );
+    expect(strip(html)).toContain('aria-label="Secciones de esta página"');
+    expect(text(strip(html))).not.toMatch(/transparency/);
+  });
+
+  test("while nothing is published the first chip leads to the plain statement of it", async () => {
+    setLocale("es");
+    const html = await render(<TransparencyBody data={TODAY} list={list} />);
+    expect(links(html)[0]).toEqual(["transparency-zero", "Resumen"]);
+    expect(html).toContain(' id="transparency-zero"');
+    expect(html).not.toContain(' id="transparency-summary"');
+    for (const [id] of links(html)) expect(html).toContain(` id="${id}"`);
+  });
+
+  test("«Pick a pick» is named only where the list is on the page", async () => {
+    setLocale("es");
+    const html = await render(<TransparencyBody data={HISTORY} />);
+    expect(links(html).map(([id]) => id)).toEqual([
+      "transparency-summary",
+      "transparency-parlays",
+      "transparency-forecast",
+      "transparency-how",
+    ]);
+    expect(html).not.toContain(' id="transparency-picks"');
+  });
+
+  test("the first part is the one marked before any scroll, and at a desk the strip is not drawn", async () => {
+    setLocale("es");
+    const html = await render(<TransparencyBody data={HISTORY} list={list} />);
+    const marked = [...strip(html).matchAll(/<a [^>]*aria-current="true"[^>]*>/g)];
+    expect(marked.length).toBe(1);
+    expect(marked[0]?.[0]).toContain('href="#transparency-summary"');
+    const nav = /<nav [^>]*data-testid="transparency-index"[^>]*>/.exec(html)?.[0] ?? "";
+    // below 1024 px only (the desk keeps the page as it was), stuck under the top bar
+    expect(nav).toMatch(/class="[^"]*\blg:hidden\b/);
+    expect(nav).toMatch(/class="[^"]*\bsticky\b/);
+    // a strip that scrolls sideways carries its arrows' wrapper (the layout guard, AP-Q04)
+    expect(strip(html)).toContain('data-strip-arrows=""');
+  });
+
+  test("a part reached by a link stops clear of the top bar and of the strip", async () => {
+    const html = await render(<TransparencyBody data={HISTORY} list={list} />);
+    for (const [id] of links(html)) {
+      const tag = new RegExp(`<[a-z]+ [^>]*id="${id}"[^>]*>`).exec(html)?.[0] ?? "";
+      expect(tag).toContain("scroll-mt-");
+    }
+  });
+
+  test("in English", async () => {
+    setLocale("en");
+    const html = await render(<TransparencyBody data={HISTORY} list={list} />);
+    expect(links(html).map(([, label]) => label)).toEqual([
+      "Summary",
+      "Parlays",
+      "Pick by pick",
+      "Forecast",
+      "How a pick is decided",
+    ]);
+    expect(strip(html)).toContain('aria-label="Sections of this page"');
+    setLocale("es");
+  });
+
+  test("the parts of the index, with and without the list and the summary", () => {
+    setLocale("es");
+    expect(transparencyParts({ zero: false, picks: true }).map((p) => p.id)).toEqual([
+      "transparency-summary",
+      "transparency-parlays",
+      "transparency-picks",
+      "transparency-forecast",
+      "transparency-how",
+    ]);
+    expect(transparencyParts({ zero: true, picks: false }).map((p) => p.id)).toEqual([
+      "transparency-zero",
+      "transparency-parlays",
+      "transparency-forecast",
+      "transparency-how",
+    ]);
+  });
+
+  test("the part being read is the lowest one whose top has passed the line under the strip", () => {
+    const tops = (a: number, b: number, c: number) =>
+      [
+        ["a", a],
+        ["b", b],
+        ["c", c],
+      ] as const;
+    // at the top of the page nothing has passed the line: the first
+    expect(activePart(tops(140, 900, 2400), 120)).toBe("a");
+    // the second part's title reaches the line
+    expect(activePart(tops(-700, 120, 1600), 120)).toBe("b");
+    expect(activePart(tops(-700, 121, 1600), 120)).toBe("a");
+    // far down the page: the last one that passed, whatever the order they are given in
+    expect(activePart(tops(-3000, -2200, -40), 120)).toBe("c");
+    expect(
+      activePart(
+        [
+          ["c", -40],
+          ["a", -3000],
+          ["b", -2200],
+        ],
+        120,
+      ),
+    ).toBe("c");
+    expect(activePart([], 120)).toBeNull();
   });
 });

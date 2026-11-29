@@ -25,6 +25,7 @@ import "@/product/competitions/text";
 import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
 import "@/product/explain/probIconsText";
+import "@/product/transparency/indexText";
 import "@/product/news/storyText";
 import "@/product/match/marketsV3Text";
 
@@ -65,6 +66,7 @@ const READER = [
   "notices",
   "stories",
   "marketsv3",
+  "transparencyindex",
 ] as const;
 
 type Term = readonly [RegExp, string, Locale[]];

@@ -39,6 +39,8 @@ import type {
 } from "@/lib/api/v1/types_transparency";
 import { PickListSection } from "./PickList";
 import { EstimateBlock, MarketsTable, UnitsBlock } from "./Insights";
+import { transparencyParts } from "./indexParts";
+import { SectionIndex } from "./SectionIndex";
 import { TransparencySummary } from "./Summary";
 import { Block, Figure, Note } from "./parts";
 import { ChangesBlock, HowToReadBlock, WhatIsPickBlock, ZeroNotice } from "./Reading";
@@ -539,6 +541,11 @@ export function TransparencyBody({
   const nothingYet = data.periods.find((p) => p.period === "all")?.published === 0;
   return (
     <div className="flex flex-col gap-4" data-testid="transparency-body">
+      {/* canvas sheet T08 (decision C-05): one page; on a phone and a tablet, its parts one tap away under the top bar */}
+      <SectionIndex
+        items={transparencyParts({ zero: nothingYet, picks: list !== null })}
+        testId="transparency-index"
+      />
       {nothingYet ? <ZeroNotice data={data} /> : <TransparencySummary data={data} />}
       {/* sheet T07 on a desk: the running units and the picks one by one on the left; «¿Estima bien?» and «Por mercado»
       at the side. On a phone (T01) the same order reads top to bottom: chart, estimate, markets, then the rest. */}

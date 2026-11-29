@@ -289,7 +289,7 @@ export function PickExplanationView({
           {transparency ? (
             <Link
               to="/transparency"
-              hash="how"
+              hash="transparency-how"
               data-testid="why-how-more"
               className="tap-y relative inline-flex text-xs font-semibold text-primary underline-offset-2 hover:underline"
             >
