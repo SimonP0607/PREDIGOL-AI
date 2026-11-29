@@ -279,7 +279,7 @@ describe("the explanation's sheet", () => {
     setLocale("es");
     const open = await inRouter(<PickExplanationView e={explanation()} transparency />);
     const link = /<a [^>]*data-testid="why-how-more"[^>]*>/.exec(open)?.[0] ?? "";
-    expect(link).toContain('href="/transparency#how"');
+    expect(link).toContain('href="/transparency#transparency-how"');
     const closed = await inRouter(<PickExplanationView e={explanation()} transparency={false} />);
     expect(closed).not.toContain('data-testid="why-how-more"');
   });
