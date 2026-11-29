@@ -640,7 +640,7 @@
    "sin_pruebas": 13
   },
   "extract_v3": {
-   "archivos": 35,
+   "archivos": 37,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -656,6 +656,7 @@
     "backend/src/fbi/ai/page_bank.py",
     "backend/src/fbi/ai/prompts.py",
     "backend/src/fbi/ai/quarantine.py",
+    "backend/src/fbi/ai/search_reuse.py",
     "backend/src/fbi/ai/unified_readers.py",
     "backend/src/fbi/ai/unified_research.py",
     "backend/src/fbi/api/services/ai_research.py",
@@ -666,19 +667,19 @@
    "escriben": [],
    "etiqueta": "investigación v2 (extract-v3)",
    "paquetes": {
-    "ai": 15,
+    "ai": 16,
     "api": 1,
     "intel": 1,
     "research": 1,
     "scripts": 1
    },
    "por_clase": {
-    "módulo": 17,
-    "prueba": 16,
+    "módulo": 18,
+    "prueba": 17,
     "ruta": 1,
     "script": 1
    },
-   "sin_pruebas": 19
+   "sin_pruebas": 20
   },
   "forecast_v1": {
    "archivos": 70,
