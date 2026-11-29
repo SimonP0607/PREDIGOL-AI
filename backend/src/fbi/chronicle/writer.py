@@ -34,7 +34,7 @@ from fbi.chronicle.verify import ChronicleOut, Dropped, Verdict, verify
 
 VERSION: Final = "chronicle-v4"
 PROMPT_VERSION: Final = "chronicle-v4"
-PROMPT_REVISION: Final = 2
+PROMPT_REVISION: Final = 3
 """The revision of the prompt's wording under the same version (part of ``WriterInput.hash``, so a plan written under an older wording is asked again).
 2 (27 Nov 2026, IA-215): measured on the 200 chronicles written after the cut was fixed, 197 lost sentences to the verifier and 542 of the 720 lost
 were the prompt's own doing - the glossary told the model that ``unknown.rules`` and ``unknown.scenarios`` were about «what is at stake» (the cue of
@@ -68,9 +68,11 @@ refuse some bounds): the verifier checks them."""
 GLOSSARY: Final[dict[str, str]] = {
     "match.intro": "the competition, its round and whether the ground is neutral",
     "match.kind": "a final, a second leg, a knockout, a derby or a friendly [kind]",
-    "table.position": "the team's zone of the table [zone] and place [rank] (a description, never a cause)",
-    "table.gap": "the points [gap] to the zone above or above the zone below [zone] (a description, never a cause)",
-    "table.pressure": "what the team plays for in the table [pressure]",
+    "table.position": "the team's zone of the table [zone: title, europe = international places, relegation, promotion] and place [rank] "
+                      "(a description, never a cause)",
+    "table.gap": "the points [gap] to the zone above or above the zone below [zone: the same codes] (a description, never a cause)",
+    "table.pressure": "what the team plays for in the table [pressure: title, europe = international places, relegation, promotion, playoff; "
+                      "settled = nothing left in the table]",
     "scenario.no_objective": "PROVED by the scenarios engine: nothing is left at stake for the team in any table it is in",
     "scenario.secured": "PROVED: the team has already secured [objetivo] in [tabla]",
     "scenario.lost": "PROVED: the team can no longer reach (or avoid) [objetivo] in [tabla]",
@@ -147,6 +149,9 @@ SYSTEM: Final = (
     "yet for this match»; for unknown.rules add that the competition's regulation is not coded. Do NOT write there se juega, en juego, "
     "pelea por, aspira / at stake, playing for, fighting for, chasing: those words state an objective, and only a scenario, table or tie "
     "fact supports one.\n\n"
+    "TABLE ZONES. The value europe of a zone or of a pressure is a CODE for the places that lead to an international club competition, on "
+    "any continent (Asia's and South America's too): write «plazas internacionales» / «international places». NEVER write Europa, europea, "
+    "europeo, Europe or European for it: no fact says which competition or which continent it is.\n\n"
     "THE KINDS OF THE FACTS (params in brackets):\n"
     + "\n".join(f"- {kind}: {meaning}" for kind, meaning in GLOSSARY.items())
 )
