@@ -39,7 +39,7 @@ def preview(conn: psycopg.Connection[Any], fixtures: list[int], *, at: datetime)
     by_kind: Counter[str] = Counter()
     missing: Counter[str] = Counter()
     examples: dict[str, str] = {}
-    real_apply, real_store = fact_writer.apply, collectors.__dict__["store"]
+    real_apply, real_store, real_refresh = fact_writer.apply, collectors.__dict__["store"], collectors.__dict__["refresh_statuses"]
 
     def apply(c: psycopg.Connection[Any], item: Any, **kw: Any) -> tuple[Any, str]:
         kept, how = real_apply(c, item, **kw)
@@ -57,10 +57,14 @@ def preview(conn: psycopg.Connection[Any], fixtures: list[int], *, at: datetime)
     def store(*_a: Any, **_k: Any) -> tuple[int, bool]:
         return 0, False
 
+    def refresh_statuses(*_a: Any, **_k: Any) -> dict[str, int]:
+        return {}  # re-deciding the statuses writes them: the preview does not
+
     previous = os.environ.get(fact_writer.SWITCH)
     os.environ[fact_writer.SWITCH] = "on"
     fact_writer.apply = apply  # type: ignore[assignment]
     collectors.__dict__["store"] = store
+    collectors.__dict__["refresh_statuses"] = refresh_statuses
     try:
         for fid in fixtures:
             got = collectors.collect_provider(conn, fid, at=at)
@@ -68,6 +72,7 @@ def preview(conn: psycopg.Connection[Any], fixtures: list[int], *, at: datetime)
     finally:
         fact_writer.apply = real_apply
         collectors.__dict__["store"] = real_store
+        collectors.__dict__["refresh_statuses"] = real_refresh
         if previous is None:
             os.environ.pop(fact_writer.SWITCH, None)
         else:

@@ -39,3 +39,19 @@ def test_a_story_already_written_is_old_in_the_preview(db: psycopg.Connection[An
     collect_provider(db, w.fixture, at=T1 + H)  # written as before
     out = preview.preview(db, [w.fixture], at=T1 + 2 * H)
     assert out["outcomes"] == {"old_story": 1}
+
+
+def test_it_runs_on_a_read_only_connection_even_with_items_already_stored(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """In production the preview failed with ``cannot execute UPDATE in a read-only transaction``: re-deciding the statuses writes."""
+    monkeypatch.delenv(fact_writer.SWITCH, raising=False)
+    from fbi.ai.collectors import collect_provider
+
+    w = _world(db)
+    _answer(db, seed, w, T1, [_ref(w, 9001), _ref(w, 9002, DOUBT, away=True)])
+    collect_provider(db, w.fixture, at=T1 + H)
+    db.execute("UPDATE ai.evidence SET status = 'OUTDATED', status_reason = 'stale'")  # so that re-deciding the statuses has something to write
+    before = db.execute("SELECT count(*), array_agg(status ORDER BY id) FROM ai.evidence").fetchone()
+    db.execute("SET LOCAL transaction_read_only = on")
+    out = preview.preview(db, [w.fixture], at=T1 + 3 * H)
+    assert out["outcomes"] == {"old_story": 2}
+    assert db.execute("SELECT count(*), array_agg(status ORDER BY id) FROM ai.evidence").fetchone() == before
