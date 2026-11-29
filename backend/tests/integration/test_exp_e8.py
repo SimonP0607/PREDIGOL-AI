@@ -26,5 +26,5 @@ def test_on_an_empty_database_it_counts_zero_of_300_and_is_never_due_or_launched
         assert (state.due, state.code, state.sample, state.required) == (False, "sample", 0, 300)
         assert "EXP-E8" not in [d.experiment for d in exp_conditions.due_now(db, at=NOW, model_code="code")]
     finally:
-        for key in ("EXP-E1", "EXP-E3", "EXP-E6", "EXP-E7", "EXP-E8"):
+        for key in ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E6", "EXP-E7", "EXP-E8"):
             exp_conditions.unregister(key)
