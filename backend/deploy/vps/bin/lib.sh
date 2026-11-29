@@ -68,6 +68,11 @@ ops() {
   compose --profile ops run --rm --no-deps -T ops "$@" < /dev/null
 }
 
+# The experiments' own container (docker-compose.yml: one CPU and a memory limit of its own), for bin/experiments-run.sh.
+experiments() {
+  compose --profile ops run --rm --no-deps -T experiments "$@" < /dev/null
+}
+
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
 # A message to the owner's Telegram. The host's alert bot (predigol.env: PREDIGOL_ALERT_BOT_TOKEN and PREDIGOL_ALERT_CHAT_ID, which no

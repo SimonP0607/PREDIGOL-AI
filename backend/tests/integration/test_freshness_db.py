@@ -145,3 +145,62 @@ def test_the_hourly_check_books_a_run_with_the_error_naming_the_stopped_stage_an
     finally:
         ledger.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'stall_check'")
         ledger.close()
+
+
+# ── the weekly research delegated to the operations timer (RP-1.6, IA-233) ───────────────────────────────────────────
+
+
+def launched(conn: Any, finished: datetime, *, job: str = "research_v2", skipped: str | None = None) -> None:
+    """A row of the launcher's (``fbi.research.launcher._book``): job ``experiment_run``, what it ran in ``params.job``."""
+    from psycopg.types.json import Jsonb
+
+    params: dict[str, Any] = {"job": job, "memory_mb": 2048}
+    if skipped is not None:
+        params["skipped"] = skipped
+    conn.execute("INSERT INTO raw.ingestion_runs (job_name, job_type, status, started_at, finished_at, params) "
+                 "VALUES ('experiment_run', 'experiment_run', 'completed', %s, %s, %s)", (finished, finished, Jsonb(params)))
+
+
+@pytest.fixture()
+def delegated(conn: Any) -> Iterator[Any]:
+    conn.execute("DELETE FROM raw.ingestion_runs WHERE job_name = 'experiment_run'")
+    run(conn, "run_watchdog", AT - timedelta(days=20))
+    run(conn, "research_v2_weekly", AT - timedelta(hours=2))  # the worker's own pass, which only says it delegated
+    conn.execute("UPDATE raw.ingestion_runs SET params = '{\"skipped\": \"delegado_a_operaciones\"}'::jsonb WHERE job_name = 'research_v2_weekly'")
+    yield conn
+    conn.rollback()
+    conn.execute("DELETE FROM raw.ingestion_runs WHERE job_name = 'experiment_run'")
+    conn.commit()
+
+
+def test_a_pass_that_only_delegated_is_not_a_run_of_the_weekly_stage(delegated: Any) -> None:
+    assert by_key(delegated)["patron"].status == "parada", "the worker saying «delegated» proves nothing ran"
+
+
+def test_the_launchers_run_of_the_research_is_the_run_of_the_stage_while_it_is_delegated(delegated: Any) -> None:
+    launched(delegated, AT - timedelta(days=3))
+    got = by_key(delegated)["patron"]
+    assert got.status == "al_dia" and got.last_at == AT - timedelta(days=3)
+
+
+def test_a_launch_that_looked_and_found_it_not_due_is_a_sign_of_life_and_a_refusal_is_not(delegated: Any) -> None:
+    from fbi.research import launcher
+
+    launched(delegated, AT - timedelta(days=1), skipped="another experiment is running (advisory lock held)")
+    launched(delegated, AT - timedelta(hours=5), skipped=f"the worker runs research_v2 itself: {launcher.RUNNER_SWITCH} is not ops")
+    assert by_key(delegated)["patron"].status == "parada", "a refused launch is not a run"
+    launched(delegated, AT - timedelta(hours=1), skipped=launcher.NOT_DUE_RESEARCH)
+    assert by_key(delegated)["patron"].status == "al_dia"
+
+
+def test_the_launch_of_another_experiment_is_not_the_weekly_research(delegated: Any) -> None:
+    launched(delegated, AT - timedelta(hours=1), job="experiments_due")
+    assert by_key(delegated)["patron"].status == "parada"
+
+
+def test_the_stage_names_what_the_launcher_writes() -> None:
+    from fbi.research import launcher
+
+    assert freshness.DELEGATED_JOB == launcher.JOB_TYPE and freshness.DELEGATED_NAME in launcher.WORKER_JOBS
+    assert freshness.DELEGATED_ALIVE == ("", launcher.NOT_DUE_RESEARCH)
+    assert launcher.DELEGATED not in freshness.ALIVE_SKIPS, "the worker's «delegated» is never a run by itself"

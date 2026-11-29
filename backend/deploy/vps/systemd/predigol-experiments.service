@@ -1,0 +1,10 @@
+[Unit]
+Description=PrediGol: the plan's experiments that are due, in their own container (one at a time, with memory, CPU and time ceilings)
+Requires=docker.service
+After=docker.service predigol.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/predigol/backend/deploy/vps/bin/experiments-run.sh
+TimeoutStartSec=4500
+Nice=10
