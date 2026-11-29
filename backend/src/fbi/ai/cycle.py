@@ -48,7 +48,7 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import entity_research, gates, research, research_order
+from fbi.ai import coverage_registry, entity_research, gates, research, research_order
 from fbi.ai import review_retirement as retire
 from fbi.ai.analysis import ValueOption, build_cards, store_analysis
 from fbi.ai.batch import CYCLE_LOCK, BatchClient, BatchQueue, abandon_unsent, open_counts
@@ -319,6 +319,8 @@ def run_analysis_cycle(conn: psycopg.Connection[Any], *, at: datetime, settings:
             report.status = "failed"
             report.errors.append(f"{type(exc).__name__}: {exc}"[:300])
             log.error("ai.cycle.failed", error=report.errors[-1])
+        if coverage_registry.mode() == "on":  # RP-5.3: what each pass read, kept when the cycle ends; never part of a decision
+            _isolated(conn, report, "research_coverage", lambda: _coverage(conn, report, at=at))
         close_cycle(conn, report.cycle_id, report, at=at)
     finally:
         conn.rollback()
@@ -326,6 +328,15 @@ def run_analysis_cycle(conn: psycopg.Connection[Any], *, at: datetime, settings:
             cur.execute("SELECT pg_advisory_unlock(%s)", (CYCLE_LOCK,))
         conn.commit()
     return report
+
+
+def _coverage(conn: psycopg.Connection[Any], report: CycleReport, *, at: datetime) -> None:
+    """The rows the register of research lacks (``fbi.ai.coverage_registry``), written and committed apart from everything else of the cycle: what a
+    match left half-done was rolled back before, and a failure here is the register's alone (``_isolated``)."""
+    conn.rollback()
+    for name, n in coverage_registry.record(conn, at=max(at, now())).items():  # the passes of this very cycle ended after its own instant
+        report.counts[f"coverage_{name}"] = n
+    conn.commit()
 
 
 @dataclass
@@ -758,6 +769,7 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
 
     # the web (first and pre passes; the most important matches; only a stale cached answer is asked again)
     barrier: str | None = None  # why a match that asked for research was not read
+    skipped: str | None = None  # RP-5.3: why the web, once chosen, was not asked (``Collected.skipped``); kept only with the register on
     if kind not in ("first", "pre", "request"):
         barrier = "no_search_pass"
     elif not web:
@@ -790,6 +802,7 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
             report.counts["web_items"] += got.extracted
             if got.skipped:
                 report.counts[f"web_skipped_{got.skipped}"] += 1
+            skipped = got.skipped
             conn.commit()
         if research_mode != "off":
             spent, ran = _research_v2(conn, settings, report, counts, fid, at=at, ledger=ledger, search=search, provider=provider,
@@ -800,6 +813,8 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
         if settings.research_unified == "shadow":
             _research_unified(conn, settings, report, counts, fid, at=at, ledger=ledger, provider=provider, transport=transport,
                               levels=levels)
+    if coverage_registry.mode() == "on":  # RP-5.3: the pass keeps why it did not read the web (off: its counts are what they always were)
+        coverage_registry.note(counts, barrier=barrier, skipped=skipped)
     if asks:
         counts["research_asked"] = len(asks)
         report.counts["research_asked"] += len(asks)
