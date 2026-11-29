@@ -86,6 +86,9 @@ at worst, and a duplicated tick costs nothing at all.
     decision-v1 decided (the mirror), and each decision is kept in ``intel.decisions_v2`` with its moment in ``intel.decision_v2_moments``
     (``fbi.shadowjobs.decision_v2``, IA-093); its chains go to the cycle of states through the cycle's API. Database and RAW only; nothing
     a reader, a pick or decision-v1 sees.
+  * ``ladder_shadow``  every 30 min (``FBI_LADDER_SHADOW_MINUTES``), only while ``FBI_LADDER_SHADOW`` is ``shadow`` (off by default): the stored figures of
+    the next matches beside the coherent ladder (``fbi.shadowjobs.ladder_shadow``, IA-220, ``ladder-projection-v1``), one photograph per match 3 to 4.5 h before kick-off, append-only, in
+    ``intel.ladder_shadow`` and ``intel.ladder_shadow_matches``. Database only; no provider, no model; nothing reads it but the report of ``LAD-P1``.
   * ``lineup_estimate_shadow``  every 5 min (``FBI_LINEUP_ESTIMATE_MINUTES``), only while ``FBI_LINEUP_ESTIMATE`` is ``shadow`` (off by
     default): the estimated starters of the tracked matches at E1 and E4 (``fbi.shadowjobs.lineup_estimate``, IA-094,
     ``lineup-estimate-v1``), one row per player in ``intel.lineup_estimates``, sealed ``sin_calibrar``. Database only; no provider, no
@@ -94,7 +97,7 @@ at worst, and a duplicated tick costs nothing at all.
     default): ``player-engine-v2`` (``fbi.shadowjobs.player_forecast``, IA-129) forecasts every player market of the tracked matches at
     E1 and E4 - expected minutes x rate per 90 x the start probability of ``lineup-estimate-v1`` - one row per player, family and line
     in ``intel.player_forecasts``. Database only; no provider, no model; nothing a reader, a pick or a decision reads.
-  * ``stats_documents``  once a night at 07:20 UTC (and 12 minutes after the worker starts), only while ``FBI_STATS_AGG`` is ``on`` (off
+  * ``stats_documents``  once a night at 07:20 UTC (and 12 minutes after the worker starts, unless a full pass ended in the last 20 hours: OPS-026), only while ``FBI_STATS_AGG`` is ``on`` (off
     by default): the statistics documents of plan EA (``fbi.stats.job``: percentiles, pulse, goals by interval, survival of 0-0, game
     states, trends) into ``analytics.stat_documents``. Database only; no provider, no model; nothing a model, a pick or a decision reads.
   * ``availability_refresh``  once a night at 08:00 UTC (attempts again at 08:40 and 11:20 when the first found no room), only while
@@ -1394,6 +1397,27 @@ async def _lineup_estimate_shadow() -> None:
     await asyncio.to_thread(_lineup_estimate_shadow_now)
 
 
+@_booked("ladder_shadow")
+def _ladder_shadow_now() -> None:
+    """The shadow of the coherent line ladder (RP-2.2, IA-220): one pass. Never raises; writes only ``intel.ladder_shadow*``."""
+    from fbi.shadowjobs import ladder_shadow as ls
+
+    if ls.mode() != "shadow":
+        job_book.skip()
+        return
+    try:
+        with _connect() as conn:
+            r = ls.run_pass(conn, now=now())
+        log.info("ladder_shadow.run", **{k: v for k, v in r.as_json().items() if k != "errors"}, errors=r.errors[:3])
+    except Exception as exc:
+        log.error("ladder_shadow.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _ladder_shadow() -> None:
+    new_run_id()
+    await asyncio.to_thread(_ladder_shadow_now)
+
+
 @_booked("player_forecast_shadow")
 def _player_forecast_shadow_now() -> None:
     """player-engine-v2 (IA-129): one pass. Never raises; writes only ``intel.player_forecasts``."""
@@ -1436,6 +1460,26 @@ async def _stats_documents() -> None:
     await asyncio.to_thread(_stats_documents_now)
 
 
+STATS_CATCH_UP_HOURS = 20
+"""PM-13-05 (OPS-026): the catch-up pass that follows a start of the worker runs only when no full pass ended in this many hours."""
+
+
+def _stats_pass_needed(hours: int = STATS_CATCH_UP_HOURS) -> bool:
+    """PM-13-05 (OPS-026): should a start of the worker schedule the catch-up pass of the statistics documents? Measured on 26 Nov 2026:
+    nine restarts of the worker in a day (every merge deploys) started nine passes twelve minutes after each, 26 to 35 minutes long, that
+    grew the process by 470 to 1,930 MiB each and at least five stopped at the 35-minute limit: the biggest peaks of the day, for
+    documents the nightly pass (07:20 UTC) rewrites anyway. It is needed only when no pass finished whole (no ``stopped_reason``) in the
+    last ``hours``. Whatever fails to answer says yes: the behaviour of before."""
+    try:
+        with _connect() as conn:
+            row = conn.execute("SELECT 1 FROM analytics.stat_runs WHERE finished_at IS NOT NULL AND stopped_reason IS NULL "
+                               "AND finished_at > now() - make_interval(hours => %s) LIMIT 1", (hours,)).fetchone()
+        return row is None
+    except Exception as exc:
+        log.warning("worker.stats_pass_check_failed", error=f"{type(exc).__name__}: {exc}"[:200])
+        return True
+
+
 APP_DIR = Path(__file__).resolve().parents[2]
 """Where ``python -m scripts.<name>`` runs (``/app`` in the image)."""
 
@@ -1459,20 +1503,23 @@ def _tail(done: subprocess.CompletedProcess[str], lines: int = 3) -> str:
     return " | ".join(out + err)[:600]
 
 
-def _no_room(job_type: str, retry: bool) -> bool:
-    """True, with a ledger row, when the container lacks the room for one of the matrix's processes (``fbi.coverage.job.HEADROOM_MIB``)."""
+def _no_room(job_type: str, retry: bool, needed_mib: float | None = None, *, record: bool = True) -> bool:
+    """True, with a ledger row (unless ``record`` is off), when the container lacks the room for one of the processes the worker starts:
+    the matrix's (``fbi.coverage.job.HEADROOM_MIB``) or, with ``needed_mib``, the one the caller names (the night's fill, OPS-027)."""
     from fbi.coverage import job as cov
     from fbi.ingestion.ledger import RunCounters, RunLedger
 
+    needed = cov.HEADROOM_MIB if needed_mib is None else needed_mib
     room = cov.headroom_mib()
-    if room is None or room >= cov.HEADROOM_MIB:
+    if room is None or room >= needed:
         return False
-    with _connect() as conn:
-        ledger = RunLedger(conn)
-        run_id = ledger.open(job_type, params={"skipped": "sin_margen_de_memoria", "headroom_mib": room,
-                                               "needed_mib": cov.HEADROOM_MIB, "retry": retry})
-        ledger.close(run_id, RunCounters(stopped_early="sin_margen_de_memoria"))
-    log.warning(f"{job_type}.skipped", reason="sin_margen_de_memoria", headroom_mib=room, needed_mib=cov.HEADROOM_MIB)
+    if record:
+        with _connect() as conn:
+            ledger = RunLedger(conn)
+            run_id = ledger.open(job_type, params={"skipped": "sin_margen_de_memoria", "headroom_mib": room,
+                                                   "needed_mib": needed, "retry": retry})
+            ledger.close(run_id, RunCounters(stopped_early="sin_margen_de_memoria"))
+    log.warning(f"{job_type}.skipped", reason="sin_margen_de_memoria", headroom_mib=room, needed_mib=needed)
     return True
 
 
@@ -1573,6 +1620,8 @@ async def _period_stats() -> None:
 PERIOD_FILL_TIMEOUT = 5 * 3600.0
 """The night's fill stops by itself at 03:25 UTC (``scripts.period_backfill``): this is the most the worker waits for the process."""
 PERIOD_FILL_MEMORY_MIB = 384
+_PERIOD_FILL_START = threading.Lock()
+"""One start of the night's fill at a time in this worker (the slots of the scheduler and the start after a restart may meet)."""
 
 
 def _period_backfill_running() -> bool:
@@ -1582,30 +1631,41 @@ def _period_backfill_running() -> bool:
     return row is not None
 
 
-def _period_backfill_now() -> None:
-    """PM-05-02 (BE-098): START the night's fill of the statistics by half in a process of its own (``scripts.period_backfill``), never
-    here: its own cap, its own priority, and nothing of the worker's memory. Only while ``FBI_STATS_BY_PERIOD_FILL`` is on and the
-    container has the room; one at a time (a start while the night's process still runs does nothing). Never raises."""
+def _period_backfill_now(*, retry: bool = False) -> None:
+    """PM-05-02 (BE-098, OPS-027): START the night's fill of the statistics by half in a process of its own (``scripts.period_backfill``),
+    never here: its own cap, its own priority, and nothing of the worker's memory. Only while ``FBI_STATS_BY_PERIOD_FILL`` is on and the
+    container has the room the process needs (``period_stats.FILL_HEADROOM_MIB``); one at a time (a start while the night's process still
+    runs does nothing). Every start after the first of a night is a retry: it leaves no ledger row when it finds no room (the process
+    writes its own, and the night's caps are the process's, not the number of starts). Never raises."""
     from fbi.ingestion import period_stats
 
     if period_stats.fill_mode() != "on":
         return
+    if not _PERIOD_FILL_START.acquire(blocking=False):  # another start of this worker is on it: two processes would ask the same matches
+        return
     try:
-        if _period_backfill_running() or _no_room("period_backfill", False):
+        if _period_backfill_running() or _no_room("period_backfill", retry, period_stats.FILL_HEADROOM_MIB, record=not retry):
             return
         done = subprocess.run([sys.executable, "-m", "scripts.period_backfill", "run", "--scheduled", "--max-memory-mib",
                                str(PERIOD_FILL_MEMORY_MIB)], cwd=APP_DIR, capture_output=True, text=True, timeout=PERIOD_FILL_TIMEOUT,
                               check=False, env={**os.environ, **LEAN_ENV})
-        log.info("period_backfill.run", exit=done.returncode, last=_tail(done))
+        log.info("period_backfill.run", exit=done.returncode, last=_tail(done), retry=retry)
     except subprocess.TimeoutExpired:
         log.error("period_backfill.timeout", seconds=PERIOD_FILL_TIMEOUT)
     except Exception as exc:
         log.error("period_backfill.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+    finally:
+        _PERIOD_FILL_START.release()
 
 
 async def _period_backfill() -> None:
     new_run_id()
     await asyncio.to_thread(_period_backfill_now)
+
+
+async def _period_backfill_retry() -> None:
+    new_run_id()
+    await asyncio.to_thread(functools.partial(_period_backfill_now, retry=True))
 
 
 async def _availability_shadow_retry() -> None:
@@ -2275,7 +2335,7 @@ WORKER_JOB_TYPES = frozenset({
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
-    "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow",
+    "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
 }) | frozenset(job_book.BOOKED_JOB_TYPES)
 """The ledger job types this worker opens (fbi.ops.run_watchdog: a run of one of these, opened before the current
 worker process and recorded without an owner, belonged to a previous worker)."""
@@ -2698,6 +2758,14 @@ async def main() -> None:
                           misfire_grace_time=les.every_minutes() * 60, next_run_time=moment + timedelta(minutes=4))
     else:
         log.info("worker.lineup_estimate_shadow_off", hint="FBI_LINEUP_ESTIMATE is not shadow: no estimated starters are kept (IA-094)")
+    from fbi.shadowjobs import ladder_shadow as lad
+
+    if lad.mode() == "shadow":
+        scheduler.add_job(_deadline("ladder_shadow", "ladder_shadow", _ladder_shadow), "interval",
+                          minutes=lad.every_minutes(), id="ladder_shadow", max_instances=1, coalesce=True,
+                          misfire_grace_time=lad.every_minutes() * 60, next_run_time=moment + timedelta(minutes=6))
+    else:
+        log.info("worker.ladder_shadow_off", hint="FBI_LADDER_SHADOW is not shadow: the coherent ladder is not kept beside the stored figures (IA-220)")
     from fbi.shadowjobs import player_forecast as pfs
 
     if pfs.mode() == "shadow":
@@ -2712,8 +2780,11 @@ async def main() -> None:
         scheduler.add_job(_deadline("stats_documents", "stats_documents", _stats_documents), "cron", hour=stats_job.HOUR,
                           minute=stats_job.MINUTE, timezone="UTC", id="stats_documents", max_instances=1, coalesce=True,
                           misfire_grace_time=3 * 3600)
-        scheduler.add_job(_deadline("stats_documents", "stats_documents", _stats_documents), "date",
-                          run_date=moment + timedelta(minutes=12), id="stats_documents_catch_up", max_instances=1)
+        if _stats_pass_needed():
+            scheduler.add_job(_deadline("stats_documents", "stats_documents", _stats_documents), "date",
+                              run_date=moment + timedelta(minutes=12), id="stats_documents_catch_up", max_instances=1)
+        else:
+            log.info("worker.stats_documents_catch_up_skipped", hint=f"a full pass ended in the last {STATS_CATCH_UP_HOURS} hours")
     else:
         log.info("worker.stats_documents_off", hint="FBI_STATS_AGG is not on: no statistics documents are computed (plan EA)")
     from fbi.coverage import job as cov_job
@@ -2749,12 +2820,19 @@ async def main() -> None:
     else:
         log.info("worker.period_stats_off", hint="FBI_STATS_BY_PERIOD is off: the statistics by half are not asked for")
     if period_job.fill_mode() == "on":
-        # PM-05-02 (BE-098): the night's fill starts at 22:30 UTC in a process of its own; the two later starts do nothing while it runs and
-        # pick the night up again when a restart of the worker cut it short.
-        for hour, minute in ((22, 30), (0, 50), (2, 0)):
-            scheduler.add_job(_deadline("period_backfill", "period_backfill", _period_backfill), "cron", hour=hour, minute=minute,
-                              timezone="UTC", id=f"period_backfill_{hour:02d}{minute:02d}", max_instances=1, coalesce=True,
+        # PM-05-02 (BE-098, OPS-027): the night's fill starts at 22:30 UTC in a process of its own. A deploy restarts the worker (and the
+        # process with it) several times a day, so the pass is picked up again at 10 past each hour until 02:10 and four minutes after
+        # each start of the worker inside the window: a start while the pass runs does nothing, and the night's caps (5,000 requests, the
+        # lane, the budget) are the process's, however many starts there are.
+        scheduler.add_job(_deadline("period_backfill", "period_backfill", _period_backfill), "cron", hour=22, minute=30,
+                          timezone="UTC", id="period_backfill_2230", max_instances=1, coalesce=True, misfire_grace_time=20 * 60)
+        for hour in (23, 0, 1, 2):
+            scheduler.add_job(_deadline("period_backfill", "period_backfill", _period_backfill_retry), "cron", hour=hour, minute=10,
+                              timezone="UTC", id=f"period_backfill_{hour:02d}10", max_instances=1, coalesce=True,
                               misfire_grace_time=20 * 60)
+        if period_job.fill_window_open(moment + timedelta(minutes=4)):
+            scheduler.add_job(_deadline("period_backfill", "period_backfill", _period_backfill_retry), "date",
+                              run_date=moment + timedelta(minutes=4), id="period_backfill_resume", max_instances=1)
     else:
         log.info("worker.period_backfill_off", hint="FBI_STATS_BY_PERIOD_FILL is off: the fill of the statistics by half does not run")
     from fbi.shadowjobs import eval_cycle as ec
