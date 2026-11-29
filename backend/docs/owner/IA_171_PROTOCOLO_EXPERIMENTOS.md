@@ -40,6 +40,9 @@ una promoción pide además la prueba intacta, la sombra prospectiva con la mues
 
 Los umbrales numéricos de la auditoría están en `exp_protocol.THRESHOLDS` y no se han tocado.
 
+Lo que el protocolo de EXP-E4 dejó para el código (las tres especificaciones, la medida y la lectura del veredicto) está registrado, antes de
+calcular nada, como anexo `exp-e4-def-v1`: `IA_234_EXP_E4_TARJETAS_JERARQUICO.md`.
+
 ## Pruebas
 
 `tests/unit/test_exp_protocol.py`: huellas fijadas; protocolos completos y fechados; rechazo de un veredicto sin protocolo, con otra huella o

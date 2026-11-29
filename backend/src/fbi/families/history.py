@@ -116,6 +116,17 @@ def count_complete(conn: psycopg.Connection[Any], measures: tuple[str, ...]) -> 
     return 0 if row is None else int(row[0])
 
 
+def counts(conn: psycopg.Connection[Any], measure: str, *, since: datetime, cutoff: datetime) -> dict[int, int]:
+    """How many finished matches ``load`` would return for each followed competition, with the same window and the same conditions (a light count:
+    one grouped query, nothing of a match is read)."""
+    sql = (f"SELECT o.competition_id, count(*) FROM market.fixture_outcomes o {STATS_JOIN if needs_corroboration(measure) else ''} "
+           "WHERE o.is_tracked AND o.kickoff_at >= %(since)s AND o.kickoff_at <= %(latest)s "
+           f"AND {complete_condition(measure)} GROUP BY o.competition_id")
+    with conn.cursor() as cur:
+        cur.execute(sql, {"since": since, "latest": latest_kickoff(cutoff)})
+        return {int(r[0]): int(r[1]) for r in cur.fetchall()}
+
+
 def load(conn: psycopg.Connection[Any], measure: str, *, since: datetime, cutoff: datetime, use_neutral: bool = False,
          with_referee: bool = False) -> dict[int, list[Match]]:
     """The finished matches of the followed competitions with a kick-off in ``[since, cutoff - OUTCOME_KNOWN_AFTER]``, by competition.
