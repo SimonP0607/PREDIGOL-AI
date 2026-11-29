@@ -44,6 +44,7 @@ from fbi.market import coherence
 from fbi.market.eligibility import Verdict, verdict
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, implied, unify
+from fbi.market.price_glossary import FAIR_PRICE_HOUSES
 from fbi.market.rule_text import TEXT_BY_KEY
 from fbi.market.rules import rule_for
 from fbi.market.settle_coverage import SeasonCoverage
@@ -230,10 +231,12 @@ def _age_minutes(captured: datetime, moment: datetime) -> int:
 
 
 def _implied(i: tuple[Any, ...], moment: datetime) -> Implied:
-    """The consensus of the houses as a figure, the fair odds it is equivalent to and how old it is (RP-10.1)."""
+    """The consensus of the houses as a figure, the fair odds it is equivalent to and how old it is (RP-10.1). The fair odds is said only when
+    three houses at least make the consensus (``price_glossary.FAIR_PRICE_HOUSES``): with one or two, the figure and its houses travel without it."""
     value = float(i[0])
+    fair = round(1 / value, 3) if 0 < value < 1 and int(i[1]) >= FAIR_PRICE_HOUSES else None
     return Implied(value=fx.half_up(i[0], 4), pct=fx.pct_int(i[0]), books=i[1], as_of=i[2], reference="consenso_vigente",
-                   fair_odds=round(1 / value, 3) if 0 < value < 1 else None, age_minutes=_age_minutes(i[2], moment))
+                   fair_odds=fair, age_minutes=_age_minutes(i[2], moment))
 
 
 def _settlement(rule_key: str | None) -> SettlementRule | None:

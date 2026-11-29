@@ -46,6 +46,20 @@ def test_the_card_serves_each_language() -> None:
     assert pg.references("en")[1]["name"] == "Real close"
 
 
+def test_the_builder_calls_no_price_fair_with_fewer_than_three_houses() -> None:
+    """IA-232 (RP-10.1): the glossary's own rule, kept by the builder. One or two houses: the consensus and how many they are, no fair odds -
+    and so nothing for ``problems`` to find (3.634 selections of 20 matches carried a fair price of one or two houses on 29-nov-2026)."""
+    from fbi.market import reader_odds
+
+    assert pg.FAIR_PRICE_HOUSES == reader_odds.MIN_HOUSES == 3, "one number for what a fair price needs, on the board and in the comparator"
+    for books in (1, 2):
+        imp = mp._implied((0.4, books, MOMENT), MOMENT)
+        assert imp.fair_odds is None and imp.books == books and imp.value == 0.4 and imp.pct == 40
+        assert pg.problems(selection(implied=imp.model_dump(mode="json"))) == []
+    three = mp._implied((0.4, 3, MOMENT), MOMENT)
+    assert three.fair_odds == 2.5 and pg.problems(selection(implied=three.model_dump(mode="json"))) == []
+
+
 def test_the_builder_says_the_fair_odds_the_age_and_the_reference() -> None:
     imp = mp._implied((0.4, 7, MOMENT - timedelta(minutes=12, seconds=30)), MOMENT)
     assert imp.reference == "consenso_vigente" and imp.fair_odds == 2.5 and imp.age_minutes == 12 and imp.books == 7

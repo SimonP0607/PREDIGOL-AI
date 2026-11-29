@@ -77,3 +77,23 @@ def test_the_public_projection_carries_the_same_optional_fields(db: psycopg.Conn
 def test_the_report_over_a_real_answer_is_coherent(db: psycopg.Connection[Any], priced: int) -> None:
     doc = cli.report([market_probs.build(db, priced, at=AT).model_dump(mode="json")])
     assert doc["coherent"] is True and doc["matches"] == 1 and doc["matches_with_all_producible"] == 1
+
+
+def test_a_market_two_houses_price_carries_its_consensus_without_a_fair_price(db: psycopg.Connection[Any], seed: Seed,
+                                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-232 (RP-10.1): the incoherence of the report of 29-nov-2026 («a fair price from fewer than three houses», 3.634 selections of 20
+    matches). The consensus of two houses still travels with its houses and its age; nobody calls its reciprocal a fair price."""
+    db.execute("UPDATE core.fixtures SET kickoff_at = %s WHERE id = %s", (AT + timedelta(hours=8), seed.fixture_id))
+    book = CurrentBook(fixture_id=seed.fixture_id, kickoff_at=AT + timedelta(hours=8), in_force=None,  # type: ignore[arg-type]
+                       quotes=quotes_of(houses(db, 2), AT))
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id: book)
+    dumped = market_probs.build(db, seed.fixture_id, at=AT + timedelta(minutes=30)).model_dump(mode="json")
+    (market,) = dumped["markets"]["items"]
+    for sel in market["selections"]:
+        implied = sel["implied"]
+        assert implied["books"] == 2 and implied["value"] and "fair_odds" not in implied
+        assert implied["reference"] == "consenso_vigente" and implied["age_minutes"] is not None
+        assert "fair_odds" not in pg.present(sel, market) and {"fair_probability", "houses", "best_price"} <= pg.present(sel, market)
+    doc = cli.report([dumped])
+    assert doc["coherent"] is True and doc["incoherences"] == {}, "the board no longer says what the glossary forbids"
+    assert doc["matches_with_all_producible"] == 0, "and the report still says this match does not carry the eight concepts"
