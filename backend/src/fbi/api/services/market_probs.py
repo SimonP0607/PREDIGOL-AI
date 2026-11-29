@@ -41,7 +41,7 @@ from fbi.api.services.market_status import MarketCatalogue, load_catalogue
 from fbi.api.switches import market_probs_on, parlay_markets_v2_on
 from fbi.core.clock import now
 from fbi.market import coherence
-from fbi.market.eligibility import verdict
+from fbi.market.eligibility import Verdict, verdict
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, implied, unify
 from fbi.market.rule_text import TEXT_BY_KEY
@@ -52,7 +52,7 @@ from fbi.odds.quote_taxonomy import spec_for
 from fbi.picks.count_settlement import settle_numbers
 from fbi.picks.settlement import Status
 from fbi.statmath import formulas as fx
-from fbi.userdata.records import MarketPolicy
+from fbi.userdata.records import MarketPolicy, outlier_price
 
 HISTORY: Final = 10
 CACHE_SECONDS: Final = 60
@@ -245,6 +245,16 @@ def _settlement(rule_key: str | None) -> SettlementRule | None:
                           differ_es=text.differ_es or None, differ_en=text.differ_en or None)
 
 
+def _parlay_flag(v: Verdict, top: CurrentQuote, fair: tuple[Any, ...] | None) -> ParlayFlag:
+    """What Mi parlay says of a selection now: the rule of its market (``verdict``) and, for one the rule takes, the check of the outlier price the
+    server makes when the leg comes in (``fbi.userdata.records.validate_parlay``), on the same two numbers - the best price in force and the
+    consensus of the houses, rounded as the server rounds it. Without it the mark said «se puede añadir» for a price the server then refused
+    (IA-230: 638 selections of 321 matches on 28-nov-2026, extreme lines; measured by plan PM's shadow of the matrix)."""
+    if v.allowed and fair is not None and outlier_price({"best_odds": top.odds, "p_fair": Decimal(str(round(float(fair[0]), 6)))}):
+        return ParlayFlag(allowed=False, reason="precio_atipico")
+    return ParlayFlag(allowed=v.allowed, reason=cast(Any, v.reason))
+
+
 def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue: MarketCatalogue | None = None,
           shadow: bool = False) -> MarketProbsPrivate:
     moment = at or now()
@@ -327,7 +337,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
             selections.append(SelectionMarksPrivate(
                 selection=sel, line=float(line), best_odds=float(top.odds), bookmaker=top.bookmaker, model=model,
                 implied=_implied(i, moment) if i else _missing("sin_datos"),
-                history=history(home_rows, away_rows, top), parlay=ParlayFlag(allowed=v.allowed, reason=cast(Any, v.reason)),
+                history=history(home_rows, away_rows, top), parlay=_parlay_flag(v, top, i),
                 model_shadow=shadow_p, figure_base=cast(Any, base), shadow_base=cast(Any, shadow_base),
                 best_implied=round(1 / float(top.odds), 4), price_age_minutes=_age_minutes(top.captured_at, moment)))
         selections = _coherent(lead.kind, selections)
