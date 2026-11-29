@@ -248,6 +248,7 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
     from fbi.intel.leakage_v10 import audit_day as audit_day_v10
     from fbi.intel.outcomes import settle_decisions
     from fbi.intel.report import days_to_report, write_report
+    from fbi.market import closing_consensus
 
     today = local_day(at)
     calib: dict[str, Any] = {}
@@ -275,6 +276,7 @@ def run_nightly(conn: psycopg.Connection[Any], *, at: datetime, after: Extra | N
 
     return _run(conn, "nightly", at, with_extra([
         ("outcomes", lambda: settle_decisions(conn, at=at)),
+        ("real_close", lambda: closing_consensus.step(conn, at=at)),
         ("postmortems", lambda: postmortems_step(conn, at=at)),
         ("memory", lambda: memory_step(conn, at=at)),
         ("calibration", _calibration),
@@ -312,7 +314,12 @@ def run_weekly(conn: psycopg.Connection[Any], *, at: datetime) -> RunReport:
     def _patterns() -> dict[str, Any]:
         from fbi.research import pattern_search
 
-        return pattern_search.weekly(conn, at=at)
+        out = pattern_search.weekly(conn, at=at)
+        from fbi.research import decision_groups
+
+        if decision_groups.mode() != "off":  # RP-8.5: the fixed groups of decisions go in the same step, so the weekly job keeps its steps and their order
+            out["decision_groups"] = decision_groups.weekly(conn, at=at)
+        return out
 
     def _learning_analyst() -> dict[str, Any]:
         from fbi.ai.agents import analyst

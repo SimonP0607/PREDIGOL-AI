@@ -30,7 +30,7 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from fbi.ai import cache, gates, source_policy
+from fbi.ai import cache, fact_writer, gates, source_policy
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.budget_v3 import exa_budget
 from fbi.ai.config import AiSettings
@@ -101,6 +101,8 @@ class Collected:
     quarantine: dict[str, int] = field(default_factory=dict)
     """IA-060: what the quarantined extractor did with the pages of this pass (``fbi.ai.quarantine``, the ``xq_*`` counts), when
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
+    fact_schema: dict[str, int] = field(default_factory=dict)
+    """RP-4.1 (``fbi.ai.fact_writer``): how each fact of the provider was written - ``off``, ``new_story``, ``same_story``, ``old_story`` or ``incomplete``."""
 
 
 def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> Collected:
@@ -118,6 +120,7 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
     team_of = {f["home_provider_id"]: (f["home_team_id"], f["home_name"]),
                f["away_provider_id"]: (f["away_team_id"], f["away_name"])}
     out = Collected()
+    schema_on = fact_writer.mode() == "on"
     for a in absences:
         team = team_of.get(a["provider_team_id"])
         if team is None:
@@ -132,6 +135,9 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
             provider_player_id=a["provider_player_id"], source_tier="provider", event_at=f["kickoff_at"],
             payload_hash=a["payload_hash"], confidence=0.75 if assertion == "out" else 0.5, relevance=0.7,
             attributes={"player_name": a["player_name"], "absence_type": a["absence_type"], "reason": a["reason"]})
+        side = "home" if team[0] == f["home_team_id"] else "away"
+        item, how = fact_writer.apply(conn, item, side=side, fresh_until=f["kickoff_at"], enabled=schema_on)
+        out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, item, at=at)
         out.created += int(created)
         out.seen += 1
@@ -148,6 +154,8 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
             story_key=f"lineup:{fixture_id}:{lu['team_side']}", assertion="info", source_tier="provider",
             event_at=f["kickoff_at"], payload_hash=lu["payload_hash"], confidence=0.95, relevance=0.9,
             attributes={"formation": lu["formation"], "coach": lu["coach_name"], "starters": sorted(ids)})
+        item, how = fact_writer.apply(conn, item, side=lu["team_side"], fresh_until=f["kickoff_at"], enabled=schema_on)
+        out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, item, at=at)
         out.created += int(created)
         out.seen += 1

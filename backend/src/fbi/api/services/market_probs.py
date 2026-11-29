@@ -29,6 +29,7 @@ from fbi.api.contracts.intelligence.market_probs import (
     MarketProbsPrivate,
     ParlayFlag,
     SelectionMarksPrivate,
+    SettlementRule,
 )
 from fbi.api.contracts.intelligence.projection import to_public
 from fbi.api.contracts.intelligence.stats_profile import Ref
@@ -43,6 +44,7 @@ from fbi.market import coherence
 from fbi.market.eligibility import verdict
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, implied, unify
+from fbi.market.rule_text import TEXT_BY_KEY
 from fbi.market.rules import rule_for
 from fbi.market.settle_coverage import SeasonCoverage
 from fbi.odds.quote_current import CurrentQuote, market_key
@@ -60,11 +62,18 @@ SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home_name,
   FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE f.id = %(f)s
 """
+SIDE_IDS_SQL: Final = """
+SELECT f.id FROM core.fixtures f
+ WHERE {column} = %(team)s AND f.kickoff_at < %(kickoff)s AND f.status_group = 'finished'
+ ORDER BY f.kickoff_at DESC LIMIT %(slack)s
+"""
 SIDE_HISTORY_SQL: Final = """
-SELECT o.* FROM market.fixture_outcomes o JOIN core.fixtures f ON f.id = o.fixture_id
- WHERE {column} = %(team)s AND o.kickoff_at < %(kickoff)s AND o.goals_ft_home IS NOT NULL
+SELECT o.* FROM market.fixture_outcomes o
+ WHERE o.fixture_id = ANY(%(ids)s::bigint[]) AND o.goals_ft_home IS NOT NULL
  ORDER BY o.kickoff_at DESC LIMIT %(n)s
 """
+HISTORY_SLACK: Final = 5
+"""Finished matches read per match wanted: the first ones of a team without a score (a view row needs a result) do not leave the history short."""
 FORECASTS_SQL: Final = """
 WITH last AS (
     SELECT version, market_key, line, max(known_at) AS k
@@ -72,7 +81,7 @@ WITH last AS (
      WHERE fixture_id = %(f)s AND version = ANY(%(versions)s) AND known_at <= %(at)s
      GROUP BY 1, 2, 3
 )
-SELECT x.version, x.market_key, x.line, x.selection, x.calibration, x.known_at, x.p, x.p_lo, x.p_hi
+SELECT x.version, x.market_key, x.line, x.selection, x.calibration, x.known_at, x.p, x.p_lo, x.p_hi, x.figure_label
   FROM models.match_forecasts x
   JOIN last l ON l.version = x.version AND l.market_key = x.market_key AND l.line = x.line AND l.k = x.known_at
  WHERE x.fixture_id = %(f)s
@@ -83,6 +92,20 @@ ForecastKey = tuple[str, str, Decimal]
 
 def _missing(reason: str) -> Missing:
     return Missing.model_validate({"missing_reason": reason})
+
+
+def side_history(conn: Conn, column: str, team: int, kickoff: datetime) -> list[dict[str, Any]]:
+    """The last ``HISTORY`` finished matches of a team on one side, before ``kickoff``, with every figure a rule reads (BE-115).
+
+    Two steps on purpose: the team's own matches by its index first (a few ids), then the view of outcomes ONLY for those ids. One
+    statement joining the view to ``core.fixtures`` made the planner compute the whole view (some 243,000 finished matches, 20 s) for a
+    team with fewer than ``HISTORY`` matches - every team of a competition added this week - and the shadow of the availability matrix
+    (PM-02-06) ran out of its 25 minutes. The result is the same rows in the same order."""
+    ids = [int(r["id"]) for r in fetch_all(conn, SIDE_IDS_SQL.format(column=column),
+                                           {"team": team, "kickoff": kickoff, "slack": HISTORY * HISTORY_SLACK})]
+    if not ids:
+        return []
+    return fetch_all(conn, SIDE_HISTORY_SQL, {"ids": ids, "n": HISTORY})
 
 
 def history(rows_home: Sequence[dict[str, Any]], rows_away: Sequence[dict[str, Any]], q: CurrentQuote) -> HistoryMark | Missing:
@@ -202,6 +225,26 @@ def _one_x_two_unit(cat: MarketCatalogue, family: str, period: str, subject: str
     return None
 
 
+def _age_minutes(captured: datetime, moment: datetime) -> int:
+    return max(0, int((moment - captured).total_seconds() // 60))
+
+
+def _implied(i: tuple[Any, ...], moment: datetime) -> Implied:
+    """The consensus of the houses as a figure, the fair odds it is equivalent to and how old it is (RP-10.1)."""
+    value = float(i[0])
+    return Implied(value=fx.half_up(i[0], 4), pct=fx.pct_int(i[0]), books=i[1], as_of=i[2], reference="consenso_vigente",
+                   fair_odds=round(1 / value, 3) if 0 < value < 1 else None, age_minutes=_age_minutes(i[2], moment))
+
+
+def _settlement(rule_key: str | None) -> SettlementRule | None:
+    """What the settlement rule of the market says, in both languages, or None when the market has no rule or the rule has no text."""
+    text = TEXT_BY_KEY.get(rule_key) if rule_key else None
+    if text is None:
+        return None
+    return SettlementRule(rule=text.key, text_es=text.es, text_en=text.en, may_differ=text.may_differ,
+                          differ_es=text.differ_es or None, differ_en=text.differ_en or None)
+
+
 def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue: MarketCatalogue | None = None,
           shadow: bool = False) -> MarketProbsPrivate:
     moment = at or now()
@@ -213,10 +256,8 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
     cat = catalogue or load_catalogue()
     kickoff: datetime = fx_row["kickoff_at"]
     started = moment >= kickoff
-    home_rows = fetch_all(conn, SIDE_HISTORY_SQL.format(column="f.home_team_id"),
-                          {"team": fx_row["home_team_id"], "kickoff": kickoff, "n": HISTORY})
-    away_rows = fetch_all(conn, SIDE_HISTORY_SQL.format(column="f.away_team_id"),
-                          {"team": fx_row["away_team_id"], "kickoff": kickoff, "n": HISTORY})
+    home_rows = side_history(conn, "f.home_team_id", fx_row["home_team_id"], kickoff)
+    away_rows = side_history(conn, "f.away_team_id", fx_row["away_team_id"], kickoff)
     forecasts = _forecasts(conn, fixture_id, moment)
     figures = _shadow_figures(conn, fixture_id, moment) if shadow else None
     readers_see_forecast = users_may_see()
@@ -251,12 +292,14 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
             family = forecasts[FAMILY_VERSION].get((unit, sel, line))
             model: Probability | Missing = _missing("sin_datos")
             shadow_p: Probability | Missing = _missing("sin_datos")
+            base: str | None = None  # what the figure in ``model`` rests on
+            shadow_base: str | None = None  # and the one in ``model_shadow``
             if published is not None:
                 origin = VERSION
                 if evaluable and readers_see_forecast:
-                    model = _probability(published, VERSION)
+                    model, base = _probability(published, VERSION), published.get("figure_label")
                 else:
-                    shadow_p = _probability(published, VERSION)
+                    shadow_p, shadow_base = _probability(published, VERSION), published.get("figure_label")
             elif family is not None and lead.kind == "double_chance":
                 # a double chance is two outcomes of three: read from the same model's outcomes, never from a stored figure that
                 # does not add up to 2 (fbi.market.coherence)
@@ -267,13 +310,15 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
                 if value is not None and len(rows_1x2) == 2:
                     origin = FAMILY_VERSION
                     shadow_p = _sum_probability(rows_1x2, value, FAMILY_VERSION)
+                    labels = {r.get("figure_label") for r in rows_1x2}
+                    shadow_base = labels.pop() if len(labels) == 1 else None
             elif family is not None:
                 origin = FAMILY_VERSION
-                shadow_p = _probability(family, FAMILY_VERSION)
+                shadow_p, shadow_base = _probability(family, FAMILY_VERSION), family.get("figure_label")
             if figures is not None and isinstance(shadow_p, Missing) and lead.period == "FT":
                 fig = figures.get(unit, sel, line)
                 if fig is not None:
-                    shadow_p = _figure_probability(fig)
+                    shadow_p, shadow_base = _figure_probability(fig), fig.base.label
                     if isinstance(origin, Missing):
                         origin = SINGLE_FIGURE
             i = imp.get((sel, line))
@@ -281,15 +326,16 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
                         switch_on=switch, covered=coverage.covered)
             selections.append(SelectionMarksPrivate(
                 selection=sel, line=float(line), best_odds=float(top.odds), bookmaker=top.bookmaker, model=model,
-                implied=Implied(value=fx.half_up(i[0], 4), pct=fx.pct_int(i[0]), books=i[1], as_of=i[2]) if i else _missing("sin_datos"),
+                implied=_implied(i, moment) if i else _missing("sin_datos"),
                 history=history(home_rows, away_rows, top), parlay=ParlayFlag(allowed=v.allowed, reason=cast(Any, v.reason)),
-                model_shadow=shadow_p))
+                model_shadow=shadow_p, figure_base=cast(Any, base), shadow_base=cast(Any, shadow_base),
+                best_implied=round(1 / float(top.odds), 4), price_age_minutes=_age_minutes(top.captured_at, moment)))
         selections = _coherent(lead.kind, selections)
         markets.append(MarketMarksPrivate(
             key=key, unit=unit, category=lead.family, kind=lead.kind, period=lead.period, subject=lead.subject,
             state=cast(Any, status.state), state_reason=status.reason, rule_key=status.entry.rule_key or _missing("sin_datos"),
             model_origin=origin, distribution=_missing("sin_datos"), selections=selections,
-            distribution_shadow=_missing("sin_datos")))
+            distribution_shadow=_missing("sin_datos"), settlement=_settlement(status.entry.rule_key)))
     items = ItemList[MarketMarksPrivate](items=markets) if markets else ItemList[MarketMarksPrivate](items=[], missing_reason="sin_datos")
     return MarketProbsPrivate(
         fixture_id=fixture_id, kickoff_at=kickoff, home=Ref(id=int(fx_row["home_team_id"]), name=str(fx_row["home_name"])),
