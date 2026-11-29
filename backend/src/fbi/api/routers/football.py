@@ -17,7 +17,7 @@ from fbi.api.contracts.season_tables import SeasonTables
 from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, ok
 from fbi.api.repositories.fixtures import FixtureFilter
-from fbi.api.services import audit, catalog, matches, profiles, search_v2
+from fbi.api.services import audit, catalog, match_list, matches, profiles, search_v2
 from fbi.api.services import rankings as rankings_service
 from fbi.api.services import search as search_service
 from fbi.api.services import season_tables as season_tables_service
@@ -49,7 +49,7 @@ def get_matches(
     flt = FixtureFilter(date_from=date_from, date_to=date_to, status=status,
                         competition_id=competition_id, team_id=team_id,
                         kickoff_after=kickoff_after, kickoff_before=kickoff_before)
-    return matches.list_matches(conn, flt, limit=limit, offset=offset, order=order)
+    return match_list.list_matches(conn, flt, limit=limit, offset=offset, order=order)
 
 
 @router.get("/matches/{fixture_id}", response_model=Envelope[MatchView])

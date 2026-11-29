@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
@@ -19,6 +19,7 @@ from fbi.api.contracts.common import (
     VenueRef,
 )
 from fbi.api.contracts.matches import (
+    ListForecast,
     MarketPriceStatus,
     MarketQuote,
     MatchDetail,
@@ -72,7 +73,10 @@ def jobs_healthy(conn: Conn, at: datetime) -> bool:
     return beat is not None and beat.is_alive(at)
 
 
-def summary(row: Row, at: datetime | None = None, *, healthy: bool = True) -> MatchSummary:
+def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forecast: ListForecast | None = None,
+            has_pick: bool = False) -> MatchSummary:
+    """``forecast`` and ``has_pick`` are the product's list's own (``fbi.api.services.match_list``): every other answer that carries a
+    match leaves them out."""
     moment = at or now()
     score = None
     if row.get("goals_home") is not None:
@@ -110,6 +114,7 @@ def summary(row: Row, at: datetime | None = None, *, healthy: bool = True) -> Ma
         phase=match_state.phase(row["status_short"], row["kickoff_at"], moment).value,
         result_wait=_wait(row, moment, healthy),
         provider_read_at=row.get("source_fetched_at"),
+        forecast=forecast, has_pick=has_pick,
     )
 
 
@@ -119,18 +124,34 @@ def _wait(row: Row, moment: datetime, healthy: bool) -> ResultWaitCode | None:
     return wait.value if wait is not None else None
 
 
-@shared(15)
-def list_matches(
-    conn: Conn, flt: repo.FixtureFilter, *, limit: int, offset: int, order: Literal["asc", "desc"]
-) -> Envelope[list[MatchSummary]]:
+Marks = Callable[[Conn, list[int], datetime], tuple[Mapping[int, ListForecast], frozenset[int]]]
+"""What the product's list adds to each match (``fbi.api.services.match_list``): the forecast of the matches that have one, and the matches
+with a pick a reader is shown. Passed in, never imported: the board of the Picks page reads the user layer, and this module is read by the
+console's analyst, which may not reach it (``tests/unit/test_user_layer_isolation.py``)."""
+
+
+def page(conn: Conn, flt: repo.FixtureFilter, *, limit: int, offset: int, order: Literal["asc", "desc"],
+         marks: Marks | None = None) -> Envelope[list[MatchSummary]]:
+    """One page of the list of matches. ``marks`` (the product's list only) fills ``forecast`` and ``has_pick`` of each match."""
     rows, total = repo.list_fixtures(conn, flt, limit=limit, offset=offset, order=order)
     moment = now()
     healthy = jobs_healthy(conn, moment)
-    items = [summary(r, moment, healthy=healthy) for r in rows]
+    forecasts: Mapping[int, ListForecast] = {}
+    picked: frozenset[int] = frozenset()
+    if marks is not None and rows:
+        forecasts, picked = marks(conn, [int(r["id"]) for r in rows], moment)
+    items = [summary(r, moment, healthy=healthy, forecast=forecasts.get(int(r["id"])), has_pick=int(r["id"]) in picked) for r in rows]
     filtered = any(v is not None for v in flt.params().values())
     reason = "No fixtures match these filters." if filtered else "No fixtures have been ingested yet."
     newest = max((r["updated_at"] for r in rows), default=None)
     return listing(items, empty_reason=reason, total=total, limit=limit, offset=offset, data_as_of=newest)
+
+
+@shared(15)
+def list_matches(
+    conn: Conn, flt: repo.FixtureFilter, *, limit: int, offset: int, order: Literal["asc", "desc"]
+) -> Envelope[list[MatchSummary]]:
+    return page(conn, flt, limit=limit, offset=offset, order=order)
 
 
 def quote(row: Row) -> MarketQuote:
