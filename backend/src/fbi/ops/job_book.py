@@ -38,7 +38,7 @@ log = structlog.get_logger(__name__)
 
 BOOKED_JOB_TYPES: Final = (
     "ai_batch_poll", "ai_cycle", "ai_daily_report", "ai_day_close", "ai_day_follow", "ai_day_start", "ai_learn",
-    "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "council_reduced_shadow",
+    "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "context_facts", "council_reduced_shadow",
     "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "intel_decide", "intel_nightly", "intel_weekly",
     "ladder_shadow", "lifecycle_shadow", "lineup_estimate_shadow", "news_stories", "notifier", "parlay_v6_shadow", "player_forecast_shadow",
     "research_v2_weekly", "run_watchdog", "scenarios_shadow", "selection_eval_shadow", "selection_settle_shadow",
