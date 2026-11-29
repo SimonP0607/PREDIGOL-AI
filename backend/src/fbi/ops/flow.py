@@ -44,7 +44,7 @@ STAGE_JOBS: Final[Mapping[Stage, tuple[str, ...]]] = {
                "context_refresh", "context_due", "results_repair", "final_prematch"),
     "validation": ("quality_sweep", "historical_validation", "synthetic_journey"),
     "models": ("feature_build", "elo_refresh", "family_forecasts", "match_knowledge", "player_forecast_shadow", "lineup_estimate_shadow",
-               "scenarios_shadow"),
+               "scenarios_shadow", "ladder_shadow"),
     "calibration": ("eval_cycle_shadow", "eval_cycle_e3", "intel_nightly"),
     "value": ("decision_v2_shadow", "parlay_v6_shadow"),
     "intelligence": ("research_monitor", "research_v2", "news_stories", "council_reduced_shadow", "source_credibility_shadow",
