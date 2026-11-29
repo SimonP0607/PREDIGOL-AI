@@ -12,6 +12,7 @@ import type { Transparency, TransparencyPeriod } from "@/lib/api/v1/types_transp
 import { fmtUnits } from "@/product/records/units";
 import { DASH } from "@/lib/i18n/format";
 import { intText, pctText, roiText, sampleNote } from "./model";
+import { ANCHOR } from "./parts";
 
 const PERIODS: readonly TransparencyPeriod[] = ["7d", "30d", "all"];
 
@@ -30,10 +31,11 @@ export function TransparencySummary({ data }: { data: Transparency }) {
   const label = "text-caption font-semibold text-muted-foreground";
   return (
     <section
+      id="transparency-summary"
       aria-label={t("transparency.summary.label")}
       data-testid="transparency-summary"
       data-period={period}
-      className="surface-pitch relative overflow-hidden rounded-feature p-4 sm:p-5"
+      className={cn("surface-pitch relative overflow-hidden rounded-feature p-4 sm:p-5", ANCHOR)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-overline text-primary">{t("transparency.summary.published")}</p>

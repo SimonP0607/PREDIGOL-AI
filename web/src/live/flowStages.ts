@@ -54,6 +54,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "lineup_watch",
     "context_refresh",
     "context_due",
+    "context_facts",
     "results_repair",
     "final_prematch",
   ],
