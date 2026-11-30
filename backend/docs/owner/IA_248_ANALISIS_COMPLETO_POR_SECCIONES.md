@@ -52,6 +52,10 @@ Ninguna palabra de certeza ni de apuesta. Ningún detalle médico: solo el estad
 Dos reglas más, de esta pieza: cada frase cita uno o dos hechos, y solo hechos de su propio apartado. **La frase que no se sostiene se quita.
 Nunca se arregla.**
 
+Antes de llegar a ese verificador, toda respuesta de un modelo pasa el validador común de la casa (la forma exacta que se pidió, sin enlaces,
+sin marcas, sin órdenes a una máquina). Las dos peticiones nuevas, la de un apartado y la de la traducción, quedan declaradas en él: una
+respuesta fuera de esa forma no se entrega.
+
 ## La traducción
 
 Va en una llamada aparte, con las frases que quedaron. Un par (la frase en español y la suya en inglés) se queda solo si la inglesa pasa el
