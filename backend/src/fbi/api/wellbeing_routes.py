@@ -27,7 +27,7 @@ BLOCKED: Final[frozenset[str]] = frozenset({
     "GET /odds", "GET /odds/board", "GET /odds/families", "GET /odds/fixtures/{fixture_id}",
     "GET /odds/fixtures/{fixture_id}/movement", "GET /odds/status",
     "GET /matches/{fixture_id}/markets", "GET /matches/{fixture_id}/markets/catalog", "GET /matches/{fixture_id}/odds-book",
-    "GET /matches/{fixture_id}/market-probs",
+    "GET /matches/{fixture_id}/market-probs", "POST /matches/{fixture_id}/reader-odds",
     "GET /me/history", "GET /me/picks", "POST /me/picks", "GET /me/picks/export", "GET /me/picks/summary",
     "DELETE /me/picks/{record_id}", "PATCH /me/picks/{record_id}",
     "GET /me/parlays", "POST /me/parlays", "GET /me/parlays/export", "POST /me/parlays/validate", "DELETE /me/parlays/{record_id}",

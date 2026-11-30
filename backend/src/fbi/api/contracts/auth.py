@@ -127,6 +127,9 @@ class Me(Contract):
                                                       "statistics (plan EA, C-13; FBI_STATS_V2, off by default).")
     market_probs: bool = Field(default=False, description="The probabilities by market of a match (plan EA, C-14; "
                                                           "FBI_MARKET_PROBS, off by default).")
+    reader_odds: bool = Field(default=False, description="The comparator of the reader's own odds on a selection of the board of "
+                                                         "prices (plan de reestructuración de Intelligence, RP-10.2; FBI_READER_ODDS, "
+                                                         "off by default, and only with FBI_MARKET_PROBS on).")
     parlay_markets_v2: bool = Field(default=False, description="Mi parlay accepts every market the catalogue settles (plan EA, "
                                                                "EA-501; FBI_PARLAY_MARKETS_V2, off by default).")
     player_markets: bool = Field(default=False, description="The players' markets of a match (plan EA, C-15; "

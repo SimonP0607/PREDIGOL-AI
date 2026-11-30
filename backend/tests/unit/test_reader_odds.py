@@ -69,6 +69,24 @@ def test_the_house_is_one_the_provider_quotes_one_it_does_not_or_not_licensed() 
     assert ro.compare(2.0, 0.45, books=5, brand="Rush Bet", provider_names={9: "Rushbet"}).house == "cotizada"
 
 
+def test_odds_far_above_the_fair_ones_are_said_to_be_an_outlier_with_the_products_own_number() -> None:
+    from fbi.odds import book
+    from fbi.userdata import records
+
+    assert ro.OUTLIER_EDGE == book.OUTLIER_EDGE == float(records.OUTLIER_EDGE) == 0.25, "one number for an outlier price in the whole product"
+    calm = ro.compare(3.0, 0.4, books=4)  # 20 % above the fair 2.50
+    far = ro.compare(3.2, 0.4, books=4)  # 28 % above
+    assert not calm.atypical and calm.note_es == ro._NOTES["ok"][0]
+    assert far.atypical and (far.note_es, far.note_en) == ro._NOTES["atipica"] and "25 %" in far.note_es and "25%" in far.note_en
+    assert far.distance_pct == 28.0 and far.fair_odds == 2.5 and far.margin_points == -8.75, "the figures are still given"
+    assert not ro.compare(3.125, 0.4, books=4).atypical, "exactly 25 % above is not past it"
+    assert not ro.compare(1.2, 0.4, books=4).atypical, "odds under the fair ones are never an outlier here"
+    for nothing in (ro.compare(9.0, 0.4, books=2), ro.compare(9.0, None, books=5), ro.compare(9.0, 0.4, books=5, before_kickoff=False),
+                    ro.compare(0.5, 0.4, books=5)):
+        assert not nothing.atypical, "no comparison, nothing to call an outlier"
+    assert far.as_json()["atypical"] is True and calm.as_json()["atypical"] is False
+
+
 def test_no_note_recommends_and_the_module_keeps_no_state() -> None:
     notes = " ".join(n for pair in ro._NOTES.values() for n in pair).lower()
     for word in ("conviene", "apuesta segura", "valor", "recomend", "deberías", "should bet", "worth"):
@@ -76,4 +94,4 @@ def test_no_note_recommends_and_the_module_keeps_no_state() -> None:
     source = inspect.getsource(ro)
     for forbidden in ("import psycopg", "datetime", "os.environ", "open(", "INSERT", "requests"):
         assert forbidden not in source, forbidden
-    assert ro.compare(2.0, 0.45, books=5).as_json()["version"] == "reader-odds-v1"
+    assert ro.compare(2.0, 0.45, books=5).as_json()["version"] == "reader-odds-v2", "v2 (IA-236): nothing is compared after the kick-off"

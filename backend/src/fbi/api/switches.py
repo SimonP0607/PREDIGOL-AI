@@ -210,6 +210,14 @@ three marks - model, implied, history - on the Mercados tab. A reader sees a mod
 EVALUABLE; the rest stays the owner's (decision D-EA-2)."""
 
 
+READER_ODDS: Final = "FBI_READER_ODDS"
+"""The comparator of the reader's own odds (plan de reestructuración de Intelligence, RP-10.2; IA-236): OFF while the line is absent -
+``POST /matches/{fixture_id}/reader-odds`` answers 404 and ``/auth/me`` says ``reader_odds: false`` - and ``=1`` opens it (the API recreated). It
+compares the odds a reader types with the consensus without margin of the board of prices, so it answers only while ``FBI_MARKET_PROBS`` is on too.
+The odds are never stored, logged or tied to the account, and no answer recommends a bet. Only the owner turns it on, with the sheet of the
+hundred cases (``docs/owner/IA_236_COMPARADOR_CUOTA_LECTOR.md``)."""
+
+
 PARLAY_MARKETS_V2: Final = "FBI_PARLAY_MARKETS_V2"
 """Mi parlay accepts the markets the catalogue can settle (plan EA, EA-501 to EA-503): OFF while the line is absent - the five
 markets of today - and ``=1`` admits every selection with a settlement rule, a price in force and a consensus of three houses. The
@@ -415,6 +423,11 @@ def calendar_feed_on() -> bool:
 def market_probs_on() -> bool:
     """Whether readers get the probabilities by market (``FBI_MARKET_PROBS``, off by default)."""
     return user_switch(MARKET_PROBS, default=False)
+
+
+def reader_odds_on() -> bool:
+    """Whether readers get the comparator of their own odds (``FBI_READER_ODDS``, off by default; and only with the board of prices open)."""
+    return user_switch(READER_ODDS, default=False) and market_probs_on()
 
 
 def parlay_markets_v2_on() -> bool:
