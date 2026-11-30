@@ -15,6 +15,9 @@ and its load fell on the same host as the matches. This module is what the opera
                     ceilings, its peak memory and why it ended; a refusal (lock, match hours, frozen, not due) is a row too, with its reason.
     LOW LOAD        by default it refuses while a match is on or about to start (``MATCH_WINDOW``): ``allow_match_hours`` is the owner's order.
     ONLY WHAT IS LISTED  ``JOBS`` names what can be launched; nothing arrives from outside as a command.
+    ONE OWNER       the weekly research is also a job of the worker. ``FBI_RESEARCH_RUNNER`` says who runs it: unset, the worker (as always) and
+                    the launcher refuses it; ``ops``, the launcher, and the worker's weekly pass leaves a row saying it delegated. One switch
+                    read by both, so the two never run the same research at once whatever is installed first (IA-233).
 
 The launcher writes nothing of its own beyond its row of the book: what the experiment stores (``analytics.experiments`` and its reports) it
 stores itself, as it always did. It decides nothing about a model, a forecast, a pick or a threshold."""
@@ -30,7 +33,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 import psycopg
 import structlog
@@ -49,6 +52,21 @@ GRACE_S: Final = 10.0
 MATCH_WINDOW: Final = (timedelta(hours=3), timedelta(minutes=45))
 """A match is "on or about to start" from 3 h after its kick-off (it may still be in play) to 45 min before it."""
 REPO_ROOT: Final = Path(__file__).resolve().parents[3]
+RUNNER_SWITCH: Final = "FBI_RESEARCH_RUNNER"
+"""Who runs the weekly research V2: unset (or anything but ``ops``), the worker's own weekly job, as before this switch existed; ``ops``, the
+operations timer (``predigol-research.timer``) through this launcher. The worker and the operations container read the same ``app.env``."""
+WORKER_JOBS: Final = frozenset({"research_v2"})
+"""The jobs the worker also runs on its own clock. The launcher runs them only while the switch says ``ops``."""
+DELEGATED: Final = "delegado_a_operaciones"
+"""What the worker's weekly pass writes in its row of the book while the launcher is the runner."""
+NOT_DUE_RESEARCH: Final = "same model code, last run under four weeks old"
+"""Why research V2 is not due: the launcher looked and there was nothing to do (a row that counts as a pass of the weekly stage)."""
+
+
+def runner(env: Mapping[str, str] | None = None) -> Literal["worker", "ops"]:
+    """Who runs the weekly research (``RUNNER_SWITCH``). Anything but ``ops`` reads as the worker: the research never stops for a typo."""
+    value = (os.environ if env is None else env).get(RUNNER_SWITCH, "").strip().lower()
+    return "ops" if value == "ops" else "worker"
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,8 +241,10 @@ def _book(conn: psycopg.Connection[Any], job: Job, params: dict[str, Any], outco
 
 def launch(job_name: str, *, connect: Callable[[], psycopg.Connection[Any]], at: datetime, memory_mb: int | None = None,
            timeout_s: int | None = None, allow_match_hours: bool = False, force: bool = False, dry_run: bool = False,
-           gate: Callable[[psycopg.Connection[Any], datetime, Job], str | None] | None = None) -> Outcome:
-    """Launch one of ``JOBS`` under the guards. ``gate`` answers, for jobs that have one, why the run is NOT due (None: it is due)."""
+           gate: Callable[[psycopg.Connection[Any], datetime, Job], str | None] | None = None,
+           env: Mapping[str, str] | None = None) -> Outcome:
+    """Launch one of ``JOBS`` under the guards. ``gate`` answers, for jobs that have one, why the run is NOT due (None: it is due). ``env``:
+    where ``RUNNER_SWITCH`` is read (the process's own by default)."""
     job = JOBS.get(job_name)
     if job is None:
         return Outcome("refused", f"unknown job {job_name!r}: only {sorted(JOBS)} can be launched")
@@ -235,6 +255,10 @@ def launch(job_name: str, *, connect: Callable[[], psycopg.Connection[Any]], at:
     conn = connect()
     try:
         conn.autocommit = True
+        if job.name in WORKER_JOBS and runner(env) != "ops":
+            out = Outcome("refused", f"the worker runs {job.name} itself: {RUNNER_SWITCH} is not ops")
+            _book(conn, job, params, out, None)
+            return out
         if not try_lock(conn):
             out = Outcome("refused", "another experiment is running (advisory lock held)")
             _book(conn, job, params, out, None)
@@ -272,7 +296,7 @@ def research_gate(conn: psycopg.Connection[Any], at: datetime, job: Job) -> str 
     if why:
         return f"research is frozen: {why}"[:200]
     due = v2_due(conn, at=at)
-    return None if due else "same model code, last run under four weeks old"
+    return None if due else NOT_DUE_RESEARCH
 
 
 def experiments_gate(conn: psycopg.Connection[Any], at: datetime, job: Job) -> str | None:
@@ -287,4 +311,5 @@ def experiments_gate(conn: psycopg.Connection[Any], at: datetime, job: Job) -> s
     return None if exp_conditions.due_now(conn, at=at) else "no experiment of the plan is due"
 
 
-__all__ = ["JOBS", "JOB_TYPE", "LOCK_KEY", "Job", "Outcome", "experiments_gate", "launch", "match_hours", "research_gate", "rss_mb", "supervise", "try_lock"]
+__all__ = ["DELEGATED", "JOBS", "JOB_TYPE", "LOCK_KEY", "NOT_DUE_RESEARCH", "RUNNER_SWITCH", "WORKER_JOBS", "Job", "Outcome", "experiments_gate",
+           "launch", "match_hours", "research_gate", "rss_mb", "runner", "supervise", "try_lock"]

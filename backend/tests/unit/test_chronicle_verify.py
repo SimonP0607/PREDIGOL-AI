@@ -191,7 +191,8 @@ def test_a_proved_decided_objective_may_be_said_with_its_fact() -> None:
 
 def test_a_capitalised_adjective_of_the_continent_is_no_name_of_the_match() -> None:
     """In production (7 days to 28-nov-2026) 183 English sentences of 3.087 dropped were lost only to «names no cited fact has: European» («a European place», «the European
-    zone»): English capitalises the adjective, Spanish does not (the Spanish twin stood). Like «Spanish» and «English» before it, it names nothing of the match."""
+    zone»): English capitalises the adjective, Spanish does not (the Spanish twin stood). Like «Spanish» and «English» before it, it names nothing of the match.
+    Since IA-229 a sentence that speaks of the continent is judged by its own rule, in both languages (``verify.CONTINENT``): the adjective is still no NAME."""
     assert "european" in verify.NAME_FREE
     v = one("como_llega", "El Getafe solo ha sacado 1 empate en sus últimos 5 partidos, con 4 derrotas, lejos de la zona europea.",
             "Getafe have taken only 1 draw from their last 5 matches, with 4 defeats, far from the European zone.", ["P:form.home"])

@@ -1,6 +1,6 @@
 {
   "contract": "C-14",
-  "contract_version": "1.3.0",
+  "contract_version": "1.4.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2034-03-01T12:00:00Z",

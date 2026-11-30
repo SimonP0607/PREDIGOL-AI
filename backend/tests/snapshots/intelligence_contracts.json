@@ -55676,7 +55676,7 @@
    ]
   },
   "C-14": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "public": [
     "$ :: object",
     "$.away",
@@ -56197,6 +56197,7 @@
     "$.markets.items[].selections[].parlay.reason = \"menos_de_3_casas\"",
     "$.markets.items[].selections[].parlay.reason = \"no_ofrecer\"",
     "$.markets.items[].selections[].parlay.reason = \"ok\"",
+    "$.markets.items[].selections[].parlay.reason = \"precio_atipico\"",
     "$.markets.items[].selections[].parlay.reason = \"sin_cobertura\"",
     "$.markets.items[].selections[].parlay.reason = \"sin_regla\"",
     "$.markets.items[].selections[].price_age_minutes",
@@ -57009,6 +57010,7 @@
     "$.markets.items[].selections[].parlay.reason = \"menos_de_3_casas\"",
     "$.markets.items[].selections[].parlay.reason = \"no_ofrecer\"",
     "$.markets.items[].selections[].parlay.reason = \"ok\"",
+    "$.markets.items[].selections[].parlay.reason = \"precio_atipico\"",
     "$.markets.items[].selections[].parlay.reason = \"sin_cobertura\"",
     "$.markets.items[].selections[].parlay.reason = \"sin_regla\"",
     "$.markets.items[].selections[].price_age_minutes",
@@ -60680,6 +60682,10 @@
   {
    "date": "2026-11-26",
    "reason": "IA-211: C-11 1.5.0 - la puerta de los parlays en sombra con sus condiciones (RP-11.3), campo opcional parlay_door"
+  },
+  {
+   "date": "2026-11-29",
+   "reason": "IA-230: C-14 adds the parlay reason precio_atipico (1.4.0)"
   }
  ]
 }

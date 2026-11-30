@@ -41,9 +41,10 @@ from fbi.api.services.market_status import MarketCatalogue, load_catalogue
 from fbi.api.switches import market_probs_on, parlay_markets_v2_on
 from fbi.core.clock import now
 from fbi.market import coherence
-from fbi.market.eligibility import verdict
+from fbi.market.eligibility import Verdict, verdict
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, implied, unify
+from fbi.market.price_glossary import FAIR_PRICE_HOUSES
 from fbi.market.rule_text import TEXT_BY_KEY
 from fbi.market.rules import rule_for
 from fbi.market.settle_coverage import SeasonCoverage
@@ -52,7 +53,7 @@ from fbi.odds.quote_taxonomy import spec_for
 from fbi.picks.count_settlement import settle_numbers
 from fbi.picks.settlement import Status
 from fbi.statmath import formulas as fx
-from fbi.userdata.records import MarketPolicy
+from fbi.userdata.records import MarketPolicy, outlier_price
 
 HISTORY: Final = 10
 CACHE_SECONDS: Final = 60
@@ -230,10 +231,12 @@ def _age_minutes(captured: datetime, moment: datetime) -> int:
 
 
 def _implied(i: tuple[Any, ...], moment: datetime) -> Implied:
-    """The consensus of the houses as a figure, the fair odds it is equivalent to and how old it is (RP-10.1)."""
+    """The consensus of the houses as a figure, the fair odds it is equivalent to and how old it is (RP-10.1). The fair odds is said only when
+    three houses at least make the consensus (``price_glossary.FAIR_PRICE_HOUSES``): with one or two, the figure and its houses travel without it."""
     value = float(i[0])
+    fair = round(1 / value, 3) if 0 < value < 1 and int(i[1]) >= FAIR_PRICE_HOUSES else None
     return Implied(value=fx.half_up(i[0], 4), pct=fx.pct_int(i[0]), books=i[1], as_of=i[2], reference="consenso_vigente",
-                   fair_odds=round(1 / value, 3) if 0 < value < 1 else None, age_minutes=_age_minutes(i[2], moment))
+                   fair_odds=fair, age_minutes=_age_minutes(i[2], moment))
 
 
 def _settlement(rule_key: str | None) -> SettlementRule | None:
@@ -243,6 +246,16 @@ def _settlement(rule_key: str | None) -> SettlementRule | None:
         return None
     return SettlementRule(rule=text.key, text_es=text.es, text_en=text.en, may_differ=text.may_differ,
                           differ_es=text.differ_es or None, differ_en=text.differ_en or None)
+
+
+def _parlay_flag(v: Verdict, top: CurrentQuote, fair: tuple[Any, ...] | None) -> ParlayFlag:
+    """What Mi parlay says of a selection now: the rule of its market (``verdict``) and, for one the rule takes, the check of the outlier price the
+    server makes when the leg comes in (``fbi.userdata.records.validate_parlay``), on the same two numbers - the best price in force and the
+    consensus of the houses, rounded as the server rounds it. Without it the mark said «se puede añadir» for a price the server then refused
+    (IA-230: 638 selections of 321 matches on 28-nov-2026, extreme lines; measured by plan PM's shadow of the matrix)."""
+    if v.allowed and fair is not None and outlier_price({"best_odds": top.odds, "p_fair": Decimal(str(round(float(fair[0]), 6)))}):
+        return ParlayFlag(allowed=False, reason="precio_atipico")
+    return ParlayFlag(allowed=v.allowed, reason=cast(Any, v.reason))
 
 
 def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue: MarketCatalogue | None = None,
@@ -327,7 +340,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
             selections.append(SelectionMarksPrivate(
                 selection=sel, line=float(line), best_odds=float(top.odds), bookmaker=top.bookmaker, model=model,
                 implied=_implied(i, moment) if i else _missing("sin_datos"),
-                history=history(home_rows, away_rows, top), parlay=ParlayFlag(allowed=v.allowed, reason=cast(Any, v.reason)),
+                history=history(home_rows, away_rows, top), parlay=_parlay_flag(v, top, i),
                 model_shadow=shadow_p, figure_base=cast(Any, base), shadow_base=cast(Any, shadow_base),
                 best_implied=round(1 / float(top.odds), 4), price_age_minutes=_age_minutes(top.captured_at, moment)))
         selections = _coherent(lead.kind, selections)

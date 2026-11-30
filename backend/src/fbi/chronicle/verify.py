@@ -70,6 +70,13 @@ NAME_FREE: Final = frozenset({"predigol", "monday", "tuesday", "wednesday", "thu
                               "december", "spanish", "english", "european"})
 """Capitalised words that are no name of the match: PrediGol, and the days and months English writes with a capital, and the adjectives of a language or a continent
 («a European place»: the Spanish twin writes «europeo» in lower case and was never flagged; 183 English sentences of 3.087 dropped in 7 days were lost only to it)."""
+CONTINENT: Final = re.compile(r"\beurop\w*")
+"""«Europa», «europea», «Europe», «European» (folded). The code of a table zone is ``europe`` for the places of ANY international club competition - Asia's and
+South America's too - so a table fact never says which continent it is. Measured in production on 29-nov-2026: in 14 days, 22 chronicles of Thailand, Japan,
+South Korea and Paraguay spoke of a European place, 17 of them after «European» stopped being read as a name (IA-222). A sentence names the continent only
+when a name of the match has it (the UEFA Europa League: the names are taken out before this is read) or a cited fact or claim says it in its own words."""
+ZONE_CODES: Final = frozenset({"zone", "pressure"})
+"""Params that carry a code of the table (``europe``, ``relegation``...), never words a sentence may lean on."""
 RUMOUR_NAMED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\brumor\w*|\bcontradic\w*|\bversiones\b|\bse especula\w*"),
     "en": re.compile(r"\brumou?r\w*|\bcontradict\w*|\bconflicting\b|\bspeculat\w*"),
@@ -174,6 +181,18 @@ def allowed_names(plan: ContentPlan, cited: Iterable[PlanFact], texts: Mapping[s
     return out
 
 
+def continent_given(cited: Iterable[PlanFact], ids: Iterable[str], texts: Mapping[str, str]) -> bool:
+    """Whether a cited fact (outside the codes of the table) or a cited claim says the continent in its own words."""
+    for f in cited:
+        for key, value in f.params.items():
+            if key in ZONE_CODES:
+                continue
+            values = value if isinstance(value, list) else [value]
+            if any(isinstance(v, str) and CONTINENT.search(fold(v)) is not None for v in values):
+                return True
+    return any(i in texts and CONTINENT.search(fold(texts[i])) is not None for i in ids)
+
+
 def _without_figures(text: str) -> str:
     """The sentence with its cited percentages taken out (checked on their own by ``figure_text``)."""
     return figure_text.CITATION.sub(" ", figure_text.PERCENT.sub(lambda m: " " if _cited_after(text, m.end()) else m.group(0), text))
@@ -222,6 +241,8 @@ def check_sentence(text: str, fact_ids: Sequence[str], *, lang: str, section: st
     folded = fold(bare)
     if (m := FORBIDDEN[lang].search(folded)) is not None:
         return f"forbidden word: {m.group(0)!r}"
+    if (m := CONTINENT.search(folded)) is not None and not continent_given(cited, ids, texts):
+        return f"names a continent no fact has: {m.group(0)!r}"
     loose = [g.raw for g in figures(bare, lang) if not stated(g, allowed_numbers(cited, texts))]
     if loose:
         return f"numbers no cited fact has: {', '.join(loose)}"

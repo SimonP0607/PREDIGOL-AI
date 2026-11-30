@@ -17,6 +17,7 @@ from fbi.api.contracts.common import (
     TeamRef,
     VenueRef,
 )
+from fbi.api.contracts.forecast import Calibration
 from fbi.api.envelope import Section
 
 
@@ -27,6 +28,18 @@ class OddsSummary(Contract):
     first_captured_at: datetime | None
     last_captured_at: datetime | None
     near_close_snapshots: int
+
+
+class ListForecast(Contract):
+    """PrediGol's result forecast (1X2) of a match, for a list (lámina P01; IA-231): the three probabilities a reader sees on the match's own page
+    (``GET /matches/{id}/forecast``, market 1X2) - the same store, version and moment, nothing computed for the list."""
+
+    home: Decimal = Field(description="Probability of the home win, a share of one.")
+    draw: Decimal = Field(description="Probability of the draw.")
+    away: Decimal = Field(description="Probability of the away win.")
+    calibration: Calibration = Field(description="UNCALIBRATED: the model's own number, labelled «estimación preliminar»; CALIBRATED: a "
+                                                 "champion calibrator was applied. The match page's own label.")
+    known_at: datetime = Field(description="When this forecast was made.")
 
 
 class MatchSummary(Contract):
@@ -60,6 +73,17 @@ class MatchSummary(Contract):
                     "ahead), result_missing (finished with no stored score). None when nothing is wrong.")
     provider_read_at: datetime | None = Field(
         default=None, description="When the provider last told us about this match (the fixture's source fetch).")
+    forecast: ListForecast | None = Field(
+        default=None,
+        description="Only in the list (GET /matches): PrediGol's result forecast as a reader sees it on the match's page. None when there "
+                    "is none a reader may see - no forecast of the match yet, an incomplete one, or readers do not see the forecast "
+                    "(FBI_FORECAST_USERS=0) - and in every other answer that carries a match.")
+    has_pick: bool = Field(
+        default=False,
+        description="Only in the list (GET /matches): the Picks tab of this match shows a reader a pick now - one RECOMMENDED at the best "
+                    "price now for a match still to be played, or one taken before the kick-off of a match of today («solo verde», "
+                    "UX-002). Never a pick in evaluation nor one a reader is not shown; false for a match of a past day and in every "
+                    "other answer that carries a match.")
 
 
 class MarketQuote(Contract):

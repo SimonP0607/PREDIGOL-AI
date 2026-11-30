@@ -16,6 +16,7 @@ user never gets them: the preview alone gets a section of its own (``families``)
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final
@@ -101,12 +102,13 @@ WITH last AS (
      WHERE fixture_id = ANY(%(ids)s) AND version = %(version)s AND market_key = '1X2' AND known_at <= %(at)s
      GROUP BY 1
 )
-SELECT x.fixture_id, x.selection, x.p, x.calibration
+SELECT x.fixture_id, x.selection, x.p, x.calibration, x.known_at
   FROM models.match_forecasts x JOIN last l ON l.fixture_id = x.fixture_id AND l.k = x.known_at
  WHERE x.version = %(version)s AND x.market_key = '1X2'
  ORDER BY x.fixture_id, x.id
 """
-"""The newest result forecast (1X2) of many matches at once, for a list (Home, plan UX A9)."""
+"""The newest result forecast (1X2) of many matches at once, for a list (Home, plan UX A9; the list of matches, IA-231)."""
+RESULT_OUTCOMES: Final = ("Home", "Draw", "Away")
 
 
 def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = None
@@ -120,6 +122,39 @@ def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = 
         fid = int(r["fixture_id"])
         if fid not in out or Decimal(r["p"]) > out[fid][1]:  # the first of two equal ones, as the match page says
             out[fid] = (str(r["selection"]), Decimal(r["p"]), str(r["calibration"]))
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class ResultForecast:
+    """The result forecast of a match as its own page shows it to a reader: the three outcomes of the newest set, and its label."""
+
+    home: Decimal
+    draw: Decimal
+    away: Decimal
+    calibration: str
+    known_at: datetime
+
+
+def result_forecasts(conn: Conn, fixture_ids: list[int], *, at: datetime | None = None) -> dict[int, ResultForecast]:
+    """Per match, the result forecast (1X2) as a reader sees it on the match's page (``match_forecast``): the newest set known by ``at``, read
+    from the same store and version, its probabilities untouched and the calibration of its first row, as the page labels the market.
+    Nothing while readers do not see the forecast (``FBI_FORECAST_USERS=0``), nothing for a match without one, and nothing for a set that
+    lacks one of the three outcomes (a list draws the three or none)."""
+    if not fixture_ids or not users_may_see():
+        return {}
+    sets: dict[int, dict[str, dict[str, Any]]] = {}
+    first: dict[int, dict[str, Any]] = {}
+    for r in fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at or now()}):
+        fid = int(r["fixture_id"])
+        first.setdefault(fid, r)
+        sets.setdefault(fid, {}).setdefault(str(r["selection"]), r)
+    out: dict[int, ResultForecast] = {}
+    for fid, by_selection in sets.items():
+        if all(o in by_selection for o in RESULT_OUTCOMES):
+            home, draw, away = (Decimal(by_selection[o]["p"]) for o in RESULT_OUTCOMES)
+            out[fid] = ResultForecast(home=home, draw=draw, away=away, calibration=str(first[fid]["calibration"]),
+                                      known_at=first[fid]["known_at"])
     return out
 
 

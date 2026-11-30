@@ -36,8 +36,10 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.contracts.intelligence.vocab import FigureBase, MarketState
 
 ParlayReason = Literal["ok", "interruptor_apagado", "sin_regla", "no_ofrecer", "menos_de_3_casas", "linea_de_cuarto",
-                       "empezado", "sin_cobertura"]
-"""Why Mi parlay would not take a selection; ``ok`` when it would."""
+                       "empezado", "sin_cobertura", "precio_atipico"]
+"""Why Mi parlay would not take a selection; ``ok`` when it would. ``precio_atipico`` (1.4, IA-230): the best price is more than 25 % above
+its fair price, the check the server makes when the leg comes in (``fbi.userdata.records.validate_parlay``, ``outlier_price``) - before, the
+mark said ``ok`` and the server refused the leg."""
 HistoryWindow = Literal["u10_contexto"]
 
 
@@ -170,7 +172,7 @@ class MarketMarksPrivate(MarketMarks):
 
 class MarketProbs(IntelligenceContract):
     CONTRACT_ID: ClassVar[str] = "C-14"
-    CONTRACT_VERSION: ClassVar[str] = "1.3.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.4.0"
 
     fixture_id: int
     kickoff_at: UtcDatetime

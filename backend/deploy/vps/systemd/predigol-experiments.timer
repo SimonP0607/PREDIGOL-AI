@@ -1,0 +1,13 @@
+[Unit]
+Description=PrediGol: the plan's experiments that are due (daily)
+
+[Timer]
+# 09:40 UTC (04:40 Bogotá): after the worker's fixed passes of the morning (05:44, 07:20, 08:00, 08:30 UTC) and the nightly jobs of the
+# server (pitr 03:30, backup 04:15, maintenance 05:30, the tests of 06:00), and before the fixtures sync of 10:58. On Mondays the weekly
+# research may hold the database lock from 09:20: the launcher then refuses and this timer tries again the next day.
+OnCalendar=*-*-* 09:40:00 UTC
+Persistent=true
+RandomizedDelaySec=3min
+
+[Install]
+WantedBy=timers.target
