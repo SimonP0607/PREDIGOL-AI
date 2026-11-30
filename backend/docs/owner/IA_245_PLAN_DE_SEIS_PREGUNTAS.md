@@ -152,5 +152,9 @@ Después viene RP-7.2: la lectura rápida de cuatro líneas por plantilla, en es
 - **102 cambios deliberados del código, uno a uno: las pruebas detectan los 102**, cada uno con el nombre de la prueba que lo ve. En la
   primera vuelta detectaban 88 de 90, y los dos que no veían llevaron a cambios: una guarda que solo se ejercía para 1X2 y una exclusión que
   hacía decir «sin estadísticas» cuando sí las había, exactamente en la tasa de la liga.
+- **Batería completa del backend en local, como la corre el CI, sobre el commit `c160ddfd`: 21.506 pruebas pasan, 40 se saltan y ninguna
+  falla.** Son 89 más que antes de esta pieza: exactamente los 89 casos nuevos. La primera pasada completa encontró un fallo mío que las
+  pruebas sueltas no veían: una guarda de IA-237 lista los archivos que nombran el registro de búsquedas, y una nota de este módulo lo
+  nombraba sin leerlo. Lo corregí y repetí la batería entera.
 
 **Todo es evidencia local. No hay ninguna cifra de producción y no se ha generado ningún plan con datos reales.**
