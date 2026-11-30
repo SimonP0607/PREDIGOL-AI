@@ -87,8 +87,9 @@ def test_the_trends_read_equal_the_trends_c13_serves_and_become_facts(db: psycop
 
 def test_the_cuts_by_venue_and_the_halves_are_read_from_the_stored_documents(db: psycopg.Connection[Any], seed: Seed) -> None:
     """RP-6.3 against a real database: home and away are the documents of those contexts with their own sample, the halves are the document's
-    own block, and the cut by rival strength says it is not in the documents."""
-    from fbi.stats import cuts
+    own block, and the cut by rival strength - in a database where no Elo run has been computed - places nothing and says why (with a run:
+    ``test_stats_rival_strength_db.py``)."""
+    from fbi.stats import cuts, rival_strength
 
     cs, ids = _written(db, seed)
     at = T0 + timedelta(days=120, hours=1)
@@ -104,7 +105,8 @@ def test_the_cuts_by_venue_and_the_halves_are_read_from_the_stored_documents(db:
         block = whole.body.get("halves")
         if isinstance(block, dict) and "missing_reason" not in block:
             assert c.halves.sample == block["matches_with_data"]
-        assert c.rival_strength.reason == cuts.NOT_IN_DOCUMENTS
+        assert (c.rival_strength.state, c.rival_strength.reason, c.rival_thirds) == ("sin_datos", rival_strength.NO_RUN, ())
+        assert c.rival_strength.values["matches"] == whole.sample and c.rival_strength.values["placed"] == 0
     assert seen == 8
 
 
