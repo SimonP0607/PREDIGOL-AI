@@ -1,6 +1,6 @@
 {
   "contract": "C-11",
-  "contract_version": "1.5.0",
+  "contract_version": "1.6.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-11-21T16:42:00Z",
@@ -565,6 +565,10 @@
       "code_head": "0139",
       "up_to_date": false,
       "missing_relations": [
+        "ai.change_applications",
+        "ai.change_proposals",
+        "ai.change_signatures",
+        "analytics.experiment_verdicts",
         "intel.capabilities",
         "intel.capability_transitions"
       ]
@@ -692,6 +696,10 @@
         "why": "la da el dueño; el código no puede darla ni inferirla"
       }
     ]
+  },
+  "proposals": {
+    "read_failed": true,
+    "error": "UndefinedTable"
   },
   "news_engine": {
     "missing_reason": "no_entregado",

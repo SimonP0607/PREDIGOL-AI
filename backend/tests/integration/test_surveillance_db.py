@@ -78,6 +78,7 @@ def test_the_command_drafts_one_withdrawal_for_a_degrading_version_a_reader_cove
                (NOW - timedelta(days=30), Jsonb({}), NOW - timedelta(days=10), Jsonb({})))
     monkeypatch.setitem(surveillance.READERS, "selection_rule", lambda conn, promotion, at: rule.Reading(900, 0.70, 0.60, None))
     monkeypatch.setattr(ia_proposals, "datetime", type("D", (), {"now": staticmethod(lambda tz=None: NOW)}))
+    monkeypatch.setattr(db, "commit", lambda: None)  # the command commits what it registers: here it stays in the test's transaction and is rolled back
     ns = argparse.Namespace(command="watch", write=False, proposal_id=None)
     plan, code = ia_proposals.run(db, ns)
     assert code == ia_proposals.OK and plan["written"] == [] and [p["target"] for p in plan["plan"]] == ["store:promotion/selection_rule/1X2/poisson"]

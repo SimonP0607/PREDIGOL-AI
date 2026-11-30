@@ -470,6 +470,66 @@ class ParlayDoor(IntelligenceModel):
         return self
 
 
+ProposalKind = Literal["umbral", "peso_fuente", "promocion_capacidad", "retirada"]
+"""The closed kinds of a proposal of change (``fbi.proposals.KINDS``)."""
+ProposalStatus = Literal["pendiente_de_firma", "firmada", "rechazada", "aplicada", "revertida"]
+PROPOSAL_STATUSES: Final[tuple[ProposalStatus, ...]] = ("pendiente_de_firma", "firmada", "rechazada", "aplicada", "revertida")
+"""What happened to a proposal (``fbi.proposals.Row.status``), in the order the console lists the counts."""
+PROPOSALS_SHOWN: Final = 20
+"""How many pending proposals travel in the answer (the newest); ``pending_total`` says how many there are."""
+PROPOSAL_TARGET_PATTERN: Final = r"^(threshold|source|capability|validation|writer|store):[A-Za-z0-9_.:/*-]{1,160}$"
+SHA256_PATTERN: Final = r"^[0-9a-f]{64}$"
+
+
+class PendingProposal(IntelligenceModel):
+    """One proposal of change that waits for the owner's decision. Its evidence is not here: the owner reads it, with the digest to sign, in his command."""
+
+    id: int = Field(ge=1)
+    kind: ProposalKind
+    target: str = Field(pattern=PROPOSAL_TARGET_PATTERN, description="What it would change: a capability, a validated cell, a threshold, a source, a writer or a store.")
+    current_version: str = Field(min_length=1, max_length=80, description="The version in force, which is also the way back.")
+    proposed_version: str = Field(min_length=1, max_length=80)
+    proposed_by: Literal["system", "owner"]
+    reason: str = Field(min_length=1, max_length=600, description="Why it is proposed, as its author wrote it (the system writes it from figures, never from a third party's text).")
+    evidence_hash: str = Field(pattern=SHA256_PATTERN, description="The digest of its evidence: what the owner's signature is bound to.")
+    created_at: UtcDatetime
+
+
+class ProposalCount(IntelligenceModel):
+    status: ProposalStatus
+    n: int = Field(ge=0)
+
+
+class Proposals(IntelligenceModel):
+    """The proposals of change and what the owner still has to decide (RP-8.4, ``proposals-v1``). Nothing here signs, rejects or applies one:
+    ``can_sign_here`` is always false. The owner decides with his own command, bound to the digest of the evidence he was shown."""
+
+    version: str
+    can_sign_here: Literal[False] = Field(default=False, description="Always false: signing is the owner's act, outside the console.")
+    pending_total: int = Field(ge=0)
+    pending: list[PendingProposal] = Field(max_length=PROPOSALS_SHOWN, description="The newest first; at most twenty.")
+    oldest_pending_at: UtcDatetime | Missing = Field(description="Since when the oldest one waits; sin_datos when none does.")
+    counts: list[ProposalCount] = Field(min_length=len(PROPOSAL_STATUSES), max_length=len(PROPOSAL_STATUSES),
+                                        description="Every proposal by what happened to it, the five states in order, zeros included.")
+    successes_without_proposal: int = Field(
+        ge=0, description="Experiments whose current verdict is a success (the descriptive ones aside) and that carry no proposal yet. The plan's indicator: 0.")
+
+    @model_validator(mode="after")
+    def _coherent(self) -> Proposals:
+        if [c.status for c in self.counts] != list(PROPOSAL_STATUSES):
+            raise ValueError("the counts are the five states, each once, in order")
+        if self.counts[0].n != self.pending_total:
+            raise ValueError("pending_total is the count of the proposals that wait for a signature")
+        if len(self.pending) != min(self.pending_total, PROPOSALS_SHOWN):
+            raise ValueError("the list holds the pending proposals, up to its limit")
+        ids = [p.id for p in self.pending]
+        if ids != sorted(set(ids), reverse=True):
+            raise ValueError("the pending proposals come the newest first, each once")
+        if isinstance(self.oldest_pending_at, Missing) != (self.pending_total == 0):
+            raise ValueError("the oldest pending proposal has a date exactly when one is pending")
+        return self
+
+
 class Flow(IntelligenceModel):
     """The state of the flows, computed by the server: ``cycle`` is the learning cycle (RP-1.5, 1.2.0); ``panel`` is «El camino de un pick»
     (RP-1.2, 1.3.0)."""
@@ -484,7 +544,7 @@ class ConsoleContract(IntelligenceContract):
     """C-11, private only."""
 
     CONTRACT_ID: ClassVar[str] = "C-11"
-    CONTRACT_VERSION: ClassVar[str] = "1.5.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.6.0"
     PRIVATE_ONLY: ClassVar[bool] = True
 
     decides: Literal[False] = Field(default=False, description="Nothing here decides, records or switches anything.")
@@ -503,5 +563,8 @@ class ConsoleContract(IntelligenceContract):
     parlay_door: ParlayDoor | ReadFailure | None = Field(
         default=None, exclude_if=_absent,
         description="1.5.0 (RP-11.3): the conditions an experimental parlay has to meet to be considered, each with its state. Absent in a 1.4.0 answer.")
+    proposals: Proposals | ReadFailure | None = Field(
+        default=None, exclude_if=_absent,
+        description="1.6.0 (RP-8.4): the proposals of change that wait for the owner's signature and the count by state. Absent in a 1.5.0 answer.")
     news_engine: Missing = Field(description="The news engine (AD-G01): no_entregado until it exists.")
     alert_queue: Missing = Field(description="The private alerts' queue (AD-D08): no_entregado until it exists.")

@@ -102,6 +102,9 @@ def test_the_console_answers_c11_and_writes_nothing(db: psycopg.Connection[Any],
     states = {c.key: c.state for c in door.conditions}
     assert states["historical_reliability"] == "no_evaluada" and states["prospective_reliability"] == "pendiente"
     assert states["max_three_legs"] == "no_evaluada", "no parlay in the shadow to look at: not met by omission"
+    proposals = console.proposals
+    assert proposals is not None and not hasattr(proposals, "read_failed"), "the proposals that wait for the owner are read with the console (1.6.0)"
+    assert proposals.can_sign_here is False and proposals.pending_total == 0 and proposals.pending == []
     assert console.news_engine.expected_piece == "AD-G01" and console.alert_queue.expected_piece == "AD-D08"
 
 

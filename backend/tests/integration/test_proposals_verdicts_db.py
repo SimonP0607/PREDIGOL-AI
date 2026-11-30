@@ -24,7 +24,8 @@ def args(command: str, *, write: bool) -> argparse.Namespace:
     return argparse.Namespace(command=command, write=write, proposal_id=None)
 
 
-def test_a_success_is_drafted_registered_once_and_waits_for_the_owner(db: psycopg.Connection[Any]) -> None:
+def test_a_success_is_drafted_registered_once_and_waits_for_the_owner(db: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(db, "commit", lambda: None)  # the command commits what it registers: here it stays in the test's transaction and is rolled back
     e1 = exp_protocol.EXPERIMENTS["EXP-E1"]
     verdicts.record(db, "EXP-E1", exp_protocol.Judgement("exito", "por debajo del umbral, con intervalo y mismo signo", -0.002, -0.005, 0.001, 1200), claimed_fingerprint=fingerprint(e1),
                     computed_at=NOW, population={"matches": 1200})

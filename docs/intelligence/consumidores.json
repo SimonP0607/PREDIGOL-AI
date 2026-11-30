@@ -280,7 +280,7 @@
    "sin_pruebas": 70
   },
   "decision_v2": {
-   "archivos": 101,
+   "archivos": 102,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_decision_v2.py",
@@ -368,7 +368,7 @@
    },
    "por_clase": {
     "módulo": 41,
-    "prueba": 44,
+    "prueba": 45,
     "ruta": 8,
     "script": 2,
     "trabajo": 6
