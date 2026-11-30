@@ -88,6 +88,10 @@ REFERENCES: Final[tuple[Reference, ...]] = (
 )
 
 KEY_COUNT: Final = 10
+FAIR_PRICE_HOUSES: Final = 3
+"""A fair price needs the consensus of three houses at least (the reader's comparator asks the same, ``fbi.market.reader_odds.MIN_HOUSES``). With
+one or two, the average of the houses still travels with how many they are, but nobody calls its reciprocal a fair price: the board of prices
+(C-14, ``fbi.api.services.market_probs``) leaves ``fair_odds`` out (IA-232; before, 3.634 selections of 20 matches carried one, measured 29-nov-2026)."""
 TOLERANCE: Final = 0.002
 """A figure stored rounded (fair odds to three decimals, the probability to four) must agree with its reciprocal within this."""
 
@@ -104,7 +108,7 @@ def problems(selection: Mapping[str, Any]) -> list[str]:
         out.append("fair_odds is not one over the fair probability")
     if has_implied and implied.get("reference") not in (None, "consenso_vigente"):
         out.append("the reference of the consensus is not the one in force")
-    if has_implied and implied.get("fair_odds") is not None and int(implied.get("books", 0)) < 3:
+    if has_implied and implied.get("fair_odds") is not None and int(implied.get("books", 0)) < FAIR_PRICE_HOUSES:
         out.append("a fair price from fewer than three houses")
     if selection.get("best_implied") is not None and abs(float(selection["best_implied"]) * float(selection["best_odds"]) - 1) > TOLERANCE:
         out.append("best_implied is not one over best_odds")

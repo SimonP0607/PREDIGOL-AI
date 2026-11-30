@@ -31,3 +31,58 @@ Vuelta atrás: desactivar el temporizador y quitar `FBI_RESEARCH_RUNNER`.
 ## Pruebas
 
 `tests/unit/test_launcher.py`: ceilings (memoria y tiempo matan al grupo entero y lo dicen), salida y fallo del hijo, lectura de `/proc`, trabajo desconocido negado sin tocar la base. `tests/integration/test_launcher_db.py`: un solo lanzador a la vez y el candado muere con su conexión; candado ocupado, horas de partido, «no toca» y «dry run» dejan (o no) su fila con el motivo; un lanzamiento real queda abierto y cerrado.
+
+## IA-233 · Un solo dueño de la investigación semanal y el temporizador de los experimentos (RP-1.6 y RP-8.3)
+
+Faltaban dos cosas para que nada de esto dependa de lanzarlo a mano (29-nov-2026: `predigol-research.timer` sin instalar, `FBI_RESEARCH_RUNNER` solo
+existía en este documento y los experimentos del plan no tenían quién los corriera: un veredicto, EXP-E7, lanzado a mano).
+
+### Qué cambia
+
+- **`FBI_RESEARCH_RUNNER`** decide quién corre la investigación semanal, y lo leen los dos lados (el trabajador y el contenedor de operaciones
+  comparten `app.env`):
+  - sin definir (o cualquier valor que no sea `ops`): **el trabajador, como hasta hoy**; el lanzador **se niega** a correr `research_v2` y deja su fila
+    en el libro diciendo por qué. Así, si el temporizador se instala antes que el interruptor, no hay dos corridas a la vez.
+  - `ops`: la corre el lanzador (`predigol-research.timer`); el trabajo semanal del trabajador no abre ningún proceso y deja su fila
+    `research_v2_weekly` con `delegado_a_operaciones`.
+- **La etapa «Patrón» del ciclo** (`stall_check`, «sin corrida en 8 días») cuenta como corrida la fila del lanzador (`experiment_run` de
+  `research_v2`, hecha o «no toca aún»). La fila del trabajador que solo dice que delegó no cuenta: si el temporizador no corre, la alarma salta.
+- **Los experimentos del plan** (`experiments_due`: EXP-E1 a E8) tienen su propio contenedor (`experiments` en `docker-compose.yml`: 1 CPU y
+  1.792 MB de tope duro; el lanzador corta antes, a 1.536 MB y a 1 h, y lo deja escrito), su guion (`bin/experiments-run.sh`), su unidad y su
+  temporizador (`predigol-experiments.timer`, todos los días a las 09:40 UTC) y `predigolctl experiments [--dry-run|--force]`. Corre con partidos en
+  juego (`--allow-match-hours`): es la orden del dueño del 27-nov-2026, dada para un proceso aislado del trabajador y con topes. Uno a la vez (el
+  candado de la base, compartido con la investigación semanal). No arranca durante un despliegue, y un despliegue espera si hay uno corriendo.
+  Con ningún experimento en condición, pregunta, no escribe nada y termina en segundos.
+
+Nada de esto cambia un modelo, un pronóstico, un pick ni un umbral.
+
+### Activación en el servidor (Infraestructura o el dueño; nada se activa solo al desplegar)
+
+1. Desplegar. Sin más pasos todo sigue como hoy.
+2. Instalar las dos unidades nuevas o pendientes (no hace falta repetir toda la instalación):
+
+   ```
+   KIT=/opt/predigol/backend/deploy/vps
+   for u in predigol-research predigol-experiments; do
+     for k in service timer; do sed "s|/opt/predigol/backend/deploy/vps|$KIT|g" "$KIT/systemd/$u.$k" > "/etc/systemd/system/$u.$k"; done
+   done
+   systemctl daemon-reload
+   predigolctl experiments --dry-run          # dice qué haría, sin correr nada
+   systemctl enable --now predigol-experiments.timer
+   ```
+
+3. Delegar la investigación semanal, las dos cosas juntas y en este orden: `FBI_RESEARCH_RUNNER=ops` con el kit auditado de interruptores
+   (reinicia el trabajador) y después `systemctl enable --now predigol-research.timer`.
+4. Comprobar: `systemctl list-timers 'predigol-*'`; en el libro, `SELECT started_at, status, params->>'job', params->>'skipped', notes FROM
+   raw.ingestion_runs WHERE job_name = 'experiment_run' ORDER BY id DESC LIMIT 5`; el lunes siguiente, la fila `research_v2_weekly` del
+   trabajador con `delegado_a_operaciones` y la memoria del trabajador antes, durante y después de las 09:20 UTC (indicador 20).
+
+Vuelta atrás: `systemctl disable --now predigol-experiments.timer predigol-research.timer` y quitar `FBI_RESEARCH_RUNNER` con el kit. Con el
+interruptor quitado y el temporizador aún activo no pasa nada: el lanzador se niega y lo deja escrito.
+
+### Pruebas
+
+`tests/unit/test_launcher.py` (quién corre; el trabajo semanal delega sin abrir proceso ni base), `tests/integration/test_launcher_db.py` (el
+lanzador se niega sin el interruptor y deja su fila; con `ops` corre; `experiments_due` no depende de él), `tests/integration/test_freshness_db.py`
+(la etapa lee la corrida delegada; delegar no es correr; una negativa no es una corrida) y `tests/unit/test_vps_units.py` (cada temporizador tiene
+su servicio, su guion existe y es ejecutable, y `install.sh` lo activa).

@@ -254,6 +254,23 @@ services:
       - ${PREDIGOL_DATA:-/srv/predigol}/raw:/app/data/raw:ro
       - ${PREDIGOL_DATA:-/srv/predigol}/backups/db:/backups:ro
 
+  # The experiments of the plan (EXP-E1..E8) outside the worker (plan RP-1.6 and RP-8.3; IA-233): the launcher's job `experiments_due`
+  # (bin/experiments-run.sh, predigol-experiments.timer). The owner allowed it to run while matches are on ONLY in a process of its own
+  # with ceilings (27-nov-2026): the launcher kills the experiment at 1536 MB and at one hour and leaves its row in the book; these are
+  # the hard limits of the container around it (memory a little above the launcher's, so that the launcher is the one that ends it and
+  # says why; one CPU, so that the API, the worker and the database keep theirs during a match). One at a time: the database lock.
+  experiments:
+    <<: *backend
+    container_name: predigol-experiments
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python", "-c", "print('run it with: predigolctl experiments')"]
+    environment:
+      <<: *backend-env
+      FBI_DATABASE_URL: postgresql+psycopg://fbi:${POSTGRES_PASSWORD}@postgres:5432/fbi
+    mem_limit: ${EXPERIMENTS_MEM_LIMIT:-1792m}
+    cpus: ${EXPERIMENTS_CPUS:-1}
+
   web:
     image: predigol-web:${PREDIGOL_WEB_VERSION:-local}
     container_name: predigol-web

@@ -2216,8 +2216,15 @@ def _research_weekly_now() -> None:
 
 @_booked("research_v2_weekly")
 def _research_weekly_pass() -> None:
+    from fbi.research import launcher
     from fbi.research.loop import v2_due
 
+    if launcher.runner() == "ops":
+        # RP-1.6 (IA-233): the operations timer runs it through the launcher (predigol-research.timer). This pass runs nothing and says so
+        # in its row of the book, so the weekly stage reads the launcher's run and never two runs of the same research.
+        log.info("research.weekly.delegated", runner="ops")
+        job_book.skip(launcher.DELEGATED)
+        return
     try:
         with _connect() as conn:
             reason = v2_due(conn, at=now())

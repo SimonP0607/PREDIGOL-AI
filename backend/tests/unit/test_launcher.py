@@ -65,3 +65,35 @@ def test_an_unknown_job_is_refused_without_touching_the_database() -> None:
 
     out = launcher.launch("rm_rf", connect=no_db, at=datetime.now(UTC))  # type: ignore[arg-type]
     assert out.refused and "rm_rf" in out.reason
+
+
+# ── who runs the weekly research (RP-1.6, IA-233) ────────────────────────────────────────────────────────────────────
+
+
+def test_the_worker_is_the_runner_unless_the_switch_says_ops() -> None:
+    assert launcher.runner({}) == "worker"
+    for value in ("ops", " OPS ", "Ops"):
+        assert launcher.runner({launcher.RUNNER_SWITCH: value}) == "ops"
+    for value in ("", "0", "off", "on", "1", "worker", "opps", "ops,worker"):
+        assert launcher.runner({launcher.RUNNER_SWITCH: value}) == "worker", "anything else never stops the worker's research"
+    assert {"research_v2"} == launcher.WORKER_JOBS and set(launcher.JOBS) >= launcher.WORKER_JOBS
+
+
+def test_the_workers_weekly_pass_delegates_and_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With ``FBI_RESEARCH_RUNNER=ops`` the worker's weekly pass opens no child process and no database of its own: its row of the book
+    says it delegated (``job_book.skip``), which the weekly stage does not count as a run."""
+    import subprocess
+
+    from apps.worker import scheduler
+
+    from fbi.ops import job_book
+
+    said: list[str] = []
+    monkeypatch.setenv(launcher.RUNNER_SWITCH, "ops")
+    monkeypatch.setattr(job_book, "skip", lambda reason="": said.append(reason))
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no child process")))
+    monkeypatch.setattr(scheduler, "_connect", lambda: (_ for _ in ()).throw(AssertionError("no database")))
+    inner = getattr(scheduler._research_weekly_pass, "__wrapped__", None)
+    assert inner is not None, "the pass is booked: the test calls what the book wraps"
+    inner()
+    assert said == [launcher.DELEGATED] == ["delegado_a_operaciones"]
