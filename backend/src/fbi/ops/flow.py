@@ -41,7 +41,7 @@ STAGE_JOBS: Final[Mapping[Stage, tuple[str, ...]]] = {
                 "catalogue_refresh", "post_match_detail", "historical_backfill", "signals_ingest"),
     "ingest": ("odds_quotes_extract", "odds_book_build", "odds_book_refresh", "stats_documents", "player_history", "referee_identity",
                "competition_structure", "availability_refresh", "availability_shadow", "period_stats", "period_backfill", "lineup_watch",
-               "context_refresh", "context_due", "results_repair", "final_prematch"),
+               "context_refresh", "context_due", "context_facts", "results_repair", "final_prematch"),
     "validation": ("quality_sweep", "historical_validation", "synthetic_journey"),
     "models": ("feature_build", "elo_refresh", "family_forecasts", "match_knowledge", "player_forecast_shadow", "lineup_estimate_shadow",
                "scenarios_shadow", "ladder_shadow"),

@@ -13,6 +13,7 @@ from fbi.ops import flow
 
 AT = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 WEB_MAP = Path(__file__).resolve().parents[3] / "web" / "src" / "live" / "flowStages.ts"
+SCHEDULER = Path(__file__).resolve().parents[2] / "apps" / "worker" / "scheduler.py"
 
 
 def job(t: str, **kw: object) -> flow.JobRow:
@@ -117,3 +118,16 @@ def test_the_heartbeats_next_run_of_a_sweep_or_a_retry_belongs_to_its_type() -> 
 @pytest.mark.parametrize("stage_name", flow.STAGES)
 def test_every_stage_has_a_job_list(stage_name: flow.Stage) -> None:
     assert (stage_name == "publication") == (flow.STAGE_JOBS[stage_name] == ())
+
+
+def test_every_job_type_the_worker_lists_has_a_stage_in_this_map_too() -> None:
+    """The web asks the same of its own map (``flowStages.test.tsx`` reads ``WORKER_JOB_TYPES``), but a PR that touches only the backend does not run the web's
+    CI: IA-220 (``ladder_shadow``) and IA-228 (``context_facts``) each added a job, the web's test broke on ``main`` unseen and the next PR of the web paid for
+    it (UX-250, UX-253). Asked here, the PR that adds the job fails until the job has a stage in this map - and the test above then asks for the same line in
+    the web's map, in the same PR, which runs the web's CI."""
+    block = re.search(r"WORKER_JOB_TYPES = frozenset\(\{(.*?)\}\)", SCHEDULER.read_text(encoding="utf-8"), flags=re.S)
+    assert block is not None, "the worker's list of job types is where the web's test reads it"
+    worker = set(re.findall(r'"([a-z0-9_]+)"', block.group(1)))
+    assert len(worker) > 40
+    known = {t for types in flow.STAGE_JOBS.values() for t in types}
+    assert sorted(worker - known) == [], "a job type of the worker with no stage: add it to STAGE_JOBS here and to web/src/live/flowStages.ts"
