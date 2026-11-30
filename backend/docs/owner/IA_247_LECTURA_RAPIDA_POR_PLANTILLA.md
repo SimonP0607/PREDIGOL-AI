@@ -115,5 +115,7 @@ completo (RP-7.3), que sí usa un modelo de lenguaje y tiene coste.
   evidencia en la hoja y el partido cuya lectura no se puede escribir). Repetí 23 (los 19 del informe y cuatro de la orden) dejando solo
   las pruebas con base de datos: 22 se detectan también así; el otro (que la hoja diga si un hecho en contra pesa tanto como lo mejor a
   favor) solo se ve en las de unidad, porque la liga de prueba no tiene un caso así.
+- **Batería completa del backend en local, como la corre el CI, sobre el commit `dc26d1ee`: 21.613 pruebas pasan, 40 se saltan y ninguna
+  falla.** Son 66 más que en el árbol de IA-246: exactamente los 66 casos nuevos. Pasó entera a la primera.
 
 **Todo es evidencia local. No hay ninguna lectura hecha con datos de producción.**
