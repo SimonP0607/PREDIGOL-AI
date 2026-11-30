@@ -164,7 +164,7 @@
    "sin_pruebas": 36
   },
   "decision_v1": {
-   "archivos": 126,
+   "archivos": 127,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/compare_probabilities.py",
@@ -274,7 +274,7 @@
    },
    "por_clase": {
     "módulo": 48,
-    "prueba": 55,
+    "prueba": 56,
     "ruta": 10,
     "script": 9,
     "trabajo": 3,
@@ -751,7 +751,7 @@
    "sin_pruebas": 35
   },
   "forecast_v2": {
-   "archivos": 44,
+   "archivos": 45,
    "consumidores": [
     "backend/scripts/ia_coherence_audit.py",
     "backend/scripts/ia_decision_v2.py",
@@ -794,7 +794,7 @@
    },
    "por_clase": {
     "módulo": 16,
-    "prueba": 18,
+    "prueba": 19,
     "ruta": 5,
     "script": 4,
     "trabajo": 1
