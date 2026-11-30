@@ -49,13 +49,13 @@ def test_every_capability_has_one_key_an_envelope_a_positive_cap_and_where_its_f
     for c in CAPABILITIES:
         assert c.envelope in capability_budget.ENVELOPES, c.key
         assert c.monthly_usd > 0 and c.monthly_usd == c.monthly_usd.quantize(D("0.01")), c.key
-        assert c.piece.startswith("AD-") and c.source.strip(), c.key
+        assert c.piece.startswith(("AD-", "RP-")) and c.source.strip(), c.key
 
 
 def test_the_caps_of_each_envelope_fit_inside_it() -> None:
     for envelope, row in declared().items():
         assert D(row["declared_usd"]) <= D(row["envelope_usd"]) == DECISION_12[envelope], envelope
-    assert declared()["production"] == {"declared_usd": "46.90", "envelope_usd": "185.00"}
+    assert declared()["production"] == {"declared_usd": "62.90", "envelope_usd": "185.00"}
 
 
 def test_no_prompt_prefix_belongs_to_two_capabilities_of_one_envelope() -> None:

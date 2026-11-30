@@ -63,6 +63,8 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "market_league_stats": timedelta(minutes=10),
     # the single chronicle in shadow (IA-103/IA-104): at most ten calls of the small model a pass, or a batch sent.
     "chronicle_v4": timedelta(minutes=20),
+    # the full analysis in shadow (IA-249): at most six matches a pass, up to three calls of the small model each.
+    "analysis_v1": timedelta(minutes=25),
     # the chronicle after the line-up (IA-116): no model, at most 50 E3 a pass, a few small reads each.
     "chronicle_update": timedelta(minutes=5),
     # the factual review of the single chronicle (IA-118): no model, at most 200 chronicles a run.

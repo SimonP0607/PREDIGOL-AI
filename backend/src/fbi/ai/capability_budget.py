@@ -100,6 +100,9 @@ class Capability:
 CAPABILITIES: Final[tuple[Capability, ...]] = (
     Capability("chronicle_v4", "AD-F02", "production", Decimal("14.00"),
                "ficha AD-F02: 0,004 por crónica x 120 al día con el modelo pequeño", prompts=("chronicle-v4",)),
+    Capability("analysis_v1", "RP-7.3", "production", Decimal("16.00"),
+               "plan RP-7.3: 4 dólares a la semana con el modelo pequeño (dos apartados y una traducción por partido de nivel A o B)",
+               prompts=("analysis-section-v1", "analysis-translation-v1")),
     Capability("news_summaries", "AD-G04", "production", Decimal("13.50"),
                "ficha AD-G04: 4 con 300 noticias al día, 13,5 con 1.000 (se toma el alto)"),
     Capability("deep_extraction", "AD-C05", "production", Decimal("4.40"),
