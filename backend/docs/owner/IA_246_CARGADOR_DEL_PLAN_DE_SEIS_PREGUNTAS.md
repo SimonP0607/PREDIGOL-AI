@@ -96,5 +96,7 @@ selección, y revisar los 50 planes que pide la ficha. Después, RP-7.2: la lect
   cargador se detectan con las pruebas de unidad; repetí 41 (las reglas de lectura, de fuga y del informe) dejando solo las pruebas con base
   de datos: sobrevivían cinco. Cuatro tienen ahora su comprobación con base de datos; el quinto solo se ve en las de unidad, porque no deja
   rastro en la base (leer la cifra cuando no se pide selección).
+- **Batería completa del backend en local, como la corre el CI, sobre el commit `d7b77a65`: 21.547 pruebas pasan, 40 se saltan y ninguna
+  falla.** Son 41 más que en el árbol de IA-245: exactamente los 41 casos nuevos. Pasó entera a la primera.
 
 **Todo es evidencia local. No hay ninguna cifra de producción.**
