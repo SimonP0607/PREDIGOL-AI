@@ -794,6 +794,9 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
             counts["web_read"] += got.read
             if got.press:
                 counts["web_press"] = 1
+            for how, n in got.fact_schema.items():  # RP-4.1 (IA-241): how the web facts were written; nothing is added while its switch is off
+                if how != "off":
+                    counts[f"web_fact_{how}"] += n
             for name, n in got.quarantine.items():  # IA-060: the quarantined extractor's own counts (shadow or quarantine)
                 counts[name] += n
                 report.counts[name] += n
