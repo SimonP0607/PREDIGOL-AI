@@ -131,4 +131,6 @@ contrato para la web (RP-7.5) y dejar un solo texto (RP-7.4): retirar la crónic
   corrección: dos tendencias de un mismo documento contadas sobre distinto número de partidos compartían una sola muestra en «qué lo
   respalda»; ahora cada una dice la suya.
 
+- **Batería completa del backend en local, como la corre el CI** (primero en serie, luego en paralelo): **21.688 pruebas pasan, 40 omitidas y ninguna falla** (las omitidas son herramientas que no están en local). La primera vuelta completa encontró una declaración que faltaba: las dos peticiones nuevas tenían que estar declaradas como superficies del validador común de salidas (`fbi.ai.outputs`); ya lo están y la prueba que lo exige pasa.
+
 **Todo es evidencia local. No hay ninguna llamada a un modelo real ni ningún análisis hecho con datos de producción.**
