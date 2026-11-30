@@ -6,6 +6,7 @@
     python -m scripts.ia_parlays_v6 read --from 2026-11-20 --to 2026-11-30   # the parlays kept, their results and the calibration
     python -m scripts.ia_parlays_v6 acceptance [--from 2026-11-27]            # the owner's criterion for the joint (``fbi.parlays.acceptance``) on the parlays of the window, per estimator
     python -m scripts.ia_parlays_v6 parity --days 14                         # AD-E05: the tracking against settle-v4 (read-only)
+    python -m scripts.ia_parlays_v6 states [--days 30] [--to 2026-12-30] [--text]   # RP-11.2: the audit of the settlement states and the dependence of the parlays kept (``fbi.parlays.states_audit``)
     python -m scripts.ia_parlays_v6 selection --fixture 123 --market OU --selection Over --line 2.5   # one selection, in plain words
 
 Every command but ``settle`` and ``build`` without ``--dry-run`` opens a read-only connection. Exit status: 0 done, 2 it cannot run.
@@ -18,12 +19,13 @@ import json
 import sys
 from collections.abc import Sequence
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 import psycopg
 
 from fbi.core.clock import now
-from fbi.parlays import acceptance
+from fbi.parlays import acceptance, states_audit
 from fbi.tracking import parlay_v6 as v6
 from fbi.tracking import parlay_v6_shadow as v6_shadow
 from fbi.tracking import selections as tracking
@@ -46,6 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--from", dest="date_from", default=acceptance.FROZEN_ON.isoformat(), help="the first day of the window (never before the signature of the criterion)")
     q = sub.add_parser("parity")
     q.add_argument("--days", type=int, default=14)
+    st = sub.add_parser("states")
+    st.add_argument("--days", type=int, default=states_audit.WINDOW_DAYS, help="product days of the window (the plan's audit is of 30)")
+    st.add_argument("--to", dest="date_to", default=None, help="the last product day of the window (today by default)")
+    st.add_argument("--text", action="store_true", help="the audit in plain words instead of JSON")
     s = sub.add_parser("selection")
     s.add_argument("--writer", default=tracking.WRITERS[0])
     s.add_argument("--fixture", type=int, required=True)
@@ -53,6 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--selection", required=True)
     s.add_argument("--line", default="0")
     return ap
+
+
+def could_push(market_key: str, selection: str, line: Decimal) -> bool:
+    """Whether a selection could return or split the stake: what ``parlay-v6``'s own rule refuses as a leg (``no_push``)."""
+    return not v6.no_push(market_key, selection, line)
 
 
 def _preview(res: v6.Built | v6.NoParlay) -> dict[str, Any]:
@@ -106,6 +117,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                        "estimators": {k: r.as_json() for k, r in readings.items()}, "opens_the_door": readings[acceptance.SAID].verdict == "cumple"}
             elif args.command == "parity":
                 out = tracking.parity(conn, start=at - timedelta(days=max(1, min(args.days, 62))), end=at)
+            elif args.command == "states":
+                if not 1 <= args.days <= 93:
+                    ap.error("a window is 1 to 93 days")
+                audited = states_audit.window(conn, end=date.fromisoformat(args.date_to) if args.date_to else at.date(), writer=v6_shadow.CHAINS,
+                                              can_push=could_push, days=args.days)
+                if args.text:
+                    sys.stdout.write("\n".join(states_audit.lines(audited)) + "\n")
+                    return 0
+                out = states_audit.as_json(audited) | {"days": args.days}
             else:
                 out = tracking.tracking(conn, writer=args.writer, fixture_id=args.fixture, market_key=args.market,
                                         selection=args.selection, line=args.line)
