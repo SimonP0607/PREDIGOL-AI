@@ -9,6 +9,8 @@ from datetime import timedelta
 import psycopg
 from scripts import ia_pick_explanations as script
 
+from fbi.chronicle import parlay_explanation as px
+from fbi.chronicle import parlay_explanation_inputs as parlay_inputs
 from fbi.chronicle import pick_explanation as pe
 from fbi.chronicle import pick_explanation_inputs as inputs
 from tests.integration.helpers import scalar
@@ -66,3 +68,18 @@ def test_the_sample_takes_the_picks_of_the_parlays_and_counts_every_verdict(worl
     text = script.render(out)
     assert "Explicaciones de picks" in text
     assert script.render_one(out["rows"][0]) if out["rows"] else True
+
+
+def test_a_stored_parlay_is_explained_from_its_legs_and_their_picks(world: World) -> None:
+    stored_parlay(world, "daily", {"D": {"decision": None, "enforced": False, "mode": "shadow"},
+                                   "E": {"decision": None, "enforced": False, "mode": "shadow"}})
+    parlay_id = int(scalar(world.db.execute("SELECT max(id) FROM picks.parlays")))
+    got = parlay_inputs.explain(world.db, parlay_id)
+    assert got is not None
+    explanation, loaded = got
+    assert tuple(c.code for c in explanation.checks) == px.CHECKS and sorted(loaded.picks) == [1, 2]
+    assert explanation.check("selecciones_explicables").state == px.NO_CUMPLE, "a world with no statistics backs no selection"
+    out = script.parlay(world.db, parlay_id)
+    assert out["parlay"]["parlay_id"] == parlay_id and set(out["picks"]) == {"1", "2"}
+    assert "Parlay" in script.render_parlay(out)
+    assert parlay_inputs.explain(world.db, 987_654_321) is None

@@ -17,10 +17,15 @@ Una explicación de cada pick escrita solo con hechos: el plan de seis preguntas
 
 El veredicto es `explicable`, `en_conflicto` o `sin_respaldo`. Un pick sin respaldo no se justifica con texto de relleno: es candidato a abstenerse.
 
+## La explicación de un parlay
+
+`fbi.chronicle.parlay_explanation` (`parlay-explanation-v1`) responde por qué esas selecciones pueden combinarse y qué riesgo conjunto tienen, con nueve comprobaciones (`cumple`, `no_cumple` o `sin_medir`): selecciones explicables, precios válidos y vigentes al armarse (tres horas), partidos distintos y ningún equipo repetido (como mucho dos por competición), dependencia (los partidos distintos se **suponen** independientes y el texto dice que nadie la midió para ese parlay), probabilidad conjunta (el producto de las probabilidades bajas guardadas: una cota prudente, no una promesa), cuota combinada (producto de las cuotas), conflictos de cada selección visibles, liquidación coherente con las patas y parlay de evaluación no presentado como recomendación. Da el riesgo «1 de cada N», la selección más débil y qué probabilidad y cuota tendría el parlay sin cada selección. Veredicto: `combinable` o `no_combinable` (un partido repetido, una cuota que no es el producto, una liquidación que contradice las patas).
+
 ## Cómo verlo (solo lectura)
 
     python -m scripts.ia_pick_explanations --pick 466697
     python -m scripts.ia_pick_explanations --sample 50 --days 14
+    python -m scripts.ia_pick_explanations --parlay 117
 
 La muestra son los picks que entraron en un parlay en los últimos días (los N más nuevos, cada uno una vez, sin mirar su resultado). Informa cuántos se pueden explicar, cuáles contradice la evidencia y con qué conflictos, y cuántos tienen una referencia de mercado de menos de tres casas.
 

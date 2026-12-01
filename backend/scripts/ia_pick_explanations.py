@@ -2,6 +2,7 @@
 
     python -m scripts.ia_pick_explanations --pick 466697 [--json]          # one pick's explanation, part by part, in Spanish
     python -m scripts.ia_pick_explanations --sample 50 [--days 14] [--json]   # the explanations of the parlays' picks of the last days
+    python -m scripts.ia_pick_explanations --parlay 117 [--json]           # one parlay: its checks, its joint risk and each selection's verdict
 
 The sample is the picks that entered a parlay in the last ``--days`` days, the newest N by id and each pick once: no outcome is looked at to
 choose them. What it reports is the first thing to read before any explanation is shown: how many CAN be explained (``explicable``), how many
@@ -23,6 +24,8 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.chronicle import parlay_explanation as px
+from fbi.chronicle import parlay_explanation_inputs as parlay_inputs
 from fbi.chronicle import pick_explanation as pe
 from fbi.chronicle import pick_explanation_inputs as inputs
 
@@ -52,6 +55,15 @@ def one(conn: psycopg.Connection[Any], pick_id: int) -> dict[str, Any]:
             "houses": loaded.pick.houses}
 
 
+def parlay(conn: psycopg.Connection[Any], parlay_id: int) -> dict[str, Any]:
+    got = parlay_inputs.explain(conn, parlay_id)
+    if got is None:
+        raise ValueError(f"no such parlay: {parlay_id}")
+    explanation, loaded = got
+    return {"parlay": explanation.as_json(), "notes": loaded.notes,
+            "picks": {str(n): {"verdict": e.verdict, "conflicts": list(e.conflicts)} for n, e in sorted(loaded.picks.items())}}
+
+
 def sample(conn: psycopg.Connection[Any], *, days: int, limit: int) -> dict[str, Any]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(SAMPLE_SQL, {"days": days, "n": limit})
@@ -71,6 +83,21 @@ def render_one(o: dict[str, Any]) -> str:
     for part in e["parts"]:
         out.append(f"  {part['code'].upper()}")
         out.extend(f"    - {s['es']}" for s in part["statements"])
+    return "\n".join(out) + "\n"
+
+
+STATE_ES: Final = {px.CUMPLE: "cumple", px.NO_CUMPLE: "NO cumple", px.SIN_MEDIR: "sin medir"}
+
+
+def render_parlay(o: dict[str, Any]) -> str:
+    e = o["parlay"]
+    out = [f"Parlay {e['parlay_id']} · {'se puede combinar' if e['verdict'] == px.COMBINABLE else 'NO se puede combinar'} · {e['risk']['es']}"]
+    for c in e["checks"]:
+        out.append(f"  - {c['code']} [{STATE_ES[c['state']]}]: {c['es']}")
+    for n, p in o["picks"].items():
+        out.append(f"  selección {n}: {VERDICT_ES[p['verdict']]} · conflictos: {', '.join(p['conflicts']) or 'ninguno'}")
+    for x in e["effects"]:
+        out.append(f"  sin la selección {x['leg_no']}: probabilidad {x['p_without']} y cuota {x['odds_without']}")
     return "\n".join(out) + "\n"
 
 
@@ -94,14 +121,15 @@ def render(r: dict[str, Any]) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     ap.add_argument("--pick", type=int, default=None, help="picks.picks.id: that pick's explanation")
+    ap.add_argument("--parlay", type=int, default=None, help="picks.parlays.id: that parlay's explanation")
     ap.add_argument("--sample", type=int, default=None, help="the explanations of the N newest picks that entered a parlay")
     ap.add_argument("--days", type=int, default=14)
     ap.add_argument("--json", action="store_true", dest="as_json")
     ap.add_argument("--dsn", default=None)
     args = ap.parse_args(argv)
     try:
-        if (args.pick is None) == (args.sample is None):
-            raise ValueError("give --pick or --sample")
+        if sum(x is not None for x in (args.pick, args.sample, args.parlay)) != 1:
+            raise ValueError("give one of --pick, --sample or --parlay")
         if args.sample is not None and not 1 <= args.sample <= 200:
             raise ValueError("--sample is between 1 and 200")
         if not 1 <= args.days <= 60:
@@ -113,14 +141,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             dsn = settings.database.psycopg_url
         with psycopg.connect(dsn, options=READ_ONLY) as conn:
-            out = one(conn, args.pick) if args.pick is not None else sample(conn, days=args.days, limit=args.sample)
+            out = (one(conn, args.pick) if args.pick is not None else parlay(conn, args.parlay) if args.parlay is not None
+                   else sample(conn, days=args.days, limit=args.sample))
     except (psycopg.Error, ValueError) as exc:
         sys.stderr.write(f"cannot run: {type(exc).__name__}: {exc}\n")
         return CANNOT
     if args.as_json:
         sys.stdout.write(json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True, default=str) + "\n")
     else:
-        sys.stdout.write(render_one(out) if "explanation" in out else render(out))
+        sys.stdout.write(render_one(out) if "explanation" in out else render_parlay(out) if "parlay" in out else render(out))
     return OK
 
 
