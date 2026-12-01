@@ -751,7 +751,7 @@
    "sin_pruebas": 35
   },
   "forecast_v2": {
-   "archivos": 45,
+   "archivos": 46,
    "consumidores": [
     "backend/scripts/ia_coherence_audit.py",
     "backend/scripts/ia_decision_v2.py",
@@ -794,7 +794,7 @@
    },
    "por_clase": {
     "módulo": 16,
-    "prueba": 19,
+    "prueba": 20,
     "ruta": 5,
     "script": 4,
     "trabajo": 1
@@ -998,7 +998,7 @@
    "sin_pruebas": 20
   },
   "pick_reviews": {
-   "archivos": 105,
+   "archivos": 106,
    "consumidores": [
     "backend/scripts/ia_baseline.sql",
     "backend/scripts/ia_baseline_report.py",
@@ -1039,6 +1039,7 @@
     "backend/src/fbi/api/services/pick_status.py",
     "backend/src/fbi/api/services/records.py",
     "backend/src/fbi/budgeting/replay.py",
+    "backend/src/fbi/chronicle/pick_explanation_inputs.py",
     "backend/src/fbi/council/protocol.py",
     "backend/src/fbi/evalpass/performance_reads.py",
     "backend/src/fbi/intel/context_adjustment.py",
@@ -1067,6 +1068,7 @@
     "ai": 24,
     "api": 11,
     "budgeting": 1,
+    "chronicle": 1,
     "council": 1,
     "evalpass": 1,
     "intel": 6,
@@ -1079,13 +1081,13 @@
     "web": 2
    },
    "por_clase": {
-    "módulo": 40,
+    "módulo": 41,
     "prueba": 49,
     "ruta": 11,
     "script": 3,
     "web": 2
    },
-   "sin_pruebas": 56
+   "sin_pruebas": 57
   },
   "shadow_reports": {
    "archivos": 10,
