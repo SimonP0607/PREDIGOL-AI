@@ -67,6 +67,8 @@ def test_the_sample_takes_the_picks_of_the_parlays_and_counts_every_verdict(worl
     assert sum(out["verdicts"].values()) == out["picks"]
     text = script.render(out)
     assert "Explicaciones de picks" in text
+    assert out["not_rebuildable"] == out["picks"], "a world with no statistics documents rebuilds nothing, and says so"
+    assert "No reconstruibles" in text and "(no reconstruible)" in text
     assert script.render_one(out["rows"][0]) if out["rows"] else True
 
 

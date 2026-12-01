@@ -87,6 +87,18 @@ def test_a_review_that_downgraded_it_before_the_match_is_against_it_and_one_afte
     assert [x.params["decision"] for x in e.part("auditoria").statements if x.code == "revision"] == ["APPROVE", "DOWNGRADE"]
 
 
+def test_the_same_downgrade_repeated_every_hour_is_one_conflict_with_its_count() -> None:
+    hourly = [pe.ReviewIn("batch", "DOWNGRADE", AT - timedelta(hours=h), "ventaja sin respaldo") for h in range(1, 31)]
+    other = pe.ReviewIn("rules", "REJECT", AT - timedelta(minutes=30))
+    e = pe.explain(pick(), plan(), reviews=[*hourly, other], kickoff=AT)
+    s = [x for x in e.part("en_contra").statements if x.code == "revision_la_rebaja"]
+    assert len(s) == 2 and sorted(x.params["times"] for x in s) == [1, 30]
+    assert e.conflicts.count("revision_la_rebaja") == 2, "one per distinct review, not one per hour"
+    many = next(x for x in s if x.params["times"] == 30)
+    assert "30 veces" in many.es and "30 times" in many.en
+    assert len([x for x in e.part("auditoria").statements if x.code == "revision"]) >= 1, "the audit still lists the reviews in order"
+
+
 def test_old_data_when_it_was_chosen_is_a_conflict() -> None:
     e = pe.explain(pick(data_cutoff=DECIDED - timedelta(days=4)), plan())
     s = next(x for x in e.part("en_contra").statements if x.code == "datos_viejos")
