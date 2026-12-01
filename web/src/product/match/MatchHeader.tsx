@@ -24,9 +24,12 @@ import {
   roundLabel,
   scorerName,
   scorers,
+  headerForm,
   type EventKind,
+  type FormChip,
   type Goals,
 } from "./model";
+import { FormChips } from "./ui";
 
 type Tone = "neutral" | "warning" | "negative";
 
@@ -196,10 +199,13 @@ function TeamSide({
   team,
   goals,
   dim,
+  form = [],
 }: {
   team: TeamRef;
   goals: ReturnType<typeof scorers>["home"];
   dim: boolean;
+  /** Last five results, newest on the right (sheets P03/P11): before kick-off only; nothing is drawn when empty. */
+  form?: readonly FormChip[];
 }) {
   return (
     <div className="flex min-w-0 flex-col items-center gap-2 text-center">
@@ -221,6 +227,11 @@ function TeamSide({
       >
         {team.name}
       </span>
+      {form.length > 0 ? (
+        <span data-testid="header-form" className="flex">
+          <FormChips chips={form} />
+        </span>
+      ) : null}
       {/* Plan UX, A13: follow the team from its match - Inicio shows its matches first. */}
       <FollowStar team={{ id: team.id, name: team.name, logo_url: team.logo_url ?? null }} />
       {goals.length > 0 ? (
@@ -250,6 +261,8 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const played = phase === "live" || phase === "finished" || phase === "awaiting";
   const events = played && center?.events.status === "ok" ? center.events.data : [];
   const goals = scorers(events, score);
+  // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
+  const formOf = (side: "home" | "away"): FormChip[] => headerForm(phase, center, side);
   const winner =
     phase === "finished" && score && score.home !== score.away
       ? score.home > score.away
@@ -295,12 +308,12 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
       <MatchCoverageChip competitionId={m.competition.id} />
 
       <div className="relative mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 pb-4 pt-3 sm:gap-6 sm:px-6 sm:pb-6 sm:pt-4 short:pb-3 short:pt-2">
-        <TeamSide team={m.home} goals={goals.home} dim={winner === "away"} />
+        <TeamSide team={m.home} goals={goals.home} dim={winner === "away"} form={formOf("home")} />
         <div className="min-w-[6.25rem] sm:min-w-[9rem]">
           <Center ctx={ctx} />
           {tie ? <TieLines view={tie} /> : null}
         </div>
-        <TeamSide team={m.away} goals={goals.away} dim={winner === "home"} />
+        <TeamSide team={m.away} goals={goals.away} dim={winner === "home"} form={formOf("away")} />
       </div>
 
       <div className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-foreground/[0.08] bg-background-deep/40 px-4 py-2 text-caption text-muted-foreground sm:py-2.5">

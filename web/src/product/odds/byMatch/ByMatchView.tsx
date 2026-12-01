@@ -67,6 +67,7 @@ function columnLabel(market: ByMatchMarket, i: number): string {
 export function ByMatchView({
   data,
   modeSwitch,
+  statusChip,
   now = Date.now(),
   guide = true,
   day: chosenDay,
@@ -75,6 +76,7 @@ export function ByMatchView({
   data: ExplorerData;
   /** «Por partido | Por mercado», shown under the title. */
   modeSwitch?: ReactNode;
+  statusChip?: ReactNode;
   now?: number;
   guide?: boolean;
   /** The day, kept in the URL by the screen (`h`); alone, the view keeps it itself. */
@@ -136,7 +138,12 @@ export function ByMatchView({
         {...(guide ? { guide: "odds" as const } : {})}
         title={t("nav.odds")}
         subtitle={t("odds.byMatch.subtitle", { count: board.bookmakers.size })}
-        right={<StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />}
+        right={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {statusChip}
+            <StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />
+          </div>
+        }
       />
       {modeSwitch}
 

@@ -71,7 +71,9 @@
     "bookmakers_other": "{count} casas",
     "oddsHelp_one": "Cuotas de {count} casa de apuestas",
     "oddsHelp_other": "Cuotas de {count} casas de apuestas",
-    "oddsOpen": "Ver sus cuotas en Mercados"
+    "oddsOpen": "Ver sus cuotas en Mercados",
+    "pick": "Pick",
+    "top": "Más probable: {what} ({pct})"
   },
   "empty": {
     "dayTitle": "No hay partidos este día",

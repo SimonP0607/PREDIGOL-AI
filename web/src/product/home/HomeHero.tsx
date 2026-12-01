@@ -23,12 +23,15 @@ export interface HeroFacts {
   matches: number | null;
   /** In play now; null while not known. */
   live: number | null;
+  /** Of today's matches, how many already carry PrediGol's forecast (what GET /today says); null while not known. */
+  forecasts: number | null;
 }
 
 export function heroFacts(
   board: DailyBoard | undefined,
   matches: number | null,
   live: number | null,
+  forecasts: number | null = null,
 ): HeroFacts | null {
   if (!board) return null;
   return {
@@ -37,20 +40,44 @@ export function heroFacts(
     parlay: (board.daily_parlay?.legs.length ?? 0) > 0,
     matches,
     live,
+    forecasts,
   };
 }
 
-/** The day's facts, in the order they are read; one that is not known or is zero is left out. */
+/** The day's facts in words (the parlay of the day); the counts are the three figures under it (`heroFigures`). */
 export function heroLine(f: HeroFacts): string[] {
   const out: string[] = [];
   if (f.parlay) out.push(t("home.hero.parlay"));
-  if (f.matches) out.push(t("home.hero.matches", { count: f.matches }));
-  if (f.live) out.push(t("home.hero.live", { count: f.live }));
+  return out;
+}
+
+export interface HeroFigure {
+  key: "matches" | "forecasts" | "live";
+  value: number;
+  label: string;
+}
+
+/**
+ * The three figures of sheets I03 and I06 (matches today, with a forecast, in play), each only when the page knows it and it
+ * is not zero: they count what GET /today and GET /home already answered, never a figure of their own.
+ */
+export function heroFigures(f: HeroFacts): HeroFigure[] {
+  const out: HeroFigure[] = [];
+  if (f.matches)
+    out.push({
+      key: "matches",
+      value: f.matches,
+      label: t("home.hero.matchesLabel", { count: f.matches }),
+    });
+  if (f.forecasts)
+    out.push({ key: "forecasts", value: f.forecasts, label: t("home.hero.forecasts") });
+  if (f.live) out.push({ key: "live", value: f.live, label: t("home.hero.liveLabel") });
   return out;
 }
 
 export function HomeHero({ facts, className }: { facts: HeroFacts; className?: string }) {
   const line = heroLine(facts);
+  const figures = heroFigures(facts);
   const none = facts.picks === 0;
   return (
     <section
@@ -105,6 +132,15 @@ export function HomeHero({ facts, className }: { facts: HeroFacts; className?: s
           {t(none ? "home.hero.why" : "home.hero.seePicks")}
           <ArrowRight aria-hidden className="h-4 w-4" />
         </Link>
+        {none ? (
+          <Link
+            to="/transparency/methodology"
+            data-testid="home-hero-how"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            {t("home.hero.how")}
+          </Link>
+        ) : null}
         <Link
           to="/matches"
           data-testid="home-hero-matches"
@@ -113,6 +149,25 @@ export function HomeHero({ facts, className }: { facts: HeroFacts; className?: s
           {t("home.hero.matchesToday")}
         </Link>
       </div>
+      {figures.length > 0 ? (
+        <ul
+          data-testid="home-hero-figures"
+          className="grid w-full basis-full grid-cols-3 gap-2 sm:gap-3"
+        >
+          {figures.map((f) => (
+            <li
+              key={f.key}
+              data-figure={f.key}
+              className="rounded-xl border border-border/70 bg-background/40 px-3 py-2"
+            >
+              <span className="numeric block font-display text-xl font-bold leading-none text-foreground sm:text-2xl">
+                {f.value}
+              </span>
+              <span className="mt-1 block text-caption text-muted-foreground">{f.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

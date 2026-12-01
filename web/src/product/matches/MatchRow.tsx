@@ -13,6 +13,8 @@ import { WhyChip } from "@/product/favorites/WhyChip";
 import type { Why } from "@/product/home/why";
 import { FixtureLine } from "./FixtureLine";
 import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
+import { rowForecast } from "./rowForecast";
+import { ForecastBar, RowMarks } from "./RowMarks";
 import { liveLabel } from "./status";
 
 /** The pulsing live mark of a list row - the compact sibling of the shared LiveMinute pill. */
@@ -149,6 +151,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
   const { match, group } = item;
   const off = group === "postponed" || group === "cancelled";
   const tag = statusTagLabel(group);
+  const forecast = rowForecast(item) !== null;
   const line = (
     <FixtureLine
       home={{ name: match.home.name, logo: match.home.logo_url }}
@@ -180,13 +183,17 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
         <span className="w-[3.25rem] shrink-0 sm:w-14">
           <TimeCell item={item} />
         </span>
-        {why ? (
-          // A match shown because of a team the reader follows says so under its teams, on one line (plan UX, B2).
+        {why || forecast ? (
+          // A match shown because of a team the reader follows says so under its teams, on one line (plan UX, B2); the
+          // 1·X·2 bar of PrediGol's forecast sits right under the teams (lámina P01, UX-254).
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             {line}
-            <span className="flex min-w-0">
-              <WhyChip why={why} testId="match-why" className="text-micro" />
-            </span>
+            {forecast ? <ForecastBar item={item} /> : null}
+            {why ? (
+              <span className="flex min-w-0">
+                <WhyChip why={why} testId="match-why" className="text-micro" />
+              </span>
+            ) : null}
           </span>
         ) : (
           line
@@ -203,6 +210,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
         )}
       >
         <StatusTag group={group} />
+        <RowMarks item={item} />
         {match.odds.bookmakers > 0 ? (
           <OddsChip fixtureId={match.id} count={match.odds.bookmakers} />
         ) : null}
