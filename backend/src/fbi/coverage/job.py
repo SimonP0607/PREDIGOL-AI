@@ -31,7 +31,8 @@ Two steps:
    graded with the same rules (2, 4 and 5; rule 3 pools whole editions, so a pooled competition is not split). The Champions League's
    qualifying rounds no longer lower its league phase. The markets stay on ``todas`` (``analytics.market_availability`` has no phase).
 
-Scope: the incremental pass (every night) takes the tracked competitions with a match finished in the last ``RECENT_HOURS``; the full pass
+Scope: the incremental pass (every night) takes the tracked competitions with a match finished in the last ``RECENT_HOURS`` and the
+tracked ones the matrix has never graded (BE-117: a competition tracked on a Thursday waited for the Sunday); the full pass
 (Sundays, and the next nights until one completes - ``full_due`` - or ``--full``) every tracked competition. Of each, its last ``SEASONS_KEPT`` seasons with finished matches (``POOLED_EDITIONS``
 for a one-match competition). Reads stored data only: no provider, no model. Writes only the matrix's tables (and the job ledger, from the
 process). Idempotent: a second pass over the same data changes nothing but the times.
@@ -331,7 +332,9 @@ WITH comp AS (
      WHERE c.is_tracked
        AND (%(all)s OR EXISTS (SELECT 1 FROM core.fixtures f JOIN core.competition_seasons s ON s.id = f.competition_season_id
                                 WHERE s.competition_id = c.id AND f.status_group = 'finished' AND f.kickoff_at >= %(since)s
-                                  AND f.kickoff_at <= %(now)s))
+                                  AND f.kickoff_at <= %(now)s)
+            OR NOT EXISTS (SELECT 1 FROM analytics.coverage_cells g JOIN core.competition_seasons s ON s.id = g.competition_season_id
+                            WHERE s.competition_id = c.id))
 )
 SELECT s.id, comp.id, comp.provider_league_id, s.season,
        (SELECT count(*) FROM core.fixtures f WHERE f.competition_season_id = s.id) AS fixtures, comp.cup
@@ -361,14 +364,21 @@ def scope(conn: psycopg.Connection[Any], *, now: datetime, full: bool, only: set
     return out
 
 
-TO_MEASURE_SQL: Final = """
+LATE_DATA_SQL: Final = " OR ".join(
+    f"EXISTS (SELECT 1 FROM {table} d WHERE d.fixture_id = f.id AND d.fetched_at > x.measured_at)"
+    for table in ("core.fixture_team_stats", "core.fixture_events", "core.fixture_lineups"))
+"""A match measured BEFORE its detail was stored (BE-117): the history of a competition just tracked is loaded after its matches are
+listed, so the first pass measured them empty and only the Sunday's full pass read them again - K League 2 sat at ``D`` in events
+for a night with events in every match (28-nov-2026). ``fetched_at`` is when the row was stored; ``measured_at`` when it was read."""
+
+TO_MEASURE_SQL: Final = f"""
 SELECT f.id, f.competition_season_id, f.kickoff_at,
-       (x.fixture_id IS NULL OR %(full)s OR f.kickoff_at >= %(data_since)s) AS data_due,
+       (x.fixture_id IS NULL OR %(full)s OR f.kickoff_at >= %(data_since)s OR ({LATE_DATA_SQL})) AS data_due,
        (f.kickoff_at >= %(window)s AND (x.fixture_id IS NULL OR x.odds_measured_at IS NULL)) AS odds_due
   FROM core.fixtures f
   LEFT JOIN analytics.coverage_fixture_facts x ON x.fixture_id = f.id
  WHERE f.competition_season_id = ANY(%(seasons)s) AND f.status_group = 'finished' AND f.kickoff_at <= %(now)s
-   AND (x.fixture_id IS NULL OR %(full)s OR f.kickoff_at >= %(data_since)s
+   AND (x.fixture_id IS NULL OR %(full)s OR f.kickoff_at >= %(data_since)s OR ({LATE_DATA_SQL})
         OR (f.kickoff_at >= %(window)s AND x.odds_measured_at IS NULL))
  ORDER BY f.id
 """

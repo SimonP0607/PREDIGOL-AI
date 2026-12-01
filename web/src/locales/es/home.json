@@ -220,6 +220,11 @@
     "matches_other": "{count} partidos hoy",
     "live": "{count} en vivo",
     "seePicks": "Ver los picks",
+    "how": "Cómo se decide",
+    "forecasts": "con pronóstico",
+    "matchesLabel_one": "partido hoy",
+    "matchesLabel_other": "partidos hoy",
+    "liveLabel": "en vivo",
     "why": "Ver por qué",
     "matchesToday": "Partidos de hoy"
   },

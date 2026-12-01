@@ -61,6 +61,15 @@ export function frontOf(items: readonly TodayNewsItem[]): {
   return { lead, breaking, rest: others.filter((e) => !breaking.includes(e)) };
 }
 
+/**
+ * The editorial front (maqueta 08) is a way of laying out the feed the reader already has (GET /news, behind
+ * FBI_NEWS_FEED): it uses no News v2 data, image or source, so it does not wait for FBI_NEWS_V2. It shows on the
+ * unfiltered feed; a filter or «Solo lo que sigo» keeps the plain list.
+ */
+export function withFront(status: FeedStatus | "all", mine: boolean): boolean {
+  return status === "all" && !mine;
+}
+
 function CompactItem({ entry }: { entry: TodayNewsItem }) {
   const { match, item } = entry;
   return (
@@ -206,7 +215,7 @@ export function NewsFeedPage() {
   const all = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : null;
   return (
     <div
-      className={cn("mx-auto flex w-full max-w-2xl flex-col gap-4", v2 && "lg:max-w-6xl")}
+      className="mx-auto flex w-full max-w-2xl flex-col gap-4 lg:max-w-6xl"
       data-testid="news-feed"
     >
       <PageTitle title={t("match.newsFeed.title")} subtitle={t("match.newsFeed.subtitle")} />
@@ -273,7 +282,7 @@ export function NewsFeedPage() {
               <p className="numeric px-1 text-[0.8125rem] text-muted-foreground" aria-live="polite">
                 {t("match.newsFeed.count", { count: feed?.total ?? items.length })}
               </p>
-              {v2 && status === "all" && !mine ? (
+              {withFront(status, mine) ? (
                 <NewsFront items={items} />
               ) : (
                 <ul className="space-y-4" data-testid="news-feed-list">
