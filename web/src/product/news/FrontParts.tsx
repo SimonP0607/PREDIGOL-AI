@@ -53,6 +53,13 @@ const matchLink = (e: Entry) =>
     hash: "news",
   }) as const;
 
+/** An item's own page (maqueta 09). */
+const itemLink = (e: Entry) =>
+  ({
+    to: "/news/item/$fixtureId/$itemId",
+    params: { fixtureId: String(e.match.fixture_id), itemId: e.item.id },
+  }) as const;
+
 export function FrontHeader({
   today,
   updatedAt,
@@ -161,7 +168,7 @@ export function Banner({ entry, now }: { entry: Entry; now: number }) {
   const outlet = outletOf(entry);
   return (
     <Link
-      {...matchLink(entry)}
+      {...itemLink(entry)}
       data-testid="news-banner"
       className="flex items-start gap-3 rounded-card border border-primary/30 bg-primary-soft px-4 py-3 hover:bg-primary-soft/80"
     >
@@ -213,7 +220,7 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
         </div>
         <h2 className="text-balance text-title leading-snug">
           <Link
-            {...matchLink(entry)}
+            {...itemLink(entry)}
             className="hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {headline(item)}
@@ -302,10 +309,7 @@ export function TimelineRow({ entry, now }: { entry: Entry; now: number }) {
   const outlet = outletOf(entry);
   return (
     <li data-testid="news-row" data-status={entry.item.status}>
-      <Link
-        {...matchLink(entry)}
-        className="flex gap-3 rounded-control py-2.5 hover:bg-elevated/60"
-      >
+      <Link {...itemLink(entry)} className="flex gap-3 rounded-control py-2.5 hover:bg-elevated/60">
         <time
           dateTime={entry.item.published_at ?? entry.item.seen_at}
           className="numeric w-14 shrink-0 pt-0.5 text-caption text-muted-foreground"
@@ -351,7 +355,7 @@ export function TeamRow({ entry, now }: { entry: Entry; now: number }) {
   const outlet = outletOf(entry);
   return (
     <li data-testid="news-team-row" data-status={item.status}>
-      <Link {...matchLink(entry)} className="flex gap-3 rounded-control py-3 hover:bg-elevated/60">
+      <Link {...itemLink(entry)} className="flex gap-3 rounded-control py-3 hover:bg-elevated/60">
         <Monogram name={team} className="mt-0.5 h-9 w-9" />
         <span className="min-w-0 flex-1 space-y-1">
           <span className="block truncate text-caption text-muted-foreground">
