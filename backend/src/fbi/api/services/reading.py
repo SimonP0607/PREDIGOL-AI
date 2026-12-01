@@ -492,19 +492,20 @@ def glances(conn: Conn, fixture_ids: list[int], *, at: datetime | None = None) -
 
 
 LEG_SQL = """
-SELECT w.id AS fixture_id, p.fixture, p.stakes, p.absences, p.dossier
-  FROM unnest(%(ids)s::bigint[]) AS w(id)
+SELECT w.i - 1 AS leg, w.id AS fixture_id, p.fixture, p.stakes, p.absences, p.dossier
+  FROM unnest(%(ids)s::bigint[], %(ats)s::timestamptz[]) WITH ORDINALITY AS w(id, at, i)
   JOIN core.fixtures f ON f.id = w.id
   CROSS JOIN LATERAL (
     SELECT p.content->'fixture' AS fixture, p.content->'stakes' AS stakes, p.content->'absences' AS absences,
            jsonb_build_object('teams', p.content->'dossier'->'teams') AS dossier
       FROM ai.match_packets p
-     WHERE p.fixture_id = w.id AND p.as_of <= LEAST(%(at)s, f.kickoff_at)
+     WHERE p.fixture_id = w.id AND p.as_of <= LEAST(w.at, f.kickoff_at)
      ORDER BY p.as_of DESC, p.id DESC
      LIMIT 1) p
 """
-"""The newest packet of each match known before its kick-off (a parlay's leg is explained with what was known when the match
-started, never with a rebuilt packet), only the blocks a leg's line uses: one per match through the packets' index."""
+"""The newest packet of each leg known before the leg was chosen and before its match's kick-off (a parlay's leg is explained
+with what was known when it entered the parlay, never with a packet built later - IA-250), only the blocks a leg's line uses:
+one per leg through the packets' index."""
 
 LEG_CODES: Final = ("streak_unbeaten", "key_absences", "streak_winless", "stakes_pressure")
 """The facts a leg may be explained with, in this order: a run without defeat of the side the leg is on, the key players the
@@ -543,22 +544,42 @@ def leg_reason(content: Mapping[str, Any], market_key: str, selection: str) -> F
                 continue
             if code == "stakes_pressure" and f.params.get("pressure") not in LEG_STAKES:
                 continue
-            return f
+            return _capped(f, content)
     return None
 
 
-def leg_reasons(conn: Conn, legs: Sequence[tuple[int, str, str]], *, at: datetime | None = None) -> dict[int, Fact]:
-    """The line of why of each parlay leg (fixture id, market, selection), keyed by its position in ``legs``: only the legs for
-    which the match's reading has a fact. Empty while readers do not see the reading."""
+STREAK_CODES: Final = frozenset({"streak_unbeaten", "streak_winless"})
+
+
+def _capped(fact: Fact, content: Mapping[str, Any]) -> Fact:
+    """A run that fills the whole window the dossier looks at (ten of ten matches) is «at least» that long, not exactly: the
+    dossier cannot see further back. The fact then carries ``at_least`` so the line can say so (IA-250); every other fact, and a
+    run shorter than the window, is returned as it is."""
+    if fact.code not in STREAK_CODES:
+        return fact
+    team = _obj(_obj(_obj(content.get("dossier")).get("teams")).get(str(fact.params.get("side"))))
+    window, n = _int(team.get("n")), _int(fact.params.get("n"))
+    if window and n is not None and n >= window:
+        return Fact(fact.code, {**fact.params, "at_least": True}, fact.ref)
+    return fact
+
+
+def leg_reasons(conn: Conn, legs: Sequence[tuple[Any, ...]], *, at: datetime | None = None) -> dict[int, Fact]:
+    """The line of why of each parlay leg (fixture id, market, selection and, optionally, the moment the leg was chosen), keyed by
+    its position in ``legs``: only the legs for which the match's reading has a fact. Each leg is explained with the newest packet
+    known before it was chosen (``at`` or now when the moment is not given) and before the kick-off. Empty while readers do not see
+    the reading."""
     if not legs or not users_may_see():
         return {}
-    ids = sorted({fixture_id for fixture_id, _, _ in legs})
-    packets = {int(r["fixture_id"]): {k: r[k] for k in ("fixture", "stakes", "absences", "dossier") if r.get(k) is not None}
-               for r in fetch_all(conn, LEG_SQL, {"ids": ids, "at": at or now()})}
+    default = at or now()
+    ids = [int(leg[0]) for leg in legs]
+    ats = [leg[3] if len(leg) > 3 and leg[3] is not None else default for leg in legs]
+    packets = {int(r["leg"]): {k: r[k] for k in ("fixture", "stakes", "absences", "dossier") if r.get(k) is not None}
+               for r in fetch_all(conn, LEG_SQL, {"ids": ids, "ats": ats})}
     out: dict[int, Fact] = {}
-    for i, (fixture_id, market_key, selection) in enumerate(legs):
-        content = packets.get(fixture_id)
-        fact = None if content is None else leg_reason(content, market_key, selection)
+    for i, leg in enumerate(legs):
+        content = packets.get(i)
+        fact = None if content is None else leg_reason(content, str(leg[1]), str(leg[2]))
         if fact is not None:
             out[i] = fact
     return out
