@@ -12,10 +12,9 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import { fmtPct } from "@/lib/i18n/format";
 import type { DailyItem } from "@/lib/api/v1/types_records";
 import { CompetitionTag, Matchup } from "@/components/football/Logos";
-import { EvBadge, Kickoff } from "@/product/shared/Bits";
+import { EvBadge, Kickoff, ProbCompare } from "@/product/shared/Bits";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { AiNote } from "./AiNote";
 import { CorrectionNote } from "./CorrectionNote";
@@ -24,7 +23,8 @@ import { formatTime } from "@/lib/time";
 import { isLivePhase, matchPhaseOf } from "@/product/matches/status";
 import { MatchStateBadge, OriginLabel, ResultBadge, Units } from "./Badges";
 import { hasStarted } from "./model";
-import { whyLines } from "./cardWhy";
+import { PickReasons } from "./PickReasons";
+import { WhyPickButton } from "@/product/picks/WhyPick";
 import { PickPriceColumn } from "./PickPriceColumn";
 import { pickableOfItem } from "./pickable";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -70,9 +70,11 @@ export function DailyItemCard({
     isLivePhase(phase) && m.live_home != null && m.live_away != null
       ? { home: m.live_home, away: m.live_away }
       : null;
-  const why = whyLines(item);
   const model = Number(item.p_model);
   const market = Number(item.p_market);
+  // percentage points between PrediGol's probability and the market's, to a whole point: derived from the two figures shown
+  const edge =
+    Number.isFinite(model) && Number.isFinite(market) ? Math.round((model - market) * 100) : null;
   const search = { s: "resumen", pick: item.pick_id } as const;
   const open = () => track("pick_opened", { pick_id: item.pick_id });
   return (
@@ -149,21 +151,22 @@ export function DailyItemCard({
               <PickPriceColumn item={item} settled={settled} compact={compact} />
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            {Number.isFinite(model) && Number.isFinite(market) ? (
-              <p className="numeric text-xs font-medium" data-testid="pick-probs">
-                {t("records.card.probs", { model: fmtPct(model, 0), market: fmtPct(market, 0) })}
-              </p>
-            ) : null}
-          </div>
-          <p className="mt-3 text-overline text-muted-foreground">{t("records.card.whyLabel")}</p>
-          <ul className="mt-1 space-y-1" data-testid="pick-why-lines">
-            {why.map((line) => (
-              <li key={line} className="text-xs leading-snug text-muted-foreground">
-                {line}
-              </li>
-            ))}
-          </ul>
+          {Number.isFinite(model) && Number.isFinite(market) ? (
+            <div className="mt-3 space-y-2" data-testid="pick-probs">
+              <ProbCompare
+                model={model}
+                market={market}
+                modelLabel={t("records.card.modelLabel")}
+                marketLabel={t("records.card.marketLabel")}
+              />
+              {edge !== null && edge > 0 ? (
+                <p className="numeric inline-flex rounded-full border border-border-strong bg-elevated px-2 py-0.5 text-caption font-semibold text-foreground">
+                  {t("records.card.edge", { pp: edge })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <PickReasons item={item} />
         </div>
       </Link>
 
@@ -179,7 +182,8 @@ export function DailyItemCard({
         </div>
         {!started ? <SelectablePrice sel={pickableOfItem(item)} save size="sm" /> : null}
       </div>
-      <div className="border-t border-border/70 px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2">
+        <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}

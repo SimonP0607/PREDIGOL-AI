@@ -18,7 +18,7 @@ import type {
   ReaderHighlightV11,
   ReaderTextV11,
 } from "@/lib/api/v1/types_explanation";
-import type { NarrativeSectionKey } from "@/lib/api/v1/types_reading";
+import type { NarrativeSectionKey, ReadingFact } from "@/lib/api/v1/types_reading";
 import { factText } from "@/product/reading/text";
 import { failsInTen } from "@/product/match/intelligence";
 import { selectionLabel } from "@/product/shared/markets";
@@ -172,4 +172,66 @@ export function serverHighlight(
   const text = readerText(h as ReaderHighlightV11);
   if (!text) return null;
   return { text, source: h.source.name, asOf: formatDateTime(h.as_of) };
+}
+
+/** Whose fact it is, for a pick on one side of a match: the chosen team's, or the rival's. Null where a side does not apply. */
+export type FactSubject = "chosen" | "rival" | null;
+
+export function factSubject(
+  pick: { market_key: string; selection: string },
+  fact: Pick<ReadingFact, "params">,
+): FactSubject {
+  if (pick.market_key !== "1X2") return null;
+  const backed = pick.selection.toLowerCase();
+  const side = fact.params["side"];
+  if ((backed !== "home" && backed !== "away") || (side !== "home" && side !== "away")) {
+    return null;
+  }
+  return side === backed ? "chosen" : "rival";
+}
+
+export interface CardReason {
+  text: string;
+  /** Whose fact it is when it names a side of a 1X2 pick; the card says so, so a rival's run is never read as the pick's. */
+  subject: FactSubject;
+}
+
+/**
+ * Level one of the explanation on a pick's card (plan «Picks», two levels): the first thing the reading says in the pick's
+ * favour, preferring a fact about the team it backs, and what weighs against it - the reading's own risks first, and only
+ * when it has none, how often a pick like this fails. Nothing is written here: every line is the reading's or the model's.
+ * `empty` says why there is no reason when there is none (the card never fills the gap with a generic sentence).
+ */
+export function cardReasons(e: PickExplanation): {
+  why: CardReason | null;
+  against: CardReason | null;
+  empty: string | null;
+} {
+  const narrative = narrativeSentences(e, ["home", "away", "h2h"]);
+  let why: CardReason | null = narrative.length ? { text: narrative[0]!, subject: null } : null;
+  if (!why) {
+    const facts = e.context.flatMap((f) => {
+      const text = factText(f);
+      return text ? [{ text, subject: factSubject(e, f) }] : [];
+    });
+    why = facts.find((f) => f.subject === "chosen") ?? facts[0] ?? null;
+  }
+  const narrativeRisk = narrativeSentences(e, ["risks"]);
+  let against: CardReason | null = narrativeRisk.length
+    ? { text: narrativeRisk[0]!, subject: null }
+    : null;
+  if (!against) {
+    for (const f of e.risks) {
+      const text = factText(f);
+      if (text) {
+        against = { text, subject: factSubject(e, f) };
+        break;
+      }
+    }
+  }
+  if (!against) {
+    const n = failsInTen(e.market.p_model);
+    if (n !== null) against = { text: t("match.analysis.risk.variance", { n }), subject: null };
+  }
+  return { why, against, empty: why ? null : contextEmptyText(e) };
 }

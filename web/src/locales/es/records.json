@@ -582,8 +582,6 @@
   },
   "card": {
     "referenceOdds": "Cuota de referencia",
-    "probs": "PrediGol {model} · mercado {market}",
-    "whyValue": "PrediGol ve este resultado más probable que el mercado.",
     "more": "Más sobre este pick",
     "audit": "Auditoría",
     "priceCurrent": "Cuota actual",
@@ -592,6 +590,13 @@
     "down": "bajó {delta}",
     "noValueNow": "A este precio ya no hay valor",
     "whyLabel": "Por qué",
-    "oldPrice": "El precio de ahora es antiguo"
+    "oldPrice": "El precio de ahora es antiguo",
+    "modelLabel": "PrediGol le da",
+    "marketLabel": "el mercado",
+    "edge": "Ventaja +{pp} pp",
+    "subject": {
+      "chosen": "Equipo elegido:",
+      "rival": "Rival:"
+    }
   }
 }

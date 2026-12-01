@@ -92,10 +92,15 @@ export function EvBadge({
 export function ProbCompare({
   model,
   market,
+  modelLabel,
+  marketLabel,
   className,
 }: {
   model: string | number | null | undefined;
   market: string | number | null | undefined;
+  /** The words before each figure; the default is the shared «Prob. modelo» / «Prob. mercado». */
+  modelLabel?: string | undefined;
+  marketLabel?: string | undefined;
   className?: string | undefined;
 }) {
   const m = toNumber(model);
@@ -106,11 +111,11 @@ export function ProbCompare({
     <div className={cn("space-y-2", className)} data-testid="prob-compare">
       <div className="flex items-baseline justify-between gap-3 text-[0.8125rem] leading-tight text-muted-foreground">
         <span>
-          {t("common.modelProbability")}{" "}
+          {modelLabel ?? t("common.modelProbability")}{" "}
           <b className="numeric font-bold text-foreground">{fmtPct(m)}</b>
         </span>
         <span className="text-right">
-          {t("common.marketProbability")}{" "}
+          {marketLabel ?? t("common.marketProbability")}{" "}
           <b className="numeric font-bold text-foreground">{fmtPct(k)}</b>
         </span>
       </div>
