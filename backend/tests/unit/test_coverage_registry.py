@@ -173,12 +173,17 @@ def test_the_facts_of_a_pass_are_read_with_the_question_every_reader_of_the_evid
 
 
 def test_nothing_reads_the_register_to_decide() -> None:
-    """Its readers are the report, the owner's private route and its own writer in the cycle: no pick, forecast, model or page imports it."""
+    """Its readers are the report, the owner's private route, its own writer in the cycle and - the consumer the plan named for it - the loader
+    of the content plan of six questions (RP-7.1), which asks whether a match was searched before a text may say so: no pick, forecast, model or
+    page imports it."""
     src = Path(__file__).resolve().parents[2]
     readers = sorted(str(p.relative_to(src)) for root in ("src", "apps", "scripts") for p in (src / root).rglob("*.py")
                      if re.search(r"coverage_registry|ai\.research_coverage", p.read_text(encoding="utf-8")))
     assert readers == ["scripts/ia_research_coverage.py", "src/fbi/ai/coverage_registry.py", "src/fbi/ai/cycle.py",
-                       "src/fbi/api/contracts/research_coverage.py", "src/fbi/api/services/research_coverage.py"]
+                       "src/fbi/api/contracts/research_coverage.py", "src/fbi/api/services/research_coverage.py",
+                       "src/fbi/chronicle/plan_v2_inputs.py"]
+    loader = (src / "src/fbi/chronicle/plan_v2_inputs.py").read_text(encoding="utf-8")
+    assert set(re.findall(r"coverage_registry\.(\w+)", loader)) == {"of_fixture", "Match"}, "it asks what the register holds of one match; it never writes"
     code = inspect.getsource(reg)
     assert code.count("INSERT INTO") == 1 and "UPDATE " not in code.split('"""', 2)[2] and "DELETE" not in code
     in_cycle = inspect.getsource(cycle)

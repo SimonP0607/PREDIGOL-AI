@@ -18,8 +18,9 @@ facts of the pass by category (``ai.evidence.kind``), and the reason when it was
 by match, day and pass), so ``record`` is idempotent: running it twice writes nothing the second time.
 
 Nothing reads the register to decide: the cycle, the picks, the forecasts and the pages do not know it. Its readers are the daily report
-(``scripts/ia_research_coverage.py``) and the owner's private route. A text that wants to say a match was investigated asks ``searched`` here first
-(the rule of the plan; the narrative of RP-7 is its first consumer).
+(``scripts/ia_research_coverage.py``), the owner's private route and the loader of the content plan of six questions
+(``fbi.chronicle.plan_v2_inputs``, RP-7.1). A text that wants to say a match was investigated asks here first (the rule of the plan; the narrative
+of RP-7 is its first consumer): ``of_fixture`` says what the register held of one match at a moment, and no row means nobody recorded it.
 """
 
 from __future__ import annotations
@@ -363,5 +364,25 @@ def day_of(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day:
                matches=matches, missing=tuple(sorted(expected - set(by_fixture))))
 
 
+FIXTURE_ROWS_SQL: Final = """
+SELECT r.fixture_id, r.pass, r.level, r.kickoff_at, r.at, r.searched, r.reason, r.searches, r.sources_read, r.facts
+  FROM ai.research_coverage r WHERE r.fixture_id = %(f)s AND r.at <= %(at)s AND r.recorded_at <= %(at)s ORDER BY r.at, r.id
+"""
+"""The rows of one match that the register held at a moment: of a pass up to it, and written up to it (the table's unique key starts with the
+match)."""
+
+
+def of_fixture(conn: psycopg.Connection[Any], *, fixture_id: int, at: datetime) -> Match | None:
+    """What the register holds of one match up to ``at``, its rows together, or None when it holds none: nobody recorded whether the match
+    was researched - which is not «it was not». A row of a later pass, or one the register wrote after ``at``, is not read: at that moment
+    the register did not say it. This is what a text asks before it says a match was investigated (the narrative of RP-7,
+    ``fbi.chronicle.plan_v2_inputs``). Reading only."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(FIXTURE_ROWS_SQL, {"f": fixture_id, "at": at})
+        rows = [dict(r) for r in cur.fetchall()]
+    return match_of(rows) if rows else None
+
+
 __all__ = ["BARRIERS", "NONE", "NOTE_PREFIX", "NOT_PLAYED", "PASSES", "REASONS", "SKIPS", "SWITCH", "VERSION", "Day", "Match", "Reason", "Row", "day_of",
-           "facts_of", "level", "match_of", "mode", "note", "of_no_pass", "of_pass", "pending", "reason_for", "reason_of", "record", "searched"]
+           "facts_of", "level", "match_of", "mode", "note", "of_fixture", "of_no_pass", "of_pass", "pending", "reason_for", "reason_of", "record",
+           "searched"]
