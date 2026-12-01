@@ -23,10 +23,12 @@ import {
   Shirt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { t } from "@/lib/i18n";
 import { Card, EmptyState } from "@/product/shared/States";
 import { useNews } from "@/product/news/useNews";
-import { headline } from "@/product/news/news";
+import { headline, whenText } from "@/product/news/news";
+import { StatusChip } from "@/product/news/NewsCard";
 import { AnalysisBlock } from "./AnalysisBlock";
 import { CalendarBlock } from "./CalendarBlock";
 import type { MatchCtx } from "./context";
@@ -250,7 +252,11 @@ export function DeepenLayout({ blocks }: { blocks: DeepenBlocks }) {
  * reader opens it; the first row is the fold's own button.
  */
 export function DeepenSection({ ctx }: { ctx: MatchCtx }) {
-  const [open, setOpen] = useState(false);
+  // Sheet P11 draws the table, the form and the head to head open at a desk; a phone keeps them folded (P03).
+  const desk = useMediaQuery("(min-width: 1024px)");
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? desk;
+  const setOpen = (next: (v: boolean) => boolean) => setChosen(next(open));
   const panelId = useId();
   const news = useNews(ctx.fixtureId);
   const newsCount =
@@ -360,18 +366,20 @@ export function SidePreviews({ ctx }: { ctx: MatchCtx }) {
   const confirmed = lineups?.status === "ok" && lineups.data.length > 0;
   return (
     <div className="hidden space-y-4 lg:block" data-testid="summary-previews">
-      <Block title={t("match.lineups.title")} icon={<Shirt />}>
-        <p className="text-sm text-muted-foreground">
-          {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
-        </p>
-        <MoreButton onClick={() => ctx.goTo("lineups")}>{t("match.lineups.view")}</MoreButton>
-      </Block>
       <Block title={t("match.deepen.rows.news")} icon={<Newspaper />}>
         {items.length > 0 ? (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border/70" data-testid="summary-news">
             {items.map((i) => (
-              <li key={i.id} className="text-sm leading-snug">
-                {headline(i)}
+              <li
+                key={i.id}
+                className="space-y-1 py-2.5 first:pt-0"
+                data-testid="summary-news-item"
+              >
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <StatusChip status={i.status} bare />
+                  <span className="text-caption text-muted-foreground">{whenText(i)}</span>
+                </p>
+                <p className="text-sm font-medium leading-snug">{headline(i)}</p>
               </li>
             ))}
           </ul>
@@ -379,6 +387,12 @@ export function SidePreviews({ ctx }: { ctx: MatchCtx }) {
           <p className="text-sm text-muted-foreground">{t("match.deepen.noNews")}</p>
         )}
         <MoreButton onClick={() => ctx.goTo("news")}>{t("match.deepen.seeNews")}</MoreButton>
+      </Block>
+      <Block title={t("match.lineups.title")} icon={<Shirt />}>
+        <p className="text-sm text-muted-foreground">
+          {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
+        </p>
+        <MoreButton onClick={() => ctx.goTo("lineups")}>{t("match.lineups.view")}</MoreButton>
       </Block>
     </div>
   );

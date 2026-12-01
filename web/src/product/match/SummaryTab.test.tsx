@@ -19,6 +19,7 @@ import {
   BeforeKickoffLayout,
   DeepenLayout,
   DeepenSection,
+  SidePreviews,
 } from "./SummaryTab";
 
 setLocale("es");
@@ -198,5 +199,16 @@ describe("the Resumen before kick-off (plan Partidos y Match Center, R1; plan ma
     expect(before).not.toContain("AnalysisBlock");
     expect(before).not.toContain("PicksTab");
     expect(before).not.toContain("ReadingHighlights");
+  });
+});
+
+describe("the side column's foot at a desk (sheet P11)", () => {
+  test("the match's news come before the line-ups, as the sheet draws them", () => {
+    const html = withQuery(<SidePreviews ctx={ctx} />);
+    expect(html).toContain('data-testid="summary-previews"');
+    const news = html.indexOf("Noticias del partido");
+    const lineups = html.indexOf("Alineaciones");
+    expect(news).toBeGreaterThan(-1);
+    expect(lineups).toBeGreaterThan(news);
   });
 });
