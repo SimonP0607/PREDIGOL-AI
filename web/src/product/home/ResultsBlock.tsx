@@ -43,7 +43,7 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
       data-fixture={r.fixture_id}
       className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5"
     >
-      <div className="w-14 shrink-0 pt-0.5">
+      <div className="min-w-14 shrink-0 pt-0.5">
         <span className="flex flex-col leading-tight">
           <span className="text-xs font-medium text-muted-foreground">
             {t(`matches.clock.${r.status}`)}

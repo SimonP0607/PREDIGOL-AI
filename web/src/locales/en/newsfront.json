@@ -1,0 +1,140 @@
+{
+  "updated": "Updated {when} · {time}",
+  "search": {
+    "label": "Search the news",
+    "placeholder": "Team, player or topic",
+    "clear": "Clear the search",
+    "results_one": "{count} news item for “{q}”",
+    "results_other": "{count} news items for “{q}”",
+    "none": "No loaded news item mentions “{q}”.",
+    "noneBody": "The search looks at the news already on screen. Try the name of a team or a player."
+  },
+  "sections": {
+    "label": "News sections",
+    "front": "Front page",
+    "breaking": "Latest",
+    "mine": "Your teams"
+  },
+  "filters": {
+    "button": "Filters",
+    "buttonActive": "Filters · {count}",
+    "title": "Which news to show"
+  },
+  "breaking": {
+    "label": "Latest"
+  },
+  "lead": {
+    "graphic": "PrediGol graphic",
+    "match": "See the match",
+    "kickoff": "{when}"
+  },
+  "mine": {
+    "manage": "Manage",
+    "hosts": "{team} · host {rival}",
+    "visits": "{team} · visit {rival}",
+    "plays": "{home} – {away}",
+    "empty": "You do not follow any teams yet: pick some and the latest about them will show here.",
+    "suggested": "We are showing the teams suggested for Colombia."
+  },
+  "recent": {
+    "all": "All"
+  },
+  "seeAll": "See all",
+  "absences": {
+    "title": "Absences and suspensions",
+    "note": "Only availability, with its source and date. No medical detail."
+  },
+  "kinds": {
+    "transfer": "Transfers",
+    "lineup": "Line-ups",
+    "coach": "Coaches"
+  },
+  "moreSections": "More sections",
+  "legend": {
+    "title": "How to read the confirmation level",
+    "note": "It is not a level, it is a warning: the sources disagree and both are shown."
+  },
+  "origin": {
+    "title": "Where today's front page comes from",
+    "news": "News",
+    "newsSub": "about the upcoming matches",
+    "sources": "Sources",
+    "sourcesSub_one": "{count} from the club, the league or an official source",
+    "sourcesSub_other": "{count} from the club, the league or official sources",
+    "note": "Sources counted among the news already on screen."
+  },
+  "footer": "Headlines and summaries written by PrediGol. The full article is always read at the source. We do not use third-party photographs: when a news item has no image of its own, a graphic of ours or the monogram is shown.",
+  "empty": "There is no more news to show in this section today.",
+  "find": {
+    "title": "Search the news",
+    "hint": "It also searches by team, player or competition, with or without accents.",
+    "sort": {
+      "label": "Sort",
+      "recent": "Latest",
+      "relevant": "Most relevant"
+    },
+    "sheet": {
+      "title": "Filters",
+      "close": "Close the filters",
+      "competition": "Competition",
+      "competitionAll": "All",
+      "team": "Team",
+      "teamAll": "All",
+      "player": "Player",
+      "playerPlaceholder": "Player's name",
+      "date": "Date",
+      "category": "Category",
+      "level": "Level of confirmation",
+      "warnings": "Warnings",
+      "mine": "Only what I follow",
+      "clear": "Clear",
+      "apply_one": "See {count} story",
+      "apply_other": "See {count} stories",
+      "live": "Filters apply right away."
+    },
+    "range": {
+      "24h": "24 h",
+      "7d": "7 d",
+      "30d": "30 d",
+      "all": "All"
+    },
+    "chip": {
+      "24h": "Last 24 h",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "player": "Player: {name}",
+      "remove": "Remove the filter: {name}",
+      "mine": "Only what I follow"
+    },
+    "category": {
+      "transfer": "Transfers",
+      "absences": "Absences and suspensions",
+      "lineup": "Line-ups",
+      "coach": "Coaches",
+      "other": "Other"
+    },
+    "results_one": "{count} story",
+    "results_other": "{count} stories",
+    "sourcesOf_one": "from {count} source",
+    "sourcesOf_other": "from {count} sources",
+    "none": {
+      "title": "No stories with these filters",
+      "body": "The search looks at the news already on screen. Remove a filter or widen the dates.",
+      "levels_one": "Include every level · {count} story",
+      "levels_other": "Include every level · {count} stories",
+      "range_one": "{range} · {count} story",
+      "range_other": "{range} · {count} stories",
+      "clear": "Clear the filters"
+    },
+    "expand": {
+      "7d": "Widen to 7 days",
+      "30d": "Widen to 30 days",
+      "all": "See all dates"
+    },
+    "end": {
+      "24h": "No more stories in the last 24 h.",
+      "7d": "No more stories in the last 7 days.",
+      "30d": "No more stories in the last 30 days."
+    }
+  }
+}

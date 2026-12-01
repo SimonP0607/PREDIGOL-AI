@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Search,
   Trophy,
   X,
@@ -254,12 +255,15 @@ export function StatusChips({
   value,
   counts,
   onChange,
+  pick,
   className,
 }: {
   value: StatusFilter;
   /** Null while the day is loading (or failed): no count beats a wrong 0. */
   counts: Record<StatusFilter, number> | null;
   onChange: (value: StatusFilter) => void;
+  /** «Con pick» (lámina P01): the matches whose Picks tab shows a pick; a chip of its own, on or off beside the state. */
+  pick?: { on: boolean; count: number; onToggle: () => void } | undefined;
   className?: string | undefined;
 }) {
   const filters: StatusFilter[] = ["all", "live", "upcoming", "finished"];
@@ -304,6 +308,26 @@ export function StatusChips({
           ) : null}
         </button>
       ))}
+      {pick ? (
+        <button
+          type="button"
+          aria-pressed={pick.on}
+          onClick={pick.onToggle}
+          className={chipClass(pick.on)}
+          data-testid="matches-only-pick"
+        >
+          <Crown aria-hidden className="h-3.5 w-3.5 text-gold-strong" />
+          {t("matches.group.onlyPick")}
+          <span
+            className={cn(
+              "numeric rounded-full px-1.5 py-[3px] text-xs font-bold leading-none tabular-nums",
+              pick.on ? "bg-primary/20" : "bg-foreground/8",
+            )}
+          >
+            {pick.count}
+          </span>
+        </button>
+      ) : null}
     </div>
   );
 }

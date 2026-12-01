@@ -145,3 +145,83 @@ describe("the filters on", () => {
     ).toBe("");
   });
 });
+
+// ── lámina P01 (UX-263): the teams one above the other whatever the width, «Con pick», «Ver los N partidos» ─────────────
+describe("the list as lámina P01 draws it (UX-263)", () => {
+  test("the row stacks its teams at any width: no one-line layout from 30 rem", async () => {
+    const out = await html(<MatchRow item={item(3)} />);
+    expect(out).toContain("Real Betis");
+    expect(out).toContain("Sevilla");
+    expect(out).not.toContain("@min-[30rem]:grid-cols");
+  });
+
+  test("a competition longer than the limit shows the first matches and «Ver los N partidos»", async () => {
+    const { CompetitionSection } = await import("./CompetitionSection");
+    const many = Array.from({ length: 6 }, (_, i) => {
+      const it = item(3);
+      return { ...it, match: { ...it.match, id: 100 + i } };
+    });
+    const group = { id: 140, competition: many[0]!.match.competition, items: many, live: 0 };
+    const cut = await html(
+      <CompetitionSection group={group} collapsed={false} onToggle={() => {}} limit={3} />,
+    );
+    expect(cut.match(/data-testid="match-row"/g)).toHaveLength(3);
+    expect(cut).toContain("Ver los 6 partidos");
+    expect(cut).toContain("6 partidos");
+    // without a limit (a search or a filter) every match shows and no button
+    const all = await html(
+      <CompetitionSection group={group} collapsed={false} onToggle={() => {}} />,
+    );
+    expect(all.match(/data-testid="match-row"/g)).toHaveLength(6);
+    expect(all).not.toContain("competition-more");
+    // one match beyond the limit is not worth a button
+    const four = { ...group, items: many.slice(0, 4) };
+    const small = await html(
+      <CompetitionSection group={four} collapsed={false} onToggle={() => {}} limit={3} />,
+    );
+    expect(small.match(/data-testid="match-row"/g)).toHaveLength(4);
+    expect(small).not.toContain("competition-more");
+  });
+
+  test("a match in play is never hidden behind the button", async () => {
+    const { CompetitionSection } = await import("./CompetitionSection");
+    const many = Array.from({ length: 6 }, (_, i) => {
+      const it = item(3, i === 5 ? "live" : "scheduled");
+      return { ...it, match: { ...it.match, id: 200 + i } };
+    });
+    const group = { id: 140, competition: many[0]!.match.competition, items: many, live: 1 };
+    const out = await html(
+      <CompetitionSection group={group} collapsed={false} onToggle={() => {}} limit={3} />,
+    );
+    expect(out.match(/data-testid="match-row"/g)).toHaveLength(4);
+  });
+
+  test("«Con pick» is a chip of its own with its count, on or off", async () => {
+    const { StatusChips } = await import("./Filters");
+    const counts = { all: 5, live: 0, upcoming: 5, finished: 0 };
+    const off = await html(
+      <StatusChips
+        value="all"
+        counts={counts}
+        onChange={() => {}}
+        pick={{ on: false, count: 3, onToggle: () => {} }}
+      />,
+    );
+    expect(off).toContain("Con pick");
+    expect(off).toContain('data-testid="matches-only-pick"');
+    const on = await html(
+      <StatusChips
+        value="all"
+        counts={counts}
+        onChange={() => {}}
+        pick={{ on: true, count: 3, onToggle: () => {} }}
+      />,
+    );
+    expect(on).toMatch(
+      /data-testid="matches-only-pick"[^>]*>|aria-pressed="true"[^>]*data-testid="matches-only-pick"/,
+    );
+    expect(
+      await html(<StatusChips value="all" counts={counts} onChange={() => {}} />),
+    ).not.toContain("matches-only-pick");
+  });
+});
