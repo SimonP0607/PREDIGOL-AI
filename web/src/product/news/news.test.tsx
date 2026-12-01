@@ -660,6 +660,16 @@ describe("the front of Noticias (UX-158, maqueta 08)", () => {
     expect(withRumour.breaking.map((e) => e.item.id)).not.toContain("r");
     expect(withRumour.rest.map((e) => e.item.id)).toContain("r");
   });
+
+  test("the front does not wait for FBI_NEWS_V2: the unfiltered feed has it, a filter or «Solo lo que sigo» keeps the plain list", async () => {
+    const { withFront } = await import("./NewsFeedPage");
+    expect(withFront("all", false)).toBe(true);
+    expect(withFront("CONFIRMED", false)).toBe(false);
+    expect(withFront("all", true)).toBe(false);
+    const source = await Bun.file(new URL("./NewsFeedPage.tsx", import.meta.url)).text();
+    expect(source).toContain("{withFront(status, mine) ? (");
+    expect(source).not.toContain("v2 && status");
+  });
 });
 
 describe("the match's news by team (UX-161, maqueta 15)", () => {
