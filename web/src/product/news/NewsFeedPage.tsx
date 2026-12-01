@@ -41,6 +41,7 @@ import {
   topCompetitions,
 } from "./front";
 import { t as tf } from "./frontText";
+import { t as ti } from "./itemText";
 import { kindLabel } from "./news";
 
 const FILTERS: readonly (FeedStatus | "all")[] = [
@@ -102,6 +103,15 @@ function FeedItem({ entry }: { entry: TodayNewsItem }) {
         <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
       </Link>
       <NewsCard item={item} />
+      <Link
+        to="/news/item/$fixtureId/$itemId"
+        params={{ fixtureId: String(match.fixture_id), itemId: item.id }}
+        data-testid="news-feed-open"
+        className="tap-y relative mt-1 inline-flex items-center gap-1 px-1 text-caption font-semibold text-primary hover:underline"
+      >
+        {ti("newsitem.actions.open")}
+        <ChevronRight aria-hidden className="h-3 w-3" />
+      </Link>
     </li>
   );
 }

@@ -249,11 +249,11 @@ describe("the parts", async () => {
     expect(html).toContain('rel="noopener noreferrer"');
   });
 
-  test("the banner says «Última hora» and leads to the match's news", async () => {
+  test("the banner says «Última hora» and leads to the item's page", async () => {
     const html = await wrap(<Banner entry={e} now={NOW} />);
     expect(html).toContain("Última hora");
     expect(html).toContain("Titular p1");
-    expect(html).toContain("#news");
+    expect(html).toContain("/news/item/");
   });
 
   test("a team row says whether the team hosts or visits and shows its monogram", async () => {

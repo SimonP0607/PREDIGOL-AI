@@ -1,0 +1,60 @@
+{
+  "back": "News",
+  "closed": "News is not available right now.",
+  "notFound": {
+    "title": "We could not find this story",
+    "body": "It may no longer be among the match's news. The rest is in News."
+  },
+  "actions": {
+    "read": "Read at the source",
+    "match": "See the match",
+    "open": "Open the story"
+  },
+  "essential": {
+    "title": "The essentials",
+    "by": "PrediGol's summary",
+    "published": "Published",
+    "seen": "We learned of it",
+    "note": "Summary written by PrediGol; the full article is at the source."
+  },
+  "level": {
+    "title": "Level of confirmation",
+    "current": "This story",
+    "why": "Why «{level}»",
+    "basis_one": "It rests on {count} source.",
+    "basis_other": "It rests on {count} distinct sources.",
+    "official_one": "{count} is from the club, the league or an official source.",
+    "official_other": "{count} are from the club, the league or official sources.",
+    "noOfficial": "None is official.",
+    "rule": "The server decides the level with its own rules; this only explains it."
+  },
+  "sources": {
+    "title": "Sources",
+    "count_one": "{count} source",
+    "count_other": "{count} sources",
+    "read": "Read at the original source",
+    "noLink": "No public page",
+    "version": "Version {n}",
+    "versions": "The sources disagree: each version carries its own sources."
+  },
+  "affects": {
+    "title": "How it bears on the match",
+    "open": "Open the match",
+    "note": "A story does not change any number by itself: the match's analysis has its own screen."
+  },
+  "about": {
+    "title": "Who it is about",
+    "player": "Player",
+    "team": "Team",
+    "match": "Match"
+  },
+  "timeline": {
+    "title": "How it came to be known",
+    "note": "When each source published, in order."
+  },
+  "related": {
+    "title": "Related news",
+    "match": "From the match"
+  },
+  "rights": "PrediGol does not reproduce the media's text or photographs: it links to the original and says who published it and when. About a player's health it only reports availability, with source and date."
+}
