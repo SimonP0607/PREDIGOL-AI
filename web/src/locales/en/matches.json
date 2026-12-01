@@ -41,7 +41,11 @@
     "live_one": "{count} live",
     "live_other": "{count} live",
     "count_one": "{count} match",
-    "count_other": "{count} matches"
+    "count_other": "{count} matches",
+    "onlyPick": "With a pick",
+    "viewAll_one": "See the match",
+    "viewAll_other": "See all {count} matches",
+    "fewer": "See fewer"
   },
   "clock": {
     "1H": "1H",

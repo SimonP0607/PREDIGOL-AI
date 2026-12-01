@@ -89,6 +89,7 @@ import { Route as AdminRefereesRefereeIdRouteImport } from './routes/admin.refer
 import { Route as AdminUsersIndexRouteImport } from './routes/admin.users.index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin.users.$userId'
 import { Route as HelpMessagesTicketIdRouteImport } from './routes/help.messages.$ticketId'
+import { Route as NewsItemFixtureIdItemIdRouteImport } from './routes/news.item.$fixtureId.$itemId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -491,6 +492,11 @@ const HelpMessagesTicketIdRoute = HelpMessagesTicketIdRouteImport.update({
   path: '/help/messages/$ticketId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsItemFixtureIdItemIdRoute = NewsItemFixtureIdItemIdRouteImport.update({
+  id: '/news/item/$fixtureId/$itemId',
+  path: '/news/item/$fixtureId/$itemId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -573,6 +579,7 @@ export interface FileRoutesByFullPath {
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/referees/': typeof AdminRefereesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/news/item/$fixtureId/$itemId': typeof NewsItemFixtureIdItemIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -654,6 +661,7 @@ export interface FileRoutesByTo {
   '/admin/players': typeof AdminPlayersIndexRoute
   '/admin/referees': typeof AdminRefereesIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/news/item/$fixtureId/$itemId': typeof NewsItemFixtureIdItemIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -737,6 +745,7 @@ export interface FileRoutesById {
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/referees/': typeof AdminRefereesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/news/item/$fixtureId/$itemId': typeof NewsItemFixtureIdItemIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -821,6 +830,7 @@ export interface FileRouteTypes {
     | '/admin/players/'
     | '/admin/referees/'
     | '/admin/users/'
+    | '/news/item/$fixtureId/$itemId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -902,6 +912,7 @@ export interface FileRouteTypes {
     | '/admin/players'
     | '/admin/referees'
     | '/admin/users'
+    | '/news/item/$fixtureId/$itemId'
   id:
     | '__root__'
     | '/'
@@ -984,6 +995,7 @@ export interface FileRouteTypes {
     | '/admin/players/'
     | '/admin/referees/'
     | '/admin/users/'
+    | '/news/item/$fixtureId/$itemId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1029,6 +1041,7 @@ export interface RootRouteChildren {
   TeamsIndexRoute: typeof TeamsIndexRoute
   TransparencyIndexRoute: typeof TransparencyIndexRoute
   HelpMessagesTicketIdRoute: typeof HelpMessagesTicketIdRoute
+  NewsItemFixtureIdItemIdRoute: typeof NewsItemFixtureIdItemIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1593,6 +1606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpMessagesTicketIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/news/item/$fixtureId/$itemId': {
+      id: '/news/item/$fixtureId/$itemId'
+      path: '/news/item/$fixtureId/$itemId'
+      fullPath: '/news/item/$fixtureId/$itemId'
+      preLoaderRoute: typeof NewsItemFixtureIdItemIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1723,6 +1743,7 @@ const rootRouteChildren: RootRouteChildren = {
   TeamsIndexRoute: TeamsIndexRoute,
   TransparencyIndexRoute: TransparencyIndexRoute,
   HelpMessagesTicketIdRoute: HelpMessagesTicketIdRoute,
+  NewsItemFixtureIdItemIdRoute: NewsItemFixtureIdItemIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

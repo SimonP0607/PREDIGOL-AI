@@ -1,0 +1,60 @@
+{
+  "back": "Noticias",
+  "closed": "Las noticias no están disponibles ahora.",
+  "notFound": {
+    "title": "No encontramos esta noticia",
+    "body": "Puede que ya no esté entre las noticias del partido. Las demás están en Noticias."
+  },
+  "actions": {
+    "read": "Leer en la fuente",
+    "match": "Ver el partido",
+    "open": "Abrir la noticia"
+  },
+  "essential": {
+    "title": "Lo esencial",
+    "by": "Resumen de PrediGol",
+    "published": "Publicada",
+    "seen": "La supimos",
+    "note": "Resumen elaborado por PrediGol; el artículo completo está en la fuente."
+  },
+  "level": {
+    "title": "Nivel de confirmación",
+    "current": "Esta noticia",
+    "why": "Por qué «{level}»",
+    "basis_one": "Se apoya en {count} fuente.",
+    "basis_other": "Se apoya en {count} fuentes distintas.",
+    "official_one": "{count} es del club, la liga o fuente oficial.",
+    "official_other": "{count} son del club, la liga o fuentes oficiales.",
+    "noOfficial": "Ninguna es oficial.",
+    "rule": "El nivel lo decide el servidor con sus reglas; aquí solo se explica."
+  },
+  "sources": {
+    "title": "Fuentes",
+    "count_one": "{count} fuente",
+    "count_other": "{count} fuentes",
+    "read": "Leer en la fuente original",
+    "noLink": "Sin página pública",
+    "version": "Versión {n}",
+    "versions": "Las fuentes discrepan: cada versión lleva sus fuentes."
+  },
+  "affects": {
+    "title": "Cómo afecta al partido",
+    "open": "Abrir el partido",
+    "note": "La noticia no cambia por sí sola ningún número: el análisis del partido tiene su propia pantalla."
+  },
+  "about": {
+    "title": "De quién habla",
+    "player": "Jugador",
+    "team": "Equipo",
+    "match": "Partido"
+  },
+  "timeline": {
+    "title": "Cómo se fue sabiendo",
+    "note": "Cuándo publicó cada fuente, en orden."
+  },
+  "related": {
+    "title": "Noticias relacionadas",
+    "match": "Del partido"
+  },
+  "rights": "PrediGol no reproduce el texto ni las fotografías de los medios: enlaza al original y dice quién lo publicó y cuándo. Sobre la salud de un jugador solo se informa de su disponibilidad, con fuente y fecha."
+}

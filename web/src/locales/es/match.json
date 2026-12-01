@@ -13,6 +13,8 @@
     "markets": "Mercados",
     "lineups": "Alineaciones",
     "news": "Noticias",
+    "newsCount_one": "noticia",
+    "newsCount_other": "noticias",
     "advanced": "Avanzado / Auditoría",
     "picks": "Picks",
     "analysis": "Análisis",
