@@ -110,6 +110,9 @@ NAMES_IT: dict[str, str] = {
                            "after the match; nothing that decides imports it",
     "observability/trace.py": "the end-to-end trace (trace-v1, Plan Maestro IA, P0): reads the post-mortem of a settled selection and of its match to show "
                               "them as spans of the trace; read-only, for observability, never on a decision path (nothing that decides imports it)",
+    "ai/denied_reports.py": "RP-5.6 (IA-239): the count of the reports of absence a confirmed line-up denied, read from the latest review of each "
+                            "finished match (intel.match_postmortems: the verdict and the status the review kept of each report); read-only, after the "
+                            "match, for the owner's report - nothing that decides, re-decides a status or writes a text imports it",
 }
 """Every file under ``src/fbi``, ``scripts`` and ``apps`` that names the objects and sits after a kick-off, with why."""
 
@@ -239,7 +242,7 @@ WRITERS: dict[str, set[str]] = {
 players, prices, picks, settlements - and never into them (``ai.source_stats`` is the day's tally of the sources the notes quote)."""
 
 READ_ONLY = ("api/services/intelligence.py", "api/services/ai_v2.py", "api/services/match_memory.py", "api/services/families.py", "api/services/postmatch.py", "scripts/postmortems.py",
-             "scripts/memory.py", "observability/trace.py")
+             "scripts/memory.py", "observability/trace.py", "ai/denied_reports.py")
 """The pages and commands that look at the post-mortem and the memory write nothing themselves: what a command builds, the builders write."""
 
 CYCLES: dict[str, dict[str, set[str]]] = {
