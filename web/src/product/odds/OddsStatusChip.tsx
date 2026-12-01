@@ -1,0 +1,64 @@
+/**
+ * The state of the prices, one glance from Cuotas' title (sheets C01 and C06): «Precios al día · hace 3 min · 12 de 14
+ * partidos», a link to «Estado de los precios». It reads the same GET /odds/status the page reads and exists only while the
+ * API says the page does (FBI_ODDS_STATUS in /auth/me): with no answer, an error or no reading yet it draws nothing and
+ * never a made-up freshness.
+ */
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ChevronRight, CircleCheck, TriangleAlert } from "lucide-react";
+import { live } from "@/lib/api/v1/queries";
+import type { OddsStatus } from "@/lib/api/v1/types_odds_explorer";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { t } from "@/lib/i18n";
+import { formatRelative } from "@/lib/time";
+import { cn } from "@/lib/utils";
+import { totals } from "./OddsStatusPage";
+
+/** What the chip says, or null when there is nothing true to say yet (no reading, no priced match). */
+export function chipView(
+  data: OddsStatus | undefined,
+): { late: boolean; when: string; priced: number; fixtures: number } | null {
+  if (!data?.last_read_at) return null;
+  const sum = totals(data);
+  if (sum.priced === 0) return null;
+  return {
+    late: sum.late > 0,
+    when: formatRelative(data.last_read_at),
+    priced: sum.priced,
+    fixtures: sum.fixtures,
+  };
+}
+
+export function OddsStatusChip() {
+  const open = useAuth().user?.odds_status === true;
+  const q = useQuery({ ...live.oddsStatus, enabled: open, refetchInterval: 60_000 });
+  const view = open && q.data?.data ? chipView(q.data.data) : null;
+  if (!view) return null;
+  const Icon = view.late ? TriangleAlert : CircleCheck;
+  return (
+    <Link
+      to="/odds/status"
+      data-testid="odds-status-chip"
+      data-state={view.late ? "late" : "ok"}
+      className={cn(
+        "tap-y relative inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors",
+        view.late
+          ? "border-warning/40 bg-warning-soft text-warning hover:bg-warning-soft/70"
+          : "border-positive/40 bg-positive-soft text-foreground hover:bg-positive-soft/70",
+      )}
+    >
+      <Icon aria-hidden className={cn("h-4 w-4 shrink-0", !view.late && "text-positive")} />
+      <span className="min-w-0 truncate">
+        {t(view.late ? "odds.status.someLate" : "odds.status.upToDate")}
+        <span className="numeric font-medium text-muted-foreground">
+          {" · "}
+          {view.when}
+          {" · "}
+          {t("odds.status.chipOf", { n: view.priced, total: view.fixtures })}
+        </span>
+      </span>
+      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}

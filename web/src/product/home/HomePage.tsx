@@ -267,7 +267,11 @@ export function HomePage() {
     home.data?.data
       ? (home.data.data.live.data?.length ?? 0) + (home.data.data.relevant?.data?.length ?? 0)
       : null,
+    today.data?.data ? forecasts.size : null,
   );
+  // Sheet I03: a day without picks reads the matches once. "Lo más interesante de hoy" is chosen from the very matches of
+  // "Qué se juega" (same sentence, same forecast), so on Inicio it shows only when that block has nothing to show; /picks keeps it.
+  const highlights = !home.isPending && (home.data?.data?.at_stake?.data.length ?? 0) === 0;
   const teams = layers.mine && (today.data?.data?.following?.teams.length ?? 0) > 0;
   const common = { query: today, now } as const;
   // The general layer's news are the suggested matches' whatever the reader follows: with favourites they are a second
@@ -370,6 +374,7 @@ export function HomePage() {
                   query={board}
                   variant="home"
                   noPick={noPickLoad(today, (d) => d.no_pick.data)}
+                  highlights={highlights}
                   mine={layers.forYou ? mineByRank(me.data?.picks) : undefined}
                 />
               </div>

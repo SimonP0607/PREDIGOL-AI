@@ -88,6 +88,7 @@ function DailySetBlockBody({
   title,
   nav,
   noPick,
+  highlights = true,
   mine,
 }: {
   query: BoardQuery;
@@ -98,6 +99,8 @@ function DailySetBlockBody({
   nav?: { day: string; today: string; onDay: (day: string) => void } | undefined;
   /** Today's set: why it is empty (GET /today). Not for another day, never for the evaluation records. */
   noPick?: NoPickLoad | undefined;
+  /** On a day without picks, whether «Lo más interesante de hoy» goes under the reason (Inicio turns it off when «Qué se juega» already says the same). */
+  highlights?: boolean | undefined;
   /**
    * Home, with favourites (plan de Inicio, 3.4): which of these picks are the reader's, by rank. Each gets its chip and the
    * anchor «Para ti» takes the reader to; the card itself is the same for everyone.
@@ -126,7 +129,7 @@ function DailySetBlockBody({
     body = (
       <>
         <NoPickState load={noPick} more={<TransparencyLink />} />
-        {noPickView(noPick.status === "ok" ? noPick.value : null).kind === "none" ? (
+        {highlights && noPickView(noPick.status === "ok" ? noPick.value : null).kind === "none" ? (
           <div className="mt-6">
             <DayHighlights />
           </div>

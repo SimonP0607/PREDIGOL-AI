@@ -766,6 +766,31 @@ export function lastFive(
   }));
 }
 
+/**
+ * The last five results the header shows under a team (sheets P03/P11): before kick-off only, and only when the form
+ * section answered; an empty list draws nothing, never a placeholder or an invented result.
+ */
+export function headerForm(
+  phase: string,
+  center:
+    | {
+        form: { status: string; data?: unknown };
+        standings: { status: string; data?: unknown };
+      }
+    | null
+    | undefined,
+  side: Side,
+): FormChip[] {
+  if (phase !== "scheduled" || !center || center.form.status !== "ok") return [];
+  const forms = (center.form.data ?? []) as TeamForm[];
+  const table =
+    center.standings.status === "ok" ? ((center.standings.data ?? []) as StandingLine[]) : [];
+  return lastFive(
+    forms.find((f) => f.side === side),
+    table.find((r) => r.side === side),
+  );
+}
+
 // ── Head to head ────────────────────────────────────────────────────────────
 
 export function h2hSummary(
