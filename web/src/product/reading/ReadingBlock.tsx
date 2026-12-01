@@ -194,10 +194,7 @@ export interface ChronicleTeams {
 }
 
 /** Which side a fact speaks of: the one its `team` parameter names, or none (a fact about the match). */
-function factSide(
-  fact: ReadingFact,
-  teams: ChronicleTeams | undefined,
-): "home" | "away" | null {
+function factSide(fact: ReadingFact, teams: ChronicleTeams | undefined): "home" | "away" | null {
   const team = fact.params["team"];
   if (typeof team !== "string" || !teams) return null;
   if (team === teams.home) return "home";
