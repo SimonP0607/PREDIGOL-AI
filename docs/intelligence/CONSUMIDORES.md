@@ -6,18 +6,18 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 
 | Candidato | Destino | Archivos | Sin pruebas | Escriben | Rutas | Trabajos | Web | Scripts |
 |---|---|---|---|---|---|---|---|---|
-| decision-v1 (referencia estable) (`decision_v1`) | conservar | 124 | 70 | 0 | 10 | 3 | 1 | 9 |
+| decision-v1 (referencia estable) (`decision_v1`) | conservar | 126 | 71 | 0 | 10 | 3 | 1 | 9 |
 | decision-v2 en sombra (`decision_v2`) | consolidar | 104 | 57 | 1 | 8 | 6 | 0 | 2 |
 | decisiones de familias (decision-fam-v1) (`decision_families`) | consolidar | 69 | 36 | 2 | 7 | 1 | 5 | 1 |
 | ciclo de evaluación E1 a E4 (`eval_cycle`) | consolidar | 21 | 14 | 1 | 4 | 2 | 0 | 0 |
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
 | forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 70 | 35 | 1 | 10 | 0 | 0 | 7 |
-| forecast-v2 (cifra única) (`forecast_v2`) | conservar | 39 | 24 | 0 | 5 | 1 | 0 | 4 |
+| forecast-v2 (cifra única) (`forecast_v2`) | conservar | 41 | 25 | 0 | 5 | 1 | 0 | 4 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 31 | 20 | 2 | 2 | 1 | 1 | 2 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 202 | 117 | 2 | 18 | 4 | 1 | 5 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 25 | 14 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
-| crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 36 | 25 | 1 | 4 | 3 | 0 | 3 |
+| crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 37 | 26 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 23 | 14 | 0 | 0 | 0 | 0 | 1 |
 | investigación v2 (extract-v3) (`extract_v3`) | consolidar | 37 | 20 | 0 | 1 | 0 | 0 | 1 |
 | extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 23 | 13 | 0 | 0 | 0 | 0 | 1 |
@@ -29,7 +29,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 
 ## decision-v1 (referencia estable) (`decision_v1`) — conservar
 
-Paquetes: `ai` (2), `api` (10), `apps` (1), `core` (2), `council` (1), `decision` (8), `evalcycle` (5), `evalpass` (1), `evaluation` (1), `familydecisions` (1), `forecasting` (1), `ingestion` (1), `intel` (4), `knowledge` (1), `lifecycle` (3), `market` (1), `narrator` (1), `observability` (1), `picks` (1), `playermarkets` (1), `plugins` (2), `portfolio` (4), `research` (1), `scripts` (9), `shadowjobs` (2), `tracking` (1), `valuation` (3), `web` (1).
+Paquetes: `ai` (2), `api` (10), `apps` (1), `chronicle` (1), `core` (2), `council` (1), `decision` (8), `evalcycle` (5), `evalpass` (1), `evaluation` (1), `familydecisions` (1), `forecasting` (1), `ingestion` (1), `intel` (4), `knowledge` (1), `lifecycle` (3), `market` (1), `narrator` (1), `observability` (1), `picks` (1), `playermarkets` (1), `plugins` (2), `portfolio` (4), `research` (1), `scripts` (9), `shadowjobs` (2), `tracking` (1), `valuation` (3), `web` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 
@@ -65,7 +65,7 @@ Escriben: `backend/src/fbi/forecasting/match_forecast.py`.
 
 ## forecast-v2 (cifra única) (`forecast_v2`) — conservar
 
-Paquetes: `api` (5), `chronicle` (5), `decision` (3), `forecasting` (5), `scripts` (4), `shadowjobs` (1), `valuation` (1).
+Paquetes: `api` (5), `chronicle` (6), `decision` (3), `forecasting` (5), `scripts` (4), `shadowjobs` (1), `valuation` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 
@@ -95,7 +95,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## crónica única (chronicle-v4) (`chronicle_v4`) — conservar
 
-Paquetes: `ai` (3), `api` (4), `apps` (1), `chronicle` (12), `intel` (1), `protosign` (1), `scripts` (3).
+Paquetes: `ai` (3), `api` (4), `apps` (1), `chronicle` (13), `intel` (1), `protosign` (1), `scripts` (3).
 
 Escriben: `backend/src/fbi/chronicle/v4_job.py`.
 
