@@ -24,6 +24,7 @@ export function ExplorerScreen({
   guide = true,
   now,
   modeSwitch,
+  statusChip,
 }: {
   data?: ExplorerData;
   /** The screen's guide; off in the tests, which have no guides or session. */
@@ -32,6 +33,8 @@ export function ExplorerScreen({
   now?: number;
   /** «Por partido | Por mercado» while the view by match is on: the explorer keeps `v=mercado` in its URL. */
   modeSwitch?: ReactNode;
+  /** «Precios al día…» beside the title (sheets C01/C06). */
+  statusChip?: ReactNode;
 }) {
   const search = useSearch({ strict: false }) as Record<string, unknown>;
   const navigate = useNavigate();
@@ -57,6 +60,7 @@ export function ExplorerScreen({
       onStateChange={onStateChange}
       guide={guide}
       modeSwitch={modeSwitch}
+      {...(statusChip ? { statusChip } : {})}
       {...(now !== undefined ? { now } : {})}
     />
   );
