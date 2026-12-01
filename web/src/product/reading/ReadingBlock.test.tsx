@@ -118,6 +118,52 @@ describe("the reading's states", () => {
     expect(html).not.toContain('data-testid="reading-partial"');
   });
 
+  test("Contexto and Datos tell each side under its crest and name; a fact about the match stays above them (lámina P04)", () => {
+    const reading: MatchReading = {
+      ...READING,
+      sections: [
+        {
+          key: "context",
+          facts: [
+            { code: "rest_days", params: { team: "Nacional", days: 4 }, ref: "packet:rest" },
+            { code: "rest_days", params: { team: "Millonarios", days: 6 }, ref: "packet:rest" },
+            { code: "lineups_unconfirmed", params: {}, ref: "packet:lineups" },
+          ],
+        },
+        ...READING.sections.filter((x) => x.key === "risks"),
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <ReadingView
+        load={ok(reading)}
+        teams={{ home: "Nacional", away: "Millonarios", homeLogo: "https://x.test/n.png" }}
+      />,
+    );
+    const home = html.indexOf('data-testid="reading-side-home"');
+    const away = html.indexOf('data-testid="reading-side-away"');
+    expect(home).toBeGreaterThan(-1);
+    expect(away).toBeGreaterThan(home);
+    expect(html).toContain("https://x.test/n.png");
+    // the fact that names no team is above the side cards
+    expect(html.indexOf('data-code="lineups_unconfirmed"')).toBeLessThan(home);
+    expect(html).toContain("border-warning/30"); // «Riesgos» in its own box
+  });
+
+  test("without the teams' names the sections stay a plain list", () => {
+    const reading: MatchReading = {
+      ...READING,
+      sections: [
+        {
+          key: "context",
+          facts: [{ code: "rest_days", params: { team: "Nacional", days: 4 }, ref: "packet:rest" }],
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(<ReadingView load={ok(reading)} />);
+    expect(html).not.toContain("reading-side-home");
+    expect(html).toContain("Nacional");
+  });
+
   test("a match without its context: a partial reading that says so", () => {
     const html = renderToStaticMarkup(
       <ReadingView load={ok({ ...READING, complete: false, data_at: null })} />,

@@ -39,6 +39,7 @@ import { useUsefulMoment } from "@/product/feedback/moments";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
 import type { MatchCtx } from "@/product/match/context";
+import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
 import { keyFigures } from "./figuresModel";
@@ -103,14 +104,58 @@ function FactList({ facts, testId }: { facts: ReadingFact[]; testId?: string }) 
   );
 }
 
-function SectionView({ section }: { section: ReadingSection }) {
+/** The sections the Análisis tells side by side: what each team brings (Contexto) and its numbers (Datos). */
+const BY_SIDE: readonly ReadingSection["key"][] = ["context", "data"];
+
+/** A side's facts under its crest and name (the lámina P04's «Contexto» cards). */
+function SideFacts({
+  name,
+  logo,
+  facts,
+  side,
+}: {
+  name: string;
+  logo: string | null | undefined;
+  facts: ReadingFact[];
+  side: "home" | "away";
+}) {
+  return (
+    <div
+      data-testid={`reading-side-${side}`}
+      className="space-y-2 rounded-lg border border-border/70 bg-elevated/40 px-3 py-2.5"
+    >
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <TeamLogo src={logo} name={name} size={24} />
+        <span className="min-w-0 break-words">{name}</span>
+      </p>
+      <FactList facts={facts} />
+    </div>
+  );
+}
+
+function SectionView({
+  section,
+  teams,
+}: {
+  section: ReadingSection;
+  teams?: ChronicleTeams | undefined;
+}) {
   const id = useId();
   const tableNote = section.facts.some((f) => f.code === "table_after");
+  const bySide = teams && BY_SIDE.includes(section.key);
+  const home = bySide ? section.facts.filter((f) => factSide(f, teams) === "home") : [];
+  const away = bySide ? section.facts.filter((f) => factSide(f, teams) === "away") : [];
+  const rest = bySide ? section.facts.filter((f) => factSide(f, teams) === null) : section.facts;
+  const risks = section.key === "risks";
   return (
     <section
       aria-labelledby={id}
       data-testid={`reading-section-${section.key}`}
-      className="space-y-2"
+      className={
+        risks
+          ? "space-y-2 rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2.5"
+          : "space-y-2"
+      }
     >
       <h3
         id={id}
@@ -118,7 +163,13 @@ function SectionView({ section }: { section: ReadingSection }) {
       >
         {t(`match.readingBlock.sections.${section.key}`)}
       </h3>
-      <FactList facts={section.facts} />
+      {rest.length ? <FactList facts={rest} /> : null}
+      {teams && home.length ? (
+        <SideFacts name={teams.home} logo={teams.homeLogo} facts={home} side="home" />
+      ) : null}
+      {teams && away.length ? (
+        <SideFacts name={teams.away} logo={teams.awayLogo} facts={away} side="away" />
+      ) : null}
       {tableNote ? <Note>{t("match.facts.tableNote")}</Note> : null}
       {section.key === "market" && section.facts.some((f) => f.code !== "market_unpriced") ? (
         <Note>{t("match.readingBlock.marketNote")}</Note>
@@ -137,6 +188,20 @@ const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = ["summary", "home", "away
 export interface ChronicleTeams {
   home: string;
   away: string;
+  /** The crests of the two sides, when the page has them (the Análisis draws them by each side's name). */
+  homeLogo?: string | null | undefined;
+  awayLogo?: string | null | undefined;
+}
+
+/** Which side a fact speaks of: the one its `team` parameter names, or none (a fact about the match). */
+function factSide(
+  fact: ReadingFact,
+  teams: ChronicleTeams | undefined,
+): "home" | "away" | null {
+  const team = fact.params["team"];
+  if (typeof team !== "string" || !teams) return null;
+  if (team === teams.home) return "home";
+  return team === teams.away ? "away" : null;
 }
 
 /** A paragraph of the chronicle: its sentences flow together, each keeping the references it rests on. */
@@ -281,7 +346,7 @@ function Sentences({ folded, children }: { folded: boolean; children: ReactNode 
   if (!folded) return <>{children}</>;
   return (
     <details className="group space-y-5" data-testid="reading-sentences">
-      <summary className="tap-y relative inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+      <summary className="tap-y relative flex min-h-11 w-full cursor-pointer list-none items-center justify-center gap-1 rounded-lg border border-border bg-elevated/40 px-3 text-sm font-medium text-foreground hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
         <span className="group-open:hidden">{t("match.keyFigures.sentences")}</span>
         <span className="hidden group-open:inline">{t("match.keyFigures.sentencesHide")}</span>
       </summary>
@@ -379,7 +444,7 @@ export function ReadingView({
         <KeyFiguresView reading={reading} teams={teams} />
         <NarrativeBody narrative={narrative} teams={teams} />
         {apart.map((s) => (
-          <SectionView key={s.key} section={s} />
+          <SectionView key={s.key} section={s} teams={teams} />
         ))}
         {footer}
         {afterMatch ? <ToPostmatch onClick={afterMatch} /> : null}
@@ -413,7 +478,7 @@ export function ReadingView({
       <KeyFiguresView reading={reading} teams={teams} />
       <Sentences folded={keyFigures(reading, teams) !== null}>
         {reading.sections.filter(isBase).map((s) => (
-          <SectionView key={s.key} section={s} />
+          <SectionView key={s.key} section={s} teams={teams} />
         ))}
       </Sentences>
       {footer}
@@ -437,7 +502,12 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
       <ReadingView
         load={load}
         afterMatch={ctx.phase === "finished" ? () => ctx.goTo("postmatch") : undefined}
-        teams={{ home: ctx.match.home.name, away: ctx.match.away.name }}
+        teams={{
+          home: ctx.match.home.name,
+          away: ctx.match.away.name,
+          homeLogo: ctx.match.home.logo_url,
+          awayLogo: ctx.match.away.logo_url,
+        }}
         footer={
           reading ? (
             <HelpfulVote

@@ -16,6 +16,12 @@ import {
   type TableScenario,
 } from "./figuresModel";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
+import { TeamLogo } from "@/components/football/Logos";
+
+interface Crests {
+  homeLogo?: string | null | undefined;
+  awayLogo?: string | null | undefined;
+}
 
 const CHIP: Record<FormLetter, string> = {
   W: "border-positive/40 bg-positive-soft text-positive",
@@ -98,12 +104,18 @@ function rows(h: SideFigures, a: SideFigures): Row[] {
   return out;
 }
 
-function Names({ f }: { f: Figures }) {
+function Names({ f, crests }: { f: Figures; crests: Crests }) {
   return (
     <div className="grid grid-cols-[1fr_minmax(0,1.1fr)_1fr] items-end gap-x-2 pb-1.5 text-xs font-semibold">
-      <span className="min-w-0 break-words">{f.home.team}</span>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <TeamLogo src={crests.homeLogo} name={f.home.team} size={20} />
+        <span className="min-w-0 break-words">{f.home.team}</span>
+      </span>
       <span aria-hidden />
-      <span className="min-w-0 break-words text-right">{f.away.team}</span>
+      <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
+        <span className="min-w-0 break-words">{f.away.team}</span>
+        <TeamLogo src={crests.awayLogo} name={f.away.team} size={20} />
+      </span>
     </div>
   );
 }
@@ -130,7 +142,7 @@ export function KeyFiguresView({
   teams,
 }: {
   reading: MatchReading;
-  teams?: { home: string; away: string } | undefined;
+  teams?: ({ home: string; away: string } & Crests) | undefined;
 }) {
   const figures = keyFigures(reading, teams);
   const titleId = useId();
@@ -148,7 +160,7 @@ export function KeyFiguresView({
             {t("match.keyFigures.title")}
           </h3>
           <div className="rounded-lg border border-border/70 bg-elevated/40 px-3 py-2">
-            <Names f={figures} />
+            <Names f={figures} crests={teams ?? {}} />
             <dl>
               {list.map((r) => (
                 <div
