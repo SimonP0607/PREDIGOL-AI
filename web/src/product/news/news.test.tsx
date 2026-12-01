@@ -661,13 +661,16 @@ describe("the front of Noticias (UX-158, maqueta 08)", () => {
     expect(withRumour.rest.map((e) => e.item.id)).toContain("r");
   });
 
-  test("the front does not wait for FBI_NEWS_V2: the unfiltered feed has it, a filter or «Solo lo que sigo» keeps the plain list", async () => {
+  test("the front does not wait for FBI_NEWS_V2: the feed without a search or a filter has it, a search, a filter or «Solo lo que sigo» keeps the plain list", async () => {
     const { withFront } = await import("./NewsFeedPage");
-    expect(withFront("all", false)).toBe(true);
-    expect(withFront("CONFIRMED", false)).toBe(false);
-    expect(withFront("all", true)).toBe(false);
+    const { EMPTY_FIND } = await import("./find");
+    expect(withFront(EMPTY_FIND, false)).toBe(true);
+    expect(withFront({ ...EMPTY_FIND, levels: ["CONFIRMED"] }, false)).toBe(false);
+    expect(withFront({ ...EMPTY_FIND, query: "cordillera" }, false)).toBe(false);
+    expect(withFront({ ...EMPTY_FIND, sort: "relevant" }, false)).toBe(false);
+    expect(withFront(EMPTY_FIND, true)).toBe(false);
     const source = await Bun.file(new URL("./NewsFeedPage.tsx", import.meta.url)).text();
-    expect(source).toContain("{withFront(status, mine) ? (");
+    expect(source).toContain("{withFront(find, mine) ? (");
     expect(source).not.toContain("v2 && status");
   });
 });
