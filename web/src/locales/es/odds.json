@@ -90,6 +90,7 @@
     "withPrice": "Con precio",
     "late": "Con retraso",
     "of": "{n} de {total}",
+    "chipOf": "{n} de {total} partidos",
     "byHorizon": "Por cuándo empiezan",
     "horizon": {
       "0-6h": "En las próximas 6 horas",
