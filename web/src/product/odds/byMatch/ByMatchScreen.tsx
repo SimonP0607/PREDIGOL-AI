@@ -6,10 +6,13 @@ import { ByMatchView } from "./ByMatchView";
 
 export function ByMatchScreen({
   modeSwitch,
+  statusChip,
   day,
   onDay,
 }: {
   modeSwitch?: ReactNode;
+  /** «Precios al día…» beside the title (sheets C01/C06). */
+  statusChip?: ReactNode;
   /** The day of the URL (`h`), and how a choice writes it back (AP-C01). */
   day?: DayKey;
   onDay?: (day: DayKey) => void;
@@ -18,6 +21,7 @@ export function ByMatchScreen({
     <ByMatchView
       data={API_EXPLORER_DATA}
       modeSwitch={modeSwitch}
+      {...(statusChip ? { statusChip } : {})}
       {...(day ? { day } : {})}
       {...(onDay ? { onDay } : {})}
     />

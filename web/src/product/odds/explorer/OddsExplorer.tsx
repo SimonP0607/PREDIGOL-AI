@@ -67,6 +67,8 @@ export interface OddsExplorerProps {
   now?: number;
   /** «Por partido | Por mercado» under the title, while Cuotas has its view by match (UX-141). */
   modeSwitch?: ReactNode;
+  /** «Precios al día…» beside the title (sheets C01/C06). */
+  statusChip?: ReactNode;
 }
 
 const PANEL_ID = "explorer-panel";
@@ -78,6 +80,7 @@ export function OddsExplorer({
   guide,
   now: fixedNow,
   modeSwitch,
+  statusChip,
 }: OddsExplorerProps) {
   const now = fixedNow ?? Date.now();
   const [paused, setPaused] = useState(false);
@@ -296,14 +299,17 @@ export function OddsExplorer({
         title={t("nav.odds")}
         subtitle={t("explorer.subtitle")}
         right={
-          <StatusBar
-            updatedAt={
-              lastPage ? Date.parse(lastPage.generated_at) || board.updatedAt : board.updatedAt
-            }
-            paused={paused}
-            onPause={pause}
-            admin={admin}
-          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {statusChip}
+            <StatusBar
+              updatedAt={
+                lastPage ? Date.parse(lastPage.generated_at) || board.updatedAt : board.updatedAt
+              }
+              paused={paused}
+              onPause={pause}
+              admin={admin}
+            />
+          </div>
         }
       />
       {modeSwitch}

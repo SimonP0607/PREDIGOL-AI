@@ -90,6 +90,7 @@
     "withPrice": "With a price",
     "late": "Late",
     "of": "{n} of {total}",
+    "chipOf": "{n} of {total} matches",
     "byHorizon": "By kick-off",
     "horizon": {
       "0-6h": "In the next 6 hours",
