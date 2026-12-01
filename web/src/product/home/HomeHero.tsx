@@ -44,10 +44,17 @@ export function heroFacts(
   };
 }
 
-/** The day's facts in words (the parlay of the day); the counts are the three figures under it (`heroFigures`). */
+/**
+ * The day's facts in one line (sheet I02): the parlay of the day, the matches and what is in play. A day without picks gives
+ * the counts as three cards of their own instead (`heroFigures`, sheet I03), so its line keeps only the parlay.
+ */
 export function heroLine(f: HeroFacts): string[] {
   const out: string[] = [];
   if (f.parlay) out.push(t("home.hero.parlay"));
+  if (f.picks > 0) {
+    if (f.matches) out.push(t("home.hero.matchesShort", { count: f.matches }));
+    if (f.live) out.push(t("home.hero.live", { count: f.live }));
+  }
   return out;
 }
 
@@ -80,87 +87,90 @@ export function HomeHero({ facts, className }: { facts: HeroFacts; className?: s
   const figures = heroFigures(facts);
   const none = facts.picks === 0;
   return (
-    <section
-      data-testid="home-hero"
-      data-picks={facts.picks}
-      aria-label={t("home.hero.overline")}
-      className={cn(
-        "surface-pitch relative flex flex-wrap items-center gap-x-5 gap-y-4 overflow-hidden rounded-feature px-5 py-5 sm:px-6",
-        className,
-      )}
-    >
-      {none ? null : (
-        <span
-          className="numeric font-display text-[3.5rem] font-bold leading-none text-primary sm:text-[4rem]"
-          aria-hidden
-        >
-          {facts.picks}
-        </span>
-      )}
-      <div className="min-w-0 flex-1 basis-56">
-        <p className="flex flex-wrap items-center gap-2 text-overline text-primary">
-          {t("home.hero.overline")}
-          {facts.evaluation ? <ShadowBadge compact /> : null}
-        </p>
-        <p className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]">
-          {none ? (
-            t("home.hero.none")
-          ) : (
-            <>
-              <span className="sr-only">{facts.picks} </span>
-              {t(facts.evaluation ? "home.hero.evaluation" : "home.hero.picks", {
-                count: facts.picks,
-              })}
-            </>
-          )}
-        </p>
-        {none ? (
-          <p className="mt-1.5 text-sm text-foreground-soft">{t("home.hero.noneBody")}</p>
-        ) : null}
-        {line.length > 0 ? (
-          <p className="mt-1.5 text-sm text-muted-foreground" data-testid="home-hero-facts">
-            {line.join(" · ")}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Link
-          to="/picks"
-          data-testid="home-hero-picks"
-          className={buttonVariants({ variant: none ? "secondary" : "primary" })}
-        >
-          {t(none ? "home.hero.why" : "home.hero.seePicks")}
-          <ArrowRight aria-hidden className="h-4 w-4" />
-        </Link>
-        {none ? (
-          <Link
-            to="/transparency/methodology"
-            data-testid="home-hero-how"
-            className={buttonVariants({ variant: "secondary" })}
+    <div className={cn("space-y-3", className)}>
+      <section
+        data-testid="home-hero"
+        data-picks={facts.picks}
+        aria-label={t("home.hero.overline")}
+        className={cn(
+          "surface-pitch relative flex flex-wrap items-center gap-x-5 gap-y-4 overflow-hidden rounded-feature px-5 py-5 sm:px-6",
+        )}
+      >
+        {none ? null : (
+          <span
+            className="numeric font-display text-[3.5rem] font-bold leading-none text-primary sm:text-[4rem]"
+            aria-hidden
           >
-            {t("home.hero.how")}
+            {facts.picks}
+          </span>
+        )}
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="flex flex-wrap items-center gap-2 text-overline text-primary">
+            {t("home.hero.overline")}
+            {facts.evaluation ? <ShadowBadge compact /> : null}
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]">
+            {none ? (
+              t("home.hero.none")
+            ) : (
+              <>
+                <span className="sr-only">{facts.picks} </span>
+                {t(facts.evaluation ? "home.hero.evaluation" : "home.hero.picks", {
+                  count: facts.picks,
+                })}
+              </>
+            )}
+          </p>
+          {none ? (
+            <p className="mt-1.5 text-sm text-foreground-soft">{t("home.hero.noneBody")}</p>
+          ) : null}
+          {line.length > 0 ? (
+            <p className="mt-1.5 text-sm text-muted-foreground" data-testid="home-hero-facts">
+              {line.join(" · ")}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/picks"
+            data-testid="home-hero-picks"
+            className={buttonVariants({ variant: none ? "secondary" : "primary" })}
+          >
+            {t(none ? "home.hero.why" : "home.hero.seePicks")}
+            <ArrowRight aria-hidden className="h-4 w-4" />
           </Link>
-        ) : null}
-        <Link
-          to="/matches"
-          data-testid="home-hero-matches"
-          className={cn(buttonVariants({ variant: "secondary" }), "lg:hidden")}
-        >
-          {t("home.hero.matchesToday")}
-        </Link>
-      </div>
-      {figures.length > 0 ? (
-        <ul
-          data-testid="home-hero-figures"
-          className="grid w-full basis-full grid-cols-3 gap-2 sm:gap-3"
-        >
+          {none ? (
+            <Link
+              to="/transparency/methodology"
+              data-testid="home-hero-how"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              {t("home.hero.how")}
+            </Link>
+          ) : null}
+          <Link
+            to="/matches"
+            data-testid="home-hero-matches"
+            className={cn(buttonVariants({ variant: "secondary" }), none && "lg:hidden")}
+          >
+            {t("home.hero.matchesToday")}
+          </Link>
+        </div>
+      </section>
+      {none && figures.length > 0 ? (
+        <ul data-testid="home-hero-figures" className="grid grid-cols-3 gap-2 sm:gap-3">
           {figures.map((f) => (
             <li
               key={f.key}
               data-figure={f.key}
-              className="rounded-xl border border-border/70 bg-background/40 px-3 py-2"
+              className="rounded-xl border border-border bg-card px-3 py-2.5 sm:px-4 sm:py-3"
             >
-              <span className="numeric block font-display text-xl font-bold leading-none text-foreground sm:text-2xl">
+              <span
+                className={cn(
+                  "numeric block font-display text-xl font-bold leading-none sm:text-2xl",
+                  f.key === "live" ? "text-primary" : "text-foreground",
+                )}
+              >
                 {f.value}
               </span>
               <span className="mt-1 block text-caption text-muted-foreground">{f.label}</span>
@@ -168,6 +178,6 @@ export function HomeHero({ facts, className }: { facts: HeroFacts; className?: s
           ))}
         </ul>
       ) : null}
-    </section>
+    </div>
   );
 }

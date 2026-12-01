@@ -52,9 +52,18 @@ describe("heroFigures", () => {
     expect(heroFigures({ ...FACTS, live: 0, forecasts: null, matches: null })).toEqual([]);
   });
 
-  test("the line in words keeps only the parlay of the day", () => {
+  test("without picks the line keeps only the parlay of the day: the counts are cards of their own", () => {
     expect(heroLine(FACTS)).toEqual([]);
     expect(heroLine({ ...FACTS, parlay: true })).toEqual(["1 parlay del día"]);
+  });
+
+  test("with picks the line reads the parlay, the matches and what is in play (sheet I02)", () => {
+    expect(heroLine({ ...FACTS, picks: 3, parlay: true, matches: 14 })).toEqual([
+      "1 parlay del día",
+      "14 partidos",
+      "1 en vivo",
+    ]);
+    expect(heroLine({ ...FACTS, picks: 3, matches: 1, live: 0 })).toEqual(["1 partido"]);
   });
 });
 
@@ -73,7 +82,17 @@ describe("HomeHero", () => {
     const markup = await html(<HomeHero facts={{ ...FACTS, picks: 3, parlay: true }} />);
     expect(markup).toContain("picks recomendados");
     expect(markup).not.toContain('data-testid="home-hero-how"');
-    expect(markup).toContain("1 parlay del día");
+    expect(markup).toContain("1 parlay del día · 11 partidos · 1 en vivo");
+    // the counts are the line, not three cards
+    expect(markup).not.toContain("home-hero-figures");
+    expect(markup).toContain('data-testid="home-hero-matches"');
+  });
+
+  test("a day without picks: the three figures are cards below the hero, not inside it", async () => {
+    const markup = await html(<HomeHero facts={FACTS} />);
+    const hero = markup.slice(markup.indexOf("<section"), markup.indexOf("</section>"));
+    expect(hero).not.toContain("home-hero-figures");
+    expect(markup.indexOf("home-hero-figures")).toBeGreaterThan(markup.indexOf("</section>"));
   });
 
   test("nothing known yet beyond the picks: no figures strip", async () => {

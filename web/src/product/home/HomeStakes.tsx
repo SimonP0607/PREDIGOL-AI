@@ -87,7 +87,7 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
       data-fixture={m.fixture_id}
       className={ROW}
     >
-      <div className="w-14 shrink-0 pt-0.5">
+      <div className="min-w-14 shrink-0 pt-0.5">
         <MatchClock m={m} />
       </div>
       <div className="min-w-0 flex-1 space-y-1.5">
