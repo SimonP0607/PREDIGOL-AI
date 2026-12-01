@@ -115,6 +115,17 @@ describe("the view", () => {
     expect(page).toContain('data-testid="by-match-price"');
   });
 
+  test("the table's tiles centre the price and its bookmaker; «Ordenar» is written before the switch (sheet C06)", async () => {
+    const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
+    const table = page.slice(
+      page.indexOf('data-testid="by-match-table"'),
+      page.indexOf('data-testid="by-match-cards"'),
+    );
+    expect(table).toContain("items-center px-1 text-center");
+    expect(table).not.toContain("items-start px-2.5");
+    expect(page).toContain("Ordenar");
+  });
+
   test("nothing priced: an honest empty state, never invented rows", async () => {
     const page = await html(
       <ByMatchView data={fakeExplorerData({ boardError: "empty" })} guide={false} now={FAKE_NOW} />,
