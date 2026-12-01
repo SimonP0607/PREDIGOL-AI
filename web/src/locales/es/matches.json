@@ -41,7 +41,11 @@
     "live_one": "{count} en vivo",
     "live_other": "{count} en vivo",
     "count_one": "{count} partido",
-    "count_other": "{count} partidos"
+    "count_other": "{count} partidos",
+    "onlyPick": "Con pick",
+    "viewAll_one": "Ver el partido",
+    "viewAll_other": "Ver los {count} partidos",
+    "fewer": "Ver menos"
   },
   "clock": {
     "1H": "1T",

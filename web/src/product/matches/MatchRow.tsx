@@ -159,6 +159,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
       score={rowScore(item)}
       winner={rowWinner(item)}
       live={group === "live"}
+      stacked
       className={cn(off && "opacity-70")}
     />
   );
