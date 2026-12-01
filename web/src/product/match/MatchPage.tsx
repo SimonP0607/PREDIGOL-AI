@@ -28,6 +28,7 @@ import { NewsTab } from "@/product/news/NewsTab";
 import { liveSnapshot, matchPhase, shownScore } from "./model";
 import { StatsTab } from "./StatsTab";
 import { SummaryTab } from "./SummaryTab";
+import { useNews } from "@/product/news/useNews";
 import { useMatchAvailability } from "./stats/coverage";
 import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab } from "./useMatchTab";
 import { originOf, track } from "@/lib/track";
@@ -117,12 +118,33 @@ function NotFound() {
   );
 }
 
+/** How many stories the match has, beside «Noticias» (sheet P11); nothing while it loads, fails or has none. */
+function NewsCount({ fixtureId }: { fixtureId: string }) {
+  const news = useNews(fixtureId);
+  const count =
+    news.status === "success" && news.envelope.status === "ok"
+      ? (news.envelope.data?.items.length ?? 0)
+      : 0;
+  if (count === 0) return null;
+  return (
+    <span
+      data-testid="match-tab-news-count"
+      className="numeric flex h-5 min-w-5 items-center justify-center rounded-full bg-elevated px-1.5 text-micro font-semibold text-muted-foreground"
+    >
+      {count}
+      <span className="sr-only"> {t("match.tabs.newsCount", { count })}</span>
+    </span>
+  );
+}
+
 function TabBar({
+  fixtureId,
   tabs,
   active,
   onSelect,
   live: isLive,
 }: {
+  fixtureId: string;
   tabs: readonly TabKey[];
   active: TabKey;
   onSelect: (tab: TabKey) => void;
@@ -191,6 +213,7 @@ function TabBar({
               )}
             >
               {t(`match.tabs.${key}`)}
+              {key === "news" ? <NewsCount fixtureId={fixtureId} /> : null}
               {key === "summary" && isLive ? (
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
               ) : null}
@@ -357,7 +380,13 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
       </div>
       <MatchHeader ctx={ctx} />
       <div id="match-tabs-anchor" aria-hidden className="mb-0" />
-      <TabBar tabs={tabs} active={tab} onSelect={openSection} live={phase === "live"} />
+      <TabBar
+        fixtureId={fixtureId}
+        tabs={tabs}
+        active={tab}
+        onSelect={openSection}
+        live={phase === "live"}
+      />
       <div
         {...(advanced
           ? { role: "region", "aria-label": t("match.tabs.advanced") }
