@@ -62,6 +62,7 @@ def test_the_contrary_fact_is_always_there_when_the_plan_has_one() -> None:
 
 
 def test_the_pick_figure_against_the_single_figure_is_a_conflict() -> None:
+    assert HOME_WIN.p is not None
     e = pe.explain(pick(p_calibrated=HOME_WIN.p + 0.12), plan())
     assert "cifra_distinta" in e.conflicts and e.verdict == pe.EN_CONFLICTO
     near = pe.explain(pick(p_calibrated=HOME_WIN.p + 0.02), plan())
