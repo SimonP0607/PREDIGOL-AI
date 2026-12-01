@@ -218,6 +218,8 @@
     "parlay": "1 parlay del día",
     "matches_one": "{count} partido hoy",
     "matches_other": "{count} partidos hoy",
+    "matchesShort_one": "{count} partido",
+    "matchesShort_other": "{count} partidos",
     "live": "{count} en vivo",
     "seePicks": "Ver los picks",
     "how": "Cómo se decide",

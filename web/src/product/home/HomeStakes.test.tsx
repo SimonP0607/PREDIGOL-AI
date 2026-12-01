@@ -137,6 +137,25 @@ describe("Partidos relevantes", () => {
     expect(markup).toContain('href="/live"');
   });
 
+  test("the clock cell grows with its pill: «Descanso» never sits over the crest", async () => {
+    const markup = await html(
+      <RelevantNowBlock
+        query={query({
+          relevant: ok([
+            {
+              match: live(13, { status: "HT", elapsed: 45 }),
+              reasons: [],
+            },
+          ]),
+        })}
+      />,
+    );
+    expect(text(markup)).toContain("Descanso");
+    // A fixed 3.5 rem cell clipped the pill over the crest; the cell is a minimum now.
+    expect(markup).not.toMatch(/class="w-14 shrink-0/);
+    expect(markup).toContain("min-w-14 shrink-0");
+  });
+
   test("a reason the client cannot word leaves no line, never a wrong one", async () => {
     const markup = await html(
       <RelevantNowBlock
