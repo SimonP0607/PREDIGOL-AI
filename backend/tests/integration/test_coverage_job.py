@@ -293,3 +293,64 @@ def test_a_sunday_without_room_hands_the_full_pass_to_the_next_nights(conn: psyc
     assert job.full_due(c, sunday + timedelta(days=7))
     c.execute("DELETE FROM raw.ingestion_runs WHERE job_type = %s", (job.JOB,))
     c.commit()
+
+
+# Añadir al final de backend/tests/integration/test_coverage_job.py (BE-117)
+
+
+def test_the_incremental_pass_takes_a_tracked_competition_never_graded(conn: psycopg.Connection) -> None:
+    """BE-117 (28-nov-2026): six competitions tracked on a Friday had no match in the last 48 h and waited for the Sunday's full pass
+    without a level. A tracked competition with finished matches and no cell is in the scope of every night's pass, once."""
+    c = conn
+    h = payload(c)
+    comp = competition(c, 990021)
+    cs = season(c, comp, 2026)
+    for i in range(12):
+        match(c, cs, datetime(2026, 9, 1, tzinfo=UTC) + timedelta(days=i), h=h)
+    c.commit()
+    monday = NOW + timedelta(days=1)
+    r = job.run_pass(c, now=monday, full=False)
+    assert not r.full and r.seasons == 1 and r.graded == 1 and r.facts == 12
+    assert cell(c, cs, "corners")[:2] == ("B", "B")
+    # graded now, and still no recent match: out of the incremental scope again
+    r = job.run_pass(c, now=monday + timedelta(days=1), full=False)
+    assert r.seasons == 0 and r.facts == 0
+
+
+def test_the_incremental_pass_measures_again_a_match_whose_detail_arrived_later(conn: psycopg.Connection) -> None:
+    """BE-117: the history of a competition just tracked is stored after its matches were measured empty. The night's pass reads again
+    the matches whose detail was stored after their measure, however old they are; the others it leaves alone."""
+    c = conn
+    h = payload(c)
+    comp = competition(c, 990022)
+    cs = season(c, comp, 2026)
+    old = [match(c, cs, datetime(2026, 9, 1, tzinfo=UTC) + timedelta(days=i), corners=(None, None), h=h) for i in range(12)]
+    before = NOW - timedelta(days=1)
+    for table in ("core.fixture_team_stats", "core.fixture_events", "core.fixture_lineups"):
+        c.execute(f"UPDATE {table} SET fetched_at = %s WHERE fixture_id = ANY(%s)", (before, old))
+    c.commit()
+    job.run_pass(c, now=NOW, full=True)
+    assert cell(c, cs, "corners")[5:7] == (12, 0)
+    # a match two hours before the next night's pass keeps the competition in the incremental scope
+    tuesday = NOW + timedelta(days=2)
+    recent = match(c, cs, tuesday - timedelta(hours=2), h=h)
+    for table in ("core.fixture_team_stats", "core.fixture_events", "core.fixture_lineups"):
+        c.execute(f"UPDATE {table} SET fetched_at = %s WHERE fixture_id = %s", (tuesday - timedelta(hours=1), recent))
+    c.commit()
+    r = job.run_pass(c, now=tuesday, full=False)
+    assert r.facts == 1                                       # only the new match: nothing arrived for the old ones
+    assert cell(c, cs, "corners")[5:7] == (13, 1)
+    # the corners of the old matches arrive (a history load): the next night reads them again
+    c.execute("UPDATE core.fixture_team_stats SET corners = 5, fetched_at = %s WHERE fixture_id = ANY(%s)",
+              (tuesday + timedelta(hours=6), old))
+    c.commit()
+    wednesday = tuesday + timedelta(days=1)
+    r = job.run_pass(c, now=wednesday, full=False)
+    assert r.facts == 13                                      # the twelve that arrived late and the one of this week
+    assert cell(c, cs, "corners")[6] == 13
+    measured = one(c, "SELECT count(*) FROM analytics.coverage_fixture_facts WHERE fixture_id = ANY(%s) AND measured_at = %s",
+                   (old, wednesday))
+    assert measured == 12
+    # and once read, they are left alone again
+    r = job.run_pass(c, now=wednesday + timedelta(minutes=5), full=False)
+    assert r.facts == 1
