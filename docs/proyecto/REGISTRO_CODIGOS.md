@@ -672,7 +672,7 @@ Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identi
 
 ## Siguiente número libre
 
-CI-023 · SEG-004 · UX-257 (UX-254 queda reservado para la lista de Partidos, a la espera del contrato IA-231) · BE-118 · FE-011 · OPS-028 · DOC-017
+CI-023 · SEG-004 · UX-257 (el número 254 de UX queda reservado para la lista de Partidos, a la espera de su contrato de Intelligence, ya entregado) · BE-118 · FE-011 · OPS-028 · DOC-017
 
 IA-246
 
