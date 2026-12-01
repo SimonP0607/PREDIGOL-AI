@@ -102,7 +102,8 @@ class Collected:
     """IA-060: what the quarantined extractor did with the pages of this pass (``fbi.ai.quarantine``, the ``xq_*`` counts), when
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
     fact_schema: dict[str, int] = field(default_factory=dict)
-    """RP-4.1 (``fbi.ai.fact_writer``): how each fact of the provider was written - ``off``, ``new_story``, ``same_story``, ``old_story`` or ``incomplete``."""
+    """RP-4.1 (``fbi.ai.fact_writer``): how each fact of this collector was written - one of ``fact_writer.OUTCOMES``. The provider's by its switch,
+    the web's (IA-241) by its own."""
 
 
 def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> Collected:
@@ -412,7 +413,10 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     ``priority`` (IA-016): the match belongs to one of the owner's priority competitions and is searched outside the web caps. Exa's own
     envelope is then checked whatever the ``budget_v3`` switch says (a spent envelope means no search), and a match read with level 1 alone
     also asks the press-conference search (``press_query``) - never more than ``MAX_PRIORITY_SEARCHES`` searches. A match with more levels
-    (a candidate, the topics a brief asked for) keeps exactly the levels it had."""
+    (a candidate, the topics a brief asked for) keeps exactly the levels it had.
+
+    RP-4.1 (IA-241): with ``FBI_CONTEXT_FACT_SCHEMA_WEB=on`` what v1's extractor finds is written under ``context-fact-v1`` when the page gives its
+    date - complete, or as before (``fbi.ai.fact_writer``). Off, every row and its hash are what they always were."""
     out = Collected()
     search = search or default_search(settings, transport)
     if search is None:
@@ -533,6 +537,7 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     except ValidationError:
         out.skipped = "invalid_output"
         return out
+    schema_on = fact_writer.web_mode() == "on"  # RP-4.1 (IA-241): what v1 reads from the web under the one schema, by its own switch
     for item in parsed.items:
         r = numbered.get(item.result_id)
         if r is None or item.side not in ("home", "away") or item.kind not in (
@@ -550,6 +555,8 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
             event_at=f["kickoff_at"], confidence=0.5, relevance=0.6,
             attributes={"player_name": item.player, "result_title": r.title[:200], "extract_version": EXTRACT_VERSION,
                         "query_bucket": bucket})
+        ev, how = fact_writer.apply(conn, ev, side=item.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
+        out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, ev, at=at)
         out.created += int(created)
         out.extracted += 1

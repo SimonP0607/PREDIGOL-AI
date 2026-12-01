@@ -41,6 +41,16 @@ SELECT kind, origin, status, source_tier, fact_schema, side, attributes ->> 'cer
  WHERE (subject_type IS NULL OR %(typed)s) AND retrieved_at >= %(since)s AND retrieved_at < %(until)s
  GROUP BY kind, origin, status, source_tier, fact_schema, side, certainty, has_validity, has_date, has_entity, has_source
 """
+WEB_STORY_ROWS_SQL = """
+SELECT e.story_key, e.kind, e.fact_schema, e.attributes ->> 'extract_version' AS extract_version, e.published_at IS NOT NULL AS has_date,
+       (e.source_name IS NOT NULL AND btrim(e.source_name) <> '') AS has_source, e.source_url IS NOT NULL AS has_address,
+       e.retrieved_at >= %(since)s AS in_window
+  FROM ai.evidence e
+ WHERE (e.subject_type IS NULL OR %(typed)s) AND e.retrieved_at < %(until)s
+   AND e.story_key IN (SELECT w.story_key FROM ai.evidence w
+                        WHERE w.origin = 'web' AND (w.subject_type IS NULL OR %(typed)s) AND w.retrieved_at >= %(since)s AND w.retrieved_at < %(until)s)
+ ORDER BY e.story_key, e.retrieved_at, e.id
+"""
 CHRONICLES_SQL = """
 SELECT count(*) FILTER (WHERE route <> 'none') AS written,
        count(*) FILTER (WHERE status IN ('ok', 'partial')) AS valid
@@ -71,6 +81,18 @@ def fact_rows(
     params = {"since": since, "until": until, "typed": typed_visible(conn) if typed is None else typed}
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FACT_ROWS_SQL, params)
+        return list(cur.fetchall())
+
+
+def web_story_rows(conn: psycopg.Connection[Any], *, since: datetime, until: datetime) -> list[dict[str, Any]]:
+    """Every row of the stories v1's path has from the web in ``[since, until)``, each story whole (its rows of before the window too) and in
+    the order it was written: what the preview of the web writer of v1 walks (RP-4.1, ``fbi.ai.factor_counts.web_preview``). It gives which of
+    the attributes each row has, never its words (the table refuses a web row without an address, so ``has_address`` is asked only to apply
+    the schema's rule whole). What research v2 wrote is never part of these stories, whatever its gate says
+    (``fbi.ai.evidence.STORY_SQL`` reads v1's rows only, and this is its preview): the filter is answered ``False``. It counts; nothing it reads
+    reaches a packet, a decision or a pick."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(WEB_STORY_ROWS_SQL, {"since": since, "until": until, "typed": False})
         return list(cur.fetchall())
 
 
@@ -108,7 +130,9 @@ __all__ = [
     "FACTS_SQL",
     "FACT_ROWS_SQL",
     "FIXTURES_SQL",
+    "WEB_STORY_ROWS_SQL",
     "counts",
     "fact_rows",
     "facts_by_fixture",
+    "web_story_rows",
 ]

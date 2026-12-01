@@ -307,6 +307,10 @@ class EvidenceIn:
         return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
 
 
+SAME_SQL = "SELECT id FROM ai.evidence WHERE story_key = %s AND content_hash = %s"
+"""The row that already has the identity (story, content hash) of an item: what ``store`` refuses to write twice."""
+
+
 def store(conn: psycopg.Connection[Any], item: EvidenceIn, *, at: datetime) -> tuple[int, bool]:
     """(id, created). An identical item (same story, same content) is stored once."""
     if item.fact_schema is not None:
@@ -335,8 +339,7 @@ def store(conn: psycopg.Connection[Any], item: EvidenceIn, *, at: datetime) -> t
         row = cur.fetchone()
         if row is not None:
             return int(row[0]), True
-        cur.execute("SELECT id FROM ai.evidence WHERE story_key = %s AND content_hash = %s",
-                    (item.story_key, item.content_hash()))
+        cur.execute(SAME_SQL, (item.story_key, item.content_hash()))
         found = cur.fetchone()
         assert found is not None
         # seen again: counted, never stored twice (at most once an hour, so a re-read report is not a write storm)
@@ -535,7 +538,17 @@ def story_state(conn: psycopg.Connection[Any], story_key: str) -> str:
     from before it). Reads only v1's items (``subject_type IS NULL``); the claims of research v2 are another path."""
     row = conn.execute(STORY_SQL, {"story": story_key}).fetchone()
     n, under = (int(row[0]), int(row[1])) if row else (0, 0)
-    return "new" if n == 0 else "schema" if n == under else "old"
+    return state_of(n, under)
+
+
+def state_of(rows: int, under_schema: int) -> str:
+    """The state of a story from how many rows it has and how many of them are under the schema (pure: the writer's rule, and its preview's)."""
+    return "new" if rows == 0 else "schema" if rows == under_schema else "old"
+
+
+def stored(conn: psycopg.Connection[Any], story_key: str, content_hash: str) -> bool:
+    """RP-4.1 (``fbi.ai.fact_writer``): whether this very content is already in its story, by the key ``store`` itself refuses to write twice."""
+    return conn.execute(SAME_SQL, (story_key, content_hash)).fetchone() is not None
 
 
 LOAD_SQL = """
