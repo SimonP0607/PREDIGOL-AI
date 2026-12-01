@@ -48,7 +48,7 @@ STAGE_JOBS: Final[Mapping[Stage, tuple[str, ...]]] = {
     "calibration": ("eval_cycle_shadow", "eval_cycle_e3", "intel_nightly"),
     "value": ("decision_v2_shadow", "parlay_v6_shadow"),
     "intelligence": ("research_monitor", "research_v2", "news_stories", "council_reduced_shadow", "source_credibility_shadow",
-                     "chronicle_v4", "chronicle_update", "chronicle_review", "chronicle_review_v2", "user_narrative", "lifecycle_shadow"),
+                     "chronicle_v4", "analysis_v1", "chronicle_update", "chronicle_review", "chronicle_review_v2", "user_narrative", "lifecycle_shadow"),
     "selection": ("pick_pipeline", "selection_eval_shadow"),
     "publication": (),
     "settlement": ("pick_settlement", "selection_settle_shadow"),

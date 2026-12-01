@@ -117,6 +117,10 @@ at worst, and a duplicated tick costs nothing at all.
     (``content-plan-v1``) and the single chronicle (``chronicle-v4``, the small model, by batch when the gate allows) of the analysed matches
     of the next day, checked sentence by sentence (``fbi.chronicle.v4_job``, IA-103/IA-104), into ``ai.chronicles``. At most US$ 1 a day;
     nothing a reader, a pick or a decision reads.
+  * ``analysis_v1``  every 60 min (``FBI_ANALYSIS_V1_MINUTES``), only while ``FBI_ANALYSIS_V1=shadow`` (off by default): the plan of six
+    questions (``content-plan-v2``) and the full analysis (``analysis-v1``: two sections worded by the small model, one translation, every
+    sentence checked) of the analysed matches of level A or B of the next day (``fbi.chronicle.analysis_job``, IA-249), into ``ai.analyses``.
+    At most US$ 4 a week; nothing a reader, a pick or a decision reads.
   * ``chronicle_update``  every 2 min, only while ``FBI_CHRONICLE_LINEUP=shadow`` (off by default): for each E3 of the evaluation cycle of a
     match with a chronicle, one new version of it in ``ai.chronicles`` with the paragraph of the official line-up and the why of each
     selection, by template (``fbi.chronicle.update_job``, IA-116). No model, no cost; nothing a reader, a pick or a decision reads.
@@ -1293,6 +1297,26 @@ async def _chronicle_v4() -> None:
     await asyncio.to_thread(_chronicle_v4_now)
 
 
+def _analysis_v1_now() -> None:
+    """The full analysis in shadow (IA-249): one pass. Never raises; writes ``ai.analyses`` (and, for its calls, the ledger). Spends at most
+    US$ 4 a week (``fbi.chronicle.analysis_job.WEEK_CAP_USD``); no reader sees what it writes."""
+    from fbi.chronicle import analysis_job
+
+    if analysis_job.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            r = analysis_job.run_job(conn, at=now(), code_version=code_version())
+        log.info("analysis_v1.run", **r.as_json())
+    except Exception as exc:
+        log.error("analysis_v1.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _analysis_v1() -> None:
+    new_run_id()
+    await asyncio.to_thread(_analysis_v1_now)
+
+
 def _chronicle_update_now() -> None:
     """The chronicle after the official line-up (IA-116): one pass. Never raises; writes only ``ai.chronicles`` (route none, cost 0)."""
     from fbi.chronicle import update_job
@@ -2367,7 +2391,7 @@ WORKER_JOB_TYPES = frozenset({
     "player_forecast_shadow", "stats_documents", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
     "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
-    "context_facts",
+    "context_facts", "analysis_v1",
 }) | frozenset(job_book.BOOKED_JOB_TYPES)
 """The ledger job types this worker opens (fbi.ops.run_watchdog: a run of one of these, opened before the current
 worker process and recorded without an owner, belonged to a previous worker)."""
@@ -2928,6 +2952,15 @@ async def main() -> None:
                           next_run_time=moment + timedelta(minutes=21))
     else:
         log.info("worker.chronicle_v4_off", hint="FBI_CHRONICLE_V4 is not shadow: no content plan and no single chronicle are written")
+    from fbi.chronicle import analysis_job
+
+    if analysis_job.mode() == "shadow":
+        # IA-249: the full analysis of the matches of level A or B, at most US$ 4 a week; nothing reaches a reader.
+        scheduler.add_job(_deadline("analysis_v1", "analysis_v1", _analysis_v1), "interval", minutes=analysis_job.every_minutes(),
+                          id="analysis_v1", max_instances=1, coalesce=True, misfire_grace_time=analysis_job.every_minutes() * 60,
+                          next_run_time=moment + timedelta(minutes=27))
+    else:
+        log.info("worker.analysis_v1_off", hint="FBI_ANALYSIS_V1 is not shadow: no full analysis is written")
     from fbi.chronicle import review_v2 as chronicle_review_v2
     from fbi.chronicle import update_job as chronicle_update
 

@@ -423,14 +423,15 @@ SURFACES: Final[tuple[Surface, ...]] = (
                                                                            "jugadores", "novedades", "riesgos", "que_falta")
              for k, v in _FACTS_TEXT.items()},
             note="every sentence checked against the content plan it cites (fbi.chronicle.verify): an unsupported one is dropped"),
-    Surface("analysis-section-v1", ("analysis-section-v1",), ("fbi.chronicle.analysis:section_request",),
-            _attr("fbi.chronicle.analysis", "SCHEMA"), False, "nothing yet (IA-248, the pure rule of RP-7.3): the job that calls it and keeps "
-            "what stands is another piece, born off; no reader reads it before C-01's delivery and FBI_MATCH_INTELLIGENCE",
+    Surface("analysis-section-v1", ("analysis-section-v1",), ("fbi.chronicle.analysis:section_request", "fbi.chronicle.analysis_job:caller.call"),
+            _attr("fbi.chronicle.analysis", "SCHEMA"), False, "ai.analyses (IA-249, shadow: FBI_ANALYSIS_V1; no reader reads it before "
+            "C-01's delivery and FBI_MATCH_INTELLIGENCE)",
             {f"sentences[].{k}": v for k, v in _FACTS_TEXT.items()},
             note="every sentence checked against the facts of its own section with the chronicle's verifier (fbi.chronicle.analysis."
                  "check_sentence): an unsupported one is dropped"),
-    Surface("analysis-translation-v1", ("analysis-translation-v1",), ("fbi.chronicle.analysis:translation_request",),
-            _attr("fbi.chronicle.analysis", "TRANSLATION_SCHEMA"), False, "nothing yet (IA-248): as analysis-section-v1",
+    Surface("analysis-translation-v1", ("analysis-translation-v1",),
+            ("fbi.chronicle.analysis:translation_request", "fbi.chronicle.analysis_job:caller.call"),
+            _attr("fbi.chronicle.analysis", "TRANSLATION_SCHEMA"), False, "ai.analyses (IA-249): as analysis-section-v1",
             {"sentences[].text": "facts"},
             note="each English sentence checked with the same verifier against the facts of its Spanish, and against its numbers "
                  "(fbi.chronicle.analysis.read_translation): a pair that differs is dropped in the two languages"),
