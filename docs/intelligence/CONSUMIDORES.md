@@ -19,7 +19,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 36 | 25 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 23 | 14 | 0 | 0 | 0 | 0 | 1 |
-| investigación v2 (extract-v3) (`extract_v3`) | consolidar | 35 | 19 | 0 | 1 | 0 | 0 | 1 |
+| investigación v2 (extract-v3) (`extract_v3`) | consolidar | 37 | 20 | 0 | 1 | 0 | 0 | 1 |
 | extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 23 | 13 | 0 | 0 | 0 | 0 | 1 |
 | investigación unificada (`unified_research`) | consolidar | 14 | 10 | 0 | 0 | 0 | 0 | 0 |
 | brazo de comparación multiagente ma-v1-h (`haiku_arm`) | retirar | 86 | 47 | 0 | 6 | 1 | 8 | 3 |
@@ -107,7 +107,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## investigación v2 (extract-v3) (`extract_v3`) — consolidar
 
-Paquetes: `ai` (15), `api` (1), `intel` (1), `research` (1), `scripts` (1).
+Paquetes: `ai` (16), `api` (1), `intel` (1), `research` (1), `scripts` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 
