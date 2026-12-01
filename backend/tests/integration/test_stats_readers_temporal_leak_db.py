@@ -1,6 +1,6 @@
 """RP-13.2 (leaks, the part that needs no model): every reader of the statistics of RP-6.1 to RP-6.3 is asked for a moment BEFORE the documents were
-written, over a real season, and none of them hands over a figure, a trend, a fact or a cut. One minute later - the moment of writing - every one of
-them reads. The same loop over all the teams, scopes and contexts that have a document, so a reader added later that forgets the cut-off fails here."""
+written, over a real season, and none of them hands over a figure, a trend, a fact or a cut (the cut by the rival's strength of RP-6.3 included: it
+splits the document's own series). One minute later - the moment of writing - every one of them reads. The same loop over all the teams, scopes and contexts that have a document, so a reader added later that forgets the cut-off fails here."""
 
 from __future__ import annotations
 
@@ -81,6 +81,13 @@ def test_no_reader_of_the_statistics_hands_over_the_future(
                 "a cut before the document was written",
             )
             assert cut_now.document_id is not None
+        early_split, now_split = early_cuts.rival_strength, now_cuts.rival_strength
+        assert early_cuts.rival_thirds == () and early_split.sample == 0, (
+            team,
+            "the series of a document that was not written yet is not split by the rival's strength",
+        )
+        assert early_split.document_id is None and dict(early_split.values) == {}
+        assert now_split.document_id is not None and now_split.values["matches"] == 18
     assert seen_ok == seen_refused > 20
     keys = ["goals_over_2_5"]
     assert (
