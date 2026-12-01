@@ -18,7 +18,7 @@ GREEN = {"decision": None, "enforced": False, "mode": "shadow"}
 
 
 def packet(world: World, name: str, *, as_of: datetime | None = None, unbeaten: int = 6) -> None:
-    as_of = as_of or NOW - timedelta(hours=1)
+    as_of = as_of or NOW - timedelta(hours=4)  # the parlay's legs entered three hours before NOW
     content = {"fixture": {"home": {"name": "Home FC"}, "away": {"name": "Away FC"}},
                "dossier": {"teams": {"home": {"streaks": {"unbeaten": unbeaten}}}}}
     world.db.execute("INSERT INTO ai.match_packets (fixture_id, packet_version, as_of, built_at, packet_hash, content, missing) "
@@ -46,15 +46,24 @@ def test_a_packet_built_after_the_match_started_is_not_used(world: World) -> Non
     packet(world, "K", as_of=kickoff + timedelta(minutes=15))
     stored_parlay(world, "daily", {"K": GREEN, "E": GREEN})
     assert [leg["why"] for leg in legs(world)] == [None, None]
-    packet(world, "K", as_of=kickoff - timedelta(minutes=30), unbeaten=7)
+    packet(world, "K", as_of=NOW - timedelta(hours=3, minutes=30), unbeaten=7)
     assert legs(world)[0]["why"]["params"]["n"] == 7
 
 
 def test_the_newest_packet_before_kick_off_is_the_one(world: World) -> None:
-    packet(world, "D", as_of=NOW - timedelta(hours=5), unbeaten=5)
-    packet(world, "D", as_of=NOW - timedelta(minutes=30), unbeaten=8)
+    packet(world, "D", as_of=NOW - timedelta(hours=6), unbeaten=5)
+    packet(world, "D", as_of=NOW - timedelta(hours=3, minutes=30), unbeaten=8)
     stored_parlay(world, "daily", {"D": GREEN, "E": GREEN})
     assert legs(world)[0]["why"]["params"]["n"] == 8
+
+
+def test_a_packet_built_after_the_leg_was_chosen_is_not_used(world: World) -> None:
+    """IA-250: the leg entered the parlay three hours before NOW; a packet built since - even before the kick-off - holds what was
+    learnt after the selection, so the line is the one the earlier packet gives, or none."""
+    packet(world, "D", as_of=NOW - timedelta(hours=5), unbeaten=5)
+    packet(world, "D", as_of=NOW - timedelta(hours=1), unbeaten=9)
+    stored_parlay(world, "daily", {"D": GREEN, "E": GREEN})
+    assert legs(world)[0]["why"]["params"]["n"] == 5
 
 
 def test_without_the_reading_for_readers_there_is_no_line(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

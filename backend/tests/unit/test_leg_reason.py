@@ -78,3 +78,25 @@ def test_a_selection_that_backs_no_side_says_nothing() -> None:
 def test_a_match_without_a_packet_block_says_nothing() -> None:
     assert why({}) is None
     assert why(NAMES) is None
+
+
+def window_content(*, window: int, away_winless: int) -> dict[str, Any]:
+    c = content(away_winless=away_winless)
+    c["dossier"]["teams"]["away"]["n"] = window
+    return c
+
+
+def test_a_run_that_fills_the_window_is_at_least_that_long() -> None:
+    fact = why(window_content(window=10, away_winless=10))
+    assert fact is not None and fact.code == "streak_winless" and fact.params["n"] == 10
+    assert fact.params["at_least"] is True
+
+
+def test_a_run_shorter_than_the_window_is_exact() -> None:
+    fact = why(window_content(window=10, away_winless=7))
+    assert fact is not None and fact.params["n"] == 7 and "at_least" not in fact.params
+
+
+def test_a_dossier_without_a_window_marks_nothing() -> None:
+    fact = why(content(away_winless=10))
+    assert fact is not None and "at_least" not in fact.params
