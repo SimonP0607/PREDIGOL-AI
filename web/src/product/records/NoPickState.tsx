@@ -128,14 +128,17 @@ export function NoPickState({
           {view.why}
         </p>
       ) : null}
-      <Link
-        to="/transparency/methodology"
-        className="tap-y relative inline-flex items-center text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        data-testid="no-pick-how"
-      >
-        {t("records.noPick.how")}
-      </Link>
-      {more}
+      {/* Two ways on - how a pick is chosen, and how PrediGol is doing -: side by side with a gap, never run together. */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1" data-testid="no-pick-links">
+        <Link
+          to="/transparency/methodology"
+          className="tap-y relative inline-flex items-center text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          data-testid="no-pick-how"
+        >
+          {t("records.noPick.how")}
+        </Link>
+        {more}
+      </div>
     </Frame>
   );
 }
