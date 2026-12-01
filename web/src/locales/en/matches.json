@@ -71,7 +71,9 @@
     "bookmakers_other": "{count} books",
     "oddsHelp_one": "Odds from {count} bookmaker",
     "oddsHelp_other": "Odds from {count} bookmakers",
-    "oddsOpen": "See its odds in Markets"
+    "oddsOpen": "See its odds in Markets",
+    "pick": "Pick",
+    "top": "Most likely: {what} ({pct})"
   },
   "empty": {
     "dayTitle": "No matches on this day",
