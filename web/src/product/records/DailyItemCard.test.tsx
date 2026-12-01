@@ -15,8 +15,8 @@ function item(ai: DailyItem["ai"] = null): DailyItem {
 }
 
 describe("the why lines of a pick of the day", () => {
-  test("without a review: the value in one line, never filled with something else", () => {
-    expect(whyLines(item())).toEqual(["PrediGol ve este resultado más probable que el mercado."]);
+  test("without a review: no line at all - the card asks the reading, and never fills the gap with a generic sentence", () => {
+    expect(whyLines(item())).toEqual({ positive: null, risk: null });
   });
 
   test("a review with a decision lends its first positive and its first risk", () => {
@@ -27,10 +27,10 @@ describe("the why lines of a pick of the day", () => {
       positives: ["Llega con cinco partidos sin perder", "Otra"],
       risks: ["Baja del delantero titular", "Otra"],
     };
-    expect(whyLines(item(ai))).toEqual([
-      "Llega con cinco partidos sin perder",
-      "Baja del delantero titular",
-    ]);
+    expect(whyLines(item(ai))).toEqual({
+      positive: "Llega con cinco partidos sin perder",
+      risk: "Baja del delantero titular",
+    });
   });
 
   test("a review without a decision lends nothing", () => {
@@ -41,6 +41,6 @@ describe("the why lines of a pick of the day", () => {
       positives: ["No debería verse"],
       risks: ["Tampoco"],
     };
-    expect(whyLines(item(ai))).toEqual(["PrediGol ve este resultado más probable que el mercado."]);
+    expect(whyLines(item(ai))).toEqual({ positive: null, risk: null });
   });
 });

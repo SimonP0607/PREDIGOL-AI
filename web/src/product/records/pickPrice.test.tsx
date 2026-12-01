@@ -102,16 +102,24 @@ describe("the figures once and the reason that is not the figures", () => {
   test("a positive that only repeats the two percentages is replaced by the rule's sentence", () => {
     expect(restatesFigures("Modelo 73.7 % frente a mercado 66.6 %")).toBe(true);
     expect(restatesFigures("Llega con cinco partidos sin perder")).toBe(false);
-    expect(whyLines(ai(["Modelo 73.7 % frente a mercado 66.6 %"]))).toEqual([
-      "PrediGol ve este resultado más probable que el mercado.",
-    ]);
+    expect(whyLines(ai(["Modelo 73.7 % frente a mercado 66.6 %"]))).toEqual({
+      positive: null,
+      risk: null,
+    });
   });
 
   test("a rumour or a text in another script is not drawn; a decimal gets the language's comma", () => {
-    expect(whyLines(ai(["Según rumores, el delantero no jugaría"]))).toEqual([
-      "PrediGol ve este resultado más probable que el mercado.",
-    ]);
-    expect(whyLines(ai(["Marca 1.8 goles por partido"]))).toEqual(["Marca 1,8 goles por partido"]);
-    expect(whyLines(ai(["Llega bien"], ["شائعات عن إصابة"]))).toEqual(["Llega bien"]);
+    expect(whyLines(ai(["Según rumores, el delantero no jugaría"]))).toEqual({
+      positive: null,
+      risk: null,
+    });
+    expect(whyLines(ai(["Marca 1.8 goles por partido"]))).toEqual({
+      positive: "Marca 1,8 goles por partido",
+      risk: null,
+    });
+    expect(whyLines(ai(["Llega bien"], ["شائعات عن إصابة"]))).toEqual({
+      positive: "Llega bien",
+      risk: null,
+    });
   });
 });

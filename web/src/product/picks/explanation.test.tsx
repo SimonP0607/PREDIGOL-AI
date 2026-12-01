@@ -20,8 +20,10 @@ import {
   LAYERS,
   conclusionText,
   contextEmptyText,
+  cardReasons,
   contextLines,
   dayText,
+  factSubject,
   howText,
   marketLines,
   riskLines,
@@ -394,5 +396,60 @@ describe("the explanation's sheet", () => {
     expect(html).toContain("Recommended");
     expect(html).toContain("Context review not applied yet");
     expect(html).toContain("How we decided");
+  });
+});
+
+describe("the reasons on a pick's card (level one)", () => {
+  test("the favourable line prefers a fact about the team the pick backs, labelled as the chosen team's", () => {
+    setLocale("es");
+    const e = explanation({
+      context: [
+        {
+          code: "streak_winless",
+          params: { side: "away", team: "Santa Fe", n: 4 },
+          ref: "packet:streak.away",
+        },
+        ...explanation().context,
+      ],
+    });
+    const r = cardReasons(e);
+    expect(r.why?.subject).toBe("chosen");
+    expect(r.why?.text).toStartWith("Millonarios: GGEPG");
+    expect(r.empty).toBeNull();
+  });
+
+  test("a fact about the other side is labelled the rival's, so it is not read as the reason for the pick", () => {
+    setLocale("es");
+    const e = explanation({
+      context: [
+        {
+          code: "streak_winless",
+          params: { side: "away", team: "Santa Fe", n: 4 },
+          ref: "packet:streak.away",
+        },
+      ],
+    });
+    expect(cardReasons(e).why).toEqual({
+      text: "Santa Fe lleva 4 partidos sin ganar.",
+      subject: "rival",
+    });
+    expect(factSubject({ market_key: "OU", selection: "Over" }, e.context[0]!)).toBeNull();
+    expect(factSubject({ market_key: "1X2", selection: "Draw" }, e.context[0]!)).toBeNull();
+  });
+
+  test("without a reading's fact the card says why there is none, and still shows how often such a pick fails", () => {
+    setLocale("es");
+    const e = explanation({ context: [], risks: [], reading_complete: false });
+    const r = cardReasons(e);
+    expect(r.why).toBeNull();
+    expect(r.empty).toBe("PrediGol todavía no ha reunido el contexto de este partido.");
+    expect(r.against?.text).toContain("de cada 10 veces");
+  });
+
+  test("the reading's own risk comes before the base rate", () => {
+    setLocale("es");
+    const r = cardReasons(explanation());
+    expect(r.against?.text).not.toContain("de cada 10");
+    expect(r.against?.text.length).toBeGreaterThan(0);
   });
 });
