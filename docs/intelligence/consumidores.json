@@ -416,7 +416,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 192,
+   "archivos": 195,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -439,6 +439,7 @@
     "backend/src/fbi/ai/contracts/base.py",
     "backend/src/fbi/ai/contracts/claim.py",
     "backend/src/fbi/ai/contracts/mcp.py",
+    "backend/src/fbi/ai/coverage_registry.py",
     "backend/src/fbi/ai/cycle.py",
     "backend/src/fbi/ai/entity_research.py",
     "backend/src/fbi/ai/evidence.py",
@@ -476,6 +477,7 @@
     "backend/src/fbi/api/contracts/intelligence/registry.py",
     "backend/src/fbi/api/contracts/intelligence/sources.py",
     "backend/src/fbi/api/contracts/news.py",
+    "backend/src/fbi/api/contracts/research_coverage.py",
     "backend/src/fbi/api/repositories/profiles.py",
     "backend/src/fbi/api/routers/news.py",
     "backend/src/fbi/api/services/ai_layer.py",
@@ -539,8 +541,8 @@
    ],
    "etiqueta": "almacén de evidencia: ai.evidence",
    "paquetes": {
-    "ai": 47,
-    "api": 17,
+    "ai": 48,
+    "api": 18,
     "apps": 1,
     "chronicle": 4,
     "decision": 1,
@@ -564,14 +566,14 @@
     "web": 1
    },
    "por_clase": {
-    "módulo": 86,
-    "prueba": 79,
-    "ruta": 17,
+    "módulo": 87,
+    "prueba": 80,
+    "ruta": 18,
     "script": 5,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 113
+   "sin_pruebas": 115
   },
   "extract_v1": {
    "archivos": 23,

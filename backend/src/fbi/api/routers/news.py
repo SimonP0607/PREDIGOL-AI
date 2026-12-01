@@ -31,7 +31,7 @@ Contract C-07 (AD-G08, IA-122): ``GET /matches/{fixture_id}/sources`` - the fact
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 import psycopg
@@ -48,12 +48,13 @@ from fbi.api.contracts.news import (
     NewsKind,
     TodayNews,
 )
+from fbi.api.contracts.research_coverage import ResearchCoverageDay
 from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope
 from fbi.api.problem import ApiError
 from fbi.api.routers.today import follows_of, general_follows
 from fbi.api.security import Admin, App
-from fbi.api.services import analysis_sources, news, news_diagnosis, news_v2
+from fbi.api.services import analysis_sources, news, news_diagnosis, news_v2, research_coverage
 from fbi.api.switches import news_feed_on
 
 router = APIRouter(tags=["news"])
@@ -190,6 +191,15 @@ def get_match_sources_private(conn: Db, fixture_id: FixtureId) -> Envelope[Analy
     """C-07, private projection: the newest evaluation's facts with their effect on each selection, the facts the validator refused and
     why, and every evaluation's counts. No switch."""
     return analysis_sources.private(conn, fixture_id)
+
+
+@admin_router.get("/intelligence/research-coverage", response_model=Envelope[ResearchCoverageDay])
+def get_research_coverage(conn: Db, day: Annotated[date | None, Query(description="The day of the product (America/Bogota); yesterday when "
+                                                                                    "left out.")] = None) -> Envelope[ResearchCoverageDay]:
+    """The register of research of one day (RP-5.3): of the matches with a market that have kicked off, how many have a row (the criterion:
+    all), which lack one, and what the passes of each match read - searched or not, when, searches, pages, new web facts by category and the
+    reason when it was not. Reading only: nothing is searched, paid or written. Empty while ``FBI_RESEARCH_COVERAGE`` is off."""
+    return research_coverage.day(conn, day)
 
 
 @admin_router.get("/matches/{fixture_id}/news/diagnostics", response_model=Envelope[NewsDiagnosis])
