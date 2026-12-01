@@ -110,6 +110,22 @@ describe("what the page says", () => {
     expect(html).toContain('data-reason="non_positive_ev"');
   });
 
+  test("the two ways on sit side by side with a gap, never run together as one line of text (sheet K08)", async () => {
+    const more = <a data-testid="more-link">Cómo le va a PrediGol</a>;
+    const html = await inRouter(
+      <NoPickState
+        load={{ status: "ok", value: day({ stage: "value", reason: "non_positive_ev" }) }}
+        more={more}
+      />,
+    );
+    expect(html).toContain('gap-x-5 gap-y-1" data-testid="no-pick-links"');
+    const row = html.slice(html.indexOf('data-testid="no-pick-links"'));
+    expect(row.indexOf('data-testid="no-pick-how"')).toBeGreaterThan(-1);
+    expect(row.indexOf('data-testid="more-link"')).toBeGreaterThan(
+      row.indexOf('data-testid="no-pick-how"'),
+    );
+  });
+
   test("a decided empty day carries what the caller adds (the way to «Cómo le va a PrediGol», A12); a day being read does not", async () => {
     const more = <a data-testid="more-link">más</a>;
     for (const value of [
