@@ -220,6 +220,11 @@
     "matches_other": "{count} matches today",
     "live": "{count} live",
     "seePicks": "See the picks",
+    "how": "How it is decided",
+    "forecasts": "with a forecast",
+    "matchesLabel_one": "match today",
+    "matchesLabel_other": "matches today",
+    "liveLabel": "live",
     "why": "See why",
     "matchesToday": "Today's matches"
   },
