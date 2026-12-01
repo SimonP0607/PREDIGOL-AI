@@ -55,12 +55,12 @@ const STATUS_ICON = {
 
 const RELEVANCE_ICON = { high: SignalHigh, medium: SignalMedium, low: SignalLow } as const;
 
-export function StatusChip({ status }: { status: NewsStatus }) {
+export function StatusChip({ status, bare = false }: { status: NewsStatus; bare?: boolean }) {
   const Icon = STATUS_ICON[status];
   const help = statusHelp(status);
   return (
     <span
-      {...hintProps(help)}
+      {...(bare ? {} : hintProps(help))}
       data-testid="news-status"
       data-status={status}
       className={cn(
@@ -70,7 +70,7 @@ export function StatusChip({ status }: { status: NewsStatus }) {
     >
       <Icon aria-hidden className="h-3 w-3 shrink-0" />
       {statusLabel(status)}
-      <span className="sr-only">: {help}</span>
+      {bare ? null : <span className="sr-only">: {help}</span>}
     </span>
   );
 }

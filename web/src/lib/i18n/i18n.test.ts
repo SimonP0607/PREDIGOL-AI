@@ -20,6 +20,7 @@ import "@/product/picks/pickWhyText";
 import "@/admin/emailText";
 import "@/admin/helpGapsText";
 import "@/product/news/storyText";
+import "@/product/news/frontText";
 import "@/product/match/marketsV3Text";
 import "@/live/pipelineText";
 import "@/product/competitions/text";

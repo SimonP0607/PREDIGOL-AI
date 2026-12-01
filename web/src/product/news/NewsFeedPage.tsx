@@ -7,18 +7,41 @@
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Newspaper } from "lucide-react";
+import { ChevronRight, ListFilter, Newspaper } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { v1 } from "@/lib/api/v1/client";
 import type { FeedStatus, TodayNewsItem } from "@/lib/api/v1/types_news";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { formatKickoff } from "@/lib/time";
+import { formatDateLong, formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
-import { NewsCard, StatusChip } from "./NewsCard";
-import { headline } from "./news";
+import { NewsCard } from "./NewsCard";
+import {
+  Banner,
+  Block,
+  FrontHeader,
+  Legend,
+  LeadCard,
+  Origin,
+  SearchBox,
+  SectionChips,
+  SeeAll,
+  TeamRow,
+  Timeline,
+} from "./FrontParts";
+import {
+  type Entry,
+  type Section,
+  layoutOf,
+  matchesQuery,
+  sectionKey,
+  stamp,
+  topCompetitions,
+} from "./front";
+import { t as tf } from "./frontText";
+import { kindLabel } from "./news";
 
 const FILTERS: readonly (FeedStatus | "all")[] = [
   "all",
@@ -35,31 +58,7 @@ const FILTERS_V2: readonly (FeedStatus | "all")[] = [
   "CONTRADICTORY",
 ];
 
-/**
- * The front of maqueta 08 (UX-158), from the same feed: the lead - the newest high-relevance confirmed item, else the
- * newest -, «Última hora» (the next four by publication) and the rest; a rumour only in the rest. Pure: it orders what
- * the API gave.
- */
-export function frontOf(items: readonly TodayNewsItem[]): {
-  lead: TodayNewsItem | null;
-  breaking: TodayNewsItem[];
-  rest: TodayNewsItem[];
-} {
-  if (items.length === 0) return { lead: null, breaking: [], rest: [] };
-  // a rumour is never put up front (decision D-04): it stays in «Más recientes», labelled as one
-  const said = items.filter((e) => e.item.status !== "RUMOR");
-  const lead =
-    said.find((e) => e.item.relevance === "high" && e.item.status === "CONFIRMED") ??
-    said[0] ??
-    null;
-  const others = items.filter((e) => e !== lead);
-  const when = (e: TodayNewsItem) => Date.parse(e.item.published_at ?? e.item.seen_at) || 0;
-  const breaking = others
-    .filter((e) => e.item.status !== "RUMOR")
-    .sort((a, b) => when(b) - when(a))
-    .slice(0, 4);
-  return { lead, breaking, rest: others.filter((e) => !breaking.includes(e)) };
-}
+export { frontOf } from "./front";
 
 /**
  * The editorial front (maqueta 08) is a way of laying out the feed the reader already has (GET /news, behind
@@ -70,49 +69,8 @@ export function withFront(status: FeedStatus | "all", mine: boolean): boolean {
   return status === "all" && !mine;
 }
 
-function CompactItem({ entry }: { entry: TodayNewsItem }) {
-  const { match, item } = entry;
-  return (
-    <li data-testid="news-front-item">
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(match.fixture_id) }}
-        hash="news"
-        className="block space-y-1 rounded-control px-1 py-2 hover:bg-elevated/60"
-      >
-        <StatusChip status={item.status} />
-        <p className="text-sm font-semibold leading-snug">{headline(item)}</p>
-        <p className="truncate text-caption text-muted-foreground">
-          {match.home} – {match.away} · {formatKickoff(match.kickoff_at)}
-        </p>
-      </Link>
-    </li>
-  );
-}
-
-function FrontSection({
-  title,
-  items,
-  testId,
-}: {
-  title: string;
-  items: readonly TodayNewsItem[];
-  testId: string;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <section aria-label={title} data-testid={testId} className="card-surface rounded-card p-4">
-      <h2 className="text-subheading">{title}</h2>
-      <ul className="mt-2 divide-y divide-border">
-        {items.map((e) => (
-          <CompactItem key={`${e.match.fixture_id}-${e.item.id}`} entry={e} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function MineFront() {
+/** The reader's own feed (the matches of the teams and leagues they follow), read once for «Tus equipos» and its section. */
+function useMineFeed() {
   const q = useInfiniteQuery({
     queryKey: ["v1", "news-feed", true, "all"],
     queryFn: () => v1.newsFeed({ mine: true, status: null, offset: 0 }),
@@ -120,15 +78,7 @@ function MineFront() {
     getNextPageParam: () => undefined,
     refetchInterval: 5 * 60_000,
   });
-  const feed = q.data?.pages[0]?.data;
-  if (!feed || feed.suggested) return null;
-  return (
-    <FrontSection
-      title={t("match.newsFeed.v2.mine")}
-      items={feed.items.slice(0, 3)}
-      testId="news-front-mine"
-    />
-  );
+  return q.data?.pages[0]?.data ?? null;
 }
 
 function FeedItem({ entry }: { entry: TodayNewsItem }) {
@@ -156,41 +106,168 @@ function FeedItem({ entry }: { entry: TodayNewsItem }) {
   );
 }
 
-/** Maqueta 08's front: the lead large, «Última hora» and «Tus equipos» beside it on a desk, then «Más recientes». */
-function NewsFront({ items }: { items: readonly TodayNewsItem[] }) {
-  const front = frontOf(items);
+/** «Tus equipos» as a block of the front: up to three of the reader's own, each with its team's monogram. */
+function MineBlock({ now }: { now: number }) {
+  const feed = useMineFeed();
+  if (!feed || feed.suggested || feed.items.length === 0) return null;
   return (
-    <div className="flex flex-col gap-4" data-testid="news-front">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
-        {front.lead ? (
-          <section aria-label={t("match.newsFeed.v2.lead")} data-testid="news-front-lead">
-            <h2 className="mb-2 text-overline text-primary">{t("match.newsFeed.v2.lead")}</h2>
-            <ul>
-              <FeedItem entry={front.lead} />
-            </ul>
-          </section>
-        ) : null}
-        <div className="flex min-w-0 flex-col gap-4">
-          <FrontSection
-            title={t("match.newsFeed.v2.breaking")}
-            items={front.breaking}
-            testId="news-front-breaking"
-          />
-          <MineFront />
-        </div>
-      </div>
-      {front.rest.length > 0 ? (
-        <section aria-labelledby="news-recent" className="space-y-3">
-          <h2 id="news-recent" className="text-title">
-            {t("match.newsFeed.v2.recent")}
-          </h2>
-          <ul className="grid gap-4 lg:grid-cols-2" data-testid="news-feed-list">
-            {front.rest.map((entry) => (
-              <FeedItem key={`${entry.match.fixture_id}-${entry.item.id}`} entry={entry} />
-            ))}
-          </ul>
+    <Block
+      title={t("match.newsFeed.v2.mine")}
+      testId="news-front-mine"
+      action={
+        <Link
+          to="/profile/$section"
+          params={{ section: "football" }}
+          className="tap-y relative inline-flex items-center gap-0.5 text-caption font-semibold text-primary hover:underline"
+        >
+          {tf("newsfront.mine.manage")}
+          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+        </Link>
+      }
+    >
+      <ul className="-my-1 divide-y divide-border">
+        {feed.items.slice(0, 3).map((e) => (
+          <TeamRow key={`${e.match.fixture_id}-${e.item.id}`} entry={e} now={now} />
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
+/** Maqueta 08's front page: banner, lead, «Tus equipos», the recent ones, each competition, absences, the kinds, how to read it. */
+function NewsFront({
+  items,
+  total,
+  go,
+  now,
+}: {
+  items: readonly Entry[];
+  total: number;
+  go: (s: Section) => void;
+  now: number;
+}) {
+  const layout = layoutOf(items);
+  return (
+    <div className="flex flex-col gap-6" data-testid="news-front">
+      {layout.banner ? <Banner entry={layout.banner} now={now} /> : null}
+      {layout.lead ? (
+        <section aria-label={t("match.newsFeed.v2.lead")} data-testid="news-front-lead">
+          <LeadCard entry={layout.lead} now={now} />
         </section>
       ) : null}
+      <MineBlock now={now} />
+      {layout.recent.length > 0 ? (
+        <Block
+          title={t("match.newsFeed.v2.recent")}
+          testId="news-front-recent"
+          action={
+            <SeeAll label={tf("newsfront.recent.all")} onClick={() => go({ kind: "breaking" })} />
+          }
+        >
+          <Timeline entries={layout.recent} now={now} />
+        </Block>
+      ) : null}
+      {layout.competitions.map((c) => (
+        <Block
+          key={c.name}
+          title={c.name}
+          testId="news-front-competition"
+          action={
+            <SeeAll
+              label={tf("newsfront.seeAll")}
+              onClick={() => go({ kind: "competition", name: c.name })}
+            />
+          }
+        >
+          <Timeline entries={c.items} now={now} />
+        </Block>
+      ))}
+      {layout.absences.length > 0 ? (
+        <Block
+          title={tf("newsfront.absences.title")}
+          testId="news-front-absences"
+          note={tf("newsfront.absences.note")}
+        >
+          <Timeline entries={layout.absences} now={now} />
+        </Block>
+      ) : null}
+      {layout.kinds.length > 0 ? (
+        <div className="flex flex-col gap-6" data-testid="news-front-kinds">
+          {layout.kinds.map((k) => (
+            <Block
+              key={k.kind}
+              title={tf(`newsfront.kinds.${k.kind}`)}
+              testId={`news-front-kind-${k.kind}`}
+            >
+              <Timeline entries={k.items} now={now} />
+            </Block>
+          ))}
+        </div>
+      ) : null}
+      <Legend />
+      <Origin total={total} entries={items} />
+      <p className="px-1 text-caption text-muted-foreground" data-testid="news-footer">
+        {tf("newsfront.footer")}
+      </p>
+    </div>
+  );
+}
+
+/** One section other than the front: a timeline of what it holds, with the plain empty sentence when nothing is left. */
+function SectionView({
+  section,
+  items,
+  now,
+}: {
+  section: Section;
+  items: readonly Entry[];
+  now: number;
+}) {
+  const mineFeed = useMineFeed();
+  if (section.kind === "mine") {
+    if (!mineFeed || mineFeed.items.length === 0) {
+      return (
+        <EmptyState
+          icon={<Newspaper aria-hidden className="h-6 w-6" />}
+          title={tf("newsfront.mine.empty")}
+        />
+      );
+    }
+    return (
+      <div className="space-y-2" data-testid="news-section-view">
+        {mineFeed.suggested ? (
+          <p className="px-1 text-[0.8125rem] text-muted-foreground">
+            {tf("newsfront.mine.suggested")}
+          </p>
+        ) : null}
+        <div className="card-surface rounded-card p-4">
+          <ul className="-my-1 divide-y divide-border">
+            {mineFeed.items.map((e) => (
+              <TeamRow key={`${e.match.fixture_id}-${e.item.id}`} entry={e} now={now} />
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+  const shown = (
+    section.kind === "competition"
+      ? items.filter((e) => e.match.competition === section.name)
+      : items
+  )
+    .slice()
+    .sort((a, b) => stamp(b) - stamp(a));
+  if (shown.length === 0) {
+    return (
+      <EmptyState
+        icon={<Newspaper aria-hidden className="h-6 w-6" />}
+        title={tf("newsfront.empty")}
+      />
+    );
+  }
+  return (
+    <div className="card-surface rounded-card p-4" data-testid="news-section-view">
+      <Timeline entries={shown} now={now} />
     </div>
   );
 }
@@ -200,6 +277,9 @@ export function NewsFeedPage() {
   const v2 = useAuth().user?.news_v2 === true;
   const [status, setStatus] = useState<FeedStatus | "all">("all");
   const [mine, setMine] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [section, setSection] = useState<Section>({ kind: "front" });
   const q = useInfiniteQuery({
     queryKey: ["v1", "news-feed", mine, status],
     queryFn: ({ pageParam }) =>
@@ -213,11 +293,22 @@ export function NewsFeedPage() {
   const items = (q.data?.pages ?? []).flatMap((p) => p.data?.items ?? []);
   const counts = feed?.counts;
   const all = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : null;
+  const now = Date.now();
+  const searching = query.trim() !== "";
+  const hits = searching ? items.filter((e) => matchesQuery(e, query)) : items;
+  const chips = [
+    { key: "front", label: tf("newsfront.sections.front") },
+    { key: "breaking", label: tf("newsfront.sections.breaking") },
+    { key: "mine", label: tf("newsfront.sections.mine") },
+    ...topCompetitions(items, 2).map((name) => ({ key: `competition:${name}`, label: name })),
+  ];
+  const current = chips.some((c) => c.key === sectionKey(section))
+    ? section
+    : { kind: "front" as const };
+  const activeFilters = (status !== "all" ? 1 : 0) + (mine ? 1 : 0);
   return (
-    <div
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4 lg:max-w-6xl"
-      data-testid="news-feed"
-    >
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="news-feed">
+      <FrontHeader today={formatDateLong(now)} updatedAt={q.dataUpdatedAt} now={now} />
       <PageTitle title={t("match.newsFeed.title")} subtitle={t("match.newsFeed.subtitle")} />
       {!open ? (
         <EmptyState
@@ -226,40 +317,76 @@ export function NewsFeedPage() {
         />
       ) : (
         <>
-          <div
-            role="radiogroup"
-            aria-label={t("match.newsFeed.filterLabel")}
-            className="scroll-strip -mx-1 flex gap-2 px-1 py-1"
-            data-testid="news-feed-filters"
-          >
-            {(v2 ? FILTERS_V2 : FILTERS).map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="radio"
-                aria-checked={status === f}
-                onClick={() => setStatus(f)}
-                data-testid={`news-feed-filter-${f}`}
-                className={cn(
-                  "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[0.8125rem] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                  status === f
-                    ? "border-primary/40 bg-primary-soft text-primary"
-                    : "border-transparent bg-elevated text-foreground-soft hover:text-foreground",
-                )}
+          <SearchBox value={query} onChange={setQuery} />
+          {withFront(status, mine) && !searching ? (
+            <SectionChips
+              options={chips}
+              value={sectionKey(current)}
+              onChange={(key) =>
+                setSection(
+                  key.startsWith("competition:")
+                    ? { kind: "competition", name: key.slice("competition:".length) }
+                    : ({ kind: key } as Section),
+                )
+              }
+            />
+          ) : null}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              aria-controls="news-filters"
+              data-testid="news-filters-toggle"
+              className="tap-y relative inline-flex w-fit items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[0.8125rem] font-semibold text-foreground-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <ListFilter aria-hidden className="h-4 w-4" />
+              {activeFilters > 0
+                ? tf("newsfront.filters.buttonActive", { count: activeFilters })
+                : tf("newsfront.filters.button")}
+            </button>
+            <div
+              id="news-filters"
+              hidden={!filtersOpen}
+              className="flex flex-col gap-2"
+              data-testid="news-filters"
+            >
+              <div
+                role="radiogroup"
+                aria-label={t("match.newsFeed.filterLabel")}
+                className="scroll-strip -mx-1 flex gap-2 px-1 py-1"
+                data-testid="news-feed-filters"
               >
-                {t(`match.newsFeed.filter.${f}`)}
-                {counts ? (
-                  <span className="numeric text-xs opacity-80">
-                    {f === "all" ? all : counts[f]}
-                  </span>
-                ) : null}
-              </button>
-            ))}
+                {(v2 ? FILTERS_V2 : FILTERS).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    role="radio"
+                    aria-checked={status === f}
+                    onClick={() => setStatus(f)}
+                    data-testid={`news-feed-filter-${f}`}
+                    className={cn(
+                      "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[0.8125rem] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                      status === f
+                        ? "border-primary/40 bg-primary-soft text-primary"
+                        : "border-transparent bg-elevated text-foreground-soft hover:text-foreground",
+                    )}
+                  >
+                    {t(`match.newsFeed.filter.${f}`)}
+                    {counts ? (
+                      <span className="numeric text-xs opacity-80">
+                        {f === "all" ? all : counts[f]}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+              <label className="flex min-h-11 items-center justify-between gap-4 px-1">
+                <span className="text-sm font-medium">{t("match.newsFeed.mine")}</span>
+                <Switch checked={mine} onCheckedChange={setMine} data-testid="news-feed-mine" />
+              </label>
+            </div>
           </div>
-          <label className="flex min-h-11 items-center justify-between gap-4 px-1">
-            <span className="text-sm font-medium">{t("match.newsFeed.mine")}</span>
-            <Switch checked={mine} onCheckedChange={setMine} data-testid="news-feed-mine" />
-          </label>
           {mine && feed?.suggested ? (
             <p className="px-1 text-[0.8125rem] text-muted-foreground">
               {t("match.newsFeed.mineSuggested")}
@@ -277,13 +404,44 @@ export function NewsFeedPage() {
               )}
               body={t("match.newsFeed.emptyBody")}
             />
+          ) : searching ? (
+            hits.length === 0 ? (
+              <EmptyState
+                icon={<Newspaper aria-hidden className="h-6 w-6" />}
+                title={tf("newsfront.search.none", { q: query.trim() })}
+                body={tf("newsfront.search.noneBody")}
+              />
+            ) : (
+              <>
+                <p
+                  className="numeric px-1 text-[0.8125rem] text-muted-foreground"
+                  aria-live="polite"
+                >
+                  {tf("newsfront.search.results", { count: hits.length, q: query.trim() })}
+                </p>
+                <ul className="space-y-4" data-testid="news-feed-list">
+                  {hits.map((entry) => (
+                    <FeedItem key={`${entry.match.fixture_id}-${entry.item.id}`} entry={entry} />
+                  ))}
+                </ul>
+              </>
+            )
           ) : (
             <>
               <p className="numeric px-1 text-[0.8125rem] text-muted-foreground" aria-live="polite">
                 {t("match.newsFeed.count", { count: feed?.total ?? items.length })}
               </p>
               {withFront(status, mine) ? (
-                <NewsFront items={items} />
+                current.kind === "front" ? (
+                  <NewsFront
+                    items={items}
+                    total={feed?.total ?? items.length}
+                    go={setSection}
+                    now={now}
+                  />
+                ) : (
+                  <SectionView section={current} items={items} now={now} />
+                )
               ) : (
                 <ul className="space-y-4" data-testid="news-feed-list">
                   {items.map((entry) => (

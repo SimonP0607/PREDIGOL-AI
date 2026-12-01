@@ -1,0 +1,68 @@
+{
+  "updated": "Actualizado {when} · {time}",
+  "search": {
+    "label": "Buscar en las noticias",
+    "placeholder": "Equipo, jugador o tema",
+    "clear": "Borrar la búsqueda",
+    "results_one": "{count} noticia para «{q}»",
+    "results_other": "{count} noticias para «{q}»",
+    "none": "Ninguna noticia cargada menciona «{q}».",
+    "noneBody": "La búsqueda mira las noticias que ya están en pantalla. Prueba con el nombre de un equipo o de un jugador."
+  },
+  "sections": {
+    "label": "Secciones de Noticias",
+    "front": "Portada",
+    "breaking": "Última hora",
+    "mine": "Tus equipos"
+  },
+  "filters": {
+    "button": "Filtros",
+    "buttonActive": "Filtros · {count}",
+    "title": "Qué noticias ver"
+  },
+  "breaking": {
+    "label": "Última hora"
+  },
+  "lead": {
+    "graphic": "Gráfico de PrediGol",
+    "match": "Ver el partido",
+    "kickoff": "{when}"
+  },
+  "mine": {
+    "manage": "Gestionar",
+    "hosts": "{team} · recibe a {rival}",
+    "visits": "{team} · visita a {rival}",
+    "plays": "{home} – {away}",
+    "empty": "Todavía no sigues equipos: elígelos y aquí verás lo último de ellos.",
+    "suggested": "Te mostramos los equipos sugeridos para Colombia."
+  },
+  "recent": {
+    "all": "Todas"
+  },
+  "seeAll": "Ver todo",
+  "absences": {
+    "title": "Bajas y sanciones",
+    "note": "Solo el estado de disponibilidad, con su fuente y su fecha. Sin detalle médico."
+  },
+  "kinds": {
+    "transfer": "Fichajes",
+    "lineup": "Alineaciones",
+    "coach": "Entrenadores"
+  },
+  "moreSections": "Más secciones",
+  "legend": {
+    "title": "Cómo leer el nivel de confirmación",
+    "note": "No es un nivel, es un aviso: las fuentes discrepan y se muestran las dos."
+  },
+  "origin": {
+    "title": "De dónde sale la portada de hoy",
+    "news": "Noticias",
+    "newsSub": "de los próximos partidos",
+    "sources": "Fuentes",
+    "sourcesSub_one": "{count} del club, la liga o fuente oficial",
+    "sourcesSub_other": "{count} del club, la liga o fuentes oficiales",
+    "note": "Fuentes contadas en las noticias que ya están en pantalla."
+  },
+  "footer": "Titulares y resúmenes elaborados por PrediGol. El artículo completo se lee siempre en la fuente. No usamos fotografías de terceros: cuando una noticia no tiene imagen propia, se muestra un gráfico propio o el monograma.",
+  "empty": "Hoy no hay más noticias que mostrar en esta sección."
+}

@@ -27,6 +27,7 @@ import "@/product/teams/stats/playerText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
 import "@/product/news/storyText";
+import "@/product/news/frontText";
 import "@/product/match/marketsV3Text";
 
 /** Namespaces a reader's pages read: the first veto's list plus the ones it did not watch (AP-Q02). */
