@@ -1171,6 +1171,8 @@
     "xg_plain": "{team} genera {xg_for} xG y concede {xg_against}.",
     "streak_unbeaten": "{team} suma {matches} sin perder.",
     "streak_winless": "{team} lleva {matches} sin ganar.",
+    "streak_unbeaten_atLeast": "{team} suma al menos {matches} sin perder.",
+    "streak_winless_atLeast": "{team} lleva al menos {matches} sin ganar.",
     "h2h": "Cara a cara (90 minutos): {meetings}, {home_wins} de {home}, {draws} y {away_wins} de {away}.",
     "top_scorer": "{team}: {player} lleva {goals}.",
     "top_scorer_minutes": "{team}: {player} lleva {goals} en {minutes}.",

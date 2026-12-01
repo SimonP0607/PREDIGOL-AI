@@ -65,6 +65,35 @@ describe("LegFact", () => {
     expect(html).toContain('data-testid="leg-fact"');
   });
 
+  test("a fact about the other side is the rival's, said so, and a run at the window's edge reads «al menos»", () => {
+    const rival: ReadingFact = {
+      code: "streak_winless",
+      params: { side: "away", team: "Millonarios", n: 10, at_least: true },
+      ref: "packet:dossier.teams.away",
+    };
+    const html = renderToStaticMarkup(
+      <LegFact fact={rival} pick={{ market_key: "1X2", selection: "Home" }} />,
+    );
+    expect(text(html)).toBe("Rival: Millonarios lleva al menos 10 partidos sin ganar.");
+    const own = renderToStaticMarkup(
+      <LegFact fact={streak} pick={{ market_key: "1X2", selection: "Home" }} />,
+    );
+    expect(text(own)).toBe("Equipo elegido: Nacional suma 6 partidos sin perder.");
+    // a market without a side (goals, both score) does not label the fact
+    expect(
+      text(
+        renderToStaticMarkup(
+          <LegFact fact={streak} pick={{ market_key: "OU", selection: "Over" }} />,
+        ),
+      ),
+    ).toBe("Nacional suma 6 partidos sin perder.");
+    setLocale("en");
+    expect(text(renderToStaticMarkup(<LegFact fact={rival} />))).toBe(
+      "Millonarios has gone at least 10 matches without a win.",
+    );
+    setLocale("es");
+  });
+
   test("no fact, or one this page cannot word: no line", () => {
     expect(renderToStaticMarkup(<LegFact fact={null} />)).toBe("");
     expect(renderToStaticMarkup(<LegFact fact={undefined} />)).toBe("");

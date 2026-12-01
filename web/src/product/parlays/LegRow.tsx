@@ -94,7 +94,7 @@ export function LegRow({
             </span>
           ) : null}
         </div>
-        <LegFact fact={leg.fact} className="col-span-2 mt-1" />
+        <LegFact fact={leg.fact} pick={leg} className="col-span-2 mt-1" />
         <LegWhy why={leg.why} frozen={leg.frozen} className="col-span-2 mt-1" />
       </div>
     </li>

@@ -464,9 +464,9 @@ function gap(p: P, code: "stakes_gap_up" | "stakes_gap_down"): string | null {
 function streak(p: P, code: "streak_unbeaten" | "streak_winless"): string | null {
   const team = str(p, "team");
   const n = int(p, "n");
-  return team && n !== null
-    ? t(`match.facts.${code}`, { team, matches: counted("matches", n) })
-    : null;
+  // IA-250: a run as long as the dossier's window ends at its edge - «al menos N», never «N» as if it were the whole run
+  const key = p["at_least"] === true ? `match.facts.${code}_atLeast` : `match.facts.${code}`;
+  return team && n !== null ? t(key, { team, matches: counted("matches", n) }) : null;
 }
 
 function withTeam(p: P, key: string): string | null {

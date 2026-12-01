@@ -60,7 +60,7 @@ function CompactLeg({ leg }: { leg: ParlayRecordLeg }) {
               {m.home.name} – {m.away.name}
             </span>
           </div>
-          <LegFact fact={leg.why} className="mt-1" />
+          <LegFact fact={leg.why} pick={leg} className="mt-1" />
         </div>
       </Link>
       {/* The price and the match's state go under the leg, to the right, when there is no room beside it: «En juego · 63' · 1–0»
@@ -303,16 +303,16 @@ export function ParlayRecordCard({
       </header>
       {built ? (
         variant === "full" ? (
-          <>
-            <Summary parlay={parlay} top />
-            {kind === "multiday" ? (
-              groupByDay(parlay.legs).map((group) => (
+          kind === "multiday" ? (
+            <>
+              <Summary parlay={parlay} top />
+              {groupByDay(parlay.legs).map((group) => (
                 <Fold
                   key={`day-${group.day}`}
                   testId="parlay-day"
                   title={<h3>{formatDate(group.at)}</h3>}
                   count={group.legs.length}
-                  open={!isSettled(parlay.status)}
+                  open
                 >
                   <ol
                     aria-label={t("parlays.legsList")}
@@ -328,30 +328,30 @@ export function ParlayRecordCard({
                     ))}
                   </ol>
                 </Fold>
-              ))
-            ) : (
-              <Fold
-                testId="parlay-legs-fold"
-                title={t("parlays.selections")}
-                count={parlay.legs.length}
-                open={!isSettled(parlay.status)}
+              ))}
+            </>
+          ) : (
+            // The day's parlay as the sheet L01 draws it: its selections, each with the reason it is there and how it stands,
+            // always in view (they are what a reader came for, and a lost leg is never folded away), then the combined price,
+            // the joint probability and the result.
+            <>
+              <ol
+                aria-label={t("parlays.legsList")}
+                data-testid="parlay-legs"
+                className="mt-3 divide-y divide-gold/20 border-t border-gold/20"
               >
-                <ol
-                  aria-label={t("parlays.legsList")}
-                  className="divide-y divide-gold/20 border-t border-gold/20"
-                >
-                  {parlay.legs.map((leg) => (
-                    <LegRow
-                      key={leg.leg_no}
-                      leg={viewOfRecord(leg)}
-                      status={leg.status}
-                      state={<RecordState status={leg.status} match={leg.match} />}
-                    />
-                  ))}
-                </ol>
-              </Fold>
-            )}
-          </>
+                {parlay.legs.map((leg) => (
+                  <LegRow
+                    key={leg.leg_no}
+                    leg={viewOfRecord(leg)}
+                    status={leg.status}
+                    state={<RecordState status={leg.status} match={leg.match} />}
+                  />
+                ))}
+              </ol>
+              <Summary parlay={parlay} top />
+            </>
+          )
         ) : (
           <>
             <ol
