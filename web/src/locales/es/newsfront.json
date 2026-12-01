@@ -64,5 +64,77 @@
     "note": "Fuentes contadas en las noticias que ya están en pantalla."
   },
   "footer": "Titulares y resúmenes elaborados por PrediGol. El artículo completo se lee siempre en la fuente. No usamos fotografías de terceros: cuando una noticia no tiene imagen propia, se muestra un gráfico propio o el monograma.",
-  "empty": "Hoy no hay más noticias que mostrar en esta sección."
+  "empty": "Hoy no hay más noticias que mostrar en esta sección.",
+  "find": {
+    "title": "Buscar noticias",
+    "hint": "También busca por equipo, jugador o competición, con o sin tildes.",
+    "sort": {
+      "label": "Ordenar",
+      "recent": "Reciente",
+      "relevant": "Relevante"
+    },
+    "sheet": {
+      "title": "Filtros",
+      "close": "Cerrar los filtros",
+      "competition": "Competición",
+      "competitionAll": "Todas",
+      "team": "Equipo",
+      "teamAll": "Todos",
+      "player": "Jugador",
+      "playerPlaceholder": "Nombre del jugador",
+      "date": "Fecha",
+      "category": "Categoría",
+      "level": "Nivel de confirmación",
+      "warnings": "Avisos",
+      "mine": "Solo lo que sigo",
+      "clear": "Limpiar",
+      "apply_one": "Ver {count} noticia",
+      "apply_other": "Ver {count} noticias",
+      "live": "Los filtros se aplican al momento."
+    },
+    "range": {
+      "24h": "24 h",
+      "7d": "7 d",
+      "30d": "30 d",
+      "all": "Todo"
+    },
+    "chip": {
+      "24h": "Últimas 24 h",
+      "7d": "Últimos 7 días",
+      "30d": "Últimos 30 días",
+      "player": "Jugador: {name}",
+      "remove": "Quitar el filtro: {name}",
+      "mine": "Solo lo que sigo"
+    },
+    "category": {
+      "transfer": "Fichajes",
+      "absences": "Bajas y sanciones",
+      "lineup": "Alineaciones",
+      "coach": "Entrenadores",
+      "other": "Otras"
+    },
+    "results_one": "{count} noticia",
+    "results_other": "{count} noticias",
+    "sourcesOf_one": "de {count} fuente",
+    "sourcesOf_other": "de {count} fuentes",
+    "none": {
+      "title": "Ninguna noticia con estos filtros",
+      "body": "La búsqueda mira las noticias que ya están en pantalla. Quita algún filtro o amplía las fechas.",
+      "levels_one": "Incluir todos los niveles · {count} noticia",
+      "levels_other": "Incluir todos los niveles · {count} noticias",
+      "range_one": "{range} · {count} noticia",
+      "range_other": "{range} · {count} noticias",
+      "clear": "Limpiar los filtros"
+    },
+    "expand": {
+      "7d": "Ampliar a 7 días",
+      "30d": "Ampliar a 30 días",
+      "all": "Ver todas las fechas"
+    },
+    "end": {
+      "24h": "No hay más noticias en las últimas 24 h.",
+      "7d": "No hay más noticias en los últimos 7 días.",
+      "30d": "No hay más noticias en los últimos 30 días."
+    }
+  }
 }
