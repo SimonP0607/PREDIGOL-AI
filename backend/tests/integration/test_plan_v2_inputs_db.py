@@ -366,7 +366,7 @@ def test_the_report_counts_every_match_with_a_market_still_to_be_played(league: 
     r = plan_v2_report.report(league.db, at=AT)
     assert (r["matches"], r["plans"], r["failed"]) == (2, 2, []), "a plan for every match with a market"
     assert (r["version"], r["plan_version"], r["level_version"], r["inputs_version"]) == (
-        "plan-v2-report-v1", "content-plan-v2", "evidence-level-v1", "plan-v2-inputs-v1")
+        "plan-v2-report-v2", "content-plan-v2", "evidence-level-v1", "plan-v2-inputs-v1")
     assert r["focus_mode"] == "resultado_mas_probable" and len(r["days"]) == 2
     assert r["focus"]["states"] == {"enunciable": 1, "no_enunciable": 0, "sin_seleccion": 1} and r["focus"]["missing"] == {"sin_cifra": 1}
     assert r["focus"]["selections"] == {"1X2:Away": 1} and r["price_missing"] == {}
@@ -400,7 +400,7 @@ def test_a_match_whose_plan_cannot_be_built_is_counted_and_named_and_the_others_
     monkeypatch.setattr(inputs, "load", breaks)
     r = plan_v2_report.report(league.db, at=AT, focus=inputs.FOCUS_NONE)
     assert (r["matches"], r["plans"]) == (2, 1) and r["failed"] == [{"fixture_id": league.soon, "error": "DivisionByZero"}]
-    assert "No se pudo construir el plan de:" in script.render(r) and "(50 %)" in script.render(r)
+    assert "No se pudo construir el plan ni escribir la lectura de:" in script.render(r) and "(50 %)" in script.render(r)
 
 
 def test_one_matchs_plan_is_shown_with_what_it_was_made_from(league: League, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -436,7 +436,7 @@ def test_everything_runs_in_a_read_only_transaction(league: League) -> None:
 def test_the_command_answers_on_a_database_and_its_connection_refuses_to_write(migrated_database: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert script.main(["--dsn", migrated_database, "--at", AT.isoformat(), "--json"]) == script.OK
     out = json.loads(capsys.readouterr().out)
-    assert out["version"] == "plan-v2-report-v1" and out["plans"] == out["matches"] and out["failed"] == []
+    assert out["version"] == "plan-v2-report-v2" and out["plans"] == out["matches"] and out["failed"] == []
     assert script.main(["--dsn", migrated_database, "--at", AT.isoformat()]) == script.OK
     assert "Plan de contenido de seis preguntas (content-plan-v2)" in capsys.readouterr().out
     assert script.main(["--dsn", migrated_database, "--fixture", "2000000000"]) == script.CANNOT
