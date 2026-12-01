@@ -18,10 +18,11 @@ import type {
   ReaderHighlightV11,
   ReaderTextV11,
 } from "@/lib/api/v1/types_explanation";
-import type { NarrativeSectionKey, ReadingFact } from "@/lib/api/v1/types_reading";
+import type { NarrativeSectionKey } from "@/lib/api/v1/types_reading";
 import { factText } from "@/product/reading/text";
 import { failsInTen } from "@/product/match/intelligence";
 import { selectionLabel } from "@/product/shared/markets";
+import { factSubject, type FactSubject } from "./factSubject";
 
 export const LAYERS = ["conclusion", "context", "market", "risks", "how"] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -174,21 +175,7 @@ export function serverHighlight(
   return { text, source: h.source.name, asOf: formatDateTime(h.as_of) };
 }
 
-/** Whose fact it is, for a pick on one side of a match: the chosen team's, or the rival's. Null where a side does not apply. */
-export type FactSubject = "chosen" | "rival" | null;
-
-export function factSubject(
-  pick: { market_key: string; selection: string },
-  fact: Pick<ReadingFact, "params">,
-): FactSubject {
-  if (pick.market_key !== "1X2") return null;
-  const backed = pick.selection.toLowerCase();
-  const side = fact.params["side"];
-  if ((backed !== "home" && backed !== "away") || (side !== "home" && side !== "away")) {
-    return null;
-  }
-  return side === backed ? "chosen" : "rival";
-}
+export { factSubject, type FactSubject } from "./factSubject";
 
 export interface CardReason {
   text: string;

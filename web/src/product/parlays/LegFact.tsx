@@ -7,23 +7,36 @@ import { Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReadingFact } from "@/lib/api/v1/types_reading";
 import { factText } from "@/product/reading/text";
+import { t } from "@/lib/i18n";
+import { factSubject } from "@/product/picks/factSubject";
 
 export function LegFact({
   fact,
+  pick,
   className,
 }: {
   fact: ReadingFact | null | undefined;
+  /** What the leg backs: with it a fact about the other side says so («Rival:»), so a run of the opponent is not read as the reason. */
+  pick?: { market_key: string; selection: string } | undefined;
   className?: string | undefined;
 }) {
   const text = fact ? factText(fact) : null;
-  if (!text) return null;
+  if (!text || !fact) return null;
+  const subject = pick ? factSubject(pick, fact) : null;
   return (
     <p
       data-testid="leg-fact"
       className={cn("flex items-start gap-1.5 text-caption text-muted-foreground", className)}
     >
       <Lightbulb aria-hidden className="mt-0.5 h-3 w-3 shrink-0 text-gold-strong" />
-      <span className="min-w-0">{text}</span>
+      <span className="min-w-0">
+        {subject ? (
+          <b className="mr-1 font-semibold text-foreground">
+            {t(`records.card.subject.${subject}`)}
+          </b>
+        ) : null}
+        {text}
+      </span>
     </p>
   );
 }
