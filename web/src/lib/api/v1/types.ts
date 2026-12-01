@@ -160,6 +160,18 @@ export interface OddsSummary {
   near_close_snapshots: number;
 }
 
+/**
+ * PrediGol's result forecast (1X2) of a match, only in the list (IA-231): the three probabilities a reader sees on the
+ * match's own page, as shares of one. UNCALIBRATED is the model's own number, «estimación preliminar».
+ */
+export interface ListForecast {
+  home: Dec;
+  draw: Dec;
+  away: Dec;
+  calibration: "CALIBRATED" | "UNCALIBRATED";
+  known_at: Iso;
+}
+
 export interface MatchSummary {
   id: number;
   provider_fixture_id: number;
@@ -180,6 +192,10 @@ export interface MatchSummary {
   result_wait?: ResultWait | null;
   /** When the provider last told us about this match. */
   provider_read_at?: Iso | null;
+  /** Only in the list (IA-231): absent when a reader may not see one yet. Absent from an older API. */
+  forecast?: ListForecast | null;
+  /** Only in the list (IA-231): the match's Picks tab shows a reader a pick now. Absent from an older API. */
+  has_pick?: boolean;
 }
 
 export interface MarketQuote {
