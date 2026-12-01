@@ -196,35 +196,32 @@ describe("the three totals go by the card's width, AP-K02", () => {
   });
 });
 
-describe("the Parlays page: summary on top, selections folded (UX-252, decision C-04)", () => {
+describe("the Parlays page: the day's selections in view, then the price (sheet L01)", () => {
   const two = () => [leg(1, "PENDING", match({})), leg(2, "PENDING", match({}))];
 
-  test("the price and the probability come before the selections", async () => {
+  test("the selections come first and the price, the probability and the result after them", async () => {
     const markup = await html(<ParlayRecordCard kind="daily" parlay={parlay(two())} />);
-    expect(markup.indexOf('data-testid="parlay-summary"')).toBeGreaterThan(-1);
-    expect(markup.indexOf('data-testid="parlay-summary"')).toBeLessThan(
-      markup.indexOf('data-testid="parlay-legs-fold"'),
+    expect(markup.indexOf('data-testid="parlay-legs"')).toBeGreaterThan(-1);
+    expect(markup.indexOf('data-testid="parlay-legs"')).toBeLessThan(
+      markup.indexOf('data-testid="parlay-summary"'),
     );
     expect(markup).toContain('data-testid="parlay-combined-odds"');
-  });
-
-  test("the selections sit in a native disclosure, open while the parlay runs, each leg keeping its row", async () => {
-    const markup = await html(<ParlayRecordCard kind="daily" parlay={parlay(two())} />);
-    const fold = markup.match(/<details\b[^>]*data-testid="parlay-legs-fold"[^>]*>/)?.[0] ?? "";
-    expect(fold).toContain(" open");
-    expect(text(markup)).toContain("Selecciones y por qué están");
     expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(2);
+    expect(markup).not.toContain("<details");
   });
 
-  test("once it ended the selections fold away; the result stays in the summary", async () => {
-    const ended = { ...parlay(two()), status: "WON" as const };
+  test("once it ended the selections stay in view, each with how it ended; the result is in the summary", async () => {
+    const ended = {
+      ...parlay([leg(1, "WIN", match({})), leg(2, "LOSS", match({}))]),
+      status: "LOST" as const,
+    };
     const markup = await html(<ParlayRecordCard kind="daily" parlay={ended} />);
-    const fold = markup.match(/<details\b[^>]*data-testid="parlay-legs-fold"[^>]*>/)?.[0] ?? "";
-    expect(fold).not.toContain(" open");
+    expect(markup).not.toContain("<details");
+    expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(2);
     expect(markup).toContain('data-testid="parlay-summary"');
   });
 
-  test("a multi-day parlay folds one disclosure per day", async () => {
+  test("a multi-day parlay has one disclosure per day, open", async () => {
     const day = (d: number) =>
       match({ kickoff_at: new Date(Date.UTC(2026, 10, d, 20, 0, 0)).toISOString() });
     const multi = {
@@ -236,7 +233,8 @@ describe("the Parlays page: summary on top, selections folded (UX-252, decision 
       kind: "multiday" as const,
     };
     const markup = await html(<ParlayRecordCard kind="multiday" parlay={multi} />);
-    expect(markup.match(/<details\b[^>]*data-testid="parlay-day"/g)).toHaveLength(2);
+    expect(markup.match(/<details\b[^>]*data-testid="parlay-day"[^>]*>/g)).toHaveLength(2);
+    expect(markup.match(/<details\b[^>]*\bopen\b[^>]*data-testid="parlay-day"/g)).toHaveLength(2);
   });
 
   test("Inicio's compact card keeps its order: legs, then the summary", async () => {
