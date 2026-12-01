@@ -84,6 +84,7 @@ export function FixtureLine({
   score,
   winner = null,
   live = false,
+  stacked = false,
   className,
 }: {
   home: FixtureSide;
@@ -91,6 +92,8 @@ export function FixtureLine({
   score: { home: number; away: number } | null;
   winner?: Outcome;
   live?: boolean;
+  /** One team per line with its goals on the right, whatever the width (lámina P01): the list row. */
+  stacked?: boolean;
   className?: string | undefined;
 }) {
   const homeTone = tone("home", winner);
@@ -101,23 +104,28 @@ export function FixtureLine({
       <div
         className={cn(
           "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 text-[0.9375rem]",
-          "@min-[30rem]:grid-cols-[minmax(0,1fr)_4.75rem_minmax(0,1fr)] @min-[30rem]:gap-x-2.5",
+          !stacked &&
+            "@min-[30rem]:grid-cols-[minmax(0,1fr)_4.75rem_minmax(0,1fr)] @min-[30rem]:gap-x-2.5",
         )}
       >
         <Team
           side={home}
           outcome={homeTone}
-          className="col-start-1 row-start-1 @min-[30rem]:flex-row-reverse @min-[30rem]:text-right"
+          className={cn(
+            "col-start-1 row-start-1",
+            !stacked && "@min-[30rem]:flex-row-reverse @min-[30rem]:text-right",
+          )}
         />
         <Goals
           value={score?.home ?? null}
           outcome={homeTone}
           live={live}
-          className="col-start-2 row-start-1 @min-[30rem]:hidden"
+          className={cn("col-start-2 row-start-1", !stacked && "@min-[30rem]:hidden")}
         />
         <span
           className={cn(
-            "numeric hidden items-center justify-center gap-1.5 text-lg font-extrabold leading-none tabular-nums @min-[30rem]:col-start-2 @min-[30rem]:row-start-1 @min-[30rem]:flex",
+            "numeric hidden items-center justify-center gap-1.5 text-lg font-extrabold leading-none tabular-nums",
+            !stacked && "@min-[30rem]:col-start-2 @min-[30rem]:row-start-1 @min-[30rem]:flex",
             live && "text-primary",
           )}
         >
@@ -144,13 +152,16 @@ export function FixtureLine({
         <Team
           side={away}
           outcome={awayTone}
-          className="col-start-1 row-start-2 @min-[30rem]:col-start-3 @min-[30rem]:row-start-1"
+          className={cn(
+            "col-start-1 row-start-2",
+            !stacked && "@min-[30rem]:col-start-3 @min-[30rem]:row-start-1",
+          )}
         />
         <Goals
           value={score?.away ?? null}
           outcome={awayTone}
           live={live}
-          className="col-start-2 row-start-2 @min-[30rem]:hidden"
+          className={cn("col-start-2 row-start-2", !stacked && "@min-[30rem]:hidden")}
         />
       </div>
     </div>

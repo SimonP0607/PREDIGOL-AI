@@ -4,6 +4,7 @@
  * then its matches by kick-off. A league the reader follows says so on its header («Tu liga» /
  * «Sugerida»), and a match shown because of a team they follow says so on its row (plan UX, B2).
  */
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { CompetitionLogo, CountryFlag } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
@@ -20,6 +21,7 @@ export function CompetitionSection({
   onToggle,
   why = null,
   rowWhy,
+  limit,
 }: {
   group: CompetitionGroup;
   collapsed: boolean;
@@ -28,7 +30,16 @@ export function CompetitionSection({
   why?: Why | null;
   /** Why one of its matches is the reader's when the competition is not: a team they follow plays it. */
   rowWhy?: ((item: MatchItem) => Why | null) | undefined;
+  /**
+   * How many matches show before «Ver los N partidos» (lámina P01): the first ones by kick-off and every match in play. Only
+   * a competition with more than one match beyond it is cut; a search or a filter passes none and shows every hit.
+   */
+  limit?: number | undefined;
 }) {
+  const [all, setAll] = useState(false);
+  const cut = limit !== undefined && group.items.length > limit + 1;
+  const items =
+    cut && !all ? group.items.filter((it, i) => i < limit || it.group === "live") : group.items;
   const c = group.competition;
   const country = countryLabel(c.country, c.country_code);
   const headingId = `competition-${group.id}`;
@@ -77,10 +88,7 @@ export function CompetitionSection({
               </span>
             ) : null}
             <span className="numeric text-caption text-subtle-foreground">
-              <span aria-hidden>{group.items.length}</span>
-              <span className="sr-only">
-                {t("matches.group.count", { count: group.items.length })}
-              </span>
+              {t("matches.group.count", { count: group.items.length })}
             </span>
             <ChevronDown
               aria-hidden
@@ -94,11 +102,31 @@ export function CompetitionSection({
       </h2>
       {collapsed ? null : (
         <ul id={listId} className="divide-y divide-border/60 [&>li:last-child>div]:rounded-b-card">
-          {group.items.map((item) => (
+          {items.map((item) => (
             <li key={item.match.id}>
               <MatchRow item={item} why={rowWhy ? rowWhy(item) : null} />
             </li>
           ))}
+          {cut ? (
+            <li>
+              <button
+                type="button"
+                onClick={() => setAll((v) => !v)}
+                aria-expanded={all}
+                aria-controls={listId}
+                data-testid="competition-more"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-b-card px-3 py-2 text-left text-sm font-semibold text-foreground-soft transition-colors hover:bg-elevated/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                {all
+                  ? t("matches.group.fewer")
+                  : t("matches.group.viewAll", { count: group.items.length })}
+                <ChevronDown
+                  aria-hidden
+                  className={cn("h-4 w-4 text-subtle-foreground", all && "rotate-180")}
+                />
+              </button>
+            </li>
+          ) : null}
         </ul>
       )}
     </section>

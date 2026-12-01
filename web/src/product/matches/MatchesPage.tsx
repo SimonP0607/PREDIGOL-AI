@@ -52,6 +52,7 @@ import { ScopeSwitch } from "@/product/favorites/ScopeSwitch";
 import { NextRow } from "@/product/home/TodayBlocks";
 import type { Why } from "@/product/home/why";
 import { CompetitionSection } from "./CompetitionSection";
+import { rowHasPick } from "./rowForecast";
 import { rememberOpened } from "./backToList";
 import type { Category } from "./facets";
 import {
@@ -85,6 +86,9 @@ import {
   type MatchesView,
 } from "./viewState";
 import { useGuideScreen } from "@/product/guides/context";
+
+/** Matches a competition shows before «Ver los N partidos» (lámina P01), while nothing is searched or filtered. */
+const GROUP_LIMIT = 3;
 
 const NO_ROWS: MatchSummary[] = [];
 const NO_LIVE: LiveMatch[] = [];
@@ -289,6 +293,8 @@ export function MatchesPage() {
     [navigate, today],
   );
 
+  // «Con pick» (lámina P01): the matches whose Picks tab shows a pick; a view of this visit, not one of the address.
+  const [onlyPick, setOnlyPick] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(readCollapsed);
   useEffect(() => writeCollapsed(collapsed), [collapsed]);
   const toggle = useCallback(
@@ -335,7 +341,9 @@ export function MatchesPage() {
   // never the first thing a reader sees - and what the reader chose stays. While the favourites are the suggested ones,
   // every match, with the suggested a tap away; without favourites known or with personalisation off, every match.
   const scope = defaultScope(follow, view.scope, ownItems.length);
-  const items = scope === "mine" ? ownItems : allItems;
+  const scoped = scope === "mine" ? ownItems : allItems;
+  const pickCount = useMemo(() => scoped.filter(rowHasPick).length, [scoped]);
+  const items = useMemo(() => (onlyPick ? scoped.filter(rowHasPick) : scoped), [scoped, onlyPick]);
   // A country, category or competition that does not play this day is ignored (plan Partidos, P2); the state chips
   // count with every other filter on (P3).
   const day = useMemo(
@@ -369,9 +377,11 @@ export function MatchesPage() {
     competition !== null ||
     searching ||
     country !== null ||
-    category !== null;
+    category !== null ||
+    onlyPick;
   const clearFilters = useCallback(() => {
     setDraft("");
+    setOnlyPick(false);
     update({ status: "all", competition: null, query: "", country: null, category: null });
   }, [update, setDraft]);
   const resetFacets = useCallback(() => {
@@ -489,6 +499,7 @@ export function MatchesPage() {
             onToggle={() => toggle(g.id)}
             why={competitionWhy(g.id, g.competition.name, follow)}
             rowWhy={follow && !follow.leagues.has(g.id) ? rowWhyOf(follow) : undefined}
+            limit={filtered ? undefined : GROUP_LIMIT}
           />
         ))}
       </div>
@@ -622,6 +633,11 @@ export function MatchesPage() {
               value={view.status}
               counts={matches.data ? counts : null}
               onChange={(status: StatusFilter) => update({ status })}
+              pick={
+                matches.data && pickCount > 0
+                  ? { on: onlyPick, count: pickCount, onToggle: () => setOnlyPick((v) => !v) }
+                  : undefined
+              }
               className="mr-0 pr-1"
             />
           </div>
