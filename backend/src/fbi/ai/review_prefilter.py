@@ -1,7 +1,7 @@
 """Do not pay for a review whose answer is already known (plan RP-12.2, finding H27): ``review-prefilter-v1``. Pure, plus a reading of the history.
 
 ``combine`` (``fbi.ai.review``) takes the most conservative of the engines that gave an opinion (REJECT < DOWNGRADE < APPROVE). When the rules
-(``rules-review-v1``, free, deterministic) already say REJECT, the combined review is REJECT whatever the language model answers: a model review of
+(``rules-review-v2``, free, deterministic) already say REJECT, the combined review is REJECT whatever the language model answers: a model review of
 that selection can neither approve it nor change what the pick filter and the user status read. In 30 days of production 302 of 2,087 model
 reviews were of such selections (US$ 15.72 of 82.78). This module is the rule that skips them and the measure that proves, on the history, what
 skipping would have changed:

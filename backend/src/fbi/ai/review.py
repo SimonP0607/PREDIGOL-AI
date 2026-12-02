@@ -2,7 +2,7 @@
 
 Two reviewers read the same packet and give the same kind of answer (``fbi.ai.claims.ReviewOut``):
 
-* ``rules`` (``rules-review-v1``, always on, free): deterministic checks of the context the models do not
+* ``rules`` (``rules-review-v2``, always on, free): deterministic checks of the context the models do not
   see - who is missing on each side and how much they matter, how the market moved since it opened,
   whether the models agree, how big the edge is against the model's own uncertainty, rest, what is at
   stake, the quality of the competition's data, contradictory or rumoured evidence. Every check is a
@@ -51,7 +51,7 @@ from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import review_hash, review_missing, review_view, split_live
 
-RULES_VERSION = "rules-review-v1"
+RULES_VERSION = "rules-review-v2"
 MIN_EV = Decimal("0.05")
 """The decision rule's minimum expected value (``fbi.picks.rules``): the minimum playable odds are the price
 at which the PESSIMISTIC probability still earns it - ``(1 + 0.05) / p_low`` - as the no-price watch uses."""
@@ -185,6 +185,18 @@ def _other_models(packet: Packet, c: Candidate) -> list[tuple[str, float]]:
     return out
 
 
+def changes_after_selection(changes: list[dict[str, Any]], c: Candidate) -> list[dict[str, Any]]:
+    """The kick-off changes observed AFTER the moment the selection was made (rules-review-v2). That moment is ``selected_at`` when the candidate
+    carries it, else ``price_at`` (the price under review was quoted after every change observed before it, so it already holds the current
+    hour); with neither there is no moment to compare with and nothing is claimed. Version 1 counted every change ever observed, also those
+    seen days before the selection (97 % of the warnings in 14 days of production were of that kind). A real change after the selection is
+    not lost: it stays as an audit fact (``cambio_de_horario`` of the saved explanation)."""
+    since = c.selected_at or c.price_at
+    if since is None:
+        return []
+    return [x for x in changes if datetime.fromisoformat(x["observed_at"]) > since]
+
+
 def signals_for(c: Candidate, packet: Packet, *, at: datetime) -> list[Signal]:
     """Every check the rules reviewer makes, in a fixed order. Pure: packet and candidate in, signals out."""
     content = packet.content
@@ -196,8 +208,7 @@ def signals_for(c: Candidate, packet: Packet, *, at: datetime) -> list[Signal]:
     if fx.get("status") in BAD_STATUS:
         out.append(Signal("fixture_not_playable", "hard", f"El partido está en estado {fx.get('status')}.",
                           ("P:fixture",), {"status": fx.get("status")}))
-    changes = [x for x in fx.get("kickoff_changes", []) if c.selected_at is None
-               or datetime.fromisoformat(x["observed_at"]) > c.selected_at]
+    changes = changes_after_selection(fx.get("kickoff_changes", []), c)
     if changes:
         out.append(Signal("kickoff_changed", "uncertain", "La hora de inicio cambió después de elegir la selección.",
                           ("P:fixture",), {"changes": len(changes)}))

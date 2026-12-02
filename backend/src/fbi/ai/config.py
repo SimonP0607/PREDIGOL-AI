@@ -105,7 +105,7 @@ IA-123 (plan pieces AD-D09 and AD-D11) - when the specialist readers speak, and 
                                 orchestrator runs, as before. e1: only in E1 (24 h to 12 h before the kick-off) and in a later pass with a
                                 material finding of contra-v1 (``fbi.ai.readers``, ``readers-v1``). Any other word is passes.
     FBI_AI_REVIEW_PREFILTER     off (default) | on - RP-12.2 (``fbi.ai.review_prefilter``, ``review-prefilter-v1``): a selection the rules
-                                (``rules-review-v1``) already rejected is not sent to the model, because the combined review is REJECT
+                                (``rules-review-v2``) already rejected is not sent to the model, because the combined review is REJECT
                                 whatever it answers; a fixed 10 % of them is still reviewed, as the control. The owner's D1 (restart the worker)
     FBI_REVIEW_V2               default on | no_opus | sample | off - the steps of the conditioned retirement of the production review
                                 (``fbi.ai.review_retirement``, ``review-retire-v1``). on: today's path. no_opus: the review never escalates to
