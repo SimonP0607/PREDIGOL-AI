@@ -190,3 +190,16 @@ def test_no_text_writes_a_percentage_sign_or_a_recommendation() -> None:
         for s in c.sections:
             for ln in s.lines:
                 assert "%" not in ln.text
+
+
+def test_a_team_name_with_digits_is_not_taken_for_an_invented_number() -> None:
+    """Found in production (1 Dec 2026): a team whose name carries «07» made the match fail its own control."""
+    for lang, c in bc.both(match(home=team("home", "Mainz 05"), away=team("away", "Fortuna 07"))).items():
+        assert bc.check(c) == [], (lang, bc.check(c))
+        assert "Mainz 05" in " ".join(x.text for s in c.sections for x in s.lines)
+    # the control still catches a figure that is not the template's own, even next to such a name
+    c = bc.build(match(home=team("home", "Mainz 05")), "es")
+    first = c.sections[0]
+    bad = bc.Line("Mainz 05: marca 9,99 por partido", ("1,67",), first.lines[0].cites)
+    worse = bc.Chronicle(c.version, c.fixture_id, c.lang, (bc.Section(first.key, first.title, (bad,)), *c.sections[1:]))
+    assert any("9.99" in p for p in bc.check(worse))
