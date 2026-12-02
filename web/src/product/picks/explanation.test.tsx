@@ -405,9 +405,9 @@ describe("the reasons on a pick's card (level one)", () => {
     const e = explanation({
       context: [
         {
-          code: "streak_winless",
-          params: { side: "away", team: "Santa Fe", n: 4 },
-          ref: "packet:streak.away",
+          code: "rest_days",
+          params: { side: "away", team: "Santa Fe", days: 3 },
+          ref: "packet:rest.away",
         },
         ...explanation().context,
       ],
@@ -435,6 +435,65 @@ describe("the reasons on a pick's card (level one)", () => {
     });
     expect(factSubject({ market_key: "OU", selection: "Over" }, e.context[0]!)).toBeNull();
     expect(factSubject({ market_key: "1X2", selection: "Draw" }, e.context[0]!)).toBeNull();
+  });
+
+  test("a run of the backed side without a win is never the reason for the pick: it is what weighs against it", () => {
+    setLocale("es");
+    const winless = {
+      code: "streak_winless",
+      params: { side: "home", team: "Millonarios", n: 6 },
+      ref: "packet:streak.home",
+    };
+    const e = explanation({ context: [winless], risks: [] });
+    const r = cardReasons(e);
+    expect(r.why).toBeNull();
+    expect(r.empty).toBe(
+      "La lectura no trae un dato a favor de esta selección: solo lo que pesa en contra.",
+    );
+    expect(r.against).toEqual({
+      text: "Millonarios lleva 6 partidos sin ganar.",
+      subject: "chosen",
+    });
+    // with a neutral fact beside it, that one is the reason and the run still weighs against
+    const withRest = explanation({
+      context: [
+        winless,
+        { code: "rest_days", params: { team: "Millonarios", days: 5 }, ref: "packet:rest" },
+      ],
+      risks: [],
+    });
+    const both = cardReasons(withRest);
+    expect(both.why?.text).toContain("5");
+    expect(both.against?.text).toBe("Millonarios lleva 6 partidos sin ganar.");
+  });
+
+  test("a run of the backed side without a loss, or of the rival without a win, are reasons in favour", () => {
+    setLocale("es");
+    const unbeaten = explanation({
+      context: [
+        { code: "rest_days", params: { team: "Santa Fe", days: 9 }, ref: "packet:rest" },
+        {
+          code: "streak_unbeaten",
+          params: { side: "home", team: "Millonarios", n: 5 },
+          ref: "packet:streak.home",
+        },
+      ],
+    });
+    expect(cardReasons(unbeaten).why?.subject).toBe("chosen");
+    expect(cardReasons(unbeaten).why?.text).toContain("sin perder");
+    // the rival's unbeaten run is not a reason for the backed side
+    const rivalRun = explanation({
+      context: [
+        {
+          code: "streak_unbeaten",
+          params: { side: "away", team: "Santa Fe", n: 7 },
+          ref: "packet:streak.away",
+        },
+      ],
+      risks: [],
+    });
+    expect(cardReasons(rivalRun).why).toBeNull();
+    expect(cardReasons(rivalRun).against?.subject).toBe("rival");
   });
 
   test("without a reading's fact the card says why there is none, and still shows how often such a pick fails", () => {

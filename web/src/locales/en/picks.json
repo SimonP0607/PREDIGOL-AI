@@ -105,6 +105,9 @@
       "text": "PrediGol expects «{selection}»: it gives it a {p} probability; the market, without its margin, {market}.",
       "alone": "PrediGol expects «{selection}»: it gives it a {p} probability."
     },
+    "card": {
+      "noneInFavour": "The reading has nothing in favour of this selection: only what weighs against it."
+    },
     "context": {
       "hidden": "The match reading is not available right now.",
       "notYet": "PrediGol has not gathered this match's context yet.",

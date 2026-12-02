@@ -22,7 +22,7 @@ import type { NarrativeSectionKey } from "@/lib/api/v1/types_reading";
 import { factText } from "@/product/reading/text";
 import { failsInTen } from "@/product/match/intelligence";
 import { selectionLabel } from "@/product/shared/markets";
-import { factSubject, type FactSubject } from "./factSubject";
+import { factSubject, leaning, type FactSubject } from "./factSubject";
 
 export const LAYERS = ["conclusion", "context", "market", "risks", "how"] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -185,9 +185,11 @@ export interface CardReason {
 
 /**
  * Level one of the explanation on a pick's card (plan «Picks», two levels): the first thing the reading says in the pick's
- * favour, preferring a fact about the team it backs, and what weighs against it - the reading's own risks first, and only
- * when it has none, how often a pick like this fails. Nothing is written here: every line is the reading's or the model's.
- * `empty` says why there is no reason when there is none (the card never fills the gap with a generic sentence).
+ * favour - never a fact that points the other way, whatever its team - preferring a fact about the team it backs, and what
+ * weighs against it: a fact of the reading that points against this pick first (a run of the backed side without a win, a run
+ * of the rival without a loss), then the reading's own risks, and only when it has none, how often a pick like this fails.
+ * Nothing is written here: every line is the reading's or the model's. `empty` says why there is no reason in favour when
+ * there is none (the card never fills the gap with a generic sentence).
  */
 export function cardReasons(e: PickExplanation): {
   why: CardReason | null;
@@ -196,17 +198,31 @@ export function cardReasons(e: PickExplanation): {
 } {
   const narrative = narrativeSentences(e, ["home", "away", "h2h"]);
   let why: CardReason | null = narrative.length ? { text: narrative[0]!, subject: null } : null;
+  let contrary: CardReason | null = null;
+  let hasFacts = false;
   if (!why) {
     const facts = e.context.flatMap((f) => {
       const text = factText(f);
-      return text ? [{ text, subject: factSubject(e, f) }] : [];
+      if (!text) return [];
+      const subject = factSubject(e, f);
+      return [{ text, subject, lean: leaning(f.code, subject) }];
     });
-    why = facts.find((f) => f.subject === "chosen") ?? facts[0] ?? null;
+    hasFacts = facts.length > 0;
+    const usable = facts.filter((f) => f.lean !== "against");
+    const pick =
+      usable.find((f) => f.lean === "for" && f.subject === "chosen") ??
+      usable.find((f) => f.lean === "for") ??
+      usable.find((f) => f.subject === "chosen") ??
+      usable[0] ??
+      null;
+    why = pick ? { text: pick.text, subject: pick.subject } : null;
+    const bad = facts.find((f) => f.lean === "against");
+    contrary = bad ? { text: bad.text, subject: bad.subject } : null;
   }
   const narrativeRisk = narrativeSentences(e, ["risks"]);
   let against: CardReason | null = narrativeRisk.length
     ? { text: narrativeRisk[0]!, subject: null }
-    : null;
+    : contrary;
   if (!against) {
     for (const f of e.risks) {
       const text = factText(f);
@@ -220,5 +236,10 @@ export function cardReasons(e: PickExplanation): {
     const n = failsInTen(e.market.p_model);
     if (n !== null) against = { text: t("match.analysis.risk.variance", { n }), subject: null };
   }
-  return { why, against, empty: why ? null : contextEmptyText(e) };
+  const noneInFavour = !why && hasFacts;
+  return {
+    why,
+    against,
+    empty: why ? null : noneInFavour ? t("picks.why.card.noneInFavour") : contextEmptyText(e),
+  };
 }
