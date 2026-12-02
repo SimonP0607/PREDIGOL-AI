@@ -1,0 +1,94 @@
+"""IA-255: the explanations kept when a pick was first seen (IA-254), read in the Admin Console. Reading only; SUPER_ADMIN only."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from fbi.api.app import create_app
+from fbi.api.deps import get_db
+from fbi.chronicle import pick_explanation_job as job
+from tests.integration.signed_in import SAME_SITE, signed_in
+from tests.integration.test_pick_states import World, stored_parlay
+from tests.integration.test_pick_states import world as world
+
+pytestmark = pytest.mark.integration
+
+LIST = "/api/v1/admin/intelligence/explanations"
+SHADOW = {"decision": None, "enforced": False, "mode": "shadow"}
+
+
+def client(db: psycopg.Connection[Any], role: str = "SUPER_ADMIN") -> TestClient:
+    app = signed_in(create_app(), role)
+    app.dependency_overrides[get_db] = lambda: db
+    return TestClient(app, headers=SAME_SITE, raise_server_exceptions=False)
+
+
+def keep(world: World) -> None:
+    stored_parlay(world, "daily", {"S": SHADOW, "D": SHADOW})
+    job.run(world.db, at=datetime.now(UTC), mode_word="shadow", code_version="test")
+
+
+def test_before_anything_is_kept_the_list_says_sin_dato(world: World) -> None:
+    body = client(world.db).get(LIST).json()["data"]
+    assert body["available"] is True and body["no_data"] == "sin dato" and body["reason"] == "aun_no_se_guarda_ninguna"
+    assert body["totals"]["stored"] == 0 and body["items"] == [] and body["next_cursor"] is None
+
+
+def test_the_list_counts_what_was_kept_and_shows_the_newest_with_their_match(world: World) -> None:
+    keep(world)
+    body = client(world.db).get(LIST).json()["data"]
+    t = body["totals"]
+    assert t["stored"] >= 2 and t["stored"] == t["not_rebuildable"] and t["rebuildable"] == 0, "a world with no statistics: none rebuildable"
+    assert sum(t["by_verdict"].values()) == t["stored"]
+    ids = [i["pick_id"] for i in body["items"]]
+    assert ids == sorted(ids, reverse=True) and world.picks["S"] in ids and world.picks["D"] in ids
+    first = body["items"][0]
+    assert {"home", "away", "kickoff_at", "market_key", "selection", "odds", "verdict", "conflicts", "rebuildable", "built_at"} <= set(first)
+    assert first["built_at"] < first["kickoff_at"]
+
+
+def test_filters_and_the_cursor_page_the_list(world: World) -> None:
+    keep(world)
+    c = client(world.db)
+    assert c.get(LIST, params={"rebuildable": "true"}).json()["data"]["items"] == []
+    every = c.get(LIST).json()["data"]["items"]
+    page = c.get(LIST, params={"limit": 1}).json()["data"]
+    assert len(page["items"]) == 1 and page["next_cursor"] == page["items"][0]["pick_id"]
+    rest = c.get(LIST, params={"limit": 50, "cursor": page["next_cursor"]}).json()["data"]["items"]
+    assert [i["pick_id"] for i in page["items"] + rest] == [i["pick_id"] for i in every]
+    verdict = every[0]["verdict"]
+    only = c.get(LIST, params={"verdict": verdict}).json()["data"]["items"]
+    assert only and all(i["verdict"] == verdict for i in only)
+    assert c.get(LIST, params={"verdict": "otra"}).status_code == 422
+
+
+def test_one_pick_is_returned_exactly_as_it_was_kept(world: World) -> None:
+    keep(world)
+    pick = world.picks["D"]
+    body = client(world.db).get(f"{LIST}/{pick}").json()["data"]
+    assert body["pick_id"] == pick and body["kept_before_kickoff"] is True and body["version"] == "pick-explanation-v1"
+    assert body["explanation"]["pick_id"] == pick and body["explanation"]["verdict"] == body["verdict"]
+    assert set(body["basic"]) == {"es", "en", "hash"} and len(body["basic"]["es"]["sections"]) == 11
+    stored = world.db.execute("SELECT explanation FROM ai.pick_explanations WHERE pick_id = %s", (pick,)).fetchone()
+    assert stored is not None and stored[0] == body["explanation"], "nothing is recomputed on the way out"
+
+
+def test_a_pick_with_nothing_kept_is_a_404_and_a_reader_gets_403(world: World) -> None:
+    keep(world)
+    assert client(world.db).get(f"{LIST}/999999999").status_code == 404
+    assert client(world.db, "USER").get(LIST).status_code == 403
+    assert client(world.db, "USER").get(f"{LIST}/{world.picks['D']}").status_code == 403
+
+
+def test_the_read_writes_nothing(world: World) -> None:
+    keep(world)
+    before = world.db.execute("SELECT count(*), max(built_at) FROM ai.pick_explanations").fetchone()
+    c = client(world.db)
+    c.get(LIST)
+    c.get(f"{LIST}/{world.picks['D']}")
+    assert world.db.execute("SELECT count(*), max(built_at) FROM ai.pick_explanations").fetchone() == before
