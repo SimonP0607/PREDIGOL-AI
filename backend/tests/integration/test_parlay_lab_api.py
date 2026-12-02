@@ -140,10 +140,11 @@ def test_health_reports_resources_and_the_switch(world: World) -> None:
     assert h["waves"]["waves_7d"] >= 0 and h["storage"]["total_bytes"] > 0 and h["budgets"]["max_combos"] == 1000 and h["state"]["mode"] == "off"
 
 
-def test_patterns_experiments_and_learning_say_plainly_they_do_not_exist_yet(world: World) -> None:
-    for view in ("patterns", "experiments", "learning"):
-        body = data(client(world.db), f"/{view}")
-        assert body["available"] is False and body["reason"] == "aun_no_hay_hipotesis_registradas"
+def test_patterns_experiments_and_learning_say_plainly_nothing_is_registered_before_the_first_run(world: World) -> None:
+    c = client(world.db)
+    assert data(c, "/patterns")["reason"] == "aun_no_hay_informe_diario" and data(c, "/patterns")["hypotheses"] == []
+    assert data(c, "/experiments")["no_data"] == "sin dato" and data(c, "/experiments")["items"] == []
+    assert data(c, "/learning")["no_data"] == "sin dato" and data(c, "/learning")["history"] == []
 
 
 def test_a_reader_cannot_see_any_view_and_nothing_is_written_by_reading(world: World) -> None:

@@ -137,3 +137,59 @@ def settle(conn: psycopg.Connection[Any], *, at: datetime, before: datetime, lim
         counts["settled"] += 1
         counts[OUTCOME[status]] += 1
     return counts
+
+
+# --- IA-260: pre-registered hypotheses, the rows they are judged on, and the daily report ---------------------------------------------------------
+
+ROWS_SQL = """
+SELECT c.id, c.n_legs, c.structure, c.scope, c.band, c.eligible, c.p_joint::float8 AS p_joint, c.combined_odds::float8 AS combined_odds,
+       c.known_at, (c.first_kickoff AT TIME ZONE 'America/Bogota')::date AS day, s.result, s.profit_units::float8 AS profit_units,
+       s.known_at AS settled_at, array_agg(DISTINCT l.pick_id) AS pick_ids, array_agg(DISTINCT l.market_key) AS markets,
+       array_agg(DISTINCT l.fixture_id) AS fixture_ids
+  FROM ai.parlay_lab_combos c JOIN ai.parlay_lab_legs l ON l.combo_id = c.id LEFT JOIN ai.parlay_lab_settlements s ON s.combo_id = c.id
+ GROUP BY c.id, s.id
+ ORDER BY c.id DESC LIMIT %(cap)s
+"""
+MAX_ROWS: Final = 50_000
+
+
+def register_hypotheses(conn: psycopg.Connection[Any], *, at: datetime, code_version: str | None, items: Any, version: str) -> int:
+    """Register the pre-registered hypotheses not registered yet (by key); one already registered is never rewritten. Returns how many were new."""
+    from fbi.parlaylab.preregistered import definition_sha
+
+    new = 0
+    with conn.cursor() as cur:
+        for it in items:
+            cur.execute(
+                "INSERT INTO ai.parlay_lab_hypotheses (key, title, statement, metric, direction, group_filter, baseline_filter, related, definition_sha, "
+                "rule_version, registered_at, code_version) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (key) DO NOTHING",
+                (it["key"], it["title"], it["statement"], it["metric"], it["direction"], Jsonb(it["group"]), Jsonb(it["baseline"]),
+                 Jsonb(it.get("related", [])), definition_sha(it), version, at, code_version))
+            new += cur.rowcount
+    return new
+
+
+def load_hypotheses(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT id, key, title, statement, metric, direction, group_filter, baseline_filter, related, definition_sha, rule_version, "
+                    "registered_at FROM ai.parlay_lab_hypotheses ORDER BY id")
+        return list(cur.fetchall())
+
+
+def load_rows(conn: psycopg.Connection[Any], *, cap: int = MAX_ROWS) -> list[dict[str, Any]]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(ROWS_SQL, {"cap": cap})
+        return list(cur.fetchall())
+
+
+def report_exists(conn: psycopg.Connection[Any], *, version: str, day: Any) -> bool:
+    with conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM ai.parlay_lab_reports WHERE rule_version = %s AND day = %s", (version, day))
+        return cur.fetchone() is not None
+
+
+def write_report(conn: psycopg.Connection[Any], *, version: str, day: Any, at: datetime, payload: dict[str, Any], code_version: str | None) -> bool:
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO ai.parlay_lab_reports (rule_version, day, built_at, payload, code_version) VALUES (%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (rule_version, day) DO NOTHING", (version, day, at, Jsonb(payload), code_version))
+        return cur.rowcount == 1

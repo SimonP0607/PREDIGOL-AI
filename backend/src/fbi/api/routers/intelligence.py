@@ -338,8 +338,20 @@ def get_parlay_lab_health(conn: Db) -> Envelope[dict[str, Any]]:
     return ok(parlay_lab_svc.health(conn, at=now()))
 
 
-@router.get("/intelligence/parlay-lab/{view}", response_model=Envelope[dict[str, Any]])
-def get_parlay_lab_later(view: Literal["patterns", "experiments", "learning"]) -> Envelope[dict[str, Any]]:
-    """IA-258: «Estrategias y patrones», «Experimentos» and «Aprendizaje» need the pre-registered hypotheses of a later piece: until then the
-    answer says so (``available: false``) instead of an empty page."""
-    return ok(parlay_lab_svc.not_yet(view))
+@router.get("/intelligence/parlay-lab/patterns", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_patterns(conn: Db) -> Envelope[dict[str, Any]]:
+    """IA-260: the comparisons of the latest daily report (group against baseline, in independent clusters, with the interval, the p-value and the one
+    adjusted for comparing many, and the rung of the scientific ladder). Before the first report it says so; it computes nothing on request."""
+    return ok(parlay_lab_svc.patterns_view(conn))
+
+
+@router.get("/intelligence/parlay-lab/experiments", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_experiments(conn: Db) -> Envelope[dict[str, Any]]:
+    """IA-260: the registry of pre-registered hypotheses (immutable; only combinations known after each registration count for it)."""
+    return ok(parlay_lab_svc.experiments(conn))
+
+
+@router.get("/intelligence/parlay-lab/learning", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_learning(conn: Db) -> Envelope[dict[str, Any]]:
+    """IA-260: the learning ladder: hypotheses by rung, the effective sample, the history of the daily reports and the research pipeline."""
+    return ok(parlay_lab_svc.learning(conn))
