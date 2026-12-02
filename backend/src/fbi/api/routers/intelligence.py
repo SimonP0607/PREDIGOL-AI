@@ -25,12 +25,15 @@ from fbi.api.services import intelligence as svc
 from fbi.api.services import intelligence_alerts as alerts_svc
 from fbi.api.services import intelligence_console as console_svc
 from fbi.api.services import match_intelligence, match_intelligence_v2
+from fbi.api.services import parlay_lab_read as parlay_lab_svc
 from fbi.api.services import parlay_states as parlay_states_svc
 from fbi.api.services import pick_explanations as pick_explanations_svc
 from fbi.api.services import post_evaluation as post_evaluation_svc
 from fbi.api.services import product as product_svc
 from fbi.api.services import tracking as tracking_svc
+from fbi.core.clock import now
 from fbi.lifecycle.machine import State as LifecycleState
+from fbi.parlaylab.evaluate import GROUP_KEYS
 
 router = APIRouter(tags=["admin: predigol intelligence"])
 Db = Annotated[psycopg.Connection[Any], Depends(get_db)]
@@ -268,3 +271,75 @@ def get_pick_explanation_kept(conn: Db, pick_id: Annotated[int, Path(ge=1, le=2*
     against, price, limits, audit; verdict and conflicts) and the basic chronicle of the match in both languages (IA-252, eleven
     sections, each line with its citation). 404 when none was kept. Reading only."""
     return ok(pick_explanations_svc.detail(conn, pick_id))
+
+
+LabStructure = Literal["distinct", "same_match"]
+LabScope = Literal["same_day", "multiday"]
+LabBand = Literal["lt2_5", "2_5_to_5", "5_to_10", "10_to_25", "ge25"]
+LabGroupKey = Literal["n_legs", "structure", "scope", "band", "eligible"]
+
+
+@router.get("/intelligence/parlay-lab/summary", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_summary(conn: Db) -> Envelope[dict[str, Any]]:
+    """IA-258 «Laboratorio de parlays · resumen»: whether the laboratory is on, how many combinations it has registered (eligible and exploratory),
+    how many are settled and how many are overdue. Internal and in shadow: nothing is published, no money is involved. Reading only."""
+    return ok(parlay_lab_svc.summary(conn, at=now()))
+
+
+@router.get("/intelligence/parlay-lab/generation", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_generation(conn: Db, day: Day = None, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> Envelope[dict[str, Any]]:
+    """IA-258: the generation waves (pool, budgets, seconds, stopped by, what each stratum filled) of a Bogotá day or the newest ones."""
+    return ok(parlay_lab_svc.generation(conn, day=day, limit=limit))
+
+
+@router.get("/intelligence/parlay-lab/results", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_results(conn: Db, date_from: Annotated[date | None, Query(alias="from")] = None, date_to: Annotated[date | None, Query(alias="to")] = None,
+                           n_legs: Annotated[int | None, Query(ge=2, le=5)] = None, structure: LabStructure | None = None, scope: LabScope | None = None,
+                           band: LabBand | None = None, eligible: bool | None = None, market: Market | None = None,
+                           competition: Annotated[int | None, Query(ge=1, le=2**62)] = None,
+                           by: Annotated[list[LabGroupKey] | None, Query()] = None) -> Envelope[dict[str, Any]]:
+    """IA-258: the evaluation (``parlay-lab-eval-v1``) of the filtered combinations, grouped by ``by`` (all keys by default): generated, settled,
+    hit rate with its interval, joint probability against what happened, hypothetical return per nominal unit, every group with its sample size and
+    labelled «muestra insuficiente» under the minimum. Eligible and exploratory are never mixed unless the caller asks."""
+    return ok(parlay_lab_svc.results(conn, frm=date_from, to=date_to, n_legs=n_legs, structure=structure, scope=scope, band=band, eligible=eligible,
+                                     market=market, competition=competition, by=tuple(by) if by else GROUP_KEYS))
+
+
+@router.get("/intelligence/parlay-lab/combos", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_combos(conn: Db, date_from: Annotated[date | None, Query(alias="from")] = None, date_to: Annotated[date | None, Query(alias="to")] = None,
+                          n_legs: Annotated[int | None, Query(ge=2, le=5)] = None, structure: LabStructure | None = None, scope: LabScope | None = None,
+                          band: LabBand | None = None, eligible: bool | None = None, market: Market | None = None,
+                          competition: Annotated[int | None, Query(ge=1, le=2**62)] = None,
+                          cursor: Annotated[int | None, Query(ge=1, le=2**62)] = None,
+                          limit: Annotated[int, Query(ge=1, le=200)] = 50) -> Envelope[dict[str, Any]]:
+    """IA-258: the newest registered combinations of the filter with their state and result: the list of the individual analysis."""
+    return ok(parlay_lab_svc.combos(conn, frm=date_from, to=date_to, n_legs=n_legs, structure=structure, scope=scope, band=band, eligible=eligible,
+                                    market=market, competition=competition, cursor=cursor, limit=limit))
+
+
+@router.get("/intelligence/parlay-lab/combos/{combo_id}", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_combo(conn: Db, combo_id: Annotated[int, Path(ge=1, le=2**62)]) -> Envelope[dict[str, Any]]:
+    """IA-258: one combination as it was registered before its matches - legs, odds, probabilities, dependence by pair, why it is exploratory - and
+    its settlement. 404 when there is none."""
+    return ok(parlay_lab_svc.combo(conn, combo_id))
+
+
+@router.get("/intelligence/parlay-lab/calibration", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_calibration(conn: Db, date_from: Annotated[date | None, Query(alias="from")] = None,
+                               date_to: Annotated[date | None, Query(alias="to")] = None, eligible: bool | None = None) -> Envelope[dict[str, Any]]:
+    """IA-258 «Calibración y riesgo»: the joint probability the laboratory gave against what happened, in bins with their sample, the optimism in
+    points against the plan's criterion (at most 2), and the hypothetical return with its interval."""
+    return ok(parlay_lab_svc.calibration(conn, frm=date_from, to=date_to, eligible=eligible))
+
+
+@router.get("/intelligence/parlay-lab/health", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_health(conn: Db) -> Envelope[dict[str, Any]]:
+    """IA-258 «Salud y recursos»: the switch, the waves of the last week (time, stopped by), the backlog to settle and the space the tables take."""
+    return ok(parlay_lab_svc.health(conn, at=now()))
+
+
+@router.get("/intelligence/parlay-lab/{view}", response_model=Envelope[dict[str, Any]])
+def get_parlay_lab_later(view: Literal["patterns", "experiments", "learning"]) -> Envelope[dict[str, Any]]:
+    """IA-258: «Estrategias y patrones», «Experimentos» and «Aprendizaje» need the pre-registered hypotheses of a later piece: until then the
+    answer says so (``available: false``) instead of an empty page."""
+    return ok(parlay_lab_svc.not_yet(view))

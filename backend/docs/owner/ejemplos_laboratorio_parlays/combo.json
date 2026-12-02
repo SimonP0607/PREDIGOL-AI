@@ -1,0 +1,105 @@
+{
+  "data": {
+    "combo": {
+      "band": "5_to_10",
+      "combined_odds": 5.29,
+      "combo_key": "154f9ed91eec13edc2b86ba739519ae8903cb9c3",
+      "dependence": [
+        {
+          "kind": "same_competition_day",
+          "pair": [
+            1,
+            2
+          ]
+        }
+      ],
+      "eligible": true,
+      "ev": 0.3225,
+      "exploratory_reasons": [],
+      "first_kickoff": "2031-06-16T15:00:00Z",
+      "id": 1,
+      "known_at": "2031-06-16T12:00:00Z",
+      "last_kickoff": "2031-06-16T16:00:00Z",
+      "n_legs": 2,
+      "p_joint": 0.25,
+      "p_joint_low": 0.2025,
+      "p_joint_method": "product_independent",
+      "rule_version": "parlay-lab-v1",
+      "scope": "same_day",
+      "stratum": "d2:ejemplo",
+      "structure": "distinct",
+      "wave_id": 4
+    },
+    "legs": [
+      {
+        "away": "Liverpool",
+        "bookmaker": "Casa A",
+        "fixture_id": 1,
+        "home": "Manchester United",
+        "kickoff_at": "2031-06-16T15:00:00Z",
+        "known_at": "2031-06-16T12:00:00Z",
+        "leg_no": 1,
+        "line": 0.0,
+        "market_key": "1X2",
+        "model": "dixon_coles",
+        "n_bookmakers": 5,
+        "odds": 2.3,
+        "p_high": 0.55,
+        "p_low": 0.45,
+        "p_market": 0.43,
+        "p_model": 0.5,
+        "pick_id": 1,
+        "price_at": "2031-06-16T11:30:00Z",
+        "result": "loss",
+        "selection": "Home"
+      },
+      {
+        "away": "Liverpool",
+        "bookmaker": "Casa A",
+        "fixture_id": 2,
+        "home": "Manchester United",
+        "kickoff_at": "2031-06-16T16:00:00Z",
+        "known_at": "2031-06-16T12:00:00Z",
+        "leg_no": 2,
+        "line": 0.0,
+        "market_key": "1X2",
+        "model": "dixon_coles",
+        "n_bookmakers": 5,
+        "odds": 2.3,
+        "p_high": 0.55,
+        "p_low": 0.45,
+        "p_market": 0.43,
+        "p_model": 0.5,
+        "pick_id": 2,
+        "price_at": "2031-06-16T11:30:00Z",
+        "result": "loss",
+        "selection": "Home"
+      }
+    ],
+    "reading": "independiente_supuesto",
+    "registered_before_kickoff": true,
+    "settlement": {
+      "known_at": "2031-06-18T12:00:00Z",
+      "leg_results": [
+        {
+          "leg": 1,
+          "result": "win"
+        },
+        {
+          "leg": 2,
+          "result": "win"
+        }
+      ],
+      "n_lost": 0,
+      "n_void": 0,
+      "n_won": 2,
+      "profit_units": 4.29,
+      "result": "won",
+      "settle_version": "parlay-lab-settle-v1"
+    },
+    "version": "parlay-lab-read-v1"
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/combos/{id}",
+  "synthetic": true
+}

@@ -1,0 +1,35 @@
+{
+  "data": {
+    "available": true,
+    "backlog": {
+      "unsettled_overdue": 0
+    },
+    "budgets": {
+      "max_combos": 1000,
+      "max_pool": 800,
+      "max_seconds": 15.0
+    },
+    "state": {
+      "mode": "off",
+      "switch": "FBI_PARLAY_LAB"
+    },
+    "storage": {
+      "combos_bytes": 900000,
+      "legs_bytes": 1000000,
+      "settlements_bytes": 92000,
+      "total_bytes": 2000000,
+      "waves_bytes": 8000
+    },
+    "version": "parlay-lab-read-v1",
+    "waves": {
+      "avg_seconds": 0.0,
+      "last_wave_at": "2031-06-16T12:00:00Z",
+      "max_seconds": 0.0,
+      "stopped_by_time": 0,
+      "waves_7d": 4
+    }
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/health",
+  "synthetic": true
+}

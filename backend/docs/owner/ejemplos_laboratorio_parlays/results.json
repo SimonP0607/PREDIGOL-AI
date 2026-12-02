@@ -1,0 +1,131 @@
+{
+  "data": {
+    "available": true,
+    "cap_reached": false,
+    "evaluation": {
+      "caution": "Con muchos grupos comparados algunos parecerán buenos por azar: un grupo con muestra insuficiente es solo una observación, y ninguno se promueve ni se publica desde este informe.",
+      "comparisons": 3,
+      "groups": [
+        {
+          "brier": 0.0625,
+          "generated": 1,
+          "hit_rate": 0.0,
+          "hit_rate_ci95": [
+            0.0,
+            0.7935
+          ],
+          "key": {
+            "band": "2_5_to_5",
+            "eligible": false,
+            "n_legs": 2,
+            "scope": "same_day",
+            "structure": "distinct"
+          },
+          "lost": 1,
+          "mean_combined_odds": 3.61,
+          "n_with_p_joint": 1,
+          "optimism_pp": 25.0,
+          "p_joint_mean": 0.25,
+          "pending": 0,
+          "roi_ci95": null,
+          "roi_per_unit": -1.0,
+          "sample": "muestra_insuficiente",
+          "settled": 1,
+          "void": 0,
+          "won": 0
+        },
+        {
+          "brier": 0.0625,
+          "generated": 1,
+          "hit_rate": 0.0,
+          "hit_rate_ci95": [
+            0.0,
+            0.7935
+          ],
+          "key": {
+            "band": "2_5_to_5",
+            "eligible": true,
+            "n_legs": 2,
+            "scope": "same_day",
+            "structure": "distinct"
+          },
+          "lost": 1,
+          "mean_combined_odds": 4.41,
+          "n_with_p_joint": 1,
+          "optimism_pp": 25.0,
+          "p_joint_mean": 0.25,
+          "pending": 0,
+          "roi_ci95": null,
+          "roi_per_unit": -1.0,
+          "sample": "muestra_insuficiente",
+          "settled": 1,
+          "void": 0,
+          "won": 0
+        },
+        {
+          "brier": 0.5625,
+          "generated": 2,
+          "hit_rate": 1.0,
+          "hit_rate_ci95": [
+            0.2065,
+            1.0
+          ],
+          "key": {
+            "band": "5_to_10",
+            "eligible": true,
+            "n_legs": 2,
+            "scope": "same_day",
+            "structure": "distinct"
+          },
+          "lost": 0,
+          "mean_combined_odds": 6.03,
+          "n_with_p_joint": 1,
+          "optimism_pp": -75.0,
+          "p_joint_mean": 0.25,
+          "pending": 1,
+          "roi_ci95": null,
+          "roi_per_unit": 4.29,
+          "sample": "muestra_insuficiente",
+          "settled": 1,
+          "void": 0,
+          "won": 1
+        }
+      ],
+      "min_settled": 100,
+      "overall": {
+        "brier": 0.2292,
+        "generated": 4,
+        "hit_rate": 0.3333,
+        "hit_rate_ci95": [
+          0.0615,
+          0.7923
+        ],
+        "key": {
+          "all": true
+        },
+        "lost": 2,
+        "mean_combined_odds": 5.02,
+        "n_with_p_joint": 3,
+        "optimism_pp": -8.33,
+        "p_joint_mean": 0.25,
+        "pending": 1,
+        "roi_ci95": [
+          -2.6928,
+          4.2195
+        ],
+        "roi_per_unit": 0.7633,
+        "sample": "muestra_insuficiente",
+        "settled": 3,
+        "void": 0,
+        "won": 1
+      },
+      "version": "parlay-lab-eval-v1"
+    },
+    "no_data": null,
+    "rows_read": 4,
+    "version": "parlay-lab-read-v1"
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/results",
+  "synthetic": true
+}

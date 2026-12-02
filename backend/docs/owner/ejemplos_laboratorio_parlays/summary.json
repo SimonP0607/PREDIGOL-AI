@@ -1,0 +1,31 @@
+{
+  "data": {
+    "available": true,
+    "no_data": null,
+    "note": "Todo es interno y en sombra: nada se publica ni se aconseja; el retorno es por unidad nominal e hipotético.",
+    "reason": null,
+    "sample_minimum": 100,
+    "state": {
+      "eval_version": "parlay-lab-eval-v1",
+      "mode": "off",
+      "switch": "FBI_PARLAY_LAB",
+      "version": "parlay-lab-v1"
+    },
+    "totals": {
+      "combos": 4,
+      "eligible": 3,
+      "exploratory": 1,
+      "first_at": "2031-06-16T12:00:00Z",
+      "last_at": "2031-06-16T12:00:00Z",
+      "overdue_to_settle": 0,
+      "pending": 1,
+      "settled": 3,
+      "waves": 4,
+      "without_joint_probability": 0
+    },
+    "version": "parlay-lab-read-v1"
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/summary",
+  "synthetic": true
+}

@@ -1,0 +1,12 @@
+{
+  "data": {
+    "available": false,
+    "detail": "Las hipótesis se preinscriben en un tramo posterior: hoy no hay ninguna registrada.",
+    "no_data": "sin dato",
+    "reason": "aun_no_hay_hipotesis_registradas",
+    "version": "parlay-lab-read-v1"
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/patterns",
+  "synthetic": true
+}

@@ -1,0 +1,97 @@
+{
+  "data": {
+    "available": true,
+    "day": null,
+    "no_data": null,
+    "version": "parlay-lab-read-v1",
+    "waves": [
+      {
+        "attempts": 0,
+        "budgets": {
+          "max_combos": 60,
+          "max_pool": 50,
+          "max_seconds": 10
+        },
+        "by_stratum": {},
+        "code_version": "ejemplo",
+        "day": "2031-06-16",
+        "fixtures": 2,
+        "generated_at": "2031-06-16T12:00:00Z",
+        "id": 1,
+        "n_combos": 1,
+        "n_eligible": 1,
+        "pool_size": 2,
+        "pool_used": 2,
+        "seconds": 0.0,
+        "slot": 0,
+        "stopped_by": "quota"
+      },
+      {
+        "attempts": 0,
+        "budgets": {
+          "max_combos": 60,
+          "max_pool": 50,
+          "max_seconds": 10
+        },
+        "by_stratum": {},
+        "code_version": "ejemplo",
+        "day": "2031-06-16",
+        "fixtures": 2,
+        "generated_at": "2031-06-16T12:00:00Z",
+        "id": 2,
+        "n_combos": 1,
+        "n_eligible": 0,
+        "pool_size": 2,
+        "pool_used": 2,
+        "seconds": 0.0,
+        "slot": 6,
+        "stopped_by": "quota"
+      },
+      {
+        "attempts": 0,
+        "budgets": {
+          "max_combos": 60,
+          "max_pool": 50,
+          "max_seconds": 10
+        },
+        "by_stratum": {},
+        "code_version": "ejemplo",
+        "day": "2031-06-16",
+        "fixtures": 2,
+        "generated_at": "2031-06-16T12:00:00Z",
+        "id": 3,
+        "n_combos": 1,
+        "n_eligible": 1,
+        "pool_size": 2,
+        "pool_used": 2,
+        "seconds": 0.0,
+        "slot": 12,
+        "stopped_by": "quota"
+      },
+      {
+        "attempts": 0,
+        "budgets": {
+          "max_combos": 60,
+          "max_pool": 50,
+          "max_seconds": 10
+        },
+        "by_stratum": {},
+        "code_version": "ejemplo",
+        "day": "2031-06-16",
+        "fixtures": 2,
+        "generated_at": "2031-06-16T12:00:00Z",
+        "id": 4,
+        "n_combos": 1,
+        "n_eligible": 1,
+        "pool_size": 2,
+        "pool_used": 2,
+        "seconds": 0.0,
+        "slot": 18,
+        "stopped_by": "quota"
+      }
+    ]
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/generation",
+  "synthetic": true
+}
