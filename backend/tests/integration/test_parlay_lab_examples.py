@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from fbi.parlaylab import generator as g
-from fbi.parlaylab import store
+from fbi.picks import parlay_lab_store as store
 from tests.integration.test_parlay_lab_api import BASE, BUDGET, client, data
 from tests.integration.test_pick_states import NOW, World
 from tests.integration.test_pick_states import world as world

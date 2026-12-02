@@ -12,45 +12,32 @@ per nominal unit and hypothetical. A combination is never altered after it is dr
 
 from __future__ import annotations
 
-import os
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Final, Literal
+from typing import Any, Final
 
 import psycopg
 import structlog
 
 from fbi.parlaylab import generator as g
-from fbi.parlaylab import store
+from fbi.parlaylab.switch import (
+    EVERY_MINUTES,
+    MINUTES_SWITCH,
+    SETTLE_AFTER,
+    SWITCH,
+    Mode,
+    every_minutes,
+    mode,
+)
+from fbi.picks import parlay_lab_store as store
 from fbi.picks.daily import DAY_TZ, product_day
 
 log = structlog.get_logger(__name__)
 
 VERSION: Final = "parlay-lab-job-v1"
 JOB: Final = "parlay_lab"
-SWITCH: Final = "FBI_PARLAY_LAB"
-MINUTES_SWITCH: Final = "FBI_PARLAY_LAB_MINUTES"
-EVERY_MINUTES: Final = 30
-MIN_MINUTES: Final = 10
 SLOT_HOURS: Final = 6
 WINDOW: Final = timedelta(hours=48)
-SETTLE_AFTER: Final = timedelta(hours=3)
-"""A combination is looked at for settlement once its last match started this long ago."""
-
-Mode = Literal["off", "shadow"]
-
-
-def mode(env: Mapping[str, str] | None = None) -> Mode:
-    return "shadow" if (os.environ if env is None else env).get(SWITCH, "off").strip().lower() == "shadow" else "off"
-
-
-def every_minutes(env: Mapping[str, str] | None = None) -> int:
-    try:
-        return max(MIN_MINUTES, int((os.environ if env is None else env).get(MINUTES_SWITCH, EVERY_MINUTES)))
-    except ValueError:
-        return EVERY_MINUTES
-
 
 def slot_of(at: datetime) -> int:
     return (at.astimezone(DAY_TZ).hour // SLOT_HOURS) * SLOT_HOURS
@@ -104,4 +91,4 @@ def run_job(conn: psycopg.Connection[Any], *, at: datetime, code_version: str | 
     return r
 
 
-__all__ = ["EVERY_MINUTES", "JOB", "SWITCH", "VERSION", "RunReport", "every_minutes", "mode", "run", "run_job", "slot_of"]
+__all__ = ["EVERY_MINUTES", "JOB", "MINUTES_SWITCH", "SWITCH", "VERSION", "RunReport", "every_minutes", "mode", "run", "run_job", "slot_of"]

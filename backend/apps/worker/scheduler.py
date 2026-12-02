@@ -125,7 +125,7 @@ at worst, and a duplicated tick costs nothing at all.
     explanation of each pick that entered a parlay or qualified, and the basic chronicle of its match, kept ONCE before kick-off
     (``fbi.chronicle.pick_explanation_job``, IA-254), into ``ai.pick_explanations``. No model, no cost; nothing a reader, a pick or a decision reads.
   * ``parlay_lab``  every 30 min (``FBI_PARLAY_LAB_MINUTES``), only while ``FBI_PARLAY_LAB=shadow`` (off by default): the permanent parlay laboratory
-    (``fbi.parlaylab.job``, IA-257): the wave of the current six-hour slot (at most 1000 combinations of 2 to 5 legs from at most 800 selections in at
+    (``fbi.picks.parlay_lab_job``, IA-257): the wave of the current six-hour slot (at most 1000 combinations of 2 to 5 legs from at most 800 selections in at
     most 15 s, registered as drawn) and the settlement of the combinations whose legs are all final, into ``ai.parlay_lab_*``. No model, no cost, no
     money; nothing a reader, a pick, a parlay or a decision reads.
   * ``chronicle_update``  every 2 min, only while ``FBI_CHRONICLE_LINEUP=shadow`` (off by default): for each E3 of the evaluation cycle of a
@@ -1345,7 +1345,7 @@ async def _pick_explanations() -> None:
 
 def _parlay_lab_now() -> None:
     """The parlay laboratory (IA-257): one pass. Never raises; writes only ``ai.parlay_lab_*`` (no model, no cost, nothing published)."""
-    from fbi.parlaylab import job as parlay_lab
+    from fbi.picks import parlay_lab_job as parlay_lab
 
     if parlay_lab.mode() != "shadow":
         return
@@ -3015,7 +3015,7 @@ async def main() -> None:
                           misfire_grace_time=pick_explanation_job.every_minutes() * 60, next_run_time=moment + timedelta(minutes=9))
     else:
         log.info("worker.pick_explanations_off", hint="FBI_PICK_EXPLANATIONS is not shadow: no pick explanation is kept")
-    from fbi.parlaylab import job as parlay_lab_job
+    from fbi.picks import parlay_lab_job
 
     if parlay_lab_job.mode() == "shadow":
         # IA-257: the permanent parlay laboratory; no model, no cost, no money; nothing reaches a reader or changes a pick.

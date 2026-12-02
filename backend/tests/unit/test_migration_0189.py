@@ -6,7 +6,8 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
-from fbi.parlaylab import generator, store
+from fbi.parlaylab import generator
+from fbi.picks import parlay_lab_store as store
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "0189_parlay_lab.py"

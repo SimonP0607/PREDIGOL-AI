@@ -14,7 +14,7 @@ from typing import Any, Final, Literal
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.parlaylab import evaluate as ev
-from fbi.parlaylab import generator, job
+from fbi.parlaylab import generator, switch
 
 VERSION: Final = "parlay-lab-read-v1"
 EXISTS_SQL: Final = "SELECT to_regclass('ai.parlay_lab_combos') IS NOT NULL AS ok"
@@ -112,10 +112,10 @@ def _filters(*, frm: date | None, to: date | None, n_legs: int | None = None, st
 
 def summary(conn: Conn, *, at: datetime) -> dict[str, Any]:
     """The laboratory in one screen: whether it is on, what it has registered, how much is exploratory, and how much is settled."""
-    state = {"switch": job.SWITCH, "mode": job.mode(), "version": generator.VERSION, "eval_version": ev.VERSION}
+    state = {"switch": switch.SWITCH, "mode": switch.mode(), "version": generator.VERSION, "eval_version": ev.VERSION}
     if not _there(conn):
         return {**_empty(), "state": state}
-    t = fetch_one(conn, TOTALS_SQL, {"due": at - job.SETTLE_AFTER}) or {}
+    t = fetch_one(conn, TOTALS_SQL, {"due": at - switch.SETTLE_AFTER}) or {}
     combos = int(t.get("combos") or 0)
     return {"version": VERSION, "available": True, "no_data": None if combos else "sin dato", "reason": None if combos else "aun_no_se_genera_nada",
             "state": state,
@@ -205,11 +205,11 @@ def calibration(conn: Conn, *, frm: date | None, to: date | None, eligible: bool
 
 def health(conn: Conn, *, at: datetime) -> dict[str, Any]:
     """Resources and health: the switch, the waves of the last week (time, stopped by), the backlog to settle and the space the tables take."""
-    state = {"switch": job.SWITCH, "mode": job.mode()}
+    state = {"switch": switch.SWITCH, "mode": switch.mode()}
     if not _there(conn):
         return {**_empty(), "state": state}
     h = fetch_one(conn, HEALTH_SQL, {"since": at - timedelta(days=7)}) or {}
-    t = fetch_one(conn, TOTALS_SQL, {"due": at - job.SETTLE_AFTER}) or {}
+    t = fetch_one(conn, TOTALS_SQL, {"due": at - switch.SETTLE_AFTER}) or {}
     total = sum(int(h.get(k) or 0) for k in ("combos_bytes", "legs_bytes", "waves_bytes", "settlements_bytes"))
     return {"version": VERSION, "available": True, "state": state,
             "waves": {k: h.get(k) for k in ("waves_7d", "avg_seconds", "max_seconds", "stopped_by_time", "last_wave_at")},

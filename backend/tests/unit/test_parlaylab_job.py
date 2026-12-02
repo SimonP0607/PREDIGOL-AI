@@ -10,7 +10,9 @@ import pytest
 from apps.worker import scheduler as worker
 
 from fbi.ops import flow, run_watchdog
-from fbi.parlaylab import generator, job, store
+from fbi.parlaylab import generator
+from fbi.picks import parlay_lab_job as job
+from fbi.picks import parlay_lab_store as store
 
 ROOT = Path(__file__).resolve().parents[2]
 

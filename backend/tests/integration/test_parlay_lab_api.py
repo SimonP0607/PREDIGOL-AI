@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 from fbi.api.app import create_app
 from fbi.api.deps import get_db
 from fbi.parlaylab import generator as g
-from fbi.parlaylab import job, store
+from fbi.picks import parlay_lab_job as job
+from fbi.picks import parlay_lab_store as store
 from tests.integration.signed_in import SAME_SITE, signed_in
 from tests.integration.test_pick_states import NOW, World
 from tests.integration.test_pick_states import world as world
