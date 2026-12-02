@@ -183,31 +183,43 @@ export interface CardReason {
   subject: FactSubject;
 }
 
+/** The narrative's name for a reading fact's reference: `packet:streak.home` is `P:streak.home` there. */
+function narrativeRef(ref: string): string | null {
+  const [kind, ...rest] = ref.split(":");
+  const path = rest.join(":");
+  if (kind === "packet") return `P:${path || "packet"}`;
+  return kind === "forecast" ? `P:forecast${path ? `.${path}` : ""}` : null;
+}
+
 /**
  * Level one of the explanation on a pick's card (plan «Picks», two levels): the first thing the reading says in the pick's
- * favour - never a fact that points the other way, whatever its team - preferring a fact about the team it backs, and what
- * weighs against it: a fact of the reading that points against this pick first (a run of the backed side without a win, a run
- * of the rival without a loss), then the reading's own risks, and only when it has none, how often a pick like this fails.
- * Nothing is written here: every line is the reading's or the model's. `empty` says why there is no reason in favour when
- * there is none (the card never fills the gap with a generic sentence).
+ * favour - never a fact that points the other way, nor a sentence of the chronicle that rests on one (it cites the fact's
+ * reference) - preferring a fact about the team it backs, and what weighs against it: a fact of the reading that points
+ * against this pick first (a run of the backed side without a win, a run of the rival without a loss), then the reading's own
+ * risks, and only when it has none, how often a pick like this fails. Nothing is written here: every line is the reading's or
+ * the model's. `empty` says why there is no reason in favour when there is none (the card never fills the gap with a generic
+ * sentence).
  */
 export function cardReasons(e: PickExplanation): {
   why: CardReason | null;
   against: CardReason | null;
   empty: string | null;
 } {
-  const narrative = narrativeSentences(e, ["home", "away", "h2h"]);
-  let why: CardReason | null = narrative.length ? { text: narrative[0]!, subject: null } : null;
-  let contrary: CardReason | null = null;
-  let hasFacts = false;
+  const facts = e.context.flatMap((f) => {
+    const text = factText(f);
+    if (!text) return [];
+    const subject = factSubject(e, f);
+    return [{ text, subject, lean: leaning(f.code, subject), ref: narrativeRef(f.ref) }];
+  });
+  const contraryRefs = facts.flatMap((f) => (f.lean === "against" && f.ref ? [f.ref] : []));
+  const restsOnContrary = (refs: readonly string[]) =>
+    refs.some((r) => contraryRefs.some((c) => r === c || r.startsWith(`${c}.`)));
+  const sections = e.narrative ? (getLocale() === "es" ? e.narrative.es : e.narrative.en) : [];
+  const told = (keys: readonly NarrativeSectionKey[]) =>
+    keys.flatMap((k) => sections.find((s) => s.key === k)?.sentences ?? []);
+  const safe = told(["home", "away", "h2h"]).find((s) => !restsOnContrary(s.refs));
+  let why: CardReason | null = safe ? { text: safe.text, subject: null } : null;
   if (!why) {
-    const facts = e.context.flatMap((f) => {
-      const text = factText(f);
-      if (!text) return [];
-      const subject = factSubject(e, f);
-      return [{ text, subject, lean: leaning(f.code, subject) }];
-    });
-    hasFacts = facts.length > 0;
     const usable = facts.filter((f) => f.lean !== "against");
     const pick =
       usable.find((f) => f.lean === "for" && f.subject === "chosen") ??
@@ -216,13 +228,15 @@ export function cardReasons(e: PickExplanation): {
       usable[0] ??
       null;
     why = pick ? { text: pick.text, subject: pick.subject } : null;
-    const bad = facts.find((f) => f.lean === "against");
-    contrary = bad ? { text: bad.text, subject: bad.subject } : null;
   }
-  const narrativeRisk = narrativeSentences(e, ["risks"]);
-  let against: CardReason | null = narrativeRisk.length
-    ? { text: narrativeRisk[0]!, subject: null }
-    : contrary;
+  const bad = facts.find((f) => f.lean === "against");
+  const contrary: CardReason | null = bad ? { text: bad.text, subject: bad.subject } : null;
+  const narrativeRisk = told(["risks"]);
+  let against: CardReason | null = contrary
+    ? contrary
+    : narrativeRisk.length
+      ? { text: narrativeRisk[0]!.text, subject: null }
+      : null;
   if (!against) {
     for (const f of e.risks) {
       const text = factText(f);
@@ -236,7 +250,7 @@ export function cardReasons(e: PickExplanation): {
     const n = failsInTen(e.market.p_model);
     if (n !== null) against = { text: t("match.analysis.risk.variance", { n }), subject: null };
   }
-  const noneInFavour = !why && hasFacts;
+  const noneInFavour = !why && (facts.length > 0 || told(["home", "away", "h2h"]).length > 0);
   return {
     why,
     against,
