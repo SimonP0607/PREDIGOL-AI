@@ -324,6 +324,14 @@
     }
   },
   "stats": {
+    "recent": {
+      "title": "Resultados · últimos 5",
+      "vs": "{venue} {opponent}",
+      "home": "vs",
+      "away": "en",
+      "more": "Ver los {count}",
+      "less": "Ver menos"
+    },
     "title": "Estadísticas del partido",
     "key": "Estadísticas clave",
     "all": "Ver todas",
