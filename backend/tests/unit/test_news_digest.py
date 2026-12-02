@@ -129,3 +129,13 @@ def test_the_outdated_and_contradictory_stay_out() -> None:
 def test_a_rumour_alone_is_a_summary_of_one() -> None:
     got = news.digest([entry(item("RUMOR"))], 3)
     assert [g.item.status for g in got] == ["RUMOR"]
+
+
+def test_a_news_match_carries_its_teams_ids_and_crests_when_the_server_has_them() -> None:
+    """The Noticias front draws each team's own crest by its id (UX-274); without one the fields stay null and the web draws its
+    own mark - the contract never guesses a crest from a name."""
+    bare = TodayNewsMatch(fixture_id=1, kickoff_at=NOW, status_group="scheduled", home="A", away="B", competition="L")
+    assert (bare.home_id, bare.away_id, bare.home_logo, bare.away_logo) == (None, None, None, None)
+    full = TodayNewsMatch(fixture_id=1, kickoff_at=NOW, status_group="scheduled", home="A", away="B", competition="L",
+                          home_id=7, away_id=9, home_logo="https://crests.example/7.png", away_logo=None)
+    assert (full.home_id, full.away_id, full.home_logo, full.away_logo) == (7, 9, "https://crests.example/7.png", None)

@@ -445,7 +445,8 @@ and the claims of research v2 (``subject_type``) only while it is ``on`` (``fbi.
 ``off`` and ``shadow`` they are written for the comparison and no reader sees them."""
 
 FOLLOWED_MATCHES_SQL = """
-SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name, f.away_team_id, ta.name AS away_name,
+SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name, th.logo_url AS home_logo,
+       f.away_team_id, ta.name AS away_name, ta.logo_url AS away_logo,
        c.id AS competition_id, c.name AS competition
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
@@ -577,7 +578,9 @@ def news_for(conn: Conn, follows: Follows, *, at: datetime | None = None) -> Env
         reason = follow_reason((int(f["home_team_id"]), str(f["home_name"])), (int(f["away_team_id"]), str(f["away_name"])),
                                (int(f["competition_id"]), str(f["competition"])), follows)
         match = TodayNewsMatch(fixture_id=fid, kickoff_at=f["kickoff_at"], status_group=str(f["status_group"]),
-                               home=f["home_name"], away=f["away_name"], competition=f["competition"], followed=reason)
+                               home=f["home_name"], away=f["away_name"], competition=f["competition"],
+                               home_id=int(f["home_team_id"]), away_id=int(f["away_team_id"]),
+                               home_logo=f.get("home_logo"), away_logo=f.get("away_logo"), followed=reason)
         shown = [c for c in cards(rows[fid], _teams(f)) if c.status in HOME_STATUSES][:TODAY_PER_MATCH]
         items.extend(TodayNewsItem(match=match, item=c) for c in shown)
     body = TodayNews(items=digest(items, GENERAL_NEWS_MAX if follows.suggested else OWN_NEWS_MAX),
@@ -596,7 +599,8 @@ FEED_MATCHES: Final = 300
 FEED_STATUSES: Final[tuple[FeedStatus, ...]] = ("CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR")
 
 FEED_MATCHES_SQL = """
-SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name, f.away_team_id, ta.name AS away_name,
+SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name, th.logo_url AS home_logo,
+       f.away_team_id, ta.name AS away_name, ta.logo_url AS away_logo,
        c.id AS competition_id, c.name AS competition
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
@@ -649,7 +653,9 @@ def feed(conn: Conn, follows: Follows, *, mine: bool = False, status: FeedStatus
             continue
         listed.append((TodayNewsMatch(fixture_id=int(f["id"]), kickoff_at=f["kickoff_at"],
                                       status_group=str(f["status_group"]), home=f["home_name"], away=f["away_name"],
-                                      competition=f["competition"], followed=reason), card))
+                                      competition=f["competition"], home_id=int(f["home_team_id"]),
+                                      away_id=int(f["away_team_id"]), home_logo=f.get("home_logo"),
+                                      away_logo=f.get("away_logo"), followed=reason), card))
     by_status: dict[FeedStatus, int] = dict.fromkeys(FEED_STATUSES, 0)
     for _, card in listed:
         by_status[cast(FeedStatus, card.status)] += 1
