@@ -483,7 +483,13 @@ function LiveGroup({
 }
 
 /**
- * A list of folds, the first one open. A tap on a price, its bookmakers or its lines of one of the five is that market
+ * How many folds of a list start open (lámina P06: «Populares» shows its first three markets with their prices, not one open
+ * and the rest folded behind a title). A link from Cuotas that names a market opens that one alone instead.
+ */
+const OPEN_FIRST = 3;
+
+/**
+ * A list of folds, the first three open. A tap on a price, its bookmakers or its lines of one of the five is that market
  * consulted (plan UX, B2); opening or closing a fold is not.
  */
 type Follow = (market: string, scope?: "catalog") => ReactNode;
@@ -553,13 +559,13 @@ function FoldList({
               fixtureId={v3.fixtureId}
               lookupReason={v3.cp ? lookupReasonOf(v, v3.cp) : null}
               choose={chooseOf ? chooseOf(v, choose) : choose}
-              defaultOpen={named ? v.key === target : i === 0}
+              defaultOpen={named ? v.key === target : i < OPEN_FIRST}
             />
           ) : (
             <MarketFold
               view={v}
               choose={chooseOf ? chooseOf(v, choose) : choose}
-              defaultOpen={named ? v.key === target : i === 0}
+              defaultOpen={named ? v.key === target : i < OPEN_FIRST}
               follow={v.parlay ? follow(v.parlay) : v.key ? follow(v.key, "catalog") : null}
             />
           )}
