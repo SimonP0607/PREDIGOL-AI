@@ -94,6 +94,27 @@ describe("LegFact", () => {
     setLocale("es");
   });
 
+  test("a fact that points against the leg is a warning, not the reason for it", () => {
+    setLocale("es");
+    const winless: ReadingFact = {
+      code: "streak_winless",
+      params: { side: "home", team: "Nacional", n: 6 },
+      ref: "packet:streak.home",
+    };
+    const html = renderToStaticMarkup(
+      <LegFact fact={winless} pick={{ market_key: "1X2", selection: "Home" }} />,
+    );
+    expect(html).toContain('data-leaning="against"');
+    expect(text(html)).toBe("Equipo elegido: Nacional lleva 6 partidos sin ganar.");
+    // the same fact about the rival backs the leg
+    const rivalWinless: ReadingFact = { ...winless, params: { ...winless.params, side: "away" } };
+    expect(
+      renderToStaticMarkup(
+        <LegFact fact={rivalWinless} pick={{ market_key: "1X2", selection: "Home" }} />,
+      ),
+    ).not.toContain("data-leaning");
+  });
+
   test("no fact, or one this page cannot word: no line", () => {
     expect(renderToStaticMarkup(<LegFact fact={null} />)).toBe("");
     expect(renderToStaticMarkup(<LegFact fact={undefined} />)).toBe("");

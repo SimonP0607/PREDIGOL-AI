@@ -18,3 +18,17 @@ export function factSubject(
   }
   return side === backed ? "chosen" : "rival";
 }
+
+/**
+ * Which way a fact points for a 1X2 pick, when its own code says so: a run without a loss helps the side it belongs to and
+ * hurts the other; a run without a win does the opposite. Every other fact (form, rest, xG, table) is neutral here: the card
+ * does not guess a direction the reading did not give. Without a known side nothing is claimed.
+ */
+const UNBEATEN = "streak_unbeaten";
+const WINLESS = "streak_winless";
+
+export function leaning(code: string, subject: FactSubject): "for" | "against" | null {
+  if (subject === null || (code !== UNBEATEN && code !== WINLESS)) return null;
+  const good = (code === UNBEATEN) === (subject === "chosen");
+  return good ? "for" : "against";
+}
