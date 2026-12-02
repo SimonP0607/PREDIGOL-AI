@@ -307,7 +307,7 @@ describe("«Mercados» before kick-off", () => {
     expect(chips).toContain('aria-pressed="true"');
   });
 
-  test("the highlights: 1X2, over/under and both teams score, the first fold open, each price with its age", async () => {
+  test("the highlights: 1X2, over/under and both teams score, the first three folds open (P06), each price with its age", async () => {
     const html = await prematch(client(catalog({})));
     const grid = html.slice(html.indexOf('data-testid="markets-grid"'));
     const markets = [...grid.matchAll(/data-market="([^"]+)"/g)].map((m) => m[1]);
@@ -317,7 +317,7 @@ describe("«Mercados» before kick-off", () => {
         /aria-expanded="(true|false)"[^>]*data-fold-toggle|data-fold-toggle[^>]*aria-expanded="(true|false)"/g,
       ),
     ];
-    expect(folds.map((m) => m[1] ?? m[2])).toEqual(["true", "false", "false"]);
+    expect(folds.map((m) => m[1] ?? m[2])).toEqual(["true", "true", "true"]);
     // the open 1X2: its prices go to the parlay, with bookmaker and age
     expect(grid).toContain('data-testid="selectable-price"');
     expect(grid).toContain("Bet365");
