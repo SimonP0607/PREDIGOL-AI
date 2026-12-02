@@ -70,7 +70,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "ladder_shadow",
   ],
   calibration: ["eval_cycle_shadow", "eval_cycle_e3"],
-  value: ["decision_v2_shadow", "parlay_v6_shadow"],
+  value: ["decision_v2_shadow", "parlay_v6_shadow", "parlay_lab"],
   intelligence: [
     "research_monitor",
     "research_v2",
@@ -80,6 +80,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "chronicle_v4",
     "analysis_v1",
     "pick_explanations",
+    "parlay_explanations",
     "chronicle_update",
     "chronicle_review",
     "chronicle_review_v2",

@@ -13,7 +13,7 @@ THE SWITCH (``FBI_REVIEW_V2``, ``AiSettings.review_v2``), read by ``fbi.ai.cycle
     no_opus   step 1: the review never escalates to the strong model (no L3 tier, no arbitration of a contradiction by Opus); the rest as on
     sample    step 2: as no_opus, and the model reviews only the selections of a fixed random share (``SAMPLE_SHARE``, ``in_sample``):
               the control group the comparison keeps measuring; the others are reviewed by the rules alone
-    off       step 3: the rules alone (``rules-review-v1``); no model review is asked and none is carried
+    off       step 3: the rules alone (``rules-review-v2``); no model review is asked and none is carried
 
 Every row of ``ai.pick_reviews`` stays as it is in every step.
 """

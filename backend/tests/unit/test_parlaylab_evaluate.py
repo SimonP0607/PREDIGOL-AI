@@ -1,0 +1,65 @@
+"""The daily evaluation of the parlay laboratory: every figure with its sample, nothing called a finding under the minimum, exploratory kept apart."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from fbi.parlaylab import evaluate as ev
+
+
+def row(result: str | None, profit: float | None = None, p: float | None = 0.3, odds: float = 4.0, **kw: Any) -> dict[str, Any]:
+    return {"result": result, "profit_units": profit, "p_joint": p, "combined_odds": odds, "n_legs": 2, "structure": "distinct", "scope": "same_day",
+            "band": "2_5_to_5", "eligible": True, **kw}
+
+
+def test_wilson_interval_is_the_known_one() -> None:
+    low, high = ev.wilson(30, 100) or (0, 0)
+    assert math.isclose(low, 0.2189, abs_tol=2e-3) and math.isclose(high, 0.3958, abs_tol=2e-3)
+    assert ev.wilson(0, 0) is None
+
+
+def test_hit_rate_optimism_brier_and_return_over_the_settled_ones() -> None:
+    rows = [row("won", 3.0)] * 3 + [row("lost", -1.0)] * 7 + [row(None)] * 5
+    g = ev.group(rows, (("all", True),))
+    assert (g.generated, g.settled, g.won, g.lost, g.void) == (15, 10, 3, 7, 0)
+    assert g.hit_rate == 0.3 and g.p_joint_mean == 0.3 and g.optimism_pp == 0.0
+    assert g.brier == round((3 * 0.7**2 + 7 * 0.3**2) / 10, 4)
+    assert g.roi == round((3 * 3.0 - 7) / 10, 4) and g.sample == "muestra_insuficiente"
+
+
+def test_a_voided_combination_is_neither_a_win_nor_a_loss() -> None:
+    g = ev.group([row("void", 0.0), row("won", 3.0), row("lost", -1.0)], (("all", True),))
+    assert (g.won, g.lost, g.void) == (1, 1, 1) and g.hit_rate == 0.5
+
+
+def test_a_partial_void_that_paid_counts_as_paid() -> None:
+    g = ev.group([row("partial_void", 0.6), row("lost", -1.0)], (("all", True),))
+    assert g.won == 1 and g.hit_rate == 0.5
+
+
+def test_combinations_without_a_joint_probability_do_not_enter_the_calibration() -> None:
+    rows = [row("won", 3.0, p=None)] * 4 + [row("lost", -1.0, p=0.2)] * 6
+    g = ev.group(rows, (("all", True),))
+    assert g.n_p == 6 and g.p_joint_mean == 0.2 and g.optimism_pp == 20.0, "the four unmeasured ones are left out of it, and counted in the return"
+    assert g.roi == round((4 * 3.0 - 6) / 10, 4)
+
+
+def test_a_sample_under_the_minimum_is_only_an_observation_and_enough_is_labelled() -> None:
+    few = ev.group([row("lost", -1.0)] * (ev.MIN_SETTLED - 1), (("all", True),))
+    many = ev.group([row("lost", -1.0)] * ev.MIN_SETTLED, (("all", True),))
+    assert few.sample == "muestra_insuficiente" and many.sample == "suficiente"
+
+
+def test_eligible_and_exploratory_are_never_mixed_and_the_comparisons_are_counted() -> None:
+    rows = [row("won", 3.0, eligible=True)] * 2 + [row("lost", -1.0, eligible=False)] * 3 + [row("lost", -1.0, eligible=False, n_legs=3)]
+    out = ev.summarize(rows)
+    keys = [g["key"] for g in out["groups"]]
+    assert len(keys) == 3 and out["comparisons"] == 3 and {k["eligible"] for k in keys} == {True, False}
+    assert out["overall"]["generated"] == 6 and "azar" in out["caution"]
+    assert all(g["sample"] == "muestra_insuficiente" for g in out["groups"])
+
+
+def test_an_empty_period_is_an_empty_report_not_an_error() -> None:
+    out = ev.summarize([])
+    assert out["groups"] == [] and out["overall"]["generated"] == 0 and out["overall"]["hit_rate"] is None and out["overall"]["roi_per_unit"] is None

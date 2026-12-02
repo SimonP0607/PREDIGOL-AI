@@ -375,6 +375,10 @@
   {
    "interruptor": "FBI_LADDER_SHADOW",
    "motivo": "nuevo (IA-220, 28-nov-2026), apagado en producción: guarda la cifra guardada junto a la escalera de líneas coherente, una sola foto por partido, 3 a 4,5 h antes del saque, solo de añadir; su criterio de salida ya está registrado (LAD-P1, ladder-acceptance-v1). Entra en el registro de sombras cuando el dueño lo encienda"
+  },
+  {
+   "interruptor": "FBI_PARLAY_LAB",
+   "motivo": "nuevo (IA-257, 2-dic-2026), apagado de origen: el laboratorio permanente de parlays; dibuja combinaciones experimentales con presupuesto duro y las registra tal como eran (solo de añadir, ai.parlay_lab_*), sin modelo ni gasto, sin tocar picks ni parlays del producto y sin publicar nada; su evaluador (parlay-lab-eval-v1) mide con muestra mínima de 100 liquidadas y distingue lo exploratorio de lo validado. Entra en el registro de sombras cuando el dueño lo encienda"
   }
  ]
 }

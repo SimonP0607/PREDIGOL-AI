@@ -1,0 +1,86 @@
+{
+  "data": {
+    "available": true,
+    "bins": [
+      {
+        "from": 0.0,
+        "hit_rate": null,
+        "hit_rate_ci95": null,
+        "n": 0,
+        "p_joint_mean": null,
+        "sample": "muestra_insuficiente",
+        "to": 0.02
+      },
+      {
+        "from": 0.02,
+        "hit_rate": null,
+        "hit_rate_ci95": null,
+        "n": 0,
+        "p_joint_mean": null,
+        "sample": "muestra_insuficiente",
+        "to": 0.05
+      },
+      {
+        "from": 0.05,
+        "hit_rate": null,
+        "hit_rate_ci95": null,
+        "n": 0,
+        "p_joint_mean": null,
+        "sample": "muestra_insuficiente",
+        "to": 0.1
+      },
+      {
+        "from": 0.1,
+        "hit_rate": null,
+        "hit_rate_ci95": null,
+        "n": 0,
+        "p_joint_mean": null,
+        "sample": "muestra_insuficiente",
+        "to": 0.2
+      },
+      {
+        "from": 0.2,
+        "hit_rate": 0.3333,
+        "hit_rate_ci95": [
+          0.0615,
+          0.7923
+        ],
+        "n": 3,
+        "p_joint_mean": 0.25,
+        "sample": "muestra_insuficiente",
+        "to": 0.4
+      },
+      {
+        "from": 0.4,
+        "hit_rate": null,
+        "hit_rate_ci95": null,
+        "n": 0,
+        "p_joint_mean": null,
+        "sample": "muestra_insuficiente",
+        "to": 1.0
+      }
+    ],
+    "brier": 0.2292,
+    "criterion": {
+      "max_optimism_pp": 2.0,
+      "meets": null,
+      "reason": "muestra_insuficiente"
+    },
+    "n": 3,
+    "no_data": null,
+    "optimism_pp": -8.33,
+    "risk": {
+      "note": "retorno hipotético por unidad nominal; no es dinero ganado",
+      "roi_ci95": [
+        -2.6928,
+        4.2195
+      ],
+      "roi_per_unit": 0.7633
+    },
+    "version": "parlay-lab-read-v1",
+    "without_joint_probability": 0
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/calibration",
+  "synthetic": true
+}
