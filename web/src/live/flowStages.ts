@@ -80,6 +80,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "chronicle_v4",
     "analysis_v1",
     "pick_explanations",
+    "parlay_explanations",
     "chronicle_update",
     "chronicle_review",
     "chronicle_review_v2",
