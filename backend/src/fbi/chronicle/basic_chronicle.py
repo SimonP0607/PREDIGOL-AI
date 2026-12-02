@@ -226,9 +226,13 @@ def num(value: float, lang: str, *, digits: int = 2) -> str:
 
 
 def _say(code: str, lang: str, **parts: Any) -> tuple[str, tuple[str, ...]]:
-    """A template filled; the numbers it wrote are the parts that carry a digit and are not names."""
+    """A template filled; the numbers it wrote are the parts that carry a digit. The digits of a team's own name («Mainz 05») are the template's too:
+    they come from the data and are never a figure of the chronicle, so they are listed for the control and not taken for an invented number."""
     text = TEXT[code][_i(lang)].format(**parts)
     numbers = tuple(str(v) for k, v in parts.items() if k not in ("team", "label", "where", "seq") and re.search(r"\d", str(v)))
+    name = parts.get("team")
+    if name is not None:
+        numbers += tuple(m.group(0) for m in re.finditer(r"\d+", str(name)))
     return text, numbers
 
 
