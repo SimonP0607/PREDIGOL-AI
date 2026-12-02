@@ -20,15 +20,36 @@ export function factSubject(
 }
 
 /**
- * Which way a fact points for a 1X2 pick, when its own code says so: a run without a loss helps the side it belongs to and
- * hurts the other; a run without a win does the opposite. Every other fact (form, rest, xG, table) is neutral here: the card
- * does not guess a direction the reading did not give. Without a known side nothing is claimed.
+ * Which way a fact points for a 1X2 pick, when the fact itself says so: a run without a loss helps the side it belongs to and
+ * hurts the other; a run without a win does the opposite. The same holds for a form fact whose whole window (four matches or
+ * more) holds no win or no loss: that is read off its own sequence, nothing is estimated. Every other fact (rest, xG, table)
+ * is neutral here: the card does not guess a direction the reading did not give. Without a known side nothing is claimed.
  */
 const UNBEATEN = "streak_unbeaten";
 const WINLESS = "streak_winless";
+const FORM = "form";
+const FORM_MIN = 4;
 
-export function leaning(code: string, subject: FactSubject): "for" | "against" | null {
-  if (subject === null || (code !== UNBEATEN && code !== WINLESS)) return null;
-  const good = (code === UNBEATEN) === (subject === "chosen");
+type Run = "unbeaten" | "winless" | null;
+
+function runOf(code: string, params: Record<string, unknown> | undefined): Run {
+  if (code === UNBEATEN) return "unbeaten";
+  if (code === WINLESS) return "winless";
+  if (code !== FORM) return null;
+  const seq = params?.["sequence"];
+  if (typeof seq !== "string" || seq.length < FORM_MIN || !/^[WDL]+$/.test(seq)) return null;
+  if (!seq.includes("W")) return "winless";
+  if (!seq.includes("L")) return "unbeaten";
+  return null;
+}
+
+export function leaning(
+  code: string,
+  subject: FactSubject,
+  params?: Record<string, unknown>,
+): "for" | "against" | null {
+  const run = runOf(code, params);
+  if (subject === null || run === null) return null;
+  const good = (run === "unbeaten") === (subject === "chosen");
   return good ? "for" : "against";
 }

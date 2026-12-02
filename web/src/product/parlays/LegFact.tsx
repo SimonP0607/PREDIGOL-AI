@@ -25,7 +25,7 @@ export function LegFact({
   const subject = pick ? factSubject(pick, fact) : null;
   // A fact that points against the leg (the backed side's run without a win, the rival's without a loss) is shown as a warning,
   // never as the reason for it.
-  const against = leaning(fact.code, subject) === "against";
+  const against = leaning(fact.code, subject, fact.params) === "against";
   return (
     <p
       data-testid="leg-fact"

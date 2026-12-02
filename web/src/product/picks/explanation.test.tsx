@@ -31,6 +31,7 @@ import {
   serverReason,
 } from "./explanation";
 import { PickExplanationView, WhyPickButton } from "./WhyPick";
+import { leaning } from "./factSubject";
 
 function explanation(over: Partial<PickExplanation> = {}): PickExplanation {
   return {
@@ -550,5 +551,57 @@ describe("the reasons on a pick's card (level one)", () => {
     const r = cardReasons(explanation());
     expect(r.against?.text).not.toContain("de cada 10");
     expect(r.against?.text.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a form window without a win or a loss is read as a run (UX-272)", () => {
+  const narrative = (sentences: Array<{ text: string; refs: string[] }>) => ({
+    version: "user-narrative-v3",
+    written_at: "2031-06-16T11:55:00Z",
+    data_at: "2031-06-16T11:50:00Z",
+    es: [{ key: "home" as const, sentences }],
+    en: [],
+    sources: [],
+  });
+  const form = (side: "home" | "away", sequence: string) => ({
+    code: "form",
+    params: {
+      side,
+      team: side === "home" ? "Millonarios" : "Santa Fe",
+      sequence,
+      n: sequence.length,
+    },
+    ref: `packet:form.${side}`,
+  });
+
+  test("leaning follows the sequence of the fact, never a guess", () => {
+    expect(leaning("form", "chosen", { sequence: "LLDDDD" })).toBe("against");
+    expect(leaning("form", "rival", { sequence: "LLDDDD" })).toBe("for");
+    expect(leaning("form", "chosen", { sequence: "WWDDD" })).toBe("for");
+    expect(leaning("form", "chosen", { sequence: "WLDDD" })).toBeNull();
+    expect(leaning("form", "chosen", { sequence: "LLD" })).toBeNull();
+    expect(leaning("form", "chosen", {})).toBeNull();
+    expect(leaning("form", null, { sequence: "LLDDDD" })).toBeNull();
+  });
+
+  test("a sentence that rests on the form of a side that has not won is not the reason for backing it", () => {
+    setLocale("es");
+    const e = explanation({
+      context: [form("home", "LLDDDD")],
+      risks: [],
+      narrative: narrative([
+        { text: "Millonarios no gana en sus últimos seis partidos.", refs: ["P:form.home"] },
+      ]),
+    });
+    const r = cardReasons(e);
+    expect(r.why).toBeNull();
+    expect(r.against?.subject).toBe("chosen");
+  });
+
+  test("a mixed window stays neutral and can be the reason", () => {
+    setLocale("es");
+    const r = cardReasons(explanation({ context: [form("home", "WLDDWL")], risks: [] }));
+    expect(r.why?.subject).toBe("chosen");
+    expect(r.against).not.toBeNull();
   });
 });

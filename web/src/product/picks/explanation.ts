@@ -209,7 +209,7 @@ export function cardReasons(e: PickExplanation): {
     const text = factText(f);
     if (!text) return [];
     const subject = factSubject(e, f);
-    return [{ text, subject, lean: leaning(f.code, subject), ref: narrativeRef(f.ref) }];
+    return [{ text, subject, lean: leaning(f.code, subject, f.params), ref: narrativeRef(f.ref) }];
   });
   const contraryRefs = facts.flatMap((f) => (f.lean === "against" && f.ref ? [f.ref] : []));
   const restsOnContrary = (refs: readonly string[]) =>
