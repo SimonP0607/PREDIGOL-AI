@@ -53,6 +53,17 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "Claves de combinación (`combo_key`: hash SHA-256 truncado a 40 hexadecimales de las patas y cuotas de una combinación) en los JSON de ejemplo del contrato de lectura del laboratorio de parlays (IA-258, SEG-004): identificadores públicos de una combinación inventada, no credenciales. Independiente del commit, para que el squash a main no las vuelva a marcar"
+# AND: solo en los dos ficheros de ejemplo donde aparece Y en una línea que es exactamente «"combo_key": "<40 hexadecimales>"». Cualquier otro valor sigue marcándose.
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)docs/owner/ejemplos_laboratorio_parlays/combos?\.json$''']
+regexTarget = "line"
+regexes = [
+  '''^\s*"combo_key":\s*"[0-9a-f]{40}",?\s*$''',
+]
+
+[[allowlists]]
 description = "Plantilla de variables de entorno sin valores: con una asignación vacía la regla genérica lee la línea siguiente. Las reglas por nombre siguen vivas en este fichero"
 targetRules = ["generic-api-key"]
 paths = ['''(^|/)deploy/env_example\.txt$''']
