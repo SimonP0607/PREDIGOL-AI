@@ -9,6 +9,7 @@ import type { MatchCtx } from "./context";
 import { ageLevel, notPlayed, ratedPlayers, seasonRows, statRows } from "./model";
 import { ProfileBlock } from "./ProfileBlock";
 import { PreviewStats } from "./stats/PreviewStats";
+import { RecentResults } from "./stats/RecentResults";
 import { preMatchBlocks } from "./stats/order";
 import { MatchVizSection } from "./stats/MatchVizSection";
 import { useMatchVizSwitches, useStatsSwitches } from "@/lib/auth/AuthProvider";
@@ -142,6 +143,8 @@ function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
       {preMatchBlocks(statsV2).map((block) =>
         block === "profile" ? (
           <ProfileBlock key={block} ctx={ctx} />
+        ) : block === "results" ? (
+          <RecentResults key={block} ctx={ctx} />
         ) : block === "season" ? (
           season
         ) : (

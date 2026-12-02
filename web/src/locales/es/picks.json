@@ -105,6 +105,9 @@
       "text": "PrediGol espera «{selection}»: le da un {p} de probabilidad; el mercado, sin su margen, un {market}.",
       "alone": "PrediGol espera «{selection}»: le da un {p} de probabilidad."
     },
+    "card": {
+      "noneInFavour": "La lectura no trae un dato a favor de esta selección: solo lo que pesa en contra."
+    },
     "context": {
       "hidden": "La lectura del partido no está disponible ahora.",
       "notYet": "PrediGol todavía no ha reunido el contexto de este partido.",
