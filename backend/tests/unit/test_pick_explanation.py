@@ -150,3 +150,18 @@ def test_it_is_pure() -> None:
     assert re.findall(r"^(?:from|import) fbi[\w.]*.*$", text, flags=re.M) == ["from fbi.chronicle import plan_v2, quick_reading"]
     assert not re.search(r"psycopg|datetime\.now|\.execute\(|os\.environ|anthropic|random", text)
     assert p2.MIN_BOOKS == pe.MIN_HOUSES
+
+
+def test_a_fact_that_goes_against_the_selection_never_backs_it() -> None:
+    """UX found in production (2 Dec 2026) that the older explanation of a pick listed «the team does not win in its last six» as a reason in
+    favour of «Home wins». In this explanation the direction is the plan's own (``relation``): what backs a selection is only what favours it, and
+    what goes against it is only in ``en_contra``."""
+    for focus_plan in (plan(), plan(stats=plan().items[:0])):
+        e = pe.explain(pick(), focus_plan)
+        by = focus_plan.by_id()
+        for s in e.part("fundamento").statements:
+            for fact_id in s.facts:
+                assert by[fact_id].relation == p2.FAVOUR, (s.code, fact_id)
+        for s in e.part("en_contra").statements:
+            if s.code == "hecho_en_contra":
+                assert all(by[f].relation == p2.AGAINST for f in s.facts)

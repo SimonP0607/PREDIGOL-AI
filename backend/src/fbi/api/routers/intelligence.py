@@ -26,6 +26,7 @@ from fbi.api.services import intelligence_alerts as alerts_svc
 from fbi.api.services import intelligence_console as console_svc
 from fbi.api.services import match_intelligence, match_intelligence_v2
 from fbi.api.services import parlay_states as parlay_states_svc
+from fbi.api.services import pick_explanations as pick_explanations_svc
 from fbi.api.services import post_evaluation as post_evaluation_svc
 from fbi.api.services import product as product_svc
 from fbi.api.services import tracking as tracking_svc
@@ -246,3 +247,24 @@ def get_post_evaluation(conn: Db, fixture_id: Annotated[int, Path(ge=1, le=2**62
     AD-B02), with the accumulated calibration of its market on the validation board and the notice «Un acierto no valida el mercado».
     Reading only."""
     return ok(post_evaluation_svc.evaluation(conn, fixture_id))
+
+
+ExplanationVerdict = Literal["explicable", "en_conflicto", "sin_respaldo"]
+
+
+@router.get("/intelligence/explanations", response_model=Envelope[dict[str, Any]])
+def get_pick_explanations(conn: Db, verdict: ExplanationVerdict | None = None, rebuildable: bool | None = None,
+                          cursor: Annotated[int | None, Query(ge=1, le=2**62)] = None,
+                          limit: Annotated[int, Query(ge=1, le=200)] = 50) -> Envelope[dict[str, Any]]:
+    """IA-255 «Explicaciones guardadas»: what the worker kept of each pick when it was first seen (IA-254, born OFF) - counts by
+    verdict and by whether the evidence of that moment could be rebuilt, and the newest picks with their match, price and result. Reading
+    only: nothing is recomputed, nothing is shown to a reader."""
+    return ok(pick_explanations_svc.listing(conn, verdict=verdict, rebuildable=rebuildable, cursor=cursor, limit=limit))
+
+
+@router.get("/intelligence/explanations/{pick_id}", response_model=Envelope[dict[str, Any]])
+def get_pick_explanation_kept(conn: Db, pick_id: Annotated[int, Path(ge=1, le=2**62)]) -> Envelope[dict[str, Any]]:
+    """IA-255: one pick's kept row exactly as it was written before its match - the six-part explanation (IA-251: selection, grounds,
+    against, price, limits, audit; verdict and conflicts) and the basic chronicle of the match in both languages (IA-252, eleven
+    sections, each line with its citation). 404 when none was kept. Reading only."""
+    return ok(pick_explanations_svc.detail(conn, pick_id))
