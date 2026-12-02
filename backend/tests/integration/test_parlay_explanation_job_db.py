@@ -30,9 +30,11 @@ def test_a_ready_parlay_is_kept_once_before_its_first_match_with_its_selections(
     stored_parlay(world, "daily", {"S": SHADOW, "D": SHADOW})
     r = job.run(world.db, at=datetime.now(UTC), mode_word="shadow", code_version="test")
     assert r.seen == r.kept == 1 and r.failed == 0, r
-    (parlay_id, kind, source, ready, built, first, version, verdict, n, one_in, legs, explanation) = world.db.execute(
+    row = world.db.execute(
         "SELECT parlay_id, kind, source, ready_at, built_at, first_kickoff_at, version, verdict, n_legs, one_in, legs, explanation "
         "FROM ai.parlay_explanations").fetchone()
+    assert row is not None
+    (parlay_id, kind, source, ready, built, first, version, verdict, n, one_in, legs, explanation) = row
     assert kind == "daily" and source == "qualified" and n == 2 and len(legs) == 2
     assert ready <= built < first and version == "parlay-explanation-v1"
     assert verdict == explanation["verdict"] and explanation["parlay_id"] == parlay_id and one_in == explanation["one_in"]
