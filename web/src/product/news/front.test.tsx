@@ -35,6 +35,7 @@ import {
   SearchBox,
   SectionChips,
   TeamRow,
+  Timeline,
 } from "./FrontParts";
 import { NEWSFRONT_CATALOG } from "./frontText";
 import { t as tf } from "./frontText";
@@ -238,15 +239,79 @@ describe("the search and the sections", () => {
 describe("the parts", async () => {
   const e = entry("p1", "2026-12-01T17:40:00Z", { status: "CONFIRMED" });
 
-  test("the lead has its own graphic with the monograms of both teams and no third-party picture", async () => {
+  test("the lead has its own graphic; without crests it draws the app's shield with the initials of both teams", async () => {
     const html = await wrap(<LeadCard entry={e} now={NOW} />);
     expect(html).toContain('data-testid="news-lead-graphic"');
     expect(html).not.toContain("<img");
-    expect(html).toContain("AC");
-    expect(html).toContain("RA");
+    expect(html).toContain('data-has-logo="false"');
+    expect(html).toContain('data-initials="AC"');
+    expect(html).toContain('data-initials="RA"');
     expect(html).toContain("Titular p1");
     expect(html).toContain("Resumen de p1");
     expect(html).toContain('rel="noopener noreferrer"');
+  });
+
+  test("the lead, the team row and the match link draw each team's own crest when the server gave it", async () => {
+    const withCrests: TodayNewsItem = {
+      ...e,
+      match: {
+        ...e.match,
+        home_id: 1,
+        away_id: 2,
+        home_logo: "https://crests.example/cordillera.png",
+        away_logo: "https://crests.example/altiplano.png",
+      },
+    };
+    const lead = await wrap(<LeadCard entry={withCrests} now={NOW} />);
+    expect(lead).toContain('src="https://crests.example/cordillera.png"');
+    expect(lead).toContain('src="https://crests.example/altiplano.png"');
+    expect(lead).not.toContain('data-initials="AC"');
+    // the lead shows each crest twice: on its graphic and on the link to the match, home first
+    expect(lead.split('src="https://crests.example/cordillera.png"').length - 1).toBe(2);
+    // the row of a team that hosts shows the home crest; one that visits, the away one
+    const hosts = await wrap(<TeamRow entry={withCrests} now={NOW} />);
+    expect(hosts).toContain('src="https://crests.example/cordillera.png"');
+    expect(hosts).not.toContain("altiplano.png");
+    const visits = await wrap(
+      <TeamRow
+        entry={{
+          ...withCrests,
+          item: { ...withCrests.item, team: { id: 2, name: "Real Altiplano", side: "away" } },
+        }}
+        now={NOW}
+      />,
+    );
+    expect(visits).toContain('src="https://crests.example/altiplano.png"');
+    expect(visits).not.toContain("cordillera.png");
+  });
+
+  test("a crest the server did not give is never borrowed from the other team", async () => {
+    const onlyHome: TodayNewsItem = {
+      ...e,
+      match: { ...e.match, home_logo: "https://crests.example/cordillera.png", away_logo: null },
+    };
+    const html = await wrap(<LeadCard entry={onlyHome} now={NOW} />);
+    expect(html).toContain('data-initials="RA"');
+    expect(html.match(/<img/g)?.length).toBe(2); // the home crest, on the graphic and on the link
+  });
+
+  test("a timeline line names the match with a crest per team, and keeps both names when there is none", async () => {
+    const withCrests: TodayNewsItem = {
+      ...e,
+      match: {
+        ...e.match,
+        home_logo: "https://crests.example/cordillera.png",
+        away_logo: "https://crests.example/altiplano.png",
+      },
+    };
+    const html = await wrap(<Timeline entries={[withCrests]} now={NOW} />);
+    expect(html).toContain('data-testid="news-match-line"');
+    expect(html).toContain('src="https://crests.example/cordillera.png"');
+    expect(html).toContain('src="https://crests.example/altiplano.png"');
+    const bare = await wrap(<Timeline entries={[e]} now={NOW} />);
+    expect(bare).not.toContain("<img");
+    expect(bare).toContain("Atlético Cordillera");
+    expect(bare).toContain("Real Altiplano");
   });
 
   test("the banner says «Última hora» and leads to the item's page", async () => {
@@ -256,10 +321,10 @@ describe("the parts", async () => {
     expect(html).toContain("/news/item/");
   });
 
-  test("a team row says whether the team hosts or visits and shows its monogram", async () => {
+  test("a team row says whether the team hosts or visits and shows its crest", async () => {
     const html = await wrap(<TeamRow entry={e} now={NOW} />);
     expect(html).toContain("recibe a Real Altiplano");
-    expect(html).toContain('data-testid="news-monogram"');
+    expect(html).toContain('data-testid="news-crest"');
     const away = {
       ...e,
       item: { ...e.item, team: { id: 2, name: "Real Altiplano", side: "away" as const } },

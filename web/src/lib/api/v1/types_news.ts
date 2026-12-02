@@ -107,6 +107,11 @@ export interface TodayNewsMatch {
   home: string;
   away: string;
   competition: string;
+  /** The teams' ids and the crests the provider published, as stored (UX-274); absent from an older API, null when not told. */
+  home_id?: number | null;
+  away_id?: number | null;
+  home_logo?: string | null;
+  away_logo?: string | null;
   /** Why the match is the reader's (plan UX, B2): a team they follow plays it, or it belongs to a league they follow. */
   followed?: FollowReason | null;
 }

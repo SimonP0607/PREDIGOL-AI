@@ -11,7 +11,8 @@ import { ChevronRight, ExternalLink, Search, X } from "lucide-react";
 import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { t as tg } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { NewsStatus } from "@/lib/api/v1/types_news";
+import { TeamLogo } from "@/components/football/Logos";
+import type { NewsStatus, TodayNewsMatch } from "@/lib/api/v1/types_news";
 import { StatusChip } from "./NewsCard";
 import { type Entry, hueOf, monogram, officialSources, sourceNames } from "./front";
 import { t } from "./frontText";
@@ -31,6 +32,51 @@ export function Monogram({ name, className }: { name: string; className?: string
       )}
     >
       {monogram(name)}
+    </span>
+  );
+}
+
+/**
+ * A team's own crest, the one the server stored for it (UX-274): where the news has none the app's own shield with the team's
+ * initials stands (the one every other page uses), never a picture borrowed from another team and never a guess from a name.
+ */
+export function Crest({
+  name,
+  logo,
+  size,
+  className,
+}: {
+  name: string;
+  logo: string | null | undefined;
+  size: number;
+  className?: string | undefined;
+}) {
+  return (
+    <span
+      data-testid="news-crest"
+      data-has-logo={logo ? "true" : "false"}
+      className={cn("inline-flex shrink-0 items-center justify-center", className)}
+      style={{ width: size, height: size }}
+    >
+      <TeamLogo src={logo} name={name} size={size} />
+    </span>
+  );
+}
+
+/** The crest of one side of a match; a side the item does not name is the home one. */
+export function sideLogo(match: TodayNewsMatch, side: "home" | "away"): string | null {
+  return (side === "away" ? match.away_logo : match.home_logo) ?? null;
+}
+
+/** «Home – Away» with a small crest before each name, for the lines that only mention a match. */
+export function MatchLine({ match, size = 16 }: { match: TodayNewsMatch; size?: number }) {
+  return (
+    <span data-testid="news-match-line" className="inline-flex min-w-0 items-center gap-1">
+      <Crest name={match.home} logo={sideLogo(match, "home")} size={size} />
+      <span className="truncate">{match.home}</span>
+      <span aria-hidden>–</span>
+      <Crest name={match.away} logo={sideLogo(match, "away")} size={size} />
+      <span className="truncate">{match.away}</span>
     </span>
   );
 }
@@ -204,11 +250,11 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
         data-testid="news-lead-graphic"
         className="relative flex h-32 items-center justify-center gap-4 bg-[repeating-linear-gradient(135deg,var(--elevated)_0_14px,var(--card)_14px_28px)] sm:h-40"
       >
-        <Monogram name={match.home} className="h-14 w-14 rounded-xl text-base" />
+        <Crest name={match.home} logo={sideLogo(match, "home")} size={64} />
         <span className="text-caption font-semibold text-muted-foreground">
           {formatKickoff(match.kickoff_at, undefined, now)}
         </span>
-        <Monogram name={match.away} className="h-14 w-14 rounded-xl text-base" />
+        <Crest name={match.away} logo={sideLogo(match, "away")} size={64} />
         <span className="absolute bottom-2 right-3 text-micro uppercase tracking-[0.08em] text-subtle-foreground">
           {t("newsfront.lead.graphic")}
         </span>
@@ -240,8 +286,8 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
             {...matchLink(entry)}
             className="tap-y relative inline-flex items-center gap-2 text-caption font-semibold text-primary hover:underline"
           >
-            <Monogram name={match.home} className="h-6 w-6 rounded-md text-[0.5625rem]" />
-            <Monogram name={match.away} className="h-6 w-6 rounded-md text-[0.5625rem]" />
+            <Crest name={match.home} logo={sideLogo(match, "home")} size={24} />
+            <Crest name={match.away} logo={sideLogo(match, "away")} size={24} />
             {match.home} – {match.away}
           </Link>
           {source?.url ? (
@@ -320,9 +366,9 @@ export function TimelineRow({ entry, now }: { entry: Entry; now: number }) {
           <span className="block text-sm font-semibold leading-snug">{headline(entry.item)}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={entry.item.status} bare />
-            <span className="min-w-0 truncate">
-              {outlet ? `${outlet} · ` : ""}
-              {entry.match.home} – {entry.match.away}
+            <span className="flex min-w-0 items-center gap-1">
+              {outlet ? <span className="shrink-0">{outlet} ·</span> : null}
+              <MatchLine match={entry.match} />
             </span>
           </span>
         </span>
@@ -346,6 +392,7 @@ export function TeamRow({ entry, now }: { entry: Entry; now: number }) {
   const { match, item } = entry;
   const team = item.team?.name ?? match.home;
   const rival = team === match.home ? match.away : match.home;
+  const teamSide = item.team?.side ?? "home";
   const line =
     item.team?.side === "home"
       ? t("newsfront.mine.hosts", { team, rival })
@@ -356,7 +403,7 @@ export function TeamRow({ entry, now }: { entry: Entry; now: number }) {
   return (
     <li data-testid="news-team-row" data-status={item.status}>
       <Link {...itemLink(entry)} className="flex gap-3 rounded-control py-3 hover:bg-elevated/60">
-        <Monogram name={team} className="mt-0.5 h-9 w-9" />
+        <Crest name={team} logo={sideLogo(match, teamSide)} size={36} className="mt-0.5" />
         <span className="min-w-0 flex-1 space-y-1">
           <span className="block truncate text-caption text-muted-foreground">
             {line} · {formatKickoff(match.kickoff_at, undefined, now)}

@@ -24,6 +24,7 @@ import {
   FrontHeader,
   Legend,
   LeadCard,
+  MatchLine,
   Origin,
   SearchBox,
   SectionChips,
@@ -89,12 +90,13 @@ function FeedItem({ entry }: { entry: TodayNewsItem }) {
         data-testid="news-feed-match"
         className="tap-y relative mb-1.5 flex items-center gap-1.5 px-1 text-[0.8125rem] text-muted-foreground hover:text-foreground"
       >
-        <span className="min-w-0 truncate">
-          <span className="font-semibold text-foreground">
-            {match.home} – {match.away}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="min-w-0 font-semibold text-foreground">
+            <MatchLine match={match} />
           </span>
-          {" · "}
-          {match.competition} · {formatKickoff(match.kickoff_at)}
+          <span className="min-w-0 truncate">
+            · {match.competition} · {formatKickoff(match.kickoff_at)}
+          </span>
         </span>
         <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
       </Link>

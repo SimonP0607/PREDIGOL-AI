@@ -16,7 +16,7 @@ import { formatDateTime, formatKickoff, getTimeZone } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { StatusChip } from "./NewsCard";
-import { Monogram } from "./FrontParts";
+import { Crest, Monogram } from "./FrontParts";
 import {
   distinctSources,
   firstLink,
@@ -208,8 +208,8 @@ function Affects({ match, item, now }: { match: MatchSummary; item: NewsItem; no
         params={{ fixtureId: String(match.id) }}
         className="flex items-center gap-3 rounded-control border border-border px-3 py-2.5 hover:bg-elevated/60"
       >
-        <Monogram name={match.home.name} />
-        <Monogram name={match.away.name} />
+        <Crest name={match.home.name} logo={match.home.logo_url} size={32} />
+        <Crest name={match.away.name} logo={match.away.logo_url} size={32} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">
             {match.home.name} – {match.away.name}
@@ -239,7 +239,12 @@ function About({ match, item }: { match: MatchSummary; item: NewsItem }) {
         ) : null}
         {team ? (
           <li className="flex items-center gap-3 py-2.5 first:pt-0">
-            <Monogram name={team.name} className="h-9 w-9" />
+            {/* the team's own crest, found by its id among the match's two - never by its name */}
+            <Crest
+              name={team.name}
+              logo={[match.home, match.away].find((side) => side.id === team.id)?.logo_url}
+              size={36}
+            />
             <Link
               to="/teams/$teamId"
               params={{ teamId: String(team.id) }}

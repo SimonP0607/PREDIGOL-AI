@@ -104,6 +104,10 @@ class TodayNewsMatch(Contract):
     home: str
     away: str
     competition: str
+    home_id: int | None = Field(default=None, description="The home team's id (core.teams): the web links its crest and page by it, never by name.")
+    away_id: int | None = Field(default=None, description="The away team's id (core.teams).")
+    home_logo: str | None = Field(default=None, description="The provider's crest URL of the home team, as stored (common.TeamRef.logo_url). Null: not told - the web draws its own mark then.")
+    away_logo: str | None = Field(default=None, description="The provider's crest URL of the away team, as stored. Null: not told.")
     followed: FollowReason | None = Field(default=None, description="Why the match is the reader's (plan UX, B2): a team "
                                                                     "they follow plays it, or it belongs to a league they "
                                                                     "follow - the suggested ones while they chose none.")
