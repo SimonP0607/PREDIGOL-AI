@@ -31,8 +31,8 @@ Two steps:
    graded with the same rules (2, 4 and 5; rule 3 pools whole editions, so a pooled competition is not split). The Champions League's
    qualifying rounds no longer lower its league phase. The markets stay on ``todas`` (``analytics.market_availability`` has no phase).
 
-Scope: the incremental pass (every night) takes the tracked competitions with a match finished in the last ``RECENT_HOURS`` and the
-tracked ones the matrix has never graded (BE-117: a competition tracked on a Thursday waited for the Sunday); the full pass
+Scope: the incremental pass (every night) takes the tracked competitions with a match finished in the last ``RECENT_HOURS``, the
+tracked ones the matrix has never graded (BE-117: a competition tracked on a Thursday waited for the Sunday) and those with a match of the last ``DATA_REFRESH_DAYS`` whose detail was stored after it was measured (BE-118); the full pass
 (Sundays, and the next nights until one completes - ``full_due`` - or ``--full``) every tracked competition. Of each, its last ``SEASONS_KEPT`` seasons with finished matches (``POOLED_EDITIONS``
 for a one-match competition). Reads stored data only: no provider, no model. Writes only the matrix's tables (and the job ledger, from the
 process). Idempotent: a second pass over the same data changes nothing but the times.
@@ -326,7 +326,14 @@ class Season:
     """A cup (``core.competitions.type = 'cup'``): its phases get cells of their own (PM-02-07)."""
 
 
-SCOPE_SQL: Final = """
+LATE_DATA_SQL: Final = " OR ".join(
+    f"EXISTS (SELECT 1 FROM {table} d WHERE d.fixture_id = f.id AND d.fetched_at > x.measured_at)"
+    for table in ("core.fixture_team_stats", "core.fixture_events", "core.fixture_lineups"))
+"""A match measured BEFORE its detail was stored (BE-117): the history of a competition just tracked is loaded after its matches are
+listed, so the first pass measured them empty and only the Sunday's full pass read them again - K League 2 sat at ``D`` in events
+for a night with events in every match (28-nov-2026). ``fetched_at`` is when the row was stored; ``measured_at`` when it was read."""
+
+SCOPE_SQL: Final = f"""
 WITH comp AS (
     SELECT c.id, c.provider_league_id, lower(coalesce(c.type, '')) = 'cup' AS cup FROM core.competitions c
      WHERE c.is_tracked
@@ -334,7 +341,11 @@ WITH comp AS (
                                 WHERE s.competition_id = c.id AND f.status_group = 'finished' AND f.kickoff_at >= %(since)s
                                   AND f.kickoff_at <= %(now)s)
             OR NOT EXISTS (SELECT 1 FROM analytics.coverage_cells g JOIN core.competition_seasons s ON s.id = g.competition_season_id
-                            WHERE s.competition_id = c.id))
+                            WHERE s.competition_id = c.id)
+            OR EXISTS (SELECT 1 FROM core.fixtures f JOIN core.competition_seasons s ON s.id = f.competition_season_id
+                         JOIN analytics.coverage_fixture_facts x ON x.fixture_id = f.id
+                        WHERE s.competition_id = c.id AND f.status_group = 'finished' AND f.kickoff_at >= %(late_since)s
+                          AND f.kickoff_at <= %(now)s AND ({LATE_DATA_SQL})))
 )
 SELECT s.id, comp.id, comp.provider_league_id, s.season,
        (SELECT count(*) FROM core.fixtures f WHERE f.competition_season_id = s.id) AS fixtures, comp.cup
@@ -349,7 +360,8 @@ def scope(conn: psycopg.Connection[Any], *, now: datetime, full: bool, only: set
     (``POOLED_EDITIONS`` when it is a one-match competition). Oldest first within a competition, so that rule 2 finds the season
     before already graded."""
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(SCOPE_SQL, {"all": full or only is not None, "since": now - timedelta(hours=RECENT_HOURS), "now": now})
+        cur.execute(SCOPE_SQL, {"all": full or only is not None, "since": now - timedelta(hours=RECENT_HOURS), "now": now,
+                                   "late_since": now - timedelta(days=DATA_REFRESH_DAYS)})
         rows = cur.fetchall()
     by_comp: dict[int, list[Season]] = {}
     for sid, cid, league, season, fixtures, cup in rows:
@@ -363,13 +375,6 @@ def scope(conn: psycopg.Connection[Any], *, now: datetime, full: bool, only: set
         out.extend(reversed(keep))
     return out
 
-
-LATE_DATA_SQL: Final = " OR ".join(
-    f"EXISTS (SELECT 1 FROM {table} d WHERE d.fixture_id = f.id AND d.fetched_at > x.measured_at)"
-    for table in ("core.fixture_team_stats", "core.fixture_events", "core.fixture_lineups"))
-"""A match measured BEFORE its detail was stored (BE-117): the history of a competition just tracked is loaded after its matches are
-listed, so the first pass measured them empty and only the Sunday's full pass read them again - K League 2 sat at ``D`` in events
-for a night with events in every match (28-nov-2026). ``fetched_at`` is when the row was stored; ``measured_at`` when it was read."""
 
 TO_MEASURE_SQL: Final = f"""
 SELECT f.id, f.competition_season_id, f.kickoff_at,

@@ -354,3 +354,30 @@ def test_the_incremental_pass_measures_again_a_match_whose_detail_arrived_later(
     # and once read, they are left alone again
     r = job.run_pass(c, now=wednesday + timedelta(minutes=5), full=False)
     assert r.facts == 1
+
+
+def test_a_competition_with_no_recent_match_is_read_again_when_the_detail_of_a_week_old_match_arrives_late(conn: psycopg.Connection) -> None:
+    """BE-118 (2-dic-2026): five matches of 29-nov had their detail stored 14 to 74 minutes after the 30-nov pass measured them; their
+    competitions had no match in the last 48 h, so the incremental pass never took them and the facts stayed stale for days."""
+    c = conn
+    h = payload(c)
+    comp = competition(c, 990023)
+    cs = season(c, comp, 2026)
+    monday = NOW + timedelta(days=1)
+    week = [match(c, cs, monday - timedelta(days=3, hours=i), corners=(None, None), h=h) for i in range(12)]
+    before = monday - timedelta(days=2)
+    for table in ("core.fixture_team_stats", "core.fixture_events", "core.fixture_lineups"):
+        c.execute(f"UPDATE {table} SET fetched_at = %s WHERE fixture_id = ANY(%s)", (before, week))
+    c.commit()
+    job.run_pass(c, now=monday - timedelta(days=2), full=True)
+    # nothing new for the competition: out of the scope of the night's pass
+    r = job.run_pass(c, now=monday, full=False)
+    assert r.seasons == 0 and r.facts == 0
+    # the corners of those matches arrive after the measure: the competition is in scope again, only for them
+    c.execute("UPDATE core.fixture_team_stats SET corners = 5, fetched_at = %s WHERE fixture_id = ANY(%s)", (monday - timedelta(hours=20), week))
+    c.commit()
+    r = job.run_pass(c, now=monday, full=False)
+    assert r.seasons == 1 and r.facts == 12
+    # and once read, it is left alone again
+    r = job.run_pass(c, now=monday + timedelta(days=1), full=False)
+    assert r.seasons == 0 and r.facts == 0
