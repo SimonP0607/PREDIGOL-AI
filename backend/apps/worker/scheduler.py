@@ -124,6 +124,10 @@ at worst, and a duplicated tick costs nothing at all.
   * ``pick_explanations``  every 15 min (``FBI_PICK_EXPLANATIONS_MINUTES``), only while ``FBI_PICK_EXPLANATIONS=shadow`` (off by default): the
     explanation of each pick that entered a parlay or qualified, and the basic chronicle of its match, kept ONCE before kick-off
     (``fbi.chronicle.pick_explanation_job``, IA-254), into ``ai.pick_explanations``. No model, no cost; nothing a reader, a pick or a decision reads.
+  * ``parlay_lab``  every 30 min (``FBI_PARLAY_LAB_MINUTES``), only while ``FBI_PARLAY_LAB=shadow`` (off by default): the permanent parlay laboratory
+    (``fbi.parlaylab.job``, IA-257): the wave of the current six-hour slot (at most 1000 combinations of 2 to 5 legs from at most 800 selections in at
+    most 15 s, registered as drawn) and the settlement of the combinations whose legs are all final, into ``ai.parlay_lab_*``. No model, no cost, no
+    money; nothing a reader, a pick, a parlay or a decision reads.
   * ``chronicle_update``  every 2 min, only while ``FBI_CHRONICLE_LINEUP=shadow`` (off by default): for each E3 of the evaluation cycle of a
     match with a chronicle, one new version of it in ``ai.chronicles`` with the paragraph of the official line-up and the why of each
     selection, by template (``fbi.chronicle.update_job``, IA-116). No model, no cost; nothing a reader, a pick or a decision reads.
@@ -1339,6 +1343,25 @@ async def _pick_explanations() -> None:
     await asyncio.to_thread(_pick_explanations_now)
 
 
+def _parlay_lab_now() -> None:
+    """The parlay laboratory (IA-257): one pass. Never raises; writes only ``ai.parlay_lab_*`` (no model, no cost, nothing published)."""
+    from fbi.parlaylab import job as parlay_lab
+
+    if parlay_lab.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            r = parlay_lab.run_job(conn, at=now(), code_version=code_version())
+        log.info("parlay_lab.run", **r.as_json())
+    except Exception as exc:
+        log.error("parlay_lab.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _parlay_lab() -> None:
+    new_run_id()
+    await asyncio.to_thread(_parlay_lab_now)
+
+
 def _chronicle_update_now() -> None:
     """The chronicle after the official line-up (IA-116): one pass. Never raises; writes only ``ai.chronicles`` (route none, cost 0)."""
     from fbi.chronicle import update_job
@@ -2413,7 +2436,7 @@ WORKER_JOB_TYPES = frozenset({
     "player_forecast_shadow", "stats_documents", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
     "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
-    "context_facts", "analysis_v1", "pick_explanations",
+    "context_facts", "analysis_v1", "pick_explanations", "parlay_lab",
 }) | frozenset(job_book.BOOKED_JOB_TYPES)
 """The ledger job types this worker opens (fbi.ops.run_watchdog: a run of one of these, opened before the current
 worker process and recorded without an owner, belonged to a previous worker)."""
@@ -2992,6 +3015,15 @@ async def main() -> None:
                           misfire_grace_time=pick_explanation_job.every_minutes() * 60, next_run_time=moment + timedelta(minutes=9))
     else:
         log.info("worker.pick_explanations_off", hint="FBI_PICK_EXPLANATIONS is not shadow: no pick explanation is kept")
+    from fbi.parlaylab import job as parlay_lab_job
+
+    if parlay_lab_job.mode() == "shadow":
+        # IA-257: the permanent parlay laboratory; no model, no cost, no money; nothing reaches a reader or changes a pick.
+        scheduler.add_job(_deadline("parlay_lab", "parlay_lab", _parlay_lab), "interval", minutes=parlay_lab_job.every_minutes(), id="parlay_lab",
+                          max_instances=1, coalesce=True, misfire_grace_time=parlay_lab_job.every_minutes() * 60,
+                          next_run_time=moment + timedelta(minutes=11))
+    else:
+        log.info("worker.parlay_lab_off", hint="FBI_PARLAY_LAB is not shadow: the parlay laboratory draws and settles nothing")
     from fbi.chronicle import review_v2 as chronicle_review_v2
     from fbi.chronicle import update_job as chronicle_update
 

@@ -67,6 +67,8 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "analysis_v1": timedelta(minutes=25),
     # the explanation of a pick kept before kick-off (IA-254): no model, at most 40 picks a pass, a few indexed reads each.
     "pick_explanations": timedelta(minutes=10),
+    # the parlay laboratory (IA-257): one wave of at most 15 s of drawing plus its writes and the settlement of what is due; no model.
+    "parlay_lab": timedelta(minutes=10),
     # the chronicle after the line-up (IA-116): no model, at most 50 E3 a pass, a few small reads each.
     "chronicle_update": timedelta(minutes=5),
     # the factual review of the single chronicle (IA-118): no model, at most 200 chronicles a run.
