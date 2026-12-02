@@ -51,8 +51,10 @@ def one(conn: psycopg.Connection[Any], pick_id: int) -> dict[str, Any]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(RESULT_SQL, {"id": pick_id})
         result = cur.fetchone()
+    documents = loaded.notes.get("documents") or {}
+    rebuilt = any(isinstance(d, dict) and d.get("status") == "ok" for d in documents.values())
     return {"explanation": explanation.as_json(), "notes": loaded.notes, "result": None if result is None else str(result["result_status"]),
-            "houses": loaded.pick.houses}
+            "houses": loaded.pick.houses, "rebuildable": rebuilt}
 
 
 def parlay(conn: psycopg.Connection[Any], parlay_id: int) -> dict[str, Any]:
@@ -70,11 +72,12 @@ def sample(conn: psycopg.Connection[Any], *, days: int, limit: int) -> dict[str,
         ids = [int(r["pick_id"]) for r in cur.fetchall()]
     rows = [one(conn, i) for i in ids]
     verdicts = Counter(r["explanation"]["verdict"] for r in rows)
-    conflicts = Counter(c for r in rows for c in r["explanation"]["conflicts"])
+    conflicts = Counter(c for r in rows for c in set(r["explanation"]["conflicts"]))
     thin = sum(1 for r in rows if r["houses"] is None or r["houses"] < pe.MIN_HOUSES)
     results = Counter(r["result"] or "sin liquidar" for r in rows)
+    gone = sum(1 for r in rows if not r["rebuildable"])
     return {"version": pe.VERSION, "days": days, "picks": len(rows), "verdicts": dict(verdicts), "conflicts": dict(conflicts),
-            "thin_market": thin, "results": dict(results), "rows": rows}
+            "thin_market": thin, "results": dict(results), "not_rebuildable": gone, "rows": rows}
 
 
 def render_one(o: dict[str, Any]) -> str:
@@ -107,14 +110,18 @@ def render(r: dict[str, Any]) -> str:
     if not n:
         return out[0] + "\n  Ninguno.\n"
     out.append("  Veredicto: " + "; ".join(f"{VERDICT_ES[v]} {r['verdicts'].get(v, 0)}" for v in pe.VERDICTS))
-    out.append("  Conflictos: " + ("; ".join(f"{k} {v}" for k, v in sorted(r["conflicts"].items())) or "ninguno"))
+    out.append(f"  No reconstruibles (los documentos de estadísticas de ese momento ya no existen): {r['not_rebuildable']} de {n}; su «nada la respalda» "
+               "no juzga el pick: dice que lo conocido entonces no se conserva")
+    out.append("  Conflictos (cada uno una vez por pick): " + ("; ".join(f"{k} {v}" for k, v in sorted(r["conflicts"].items())) or "ninguno"))
     out.append(f"  Referencia de mercado de menos de {pe.MIN_HOUSES} casas (o sin dato): {r['thin_market']} de {n}")
     out.append("  Resultados: " + "; ".join(f"{k} {v}" for k, v in sorted(r["results"].items())))
     if n < MIN_FOR_VERDICT:
         out.append(f"  Con menos de {MIN_FOR_VERDICT} picks no hay veredicto sobre ninguna proporción.")
     for row in r["rows"]:
         e = row["explanation"]
-        out.append(f"  - pick {e['pick_id']} · {VERDICT_ES[e['verdict']]} · conflictos: {', '.join(e['conflicts']) or 'ninguno'} · casas: {row['houses']}")
+        names = sorted(set(e["conflicts"]))
+        out.append(f"  - pick {e['pick_id']} · {VERDICT_ES[e['verdict']]}{'' if row['rebuildable'] else ' (no reconstruible)'} · conflictos: "
+                   f"{', '.join(names) or 'ninguno'} · casas: {row['houses']}")
     return "\n".join(out) + "\n"
 
 
