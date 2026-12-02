@@ -203,12 +203,17 @@ def _conflicts(pick: PickIn, plan: plan_v2.Plan, reviews: Sequence[ReviewIn], si
             f"{len(figures)} model versions give between {lo} % and {hi} % to this selection"
             + (f"; {len(old)} with data more than a day old." if old else ".")))
     before = [r for r in reviews if kickoff is None or r.reviewed_at < kickoff]
+    seen: dict[tuple[str, str, str | None], int] = {}
     for r in sorted(before, key=lambda x: x.reviewed_at):
         if r.decision in DOWNGRADES:
-            out.append(Statement(
-                "revision_la_rebaja", {"engine": r.engine, "decision": r.decision},
-                f"Una revisión ({r.engine}) la rebajó antes del partido" + (f": {r.reason}" if r.reason else "."),
-                f"A review ({r.engine}) downgraded it before the match" + (f": {r.reason}" if r.reason else ".")))
+            seen[(r.engine, r.decision, r.reason)] = seen.get((r.engine, r.decision, r.reason), 0) + 1
+    for (engine, decision, reason), times in seen.items():
+        again_es = f" (la misma revisión, {times} veces)" if times > 1 else ""
+        again_en = f" (the same review, {times} times)" if times > 1 else ""
+        out.append(Statement(
+            "revision_la_rebaja", {"engine": engine, "decision": decision, "times": times},
+            f"Una revisión ({engine}) la rebajó antes del partido" + (f": {reason}" if reason else ".") + again_es,
+            f"A review ({engine}) downgraded it before the match" + (f": {reason}" if reason else ".") + again_en))
     if pick.data_cutoff is not None and pick.decided_at - pick.data_cutoff > STALE:
         hours = int((pick.decided_at - pick.data_cutoff).total_seconds() // 3600)
         out.append(Statement(
