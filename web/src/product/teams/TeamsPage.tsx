@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Search, Star } from "lucide-react";
+import { ChevronRight, Globe, Search, Star } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
@@ -52,13 +52,16 @@ export function byRegion(
 export const NATION_SHORTCUTS = [
   "Colombia",
   "Brazil",
-  "Argentina",
   "Spain",
-  "England",
   "Germany",
   "Netherlands",
   "South Africa",
+  "Argentina",
+  "England",
 ] as const;
+
+/** Sheet E01: six national sides in three columns; «Ver todas las selecciones» opens the rest of the shortcuts. */
+export const NATIONS_SHOWN = 6;
 
 /**
  * The national side a shortcut stands for among the answers of the search: the team named after that country (the provider's
@@ -118,6 +121,7 @@ export function TeamsPage() {
   // plan PM, PM-09-04: with the competition's page on, a competition leads to it; off, to its matches as before
   const { competitionPage } = usePmReaderSwitches();
   const [q, setQ] = useState("");
+  const [allNations, setAllNations] = useState(false);
   const term = useDebounced(q.trim());
   const favorites = useQuery({ ...live.favorites, enabled: open && reader });
   const found = useQuery({ ...live.teamSearch(term), enabled: open && term.length >= 2 });
@@ -206,10 +210,22 @@ export function TeamsPage() {
         </section>
       ) : null}
       <section aria-labelledby="teams-mine" className="space-y-2">
-        <h2 id="teams-mine" className="flex items-center gap-2 text-title">
-          <Star aria-hidden className="h-4 w-4 text-gold" />
-          {t("profiles.teams.mine")}
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="teams-mine" className="flex items-center gap-2 text-title">
+            <Star aria-hidden className="h-4 w-4 text-gold" />
+            {t("profiles.teams.mine")}
+          </h2>
+          {mine.length > 0 ? (
+            <Link
+              to="/profile/$section"
+              params={{ section: "football" }}
+              data-testid="teams-edit-favorites"
+              className="text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t("profiles.teams.editFavorites")}
+            </Link>
+          ) : null}
+        </div>
         {mine.length === 0 ? (
           <Card className="p-4">
             <p className="text-sm text-muted-foreground">{t("profiles.teams.mineNone")}</p>
@@ -222,20 +238,21 @@ export function TeamsPage() {
             </Link>
           </Card>
         ) : (
+          // Sheet E01: a strip of cards of one width, to scroll sideways, never a wall of them.
           <ul
-            className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+            className="scroll-strip flex snap-x gap-2 overflow-x-auto pb-1"
             data-testid="teams-mine-list"
           >
             {mine.map((team) => {
               const next = nextOf(team.id);
               const rival = next ? (next.home.id === team.id ? next.away : next.home) : null;
               return (
-                <li key={team.id} className="min-w-0">
+                <li key={team.id} className="w-37 shrink-0 snap-start">
                   <Link
                     to="/teams/$teamId"
                     params={{ teamId: String(team.id) }}
                     data-testid="teams-mine-card"
-                    className="card-surface flex h-full min-h-[8.5rem] flex-col items-center gap-2 rounded-card p-3 text-center hover:bg-elevated"
+                    className="card-surface flex h-full min-h-[8.5rem] flex-col items-start gap-2 rounded-card p-3 text-left hover:bg-elevated"
                   >
                     <TeamLogo src={team.logo_url} name={team.name} size={44} />
                     <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
@@ -260,11 +277,9 @@ export function TeamsPage() {
         <h2 id="teams-nations" className="text-title">
           {t("profiles.teams.nations")}
         </h2>
-        <ul
-          className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-4"
-          data-testid="teams-nations-grid"
-        >
+        <ul className="grid grid-cols-3 gap-2" data-testid="teams-nations-grid">
           {NATION_SHORTCUTS.map((en, i) => {
+            if (!allNations && i >= NATIONS_SHOWN) return null;
             const label = countryName(en) ?? en;
             const team = nationOf(nationQueries[i]?.data?.data ?? [], en);
             const card =
@@ -300,6 +315,19 @@ export function TeamsPage() {
             );
           })}
         </ul>
+        <button
+          type="button"
+          onClick={() => setAllNations((v) => !v)}
+          aria-expanded={allNations}
+          data-testid="teams-nations-toggle"
+          className="inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          {allNations ? t("profiles.teams.nationsFewer") : t("profiles.teams.nationsAll")}
+          <ChevronRight
+            aria-hidden
+            className={cn("h-3.5 w-3.5 transition-transform", allNations && "-rotate-90")}
+          />
+        </button>
         <p className="text-caption text-muted-foreground">{t("profiles.teams.nationsHelp")}</p>
       </section>
       <section aria-labelledby="teams-comps" className="space-y-2">
@@ -319,11 +347,23 @@ export function TeamsPage() {
                 data-region={region}
               >
                 <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 text-sm font-semibold">
-                    {tc(`competitions.directory.region.${region}`)}
+                  <span
+                    aria-hidden
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-elevated text-muted-foreground"
+                  >
+                    <Globe className="h-4 w-4" />
                   </span>
-                  <span className="numeric text-caption text-subtle-foreground">
-                    {t("profiles.teams.countries", { n: countries.length })}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">
+                      {tc(`competitions.directory.region.${region}`)}
+                    </span>
+                    <span className="numeric block text-caption text-subtle-foreground">
+                      {t("profiles.teams.countriesCount", { count: countries.length })}
+                      {" · "}
+                      {t("profiles.teams.leaguesCount", {
+                        count: countries.reduce((n, g) => n + g.competitions.length, 0),
+                      })}
+                    </span>
                   </span>
                   <ChevronRight
                     aria-hidden
@@ -336,7 +376,7 @@ export function TeamsPage() {
                       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
                         <span className="min-w-0 flex-1 text-sm font-semibold">{g.label}</span>
                         <span className="numeric text-caption text-subtle-foreground">
-                          {g.competitions.length}
+                          {t("profiles.teams.leaguesCount", { count: g.competitions.length })}
                         </span>
                         <ChevronRight
                           aria-hidden

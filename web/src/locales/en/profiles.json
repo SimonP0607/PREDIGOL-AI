@@ -97,7 +97,14 @@
     "nations": "National teams",
     "nationsHelp": "Tap a national team to search for it; you can also type its name above.",
     "world": "International",
-    "countries": "{n} countries"
+    "countries": "{n} countries",
+    "editFavorites": "Edit favourites",
+    "nationsAll": "See all national teams",
+    "nationsFewer": "See fewer national teams",
+    "countriesCount_one": "{count} country",
+    "countriesCount_other": "{count} countries",
+    "leaguesCount_one": "{count} league",
+    "leaguesCount_other": "{count} leagues"
   },
   "teamMissing": "This team does not exist or has no data."
 }

@@ -14,7 +14,7 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import { byCountry, byRegion, NATION_SHORTCUTS, nationOf } from "./TeamsPage";
+import { byCountry, byRegion, NATION_SHORTCUTS, NATIONS_SHOWN, nationOf } from "./TeamsPage";
 import { REGIONS } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -154,12 +154,12 @@ describe("Equipos como portada (AP-E02)", () => {
     expect(NATION_SHORTCUTS.map((n) => countryName(n))).toEqual([
       "Colombia",
       "Brasil",
-      "Argentina",
       "España",
-      "Inglaterra",
       "Alemania",
       "Países Bajos",
       "Sudáfrica",
+      "Argentina",
+      "Inglaterra",
     ]);
     setLocale("en");
     expect(countryName("Spain")).toBe("Spain");
@@ -218,5 +218,32 @@ describe("Equipos · selecciones con escudo y título de la lista por región (U
   test("cada atajo es un país conocido y el título de la lista nombra región y país", () => {
     expect(NATION_SHORTCUTS.length).toBe(8);
     expect(t("profiles.teams.competitions")).toMatch(/región y país|region and country/i);
+  });
+});
+
+describe("Equipos · portada según la lámina E01 (UX-280)", () => {
+  test("seis selecciones a la vista, en el orden de la lámina; el resto, tras «Ver todas»", () => {
+    setLocale("es");
+    expect(NATIONS_SHOWN).toBe(6);
+    expect(NATION_SHORTCUTS.slice(0, NATIONS_SHOWN).map((n) => countryName(n))).toEqual([
+      "Colombia",
+      "Brasil",
+      "España",
+      "Alemania",
+      "Países Bajos",
+      "Sudáfrica",
+    ]);
+    expect(t("profiles.teams.nationsAll")).toBe("Ver todas las selecciones");
+  });
+
+  test("cada región dice cuántos países y cuántas ligas trae, con singular y plural", () => {
+    setLocale("es");
+    expect(t("profiles.teams.countriesCount", { count: 1 })).toBe("1 país");
+    expect(t("profiles.teams.countriesCount", { count: 10 })).toBe("10 países");
+    expect(t("profiles.teams.leaguesCount", { count: 1 })).toBe("1 liga");
+    expect(t("profiles.teams.leaguesCount", { count: 24 })).toBe("24 ligas");
+    setLocale("en");
+    expect(t("profiles.teams.leaguesCount", { count: 24 })).toBe("24 leagues");
+    setLocale("es");
   });
 });
