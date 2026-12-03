@@ -107,6 +107,12 @@ export const live = {
    * «¿Por qué este pick?» (plan UX, B3): asked for when the reader opens it (the sheet sets `enabled`); the same for every
    * reader, kept a minute - its price now moves, its reasons do not.
    */
+  keptExplanation: (pickId: number) => ({
+    queryKey: ["v1", "kept-explanation", pickId],
+    queryFn: () => v1.keptExplanation(pickId),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
   pickExplanation: (pickId: number, preview: Preview) => ({
     queryKey: ["v1", "pick-explanation", pickId, preview ?? "qualified"],
     queryFn: () => v1.pickExplanation(pickId, { preview }),

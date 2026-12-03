@@ -1,0 +1,58 @@
+{
+  "title": "Explanation kept by Intelligence",
+  "note": "What PrediGol Intelligence wrote before the match, as it was kept. Only the administration sees it; it does not change what a reader sees.",
+  "loading": "Reading the kept explanation…",
+  "none": "No explanation has been kept for this pick yet.",
+  "error": "The kept explanation could not be read.",
+  "verdict": {
+    "explicable": "Backed",
+    "en_conflicto": "In conflict",
+    "sin_respaldo": "Not enough backing"
+  },
+  "conflict": {
+    "title": "These disagree:",
+    "cifra_distinta": "the pick's figure and the match's single figure",
+    "revision_la_rebaja": "the review downgraded the pick",
+    "modelos_en_desacuerdo": "the model versions",
+    "other": "another check"
+  },
+  "summary": {
+    "title": "In brief",
+    "selection": "Chosen",
+    "backs": "What backs it",
+    "against": "What goes against it"
+  },
+  "showAll": "See the full analysis",
+  "hideAll": "Hide the full analysis",
+  "parts": {
+    "seleccion": "Selection",
+    "fundamento": "Grounds",
+    "en_contra": "Against",
+    "cuota": "Price",
+    "limites": "Limits",
+    "auditoria": "Audit"
+  },
+  "audit": {
+    "title": "Audit of the explanation",
+    "note": "When it was chosen and with what data. It is not a sporting argument."
+  },
+  "late": "This explanation was kept after the match began: it does not count as what was known before.",
+  "rebuildable": "The evidence of that moment can be rebuilt.",
+  "notRebuildable": "The evidence of that moment cannot be rebuilt.",
+  "chronicle": {
+    "title": "Basic statistical chronicle of the match",
+    "note": "Eleven blocks with figures and their source. A block without data says why and is never filled in.",
+    "noData": "no data",
+    "cite": "{source}, sample {n}",
+    "citeNoSample": "{source}",
+    "omitted": {
+      "muestra_insuficiente": "sample too small",
+      "cifra_no_publicada": "figure not published",
+      "sin_documento": "no document for the team",
+      "pocos_rivales_ubicados": "too few opponents placed",
+      "sin_precio": "no price",
+      "referencia_insuficiente": "reference too small"
+    },
+    "omittedOther": "other cause"
+  }
+}

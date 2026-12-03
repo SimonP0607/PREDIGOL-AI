@@ -1,0 +1,58 @@
+{
+  "title": "Explicación guardada por Intelligence",
+  "note": "Lo que PrediGol Intelligence escribió antes del partido, tal como se guardó. Solo la ve la administración; no cambia lo que ve un lector.",
+  "loading": "Leyendo la explicación guardada…",
+  "none": "Todavía no se guardó ninguna explicación para este pick.",
+  "error": "No se pudo leer la explicación guardada.",
+  "verdict": {
+    "explicable": "Con respaldo",
+    "en_conflicto": "En conflicto",
+    "sin_respaldo": "Sin respaldo suficiente"
+  },
+  "conflict": {
+    "title": "Se contradicen:",
+    "cifra_distinta": "la cifra del pick y la cifra única del partido",
+    "revision_la_rebaja": "la revisión rebajó el pick",
+    "modelos_en_desacuerdo": "las versiones del modelo",
+    "other": "otra comprobación"
+  },
+  "summary": {
+    "title": "En breve",
+    "selection": "Se eligió",
+    "backs": "Lo respalda",
+    "against": "Va en contra"
+  },
+  "showAll": "Ver análisis completo",
+  "hideAll": "Ocultar el análisis completo",
+  "parts": {
+    "seleccion": "Selección",
+    "fundamento": "Fundamento",
+    "en_contra": "En contra",
+    "cuota": "Cuota",
+    "limites": "Límites",
+    "auditoria": "Auditoría"
+  },
+  "audit": {
+    "title": "Auditoría de la explicación",
+    "note": "Cuándo se eligió y con qué datos. No es un argumento deportivo."
+  },
+  "late": "Esta explicación se guardó después de empezar el partido: no cuenta como lo que se sabía antes.",
+  "rebuildable": "La evidencia de ese momento se puede reconstruir.",
+  "notRebuildable": "La evidencia de ese momento no se puede reconstruir.",
+  "chronicle": {
+    "title": "Crónica estadística básica del partido",
+    "note": "Once bloques con cifras y su fuente. Un bloque sin dato dice por qué y nunca se rellena.",
+    "noData": "sin dato",
+    "cite": "{source}, muestra {n}",
+    "citeNoSample": "{source}",
+    "omitted": {
+      "muestra_insuficiente": "muestra insuficiente",
+      "cifra_no_publicada": "cifra no publicada",
+      "sin_documento": "sin documento del equipo",
+      "pocos_rivales_ubicados": "pocos rivales ubicados",
+      "sin_precio": "sin precio",
+      "referencia_insuficiente": "referencia insuficiente"
+    },
+    "omittedOther": "otra causa"
+  }
+}
