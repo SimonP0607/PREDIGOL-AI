@@ -168,10 +168,10 @@ export function DayNav({
   today: string;
   onChange: (day: string) => void;
 }) {
-  const tomorrow = shiftDay(today, 1);
-  // REVIEW point 3: Hoy, Mañana, then the day after as its date ("lun, 12 oct") - never today's date again.
-  const after = shiftDay(today, 2);
-  const quick = day === today || day === tomorrow || day === after;
+  // Sheet P01: yesterday, today and the three days after as tiles (the weekday over the day's number; «Hoy» for today), then the
+  // calendar. The arrows still step a day at a time beyond them.
+  const days = [-1, 0, 1, 2, 3].map((n) => shiftDay(today, n));
+  const quick = days.includes(day);
   const strip = useRef<HTMLDivElement>(null);
   useScrollCue(strip);
   return (
@@ -193,40 +193,39 @@ export function DayNav({
         ref={strip}
         className="scroll-strip -my-1 flex min-w-0 flex-1 items-stretch gap-1.5 py-1 sm:flex-none"
       >
-        <button
-          type="button"
-          aria-pressed={day === today}
-          onClick={() => onChange(today)}
-          className={dayTile(day === today)}
-        >
-          {t("common.day.today")}
-          <span className={DAY_NUMBER}>{dayNumber(today)}</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={day === tomorrow}
-          onClick={() => onChange(tomorrow)}
-          className={dayTile(day === tomorrow)}
-        >
-          {t("common.day.tomorrow")}
-          <span className={DAY_NUMBER}>{dayNumber(tomorrow)}</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={day === after}
-          onClick={() => onChange(after)}
-          className={dayTile(day === after)}
-          data-testid="day-after-tomorrow"
-        >
-          {/* its whole date for a screen reader; the tile draws the weekday and the number */}
-          <span className="sr-only">{formatDate(zonedInstant(after, 12))}</span>
-          <span aria-hidden className="first-letter:uppercase">
-            {weekday(after)}
-          </span>
-          <span aria-hidden className={DAY_NUMBER}>
-            {dayNumber(after)}
-          </span>
-        </button>
+        {days.map((d) =>
+          d === today ? (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={day === d}
+              onClick={() => onChange(d)}
+              className={dayTile(day === d)}
+              data-testid="day-today"
+            >
+              {t("common.day.today")}
+              <span className={DAY_NUMBER}>{dayNumber(d)}</span>
+            </button>
+          ) : (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={day === d}
+              onClick={() => onChange(d)}
+              className={dayTile(day === d)}
+              data-testid="day-tile"
+            >
+              {/* its whole date for a screen reader; the tile draws the weekday and the number */}
+              <span className="sr-only">{formatDate(zonedInstant(d, 12))}</span>
+              <span aria-hidden className="first-letter:uppercase">
+                {weekday(d)}
+              </span>
+              <span aria-hidden className={DAY_NUMBER}>
+                {dayNumber(d)}
+              </span>
+            </button>
+          ),
+        )}
         <DatePicker day={day} active={!quick} onChange={onChange} />
       </div>
       <ArrowButton
