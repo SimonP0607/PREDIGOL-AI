@@ -12,6 +12,7 @@ from apps.worker import scheduler as worker
 from fbi.ops import flow, run_watchdog
 from fbi.parlaylab import generator
 from fbi.picks import parlay_lab_job as job
+from fbi.picks import parlay_lab_report as report
 from fbi.picks import parlay_lab_store as store
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,17 +41,18 @@ def test_the_job_is_registered_everywhere_a_job_must_be() -> None:
 
 
 def test_the_laboratory_calls_no_model_spends_nothing_and_writes_only_its_tables() -> None:
-    source = inspect.getsource(job) + inspect.getsource(store) + inspect.getsource(generator)
+    source = inspect.getsource(job) + inspect.getsource(store) + inspect.getsource(generator) + inspect.getsource(report)
     for word in ("call_json", "UsageLedger", "capability_budget", "llm", "ai.usage"):
         assert word not in source, word
     for table in ("UPDATE ", "DELETE FROM", "intel.decisions", "INSERT INTO picks", "INSERT INTO intel", "picks.parlays"):
         assert table not in source.replace("UPDATE OR", ""), table
     inserts = {line.split("INSERT INTO")[1].split("(")[0].strip() for line in source.splitlines() if "INSERT INTO" in line}
-    assert inserts == {"ai.parlay_lab_waves", "ai.parlay_lab_combos", "ai.parlay_lab_legs", "ai.parlay_lab_settlements"}
+    assert inserts == {"ai.parlay_lab_waves", "ai.parlay_lab_combos", "ai.parlay_lab_legs", "ai.parlay_lab_settlements", "ai.parlay_lab_hypotheses",
+                       "ai.parlay_lab_reports"}
 
 
 def test_the_laboratory_never_publishes_or_stakes() -> None:
-    source = inspect.getsource(job) + inspect.getsource(store)
+    source = inspect.getsource(job) + inspect.getsource(store) + inspect.getsource(report)
     for word in ("publish", "can_publish", "stake", "STAKE"):
         assert word not in source.replace("Nothing here is published", "").replace("published", "p"), word
 

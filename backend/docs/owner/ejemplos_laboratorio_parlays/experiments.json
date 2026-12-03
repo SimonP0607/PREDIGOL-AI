@@ -1,0 +1,246 @@
+{
+  "data": {
+    "available": true,
+    "caution": "Una hipótesis registrada no es un hallazgo. Ninguna cambia un modelo ni un producto sin evidencia suficiente y la firma del dueño.",
+    "items": [
+      {
+        "baseline": {
+          "eligible": true,
+          "n_legs": 2
+        },
+        "definition_sha": "0f6c84d2504a2c5c1fa5096faa50d851c548b2d1ab3ab83ee570bae55b9e34f7",
+        "direction": "less",
+        "group": {
+          "eligible": true,
+          "n_legs": 3
+        },
+        "key": "control_mas_selecciones_aciertan_menos",
+        "metric": "hit_rate",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [],
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles de 3 selecciones aciertan con menor frecuencia que las de 2 (control del método, esperable por construcción).",
+        "title": "Control: 3 selecciones aciertan menos que 2"
+      },
+      {
+        "baseline": {
+          "eligible": true,
+          "n_legs": 2
+        },
+        "definition_sha": "ded1f497c08c4be29e8a9509d4489df5432cf4519d3c4cc6cef8dad993f60275",
+        "direction": "greater",
+        "group": {
+          "eligible": true,
+          "n_legs_gte": 4
+        },
+        "key": "optimismo_crece_con_las_selecciones",
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [],
+        "rung": "observacion",
+        "statement": "En las combinaciones elegibles de 4 o más selecciones la probabilidad conjunta del generador supera más a lo observado que en las de 2.",
+        "title": "El optimismo de la probabilidad conjunta crece con el número de selecciones"
+      },
+      {
+        "baseline": {
+          "band": "2_5_to_5",
+          "eligible": true
+        },
+        "definition_sha": "9cf40256d8cbdebd4b11c89c540ea9106410f330eb18f5c2b10e0d6f80db74a1",
+        "direction": "greater",
+        "group": {
+          "band": "ge25",
+          "eligible": true
+        },
+        "key": "optimismo_en_cuotas_combinadas_altas",
+        "metric": "optimism",
+        "n_baseline": 1,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [],
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con cuota combinada de 25 o más tienen más optimismo que las de 2,5 a 5.",
+        "title": "Las cuotas combinadas muy altas son las más optimistas"
+      },
+      {
+        "baseline": {
+          "eligible": true,
+          "structure": "distinct"
+        },
+        "definition_sha": "a351be9806cf4cbc5fa1329c0a1f436edaeeedd2753d8249af10cf3d51e596cb",
+        "direction": "different",
+        "group": {
+          "eligible": true,
+          "structure": "same_match"
+        },
+        "key": "mismo_partido_difiere_de_partidos_distintos",
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [
+          "proposal:462"
+        ],
+        "rung": "observacion",
+        "statement": "El optimismo de las combinaciones elegibles de selecciones del mismo partido difiere del de las de partidos distintos.",
+        "title": "Combinar selecciones del mismo partido cambia la fiabilidad de la conjunta"
+      },
+      {
+        "baseline": {
+          "eligible": true,
+          "scope": "same_day"
+        },
+        "definition_sha": "f03e519b33bbc6dc46d15d4d4b7b774e855270e6648d17897af4a3cf6e8780f8",
+        "direction": "different",
+        "group": {
+          "eligible": true,
+          "scope": "multiday"
+        },
+        "key": "multidia_difiere_del_mismo_dia",
+        "metric": "hit_rate",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [],
+        "rung": "observacion",
+        "statement": "La frecuencia de acierto de las combinaciones elegibles multidía difiere de la de las del mismo día.",
+        "title": "Las combinaciones multidía difieren de las del mismo día"
+      },
+      {
+        "baseline": {
+          "eligible": false
+        },
+        "definition_sha": "80a81698b6ce8890b15aff2eb4a48f879f4f2c8d14ecf8219650f38a103bfe9c",
+        "direction": "less",
+        "group": {
+          "eligible": true
+        },
+        "key": "elegibles_menos_optimistas_que_exploratorias",
+        "metric": "optimism",
+        "n_baseline": 1,
+        "n_group": 2,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [],
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles tienen menos optimismo que las exploratorias (que no cumplen todas las reglas).",
+        "title": "Las reglas de elegibilidad reducen el optimismo"
+      },
+      {
+        "baseline": {
+          "eligible": true,
+          "lacks_market": "BTTS"
+        },
+        "definition_sha": "f8db2e28fd6d0da78dc4946e15cb4997f42f607c21d3e7e3a19dd5cb8b6e55a4",
+        "direction": "greater",
+        "group": {
+          "eligible": true,
+          "has_market": "BTTS"
+        },
+        "key": "ambos_marcan_optimista",
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [
+          "proposal:535",
+          "proposal:559"
+        ],
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de Ambos marcan tienen más optimismo que las que no la llevan.",
+        "title": "Las selecciones de Ambos marcan inflan la conjunta"
+      },
+      {
+        "baseline": {
+          "eligible": true,
+          "lacks_market": "AH"
+        },
+        "definition_sha": "67c4d2488a5b666b7edd31fbdb0f90ad87009382970ffc2868c341fd3cff50e1",
+        "direction": "greater",
+        "group": {
+          "eligible": true,
+          "has_market": "AH"
+        },
+        "key": "handicap_asiatico_optimista",
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [
+          "proposal:144",
+          "proposal:462",
+          "proposal:570"
+        ],
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de hándicap asiático tienen más optimismo que las que no la llevan.",
+        "title": "Las selecciones de hándicap asiático inflan la conjunta"
+      },
+      {
+        "baseline": {
+          "eligible": true,
+          "lacks_market": "OU"
+        },
+        "definition_sha": "8b6ab1ce19bc608d49a5c6570c5401db6444a441f9becf263ddd5bc2ca2b2083",
+        "direction": "greater",
+        "group": {
+          "eligible": true,
+          "has_market": "OU"
+        },
+        "key": "goles_totales_optimista",
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [
+          "proposal:144",
+          "proposal:535",
+          "proposal:559",
+          "proposal:570"
+        ],
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de goles totales (más/menos) tienen más optimismo que las que no la llevan.",
+        "title": "Las selecciones de goles totales inflan la conjunta"
+      },
+      {
+        "baseline": {
+          "eligible": false
+        },
+        "definition_sha": "64e464e718209a237caedbae9432f12c3cdf616dc45b5985cd0f826eb694fff4",
+        "direction": "different",
+        "group": {
+          "eligible": true
+        },
+        "key": "retorno_hipotetico_elegibles_difiere",
+        "metric": "roi",
+        "n_baseline": 1,
+        "n_group": 2,
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "related": [],
+        "rung": "observacion",
+        "statement": "El retorno hipotético por unidad nominal de las combinaciones elegibles difiere del de las exploratorias (sin ninguna consecuencia sobre D8).",
+        "title": "El retorno hipotético de las elegibles difiere del de las exploratorias"
+      }
+    ],
+    "latest_report": {
+      "built_at": "2031-06-17T12:00:00+00:00",
+      "day": "2031-06-16",
+      "version": "parlay-lab-report-v1"
+    },
+    "n": 10,
+    "no_data": null,
+    "rungs": [
+      "registrada",
+      "observacion",
+      "exploratoria",
+      "sustentada",
+      "no_sustentada"
+    ],
+    "version": "parlay-lab-read-v1"
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/experiments",
+  "synthetic": true
+}

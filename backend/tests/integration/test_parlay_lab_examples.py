@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from fbi.parlaylab import generator as g
+from fbi.picks import parlay_lab_report as report
 from fbi.picks import parlay_lab_store as store
 from tests.integration.test_parlay_lab_api import BASE, BUDGET, client, data
 from tests.integration.test_pick_states import NOW, World
@@ -69,11 +70,14 @@ def renumber(value: Any, seen: dict[str, dict[Any, int]], key: str = "") -> Any:
 
 
 def views(world: World) -> dict[str, Any]:
+    report.run(world.db, at=NOW - timedelta(hours=1), code_version="ejemplo")
     ids = scenario(world)
+    report.run(world.db, at=NOW + timedelta(days=1), code_version="ejemplo")
     c = client(world.db)
     seen: dict[str, dict[Any, int]] = {}
     out = {"summary": data(c, "/summary"), "generation": data(c, "/generation"), "results": data(c, "/results"), "combos": data(c, "/combos"),
-           "combo": data(c, f"/combos/{ids[0]}"), "calibration": data(c, "/calibration"), "health": data(c, "/health"), "patterns": data(c, "/patterns")}
+           "combo": data(c, f"/combos/{ids[0]}"), "calibration": data(c, "/calibration"), "health": data(c, "/health"), "patterns": data(c, "/patterns"),
+           "experiments": data(c, "/experiments"), "learning": data(c, "/learning")}
     out["health"]["waves"] = {**out["health"]["waves"], "avg_seconds": 0.0, "max_seconds": 0.0}
     return {name: {"synthetic": True, "label": LABEL, "route": f"GET {BASE.replace('/api/v1', '')}" + ("/" + name if name not in ("combo",) else "/combos/{id}"),
                    "data": renumber(json.loads(json.dumps(body, default=str)), seen)} for name, body in out.items()}
@@ -81,7 +85,7 @@ def views(world: World) -> dict[str, Any]:
 
 def test_the_examples_are_what_the_real_routes_answer(world: World) -> None:
     made = views(world)
-    assert made["results"]["data"]["evaluation"]["overall"]["settled"] >= 1 and made["patterns"]["data"]["available"] is False
+    assert made["results"]["data"]["evaluation"]["overall"]["settled"] >= 1 and made["patterns"]["data"]["available"] is True and made["patterns"]["data"]["hypotheses"]
     for name, body in made.items():
         path = DIR / f"{name}.json"
         text = json.dumps(body, ensure_ascii=False, indent=2, sort_keys=True) + "\n"

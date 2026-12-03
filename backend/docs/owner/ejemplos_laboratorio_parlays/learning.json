@@ -1,0 +1,72 @@
+{
+  "data": {
+    "available": true,
+    "by_rung": {
+      "observacion": 10
+    },
+    "caution": "Observación temprana no es evidencia. Se promueve o descarta solo con muestra suficiente, ajuste por comparaciones múltiples y la firma del dueño.",
+    "history": [
+      {
+        "built_at": "2031-06-17T12:00:00+00:00",
+        "by_rung": {
+          "observacion": 10
+        },
+        "day": "2031-06-16",
+        "sample": {
+          "clusters": 1,
+          "combinations": 4,
+          "days_with_settled": 1,
+          "distinct_matches": 2,
+          "distinct_selections": 2,
+          "note": "Las combinaciones comparten selecciones y partidos: la muestra efectiva es la de grupos independientes (clusters), no la de combinaciones.",
+          "settled_clusters": 1,
+          "settled_combinations": 3
+        },
+        "totals": {
+          "combinations": 4,
+          "eligible": 3,
+          "lost": 2,
+          "pending": 1,
+          "settled": 3,
+          "void": 0,
+          "won": 1
+        }
+      }
+    ],
+    "ladder": [
+      "observacion",
+      "hipotesis",
+      "experimento_preinscrito",
+      "evaluacion_prospectiva",
+      "muestra_suficiente",
+      "promover_o_descartar"
+    ],
+    "latest_report": {
+      "built_at": "2031-06-17T12:00:00+00:00",
+      "day": "2031-06-16",
+      "version": "parlay-lab-report-v1"
+    },
+    "no_data": null,
+    "pipeline": [],
+    "sample": {
+      "clusters": 1,
+      "combinations": 4,
+      "days_with_settled": 1,
+      "distinct_matches": 2,
+      "distinct_selections": 2,
+      "note": "Las combinaciones comparten selecciones y partidos: la muestra efectiva es la de grupos independientes (clusters), no la de combinaciones.",
+      "settled_clusters": 1,
+      "settled_combinations": 3
+    },
+    "thresholds": {
+      "alpha": 0.05,
+      "clusters_observation": 30,
+      "clusters_test": 200,
+      "days": 28
+    },
+    "version": "parlay-lab-read-v1"
+  },
+  "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
+  "route": "GET /admin/intelligence/parlay-lab/learning",
+  "synthetic": true
+}

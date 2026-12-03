@@ -81,8 +81,22 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, mode_word: Mode | None =
         with conn.transaction():
             made = store.write_wave(conn, day=day, slot=slot, at=at, window=window, combos=combos, report=report, budget=budget, code_version=code_version)
     counts = store.settle(conn, at=at, before=at - SETTLE_AFTER)
+    _report(conn, at=at, code_version=code_version)
     return RunReport(word, wave if made is not None else None, report.pool_size, 0 if made is None else made[0], 0 if made is None else made[1],
                      report.seconds, report.stopped_by if made is not None else None, counts["settled"], counts["waiting"])
+
+
+def _report(conn: psycopg.Connection[Any], *, at: datetime, code_version: str | None) -> None:
+    """IA-260: register the pre-registered hypotheses and keep the report of the day that ended. It never stops the wave or the settlement."""
+    from fbi.picks import parlay_lab_report
+
+    try:
+        with conn.transaction():
+            r = parlay_lab_report.run(conn, at=at, code_version=code_version)
+        if r["hypotheses_registered"] or r["report_built"]:
+            log.info("parlay_lab.report", **r)
+    except Exception as exc:  # the report is history, not the lab: a failure is logged and tried again on the next pass
+        log.error("parlay_lab.report_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 def run_job(conn: psycopg.Connection[Any], *, at: datetime, code_version: str | None = None) -> RunReport:

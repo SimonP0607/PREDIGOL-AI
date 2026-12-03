@@ -1,8 +1,9 @@
 """The parlay laboratory (IA-257), read for the Admin Console (IA-258). Reading only; admin only; nothing here is shown to a reader.
 
 Every view says what it is made of: its sample size, whether a group is an observation or has enough settled combinations, and what is exploratory
-(``eligible`` false, or without a joint probability) and what is not. Views whose data does not exist yet (patterns, experiments, learning: they need
-the pre-registered hypotheses of a later piece) answer ``available: false`` with the reason, so the web does not have to guess. The version of every
+(``eligible`` false, or without a joint probability) and what is not. The patterns, experiments and learning views (IA-260) read the
+pre-registered hypotheses and the daily reports kept by the laboratory: they never compute anything heavy on request, and before the first report they
+say plainly that there is none yet (the hypotheses are registered, their rung is ``registrada``). The version of every
 answer is ``parlay-lab-read-v1``. A table the database does not have yet leaves the answer «sin dato»; nothing else fails.
 """
 
@@ -14,7 +15,7 @@ from typing import Any, Final, Literal
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.parlaylab import evaluate as ev
-from fbi.parlaylab import generator, switch
+from fbi.parlaylab import generator, patterns, switch
 
 VERSION: Final = "parlay-lab-read-v1"
 EXISTS_SQL: Final = "SELECT to_regclass('ai.parlay_lab_combos') IS NOT NULL AS ok"
@@ -89,11 +90,6 @@ SELECT (SELECT count(*) FROM ai.parlay_lab_waves WHERE generated_at >= %(since)s
        pg_total_relation_size('ai.parlay_lab_combos')::bigint AS combos_bytes, pg_total_relation_size('ai.parlay_lab_legs')::bigint AS legs_bytes,
        pg_total_relation_size('ai.parlay_lab_waves')::bigint AS waves_bytes, pg_total_relation_size('ai.parlay_lab_settlements')::bigint AS settlements_bytes
 """
-
-_NOT_YET: Final = {"patterns": "Las hipótesis se preinscriben en un tramo posterior: hoy no hay ninguna registrada.",
-                   "experiments": "Los experimentos preinscritos llegan en un tramo posterior: hoy no hay ninguno registrado.",
-                   "learning": "El aprendizaje incremental parte de las hipótesis preinscritas, que aún no existen."}
-
 
 def _there(conn: Conn) -> bool:
     row = fetch_one(conn, EXISTS_SQL)
@@ -179,6 +175,94 @@ def combo(conn: Conn, combo_id: int) -> dict[str, Any]:
             "reading": ("independiente_supuesto" if row["p_joint_method"] == "product_independent" else "sin_conjunta_por_dependencia")}
 
 
+HYPOTHESES_EXIST_SQL: Final = "SELECT to_regclass('ai.parlay_lab_hypotheses') IS NOT NULL AS ok"
+HYPOTHESES_SQL: Final = """
+SELECT key, title, statement, metric, direction, group_filter, baseline_filter, related, definition_sha, rule_version, registered_at
+  FROM ai.parlay_lab_hypotheses ORDER BY id
+"""
+LATEST_REPORT_SQL: Final = "SELECT day, built_at, payload FROM ai.parlay_lab_reports ORDER BY day DESC LIMIT 1"
+HISTORY_SQL: Final = """
+SELECT day, built_at, payload->'totals' AS totals, payload->'sample' AS sample, payload->'patterns'->'by_rung' AS by_rung
+  FROM ai.parlay_lab_reports ORDER BY day DESC LIMIT %(n)s
+"""
+PIPELINE_SQL: Final = "SELECT status, count(*)::int AS n, min(created_at) AS oldest FROM analytics.research_hypotheses GROUP BY status ORDER BY status"
+
+
+def _registry(conn: Conn) -> list[dict[str, Any]] | None:
+    row = fetch_one(conn, HYPOTHESES_EXIST_SQL, {}) or {}
+    return list(fetch_all(conn, HYPOTHESES_SQL, {})) if row.get("ok") else None
+
+
+def _latest(conn: Conn) -> dict[str, Any] | None:
+    if not (fetch_one(conn, "SELECT to_regclass('ai.parlay_lab_reports') IS NOT NULL AS ok", {}) or {}).get("ok"):
+        return None
+    return fetch_one(conn, LATEST_REPORT_SQL, {})
+
+
+def _by_key(report: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    return {} if report is None else {h["key"]: h for h in report["payload"].get("patterns", {}).get("hypotheses", [])}
+
+
+def _report_ref(report: dict[str, Any] | None) -> dict[str, Any] | None:
+    return None if report is None else {"day": report["day"].isoformat(), "built_at": report["built_at"].isoformat(), "version": report["payload"].get("version")}
+
+
+def experiments(conn: Conn) -> dict[str, Any]:
+    """The pre-registered hypotheses (the registry): what each compares, its expected direction, when it was registered and its rung in the latest
+    report. Registered once, never edited; only combinations known after the registration count for each."""
+    if not _there(conn):
+        return {**_empty(), "items": []}
+    registry = _registry(conn)
+    if registry is None:
+        return {**_empty("tabla_inexistente"), "items": []}
+    report = _latest(conn)
+    judged = _by_key(report)
+    items = [{"key": h["key"], "title": h["title"], "statement": h["statement"], "metric": h["metric"], "direction": h["direction"],
+              "group": h["group_filter"], "baseline": h["baseline_filter"], "related": h["related"], "definition_sha": h["definition_sha"],
+              "registered_at": h["registered_at"].isoformat(), "rung": judged.get(h["key"], {}).get("rung", "registrada"),
+              "n_group": judged.get(h["key"], {}).get("n_group", 0), "n_baseline": judged.get(h["key"], {}).get("n_baseline", 0)} for h in registry]
+    return {"version": VERSION, "available": True, "no_data": None if items else "sin dato", "n": len(items), "items": items,
+            "latest_report": _report_ref(report), "rungs": ["registrada", "observacion", "exploratoria", "sustentada", "no_sustentada"],
+            "caution": "Una hipótesis registrada no es un hallazgo. Ninguna cambia un modelo ni un producto sin evidencia suficiente y la firma del dueño."}
+
+
+def patterns_view(conn: Conn) -> dict[str, Any]:
+    """The comparisons of the latest daily report: for each hypothesis the group against its baseline, with the sample in clusters, the interval,
+    the p-value and the one adjusted for looking at many, and its rung. Before the first report: the registry, without figures."""
+    if not _there(conn):
+        return {**_empty(), "hypotheses": []}
+    report = _latest(conn)
+    if report is None:
+        registry = _registry(conn)
+        n = 0 if registry is None else len(registry)
+        return {"version": VERSION, "available": True, "no_data": "sin dato", "reason": "aun_no_hay_informe_diario", "registered": n, "hypotheses": [],
+                "detail": "El primer informe se guarda al terminar el primer día completo del laboratorio; hasta entonces las hipótesis están solo registradas."}
+    p = report["payload"].get("patterns", {})
+    return {"version": VERSION, "available": True, "no_data": None, "latest_report": _report_ref(report), "sample": report["payload"].get("sample"),
+            "hypotheses": p.get("hypotheses", []), "by_rung": p.get("by_rung", {}), "thresholds": p.get("thresholds"), "caution": p.get("caution")}
+
+
+def learning(conn: Conn) -> dict[str, Any]:
+    """The learning ladder in one place: how many hypotheses are on each rung, what stands behind the totals (effective sample), the history of the
+    daily reports and what the research pipeline (the proposals awaiting triage) has. Nothing is promoted from here."""
+    if not _there(conn):
+        return {**_empty(), "history": []}
+    report = _latest(conn)
+    pipeline = [{"status": r["status"], "n": r["n"], "oldest": r["oldest"].date().isoformat()}
+                for r in fetch_all(conn, PIPELINE_SQL, {})] if (fetch_one(conn, "SELECT to_regclass('analytics.research_hypotheses') IS NOT NULL AS ok", {}) or {}).get("ok") else []
+    history: list[dict[str, Any]] = []
+    if report is not None:
+        history = [{"day": r["day"].isoformat(), "built_at": r["built_at"].isoformat(), "totals": r["totals"], "sample": r["sample"], "by_rung": r["by_rung"]}
+                   for r in fetch_all(conn, HISTORY_SQL, {"n": 30})]
+    p = {} if report is None else report["payload"].get("patterns", {})
+    return {"version": VERSION, "available": True, "no_data": None if report is not None else "sin dato", "latest_report": _report_ref(report),
+            "ladder": ["observacion", "hipotesis", "experimento_preinscrito", "evaluacion_prospectiva", "muestra_suficiente", "promover_o_descartar"],
+            "by_rung": p.get("by_rung", {}), "sample": None if report is None else report["payload"].get("sample"), "history": history,
+            "pipeline": pipeline, "thresholds": {"clusters_observation": patterns.MIN_CLUSTERS_OBSERVATION, "clusters_test": patterns.MIN_CLUSTERS_TEST,
+                                                  "days": patterns.MIN_DAYS, "alpha": patterns.ALPHA},
+            "caution": "Observación temprana no es evidencia. Se promueve o descarta solo con muestra suficiente, ajuste por comparaciones múltiples y la firma del dueño."}
+
+
 def calibration(conn: Conn, *, frm: date | None, to: date | None, eligible: bool | None) -> dict[str, Any]:
     """The joint probability the generator gave against what happened, in bins, over the settled combinations that have one; and the plan's
     criterion (at most two points of optimism) with its sample. Combinations without a joint probability are not here: they are counted."""
@@ -217,8 +301,3 @@ def health(conn: Conn, *, at: datetime) -> dict[str, Any]:
             "backlog": {"unsettled_overdue": t.get("overdue")},
             "storage": {"total_bytes": total, "combos_bytes": h.get("combos_bytes"), "legs_bytes": h.get("legs_bytes"),
                         "waves_bytes": h.get("waves_bytes"), "settlements_bytes": h.get("settlements_bytes")}}
-
-
-def not_yet(view: Literal["patterns", "experiments", "learning"]) -> dict[str, Any]:
-    """The views whose data a later piece creates: said plainly instead of an empty page."""
-    return {"version": VERSION, "available": False, "no_data": "sin dato", "reason": "aun_no_hay_hipotesis_registradas", "detail": _NOT_YET[view]}

@@ -1,9 +1,358 @@
 {
   "data": {
-    "available": false,
-    "detail": "Las hipótesis se preinscriben en un tramo posterior: hoy no hay ninguna registrada.",
-    "no_data": "sin dato",
-    "reason": "aun_no_hay_hipotesis_registradas",
+    "available": true,
+    "by_rung": {
+      "observacion": 10
+    },
+    "caution": "Solo cuentan las combinaciones conocidas después del registro de cada hipótesis. La unidad de la muestra es el grupo de combinaciones que comparten selecciones, no la combinación. «Sustentada» describe esta muestra; no cambia ningún modelo, ninguna decisión ni ningún producto: lo decide el dueño.",
+    "hypotheses": [
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "n_legs": 2
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "less",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "n_legs": 3
+        },
+        "key": "control_mas_selecciones_aciertan_menos",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "hit_rate",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles de 3 selecciones aciertan con menor frecuencia que las de 2 (control del método, esperable por construcción).",
+        "title": "Control: 3 selecciones aciertan menos que 2",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "n_legs": 2
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "n_legs_gte": 4
+        },
+        "key": "optimismo_crece_con_las_selecciones",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "En las combinaciones elegibles de 4 o más selecciones la probabilidad conjunta del generador supera más a lo observado que en las de 2.",
+        "title": "El optimismo de la probabilidad conjunta crece con el número de selecciones",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "band": "2_5_to_5",
+          "eligible": true
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "band": "ge25",
+          "eligible": true
+        },
+        "key": "optimismo_en_cuotas_combinadas_altas",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 1,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con cuota combinada de 25 o más tienen más optimismo que las de 2,5 a 5.",
+        "title": "Las cuotas combinadas muy altas son las más optimistas",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "structure": "distinct"
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "different",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "structure": "same_match"
+        },
+        "key": "mismo_partido_difiere_de_partidos_distintos",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "El optimismo de las combinaciones elegibles de selecciones del mismo partido difiere del de las de partidos distintos.",
+        "title": "Combinar selecciones del mismo partido cambia la fiabilidad de la conjunta",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "scope": "same_day"
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "different",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "scope": "multiday"
+        },
+        "key": "multidia_difiere_del_mismo_dia",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "hit_rate",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "La frecuencia de acierto de las combinaciones elegibles multidía difiere de la de las del mismo día.",
+        "title": "Las combinaciones multidía difieren de las del mismo día",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": false
+        },
+        "ci95": [
+          -0.5,
+          -0.5
+        ],
+        "clusters_baseline": 1,
+        "clusters_group": 1,
+        "days": 1,
+        "difference": -0.5,
+        "direction": "less",
+        "direction_observed": "less",
+        "group_filter": {
+          "eligible": true
+        },
+        "key": "elegibles_menos_optimistas_que_exploratorias",
+        "matches_expected_direction": true,
+        "mean_baseline": 0.25,
+        "mean_group": -0.25,
+        "metric": "optimism",
+        "n_baseline": 1,
+        "n_group": 2,
+        "p_value": 0.002,
+        "q_value": null,
+        "reason": "menos_de_30_grupos_independientes_en_un_lado",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles tienen menos optimismo que las exploratorias (que no cumplen todas las reglas).",
+        "title": "Las reglas de elegibilidad reducen el optimismo",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "lacks_market": "BTTS"
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "has_market": "BTTS"
+        },
+        "key": "ambos_marcan_optimista",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de Ambos marcan tienen más optimismo que las que no la llevan.",
+        "title": "Las selecciones de Ambos marcan inflan la conjunta",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "lacks_market": "AH"
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "has_market": "AH"
+        },
+        "key": "handicap_asiatico_optimista",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de hándicap asiático tienen más optimismo que las que no la llevan.",
+        "title": "Las selecciones de hándicap asiático inflan la conjunta",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "lacks_market": "OU"
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "has_market": "OU"
+        },
+        "key": "goles_totales_optimista",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de goles totales (más/menos) tienen más optimismo que las que no la llevan.",
+        "title": "Las selecciones de goles totales inflan la conjunta",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": false
+        },
+        "ci95": [
+          2.645,
+          2.645
+        ],
+        "clusters_baseline": 1,
+        "clusters_group": 1,
+        "days": 1,
+        "difference": 2.645,
+        "direction": "different",
+        "direction_observed": "greater",
+        "group_filter": {
+          "eligible": true
+        },
+        "key": "retorno_hipotetico_elegibles_difiere",
+        "matches_expected_direction": true,
+        "mean_baseline": -1.0,
+        "mean_group": 1.645,
+        "metric": "roi",
+        "n_baseline": 1,
+        "n_group": 2,
+        "p_value": 0.002,
+        "q_value": null,
+        "reason": "menos_de_30_grupos_independientes_en_un_lado",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "El retorno hipotético por unidad nominal de las combinaciones elegibles difiere del de las exploratorias (sin ninguna consecuencia sobre D8).",
+        "title": "El retorno hipotético de las elegibles difiere del de las exploratorias",
+        "version": "parlay-lab-patterns-v1"
+      }
+    ],
+    "latest_report": {
+      "built_at": "2031-06-17T12:00:00+00:00",
+      "day": "2031-06-16",
+      "version": "parlay-lab-report-v1"
+    },
+    "no_data": null,
+    "sample": {
+      "clusters": 1,
+      "combinations": 4,
+      "days_with_settled": 1,
+      "distinct_matches": 2,
+      "distinct_selections": 2,
+      "note": "Las combinaciones comparten selecciones y partidos: la muestra efectiva es la de grupos independientes (clusters), no la de combinaciones.",
+      "settled_clusters": 1,
+      "settled_combinations": 3
+    },
+    "thresholds": {
+      "adjustment": "benjamini_hochberg",
+      "alpha": 0.05,
+      "bootstrap": 1000,
+      "clusters_observation": 30,
+      "clusters_test": 200,
+      "days": 28
+    },
     "version": "parlay-lab-read-v1"
   },
   "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no son combinaciones, partidos, cuotas ni resultados reales. SYNTHETIC: invented data for the design canvas; not real combinations, matches, odds or results.",
