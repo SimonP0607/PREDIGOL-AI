@@ -54,6 +54,11 @@ export interface ReadingNarrative {
   en: NarrativeSection[];
   /** The outlets of the news it tells, once each («Fuentes»). Older answers omit it. */
   sources?: NarrativeSource[];
+  /**
+   * True once the match has started and the last pre-match data told a slightly different story: the newest chronicle written
+   * before kick-off, kept as it was (IA-261). Older answers omit it.
+   */
+  kept_from_before_kickoff?: boolean;
 }
 
 export interface MatchReading {
