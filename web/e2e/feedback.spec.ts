@@ -180,7 +180,9 @@ async function openTab(
   tab: "analysis" | "postmatch",
 ): Promise<void> {
   await page.goto(`/matches/${fixtureId}`);
-  await page.getByRole("tab", { name: t.match.tabs[tab] }).click();
+  // the Postpartido is in the Análisis since UX-275
+  await page.getByRole("tab", { name: t.match.tabs.analysis }).click();
+  void tab;
 }
 
 function feedbackRows(user: number): string[] {

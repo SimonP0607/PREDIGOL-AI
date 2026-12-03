@@ -1,8 +1,8 @@
 /**
  * PREDIGOL INTELLIGENCE before kick-off (plan Partidos y Match Center, R1-R3): the first block of the Resumen, full width.
  *
- * ONE reading of the match - the chronicle's first stretch when there is one, otherwise the structured reading as a short
- * running text (`ReadingLeadView`) - then the picks PrediGol published for the match, only when there is one (with the
+ * ONE short reading of the match (UX-275: the summary and what could go wrong, or the chronicle's first stretch; the whole
+ * chronicle lives in Análisis, one button away) - then the picks PrediGol published for the match, only when there is one (with the
  * owner's shadow preview on, the picks in evaluation, labelled), and the way to the whole Análisis.
  *
  * What is not here, on purpose: the analysed markets' cards, the AI's «Lectura del día» and the notice of selections in
@@ -48,7 +48,7 @@ export function IntelligenceView({
         <p className="mt-0.5 text-xs text-muted-foreground">{t("match.intelligence.subtitle")}</p>
       </header>
       <div className="space-y-4 px-4 pb-4 pt-3">
-        <ReadingLeadView load={reading} />
+        <ReadingLeadView load={reading} compact />
         {picks}
         <button
           type="button"

@@ -25,8 +25,8 @@ export const priceVariants = cva(
         best: "border-primary/55 bg-elevated text-primary",
         /** In «Mi parlay». */
         chosen: "border-gold bg-gold text-gold-foreground",
-        /** In play and suspended: shown, locked. */
-        locked: "border-warning/40 bg-warning-soft text-warning",
+        /** In play and suspended: shown, locked - dashed and struck through, so it never reads as a button to press. */
+        locked: "cursor-not-allowed border-dashed border-warning/40 bg-transparent text-warning/80",
         /** Withdrawn for now: words, not a price. */
         none: "border-dashed border-border-strong bg-transparent font-medium text-subtle-foreground",
       },

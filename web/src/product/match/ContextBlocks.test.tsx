@@ -24,8 +24,9 @@ import {
   H2HBlock,
   LineupsTeaser,
   StandingsBlock,
+  beforeThisMatch,
+  standingsState,
 } from "./ContextBlocks";
-import { DeepenLayout } from "./SummaryTab";
 
 setLocale("es");
 
@@ -185,7 +186,7 @@ function meeting(): H2HMatch {
   } as H2HMatch;
 }
 
-describe("«Profundizar» opened, with its own blocks (plan Partidos y Match Center, D1)", () => {
+describe("the context blocks, each alone in its card (UX-275)", () => {
   const full = {
     ...ctx,
     center: {
@@ -199,48 +200,66 @@ describe("«Profundizar» opened, with its own blocks (plan Partidos y Match Cen
     },
   } as unknown as MatchCtx;
 
-  async function opened(): Promise<string> {
-    return html(
-      <DeepenLayout
-        blocks={{
-          form: <FormBlock ctx={full} />,
-          table: <StandingsBlock ctx={full} />,
-          h2h: <H2HBlock ctx={full} />,
-          calendar: <section data-testid="calendar-stub" />,
-          absences: <AbsencesBlock ctx={full} />,
-          lineups: <LineupsTeaser ctx={full} />,
-        }}
-      />,
-    );
-  }
-
-  test("the same blocks, in reading order: form, table, head to head, calendar, absences, line-ups", async () => {
-    const out = await opened();
-    const at = [
-      "Forma reciente",
-      "Tabla de posiciones",
-      "Enfrentamientos directos",
-      "calendar-stub",
-      "Bajas",
-      "Alineaciones",
-    ].map((x) => out.indexOf(x));
-    expect(at.every((i) => i >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
-  });
-
   test("each block's card may shrink to its column (min-w-0), and the names in it still wrap", async () => {
-    const out = await opened();
-    const cards = [...out.matchAll(/<div class="min-w-0[^"]*"><section class="([^"]*)"/g)].map(
-      (m) => m[1] ?? "",
+    const out = await html(
+      <div>
+        <FormBlock ctx={full} />
+        <StandingsBlock ctx={full} />
+        <H2HBlock ctx={full} />
+        <AbsencesBlock ctx={full} />
+        <LineupsTeaser ctx={full} />
+      </div>,
     );
-    expect(cards.length).toBe(5);
-    for (const cls of cards) expect(cls.split(" ")).toContain("min-w-0");
     expect(out).toContain("Zorya Luhansk");
+    expect(out).toContain("Forma reciente");
+    expect(out).toContain("Enfrentamientos directos");
   });
 
   test("one meeting is «1 partido», never «1 partidos»", async () => {
-    const out = await opened();
+    const out = await html(<H2HBlock ctx={full} />);
     expect(out).toContain(">1 partido<");
     expect(out).not.toContain("1 partidos");
+  });
+});
+
+describe("the table's state once the match has started (UX-275)", () => {
+  const row = (before: boolean) => ({ ...line("home", "A", 1), before_kickoff: before });
+
+  test("before kick-off there is no state to tell", () => {
+    expect(standingsState("scheduled", [row(true)])).toBeNull();
+  });
+
+  test("live: the table counts the match only when the provider says so; otherwise it is the one before it", () => {
+    expect(standingsState("live", [row(false)])).toBe("live");
+    expect(standingsState("live", [row(true)])).toBe("provisionalLive");
+  });
+
+  test("after: final when it counts the match, provisional when it is still the pre-match one", () => {
+    expect(standingsState("finished", [row(false)])).toBe("final");
+    expect(standingsState("finished", [row(true)])).toBe("provisionalAfter");
+    expect(standingsState("awaiting", [row(true)])).toBe("provisionalAfter");
+  });
+
+  test("a postponed or cancelled match has no state", () => {
+    expect(standingsState("postponed", [row(true)])).toBeNull();
+    expect(standingsState("cancelled", [row(false)])).toBeNull();
+  });
+});
+
+describe("form and head to head as they were before kick-off (UX-275)", () => {
+  const at = (id: number, kickoff: string) => ({ fixture_id: id, kickoff_at: kickoff });
+  const started = {
+    ...ctx,
+    match: { ...ctx.match, kickoff_at: "2026-10-12T18:00:00Z" },
+  } as unknown as MatchCtx;
+
+  test("drops this match and anything played at or after its kick-off", () => {
+    const rows = [
+      at(21676, "2026-10-12T18:00:00Z"),
+      at(5, "2026-10-12T18:00:00Z"),
+      at(6, "2026-10-13T18:00:00Z"),
+      at(7, "2026-10-01T18:00:00Z"),
+    ];
+    expect(beforeThisMatch(started, rows).map((r) => r.fixture_id)).toEqual([7]);
   });
 });

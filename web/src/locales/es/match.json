@@ -91,12 +91,8 @@
     "notAvailable": "No disponible para este partido"
   },
   "picks": {
-    "title": "Picks para este partido",
     "none": "No hay picks de PrediGol para este partido.",
     "noneShadow": "No hay picks shadow para este partido.",
-    "showAll": "Ver los {count} picks",
-    "showLess": "Ver menos",
-    "prematchTitle": "Picks prepartido",
     "prematchBadge": "PICK PREPARTIDO",
     "takenAt": "Tomado a las {time}",
     "oddsTaken": "Cuota {odds}",
@@ -361,7 +357,8 @@
       "wins": "Victorias",
       "draws": "Empates",
       "losses": "Derrotas"
-    }
+    },
+    "final": "Estadísticas finales"
   },
   "players": {
     "title": "Mejores valorados",
@@ -382,29 +379,16 @@
     "showLess": "Ver menos"
   },
   "result": {
-    "title": "Resultado",
-    "pending": "El resultado aún no está confirmado.",
-    "fullTime": "Final",
-    "halfTime": "Descanso",
-    "extraTime": "Tiempo extra",
-    "penalties": "Penales",
-    "totalGoals": "Goles totales",
-    "btts": "Ambos marcaron"
+    "title": "Resultado"
   },
   "context": {
     "title": "Antes del partido",
-    "subtitle": "Forma, tabla y enfrentamientos directos"
+    "subtitle": "Forma reciente y enfrentamientos directos, como se conocían antes del pitido"
   },
   "deepen": {
-    "title": "Profundizar",
-    "subtitle": "Forma, tabla, cara a cara, calendario, bajas y alineaciones",
     "rows": {
-      "context": "Forma, tabla y cara a cara",
-      "lineups": "Alineaciones y bajas",
       "news": "Noticias del partido"
     },
-    "confirmed": "Confirmadas",
-    "pending": "Por confirmar",
     "lineupsPending": "Aún sin alineación oficial: suele publicarse una hora antes.",
     "noNews": "Todavía no hay noticias de este partido.",
     "seeNews": "Ver noticias"
@@ -923,25 +907,19 @@
     }
   },
   "picksTab": {
-    "title": "Picks para este partido",
     "intro": "Las selecciones que PrediGol publicó para este partido, cada una con su estado ahora; las de más valor primero.",
     "takenTitle": "Picks prepartido",
     "outcome": "Cómo van: {won} ganados · {lost} perdidos · {open} en juego · {void} nulos",
     "postmortems": "Post-mortem de la IA",
     "postmortemsAdmin": "Solo administradores",
-    "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día.",
-    "teaser_one": "{count} pick para este partido",
-    "teaser_other": "{count} picks para este partido",
-    "teaserStarted_one": "{count} pick prepartido",
-    "teaserStarted_other": "{count} picks prepartido",
-    "teaserAction": "Ver picks"
+    "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día."
   },
   "reading": {
     "title": "Lectura del día · antes del partido",
     "subtitle": "Escrita antes del saque: no se actualiza durante el partido.",
+    "hideCards": "Ocultar los mercados",
     "showCards_one": "Ver el mercado analizado ({count})",
-    "showCards_other": "Ver los mercados analizados ({count})",
-    "hideCards": "Ocultar los mercados"
+    "showCards_other": "Ver los mercados analizados ({count})"
   },
   "profile": {
     "title": "Cómo llegan los equipos",
@@ -1027,7 +1005,7 @@
     "marketNote": "La probabilidad implícita es la cuota sin el margen de las casas.",
     "unavailable": "La lectura de este partido no está disponible.",
     "risksTitle": "Riesgos principales",
-    "seeAll": "Ver el análisis completo",
+    "seeAll": "Ver la crónica completa",
     "sections": {
       "summary": "Resumen",
       "context": "Contexto",
@@ -1294,7 +1272,6 @@
       "title": "Después del inicio",
       "intro": "Lo que se publicó una vez empezado el partido."
     },
-    "fromReading": "Qué pasó en el partido: ver el Postpartido",
     "afterKickoff": "Sin picks publicados después del inicio: PrediGol solo publica antes de que empiece el partido.",
     "trackBody": "Los picks publicados cuentan en el historial público."
   },
@@ -1635,8 +1612,45 @@
     "ifHomeWin": "Si gana {team}",
     "ifDraw": "Si empatan",
     "ifAwayWin": "Si gana {team}",
-    "pointsPlaces": "{points} pts · {places}",
-    "sentences": "Ver el análisis en frases",
-    "sentencesHide": "Ocultar las frases"
+    "pointsPlaces": "{points} pts · {places}"
+  },
+  "carousel": {
+    "role": "carrusel",
+    "slide": "diapositiva",
+    "slideOf": "Pick {place} de {total}",
+    "range": "Picks {from}–{to} de {total}",
+    "at": "Pick {place} de {total}",
+    "goTo": "Ir al pick {place}",
+    "prev": "Picks anteriores",
+    "next": "Picks siguientes",
+    "picksLabel": "Picks de PrediGol para este partido",
+    "takenLabel": "Picks de PrediGol antes del inicio"
+  },
+  "phase": {
+    "before": "Antes del partido",
+    "during": "Durante el partido",
+    "after": "Después del partido"
+  },
+  "standingsState": {
+    "final": "Final · incluye este partido",
+    "live": "En vivo · incluye este partido hasta ahora",
+    "provisionalLive": "Provisional · aún no incluye este partido",
+    "provisionalAfter": "Provisional · el proveedor aún no la actualizó tras este partido"
+  },
+  "historicPrices": {
+    "title": "Cuotas de referencia",
+    "note": "Últimas cuotas antes del pitido ({when}). Son un histórico: ya no se puede apostar a ellas.",
+    "none": "No quedó una cuota de referencia antes del pitido."
+  },
+  "analysisTab": {
+    "contextTitle": "Contexto de competición",
+    "contextBody": "Forma reciente y tabla, como se conocían antes del pitido.",
+    "priorBody": "Escrita con los datos de antes del pitido: el resultado no la cambia.",
+    "duringBody": "PrediGol no publica una lectura nueva mientras se juega. Los hechos confirmados —eventos y estadísticas— están en el Resumen, aparte del pronóstico original.",
+    "duringAction": "Ver el Resumen",
+    "afterIntro": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico y los picks no se reescriben con el resultado.",
+    "pickWhyTitle": "Cada pick y por qué terminó así",
+    "pickWhyNone": "PrediGol no publicó picks antes del inicio de este partido.",
+    "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian."
   }
 }

@@ -189,15 +189,15 @@ describe("the key figures read from the facts", () => {
 });
 
 describe("the Análisis with key figures", () => {
-  test("figures and table first, the sentences below and folded, all still there", () => {
+  test("figures and table first, the sentences below, open: nothing is folded (UX-275)", () => {
     const { reading, home, away } = match(4);
     const html = renderToStaticMarkup(<ReadingView load={load(reading)} teams={{ home, away }} />);
     const figures = html.indexOf('data-testid="key-figures"');
-    const folded = html.indexOf('data-testid="reading-sentences"');
+    const sentences = html.indexOf('data-testid="reading-section-');
     expect(figures).toBeGreaterThan(-1);
-    expect(folded).toBeGreaterThan(figures);
-    expect(html).toContain("<details");
-    expect(html).toContain("Ver el análisis en frases");
+    expect(sentences).toBeGreaterThan(figures);
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("Ver el análisis en frases");
     expect(html).toContain("Cifras clave");
     expect(html).toContain("Cómo quedaría la tabla");
     expect(html).toContain(`Si gana ${home}`);
@@ -207,7 +207,7 @@ describe("the Análisis with key figures", () => {
     expect(html).toContain('data-code="form"');
   });
 
-  test("a reading without those facts is shown as it was: no figures, no fold", () => {
+  test("a reading without those facts is shown as it was: no figures", () => {
     const html = renderToStaticMarkup(
       <ReadingView
         load={load({

@@ -135,13 +135,18 @@ test("a finished match explains what the reader saved and why each published pic
     await signIn(page, email);
     await page.goto(`/matches/${fixture}`);
     await settle(page);
-    // six tabs, always (decision 11): the Postpartido is no tab - it opens on top of the Resumen of a finished match
+    // six tabs, always (decision 11): the Postpartido is no tab - UX-275 puts it in the Análisis of a finished match
     await expect(page.locator("#match-tab-postmatch")).toHaveCount(0);
     await expect(page.getByRole("tab")).toHaveCount(6);
     await expect(
       page.locator("#match-tab-summary"),
-      "a finished match opens on its Resumen, the Postpartido on top",
+      "a finished match opens on its Resumen",
     ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByTestId("postmatch"),
+      "the Resumen no longer holds the Postpartido",
+    ).toHaveCount(0);
+    await page.locator("#match-tab-analysis").click();
     const tab = page.getByTestId("postmatch");
 
     // What the reader saved, each with its settlement.
@@ -205,27 +210,13 @@ test("a finished match explains what the reader saved and why each published pic
     ).toEqual([]);
     await assertClean(page, w);
 
-    // The reading's way to the Postpartido, when the match has a reading.
-    const reading = await getJson<{ status: string }>(
-      page.request,
-      `/api/v1/matches/${fixture}/reading`,
-    );
-    if (reading.body.status === "ok") {
-      await page.locator("#match-tab-analysis").click();
-      const to = page.getByTestId("reading-to-postmatch").first();
-      await expect(to).toHaveText(t.match.postmatch.fromReading);
-      await to.click();
-      await expect(page.locator("#match-tab-summary")).toHaveAttribute("aria-selected", "true");
-      await expect(page.getByTestId("postmatch")).toBeVisible();
-    }
-
     // A settled pick in Mis picks opens its match on the Postpartido.
     await page.goto("/my-picks");
     await settle(page);
     const link = page.getByTestId("my-pick-match").filter({ hasText: "QA Bambú" }).first();
     await expect(link).toHaveAttribute("href", new RegExp(`/matches/${fixture}#postmatch$`));
     await link.click();
-    await expect(page.locator("#match-tab-summary")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#match-tab-analysis")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("postmatch-saved")).toBeVisible();
   } finally {
     await remove(admin, id, email);
@@ -248,6 +239,7 @@ test("on a 320 px phone the Postpartido reads top to bottom and nothing goes sid
     await signIn(page, email);
     await page.goto(`/matches/${fixture}`);
     await settle(page);
+    await page.locator("#match-tab-analysis").click();
     const tab = page.getByTestId("postmatch");
     await expect(tab.getByTestId("postmatch-saved")).toBeVisible();
     for (const el of await tab.getByTestId("postmatch-why-pick").all()) {
@@ -257,7 +249,7 @@ test("on a 320 px phone the Postpartido reads top to bottom and nothing goes sid
       expect(box!.x + box!.width, "inside the screen").toBeLessThanOrEqual(PHONE.width);
     }
     const order = await tab.evaluate((root) =>
-      ["postmatch-saved", "forecast-vs-result", "prematch-picks"].map((id) => {
+      ["forecast-vs-result", "postmatch-saved"].map((id) => {
         const el = root.querySelector(`[data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : -1;
       }),
@@ -265,7 +257,7 @@ test("on a 320 px phone the Postpartido reads top to bottom and nothing goes sid
     expect(order.every((y) => y >= 0)).toBe(true);
     expect(
       [...order].sort((a, b) => a - b),
-      "what you saved first, then the forecast, then the picks",
+      "the forecast against the result first, then what you saved (a phone reads the columns as one)",
     ).toEqual(order);
     const over = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

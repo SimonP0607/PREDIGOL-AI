@@ -1,214 +1,218 @@
 /// <reference types="bun" />
 /**
- * The Resumen before kick-off (plan de cierre UX, 2.2): what is read to go deeper - form, table, head to head, calendar,
- * absences and line-ups - is folded under «Profundizar» and closed until the reader opens it: the page opens on what
- * helps to understand the match. Folded is not deleted: the section is there, named, with its subtitle.
- *
- * Its order (plan Partidos y Match Center, R1): PrediGol Intelligence, the forecast, «Profundizar» and the best prices - four
- * blocks, full width; the analysed markets' cards are no longer drawn there (they are the owner's, in Avanzado).
+ * The Resumen in its three moments (UX-275): before kick-off (the picks carousel under the header, then two columns), in play
+ * and after the match (events on the left; figures, table, prices and picks on the right, «Antes del partido» below). The
+ * result is not told again in the Resumen, and the news and the line-ups are one card each.
  */
-import { afterEach, describe, expect, test } from "bun:test";
-import { renderToStaticMarkup } from "react-dom/server";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { setLocale } from "@/lib/i18n";
 import type { MatchCtx } from "./context";
-import { readFileSync } from "node:fs";
-import {
-  BEFORE_KICKOFF_ORDER,
-  BEFORE_KICKOFF_SIDE,
-  BeforeKickoffLayout,
-  DeepenLayout,
-  DeepenSection,
-  SidePreviews,
-} from "./SummaryTab";
+import { phaseCtx, renderPage } from "./phaseFixtures";
+import { LineupsPreview, NewsPreview, PreMatchContext, SummaryTab } from "./SummaryTab";
 
 setLocale("es");
 afterEach(() => setLocale("es"));
 
-// The closed section reads nothing from the match: its blocks are not drawn until it is opened.
-const ctx = {
-  fixtureId: "21676",
-  match: {
-    id: 21676,
-    home: { id: 1, name: "Livyi Bereh", logo_url: null },
-    away: { id: 2, name: "Zorya Luhansk", logo_url: null },
-    competition: { id: 177, name: "Premier League" },
-  },
-  goTo: () => {},
-  center: { data: null, loading: false, error: null, status: null, retry: () => {} },
-} as unknown as MatchCtx;
+const ctxOf = (phase: MatchCtx["phase"]) => phaseCtx(phase);
+const render = renderPage;
 
-function withQuery(node: React.ReactNode): string {
-  const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
-  return renderToStaticMarkup(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
-}
+const order = (html: string, ids: string[]) => ids.map((id) => html.indexOf(`data-testid="${id}"`));
 
-describe("«Profundizar» (sheet P03: three rows)", () => {
-  test("closed on arrival: the first row is the fold, the other two open their tabs, and nothing of the match drawn", () => {
-    const html = withQuery(<DeepenSection ctx={ctx} />);
-    expect(html).toContain('data-testid="match-deepen"');
-    expect(html).toContain("Profundizar");
-    expect(html).toContain("Forma, tabla y cara a cara");
-    expect(html).toContain("Alineaciones y bajas");
-    expect(html).toContain("Por confirmar");
-    expect(html).toContain("Noticias del partido");
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("min-h-14");
-    expect(html).not.toContain("aria-controls");
-    expect(html).not.toContain("Zorya Luhansk");
+describe("before kick-off", () => {
+  let html = "";
+  beforeAll(async () => {
+    html = await render(<SummaryTab ctx={ctxOf("scheduled")} />);
   });
 
-  test("in English", () => {
-    setLocale("en");
-    const html = withQuery(<DeepenSection ctx={ctx} />);
-    expect(html).toContain("Go deeper");
-    expect(html).toContain("Form, table and head to head");
-    expect(html).not.toContain("Profundizar");
-  });
-});
-
-describe("«Profundizar» opened: three rows with no gaps (plan Partidos y Match Center, D1)", () => {
-  const stub = (id: string) => <section data-testid={`stub-${id}`} />;
-  const html = renderToStaticMarkup(
-    <DeepenLayout
-      blocks={{
-        form: stub("form"),
-        table: stub("table"),
-        h2h: stub("h2h"),
-        calendar: stub("calendar"),
-        absences: stub("absences"),
-        lineups: stub("lineups"),
-      }}
-    />,
-  );
-  /** The class of the row with that test id, and the stubs it holds, in order. */
-  function row(id: string): { cls: string; holds: string[] } {
-    const start = html.indexOf(`data-testid="${id}"`);
-    expect(start).toBeGreaterThan(-1);
-    const open = html.lastIndexOf("<div", start);
-    const cls = /class="([^"]*)"/.exec(html.slice(open, start))?.[1] ?? "";
-    const next = ["deepen-row-context", "deepen-row-calendar", "deepen-row-squads"]
-      .map((r) => html.indexOf(`data-testid="${r}"`))
-      .filter((i) => i > start)
-      .sort((a, b) => a - b)[0];
-    const body = html.slice(start, next ?? html.length);
-    return { cls, holds: [...body.matchAll(/data-testid="stub-(\w+)"/g)].map((m) => m[1] ?? "") };
-  }
-
-  test("row 1: form, table and head to head, aligned at the top and never stretched; by the width of the container: one, two, three", () => {
-    const r = row("deepen-row-context");
-    expect(r.holds).toEqual(["form", "table", "h2h"]);
-    expect(r.cls.split(" ")).toEqual(
-      expect.arrayContaining([
-        "grid",
-        "items-start",
-        "grid-cols-1",
-        "@[40rem]:grid-cols-2",
-        "@[64rem]:grid-cols-3",
-      ]),
-    );
-    // by the width of the container, never by the screen's: no md: / lg: columns (AP-P01)
-    expect(r.cls).not.toMatch(/(?:^|\s)(?:sm|md|lg|xl):grid-cols/);
-    expect(r.cls.split(" ")).not.toContain("grid-cols-2");
-    // the grid sits in its own container, and the head to head takes the second row whole, not half of it
-    expect(html).toContain('<div class="@container"><div class="grid grid-cols-1');
-    expect(html).toContain('class="min-w-0 @[40rem]:col-span-2 @[64rem]:col-span-1"');
+  test("the picks come first, then the two columns", () => {
+    const [picks, columns] = order(html, ["summary-picks", "summary-columns"]);
+    expect(picks).toBeGreaterThan(-1);
+    expect(columns).toBeGreaterThan(picks!);
   });
 
-  test("row 2: the calendar alone, across the whole width", () => {
-    const r = row("deepen-row-calendar");
-    expect(r.holds).toEqual(["calendar"]);
-    expect(r.cls).not.toContain("grid");
-  });
-
-  test("row 3: absences and line-ups in two columns, aligned at the top", () => {
-    const r = row("deepen-row-squads");
-    expect(r.holds).toEqual(["absences", "lineups"]);
-    expect(r.cls.split(" ")).toEqual(
-      expect.arrayContaining(["grid", "items-start", "grid-cols-1", "@[40rem]:grid-cols-2"]),
-    );
-    expect(r.cls).not.toMatch(/(?:^|\s)(?:sm|md|lg|xl):grid-cols/);
-    expect(r.cls).not.toContain("@[64rem]:grid-cols-3");
-  });
-
-  test("every cell may shrink below its content's width: nothing pushes the page sideways at 320 px", () => {
-    const cells = [
-      ...html.matchAll(
-        /<div class="([^"]*)"(?: data-testid="[^"]*")?><section data-testid="stub-/g,
-      ),
-    ].map((m) => m[1] ?? "");
-    expect(cells.length).toBe(6);
-    for (const cls of cells) expect(cls.split(" ")).toContain("min-w-0");
-  });
-});
-
-describe("the Resumen before kick-off (plan Partidos y Match Center, R1; plan maestro UX/UI 2026, P03 and P11)", () => {
-  const stub = (id: string) => <section data-testid={`stub-${id}`} />;
-  const blocks = {
-    prices: stub("prices"),
-    deepen: stub("deepen"),
-    forecast: stub("forecast"),
-    picks: stub("picks"),
-    intelligence: stub("intelligence"),
-    previews: stub("previews"),
-  };
-
-  test("on a phone, one column in this order (sheet P03): the pick, Intelligence, the forecast, the best prices, Profundizar", () => {
-    expect([...BEFORE_KICKOFF_ORDER]).toEqual([
-      "picks",
+  test("left: Intelligence, forecast, head to head, calendar, absences; right: prices, news, line-ups - in the phone's order", () => {
+    const blocks = [...html.matchAll(/data-block="(\w+)" class="[^"]*\border-(\d+)\b/g)];
+    const byOrder = blocks.sort((a, b) => Number(a[2]) - Number(b[2])).map((m) => m[1]);
+    expect(byOrder).toEqual([
       "intelligence",
       "forecast",
       "prices",
-      "deepen",
-      "previews",
+      "h2h",
+      "calendar",
+      "absences",
+      "news",
+      "lineups",
     ]);
-    const html = renderToStaticMarkup(<BeforeKickoffLayout blocks={blocks} />);
-    // each block says its place in the column: the order a phone reads, whatever column a desk puts it in
-    BEFORE_KICKOFF_ORDER.forEach((k, i) => {
-      expect(html).toMatch(new RegExp(`data-block="${k}" class="[^"]*\\border-${i + 1}\\b`));
-      expect(html).toContain(`data-testid="stub-${k}"`);
-    });
-    expect(html).toMatch(/data-testid="summary-before"[^>]*|class="flex flex-col/);
+    const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
+    for (const k of ["intelligence", "forecast", "h2h", "calendar", "absences"])
+      expect(main).toContain(`data-block="${k}"`);
+    const side = html.slice(html.indexOf("<aside"));
+    for (const k of ["prices", "news", "lineups"]) expect(side).toContain(`data-block="${k}"`);
   });
 
-  test("at a desk, two columns: the picks and the prices in the side column (sheet P11), nothing narrowed under it", () => {
-    const html = renderToStaticMarkup(<BeforeKickoffLayout blocks={blocks} />);
-    expect([...BEFORE_KICKOFF_SIDE]).toEqual(["picks", "prices", "previews"]);
-    expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_25rem]");
-    // under 1024 px the columns are not boxes: the blocks are the page's own
-    expect(html).not.toMatch(/\bgrid-cols-(?!\[)/);
-    expect(html).not.toContain("max-w-");
-    const side = html.slice(html.indexOf('data-testid="summary-side"'));
-    expect(side).toContain('data-testid="stub-picks"');
-    expect(side).toContain('data-testid="stub-prices"');
-    expect(side).not.toContain('data-testid="stub-forecast"');
+  test("two columns at a desk, one on a phone", () => {
+    expect(html).toContain("lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]");
   });
 
-  test("before kick-off it draws Intelligence and the published picks beside it, never the analysed markets' cards", () => {
-    // the source of the phase's layout: the blocks it hands to the layout, and nothing else
-    const source = readFileSync(new URL("./SummaryTab.tsx", import.meta.url), "utf8");
-    const before = source.slice(
-      source.indexOf("function BeforeKickoff("),
-      source.indexOf("function InPlay("),
-    );
-    expect(before).toContain("<IntelligenceBlock ctx={ctx} picks={false} />");
-    expect(before).toContain("<UpcomingPicks ctx={ctx} />");
-    expect(before).toContain("<ForecastBlock ctx={ctx} />");
-    expect(before).toContain("<DeepenSection ctx={ctx} />");
-    expect(before).toContain("<QuickPricesBlock ctx={ctx} />");
-    expect(before).not.toContain("AnalysisBlock");
-    expect(before).not.toContain("PicksTab");
-    expect(before).not.toContain("ReadingHighlights");
+  test("news and line-ups: one card each, no duplicated table", () => {
+    expect(html.match(/data-testid="summary-news-card"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="summary-lineups-card"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-testid="match-deepen"');
+    expect(html).not.toContain("Profundizar");
+    expect(html).not.toContain('data-testid="table-state"');
   });
 });
 
-describe("the side column's foot at a desk (sheet P11)", () => {
-  test("the match's news come before the line-ups, as the sheet draws them", () => {
-    const html = withQuery(<SidePreviews ctx={ctx} />);
-    expect(html).toContain('data-testid="summary-previews"');
-    const news = html.indexOf("Noticias del partido");
-    const lineups = html.indexOf("Alineaciones");
-    expect(news).toBeGreaterThan(-1);
-    expect(lineups).toBeGreaterThan(news);
+describe("in play", () => {
+  let html = "";
+  beforeAll(async () => {
+    html = await render(<SummaryTab ctx={ctxOf("live")} />);
+  });
+
+  test("events on the left; figures, table, prices and picks on the right; the pre-match context below", () => {
+    expect(html).toContain('data-testid="summary-live-view"');
+    const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
+    expect(main).toContain('data-block="events"');
+    const side = html.slice(html.indexOf("<aside"), html.indexOf('data-testid="summary-prematch"'));
+    for (const k of ["stats", "table", "odds", "picks"])
+      expect(side).toContain(`data-block="${k}"`);
+    expect(html.indexOf('data-testid="summary-prematch"')).toBeGreaterThan(html.indexOf("<aside"));
+  });
+
+  test("never the forecast block, the news or the line-ups, and no second table below", () => {
+    expect(html).not.toContain('data-testid="summary-news-card"');
+    expect(html).not.toContain('data-testid="summary-lineups-card"');
+    const below = html.slice(html.indexOf('data-testid="summary-prematch"'));
+    expect(below).not.toContain("Tabla de posiciones");
+    expect(below).toContain("Antes del partido");
+  });
+});
+
+describe("after the match", () => {
+  let html = "";
+  beforeAll(async () => {
+    html = await render(<SummaryTab ctx={ctxOf("finished")} />);
+  });
+
+  test("the same frame, with the final figures and the reference odds", () => {
+    expect(html).toContain('data-testid="summary-after"');
+    for (const k of ["events", "stats", "table", "odds", "picks"])
+      expect(html).toContain(`data-block="${k}"`);
+    expect(html).toContain("Estadísticas finales");
+  });
+
+  test("the result is not told again, and the post-mortem is not here", () => {
+    expect(html).not.toContain('data-testid="match-result"');
+    expect(html).not.toContain('data-testid="match-postmortems"');
+    expect(html).not.toContain('data-testid="postmatch-columns"');
+  });
+
+  test("the pre-match form and head to head sit below", () => {
+    expect(html.indexOf('data-testid="summary-prematch"')).toBeGreaterThan(html.indexOf("<aside"));
+  });
+});
+
+describe("not played", () => {
+  test("says what happened and keeps the context", async () => {
+    for (const p of ["postponed", "cancelled", "abandoned", "not_played"] as const) {
+      const html = await render(<SummaryTab ctx={ctxOf(p)} />);
+      expect(html).toContain('data-testid="summary-prematch"');
+      expect(html).not.toContain('data-testid="summary-live-view"');
+    }
+  });
+});
+
+describe("the context under the live and the final Resumen", () => {
+  test("form and head to head side by side from 40 rem, one column under it - and no table", async () => {
+    const html = await render(<PreMatchContext ctx={ctxOf("live")} />);
+    expect(html).toContain("@[40rem]:grid-cols-2");
+    expect(html).not.toMatch(/(?:^|\s)(?:sm|md|lg|xl):grid-cols/);
+    expect(html).not.toContain("Tabla de posiciones");
+  });
+});
+
+describe("the cards that open another tab", () => {
+  test("news: named, with the way to the tab", async () => {
+    const html = await render(<NewsPreview ctx={ctxOf("scheduled")} />);
+    expect(html).toContain("Noticias del partido");
+  });
+  test("line-ups: pending when nothing is confirmed", async () => {
+    const html = await render(<LineupsPreview ctx={ctxOf("scheduled")} />);
+    expect(html).toContain("Alineaciones");
+  });
+});
+
+describe("the source", () => {
+  const source = readFileSync(new URL("./SummaryTab.tsx", import.meta.url), "utf8");
+  test("the Resumen no longer draws the result card, the deepen fold or the analysed markets", () => {
+    expect(source).not.toContain("ResultBlock");
+    expect(source).not.toContain("DeepenSection");
+    expect(source).not.toContain("AnalysisBlock");
+  });
+  test("picks keep the board's order: no re-ranking by odds in the frontend", () => {
+    const picks = readFileSync(new URL("./PicksTab.tsx", import.meta.url), "utf8");
+    expect(picks).not.toMatch(/\.sort\(/);
+  });
+});
+
+describe("the table once the match has started (UX-275)", () => {
+  const stateOf = (html: string) =>
+    /data-testid="table-state"\s+data-state="(\w+)"/.exec(html)?.[1];
+
+  test("live, the provider's table still from before the kick-off: provisional, never a projection", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("live", { tableCounts: false })} />);
+    expect(stateOf(html)).toBe("provisionalLive");
+  });
+
+  test("live, a table that already counts the match: live", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("live", { tableCounts: true })} />);
+    expect(stateOf(html)).toBe("live");
+  });
+
+  test("finished: final when it counts the match, provisional when it does not", async () => {
+    expect(
+      stateOf(await render(<SummaryTab ctx={phaseCtx("finished", { tableCounts: true })} />)),
+    ).toBe("final");
+    expect(stateOf(await render(<SummaryTab ctx={phaseCtx("finished")} />))).toBe(
+      "provisionalAfter",
+    );
+  });
+
+  test("both teams are in the table", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("live")} />);
+    expect(html).toContain("Cordillera");
+    expect(html).toContain("Altiplano");
+  });
+});
+
+describe("the odds in each moment (UX-275)", () => {
+  test("in play: suspended prices are named and locked, never offered", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("live", { suspended: true })} />);
+    expect(html).toContain('data-state="suspended"');
+    expect(html).toContain('aria-disabled="true"');
+  });
+
+  test("finished: the last pre-match odds as history, labelled and read-only, never as live prices", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("finished", { withQuotes: true })} />);
+    expect(html).toContain('data-testid="historic-prices"');
+    expect(html).toContain('data-readonly="true"');
+    expect(html).toContain("Cuotas de referencia");
+    expect(html).toContain("Son un histórico");
+    expect(html).not.toContain('data-testid="match-live-odds"');
+  });
+
+  test("finished without a capture: it says so instead of drawing prices", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("finished")} />);
+    expect(html).not.toContain('data-testid="historic-prices"');
+    expect(html).toContain("No quedó una cuota de referencia");
+  });
+});
+
+describe("the context below is what was known before the kick-off (UX-275)", () => {
+  test("the meeting being played and the ones after it are not in the head to head", async () => {
+    const html = await render(<PreMatchContext ctx={phaseCtx("finished")} />);
+    // three meetings in the fixture: one before, this one, one after the kick-off -> «1 partido»
+    expect(html).toContain(">1 partido<");
   });
 });

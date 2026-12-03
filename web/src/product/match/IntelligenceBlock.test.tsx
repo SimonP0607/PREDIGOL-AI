@@ -105,7 +105,7 @@ describe("PrediGol Intelligence, before kick-off", () => {
     expect(html).toContain('data-testid="intelligence-block"');
     expect(html).toContain("PrediGol Intelligence");
     expect(html).toContain('data-testid="reading-see-all"');
-    expect(html).toContain("Ver el análisis completo");
+    expect(html).toContain("Ver la crónica completa");
     // the round as the header reads it
     expect(html).toContain("Partido de La Liga (Jornada 12).");
   });
@@ -197,7 +197,7 @@ describe("PrediGol Intelligence, before kick-off", () => {
     setLocale("en");
     const html = render({ status: "success", picks: [pick(11)], shadow: false, top: [] });
     expect(html).toContain("Published picks");
-    expect(html).toContain("See the full analysis");
+    expect(html).toContain("See the full chronicle");
     expect(html).toContain("PrediGol&#x27;s reading of this match");
     expect(html).toContain("A La Liga match (Matchday 12).");
   });

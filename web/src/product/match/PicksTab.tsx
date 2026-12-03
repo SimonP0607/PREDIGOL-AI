@@ -2,7 +2,7 @@
  * The picks of a match (REVIEW PREDIGOL, point 4; plan UX, A9: in the Resumen before and during the match - the published
  * ones with their state - and in the Postpartido once it is over).
  *
- * before kick-off  every qualified pick of the match, the best value first, in pages of 15 - only when there is one
+ * before kick-off  every qualified pick of the match, the best value first, in a horizontal carousel (UX-275) - only when there is one
  *                  (inside PrediGol Intelligence, plan Partidos y Match Center, R2-R3);
  * after kick-off   the picks PrediGol made before it, as they were taken, with what the match is doing and,
  *                  at the end, their result (En juego / Ganado / Perdido) - never re-priced;
@@ -17,9 +17,8 @@ import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { PostmortemCard } from "@/live/PostmortemsPanel";
 import { ApiErrorNotice } from "@/components/system/LiveState";
-import { PICK_GRID, PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
-import { Pager } from "@/product/shared/Pager";
-import { usePaged } from "@/product/shared/paging";
+import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
+import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";
 import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
 import { SelectablePriceRow } from "@/product/odds/SelectablePrice";
@@ -52,12 +51,12 @@ export type UpcomingPicksLoad =
  */
 export function UpcomingPicksView({
   load,
-  resetKey,
   renderPick,
   focused = null,
 }: {
   load: UpcomingPicksLoad;
-  resetKey: string;
+  /** Kept for the callers that name the match; the carousel starts at the first pick on its own. */
+  resetKey?: string;
   renderPick: (
     pick: PickCardData,
     rank: number | undefined,
@@ -69,7 +68,6 @@ export function UpcomingPicksView({
 }) {
   const picks = load.status === "success" ? load.picks : [];
   const shadow = load.status === "success" && load.shadow;
-  const paged = usePaged(picks, `${resetKey}|${shadow}`);
   if (load.status === "pending") {
     return (
       <div aria-busy="true" aria-label={t("common.loading")} data-testid="match-picks-loading">
@@ -107,14 +105,16 @@ export function UpcomingPicksView({
       <p className="text-caption text-muted-foreground" data-testid="match-picks-origin">
         {t("match.intelligence.picksOrigin")}
       </p>
-      <div className={PICK_GRID}>
-        {paged.items.map((p) => (
+      <Carousel
+        label={t("match.carousel.picksLabel")}
+        slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
+      >
+        {picks.map((p) => (
           <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
             {renderPick(p, rankOf.get(p.pick_id), shadow, focused === p.pick_id)}
           </PickAnchor>
         ))}
-      </div>
-      <Pager paged={paged} />
+      </Carousel>
     </section>
   );
 }
@@ -137,7 +137,6 @@ export function UpcomingPicks({ ctx }: { ctx: MatchCtx }) {
   return (
     <UpcomingPicksView
       load={load}
-      resetKey={ctx.fixtureId}
       focused={focused}
       renderPick={(p, rank, shadow, isFocused) => (
         <PickCard
@@ -160,7 +159,6 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
   const shadow = board?.source === "shadow_preview";
   const picks = (board?.started ?? []).filter((p) => p.fixture_id === Number(ctx.fixtureId));
   const focused = useFocusedPick();
-  const paged = usePaged(picks, `${ctx.fixtureId}|${shadow}`);
   const c = outcomeCounts(picks);
   return (
     <Block
@@ -185,8 +183,11 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
           <p className="numeric text-xs font-medium" data-testid="picks-outcome">
             {t("match.picksTab.outcome", { won: c.won, lost: c.lost, open: c.open, void: c.void })}
           </p>
-          <div className={PICK_GRID}>
-            {paged.items.map((p) => (
+          <Carousel
+            label={t("match.carousel.takenLabel")}
+            slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
+          >
+            {picks.map((p) => (
               <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
                 <StartedPickCard
                   pick={p}
@@ -198,8 +199,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
                 />
               </PickAnchor>
             ))}
-          </div>
-          <Pager paged={paged} />
+          </Carousel>
         </div>
       )}
     </Block>
@@ -207,7 +207,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
 }
 
 /** The admin's view of why each pick of the match won or lost (ai.pick_postmortems). */
-function Postmortems({ ctx }: { ctx: MatchCtx }) {
+export function Postmortems({ ctx }: { ctx: MatchCtx }) {
   const q = useQuery(live.aiPostmortems({ fixture_id: Number(ctx.fixtureId) }));
   const rows = q.data?.data ?? [];
   return (
@@ -241,9 +241,12 @@ function Postmortems({ ctx }: { ctx: MatchCtx }) {
 export function PicksTab({
   ctx,
   why,
+  postmortems = true,
 }: {
   ctx: MatchCtx;
   why?: ((pickId: number) => ReactNode) | undefined;
+  /** The owner's post-mortems under the picks of a finished match; false where the Análisis tells them (UX-275). */
+  postmortems?: boolean;
 }) {
   // «solo fútbol» or a pause (PM-14-07): the picks of the match are not shown (and not asked for: their route answers 403)
   if (useNoPrices()) return null;
@@ -251,7 +254,7 @@ export function PicksTab({
   return (
     <div className="space-y-4">
       <Taken ctx={ctx} why={why} />
-      {ctx.showAdmin && ctx.phase === "finished" ? <Postmortems ctx={ctx} /> : null}
+      {postmortems && ctx.showAdmin && ctx.phase === "finished" ? <Postmortems ctx={ctx} /> : null}
     </div>
   );
 }
