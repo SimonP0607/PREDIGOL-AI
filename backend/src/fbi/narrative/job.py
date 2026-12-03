@@ -89,6 +89,7 @@ from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
 from fbi.api.services.story import Fact
+from fbi.competitions.confederation import EUROPEAN, confederation
 
 log = structlog.get_logger(__name__)
 
@@ -183,12 +184,13 @@ every length and every count itself."""
 GLOSSARY: Final[dict[str, str]] = {
     "match_intro": "the competition [competition], its round [round] and whether it is played on neutral ground [neutral]",
     "match_kind": "a final, the second leg of a tie, a knockout, a derby or a friendly [kind]",
-    "stakes_zone": "the team is in the zone of the table [zone: title, europe = international places, relegation, promotion], "
-                   "in position [rank]",
+    "stakes_zone": "the team is in the zone of the table [zone: title, europe = places for a CONTINENTAL club competition of the "
+                   "competition's own confederation - write «plazas internacionales» / «international places», never «European» nor the "
+                   "name of a continental competition no fact names; relegation, promotion], in position [rank]",
     "stakes_gap_up": "the team is [gap] points from the zone above it [zone]",
     "stakes_gap_down": "the team is [gap] points above the zone below it [zone]",
-    "stakes_pressure": "what the team plays for [pressure: title, europe, relegation, promotion, playoff; settled = nothing "
-                       "left in the table]",
+    "stakes_pressure": "what the team plays for [pressure: title, europe = international (continental) places - never «European» "
+                       "-, relegation, promotion, playoff; settled = nothing left in the table]",
     "first_leg": "the first leg's score: [home_goals] of today's home side, [away_goals] of today's away side",
     "tie_outlook": "the aggregate after 90 minutes: the home side [home] is ahead if it wins today by [ahead_from] goals or "
                    "more (0: a draw is enough; negative: it may lose by that many), level if its margin is [level_at]",
@@ -321,6 +323,9 @@ class NarrativeInput:
     caps: Mapping[str, int]
     """The sections to write and the most sentences each may have."""
     validated: frozenset[str] = frozenset()
+    country: str | None = None
+    """The competition's country as the provider names it (IA-262): it decides which continent a chronicle may name. Not part of what
+    the model is sent nor of the input's hash."""
 
     @property
     def sections(self) -> tuple[str, ...]:
@@ -436,7 +441,8 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
     news, validated = news_of(conn, basis.packet_id)
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
-                          facts=told.facts, news=news, caps=dict(told.caps), validated=validated)
+                          facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
+                          country=(str(fx["competition_country"]) if fx.get("competition_country") else None))
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -702,6 +708,9 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     folded = fold(bare)
     if (m := FORBIDDEN[lang].search(folded)) is not None:
         return f"forbidden phrase: {m.group(0)!r}"
+    conf = confederation(inp.country)
+    if conf is not None and conf != "UEFA" and (m := EUROPEAN.search(folded)) is not None:
+        return f"names Europe ({m.group(0)!r}) in a {conf} competition"
     cited = _facts_cited(refs, inp)
     absences = [f for f in cited if f.code == "absence"]
     if absences:

@@ -54,6 +54,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
 from fbi.api.switches import ON, user_switch
+from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
 
@@ -719,7 +720,7 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
         return None
     content = row["content"] if isinstance(row["content"], Mapping) else {}
     try:
-        return ReadingNarrative(
+        shown = ReadingNarrative(
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
             es=[NarrativeSection.model_validate(x) for x in content.get("es") or []],
             en=[NarrativeSection.model_validate(x) for x in content.get("en") or []],
@@ -727,6 +728,16 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     except ValidationError as exc:
         log.error("reading.narrative_unreadable", narrative_id=row["id"], errors=len(exc.errors()))
         return None
+    fx = _obj(basis.content.get("fixture"))
+    text = " ".join(s.text for lang in (shown.es, shown.en) for sec in lang for s in sec.sentences)
+    wrong = names_europe_wrongly(text, str(fx.get("competition_country") or "") or None,
+                                 names=(str(fx.get("competition") or ""), str(basis.fixture["competition"] or "")))
+    if wrong is not None:
+        # IA-262: a chronicle written before the guard that calls a South American (or other non-European) competition's places
+        # «European» is not shown; the reader keeps the facts.
+        log.warning("reading.narrative_wrong_continent", narrative_id=row["id"], word=wrong)
+        return None
+    return shown
 
 
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None
