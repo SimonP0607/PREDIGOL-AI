@@ -57,6 +57,10 @@ class ReadingNarrative(Contract):
     en: list[NarrativeSection] = Field(description="The same sections in English: the same sentences, references and numbers.")
     sources: list[NarrativeSource] = Field(default_factory=list, description=(
         "The outlets of the news the chronicle tells (none when it tells none): «Fuentes» under the text."))
+    kept_from_before_kickoff: bool = Field(default=False, description=(
+        "True once the match has started and the last pre-match data told a slightly different story than this chronicle: it is "
+        "the newest chronicle written before kick-off, kept as it was («Análisis previo al partido, escrito a las …»). Nothing "
+        "that happened after kick-off is in it (IA-261)."))
 
 
 class MatchReading(Contract):

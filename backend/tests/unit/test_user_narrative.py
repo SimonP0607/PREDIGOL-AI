@@ -13,6 +13,7 @@ from __future__ import annotations
 import ast
 import copy
 import datetime as dt
+import json
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -603,3 +604,79 @@ def test_a_name_is_no_number_when_the_two_languages_are_compared_ia048() -> None
                               "P:results.home.1", "P:results.home.2")
     v = un.validate(un.NarrativeOut.model_validate(data), league)
     assert v.ok, [p.as_json() for p in v.problems]
+
+
+@pytest.mark.parametrize(("lang", "text"), [
+    ("es", "El Manchester United pelea por las plazas europeas desde la cuarta posición."),
+    ("en", "Manchester United are fighting for the European places from fourth."),
+    ("es", "El Manchester United, cuarto, sueña con la Champions League."),
+])
+def test_a_chronicle_of_a_south_american_league_never_names_europe_ia262(lang: str, text: str) -> None:
+    s = un.SentenceOut(text=text, refs=["P:stakes.home"])
+    brazil = inp(country="Brazil", competition="Serie A")
+    assert "names Europe" in (un.check_sentence(s, lang=lang, section="home", inp=brazil) or "")
+    # in a European competition the same sentence is not refused for that (it may still be refused for something else)
+    assert "names Europe" not in (un.check_sentence(s, lang=lang, section="home", inp=inp(country="England")) or "")
+    # and a country PrediGol does not place in a confederation is not judged by it
+    assert "names Europe" not in (un.check_sentence(s, lang=lang, section="home", inp=inp(country="World")) or "")
+
+
+def test_international_places_are_fine_anywhere_and_a_competition_name_is_a_name_ia262() -> None:
+    fine = un.SentenceOut(text="El Manchester United, cuarto, pelea por las plazas internacionales.", refs=["P:stakes.home"])
+    assert un.check_sentence(fine, lang="es", section="home", inp=inp(country="Brazil")) is None
+    named = un.SentenceOut(text="El Manchester United llega a la AFC Champions League Elite con buena forma.", refs=["P:stakes.home"])
+    afc = inp(country="Saudi-Arabia", competition="AFC Champions League Elite")
+    assert "names Europe" not in (un.check_sentence(named, lang="es", section="home", inp=afc) or "")
+
+
+def test_the_country_is_not_sent_to_the_model_nor_part_of_the_hash_ia262() -> None:
+    a, b = inp(), inp(country="Brazil")
+    assert a.hash == b.hash and "Brazil" not in json.dumps(b.body())
+    prompt = " ".join(un.GLOSSARY.values())
+    assert "never «European»" in prompt and "plazas internacionales" in prompt
+
+
+def _salvage(data: dict[str, Any]) -> tuple[un.Verdict, un.Verdict]:
+    out = un.NarrativeOut.model_validate(data)
+    refused = un.validate(out, inp())
+    return refused, un.salvage(out, inp(), refused)
+
+
+def test_a_chronicle_refused_on_one_sentence_keeps_the_rest_in_both_languages_ia264() -> None:
+    data = good()
+    set_text(data, "es", "home", 2, "Es seguro que Lisandro Martínez se pierde el partido.", ["E:101"])  # a forbidden word
+    refused, kept = _salvage(data)
+    assert not refused.ok and kept.ok and kept.problems == []
+    assert kept.content is not None
+    home_es = next(s for s in kept.content["es"] if s["key"] == "home")["sentences"]
+    home_en = next(s for s in kept.content["en"] if s["key"] == "home")["sentences"]
+    assert len(home_es) == len(home_en) == 2, "the refused sentence goes in both languages, nothing else"
+    assert all("seguro" not in s["text"] for s in home_es)
+    assert any("taken out (IA-264)" in p.why for p in kept.dropped), "what was taken out is recorded"
+
+
+def test_a_section_left_empty_or_too_many_sentences_taken_out_is_still_refused_ia264() -> None:
+    data = good()
+    set_text(data, "es", "away", 0, "Es seguro que el Liverpool gana fuera.", ["P:results.away.1"])
+    set_text(data, "es", "away", 1, "Es seguro que Salah juega.", ["P:absences.away.1"])
+    refused, kept = _salvage(data)
+    assert not kept.ok and kept is refused, "a section of the story with nothing left is no chronicle"
+    many = good()
+    for section, i in (("summary", 0), ("home", 0), ("h2h", 0), ("risks", 0), ("away", 0)):
+        set_text(many, "es", section, i, "Es seguro que pasa algo en este partido.", many["es"][section][i]["refs"])
+    assert not _salvage(many)[1].ok, "more than a third of the sentences is no longer the same chronicle"
+
+
+def test_a_structural_fault_is_never_salvaged_ia264() -> None:
+    data = good()
+    data["en"]["home"] = data["en"]["home"][:2]  # the English one sentence shorter than the Spanish
+    refused, kept = _salvage(data)
+    assert not refused.ok and not kept.ok
+
+
+def test_a_sentence_may_cite_up_to_six_facts_ia264() -> None:
+    s = un.SentenceOut(text="Bajas: Lisandro Martínez, Mohamed Salah y Trent Alexander-Arnold, con el cara a cara y la forma.",
+                       refs=["P:absences.home.1", "P:absences.away.1", "P:absences.away.2", "P:h2h", "P:form.home", "P:form.away"])
+    assert "references" not in (un.check_sentence(s, lang="es", section="risks", inp=inp()) or "")
+    s7 = un.SentenceOut(text=s.text, refs=[*s.refs, "P:fixture"])
+    assert "7 references" in (un.check_sentence(s7, lang="es", section="risks", inp=inp()) or "")

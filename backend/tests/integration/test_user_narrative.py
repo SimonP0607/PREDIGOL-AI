@@ -463,3 +463,51 @@ def test_the_job_records_its_run_in_the_ledger(migrated_database: str, monkeypat
         assert row is not None and row[1] == "completed" and row[2].startswith(report.status)
         conn.execute("DELETE FROM raw.ingestion_runs WHERE id = %s", (row[0],))
         conn.commit()
+
+
+def test_once_the_match_starts_the_pre_match_chronicle_is_kept_even_if_the_last_pre_match_story_changed(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-261: PrediGol's pre-match analysis never vanishes when the whistle goes. Before kick-off a chronicle of another story is
+    never shown (the facts are); once the match is in play or over, the newest chronicle written before kick-off is shown again,
+    labelled as kept, and a packet built after kick-off is never read."""
+    fid, _, ids = match(db, world, seed)
+    assert run(db, Model(answer(ids))).counts["ok"] == 1
+    first = narrative(db, monkeypatch, fid, mode="on")
+    assert first is not None and first["kept_from_before_kickoff"] is False
+    three = {"home": {"players": [*STORY["absences"]["home"]["players"], {"name": "Harry Maguire", "key": True,
+                                                                         "type": "Missing Fixture", "reason": "Calf Injury"}]},
+             "away": {"players": []}}
+    newer_packet(db, fid, 8, absences=three)
+    assert narrative(db, monkeypatch, fid, mode="on") is None, "before kick-off: never the chronicle of another story"
+    for phase in ("live", "finished"):
+        db.execute("UPDATE core.fixtures SET status_group = %s WHERE id = %s", (phase, fid))
+        kept = narrative(db, monkeypatch, fid, mode="on")
+        assert kept is not None and kept["kept_from_before_kickoff"] is True and kept["es"] == first["es"], phase
+    assert narrative(db, monkeypatch, fid, mode="off") is None, "the owner's switch still decides"
+    kickoff = scalar(db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (fid,)))
+    late = db.execute("SELECT content FROM ai.match_packets WHERE fixture_id = %s ORDER BY as_of DESC LIMIT 1", (fid,)).fetchone()
+    assert late is not None
+    db.execute("INSERT INTO ai.match_packets (fixture_id, packet_version, as_of, built_at, packet_hash, content, missing) "
+               "VALUES (%s, 'packet-v8', %s, %s, %s, %s, %s)",
+               (fid, kickoff + timedelta(minutes=20), kickoff + timedelta(minutes=21), "f" * 64,
+                Jsonb({**late[0], "absences": {"home": {"players": []}, "away": {"players": []}}}), ["stats"]))
+    basis = reading_service.reading_basis(db, fid, at=kickoff + timedelta(hours=1))
+    assert basis.data_at is not None and basis.data_at <= kickoff, "a packet built after kick-off is never the reading's"
+
+
+def test_a_chronicle_refused_on_one_sentence_twice_is_kept_without_it_and_paid_once_per_attempt_ia264(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, _, ids = match(db, world, seed)
+    flawed = answer(ids)
+    flawed["es"]["home"][4] = S("Es seguro que en casa suma 3 victorias y 1 empate en 4 partidos.", "P:dossier.teams.home")
+    model = Model(copy.deepcopy(flawed), copy.deepcopy(flawed))
+    report = run(db, model)
+    assert len(model.asked) == 2 and report.counts["ok"] == 1, report.counts
+    row = db.execute("SELECT status, content, rejected FROM ai.user_narratives WHERE fixture_id = %s", (fid,)).fetchone()
+    assert row is not None and row[0] == "ok"
+    home_es = next(s for s in row[1]["es"] if s["key"] == "home")["sentences"]
+    home_en = next(s for s in row[1]["en"] if s["key"] == "home")["sentences"]
+    assert len(home_es) == len(home_en) == 4 and all("seguro" not in s["text"] for s in home_es)
+    assert any("taken out (IA-264)" in p["why"] for p in row[2]), "what was taken out stays on record"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and len(shown["es"][1]["sentences"]) == 4

@@ -54,6 +54,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
 from fbi.api.switches import ON, user_switch
+from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
 
@@ -634,7 +635,7 @@ def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
     fixture = fixture if fixture is not None else fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fixture is None:
         raise ApiError(404, "not_found", "no such fixture")
-    moment = at or now()
+    moment = min(at or now(), fixture["kickoff_at"])  # IA-261: never a packet built after kick-off
     row = fetch_one(conn, PACKET_SQL, {"f": fixture_id, "at": moment})
     content: dict[str, Any] = {}
     missing: list[str] = []
@@ -672,6 +673,19 @@ SELECT id, created_at, data_at, version, content FROM ai.user_narratives
 """The newest chronicle written from THIS story: ``reading_hash`` holds the hash of the story it was written from
 (``fbi.api.services.story``), whatever packet it was written from - the data of a match are rebuilt every few minutes and the
 story is not."""
+KEPT_SQL = """
+SELECT id, created_at, data_at, version, content FROM ai.user_narratives
+ WHERE fixture_id = %(f)s AND status = 'ok' AND version = %(version)s AND created_at <= %(kickoff)s AND data_at <= %(kickoff)s
+ ORDER BY created_at DESC, id DESC LIMIT 1
+"""
+"""IA-261: once the match has started, the newest chronicle written BEFORE kick-off from data of before kick-off, even when the
+last pre-match data told a slightly different story. PrediGol's pre-match analysis must never vanish when the whistle goes: it is
+kept as it was written, labelled as such (``kept_from_before_kickoff``), and nothing that happened after kick-off is ever in it."""
+
+
+def started(fixture: Mapping[str, Any], at: datetime | None = None) -> bool:
+    """Has the match left the «before kick-off» phase (in play, over, or past its kick-off time)?"""
+    return fixture.get("status_group") != "scheduled" or (at or now()) >= fixture["kickoff_at"]
 
 
 def story_hash(conn: Conn, basis: Basis) -> str | None:
@@ -695,21 +709,35 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     if basis.packet_id is None or not (preview or narrative_mode() == "on"):
         return None
     told = story_hash(conn, basis)
-    if told is None:
-        return None
-    row = fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION, "hash": told})
+    row = None if told is None else fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION,
+                                                                    "hash": told})
+    kept = False
+    if row is None and started(basis.fixture):
+        row = fetch_one(conn, KEPT_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION,
+                                         "kickoff": basis.fixture["kickoff_at"]})
+        kept = row is not None
     if row is None:
         return None
     content = row["content"] if isinstance(row["content"], Mapping) else {}
     try:
-        return ReadingNarrative(
+        shown = ReadingNarrative(
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
             es=[NarrativeSection.model_validate(x) for x in content.get("es") or []],
             en=[NarrativeSection.model_validate(x) for x in content.get("en") or []],
-            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []])
+            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept)
     except ValidationError as exc:
         log.error("reading.narrative_unreadable", narrative_id=row["id"], errors=len(exc.errors()))
         return None
+    fx = _obj(basis.content.get("fixture"))
+    text = " ".join(s.text for lang in (shown.es, shown.en) for sec in lang for s in sec.sentences)
+    wrong = names_europe_wrongly(text, str(fx.get("competition_country") or "") or None,
+                                 names=(str(fx.get("competition") or ""), str(basis.fixture["competition"] or "")))
+    if wrong is not None:
+        # IA-262: a chronicle written before the guard that calls a South American (or other non-European) competition's places
+        # «European» is not shown; the reader keeps the facts.
+        log.warning("reading.narrative_wrong_continent", narrative_id=row["id"], word=wrong)
+        return None
+    return shown
 
 
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None
