@@ -84,7 +84,16 @@ export function searchLine(
 
 /** What an empty list says (IA-016): not searched yet, searched on a date with nothing found, or - not known - nothing found. */
 export function emptyText(search: NewsSearch | null | undefined): string {
-  if (search?.searched === "no") return t("match.news.emptyNotSearched");
+  if (search?.searched === "no") {
+    // IA-263: why exactly - «we search on the day of the match» only when that is true
+    if (search.plan === "scheduled" && search.planned_from) {
+      return t("match.news.plan.scheduledAt", {
+        date: formatDateTime(search.planned_from, getTimeZone()),
+      });
+    }
+    if (search.plan && search.plan !== "scheduled") return t(`match.news.plan.${search.plan}`);
+    return t("match.news.emptyNotSearched");
+  }
   if (search?.searched === "yes" && search.last_searched_at) {
     return t("match.news.emptySearched", {
       date: formatDateTime(search.last_searched_at, getTimeZone()),

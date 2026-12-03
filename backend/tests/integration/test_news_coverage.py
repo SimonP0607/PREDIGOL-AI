@@ -78,7 +78,8 @@ def test_a_matchs_news_say_whether_it_was_searched(db: psycopg.Connection[Any], 
     never = fixture(db, seed, NOW + timedelta(hours=5))
     body = api.get(f"/api/v1/matches/{never}/news").json()
     assert body["status"] == "empty" and body["data"]["items"] == []
-    assert body["data"]["search"] == {"searched": "no", "last_searched_at": None, "searches": 0, "sources_read": 0}
+    assert body["data"]["search"] == {"searched": "no", "last_searched_at": None, "searches": 0, "sources_read": 0, "plan": "not_tracked",
+                                      "planned_from": None}
     assert body["reason"] == service.empty_reason(NewsSearch(searched="no"))
 
     searched = fixture(db, seed, NOW + timedelta(hours=6))

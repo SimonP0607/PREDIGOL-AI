@@ -503,6 +503,24 @@ describe("what the section says", () => {
     expect(emptyText(null)).toBe("We found no news relevant to this match.");
   });
 
+  test("a match not searched says exactly why, and promises a search only when one is planned (IA-263)", () => {
+    setLocale("es");
+    expect(emptyText({ searched: "no", plan: "outside_coverage" })).toContain(
+      "hoy no entra en la cobertura diaria de noticias de PrediGol",
+    );
+    expect(emptyText({ searched: "no", plan: "outside_coverage" })).not.toContain(
+      "Buscamos el día del partido",
+    );
+    expect(
+      emptyText({ searched: "no", plan: "scheduled", planned_from: "2026-12-03T05:05:00Z" }),
+    ).toContain("La búsqueda empieza el");
+    expect(emptyText({ searched: "no", plan: "kicked_off" })).toBe(
+      "Este partido empezó sin que se buscaran noticias.",
+    );
+    // an older API without the plan keeps the old sentence
+    expect(emptyText({ searched: "no" })).toContain("Aún no se ha buscado");
+  });
+
   test("each card says its relation with the match: what it is about and the side it touches (IA-016)", () => {
     expect(
       relation({ kind: "suspension", team: { id: 2, name: "Real Madrid", side: "away" } }),

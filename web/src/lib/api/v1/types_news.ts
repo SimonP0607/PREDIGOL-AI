@@ -90,6 +90,13 @@ export interface NewsSearch {
   searches?: number | null;
   /** Pages read for the match, each once; null when unknown (a pass that did not count them). */
   sources_read?: number | null;
+  /**
+   * IA-263, only while searched is "no": why, exactly - it will be searched (from planned_from), it is outside today's news coverage,
+   * the month's search budget is spent, it has no market, its competition is not followed, or it started unsearched. Absent: not known.
+   */
+  plan?:
+    "scheduled" | "outside_coverage" | "budget" | "no_market" | "not_tracked" | "kicked_off" | null;
+  planned_from?: Iso | null;
 }
 
 export interface MatchNews {

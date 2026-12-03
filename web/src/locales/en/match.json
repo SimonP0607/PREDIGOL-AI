@@ -1305,6 +1305,14 @@
     "count_other": "{count} items",
     "empty": "We found no news relevant to this match.",
     "emptyNotSearched": "This match has not been searched for news yet. We search on match day.",
+    "plan": {
+      "scheduledAt": "No news has been searched for this match yet. The search starts on {date}.",
+      "outside_coverage": "No news has been searched for this match yet: it is not in PrediGol's daily news coverage today. The reading with the match's data is still there.",
+      "budget": "No news has been searched for this match yet: the month's search budget is spent or nearly so. The reading with the match's data is still there.",
+      "no_market": "News is not searched for this match: it has no market today.",
+      "not_tracked": "News is not searched for this match: its competition is not followed.",
+      "kicked_off": "This match started without a news search."
+    },
     "emptySearched": "We searched on {date} and found no news relevant to this match.",
     "search": {
       "never": "Not searched yet",
