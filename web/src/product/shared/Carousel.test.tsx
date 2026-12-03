@@ -30,6 +30,12 @@ describe("the carousel", () => {
     expect(html).toContain("1 de 4");
   });
 
+  test("the strip is the containing block of its slides' absolute parts, so they never widen the page (UX-278)", () => {
+    // A scrolling box clips only what it contains: without `relative` the probability bars and the sr-only text of the
+    // slides still to scroll to stuck out and made the page 1403 px wide on a 390 px phone.
+    expect(draw(4)).toMatch(/data-testid="carousel-strip"[^>]*class="[^"]*\brelative\b/);
+  });
+
   test("the strip is a named, focusable region; each slide names its place", () => {
     const html = draw(3);
     expect(html).toContain('role="region"');

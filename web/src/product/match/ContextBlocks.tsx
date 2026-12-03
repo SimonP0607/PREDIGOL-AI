@@ -15,6 +15,7 @@ import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
 import { absenceKind, absenceReason, h2hSummary, lastFive } from "./model";
+import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
 import { Block, CenterSection, FormChips, MoreButton, PlayerName, SectionNote } from "./ui";
@@ -128,8 +129,8 @@ export function FormBlock({ ctx }: { ctx: MatchCtx }) {
 // ── Table ───────────────────────────────────────────────────────────────────
 
 /** Which table the rows come from: "Tabla: Clausura", each team's group, and why for a knock-out round. */
-function TableCaption({ rows }: { rows: StandingLine[] }) {
-  const labels = [...new Set(rows.map((r) => r.table).filter((x): x is string => !!x))];
+function TableCaption({ rows, competition }: { rows: StandingLine[]; competition: string | null }) {
+  const labels = captionLabels(rows, competition);
   if (labels.length === 0) return null;
   const first = rows.find((r) => r.table);
   const stage = first?.fixture_stage ?? null;
@@ -226,7 +227,7 @@ function StandingsTable({ ctx, rows }: { ctx: MatchCtx; rows: StandingLine[] }) 
   const state = standingsState(ctx.phase, rows);
   return (
     <>
-      <TableCaption rows={rows} />
+      <TableCaption rows={rows} competition={ctx.match.competition.name} />
       {state ? (
         <p
           data-testid="table-state"
