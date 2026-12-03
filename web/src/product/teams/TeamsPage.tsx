@@ -60,6 +60,11 @@ export const NATION_SHORTCUTS = [
   "England",
 ] as const;
 
+/** «Torneos internacionales» holds no country (its one group is «World»): its row counts leagues only. */
+export function countsCountries(region: Region): boolean {
+  return region !== "internacional";
+}
+
 /** Sheet E01: six national sides in three columns; «Ver todas las selecciones» opens the rest of the shortcuts. */
 export const NATIONS_SHOWN = 6;
 
@@ -358,8 +363,12 @@ export function TeamsPage() {
                       {tc(`competitions.directory.region.${region}`)}
                     </span>
                     <span className="numeric block text-caption text-subtle-foreground">
-                      {t("profiles.teams.countriesCount", { count: countries.length })}
-                      {" · "}
+                      {!countsCountries(region) ? null : (
+                        <>
+                          {t("profiles.teams.countriesCount", { count: countries.length })}
+                          {" · "}
+                        </>
+                      )}
                       {t("profiles.teams.leaguesCount", {
                         count: countries.reduce((n, g) => n + g.competitions.length, 0),
                       })}
