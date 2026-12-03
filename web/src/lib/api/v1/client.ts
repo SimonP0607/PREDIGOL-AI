@@ -329,6 +329,19 @@ import type {
   UserPick,
 } from "./types_records";
 import type { ResearchOverview } from "./types_research";
+import type {
+  LabCalibration,
+  LabComboDetail,
+  LabCombos,
+  LabExperiments,
+  LabFilters,
+  LabGeneration,
+  LabHealth,
+  LabLearning,
+  LabPatterns,
+  LabResults,
+  LabSummary,
+} from "./types_parlaylab";
 
 /** An error the API itself reported, or a transport failure. `code` is machine-readable. */
 export class LiveApiError extends Error {
@@ -1183,6 +1196,26 @@ export const v1 = {
       limit?: number | undefined;
     } = {},
   ) => getJson<Envelope<IntelFamilies>>("/admin/intelligence/families", q as Params),
+  /** The parlay laboratory (IA-258, IA-260): internal and in shadow; SUPER_ADMIN only. */
+  parlayLabSummary: () => getJson<Envelope<LabSummary>>("/admin/intelligence/parlay-lab/summary"),
+  parlayLabGeneration: (q: { day?: string | undefined; limit?: number | undefined } = {}) =>
+    getJson<Envelope<LabGeneration>>("/admin/intelligence/parlay-lab/generation", q as Params),
+  parlayLabResults: (q: LabFilters = {}) =>
+    getJson<Envelope<LabResults>>("/admin/intelligence/parlay-lab/results", q as Params),
+  parlayLabCombos: (
+    q: LabFilters & { cursor?: number | undefined; limit?: number | undefined } = {},
+  ) => getJson<Envelope<LabCombos>>("/admin/intelligence/parlay-lab/combos", q as Params),
+  parlayLabCombo: (id: number) =>
+    getJson<Envelope<LabComboDetail>>(`/admin/intelligence/parlay-lab/combos/${id}`),
+  parlayLabCalibration: (q: { eligible?: boolean | undefined } = {}) =>
+    getJson<Envelope<LabCalibration>>("/admin/intelligence/parlay-lab/calibration", q as Params),
+  parlayLabHealth: () => getJson<Envelope<LabHealth>>("/admin/intelligence/parlay-lab/health"),
+  parlayLabPatterns: () =>
+    getJson<Envelope<LabPatterns>>("/admin/intelligence/parlay-lab/patterns"),
+  parlayLabExperiments: () =>
+    getJson<Envelope<LabExperiments>>("/admin/intelligence/parlay-lab/experiments"),
+  parlayLabLearning: () =>
+    getJson<Envelope<LabLearning>>("/admin/intelligence/parlay-lab/learning"),
   intelRuns: () =>
     getJson<
       Envelope<{
