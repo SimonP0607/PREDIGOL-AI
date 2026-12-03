@@ -17,6 +17,7 @@ import "@/admin/userText";
 import "@/admin/usageText";
 import "@/live/researchReasonText";
 import "@/product/picks/pickWhyText";
+import "@/product/picks/keptText";
 import "@/admin/emailText";
 import "@/admin/helpGapsText";
 import "@/product/news/storyText";

@@ -1,6 +1,7 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
 import { markTrouble } from "@/lib/feedback/session";
+import type { KeptExplanation } from "./types_kept_explanation";
 import type { MatchMarkets, MatchProfile } from "./types_profile";
 import type { CatalogCategory, MarketCatalog } from "./types_market_catalog";
 import type {
@@ -729,6 +730,9 @@ export const v1 = {
   /** Today's pre-match picks that already kicked off, unfiltered: the page filters them (REVIEW pt 14). */
   startedPicks: (q: Preview = {}) => getJson<Envelope<StartedPick[]>>("/picks/started", q),
   /** «¿Por qué PrediGol eligió este pick?» (plan UX, B3): one published pick in five layers. 404: not a pick a reader sees. */
+  /** The six-part explanation Intelligence kept before the match (IA-255, owner only); 404 when none was kept. */
+  keptExplanation: (pickId: number) =>
+    getJson<Envelope<KeptExplanation>>(`/admin/intelligence/explanations/${pickId}`),
   pickExplanation: (pickId: number, q: Preview = {}) =>
     getJson<Envelope<PickExplanation>>(`/picks/${pickId}/explanation`, q),
   /** «Explícame» (plan UX, B9): one question of a match or a pick. */

@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { PickExplanation } from "@/lib/api/v1/types_explanation";
-import { usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useAuth, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatDateTime, formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ import { readerLines } from "@/lib/i18n/format";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { reasonText } from "@/product/shared/userStatus";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
+import { KeptExplanationBlock } from "./KeptExplanation";
 import {
   HOW_STEPS,
   conclusionText,
@@ -74,6 +75,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
   const transparency = useTransparencyOpen();
+  // the owner's reading of what Intelligence kept before the match (IA-255): a reader's route over it does not exist yet
+  const owner = useAuth().showAdmin;
   // what the server wrote is checked before it is drawn: no rumour, no foreign script (AP-T02)
   const context = readerLines(contextLines(e));
   const risks = riskLines(e);
@@ -195,6 +198,8 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
           {day ? <Fact label={t("picks.detail.daySet")}>{day}</Fact> : null}
         </dl>
       </section>
+
+      {owner ? <KeptExplanationBlock pickId={pickId} /> : null}
 
       <div className="flex flex-wrap gap-2">
         <Link
