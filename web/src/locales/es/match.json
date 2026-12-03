@@ -95,7 +95,6 @@
     "noneShadow": "No hay picks shadow para este partido.",
     "prematchBadge": "PICK PREPARTIDO",
     "takenAt": "Tomado a las {time}",
-    "oddsTaken": "Cuota {odds}",
     "stateNow": "Estado actual",
     "evaluations": "Última de {count} evaluaciones antes del inicio",
     "closeOdds": "Último precio prepartido {odds}",
@@ -186,7 +185,6 @@
     "goalDiffLong": "Diferencia de gol",
     "points": "Pts",
     "pointsLong": "Puntos",
-    "includesMatch": "La tabla ya incluye este partido.",
     "updated": "Tabla actualizada {ago}.",
     "stale": "Aún no incluye el último partido jugado; se pedirá de nuevo.",
     "providerLag": "El proveedor todavía no la ha actualizado tras el último partido.",
@@ -211,9 +209,7 @@
       "home": "Local",
       "away": "Visitante"
     },
-    "splitLabel": "Partidos",
-    "noSplit": "El proveedor no da partidos de local y visitante para esta tabla.",
-    "phaseNever": "Nunca se mezcla con la tabla de otra fase."
+    "splitLabel": "Partidos"
   },
   "h2h": {
     "title": "Enfrentamientos directos",
@@ -242,7 +238,6 @@
     },
     "seasonLine": "{apps} PJ · {starts} de titular · {goals} goles",
     "seasonShare": "Titular en {starts} de {team} partidos",
-    "noSeason": "Sin estadísticas de temporada",
     "source": "Fuente: parte de bajas de nuestro proveedor de datos, actualizado {when}.",
     "sourceNoTime": "Fuente: parte de bajas de nuestro proveedor de datos."
   },
@@ -1004,7 +999,6 @@
     "caveat": "Es una probabilidad, no una recomendación: un pick de PrediGol es otra cosa, y se publica aparte.",
     "marketNote": "La probabilidad implícita es la cuota sin el margen de las casas.",
     "unavailable": "La lectura de este partido no está disponible.",
-    "risksTitle": "Riesgos principales",
     "seeAll": "Ver la crónica completa",
     "sections": {
       "summary": "Resumen",
@@ -1027,8 +1021,6 @@
     }
   },
   "understand": {
-    "keyPointsTitle": "Puntos clave",
-    "valueTitle": "Por qué hay valor",
     "valueNote": "Es la diferencia entre lo que PrediGol calcula y lo que paga el mercado. Un pick con valor puede perder: no es una promesa de resultado.",
     "pick": "{selection}: PrediGol le da {model} de probabilidad y el mercado, {market}{gap}.",
     "gap_one": " (diferencia de {count} punto porcentual)",
@@ -1568,7 +1560,6 @@
   "newsFeed": {
     "title": "Noticias",
     "subtitle": "Lo que dicen las fuentes sobre los próximos partidos: bajas, dudas, regresos y alineaciones, cada una con su fuente y su grado de certeza.",
-    "filterLabel": "Qué noticias ver",
     "filter": {
       "all": "Todas",
       "CONFIRMED": "Confirmadas",

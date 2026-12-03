@@ -95,7 +95,6 @@
     "noneShadow": "No shadow picks for this match.",
     "prematchBadge": "PRE-MATCH PICK",
     "takenAt": "Taken at {time}",
-    "oddsTaken": "Odds {odds}",
     "stateNow": "Current state",
     "evaluations": "Last of {count} evaluations before kick-off",
     "closeOdds": "Last pre-match price {odds}",
@@ -186,7 +185,6 @@
     "goalDiffLong": "Goal difference",
     "points": "Pts",
     "pointsLong": "Points",
-    "includesMatch": "The table already includes this match.",
     "updated": "Table updated {ago}.",
     "stale": "It does not include the last match played yet; it will be asked for again.",
     "providerLag": "The provider has not updated it since the last match yet.",
@@ -211,9 +209,7 @@
       "home": "Home",
       "away": "Away"
     },
-    "splitLabel": "Games",
-    "noSplit": "The provider gives no home and away games for this table.",
-    "phaseNever": "Never mixed with another phase's table."
+    "splitLabel": "Games"
   },
   "h2h": {
     "title": "Head to head",
@@ -242,7 +238,6 @@
     },
     "seasonLine": "{apps} apps · {starts} starts · {goals} goals",
     "seasonShare": "Started {starts} of {team} matches",
-    "noSeason": "No season statistics",
     "source": "Source: our data provider's absence report, updated {when}.",
     "sourceNoTime": "Source: our data provider's absence report."
   },
@@ -1004,7 +999,6 @@
     "caveat": "A probability, not a recommendation: a PrediGol pick is something else, and it is published apart.",
     "marketNote": "The implied probability is the price without the bookmakers' margin.",
     "unavailable": "This match's reading is not available.",
-    "risksTitle": "Main risks",
     "seeAll": "See the full chronicle",
     "sections": {
       "summary": "Summary",
@@ -1027,8 +1021,6 @@
     }
   },
   "understand": {
-    "keyPointsTitle": "Key points",
-    "valueTitle": "Why there is value",
     "valueNote": "It is the gap between what PrediGol calculates and what the market pays. A pick with value can still lose: it is not a promise of any result.",
     "pick": "{selection}: PrediGol gives it a {model} probability and the market, {market}{gap}.",
     "gap_one": " (a gap of {count} percentage point)",
@@ -1568,7 +1560,6 @@
   "newsFeed": {
     "title": "News",
     "subtitle": "What the sources say about the coming matches: absences, doubts, returns and line-ups, each with its source and how certain it is.",
-    "filterLabel": "Which news to see",
     "filter": {
       "all": "All",
       "CONFIRMED": "Confirmed",
