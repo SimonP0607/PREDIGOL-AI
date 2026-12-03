@@ -22,7 +22,7 @@
  * its key points, how the sides arrive, the key absences, what could go wrong and the conclusion. Never both.
  */
 import { useId, type ReactNode } from "react";
-import { BookOpenText, ChevronRight, Sparkles, TriangleAlert } from "lucide-react";
+import { BookOpenText, Sparkles, TriangleAlert } from "lucide-react";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
 import type {
@@ -42,7 +42,6 @@ import type { MatchCtx } from "@/product/match/context";
 import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
-import { keyFigures } from "./figuresModel";
 import { useReading, type ReadingLoad } from "./useReading";
 
 /** The six sections of the structured reading: the ones the full analysis shows. */
@@ -336,49 +335,16 @@ function Frame({
 }
 
 /**
- * The analysis in sentences. With key figures above it, the sentences stay below, folded (AP-P07): the same text as ever,
- * one tap away; without figures there is nothing to fold behind, so they are shown as before.
- */
-function Sentences({ folded, children }: { folded: boolean; children: ReactNode }) {
-  if (!folded) return <>{children}</>;
-  return (
-    <details className="group space-y-5" data-testid="reading-sentences">
-      <summary className="tap-y relative flex min-h-11 w-full cursor-pointer list-none items-center justify-center gap-1 rounded-lg border border-border bg-elevated/40 px-3 text-sm font-medium text-foreground hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-        <span className="group-open:hidden">{t("match.keyFigures.sentences")}</span>
-        <span className="hidden group-open:inline">{t("match.keyFigures.sentencesHide")}</span>
-      </summary>
-      <div className="space-y-5 pt-3">{children}</div>
-    </details>
-  );
-}
-
-/** Once the match is over, the way from what was read before it to what happened (plan UX, B4). */
-function ToPostmatch({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-testid="reading-to-postmatch"
-      className="tap-y relative inline-flex min-h-9 items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      {t("match.postmatch.fromReading")}
-      <ChevronRight aria-hidden className="h-4 w-4" />
-    </button>
-  );
-}
-
-/**
- * The whole reading, from an answer of the API (apart from the query so a test can render it from a fixture). ``afterMatch``:
- * the match is over, and the reading ends with the way to its Postpartido.
+ * The whole reading, from an answer of the API (apart from the query so a test can render it from a fixture). Its key figures
+ * and its sentences are always open: the Análisis is where PrediGol's whole chronicle lives (UX-275), not a button that
+ * unfolds it. What happened in a match that is over is told by the Análisis tab around it (`AnalysisTab`).
  */
 export function ReadingView({
   load,
-  afterMatch,
   footer,
   teams,
 }: {
   load: ReadingLoad;
-  afterMatch?: (() => void) | undefined;
   /** The end of a reading shown: «¿Te sirvió?» (plan UX, B6). */
   footer?: ReactNode;
   /** The names that head the chronicle's two paragraphs. */
@@ -444,7 +410,6 @@ export function ReadingView({
           <SectionView key={s.key} section={s} teams={teams} />
         ))}
         {footer}
-        {afterMatch ? <ToPostmatch onClick={afterMatch} /> : null}
       </Frame>
     );
   }
@@ -473,20 +438,17 @@ export function ReadingView({
         </p>
       ) : null}
       <KeyFiguresView reading={reading} teams={teams} />
-      <Sentences folded={keyFigures(reading, teams) !== null}>
-        {reading.sections.filter(isBase).map((s) => (
-          <SectionView key={s.key} section={s} teams={teams} />
-        ))}
-      </Sentences>
+      {reading.sections.filter(isBase).map((s) => (
+        <SectionView key={s.key} section={s} teams={teams} />
+      ))}
       {footer}
-      {afterMatch ? <ToPostmatch onClick={afterMatch} /> : null}
     </Frame>
   );
 }
 
 /**
- * The Análisis tab's block: once the match is over, it ends with the way to the Postpartido. A reading shown is a useful
- * moment (the monthly survey may follow, B6) and ends with «¿Te sirvió?» about it - the narrative's, or the facts'.
+ * The Análisis tab's reading. A reading shown is a useful moment (the monthly survey may follow, B6) and ends with
+ * «¿Te sirvió?» about it - the narrative's, or the facts'.
  */
 export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
   const load = useReading(ctx);
@@ -498,7 +460,6 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
     <div className="space-y-2">
       <ReadingView
         load={load}
-        afterMatch={ctx.phase === "finished" ? () => ctx.goTo("postmatch") : undefined}
         teams={{
           home: ctx.match.home.name,
           away: ctx.match.away.name,
@@ -640,7 +601,14 @@ function chronicleLead(narrative: ReadingNarrative): NarrativeSection | null {
  * with the time of its data; otherwise the structured reading as a short running text (`leadParagraphs`). Never both:
  * the whole of either is in Análisis. Its own states: a skeleton, an error with a retry, the owner having turned it off.
  */
-export function ReadingLeadView({ load }: { load: ReadingLoad }) {
+export function ReadingLeadView({
+  load,
+  compact = false,
+}: {
+  load: ReadingLoad;
+  /** The Resumen's short version (UX-275): the summary and what could go wrong, then the way to the whole chronicle. */
+  compact?: boolean;
+}) {
   if (load.status === "pending") {
     return (
       <div
@@ -695,7 +663,9 @@ export function ReadingLeadView({ load }: { load: ReadingLoad }) {
       </div>
     );
   }
-  const paragraphs = leadParagraphs(reading);
+  const paragraphs = leadParagraphs(reading).filter(
+    (p) => !compact || p.key === "summary" || p.key === "risks",
+  );
   const when = reading.data_at ?? reading.forecast_at;
   return (
     <div className="space-y-2.5" data-testid="reading-lead" data-kind="facts">
@@ -719,7 +689,7 @@ export function ReadingLeadView({ load }: { load: ReadingLoad }) {
           />
         </div>
       ))}
-      {paragraphs.some((p) => p.key === "conclusion") ? (
+      {!compact && paragraphs.some((p) => p.key === "conclusion") ? (
         <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
       ) : null}
       {when ? <Note testId="reading-data-at">{dataAt(when)}</Note> : null}

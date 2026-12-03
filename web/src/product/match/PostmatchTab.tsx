@@ -1,5 +1,7 @@
 /**
- * Postpartido (plan UX, A9 - the base - and B4): once the match is over, the result; what PrediGol's forecast said against what
+ * Postpartido (plan UX, A9 - the base - and B4), since UX-275 the third part of the Análisis tab: what happened in a match that
+ * is over, set against what PrediGol said before it. The result itself is in the header and how each pick ended in the
+ * Resumen's carousel, so neither is told again here. It holds: the result; what PrediGol's forecast said against what
  * happened (the result, the goals at 2.5 and both teams to score); how what the reader saved ended, with its units; how each pick
  * PrediGol published ended and why - the match's own facts as the post-mortem found them, never what it judges; what happened put
  * together in layers (plan F7: c1 to c6 - the internal layers stay the owner's); and the news published once it had started.
@@ -35,9 +37,8 @@ import {
 } from "./postmatch";
 import { useUsefulMoment } from "@/product/feedback/moments";
 import { KnowledgeBlock } from "./KnowledgeBlock";
-import { PicksTab } from "./PicksTab";
-import { useWidePicks } from "./picks";
-import { OrderedColumns, ResultBlock, type OrderedBlock } from "./SummaryTab";
+import { Postmortems } from "./PicksTab";
+import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import { Block, SectionNote } from "./ui";
 
@@ -298,7 +299,48 @@ function MyPicksLink() {
   );
 }
 
-export function PostmatchTab({ ctx }: { ctx: MatchCtx }) {
+/** Each pick PrediGol published before the match, with why it ended as it did - the match's own facts, never a re-pricing. */
+function PickReasons({ ctx, picks }: { ctx: MatchCtx; picks: PostmatchPick[] }) {
+  const sides = sidesOf(ctx);
+  return (
+    <Block title={t("match.analysisTab.pickWhyTitle")} icon={<Scale />}>
+      {picks.length === 0 ? (
+        <SectionNote>{t("match.analysisTab.pickWhyNone")}</SectionNote>
+      ) : (
+        <ul className="space-y-4" data-testid="postmatch-pick-reasons">
+          {picks.map((pick) => (
+            <li
+              key={pick.pick_id}
+              className="space-y-2 border-t border-border/70 pt-3 first:border-t-0 first:pt-0"
+              data-testid="postmatch-pick-reason"
+            >
+              <p className="break-words text-sm font-semibold">
+                {selectionLabel({
+                  market_key: pick.market_key,
+                  selection: pick.selection,
+                  line: pick.line,
+                  home: sides.home,
+                  away: sides.away,
+                })}
+              </p>
+              <PublishedWhy pick={pick} sides={sides} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-caption text-subtle-foreground" data-testid="postmatch-limits">
+        {t("match.analysisTab.limits")}
+      </p>
+    </Block>
+  );
+}
+
+/**
+ * «Después del partido» of the Análisis (UX-275): what happened put together, the forecast against the result, why each pick
+ * ended as it did and, for the owner, the AI's post-mortem; at the side what the reader saved, the news published after the
+ * kick-off and the ways to «Cómo le va a PrediGol» and Mis picks. Nothing here is the result again.
+ */
+export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
   const preview = usePreviewParam();
   // a result seen: a useful moment, after which the monthly survey may come (plan UX, B6)
   useUsefulMoment("result_seen", ctx.phase === "finished");
@@ -307,47 +349,41 @@ export function PostmatchTab({ ctx }: { ctx: MatchCtx }) {
   const q = useQuery(live.matchPostmatch(ctx.fixtureId, preview));
   const data = q.data?.status === "ok" ? q.data.data : null;
   const sides = sidesOf(ctx);
-  const byPick = new Map((data?.published ?? []).map((p) => [p.pick_id, p]));
-  const why = data
-    ? (pickId: number) => {
-        const pick = byPick.get(pickId);
-        return pick ? <PublishedWhy pick={pick} sides={sides} /> : null;
-      }
-    : undefined;
-  // one or two picks sit in the side column; more take the page's width, below what happened
-  const wide = useWidePicks(ctx);
-  const picks: OrderedBlock = { key: "picks", node: <PicksTab ctx={ctx} why={why} />, order: 2 };
-  // sheet P10: the result, the pick as it was taken and how it ended, the forecast against the result, then the rest
+  const main: OrderedBlock[] = [
+    // what happened, put together once the provider stopped changing it (plan F7)
+    { key: "knowledge", node: <KnowledgeBlock ctx={ctx} />, order: 1 },
+    { key: "forecast", node: <ForecastVsResult ctx={ctx} />, order: 2 },
+    {
+      key: "reasons",
+      node: q.isPending ? (
+        <SkeletonBlock className="h-24" />
+      ) : q.isError ? (
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />
+      ) : data ? (
+        <PickReasons ctx={ctx} picks={data.published} />
+      ) : null,
+      order: 3,
+    },
+    {
+      key: "postmortems",
+      node: ctx.showAdmin ? <Postmortems ctx={ctx} /> : null,
+      order: 4,
+    },
+  ];
+  const side: OrderedBlock[] = [
+    {
+      key: "saved",
+      node: data ? <SavedBlock saved={data.saved} sides={sides} /> : null,
+      order: 5,
+    },
+    { key: "news", node: <NewsAfter ctx={ctx} />, order: 6 },
+    { key: "after", node: <AfterKickoffNote />, order: 7 },
+    { key: "track", node: <TrackRecordLink />, order: 8 },
+    { key: "mine", node: <MyPicksLink />, order: 9 },
+  ];
   return (
     <div data-testid="postmatch">
-      <OrderedColumns
-        testId="postmatch-columns"
-        main={[
-          { key: "result", node: <ResultBlock ctx={ctx} />, order: 1 },
-          ...(wide ? [picks] : []),
-          { key: "forecast", node: <ForecastVsResult ctx={ctx} />, order: 3 },
-          {
-            key: "saved",
-            node: q.isPending ? (
-              <SkeletonBlock className="h-24" />
-            ) : q.isError ? (
-              <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />
-            ) : data ? (
-              <SavedBlock saved={data.saved} sides={sides} />
-            ) : null,
-            order: 4,
-          },
-          // what happened, put together once the provider stopped changing it (plan F7)
-          { key: "knowledge", node: <KnowledgeBlock ctx={ctx} />, order: 5 },
-        ]}
-        side={[
-          ...(wide ? [] : [picks]),
-          { key: "news", node: <NewsAfter ctx={ctx} />, order: 6 },
-          { key: "after", node: <AfterKickoffNote />, order: 7 },
-          { key: "track", node: <TrackRecordLink />, order: 8 },
-          { key: "mine", node: <MyPicksLink />, order: 9 },
-        ]}
-      />
+      <OrderedColumns testId="postmatch-columns" main={main} side={side} />
     </div>
   );
 }

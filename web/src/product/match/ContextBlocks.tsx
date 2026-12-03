@@ -27,14 +27,37 @@ function teamOf(ctx: MatchCtx, side: Side): TeamRef {
 
 // ── Form ────────────────────────────────────────────────────────────────────
 
+/**
+ * What was known BEFORE the kick-off (UX-275): form and head to head describe the match's past, never the match itself. The
+ * server already leaves the match out; this keeps it out even if a refresh lands a result in the lists while the match is
+ * played or just over - a result that is not the one the reader is looking at must not seem to be its past.
+ */
+export function beforeThisMatch<T extends { fixture_id: number; kickoff_at: string }>(
+  ctx: MatchCtx,
+  rows: readonly T[],
+): T[] {
+  const kickoff = Date.parse(ctx.match.kickoff_at);
+  return rows.filter(
+    (r) =>
+      String(r.fixture_id) !== ctx.fixtureId &&
+      !(Number.isFinite(kickoff) && Date.parse(r.kickoff_at) >= kickoff),
+  );
+}
+
 function FormBody({ ctx }: { ctx: MatchCtx }) {
   const { center } = ctx;
   if (center.loading) return <SkeletonBlock className="h-24" />;
   if (center.error)
     return <ErrorState error={center.error} onRetry={center.retry} className="py-5" />;
   const c = center.data;
-  const forms = c?.form.status === "ok" ? c.form.data : [];
-  const table = c?.standings.status === "ok" ? c.standings.data : [];
+  const forms = (c?.form.status === "ok" ? c.form.data : []).map((f) => ({
+    ...f,
+    matches: beforeThisMatch(ctx, f.matches),
+  }));
+  // the table's own form string counts the match when the table already does: once it is under way, only a table from before it
+  const table = (c?.standings.status === "ok" ? c.standings.data : []).filter(
+    (s) => ctx.phase === "scheduled" || s.before_kickoff,
+  );
   const rows = SIDES.map((side) => ({
     side,
     chips: lastFive(
@@ -182,12 +205,47 @@ function CompetitionTableLink({ ctx }: { ctx: MatchCtx }) {
   return <CompetitionTableLinkTo competitionId={ctx.match.competition.id} />;
 }
 
+/**
+ * What the table is while the match is under way or over (UX-275): final when it already counts this match and the match
+ * is over, live when it counts it and the match goes on, provisional when it does not count it yet. Read from the
+ * provider's own flag (`before_kickoff`); nothing is projected here. Before kick-off the table is just the table.
+ */
+export function standingsState(
+  phase: MatchCtx["phase"],
+  rows: readonly StandingLine[],
+): "final" | "live" | "provisionalLive" | "provisionalAfter" | null {
+  if (phase === "scheduled") return null;
+  const counts = rows.some((r) => !r.before_kickoff);
+  if (phase === "live") return counts ? "live" : "provisionalLive";
+  if (phase === "finished" || phase === "awaiting") return counts ? "final" : "provisionalAfter";
+  return null;
+}
+
 function StandingsTable({ ctx, rows }: { ctx: MatchCtx; rows: StandingLine[] }) {
   const sorted = [...rows].sort((a, b) => a.rank - b.rank);
-  const after = rows.some((r) => !r.before_kickoff);
+  const state = standingsState(ctx.phase, rows);
   return (
     <>
       <TableCaption rows={rows} />
+      {state ? (
+        <p
+          data-testid="table-state"
+          data-state={state}
+          className={cn(
+            "mb-2 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-caption font-semibold",
+            state === "live"
+              ? "border-primary/40 text-primary"
+              : state === "final"
+                ? "border-positive/40 text-positive"
+                : "border-border-strong text-muted-foreground",
+          )}
+        >
+          {state === "live" ? (
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
+          ) : null}
+          {t(`match.standingsState.${state}`)}
+        </p>
+      ) : null}
       <table className="w-full table-fixed text-sm">
         <StandingsHead size="regular" />
         <tbody className="divide-y divide-border/60">
@@ -216,11 +274,6 @@ function StandingsTable({ ctx, rows }: { ctx: MatchCtx; rows: StandingLine[] }) 
           })}
         </tbody>
       </table>
-      {after ? (
-        <p className="mt-2 text-caption text-subtle-foreground">
-          {t("match.standings.includesMatch")}
-        </p>
-      ) : null}
       <TableFreshness rows={rows} />
       <FullTables ctx={ctx} rows={rows} />
       <CompetitionTableLink ctx={ctx} />
@@ -260,8 +313,9 @@ export function StandingsBlock({ ctx }: { ctx: MatchCtx }) {
 
 // ── Head to head ────────────────────────────────────────────────────────────
 
-function H2HBody({ ctx, rows }: { ctx: MatchCtx; rows: H2HMatch[] }) {
+function H2HBody({ ctx, rows: all }: { ctx: MatchCtx; rows: H2HMatch[] }) {
   const { home, away } = ctx.match;
+  const rows = beforeThisMatch(ctx, all);
   const recent = [...rows]
     .sort((a, b) => Date.parse(b.kickoff_at) - Date.parse(a.kickoff_at))
     .slice(0, 5);
@@ -351,7 +405,10 @@ function H2HBody({ ctx, rows }: { ctx: MatchCtx; rows: H2HMatch[] }) {
 }
 
 export function H2HBlock({ ctx }: { ctx: MatchCtx }) {
-  const rows = ctx.center.data?.h2h?.status === "ok" ? ctx.center.data.h2h.data : [];
+  const rows = beforeThisMatch(
+    ctx,
+    ctx.center.data?.h2h?.status === "ok" ? ctx.center.data.h2h.data : [],
+  );
   return (
     <Block
       title={t("match.h2h.title")}

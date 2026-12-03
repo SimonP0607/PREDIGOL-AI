@@ -618,12 +618,9 @@ test("A league table in the Match Center says how current it is", async ({ page 
     return;
   }
   await open(page, w, `/matches/${id}`);
-  // before kick-off the table is under «Profundizar» (plan de cierre UX, 2.2): folded until the reader opens it
-  const deepen = page.getByTestId("match-deepen").getByRole("button").first();
-  await expect(deepen).toHaveAttribute("aria-expanded", "false");
+  // before kick-off the table is in the Análisis, under the competition's context (UX-275): not in the Resumen
   await expect(page.locator('[data-testid="table-freshness"]')).toHaveCount(0);
-  await deepen.click();
-  await expect(deepen).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("tab", { name: t.match.tabs.analysis }).click();
   const freshness = page.locator('[data-testid="table-freshness"]:visible').first();
   await expect(freshness).toBeVisible();
   await expect(freshness).toContainText(t.match.standings.updated.split("{")[0]?.trim() ?? "");
@@ -990,9 +987,11 @@ test("A finished match opens on its Postpartido: the result and what the forecas
     "aria-selected",
     "true",
   );
-  await expect(
-    page.getByRole("heading", { name: t.match.result.title, exact: true }),
-  ).toBeVisible();
+  // the Resumen does not tell the result again (the header has it); the Postpartido is in the Análisis
+  await expect(page.getByRole("heading", { name: t.match.result.title, exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("tab", { name: t.match.tabs.analysis }).click();
   await expect(
     page.getByRole("heading", { name: t.match.postmatch.title, exact: true }),
   ).toBeVisible();

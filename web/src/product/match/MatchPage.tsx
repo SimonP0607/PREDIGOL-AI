@@ -1,8 +1,7 @@
 /**
- * The Match Center as the product shows it (plan UX, A9; section 25): the match at a glance, then Resumen (the reading's
- * summary and main risks, the forecast, the published picks with their state), Análisis PrediGol (the structured reading),
- * Estadísticas, Mercados, Alineaciones and, once the match is over, Postpartido - each adapted to before, during and after
- * the match, with what matters first. SUPER_ADMIN also gets "Avanzado / Auditoría", the research view.
+ * The Match Center as the product shows it (plan UX, A9; section 25): the match at a glance, then Resumen (adapted to before,
+ * during and after the match: UX-275), Análisis PrediGol (the chronicle before, the reading kept apart during, what happened
+ * and the forecast against the result after), Estadísticas, Mercados, Alineaciones and Noticias. SUPER_ADMIN also gets "Avanzado / Auditoría", the research view.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
@@ -22,8 +21,7 @@ import { LineupsTab } from "./LineupsTab";
 import { MarketsTab } from "./MarketsTab";
 import { MatchHeader } from "./MatchHeader";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
-import { PostmatchTab } from "./PostmatchTab";
-import { ReadingBlock } from "@/product/reading/ReadingBlock";
+import { AnalysisTab } from "./AnalysisTab";
 import { NewsTab } from "@/product/news/NewsTab";
 import { liveSnapshot, matchPhase, shownScore } from "./model";
 import { StatsTab } from "./StatsTab";
@@ -322,7 +320,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   let panel: ReactNode;
   switch (tab) {
     case "analysis":
-      panel = <ReadingBlock ctx={ctx} />;
+      panel = <AnalysisTab ctx={ctx} />;
       break;
     case "stats":
       panel = <StatsTab ctx={ctx} />;
@@ -340,16 +338,8 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
       panel = auth.showAdmin ? <AdvancedTab fixtureId={fixtureId} /> : null;
       break;
     default:
-      // once the match is over, how it went opens on top of its Resumen (decision 11; it was a seventh tab)
-      panel =
-        phase === "finished" || phase === "awaiting" ? (
-          <div className="space-y-4">
-            <PostmatchTab ctx={ctx} />
-            <SummaryTab ctx={ctx} underPostmatch />
-          </div>
-        ) : (
-          <SummaryTab ctx={ctx} />
-        );
+      // the three moments of the match each have their own Resumen; how a match that is over went is the Análisis' (UX-275)
+      panel = <SummaryTab ctx={ctx} />;
   }
   const advanced = tab === "advanced";
 

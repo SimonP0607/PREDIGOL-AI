@@ -91,12 +91,8 @@
     "notAvailable": "Not available for this match"
   },
   "picks": {
-    "title": "Picks for this match",
     "none": "No PrediGol picks for this match.",
     "noneShadow": "No shadow picks for this match.",
-    "showAll": "See all {count} picks",
-    "showLess": "See less",
-    "prematchTitle": "Pre-match picks",
     "prematchBadge": "PRE-MATCH PICK",
     "takenAt": "Taken at {time}",
     "oddsTaken": "Odds {odds}",
@@ -361,7 +357,8 @@
       "wins": "Wins",
       "draws": "Draws",
       "losses": "Losses"
-    }
+    },
+    "final": "Final statistics"
   },
   "players": {
     "title": "Top rated",
@@ -382,29 +379,16 @@
     "showLess": "See less"
   },
   "result": {
-    "title": "Result",
-    "pending": "The result is not confirmed yet.",
-    "fullTime": "Full time",
-    "halfTime": "Half-time",
-    "extraTime": "Extra time",
-    "penalties": "Penalties",
-    "totalGoals": "Total goals",
-    "btts": "Both teams scored"
+    "title": "Result"
   },
   "context": {
     "title": "Before the match",
-    "subtitle": "Form, table and head to head"
+    "subtitle": "Recent form and head to head, as they were known before kick-off"
   },
   "deepen": {
-    "title": "Go deeper",
-    "subtitle": "Form, table, head to head, calendar, absences and line-ups",
     "rows": {
-      "context": "Form, table and head to head",
-      "lineups": "Line-ups and absences",
       "news": "Match news"
     },
-    "confirmed": "Confirmed",
-    "pending": "To be confirmed",
     "lineupsPending": "No official line-up yet: it usually comes an hour before.",
     "noNews": "No news for this match yet.",
     "seeNews": "See the news"
@@ -923,25 +907,19 @@
     }
   },
   "picksTab": {
-    "title": "Picks for this match",
     "intro": "The selections PrediGol published for this match, each with its state now; the best value first.",
     "takenTitle": "Pre-match picks",
     "outcome": "So far: {won} won · {lost} lost · {open} in play · {void} void",
     "postmortems": "AI post-mortem",
     "postmortemsAdmin": "Admins only",
-    "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close.",
-    "teaser_one": "{count} pick for this match",
-    "teaser_other": "{count} picks for this match",
-    "teaserStarted_one": "{count} pre-match pick",
-    "teaserStarted_other": "{count} pre-match picks",
-    "teaserAction": "See picks"
+    "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close."
   },
   "reading": {
     "title": "The day's reading · before the match",
     "subtitle": "Written before kick-off: it is not updated during the match.",
+    "hideCards": "Hide the markets",
     "showCards_one": "See the market analysed ({count})",
-    "showCards_other": "See the markets analysed ({count})",
-    "hideCards": "Hide the markets"
+    "showCards_other": "See the markets analysed ({count})"
   },
   "profile": {
     "title": "How the teams come in",
@@ -1027,7 +1005,7 @@
     "marketNote": "The implied probability is the price without the bookmakers' margin.",
     "unavailable": "This match's reading is not available.",
     "risksTitle": "Main risks",
-    "seeAll": "See the full analysis",
+    "seeAll": "See the full chronicle",
     "sections": {
       "summary": "Summary",
       "context": "Context",
@@ -1294,7 +1272,6 @@
       "title": "After kick-off",
       "intro": "What was published once the match had started."
     },
-    "fromReading": "What happened in the match: see the post-match",
     "afterKickoff": "No picks published after kick-off: PrediGol only publishes before the match starts.",
     "trackBody": "Published picks count in the public track record."
   },
@@ -1627,8 +1604,45 @@
     "ifHomeWin": "If {team} win",
     "ifDraw": "If they draw",
     "ifAwayWin": "If {team} win",
-    "pointsPlaces": "{points} pts · {places}",
-    "sentences": "Show the analysis in sentences",
-    "sentencesHide": "Hide the sentences"
+    "pointsPlaces": "{points} pts · {places}"
+  },
+  "carousel": {
+    "role": "carousel",
+    "slide": "slide",
+    "slideOf": "Pick {place} of {total}",
+    "range": "Picks {from}–{to} of {total}",
+    "at": "Pick {place} of {total}",
+    "goTo": "Go to pick {place}",
+    "prev": "Previous picks",
+    "next": "Next picks",
+    "picksLabel": "PrediGol picks for this match",
+    "takenLabel": "PrediGol picks before kick-off"
+  },
+  "phase": {
+    "before": "Before the match",
+    "during": "During the match",
+    "after": "After the match"
+  },
+  "standingsState": {
+    "final": "Final · includes this match",
+    "live": "Live · includes this match so far",
+    "provisionalLive": "Provisional · does not include this match yet",
+    "provisionalAfter": "Provisional · the provider has not updated it after this match"
+  },
+  "historicPrices": {
+    "title": "Reference odds",
+    "note": "Last odds before kick-off ({when}). They are history: they can no longer be bet on.",
+    "none": "No reference odds were kept from before kick-off."
+  },
+  "analysisTab": {
+    "contextTitle": "Competition context",
+    "contextBody": "Recent form and table, as they were known before kick-off.",
+    "priorBody": "Written with the data from before kick-off: the result does not change it.",
+    "duringBody": "PrediGol does not publish a new reading while the match is played. The confirmed facts - events and statistics - are in the Summary, apart from the original forecast.",
+    "duringAction": "See the Summary",
+    "afterIntro": "What happened, against what PrediGol said before kick-off. The forecast and the picks are not rewritten with the result.",
+    "pickWhyTitle": "Each pick and why it ended as it did",
+    "pickWhyNone": "PrediGol published no picks before this match started.",
+    "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change."
   }
 }

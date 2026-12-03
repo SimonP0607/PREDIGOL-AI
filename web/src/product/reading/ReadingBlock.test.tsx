@@ -309,13 +309,11 @@ describe("the chronicle (A11, UX-025)", () => {
   });
 });
 
-describe("once the match is over (plan UX, B4)", () => {
-  test("the reading ends with the way to the Postpartido - and only then", () => {
-    const to = 'data-testid="reading-to-postmatch"';
-    expect(
-      renderToStaticMarkup(<ReadingView load={ok()} afterMatch={() => undefined} />),
-    ).toContain(to);
-    expect(renderToStaticMarkup(<ReadingView load={ok()} />)).not.toContain(to);
+describe("once the match is over (UX-275)", () => {
+  test("the reading has no way to the Postpartido of its own: the Análisis holds it all", () => {
+    expect(renderToStaticMarkup(<ReadingView load={ok()} />)).not.toContain(
+      'data-testid="reading-to-postmatch"',
+    );
   });
 });
 

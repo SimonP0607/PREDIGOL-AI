@@ -7,6 +7,7 @@ import { Lock, Radio, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { fmtLine, formatOdds, fmtPct } from "@/lib/i18n/format";
+import { formatDateTime } from "@/lib/time";
 import type { MarketPriceStatus } from "@/lib/api/v1/types";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import { OddsPill } from "@/product/shared/Bits";
@@ -115,10 +116,12 @@ export function LiveOdds({ price, size = "md" }: { price: LivePrice | null; size
     return (
       <span
         title={t("match.liveOdds.suspendedHelp")}
+        aria-disabled="true"
+        data-state="suspended"
         className={priceVariants({ size, tone: "locked" })}
       >
         <Lock aria-hidden className="h-3 w-3" />
-        <span className="opacity-70">{formatOdds(price?.odds)}</span>
+        <span className="line-through opacity-70">{formatOdds(price?.odds)}</span>
         <span className="sr-only">{t("match.liveOdds.suspended")}</span>
       </span>
     );
@@ -294,6 +297,74 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
               {t("match.prices.allMarkets")}
             </MoreButton>
           </div>
+        </div>
+      )}
+    </Block>
+  );
+}
+
+/**
+ * Once the match is over (UX-275): the last PRE-MATCH odds the capture kept, as history - labelled with the day and hour
+ * they were seen, read-only (no «Mi parlay» button: they can no longer be bet on). 1X2, over/under 2.5 and both teams to
+ * score at their best price of that last capture, exactly as `QuickPricesBlock` reads them before kick-off.
+ */
+export function HistoricPricesBlock({ ctx }: { ctx: MatchCtx }) {
+  const { markets, match: m } = ctx;
+  const sides = { home: m.home.name, away: m.away.name };
+  const quotes = markets.status === "ok" ? markets.data : [];
+  const current = currentQuotes(quotes, "prematch");
+  const boards = marketBoards(current, "prematch");
+  const one = boards.find((b) => b.market === "1X2")?.rows[0];
+  const ou = boards.find((b) => b.market === "OU")?.rows.find((r) => r.line === 2.5);
+  const btts = boards.find((b) => b.market === "BTTS")?.rows[0];
+  const seen = latestCapture(current, "prematch");
+  const nothing = !one && !ou && !btts;
+  return (
+    <Block title={t("match.historicPrices.title")} icon={<TrendingUp />}>
+      {nothing ? (
+        <SectionNote status={markets.status === "ok" ? "empty" : markets.status}>
+          {t("match.historicPrices.none")}
+        </SectionNote>
+      ) : (
+        <div className="space-y-3.5" data-testid="historic-prices" data-readonly="true">
+          {one ? (
+            <RowList title={marketName("1X2")}>
+              {one.cells.map((c, i) => (
+                <PriceRow
+                  key={i}
+                  label={tileLabel("1X2", ["Home", "Draw", "Away"][i] ?? "", null, sides)}
+                  price={c}
+                />
+              ))}
+            </RowList>
+          ) : null}
+          {ou ? (
+            <RowList title={t("match.prices.ou25", { line: fmtLine(2.5) })}>
+              {ou.cells.map((c, i) => (
+                <PriceRow
+                  key={i}
+                  label={tileLabel("OU", i === 0 ? "Over" : "Under", 2.5, sides)}
+                  price={c}
+                />
+              ))}
+            </RowList>
+          ) : null}
+          {btts ? (
+            <RowList title={marketName("BTTS")}>
+              {btts.cells.map((c, i) => (
+                <PriceRow
+                  key={i}
+                  label={tileLabel("BTTS", i === 0 ? "Yes" : "No", null, sides)}
+                  price={c}
+                />
+              ))}
+            </RowList>
+          ) : null}
+          {seen ? (
+            <p className="border-t border-border/70 pt-2 text-caption text-subtle-foreground">
+              {t("match.historicPrices.note", { when: formatDateTime(seen) })}
+            </p>
+          ) : null}
         </div>
       )}
     </Block>

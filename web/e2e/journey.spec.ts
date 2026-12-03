@@ -424,6 +424,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
           "aria-selected",
           "true",
         );
+        await page.getByRole("tab", { name: t.match.tabs.analysis }).click();
         await expect(page.getByTestId("postmatch")).toBeVisible();
         await settle(page);
         await fits(page, "Postpartido");

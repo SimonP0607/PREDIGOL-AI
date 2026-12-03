@@ -9,9 +9,13 @@ describe("the Match Center's tabs (decision 11)", () => {
     expect(sectionsFor(false)).toEqual(tabsFor());
     expect(sectionsFor(true)).toEqual([...tabsFor(), "advanced"]);
   });
-  test("the Postpartido lives in the Resumen: its old links open it there", () => {
-    expect(tabOf("postmatch")).toBe("summary");
-    for (const link of ["postpartido", "Postpartido", "postmatch", "picks", "resumen"]) {
+  test("the Postpartido lives in the Análisis (UX-275): its old links open it there", () => {
+    expect(tabOf("postmatch")).toBe("analysis");
+    for (const link of ["postpartido", "Postpartido", "postmatch"]) {
+      const named = tabFromLink(link);
+      expect(named === null ? null : tabOf(named)).toBe("analysis");
+    }
+    for (const link of ["picks", "resumen"]) {
       const named = tabFromLink(link);
       expect(named === null ? null : tabOf(named)).toBe("summary");
     }

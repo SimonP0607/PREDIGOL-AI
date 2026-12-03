@@ -5,7 +5,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PriceRow } from "./prices";
+import { LiveOdds, PriceRow } from "./prices";
+import type { LivePrice } from "./model";
 import type { BestPrice } from "./model";
 
 const best = { odds: "2.05", bookmaker: "Casa Dos", books: 3 } as unknown as BestPrice;
@@ -31,5 +32,31 @@ describe("PriceRow", () => {
     );
     expect(html).toContain("Empate");
     expect(html).toContain("—");
+  });
+});
+
+describe("in-play prices (UX-275)", () => {
+  const livePrice = (suspended: boolean) =>
+    ({ odds: "1.85", suspended, minute: 62, at: "2026-10-12T19:20:00Z" }) as unknown as LivePrice;
+
+  test("an open price is a price", () => {
+    const html = renderToStaticMarkup(<LiveOdds price={livePrice(false)} />);
+    expect(html).toContain("1,85");
+    expect(html).not.toContain('data-state="suspended"');
+  });
+
+  test("a suspended one is named, locked and does not look selectable", () => {
+    const html = renderToStaticMarkup(<LiveOdds price={livePrice(true)} />);
+    expect(html).toContain('data-state="suspended"');
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain("Suspendida");
+    expect(html).toContain("cursor-not-allowed");
+    expect(html).toContain("line-through");
+    expect(html).not.toContain("<button");
+  });
+
+  test("a withdrawn price says so", () => {
+    const html = renderToStaticMarkup(<LiveOdds price={null} />);
+    expect(html).not.toContain('data-state="suspended"');
   });
 });

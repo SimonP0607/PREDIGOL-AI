@@ -52,9 +52,9 @@ export function initialTab(phase: Phase | null): TabKey {
   return "summary";
 }
 
-/** The tab that shows a section: the Postpartido lives in the Resumen (decision 11). */
+/** The tab that shows a section: the Postpartido is the third part of the Análisis (UX-275; it was the top of the Resumen). */
 export function tabOf(section: TabKey): TabKey {
-  return section === "postmatch" ? "summary" : section;
+  return section === "postmatch" ? "analysis" : section;
 }
 
 export function useMatchTab(

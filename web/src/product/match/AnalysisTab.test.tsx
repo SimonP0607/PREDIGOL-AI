@@ -1,0 +1,73 @@
+/// <reference types="bun" />
+/**
+ * The Análisis, the centre of PrediGol's reading (UX-275): its three moments, the whole chronicle without folds, and what was
+ * said before the kick-off kept as it was said. The fixtures are named and made up (see phaseFixtures).
+ */
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { setLocale } from "@/lib/i18n";
+import { AnalysisTab } from "./AnalysisTab";
+import { phaseCtx, renderPage } from "./phaseFixtures";
+import { tabOf } from "./useMatchTab";
+
+setLocale("es");
+afterEach(() => setLocale("es"));
+
+describe("before the match", () => {
+  let html = "";
+  beforeAll(async () => {
+    html = await renderPage(<AnalysisTab ctx={phaseCtx("scheduled")} />);
+  });
+  test("the chronicle's moment and the competition's context, no «análisis en frases» fold", () => {
+    expect(html).toContain('data-testid="analysis-before"');
+    expect(html).toContain('data-testid="analysis-context"');
+    expect(html).not.toContain("Ver el análisis en frases");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain('data-testid="analysis-after"');
+    expect(html).not.toContain('data-testid="analysis-during"');
+  });
+});
+
+describe("during the match", () => {
+  let html = "";
+  beforeAll(async () => {
+    html = await renderPage(<AnalysisTab ctx={phaseCtx("live")} />);
+  });
+  test("a contextual note first, then the reading as it was written before the kick-off, labelled as prior", () => {
+    expect(html).toContain('data-testid="analysis-during"');
+    const during = html.indexOf('data-testid="analysis-during"');
+    const before = html.indexOf('data-testid="analysis-before"');
+    expect(before).toBeGreaterThan(during);
+    expect(html).not.toContain('data-testid="analysis-after"');
+  });
+});
+
+describe("after the match", () => {
+  let html = "";
+  beforeAll(async () => {
+    html = await renderPage(<AnalysisTab ctx={phaseCtx("finished")} />);
+  });
+  test("what happened comes first; the reading from before the kick-off after it", () => {
+    const after = html.indexOf('data-testid="analysis-after"');
+    const before = html.indexOf('data-testid="analysis-before"');
+    expect(after).toBeGreaterThan(-1);
+    expect(before).toBeGreaterThan(after);
+    expect(html).not.toContain("Ver el análisis en frases");
+  });
+  test("the owner's post-mortem is not drawn for a reader", () => {
+    expect(html).not.toContain('data-testid="match-postmortems"');
+  });
+});
+
+describe("not played", () => {
+  test("only the reading that was written before it", async () => {
+    const html = await renderPage(<AnalysisTab ctx={phaseCtx("postponed")} />);
+    expect(html).toContain('data-testid="analysis-before"');
+    expect(html).not.toContain('data-testid="analysis-after"');
+  });
+});
+
+describe("the old links", () => {
+  test("«#postmatch» now opens the Análisis", () => {
+    expect(tabOf("postmatch")).toBe("analysis");
+  });
+});
