@@ -99,7 +99,7 @@ SECTIONS: Final = story_service.SECTIONS
 TEXT_MIN, TEXT_MAX = 10, 360
 HEADLINE_MIN, HEADLINE_MAX = 3, 80
 CLAIM_MIN, CLAIM_MAX = 5, 600
-MAX_REFS: Final = 4
+MAX_REFS: Final = 6
 MAX_NEWS: Final = 20
 """News items given to one call (the packet keeps at most 40 items, the provider's among them)."""
 NEWS_STATUSES: Final = story_service.NEWS_STATUSES
@@ -905,6 +905,44 @@ def validate(out: NarrativeOut, inp: NarrativeInput) -> Verdict:
     return Verdict(content, problems, translations, dropped)
 
 
+SALVAGE_SHARE: Final = 3
+"""IA-264: a chronicle refused on a few sentences keeps the rest when at most one in ``SALVAGE_SHARE`` of its sentences is taken out."""
+_INDEXED: Final = re.compile(r"^(?:(?:es|en)\.)?(?P<section>[a-z0-9]+)\[(?P<i>\d+)\]$")
+
+
+def salvage(out: NarrativeOut, inp: NarrativeInput, refused: Verdict) -> Verdict:
+    """IA-264. The chronicle of ``out`` without the sentences ``refused`` names (each taken out in BOTH languages), when the refusal is
+    only about sentences, every section of the story keeps at least one, at most a third of the sentences go, and what is left passes
+    every check again. Measured on 3 Dec 2026: 231 of 341 chronicles of three days were refused after two attempts - a median of three
+    sentences each - and their readers got no chronicle at all. Nothing is rewritten: a sentence is kept as it was written or not at
+    all. Otherwise ``refused`` is returned as it was."""
+    drop: dict[str, set[int]] = {}
+    for p in refused.problems:
+        m = _INDEXED.match(p.where)
+        if m is None:
+            if p.why != "a section the story does not have":
+                return refused  # a structural fault (an empty section, too many sentences, a language longer than the other)
+            continue
+        drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
+    total = sum(len(getattr(out.es, s)) for s in SECTIONS if s in inp.sections)
+    taken = sum(len(v) for k, v in drop.items() if k in inp.sections)
+    if taken == 0 or taken * SALVAGE_SHARE > total:
+        return refused
+    update: dict[str, LanguageOut] = {}
+    for lang in ("es", "en"):
+        body: LanguageOut = getattr(out, lang)
+        kept = {s: ([x for i, x in enumerate(getattr(body, s)) if i not in drop.get(s, set())] if s in inp.sections else [])
+                for s in SECTIONS}
+        if any(not kept[s] for s in SECTIONS if s in inp.sections):
+            return refused
+        update[lang] = body.model_copy(update=kept)
+    again = validate(out.model_copy(update=update), inp)
+    if not again.ok:
+        return refused
+    taken_out = [Problem(p.where, p.text, f"taken out (IA-264): {p.why}") for p in refused.problems]
+    return Verdict(again.content, [], again.translations, again.dropped + taken_out)
+
+
 def sources_of(sections: Sequence[Mapping[str, Any]], inp: NarrativeInput) -> list[str]:
     """The outlets of the news the chronicle cites, once each, in the order it first cites them."""
     by_ref = {n.ref: n for n in inp.news}
@@ -989,6 +1027,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
     error: str | None = None
     verdict: Verdict | None = None
     best: Verdict | None = None
+    best_out: NarrativeOut | None = None
     call = None
     attempts = 0
     note = ""
@@ -1014,7 +1053,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
             continue
         verdict = validate(parsed, inp)
         if best is None or len(verdict.problems) < len(best.problems) or verdict.ok:
-            best = verdict
+            best, best_out = verdict, parsed
         if verdict.ok:
             error = None
             break
@@ -1024,6 +1063,9 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
     if call is None or (call.result is None and not usage and error in ("over_budget", "not_configured")):
         return Outcome(inp.fixture_id, error or "failed", cost=cost)
     chosen = verdict if verdict is not None and verdict.ok else best
+    if chosen is not None and not chosen.ok and best_out is not None:
+        chosen = salvage(best_out, inp, chosen)  # IA-264: the sentences that passed every check are kept
+        error = None if chosen.ok else error
     if chosen is not None and chosen.ok:
         status = "ok"
     elif chosen is not None:

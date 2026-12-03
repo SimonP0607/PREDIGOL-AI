@@ -493,3 +493,21 @@ def test_once_the_match_starts_the_pre_match_chronicle_is_kept_even_if_the_last_
                 Jsonb({**late[0], "absences": {"home": {"players": []}, "away": {"players": []}}}), ["stats"]))
     basis = reading_service.reading_basis(db, fid, at=kickoff + timedelta(hours=1))
     assert basis.data_at is not None and basis.data_at <= kickoff, "a packet built after kick-off is never the reading's"
+
+
+def test_a_chronicle_refused_on_one_sentence_twice_is_kept_without_it_and_paid_once_per_attempt_ia264(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, _, ids = match(db, world, seed)
+    flawed = answer(ids)
+    flawed["es"]["home"][4] = S("Es seguro que en casa suma 3 victorias y 1 empate en 4 partidos.", "P:dossier.teams.home")
+    model = Model(copy.deepcopy(flawed), copy.deepcopy(flawed))
+    report = run(db, model)
+    assert len(model.asked) == 2 and report.counts["ok"] == 1, report.counts
+    row = db.execute("SELECT status, content, rejected FROM ai.user_narratives WHERE fixture_id = %s", (fid,)).fetchone()
+    assert row is not None and row[0] == "ok"
+    home_es = next(s for s in row[1]["es"] if s["key"] == "home")["sentences"]
+    home_en = next(s for s in row[1]["en"] if s["key"] == "home")["sentences"]
+    assert len(home_es) == len(home_en) == 4 and all("seguro" not in s["text"] for s in home_es)
+    assert any("taken out (IA-264)" in p["why"] for p in row[2]), "what was taken out stays on record"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and len(shown["es"][1]["sentences"]) == 4

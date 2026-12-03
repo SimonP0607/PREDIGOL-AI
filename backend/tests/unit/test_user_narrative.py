@@ -634,3 +634,49 @@ def test_the_country_is_not_sent_to_the_model_nor_part_of_the_hash_ia262() -> No
     assert a.hash == b.hash and "Brazil" not in json.dumps(b.body())
     prompt = " ".join(un.GLOSSARY.values())
     assert "never «European»" in prompt and "plazas internacionales" in prompt
+
+
+def _salvage(data: dict[str, Any]) -> tuple[un.Verdict, un.Verdict]:
+    out = un.NarrativeOut.model_validate(data)
+    refused = un.validate(out, inp())
+    return refused, un.salvage(out, inp(), refused)
+
+
+def test_a_chronicle_refused_on_one_sentence_keeps_the_rest_in_both_languages_ia264() -> None:
+    data = good()
+    set_text(data, "es", "home", 2, "Es seguro que Lisandro Martínez se pierde el partido.", ["E:101"])  # a forbidden word
+    refused, kept = _salvage(data)
+    assert not refused.ok and kept.ok and kept.problems == []
+    assert kept.content is not None
+    home_es = next(s for s in kept.content["es"] if s["key"] == "home")["sentences"]
+    home_en = next(s for s in kept.content["en"] if s["key"] == "home")["sentences"]
+    assert len(home_es) == len(home_en) == 2, "the refused sentence goes in both languages, nothing else"
+    assert all("seguro" not in s["text"] for s in home_es)
+    assert any("taken out (IA-264)" in p.why for p in kept.dropped), "what was taken out is recorded"
+
+
+def test_a_section_left_empty_or_too_many_sentences_taken_out_is_still_refused_ia264() -> None:
+    data = good()
+    set_text(data, "es", "away", 0, "Es seguro que el Liverpool gana fuera.", ["P:results.away.1"])
+    set_text(data, "es", "away", 1, "Es seguro que Salah juega.", ["P:absences.away.1"])
+    refused, kept = _salvage(data)
+    assert not kept.ok and kept is refused, "a section of the story with nothing left is no chronicle"
+    many = good()
+    for section, i in (("summary", 0), ("home", 0), ("h2h", 0), ("risks", 0), ("away", 0)):
+        set_text(many, "es", section, i, "Es seguro que pasa algo en este partido.", many["es"][section][i]["refs"])
+    assert not _salvage(many)[1].ok, "more than a third of the sentences is no longer the same chronicle"
+
+
+def test_a_structural_fault_is_never_salvaged_ia264() -> None:
+    data = good()
+    data["en"]["home"] = data["en"]["home"][:2]  # the English one sentence shorter than the Spanish
+    refused, kept = _salvage(data)
+    assert not refused.ok and not kept.ok
+
+
+def test_a_sentence_may_cite_up_to_six_facts_ia264() -> None:
+    s = un.SentenceOut(text="Bajas: Lisandro Martínez, Mohamed Salah y Trent Alexander-Arnold, con el cara a cara y la forma.",
+                       refs=["P:absences.home.1", "P:absences.away.1", "P:absences.away.2", "P:h2h", "P:form.home", "P:form.away"])
+    assert "references" not in (un.check_sentence(s, lang="es", section="risks", inp=inp()) or "")
+    s7 = un.SentenceOut(text=s.text, refs=[*s.refs, "P:fixture"])
+    assert "7 references" in (un.check_sentence(s7, lang="es", section="risks", inp=inp()) or "")
