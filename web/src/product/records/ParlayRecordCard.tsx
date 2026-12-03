@@ -19,6 +19,7 @@ import type { ParlayRecord, ParlayRecordLeg, RecordKind } from "@/lib/api/v1/typ
 import { TeamLogo } from "@/components/football/Logos";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
 import { LegFact } from "@/product/parlays/LegFact";
+import { MultiDayProgress } from "@/product/parlays/MultiDayProgress";
 import { LegNumber, LegPrice, LegRow } from "@/product/parlays/LegRow";
 import { legLabel, viewOfRecord } from "@/product/parlays/legs";
 import { EvaluationBadge, ParlayOutcomeBadge, RecordState, Units } from "./Badges";
@@ -81,7 +82,16 @@ export function isSettled(status: string): boolean {
 
 const STAT_LABEL = "text-label leading-tight text-subtle-foreground";
 
-function Summary({ parlay, top = false }: { parlay: ParlayRecord; top?: boolean }) {
+function Summary({
+  parlay,
+  top = false,
+  progress = false,
+}: {
+  parlay: ParlayRecord;
+  top?: boolean;
+  /** A multi-day parlay says how far it is (sheet L02). */
+  progress?: boolean;
+}) {
   const p = toNumber(parlay.p_all_low);
   const settled = isSettled(parlay.status);
   const legs = countLegs(parlay.legs);
@@ -135,6 +145,11 @@ function Summary({ parlay, top = false }: { parlay: ParlayRecord; top?: boolean 
           ) : null}
         </div>
       </dl>
+      {progress ? (
+        <div className="mt-3 flex justify-end border-t border-gold/20 pt-3">
+          <MultiDayProgress parlay={parlay} />
+        </div>
+      ) : null}
       {parlay.ready_at ? (
         <p className="mt-3 inline-flex items-center gap-1 text-caption text-muted-foreground">
           <Clock aria-hidden className="h-3 w-3" />
@@ -305,7 +320,7 @@ export function ParlayRecordCard({
         variant === "full" ? (
           kind === "multiday" ? (
             <>
-              <Summary parlay={parlay} top />
+              <Summary parlay={parlay} top progress />
               {groupByDay(parlay.legs).map((group) => (
                 <Fold
                   key={`day-${group.day}`}

@@ -7,13 +7,25 @@
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Check, ChevronDown, Info, Layers, ListX, Sigma, Unlink } from "lucide-react";
+import {
+  BadgeCheck,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  History,
+  Info,
+  Layers,
+  ListX,
+  Sigma,
+  Unlink,
+} from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { live } from "@/lib/api/v1/queries";
 import { useAuth, usePreviewParam } from "@/lib/auth/AuthProvider";
-import type { RecordKind } from "@/lib/api/v1/types_records";
+import type { ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { Card, ErrorState, PageTitle, SkeletonBlock } from "@/product/shared/States";
 import { ShadowToggle } from "@/product/shared/ShadowToggle";
@@ -21,6 +33,9 @@ import { EvaluationNote } from "@/product/records/DailySetBlock";
 import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { useSlip } from "@/product/records/slipContext";
 import { AddToSlipButton } from "./AddToSlipButton";
+import { CopyParlayButton } from "./CopyParlayButton";
+import { MultiDayNotes } from "./MultiDayNotes";
+import { t as more } from "./moreText";
 import { ParlayBuilder } from "./Builder";
 import { KindSwitch, kindVisibility } from "./KindSwitch";
 import { useGuideScreen } from "@/product/guides/context";
@@ -134,6 +149,41 @@ function BuildYourOwn() {
 
 const KINDS: readonly RecordKind[] = ["daily", "multiday"];
 
+/** Under a parlay PrediGol recorded: the way into Mi parlay and «Copiar» (sheet L01). */
+function ParlayActions({ kind, parlay }: { kind: RecordKind; parlay: ParlayRecord | null }) {
+  if (!parlay || parlay.legs.length === 0) return null;
+  return (
+    <div className="flex items-stretch gap-2 border-t border-gold/20 px-4 py-3 sm:px-5">
+      <div className="min-w-0 flex-1">
+        <AddToSlipButton parlay={parlay} bare />
+      </div>
+      <CopyParlayButton parlay={parlay} kind={kind} />
+    </div>
+  );
+}
+
+/** The parlays' history lives in Mis picks (sheet L05, kept there in production). */
+function HistoryLink() {
+  return (
+    <Link
+      to="/my-picks"
+      data-testid="parlays-history-link"
+      className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-elevated text-muted-foreground">
+        <History aria-hidden className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{more("parlaysmore.history.title")}</span>
+        <span className="block text-xs text-muted-foreground">
+          {more("parlaysmore.history.body")}
+        </span>
+      </span>
+      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
+
 export function ParlaysPage() {
   const auth = useAuth();
   const preview = usePreviewParam();
@@ -169,7 +219,8 @@ export function ParlaysPage() {
                 evaluation={data.evaluation_mode}
                 className={kindVisibility(kind, active)}
                 footer={
-                  <AddToSlipButton
+                  <ParlayActions
+                    kind={kind}
                     parlay={kind === "daily" ? data.daily_parlay : data.multiday_parlay}
                   />
                 }
@@ -187,9 +238,15 @@ export function ParlaysPage() {
           )}
         </div>
       </div>
+      {data?.multiday_parlay && data.multiday_parlay.legs.length > 0 ? (
+        <div className={kindVisibility("multiday", active)}>
+          <MultiDayNotes />
+        </div>
+      ) : null}
       <ParlayBuilder />
       <BuildYourOwn />
       <HowWeBuild />
+      <HistoryLink />
     </div>
   );
 }

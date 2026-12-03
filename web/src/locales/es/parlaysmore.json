@@ -1,0 +1,27 @@
+{
+  "progress": "Va {done} de {total}",
+  "closes": "cierra el {day}",
+  "notes": {
+    "title": "Qué mirar en un multi-día",
+    "slow": {
+      "lead": "Tarda más en cerrarse.",
+      "body": "Hasta el último partido no se sabe el resultado."
+    },
+    "info": {
+      "lead": "Hay menos información.",
+      "body": "Para los últimos días aún puede no haber alineaciones ni noticias de última hora."
+    },
+    "all": { "lead": "Si una falla, se pierde todo,", "body": "aunque las otras hayan acertado." }
+  },
+  "copy": {
+    "button": "Copiar",
+    "aria": "Copiar el parlay como texto",
+    "done": "Parlay copiado",
+    "failed": "No se pudo copiar. Selecciona el texto a mano.",
+    "combined": "Cuota combinada {odds}"
+  },
+  "history": {
+    "title": "Historial de parlays",
+    "body": "Los parlays de PrediGol y los tuyos, con su resultado, en Mis picks."
+  }
+}
