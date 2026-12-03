@@ -14,7 +14,14 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import { byCountry, byRegion, NATION_SHORTCUTS, NATIONS_SHOWN, nationOf } from "./TeamsPage";
+import {
+  byCountry,
+  byRegion,
+  NATION_SHORTCUTS,
+  NATIONS_SHOWN,
+  countsCountries,
+  nationOf,
+} from "./TeamsPage";
 import { REGIONS } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -245,5 +252,13 @@ describe("Equipos · portada según la lámina E01 (UX-280)", () => {
     setLocale("en");
     expect(t("profiles.teams.leaguesCount", { count: 24 })).toBe("24 leagues");
     setLocale("es");
+  });
+});
+
+describe("Equipos · el conteo de las regiones (UX-282)", () => {
+  test("«Torneos internacionales» no tiene países: solo cuenta ligas", () => {
+    expect(countsCountries("internacional")).toBe(false);
+    expect(countsCountries("sudamerica")).toBe(true);
+    expect(countsCountries("europa")).toBe(true);
   });
 });
