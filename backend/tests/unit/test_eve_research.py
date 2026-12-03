@@ -1,0 +1,38 @@
+"""IA-265: the press search the eve of the match for priority group 1 - its switch, its window and its choice (pure)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from fbi.ai import eve_research as eve
+from fbi.ai.day import DayFixture
+from fbi.ops import flow, run_watchdog
+
+
+def fx(i: int, league: int | None, *, market: bool = True, hours: int = 20) -> DayFixture:
+    return DayFixture(i, datetime(2031, 6, 16, hours, tzinfo=UTC), 1, "x", None, 1, "A", "B", market, None, 5, 1.0, False, league)
+
+
+def test_born_off_and_only_on_turns_it_on() -> None:
+    assert eve.mode({}) == "off" and eve.mode({eve.SWITCH: "shadow"}) == "off" and eve.mode({eve.SWITCH: "on"}) == "on"
+
+
+def test_the_window_is_the_eve_afternoon_and_evening_in_bogota() -> None:
+    assert not eve.in_window(datetime(2031, 6, 15, 16, 59, tzinfo=UTC))  # 11:59 Bogotá
+    assert eve.in_window(datetime(2031, 6, 15, 17, 0, tzinfo=UTC))       # 12:00
+    assert eve.in_window(datetime(2031, 6, 16, 4, 30, tzinfo=UTC))       # 23:30
+    assert not eve.in_window(datetime(2031, 6, 16, 4, 31, tzinfo=UTC))   # 23:31
+
+
+def test_only_group_one_with_a_market_not_searched_today_nearest_first_and_bounded() -> None:
+    fixtures = [fx(1, 39, hours=21), fx(2, 39, hours=19), fx(3, 39, market=False), fx(4, 71), fx(5, None), fx(6, 2, hours=22)]
+    chosen = eve.eligible(fixtures, searched={6})
+    assert [f.fixture_id for f in chosen] == [2, 1], "Premier League with a market; Brazil, no market, unknown and searched are out"
+    many = [fx(100 + i, 39, hours=10 + i % 10) for i in range(20)]
+    assert len(eve.eligible(many, searched=set())) == eve.MAX_PER_RUN
+
+
+def test_the_job_is_registered_where_a_job_must_be() -> None:
+    assert eve.JOB in run_watchdog.JOB_TIMEOUTS and eve.JOB in {j for jobs in flow.STAGE_JOBS.values() for j in jobs}
+    assert frozenset({1}) == eve.GROUPS and eve.WINDOW_FROM < eve.WINDOW_UNTIL
+    assert timedelta(minutes=eve.EVERY_MINUTES) <= timedelta(hours=1)

@@ -127,6 +127,9 @@ at worst, and a duplicated tick costs nothing at all.
   * ``parlay_explanations``  every 15 min (``FBI_PARLAY_EXPLANATIONS_MINUTES``), only while ``FBI_PARLAY_EXPLANATIONS=shadow`` (off by default): the
     explanation of each READY parlay whose matches have not started (``fbi.chronicle.parlay_explanation_job``, IA-259), kept ONCE into
     ``ai.parlay_explanations``. No model, no cost; nothing a reader, a pick or a decision reads.
+  * ``eve_research``  every 30 min, 12:00-23:30 Bogotá, only while ``FBI_AI_EVE_RESEARCH=on`` (off by default; the owner's decision of 3 Dec
+    2026): the press search the eve of the match for tomorrow's matches of priority group 1 (``fbi.ai.eve_research``, IA-265), inside Exa's
+    own envelope. It writes what a match-day search writes; nothing a pick or a decision reads.
   * ``parlay_lab``  every 30 min (``FBI_PARLAY_LAB_MINUTES``), only while ``FBI_PARLAY_LAB=shadow`` (off by default): the permanent parlay laboratory
     (``fbi.picks.parlay_lab_job``, IA-257): the wave of the current six-hour slot (at most 1000 combinations of 2 to 5 legs from at most 800 selections in at
     most 15 s, registered as drawn) and the settlement of the combinations whose legs are all final, into ``ai.parlay_lab_*``. No model, no cost, no
@@ -1365,6 +1368,26 @@ async def _parlay_explanations() -> None:
     await asyncio.to_thread(_parlay_explanations_now)
 
 
+def _eve_research_now() -> None:
+    """The press search the eve of the match (IA-265): one pass. Never raises; searches only inside Exa's envelope."""
+    from fbi.ai import eve_research
+
+    if eve_research.mode() != "on":
+        return
+    try:
+        with _connect() as conn:
+            r = eve_research.run_job(conn, at=now())
+        if r.window:
+            log.info("eve_research.run", **r.as_json())
+    except Exception as exc:
+        log.error("eve_research.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _eve_research() -> None:
+    new_run_id()
+    await asyncio.to_thread(_eve_research_now)
+
+
 def _parlay_lab_now() -> None:
     """The parlay laboratory (IA-257): one pass. Never raises; writes only ``ai.parlay_lab_*`` (no model, no cost, nothing published)."""
     from fbi.picks import parlay_lab_job as parlay_lab
@@ -2458,7 +2481,7 @@ WORKER_JOB_TYPES = frozenset({
     "player_forecast_shadow", "stats_documents", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
     "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
-    "context_facts", "analysis_v1", "pick_explanations", "parlay_explanations", "parlay_lab",
+    "context_facts", "analysis_v1", "pick_explanations", "parlay_explanations", "parlay_lab", "eve_research",
 }) | frozenset(job_book.BOOKED_JOB_TYPES)
 """The ledger job types this worker opens (fbi.ops.run_watchdog: a run of one of these, opened before the current
 worker process and recorded without an owner, belonged to a previous worker)."""
@@ -3028,6 +3051,15 @@ async def main() -> None:
                           next_run_time=moment + timedelta(minutes=27))
     else:
         log.info("worker.analysis_v1_off", hint="FBI_ANALYSIS_V1 is not shadow: no full analysis is written")
+    from fbi.ai import eve_research
+
+    if eve_research.mode() == "on":
+        # IA-265: the eve press search of priority group 1 (owner's decision of 3 Dec 2026); inside Exa's envelope.
+        scheduler.add_job(_deadline("eve_research", "eve_research", _eve_research), "interval", minutes=eve_research.EVERY_MINUTES,
+                          id="eve_research", max_instances=1, coalesce=True, misfire_grace_time=eve_research.EVERY_MINUTES * 60,
+                          next_run_time=moment + timedelta(minutes=13))
+    else:
+        log.info("worker.eve_research_off", hint="FBI_AI_EVE_RESEARCH is not on: the press is read only on the match's day")
     from fbi.chronicle import pick_explanation_job
 
     if pick_explanation_job.mode() == "shadow":
