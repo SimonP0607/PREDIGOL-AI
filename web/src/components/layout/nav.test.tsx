@@ -395,22 +395,23 @@ describe("the console's menu in five groups (plan maestro UX/UI 2026, decision 1
     "product",
     "audit",
     "settings",
+    "parlays",
   ].map((slug) => `/admin/${slug}`);
 
-  test("the same destinations less «Clientes» (27), each exactly once, «Resumen» first", () => {
+  test("the same destinations less «Clientes» (28), each exactly once, «Resumen» first", () => {
     const now = adminDestinations.map((item) => item.to);
-    expect(now).toHaveLength(27);
-    expect(new Set(now).size).toBe(27);
+    expect(now).toHaveLength(28);
+    expect(new Set(now).size).toBe(28);
     expect([...now].sort()).toEqual([...BEFORE].sort());
     expect(now[0]).toBe("/admin/overview");
     expect(adminHome.to).toBe("/admin/overview");
   });
 
-  test("five groups: 6, 3, 5, 5 and 7", () => {
+  test("five groups: 6, 3, 6, 5 and 7", () => {
     expect(adminNav.map((g) => [g.key, g.items.length])).toEqual([
       ["customers", 6],
       ["market", 3],
-      ["intelligence", 5],
+      ["intelligence", 6],
       ["football", 5],
       ["system", 7],
     ]);

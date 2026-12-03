@@ -711,6 +711,57 @@ export const live = {
     queryFn: () => v1.intelFamilies(q),
     refetchInterval: 5 * MINUTE,
   }),
+  /** The parlay laboratory: written by the worker in waves (05, 11, 17 and 23 UTC) and a report a day, so a few minutes is fresh. */
+  parlayLabSummary: {
+    queryKey: ["v1", "parlay-lab", "summary"],
+    queryFn: v1.parlayLabSummary,
+    refetchInterval: 5 * MINUTE,
+  },
+  parlayLabGeneration: (q: Parameters<typeof v1.parlayLabGeneration>[0]) => ({
+    queryKey: ["v1", "parlay-lab", "generation", q],
+    queryFn: () => v1.parlayLabGeneration(q),
+    refetchInterval: 5 * MINUTE,
+  }),
+  parlayLabResults: (q: Parameters<typeof v1.parlayLabResults>[0]) => ({
+    queryKey: ["v1", "parlay-lab", "results", q],
+    queryFn: () => v1.parlayLabResults(q),
+    staleTime: 5 * MINUTE,
+  }),
+  parlayLabCombos: (q: Parameters<typeof v1.parlayLabCombos>[0]) => ({
+    queryKey: ["v1", "parlay-lab", "combos", q],
+    queryFn: () => v1.parlayLabCombos(q),
+    staleTime: 2 * MINUTE,
+  }),
+  parlayLabCombo: (id: number) => ({
+    queryKey: ["v1", "parlay-lab", "combo", id],
+    queryFn: () => v1.parlayLabCombo(id),
+    staleTime: 10 * MINUTE,
+  }),
+  parlayLabCalibration: (q: Parameters<typeof v1.parlayLabCalibration>[0]) => ({
+    queryKey: ["v1", "parlay-lab", "calibration", q],
+    queryFn: () => v1.parlayLabCalibration(q),
+    staleTime: 5 * MINUTE,
+  }),
+  parlayLabHealth: {
+    queryKey: ["v1", "parlay-lab", "health"],
+    queryFn: v1.parlayLabHealth,
+    refetchInterval: 5 * MINUTE,
+  },
+  parlayLabPatterns: {
+    queryKey: ["v1", "parlay-lab", "patterns"],
+    queryFn: v1.parlayLabPatterns,
+    staleTime: 10 * MINUTE,
+  },
+  parlayLabExperiments: {
+    queryKey: ["v1", "parlay-lab", "experiments"],
+    queryFn: v1.parlayLabExperiments,
+    staleTime: 10 * MINUTE,
+  },
+  parlayLabLearning: {
+    queryKey: ["v1", "parlay-lab", "learning"],
+    queryFn: v1.parlayLabLearning,
+    staleTime: 10 * MINUTE,
+  },
   intelRuns: { queryKey: ["v1", "intel", "runs"], queryFn: v1.intelRuns, refetchInterval: MINUTE },
   intelCosts: {
     queryKey: ["v1", "intel", "costs"],

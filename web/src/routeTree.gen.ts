@@ -46,6 +46,7 @@ import { Route as AdminModelsRouteImport } from './routes/admin.models'
 import { Route as AdminOddsRouteImport } from './routes/admin.odds'
 import { Route as AdminOperationRouteImport } from './routes/admin.operation'
 import { Route as AdminOverviewRouteImport } from './routes/admin.overview'
+import { Route as AdminParlaysRouteImport } from './routes/admin.parlays'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPerformanceRouteImport } from './routes/admin.performance'
 import { Route as AdminPicksRouteImport } from './routes/admin.picks'
@@ -274,6 +275,11 @@ const AdminOperationRoute = AdminOperationRouteImport.update({
 const AdminOverviewRoute = AdminOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminParlaysRoute = AdminParlaysRouteImport.update({
+  id: '/parlays',
+  path: '/parlays',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
@@ -535,6 +541,7 @@ export interface FileRoutesByFullPath {
   '/admin/odds': typeof AdminOddsRoute
   '/admin/operation': typeof AdminOperationRoute
   '/admin/overview': typeof AdminOverviewRoute
+  '/admin/parlays': typeof AdminParlaysRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/performance': typeof AdminPerformanceRoute
   '/admin/picks': typeof AdminPicksRoute
@@ -617,6 +624,7 @@ export interface FileRoutesByTo {
   '/admin/odds': typeof AdminOddsRoute
   '/admin/operation': typeof AdminOperationRoute
   '/admin/overview': typeof AdminOverviewRoute
+  '/admin/parlays': typeof AdminParlaysRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/performance': typeof AdminPerformanceRoute
   '/admin/picks': typeof AdminPicksRoute
@@ -701,6 +709,7 @@ export interface FileRoutesById {
   '/admin/odds': typeof AdminOddsRoute
   '/admin/operation': typeof AdminOperationRoute
   '/admin/overview': typeof AdminOverviewRoute
+  '/admin/parlays': typeof AdminParlaysRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/performance': typeof AdminPerformanceRoute
   '/admin/picks': typeof AdminPicksRoute
@@ -786,6 +795,7 @@ export interface FileRouteTypes {
     | '/admin/odds'
     | '/admin/operation'
     | '/admin/overview'
+    | '/admin/parlays'
     | '/admin/payments'
     | '/admin/performance'
     | '/admin/picks'
@@ -868,6 +878,7 @@ export interface FileRouteTypes {
     | '/admin/odds'
     | '/admin/operation'
     | '/admin/overview'
+    | '/admin/parlays'
     | '/admin/payments'
     | '/admin/performance'
     | '/admin/picks'
@@ -951,6 +962,7 @@ export interface FileRouteTypes {
     | '/admin/odds'
     | '/admin/operation'
     | '/admin/overview'
+    | '/admin/parlays'
     | '/admin/payments'
     | '/admin/performance'
     | '/admin/picks'
@@ -1305,6 +1317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOverviewRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/parlays': {
+      id: '/admin/parlays'
+      path: '/parlays'
+      fullPath: '/admin/parlays'
+      preLoaderRoute: typeof AdminParlaysRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/payments': {
       id: '/admin/payments'
       path: '/payments'
@@ -1636,6 +1655,7 @@ interface AdminRouteChildren {
   AdminOddsRoute: typeof AdminOddsRoute
   AdminOperationRoute: typeof AdminOperationRoute
   AdminOverviewRoute: typeof AdminOverviewRoute
+  AdminParlaysRoute: typeof AdminParlaysRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPerformanceRoute: typeof AdminPerformanceRoute
   AdminPicksRoute: typeof AdminPicksRoute
@@ -1677,6 +1697,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminOddsRoute: AdminOddsRoute,
   AdminOperationRoute: AdminOperationRoute,
   AdminOverviewRoute: AdminOverviewRoute,
+  AdminParlaysRoute: AdminParlaysRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPerformanceRoute: AdminPerformanceRoute,
   AdminPicksRoute: AdminPicksRoute,

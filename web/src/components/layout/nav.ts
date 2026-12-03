@@ -371,6 +371,7 @@ export const adminNav: AdminNavGroup[] = [
       { to: "/admin/analytics", label: "admin.nav.analytics", icon: BarChart3 },
       { to: "/admin/operation", label: "admin.nav.operation", icon: Radar },
       { to: "/admin/learning", label: "admin.nav.learning", icon: BrainCircuit },
+      { to: "/admin/parlays", label: "admin.nav.parlays", icon: Layers },
     ],
   },
   {

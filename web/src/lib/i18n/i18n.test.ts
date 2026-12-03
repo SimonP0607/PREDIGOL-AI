@@ -19,6 +19,7 @@ import "@/live/researchReasonText";
 import "@/product/picks/pickWhyText";
 import "@/product/picks/keptText";
 import "@/product/parlays/moreText";
+import "@/admin/parlaylab/labText";
 import "@/admin/emailText";
 import "@/admin/helpGapsText";
 import "@/product/news/storyText";
