@@ -48,6 +48,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any, Final, Literal, cast
 
 import psycopg
+import structlog
 
 from fbi.ai.gates import typed_visible
 from fbi.api.cache import shared
@@ -75,6 +76,8 @@ from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
 from fbi.api.switches import user_switch
 from fbi.core.clock import now
+
+log = structlog.get_logger(__name__)
 
 USERS_SWITCH: Final = "FBI_NEWS_USERS"
 """Every signed-in account sees the news: on since plan UX A10, ``FBI_NEWS_USERS=0`` hides them again without a deploy (the
@@ -508,6 +511,32 @@ def match_search(conn: Conn, fixture_id: int, at: datetime) -> NewsSearch:
     return _search(conn, fixture_id, at)
 
 
+PLAN_OF: Final[dict[str, str]] = {
+    "day_not_open": "scheduled", "first_pending": "scheduled", "covered_not_searched": "scheduled", "not_covered": "outside_coverage",
+    "exa_spent": "budget", "near_budget": "budget", "no_market": "no_market", "not_tracked": "not_tracked", "kicked_off": "kicked_off"}
+"""IA-263: the owner's diagnosis (``fbi.api.services.news_diagnosis``) told to a reader in one word: «not searched yet» was always said
+as «we search on the day of the match», also for the matches that day's coverage leaves out (54 % of the followed matches of 30 Nov -
+2 Dec, measured on 3 Dec), which then never were."""
+
+
+def _with_plan(conn: Conn, fixture_id: int, at: datetime, search: NewsSearch) -> NewsSearch:
+    """The search state with why a match not searched is not (``plan``); unchanged when that cannot be read (a failure here never breaks
+    the news)."""
+    from fbi.api.services import news_diagnosis  # lazy: it reads this module
+
+    try:
+        with conn.transaction():
+            v = news_diagnosis.diagnosis(conn, fixture_id, at=at).data
+    except (psycopg.Error, ApiError, ValueError) as exc:
+        log.warning("news.plan_unreadable", fixture_id=fixture_id, error=type(exc).__name__)
+        return search
+    if v is None:
+        return search
+    plan = PLAN_OF.get(v.verdict.code)
+    planned = v.verdict.next_at if plan == "scheduled" else None
+    return search.model_copy(update={"plan": plan, "planned_from": planned})
+
+
 def empty_reason(search: NewsSearch) -> str:
     """What an empty answer says (pure): not searched yet is not the same as nothing found."""
     if search.searched == "no":
@@ -552,6 +581,8 @@ def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> En
     moment = at or now()
     items = cards(_read(conn, [fixture_id], moment).get(fixture_id, []), _teams(fixture))
     search = _search(conn, fixture_id, moment)
+    if search.searched == "no":
+        search = _with_plan(conn, fixture_id, moment, search)
     body = MatchNews(fixture_id=fixture_id, items=items, counts=counts(items), search=search)
     if not items:
         return unavailable(body, empty_reason(search), status=DataStatus.EMPTY, count=0)

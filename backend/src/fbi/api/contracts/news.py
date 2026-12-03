@@ -87,6 +87,13 @@ class NewsSearch(Contract):
     sources_read: int | None = Field(default=None, description=(
         "Pages PrediGol read for this match (each one once). Null when unknown - a pass recorded before this count existed, or research "
         "that does not count it."))
+    plan: Literal["scheduled", "outside_coverage", "budget", "no_market", "not_tracked", "kicked_off"] | None = Field(
+        default=None, description=(
+            "IA-263, only while searched is no: why, exactly. scheduled - it will be searched (from planned_from); outside_coverage - it "
+            "is not in today's news coverage of PrediGol (the statistical reading is still there); budget - the month's search budget "
+            "is spent or near its limit; no_market - no market for it today; not_tracked - its competition is not followed; kicked_off - "
+            "it started without a search. Null when not known."))
+    planned_from: datetime | None = Field(default=None, description="With plan scheduled: from when its first search may run.")
 
 
 class MatchNews(Contract):

@@ -301,3 +301,23 @@ def test_the_section_is_off_until_its_switch_and_lists_only_what_the_matches_alr
 
     off = client(db, monkeypatch, on=False)
     assert off.get("/api/v1/news").json()["status"] == "not_available", "the owner keeps the news from readers"
+
+
+def test_a_match_not_searched_says_exactly_why_and_a_failure_to_tell_never_breaks_the_news_ia263(
+        db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Not searched yet» used to promise «we search on the day of the match» also for the matches that day's coverage leaves out."""
+    match = fixture(db, seed, NOW + timedelta(hours=5))
+    api = client(db, monkeypatch)
+    search = api.get(f"/api/v1/matches/{match}/news").json()["data"]["search"]
+    assert search["searched"] == "no"
+    assert search["plan"] in ("scheduled", "outside_coverage", "budget", "no_market", "not_tracked", "kicked_off")
+    assert (search["planned_from"] is not None) == (search["plan"] == "scheduled")
+
+    from fbi.api.services import news_diagnosis
+
+    def broken(*a: object, **k: object) -> None:
+        raise psycopg.errors.UndefinedTable("gone")
+
+    monkeypatch.setattr(news_diagnosis, "diagnosis", broken)
+    again = api.get(f"/api/v1/matches/{match}/news").json()
+    assert again["status"] == "empty" and again["data"]["search"]["searched"] == "no" and again["data"]["search"]["plan"] is None
