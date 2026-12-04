@@ -82,6 +82,27 @@ def test_the_filters_narrow_and_an_empty_answer_says_why(db: psycopg.Connection[
     assert w.fixtures
 
 
+def test_ia271_every_competition_offered_says_whether_it_can_build_under_the_filters_chosen(db: psycopg.Connection[Any],
+                                                                                            seed: Seed) -> None:
+    """Second audit, C-23: a competition was offered and, chosen, gave nothing. Now each option counts its selections and matches under the
+    other filters already chosen and says whether it can build alone, with the builder's own reason when not."""
+    w = World(db, seed)
+    w.review_all()
+    owner = built_parlay(db, Filters(hours=24, min_legs=2, max_legs=5), include_shadow=True, at=AT).data
+    assert owner is not None and owner.competitions
+    for o in owner.competitions:
+        alone = built_parlay(db, Filters.of(hours=24, min_legs=2, max_legs=5, competitions=[o.competition.id]), include_shadow=True,
+                             at=AT).data
+        assert alone is not None and (alone.status == "ok") == o.buildable, o
+        assert o.buildable or o.reason == alone.reason
+        assert o.matches <= o.selections
+    three = built_parlay(db, Filters(hours=24, min_legs=3, max_legs=5), include_shadow=True, at=AT).data
+    assert three is not None and all(not o.buildable for o in three.competitions), "one competition alone gives two legs at most"
+    priced_out = built_parlay(db, Filters(hours=24, min_legs=2, max_legs=5, min_odds=Decimal("50")), include_shadow=True, at=AT).data
+    assert priced_out is not None and priced_out.competitions == [], "the price range chosen leaves no competition to offer"
+    assert w.fixtures
+
+
 @pytest.fixture()
 def api(migrated_database: str) -> Iterator[None]:
     mp = pytest.MonkeyPatch()

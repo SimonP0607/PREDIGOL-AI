@@ -27,6 +27,7 @@ from fbi.api.services import intelligence_console as console_svc
 from fbi.api.services import match_intelligence, match_intelligence_v2
 from fbi.api.services import parlay_lab_read as parlay_lab_svc
 from fbi.api.services import parlay_states as parlay_states_svc
+from fbi.api.services import parlay_explanations as parlay_explanations_svc
 from fbi.api.services import pick_explanations as pick_explanations_svc
 from fbi.api.services import post_evaluation as post_evaluation_svc
 from fbi.api.services import product as product_svc
@@ -263,6 +264,22 @@ def get_pick_explanations(conn: Db, verdict: ExplanationVerdict | None = None, r
     verdict and by whether the evidence of that moment could be rebuilt, and the newest picks with their match, price and result. Reading
     only: nothing is recomputed, nothing is shown to a reader."""
     return ok(pick_explanations_svc.listing(conn, verdict=verdict, rebuildable=rebuildable, cursor=cursor, limit=limit))
+
+
+@router.get("/intelligence/parlays/explanations", response_model=Envelope[dict[str, Any]])
+def get_parlay_explanations(conn: Db, verdict: Literal["combinable", "no_combinable"] | None = None,
+                            cursor: Annotated[int | None, Query(ge=1, le=2**62)] = None,
+                            limit: Annotated[int, Query(ge=1, le=200)] = 50) -> Envelope[dict[str, Any]]:
+    """IA-271 «Por qué estas dos» (second audit, C-22): the explanations the worker kept of PrediGol's parlays (IA-259, shadow) - counts by
+    verdict and the newest parlays. Reading only: nothing is recomputed, nothing is shown to a reader."""
+    return ok(parlay_explanations_svc.listing(conn, verdict=verdict, cursor=cursor, limit=limit))
+
+
+@router.get("/intelligence/parlays/{parlay_id}/explanation", response_model=Envelope[dict[str, Any]])
+def get_parlay_explanation(conn: Db, parlay_id: Annotated[int, Path(ge=1, le=2**62)]) -> Envelope[dict[str, Any]]:
+    """IA-271: one parlay's explanation exactly as it was kept before its first match - the nine checks, the effect of removing each leg,
+    the joint risk («one in N») with the dependence measured or «sin medir», and each leg. 404 when none was kept. Reading only."""
+    return ok(parlay_explanations_svc.detail(conn, parlay_id))
 
 
 @router.get("/intelligence/explanations/{pick_id}", response_model=Envelope[dict[str, Any]])

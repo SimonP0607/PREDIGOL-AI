@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -54,7 +55,7 @@ from fbi.parlays import builder, engine
 from fbi.parlays import correlation as corr
 from fbi.parlays.engine import Candidate, GateConfig, Leg, Reject
 from fbi.parlays.persist import RULE_VERSION as PARLAY_RULE
-from fbi.parlays.persist import leg_pool
+from fbi.parlays.persist import Correlations, leg_pool
 from fbi.picks import plausibility, user_status
 from fbi.picks.daily import DAY_TZ, RISK, Ranked, load_candidates, passing, product_day
 from fbi.picks.daily import Source as DailySource
@@ -390,18 +391,28 @@ def _builder_leg(x: Ranked, ai: dict[int, ItemAi], i: int) -> BuilderLeg:
         growth=Decimal(str(round(x.elg, 8))), ai=ai.get(i))
 
 
-def _options(reviewed: list[Ranked]) -> tuple[list[BuilderOption], list[str]]:
-    """What the filters can offer: the competitions and markets with selections a parlay could hold, whatever the
-    filters chosen so far (picking one competition does not hide the others)."""
-    usable = [x for x in reviewed if builder.combinable(x)]
-    counts: dict[int, int] = defaultdict(int)
+def _options(pool: list[Ranked], reviewed: list[Ranked], filters: builder.Filters, *, at: datetime,
+             correlations: Correlations | None = None, gated: int | None = None) -> tuple[list[BuilderOption], list[str]]:
+    """What the filters can offer, with the filters the user already chose (all but the competition: picking one does not hide the others).
+
+    IA-271 (second audit, C-23): each competition says how many combinable selections and distinct matches it has UNDER THOSE FILTERS and
+    whether the builder can build a parlay from it alone - and, when not, why (the builder's own reason). Before, the list counted every
+    combinable selection of the window whatever the markets and prices chosen, and counted selections rather than matches: a competition
+    with one match, or whose prices were outside the range, was offered and gave nothing."""
+    others = replace(filters, competitions=())
+    usable = [x for x in reviewed if builder.combinable(x) and builder.in_filters(x, others, at=at)]
+    by_comp: dict[int, list[Ranked]] = defaultdict(list)
     badges: dict[int, CompetitionBadge] = {}
     for x in usable:
         comp = int(x.row["competition_id"])
-        counts[comp] += 1
+        by_comp[comp].append(x)
         badges.setdefault(comp, _competition(x.row))
-    options = [BuilderOption(competition=badges[c], selections=n) for c, n in counts.items()]
-    options.sort(key=lambda o: (-o.selections, o.competition.name))
+    options = []
+    for comp, legs in by_comp.items():
+        alone = builder.build(pool, reviewed, replace(filters, competitions=(comp,)), at=at, correlations=correlations, gated=gated)
+        options.append(BuilderOption(competition=badges[comp], selections=len(legs), matches=len({x.leg.candidate.fixture_id for x in legs}),
+                                     buildable=bool(alone.legs), reason=None if alone.legs else alone.reason))
+    options.sort(key=lambda o: (not o.buildable, -o.selections, o.competition.name))
     return options, sorted({x.leg.candidate.market_key for x in usable})
 
 
@@ -416,10 +427,11 @@ def built_parlay(conn: Conn, filters: builder.Filters, *, include_shadow: bool,
     source: DailySource = "evaluation" if include_shadow else "qualified"
     gated = passing(rows, at=moment, source=source)
     ranked, reviewed, view = leg_pool(conn, gated, at=moment)
-    built = builder.build(ranked, reviewed, filters, at=moment, correlations=corr.latest(conn), gated=len(gated))
+    correlations = corr.latest(conn)
+    built = builder.build(ranked, reviewed, filters, at=moment, correlations=correlations, gated=len(gated))
     reviews = ai_items(conn, [{"inputs": {"ai": view.record(x)}} for x in built.legs], reveal=include_shadow)
     legs = [_builder_leg(x, reviews, i) for i, x in enumerate(built.legs)]
-    competitions, markets = _options(reviewed)
+    competitions, markets = _options(ranked, reviewed, filters, at=moment, correlations=correlations, gated=len(gated))
     p_all = Decimal(str(round(built.p_all_low, 8))) if built.p_all_low is not None else None
     p_market = None
     if legs:

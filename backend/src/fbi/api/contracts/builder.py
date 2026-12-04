@@ -72,7 +72,12 @@ class BuilderFilters(Contract):
 
 class BuilderOption(Contract):
     competition: CompetitionBadge
-    selections: int = Field(description="Selections of that competition that passed the rules in the window.")
+    selections: int = Field(description="Selections of that competition that passed the rules in the window, under the filters already "
+                                         "chosen (all but the competition) - IA-271.")
+    matches: int = Field(default=0, description="Distinct matches among them: a parlay has one leg per match (IA-271).")
+    buildable: bool = Field(default=True, description="The builder can build a parlay from this competition alone, with the other "
+                                                      "filters as they are (IA-271).")
+    reason: BuildReason | None = Field(default=None, description="When it cannot: the builder's own reason (IA-271).")
 
 
 class BuiltParlay(Contract):
