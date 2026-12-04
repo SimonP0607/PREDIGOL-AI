@@ -37,6 +37,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.api.services import story as story_service
+from fbi.api.services.reading import NARRATIVE_VERSION
 from fbi.observability.trace import match_trace_id
 
 VERSION: Final = "chronicle-review-v1"
@@ -59,12 +60,16 @@ VERDICTS: Final = (CONTRADICTED, HELD, PLAYED, DID_NOT_PLAY, PENDING, NOT_CHECKA
 PLAYER_KINDS: Final = frozenset({"injury", "suspension", "doubtful"})
 """The kinds of news item about whether a player will play."""
 
+SHOWN_VERSION: Final = NARRATIVE_VERSION
+"""The chronicle readers are shown, the one reviewed (IA-268: a v4 written beside it in shadow is not)."""
+
 DUE_SQL: Final = """
 SELECT n.id AS narrative_id, n.fixture_id, n.version AS narrative_version, n.packet_id, n.created_at, n.content,
        f.kickoff_at, f.home_team_id, f.away_team_id
   FROM (SELECT DISTINCT ON (x.fixture_id) x.id, x.fixture_id, x.version, x.packet_id, x.created_at, x.content
           FROM ai.user_narratives x JOIN core.fixtures g ON g.id = x.fixture_id
          WHERE x.status = 'ok' AND x.created_at < g.kickoff_at AND g.status_group = 'finished'
+           AND x.version = %(shown)s
            AND g.kickoff_at >= %(since)s AND g.kickoff_at <= %(until)s
          ORDER BY x.fixture_id, x.created_at DESC, x.id DESC) n
   JOIN core.fixtures f ON f.id = n.fixture_id
@@ -72,7 +77,8 @@ SELECT n.id AS narrative_id, n.fixture_id, n.version AS narrative_version, n.pac
  ORDER BY f.kickoff_at
  LIMIT %(limit)s
 """
-"""The newest chronicle each finished match had before its kick-off, when it has not been reviewed under this version."""
+"""The newest chronicle each finished match had before its kick-off, when it has not been reviewed under this version - the version
+readers were shown (IA-268: a v4 written beside it in shadow is not what they read)."""
 
 RESULT_SQL: Final = """
 SELECT reg_goals_home, reg_goals_away FROM core.fixture_results WHERE fixture_id = %(fixture)s
@@ -385,7 +391,8 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, apply: bool = True, look
 
     ``apply=False`` reads and judges but writes nothing (the command line's preview)."""
     report = RunReport()
-    due = rows_of(conn, DUE_SQL, {"since": at - lookback - SETTLE, "until": at - SETTLE, "version": VERSION, "limit": limit})
+    due = rows_of(conn, DUE_SQL, {"since": at - lookback - SETTLE, "until": at - SETTLE, "version": VERSION, "limit": limit,
+                                    "shown": SHOWN_VERSION})
     report.due = len(due)
     for row in due:
         conn.execute("SAVEPOINT chronicle_one")  # explicit: ``conn.transaction()`` would commit the caller's open transaction

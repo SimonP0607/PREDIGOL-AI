@@ -15,7 +15,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 46 | 26 | 0 | 5 | 1 | 0 | 4 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 33 | 21 | 2 | 2 | 1 | 1 | 2 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 202 | 117 | 2 | 18 | 4 | 1 | 5 |
-| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 25 | 14 | 0 | 4 | 1 | 3 | 0 |
+| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 27 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 37 | 26 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 23 | 14 | 0 | 0 | 0 | 0 | 1 |
@@ -83,7 +83,7 @@ Escriben: `backend/src/fbi/ai/evidence.py`, `backend/src/fbi/people/identity/sto
 
 ## texto de los lectores (user-narrative-v3) (`user_narrative`) — consolidar
 
-Paquetes: `ai` (1), `api` (4), `chronicle` (3), `intel` (1), `narrative` (1), `protosign` (1), `web` (3).
+Paquetes: `ai` (1), `api` (4), `chronicle` (3), `intel` (1), `narrative` (2), `protosign` (1), `web` (3).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 

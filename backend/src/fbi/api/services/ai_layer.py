@@ -46,6 +46,7 @@ from fbi.api.envelope import DataStatus, Envelope, listing, ok, unavailable
 from fbi.api.errors import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import ai_v2
+from fbi.api.services.reading import NARRATIVE_VERSION
 from fbi.core.clock import now
 from fbi.picks import user_status
 from fbi.picks.daily import DAY_TZ
@@ -155,14 +156,16 @@ SELECT (SELECT count(*) FROM ai.match_packets WHERE built_at >= %(since)s) AS pa
 
 
 USER_AI_SQL = """
-SELECT (SELECT count(*) FILTER (WHERE status = 'ok') FROM ai.user_narratives WHERE created_at >= %(since)s) AS ok,
-       (SELECT count(*) FILTER (WHERE status = 'rejected') FROM ai.user_narratives WHERE created_at >= %(since)s) AS rejected,
+SELECT (SELECT count(*) FILTER (WHERE status = 'ok') FROM ai.user_narratives WHERE created_at >= %(since)s AND version = %(v)s) AS ok,
+       (SELECT count(*) FILTER (WHERE status = 'rejected') FROM ai.user_narratives WHERE created_at >= %(since)s AND version = %(v)s)
+         AS rejected,
        (SELECT count(*) FILTER (WHERE status IN ('invalid_output', 'failed')) FROM ai.user_narratives
-         WHERE created_at >= %(since)s) AS failed,
+         WHERE created_at >= %(since)s AND version = %(v)s) AS failed,
        (SELECT count(*) FROM ai.evidence_translations WHERE created_at >= %(since)s) AS translations,
        (SELECT count(*) FROM ai.user_usage WHERE at >= %(since)s) AS calls
 """
-"""Today's narratives of the readers' layer by outcome, its translations and its calls (plan UX, A11)."""
+"""Today's narratives of the readers' layer by outcome - the version readers are shown (IA-268: v4 in shadow is not counted here) -,
+its translations and its calls (plan UX, A11)."""
 
 
 def user_ai(conn: Conn, *, at: datetime, day: datetime) -> dict[str, Any]:
@@ -170,7 +173,7 @@ def user_ai(conn: Conn, *, at: datetime, day: datetime) -> dict[str, Any]:
     what it wrote today - none of it counts in the budget above."""
     from fbi.api.services.reading import narrative_mode
 
-    today = fetch_one(conn, USER_AI_SQL, {"since": day}) or {}
+    today = fetch_one(conn, USER_AI_SQL, {"since": day, "v": NARRATIVE_VERSION}) or {}
     return {"mode": narrative_mode(), "budget": user_budget.overview(conn, at=at),
             "today": {k: int(v or 0) for k, v in today.items()}}
 

@@ -1,0 +1,88 @@
+"""IA-268 (second audit, C-07): the paragraph chronicle ``user-narrative-v4``. Its plan of paragraphs from the story's facts and news, its
+instruction (v3's rules, a fixed plan, paraphrase only) and the checks it adds to v3's. Pure."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from fbi.api.services.story import Fact
+from fbi.narrative import job, v4
+from fbi.narrative.job import NarrativeInput, NewsItem, SentenceOut
+
+AT = datetime(2026, 12, 3, 17, tzinfo=UTC)
+
+
+def fact(ref: str, code: str, section: str = "home", **params: object) -> Fact:
+    return Fact(ref, section, code, params)
+
+
+def news(i: int, kind: str, status: str = "CONFIRMED", source: str | None = "Kicker") -> NewsItem:
+    return NewsItem(i, f"E:{i}", kind, status, "home", f"claim {i}", "media", "h" * 8, None, True, source)
+
+
+FACTS = (fact("P:fixture", "match_intro", "summary", competition="Bundesliga"),
+         fact("P:stakes.home", "stakes_pressure", "home", pressure="title", leader_gap=1, place="ucl"),
+         fact("P:stakes.away", "stakes_pressure", "away", pressure="relegation"),
+         fact("P:form.home", "form", "home", n=5, wins=4),
+         fact("P:results.home.1", "result", "home", goals_for=2, goals_against=1),
+         fact("P:dossier.players.home", "top_scorer", "home", player="Kane", goals=14),
+         fact("P:absences.home.1", "absence", "home", player="Upamecano", status="out", kind="injury"),
+         fact("P:h2h.meeting.1", "h2h_meeting", "h2h", months_ago=6))
+
+
+def test_the_facts_go_to_their_paragraph_and_the_plan_follows_them() -> None:
+    placed, caps, edition = v4.plan(FACTS, (), {"summary": 2, "home": 4, "away": 2, "h2h": 2})
+    assert {f.ref: f.section for f in placed} == {"P:fixture": "context", "P:stakes.home": "context", "P:stakes.away": "context",
+                                                  "P:form.home": "form", "P:results.home.1": "form", "P:dossier.players.home": "form",
+                                                  "P:absences.home.1": "availability", "P:h2h.meeting.1": "h2h"}
+    assert list(caps) == ["context", "form", "availability", "h2h", "closing"] and edition == "basic"
+    assert caps["form"] == 4 and caps["availability"] == 2 and caps["closing"] == 2
+    assert len(caps) >= 4, "the audit's acceptance: at least four paragraphs for a match of the first group"
+
+
+def test_press_makes_the_advanced_edition_and_a_rumour_is_not_press() -> None:
+    items = (news(1, "news"), news(2, "coach", "PROBABLE"), news(3, "news", "RUMOR"), news(4, "injury"))
+    _, caps, edition = v4.plan(FACTS, items, {"summary": 2, "risks": 3})
+    assert edition == "advanced" and caps["press"] == 2 and caps["availability"] == 3 and caps["risks"] == 3
+    assert [v4.is_press(n) for n in items] == [True, True, False, False]
+
+
+def test_the_instruction_keeps_v3s_rules_with_a_plan_of_paragraphs_and_no_quotes() -> None:
+    s = v4.SYSTEM
+    assert "PARAGRAPHS, in this order" in s and "SECTIONS, in this order" not in s
+    assert "TRANSLATE." not in s and "PARAPHRASE ONLY" in s and "Quote someone only if" not in s
+    for rule in ("EACH SENTENCE is", "Never certainty or guarantees", "es and en say exactly the same", "RUNS AND MOTIVES"):
+        assert rule in s, rule
+    for code in job.GLOSSARY:
+        assert f"- {code}:" in s
+    assert set(v4.SCHEMA["properties"]["es"]["required"]) == set(v4.SECTIONS)
+
+
+def test_the_switch_is_born_off() -> None:
+    assert v4.mode({}) == "off" and v4.mode({"FBI_USER_NARRATIVE_VERSION": "v4"}) == "off"
+    assert v4.mode({"FBI_USER_NARRATIVE_VERSION": "shadow"}) == "shadow"
+
+
+def _inp(items: tuple[NewsItem, ...]) -> NarrativeInput:
+    placed, caps, edition = v4.plan(FACTS, items, {})
+    return NarrativeInput(1, 1, AT, "s", "Bayern", "Paderborn", "Bundesliga", placed, items, caps, version=v4.VERSION,
+                          translate=False, edition=edition)
+
+
+def test_what_v4_adds_to_the_checks_of_a_sentence() -> None:
+    inp = _inp((news(1, "news"), news(4, "injury"), news(5, "coach", source=None)))
+
+    def why(text: str, section: str, *refs: str, lang: str = "es") -> str | None:
+        return v4.extra_check(SentenceOut(text=text, refs=list(refs)), lang, section, inp)
+
+    assert why("Según Kicker, Kompany rotará en la defensa.", "press", "E:1") is None
+    assert why("El técnico explicó en rueda de prensa que rotará.", "press", "E:5") is None
+    assert why("Kompany rotará en la defensa.", "press", "E:5") == "a press sentence that does not say who says it"
+    assert why("Kicker adelanta que Kompany rotará.", "press", "P:fixture") == "a press sentence cites no news item"
+    assert "quotation mark" in (why("Kompany dijo: «rotaremos», según Kicker.", "press", "E:1") or "")
+    assert "quotation mark" in (why('Kompany said "we will rotate", according to Kicker.', "press", "E:1", lang="en") or "")
+    assert why("Bayern's coach will rotate, according to Kicker.", "press", "E:1", lang="en") is None, "an apostrophe is no quote"
+    assert (why("Según Kicker, Kompany rotará.", "form", "E:1") or "").startswith("press (E:1) outside")
+    assert why("Upamecano es baja, según Kicker.", "availability", "E:4") is None, "availability news stays in its paragraph"
+    assert why("Habrá que ver cómo suple el Bayern a Upamecano.", "closing", "P:absences.home.1") is None
+    assert why("Habrá que ver si se confirma lo que publica Kicker.", "closing", "E:4") == "the closing rests on news"

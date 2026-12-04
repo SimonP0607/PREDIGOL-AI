@@ -56,9 +56,10 @@ def render(r: review.Review) -> str:
 def preview(conn: psycopg.Connection[Any], fixture: int | None) -> tuple[list[review.Review], int]:
     if fixture is None:
         due = review.rows_of(conn, review.DUE_SQL, {"since": now() - review.LOOKBACK - review.SETTLE, "until": now() - review.SETTLE,
-                                                  "version": review.VERSION, "limit": review.LIMIT})
+                                                  "version": review.VERSION, "limit": review.LIMIT,
+                                                  "shown": review.SHOWN_VERSION})
     else:
-        due = review.rows_of(conn, ONE_SQL, {"fixture": fixture, "limit": 1})
+        due = review.rows_of(conn, ONE_SQL, {"fixture": fixture, "limit": 1, "shown": review.SHOWN_VERSION})
     out = [r for r in (review.review_one(conn, row) for row in due) if r is not None]
     return out, OK if (due or fixture is None) else NO
 
