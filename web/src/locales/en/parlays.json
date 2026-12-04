@@ -49,7 +49,7 @@
   },
   "own": {
     "title": "Rather build your own?",
-    "body": "Add selections from matches or picks: we check the rules and keep it in My picks."
+    "body": "Tap prices in Picks, Matches or Odds and they are added to My parlay: we check the rules and keep it in My picks."
   },
   "why": {
     "title": "Why it's here",
@@ -158,5 +158,9 @@
     "added_other": "Added {count} selections to My parlay.",
     "addedSome_one": "Added {count} selection; {left} could not be added (already started, another one of the same match, or the parlay is full).",
     "addedSome_other": "Added {count} selections; {left} could not be added (already started, another one of the same match, or the parlay is full)."
-  }
+  },
+  "arma": {
+    "title": "Build yours"
+  },
+  "risk": "A parlay pays more because it fails more: one lost selection loses the whole parlay."
 }
