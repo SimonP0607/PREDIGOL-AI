@@ -87,7 +87,10 @@
     "topics": "By topic",
     "window": "Stories of the last {hours} hours",
     "empty": "There are no stories in the last {hours} hours yet.",
-    "emptyBody": "When a source publishes something about a match or a team, it shows up here."
+    "emptyBody": "When a source publishes something about a match or a team, it shows up here.",
+    "tabAll": "Front page",
+    "recent": "Most recent",
+    "legend": "How to read the confirmation level"
   },
   "filters": {
     "label": "Filters",

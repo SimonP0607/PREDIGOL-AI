@@ -9,17 +9,28 @@ import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Newspaper, Search, X } from "lucide-react";
+import { formatRelative } from "@/lib/time";
 import { Switch } from "@/components/ui/switch";
 import { buttonVariants } from "@/components/ui/button";
 import { stories } from "./storiesApi";
 import { isMissing, present } from "@/lib/api/v1/types_intelligence";
-import type { StoryFront } from "@/lib/api/v1/types_stories";
+import type { StoryCard, StoryFront } from "@/lib/api/v1/types_stories";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { NewsFeedPage } from "./NewsFeedPage";
+import { SectionChips } from "./FrontParts";
 import { StoryCardView, StoryHitView } from "./StoryCardView";
-import { CATEGORY_ORDER, categoryWord, levelWord } from "./stories";
+import { LevelChip } from "./StoryBits";
+import {
+  CATEGORY_ORDER,
+  categoryWord,
+  headlineOf,
+  levelHelp,
+  levelOf,
+  levelWord,
+  sourceNames,
+} from "./stories";
 import {
   LEVELS,
   isFront,
@@ -68,7 +79,82 @@ function Section({
   );
 }
 
+type FrontTab = "all" | "breaking" | "mine";
+
+/** The front's own stories, each once, the newest first (sheet 08, «Más recientes»): nothing is added to what the server sent. */
+function recentOf(front: StoryFront): StoryCard[] {
+  const seen = new Set<string>();
+  const all: StoryCard[] = [];
+  for (const c of [
+    present(front.lead_story),
+    ...front.breaking.items,
+    ...front.mine.items,
+    ...front.featured.items,
+  ]) {
+    if (!c || seen.has(c.id)) continue;
+    seen.add(c.id);
+    all.push(c);
+  }
+  return all.sort((a, b) => Date.parse(b.latest_at) - Date.parse(a.latest_at));
+}
+
+function Recent({ cards, now }: { cards: StoryCard[]; now: number }) {
+  if (cards.length < 2) return null;
+  return (
+    <Section title={t("stories.front.recent")} testId="stories-recent">
+      <ol className="card-surface divide-y divide-border rounded-card">
+        {cards.slice(0, 8).map((c) => {
+          const names = sourceNames(c, 1);
+          return (
+            <li key={c.id} className="relative flex items-start gap-3 px-4 py-3">
+              <span className="numeric w-16 shrink-0 pt-0.5 text-caption text-muted-foreground">
+                {formatRelative(c.latest_at, now)}
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <Link
+                  to="/news/$key"
+                  params={{ key: c.id }}
+                  className="block text-sm font-semibold leading-snug after:absolute after:inset-0 hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {headlineOf(c) ?? t("stories.untitled")}
+                </Link>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <LevelChip level={levelOf(c)} />
+                  {names.length > 0 ? (
+                    <span className="text-caption text-muted-foreground">{names.join(" · ")}</span>
+                  ) : null}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Section>
+  );
+}
+
+const LEGEND_LEVELS = ["oficial", "dos_origenes", "declaracion", "un_medio", "rumor"] as const;
+
+/** «Cómo leer el nivel de confirmación» (sheet 08): the levels the cards show, each in the words the chip already uses. */
+function ConfirmationLegend() {
+  return (
+    <Section title={t("stories.front.legend")} testId="stories-legend">
+      <dl className="card-surface space-y-3 rounded-card p-4">
+        {LEGEND_LEVELS.map((l) => (
+          <div key={l} className="flex flex-wrap items-start gap-x-3 gap-y-1">
+            <dt className="w-36 shrink-0">
+              <LevelChip level={l} />
+            </dt>
+            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">{levelHelp(l)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  );
+}
+
 export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?: number }) {
+  const [tab, setTab] = useState<FrontTab>("all");
   const lead = present(front.lead_story);
   const total = front.counts.reduce((a, c) => a + c.n, 0);
   const counts = new Map(front.counts.map((c) => [c.category, c.n]));
@@ -82,21 +168,36 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
       />
     );
   }
+  const cards = recentOf(front);
+  const newest = cards[0]?.latest_at ?? null;
+  const clock = now ?? Date.now();
+  const showAll = tab === "all";
+  const tabs = [
+    { key: "all", label: t("stories.front.tabAll") },
+    ...(front.breaking.items.length > 0
+      ? [{ key: "breaking", label: t("stories.front.breaking") }]
+      : []),
+    { key: "mine", label: t("stories.front.mine") },
+  ];
   return (
     <div className="flex flex-col gap-5" data-testid="stories-front">
-      <p className="px-1 text-caption text-muted-foreground">
-        {t("stories.front.window", { hours: front.window_hours })}
-      </p>
+      <div className="space-y-2">
+        <p className="px-1 text-caption text-muted-foreground">
+          {t("stories.front.window", { hours: front.window_hours })}
+          {newest ? ` · ${t("stories.latest", { when: formatRelative(newest, clock) })}` : ""}
+        </p>
+        <SectionChips options={tabs} value={tab} onChange={(k) => setTab(k as FrontTab)} />
+      </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
-        {lead ? (
+        {lead && showAll ? (
           <Section title={t("stories.front.lead")} testId="stories-lead">
             <ul>
               <StoryCardView card={lead} size="lead" {...(now ? { now } : {})} />
             </ul>
           </Section>
         ) : null}
-        <div className="flex min-w-0 flex-col gap-5">
-          {front.breaking.items.length > 0 ? (
+        <div className={cn("flex min-w-0 flex-col gap-5", !showAll && "lg:col-span-2")}>
+          {front.breaking.items.length > 0 && tab !== "mine" ? (
             <Section title={t("stories.front.breaking")} testId="stories-breaking">
               <ul className="space-y-2">
                 {front.breaking.items.map((c) => (
@@ -105,20 +206,22 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
               </ul>
             </Section>
           ) : null}
-          <Section title={t("stories.front.mine")} testId="stories-mine">
-            {front.mine.items.length > 0 ? (
-              <ul className="space-y-2">
-                {front.mine.items.map((c) => (
-                  <StoryCardView key={c.id} card={c} {...(now ? { now } : {})} />
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("stories.front.mineEmpty")}</p>
-            )}
-          </Section>
+          {tab !== "breaking" ? (
+            <Section title={t("stories.front.mine")} testId="stories-mine">
+              {front.mine.items.length > 0 ? (
+                <ul className="space-y-2">
+                  {front.mine.items.map((c) => (
+                    <StoryCardView key={c.id} card={c} {...(now ? { now } : {})} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("stories.front.mineEmpty")}</p>
+              )}
+            </Section>
+          ) : null}
         </div>
       </div>
-      {front.featured.items.length > 0 ? (
+      {showAll && front.featured.items.length > 0 ? (
         <Section title={t("stories.front.featured")} testId="stories-featured">
           <ul className="grid gap-3 lg:grid-cols-2">
             {front.featured.items.map((c) => (
@@ -127,6 +230,7 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
           </ul>
         </Section>
       ) : null}
+      {showAll ? <Recent cards={cards} now={clock} /> : null}
       <Section title={t("stories.front.topics")} testId="stories-topics">
         <div className="flex flex-wrap gap-2">
           {CATEGORY_ORDER.map((c) => {
@@ -148,6 +252,7 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
           <span className="sr-only">{total}</span>
         </div>
       </Section>
+      {showAll ? <ConfirmationLegend /> : null}
     </div>
   );
 }
