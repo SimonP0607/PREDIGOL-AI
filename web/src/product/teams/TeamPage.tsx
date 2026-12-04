@@ -15,7 +15,7 @@ import { LiveApiError } from "@/lib/api/v1/client";
 import type { MatchSummary, TeamDetail, TeamRecord } from "@/lib/api/v1/types";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { formatKickoff } from "@/lib/time";
+import { formatDate, formatKickoff, formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Segmented } from "@/components/ui/segmented";
 import { TeamName } from "@/components/football/Logos";
@@ -122,6 +122,102 @@ function FormStrip({ items }: { items: FormItem[] }) {
           </Link>
         </li>
       ))}
+    </ol>
+  );
+}
+
+/** The next match as a card of its own (sheet E-11): the two sides, the hour, how long to go, and the way to the match. */
+function NextMatch({ m, teamId }: { m: MatchSummary; teamId: number }) {
+  const started = Date.parse(m.kickoff_at) <= Date.now();
+  return (
+    <div className="space-y-3" data-testid="profile-next-card">
+      <p className="text-caption text-muted-foreground">{m.competition.name}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <div className={cn("text-sm", m.home.id === teamId && "font-semibold")}>
+            <TeamName name={m.home.name} logo={m.home.logo_url} size={20} />
+          </div>
+          <div className={cn("text-sm", m.away.id === teamId && "font-semibold")}>
+            <TeamName name={m.away.name} logo={m.away.logo_url} size={20} />
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="numeric text-heading">{formatKickoff(m.kickoff_at)}</p>
+          {started ? null : (
+            <p className="text-caption text-muted-foreground" data-testid="profile-next-in">
+              {formatRelative(m.kickoff_at)}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          to="/matches/$fixtureId"
+          params={{ fixtureId: String(m.id) }}
+          hash="analysis"
+          data-testid="profile-next-analysis"
+          className="inline-flex h-10 flex-1 basis-auto items-center justify-center rounded-field bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t("profiles.readAnalysis")}
+        </Link>
+        <Link
+          to="/matches/$fixtureId"
+          params={{ fixtureId: String(m.id) }}
+          data-testid="profile-next-match"
+          className="inline-flex h-10 flex-1 basis-auto items-center justify-center rounded-field bg-elevated/60 px-4 text-sm font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t("profiles.goToMatch")}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** The last results, one per line, the newest first (sheet E-11): the rival, where it was played, the day and the score. */
+function FormRows({ items }: { items: FormItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ol className="divide-y divide-border" data-testid="profile-form-rows">
+      {items.map((f) => {
+        const rival = f.home ? f.match.away : f.match.home;
+        return (
+          <li key={f.match.id}>
+            <Link
+              to="/matches/$fixtureId"
+              params={{ fixtureId: String(f.match.id) }}
+              className="flex min-h-12 items-center gap-3 py-2 hover:text-primary"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "numeric inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  RESULT_TONE[f.result],
+                )}
+              >
+                {t(`profiles.result.${f.result}`)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{rival.name}</span>
+                <span className="block truncate text-caption text-muted-foreground">
+                  {f.home ? t("profiles.formHome") : t("profiles.formAway")} ·{" "}
+                  {formatDate(f.match.kickoff_at)}
+                </span>
+              </span>
+              <span className="numeric shrink-0 text-sm">
+                {f.home ? (
+                  <>
+                    <b>{f.goalsFor}</b> – {f.goalsAgainst}
+                  </>
+                ) : (
+                  <>
+                    {f.goalsAgainst} – <b>{f.goalsFor}</b>
+                  </>
+                )}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -346,13 +442,14 @@ function Body({
       <div className="flex min-w-0 flex-col gap-4">
         <Block title={t("profiles.next")} testId="profile-next">
           {next ? (
-            <MatchLine m={next} teamId={id} />
+            <NextMatch m={next} teamId={id} />
           ) : (
             <p className="text-sm text-muted-foreground">{t("profiles.upcomingNone")}</p>
           )}
         </Block>
-        <Block title={t("profiles.form")}>
-          <FormStrip items={form} />
+        <Block title={t("profiles.formLast", { count: form.length })}>
+          <FormStrip items={[...form].reverse()} />
+          <FormRows items={form} />
         </Block>
         <Block title={t("profiles.stats")} icon={<ListOrdered className="h-4 w-4" />}>
           <Stats detail={detail} />
@@ -366,6 +463,24 @@ function Body({
             <p className="text-sm text-muted-foreground">{t("profiles.tableNone")}</p>
           )}
         </Block>
+        {detail.upcoming.length > 1 ? (
+          <Block title={t("profiles.calendar")} testId="profile-calendar">
+            <div className="divide-y divide-border">
+              {detail.upcoming.slice(1, 4).map((m) => (
+                <MatchLine key={m.id} m={m} teamId={id} />
+              ))}
+            </div>
+            <Link
+              to="."
+              search={{ tab: "matches" } as never}
+              replace
+              className="inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
+            >
+              {t("profiles.allMatches")}
+              <ChevronRight aria-hidden className="h-4 w-4" />
+            </Link>
+          </Block>
+        ) : null}
         <Card className="p-4 text-caption text-muted-foreground" data-testid="profile-coming">
           {t("profiles.coming")}
         </Card>

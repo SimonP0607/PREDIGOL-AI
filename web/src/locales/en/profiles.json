@@ -106,5 +106,12 @@
     "leaguesCount_one": "{count} league",
     "leaguesCount_other": "{count} leagues"
   },
-  "teamMissing": "This team does not exist or has no data."
+  "teamMissing": "This team does not exist or has no data.",
+  "readAnalysis": "Read the analysis",
+  "goToMatch": "Go to the match",
+  "calendar": "Fixtures",
+  "allMatches": "All matches",
+  "formLast": "Form · last {count}",
+  "formHome": "Home",
+  "formAway": "Away"
 }
