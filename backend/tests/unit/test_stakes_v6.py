@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fbi.ai import context as ctx
 
 UCL, UEL = "Champions League league stage", "Europa League league stage"
@@ -81,27 +83,27 @@ def test_five_points_off_the_top_at_round_eleven_is_not_a_title_race() -> None:
     assert leverkusen is not None and leverkusen.title_race and leverkusen.place == "uel", "two points off the top is"
 
 
-def _content(places: dict[str, object] | None) -> dict[str, object]:
-    home = {"rank": 2, "zone": "europe", "gap_down": 1, "zone_below": "europe", "pressure": "europe"}
+def _content(places: dict[str, Any] | None) -> dict[str, Any]:
+    home: dict[str, Any] = {"rank": 2, "zone": "europe", "gap_down": 1, "zone_below": "europe", "pressure": "europe"}
     if places is not None:
         home["places"] = places
     return {"fixture": {"home": {"name": "Bayern München"}, "away": {"name": "SC Paderborn 07"}}, "stakes": {"home": home, "away": {}}}
 
 
-PLACES = {"rule": "stakes-v6", "place": "ucl", "place_above": None, "place_below": "uel", "leader_gap": 1, "lead": None, "title_race": True,
+PLACES: dict[str, Any] = {"rule": "stakes-v6", "place": "ucl", "place_above": None, "place_below": "uel", "leader_gap": 1, "lead": None, "title_race": True,
           "pressure": "title", "pressure_place": None}
 
 
-def _facts(monkeypatch: object, word: str, places: dict[str, object] | None) -> dict[str, dict[str, object]]:
+def _facts(monkeypatch: Any, word: str, places: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     from fbi.api.services import reading
 
-    monkeypatch.setenv("FBI_CONTEXT_PLACES", word)  # type: ignore[attr-defined]
+    monkeypatch.setenv("FBI_CONTEXT_PLACES", word)
     r = reading.Reading()
     reading.context(r, _content(places))
     return {f.code: f.params for f in r.sections["context"]}
 
 
-def test_the_reading_reads_v6_only_when_on(monkeypatch: object) -> None:
+def test_the_reading_reads_v6_only_when_on(monkeypatch: Any) -> None:
     on = _facts(monkeypatch, "on", PLACES)
     assert on["stakes_pressure"]["pressure"] == "title" and on["stakes_pressure"]["leader_gap"] == 1
     assert on["stakes_zone"]["place"] == "ucl" and on["stakes_gap_down"]["place"] == "uel"
