@@ -20,6 +20,7 @@ import os
 from collections.abc import Iterable, Mapping
 from typing import Any, Final, Literal
 
+from fbi.ai.gates import typed_visible
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.picks import news_link
 from fbi.picks.why import SIN_RESPALDO, why_short_of
@@ -35,11 +36,11 @@ SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin,
        coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
   FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
-   AND e.origin IN ('web', 'provider') AND e.subject_type IS NULL AND (e.fresh_until IS NULL OR e.fresh_until > %(at)s)
+   AND e.origin IN ('web', 'provider') AND (e.subject_type IS NULL OR %(typed)s) AND (e.fresh_until IS NULL OR e.fresh_until > %(at)s)
  ORDER BY e.fixture_id, e.id DESC
 """
 """IA-276 (C-21): the news of the cards' matches a reader may be told - verified enough, not outdated, from the web or the provider (never
-an owner's note), and never a claim of research v2 before it is on (``subject_type``)."""
+an owner's note), and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``)."""
 MAX_NEWS: Final = 6
 
 
@@ -70,7 +71,7 @@ def news_of(conn: Conn, fixture_ids: Iterable[int], *, at: Any) -> dict[int, lis
     out: dict[int, list[dict[str, Any]]] = {i: [] for i in ids}
     if not ids:
         return out
-    for r in fetch_all(conn, NEWS_SQL, {"fixtures": ids, "at": at}):
+    for r in fetch_all(conn, NEWS_SQL, {"fixtures": ids, "at": at, "typed": typed_visible(conn)}):
         got = out[int(r["fixture_id"])]
         if len(got) < MAX_NEWS:
             got.append(r)
