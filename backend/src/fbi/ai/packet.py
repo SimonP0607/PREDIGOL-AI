@@ -34,6 +34,7 @@ from fbi.ai.pricing import approx_tokens
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import context as phase_context
 from fbi.competitions import team_calendar as tc
+from fbi.competitions.confederation import confederation
 from fbi.competitions.stages import stage_of
 from fbi.competitions.tables import match_tables
 from fbi.core.env import environment
@@ -615,6 +616,7 @@ class PacketBuilder:
         rows = _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys})
         mine = {(int(r["team_id"]), str(r["group_key"])): r for r in rows}
         own = found.choice.reason == "fixture_stage"
+        places_on = ctx.places_mode() != "off"  # IA-267: stakes-v6 rides the packet in shadow and on
         out: dict[str, Any] = {}
         stakes: dict[str, Any] = {}
         for side, team in (("home", home), ("away", away)):
@@ -629,7 +631,8 @@ class PacketBuilder:
             if own:
                 left = [x["round"] for x in _rows(self.conn, REMAINING_SQL, {
                     "season": f["season_id"], "team": team, "kickoff": f["kickoff_at"]})]
-                st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage))
+                st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage), with_places=places_on,
+                                uefa=confederation(f.get("competition_country")) == "UEFA")
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
                          "form": r["form"], "description": r["description"], "group": group, "teams": len(table),
                          "stage": stage, "selection": found.choice.reason,

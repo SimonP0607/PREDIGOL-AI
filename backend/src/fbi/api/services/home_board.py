@@ -190,6 +190,19 @@ def _side_pressures(g: reading.Glance) -> dict[str, str]:
     return out
 
 
+def _side_places(g: reading.Glance) -> dict[str, dict[str, str | int]]:
+    """IA-267 (stakes-v6, ``FBI_CONTEXT_PLACES=on``): the concrete place and the distance to the leader of each side's fight, when the
+    reading carries them; empty otherwise (the reason keeps its v5 parameters)."""
+    out: dict[str, dict[str, str | int]] = {}
+    for f in g.context:
+        side = f.params.get("side")
+        if f.code == "stakes_pressure" and side in ("home", "away"):
+            extra = {k: f.params[k] for k in ("place", "leader_gap", "lead") if isinstance(f.params.get(k), (str, int))}
+            if extra:
+                out[str(side)] = extra  # type: ignore[assignment]
+    return out
+
+
 def _first_leg(g: reading.Glance) -> tuple[int, int] | None:
     """The first leg's score from the point of view of this match's home side, when the packet knows it."""
     for f in g.context:
@@ -228,7 +241,7 @@ def live_reasons(g: reading.Glance | None, *, home: str, away: str, goals: tuple
                 mine, theirs = goals if side == "home" else (goals[1], goals[0])
                 out.append(HomeReason(code="stakes", params={
                     "team": home if side == "home" else away, "side": side, "pressure": pressure,
-                    "state": _state(mine, theirs)}))
+                    "state": _state(mine, theirs), **_side_places(g).get(side, {})}))
     return out[:REASONS_MAX]
 
 
@@ -249,8 +262,11 @@ def stake_reason(g: reading.Glance | None, *, home: str, away: str) -> HomeReaso
     sides = [s for s in ("home", "away") if s in pressures]
     names = {"home": home, "away": away}
     params: dict[str, str | int | float | bool | None] = {"team": names[sides[0]], "pressure": pressures[sides[0]]}
+    extra = _side_places(g)
+    params.update(extra.get(sides[0], {}))
     if len(sides) == 2:
         params["other_team"], params["other_pressure"] = names[sides[1]], pressures[sides[1]]
+        params.update({f"other_{k}": v for k, v in extra.get(sides[1], {}).items()})
     return HomeReason(code="stakes", params=params)
 
 

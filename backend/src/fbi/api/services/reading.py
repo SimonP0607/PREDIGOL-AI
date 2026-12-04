@@ -40,6 +40,8 @@ from typing import Any, Final, Literal
 import structlog
 from pydantic import ValidationError
 
+from fbi.ai import context as ctx
+from fbi.ai.context import PLACE_CODES
 from fbi.api.contracts.forecast import ForecastMarket
 from fbi.api.contracts.reading import (
     MatchReading,
@@ -188,18 +190,32 @@ def summary(r: Reading, content: Mapping[str, Any], markets: Sequence[ForecastMa
 
 def context(r: Reading, content: Mapping[str, Any]) -> None:
     stakes = _obj(content.get("stakes"))
+    v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
         s = _obj(stakes.get(side))
         team, ref = _team(content, side), f"packet:stakes.{side}"
         rank = _int(s.get("rank"))
+        p = _obj(s.get("places")) if v6 else {}
+        extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
         if s.get("zone") in ZONES:
-            r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]))
+            r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
         if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES:
-            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]))
+            above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
+            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
         if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES:
-            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]))
-        if s.get("pressure") in PRESSURES:
-            r.add("context", "stakes_pressure", ref, side=side, team=team, pressure=str(s["pressure"]))
+            below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
+            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
+        pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
+        if pressure in PRESSURES:
+            more: dict[str, Any] = {}
+            if p:
+                if p.get("pressure_place") in PLACE_CODES:
+                    more["place"] = p["pressure_place"]
+                if p.get("title_race") and (lg := _int(p.get("leader_gap"))) is not None:
+                    more["leader_gap"] = lg
+                    if (lead := _int(p.get("lead"))) is not None:
+                        more["lead"] = lead
+            r.add("context", "stakes_pressure", ref, side=side, team=team, pressure=str(pressure), **more)
     second = _obj(_obj(_obj(content.get("dossier")).get("context")).get("second_leg"))
     first_home, first_away = _int(second.get("first_leg_score_home_side")), _int(second.get("first_leg_score_away_side"))
     if first_home is not None and first_away is not None:

@@ -1,0 +1,111 @@
+"""IA-267 (second audit, C-04): stakes-v6 - the concrete places of a table and the title race. Pure, on the Bundesliga table PrediGol held on
+4 Dec 2026 (production, read only) and on a CONMEBOL table."""
+
+from __future__ import annotations
+
+from fbi.ai import context as ctx
+
+UCL, UEL = "Champions League league stage", "Europa League league stage"
+BUNDESLIGA = [  # rank, team id, points, description - the provider's words of 4 Dec 2026
+    (1, 1, 24, UCL), (2, 2, 23, UCL), (3, 3, 23, UCL), (4, 4, 22, UCL), (5, 5, 22, UEL), (6, 6, 19, "Qualifying"), (7, 7, 16, None),
+    (8, 8, 15, None), (9, 9, 14, None), (10, 10, 14, None), (11, 11, 13, None), (12, 12, 12, None), (13, 13, 11, None),
+    (14, 14, 10, None), (15, 15, 8, None), (16, 16, 7, "Bundesliga (Relegation)"), (17, 17, 6, "Relegation - 2. Bundesliga"),
+    (18, 18, 4, "Relegation - 2. Bundesliga")]
+BAYERN, DORTMUND, BREMEN, PADERBORN = 2, 1, 6, 11
+
+
+def table(rows: list[tuple[int, int, int, str | None]]) -> list[ctx.TableRow]:
+    return [ctx.TableRow(team, rank, pts, 11, desc) for rank, team, pts, desc in rows]
+
+
+def v6(team: int, rows: list[tuple[int, int, int, str | None]] = BUNDESLIGA, *, uefa: bool = True, remaining: int = 23) -> ctx.Stakes:
+    st = ctx.stakes(table(rows), team, remaining, with_places=True, uefa=uefa)
+    assert st is not None and st.places is not None
+    return st
+
+
+def test_bayern_second_one_point_behind_the_leader_fights_for_the_title_not_for_international_places() -> None:
+    st = v6(BAYERN)
+    assert st.pressure == "europe", "stakes-v5 is kept as it was"
+    p = st.places
+    assert p is not None and p.place == "ucl" and p.title_race and p.pressure == "title" and p.leader_gap == 1
+    assert p.place_below == "uel" and st.gap_down == 1, "one point above the 5th, which is already the Europa League"
+
+
+def test_the_leader_with_a_short_lead_is_in_the_title_race() -> None:
+    p = v6(DORTMUND).places
+    assert p is not None and p.title_race and p.lead == 1 and p.leader_gap == 0 and p.pressure == "title"
+
+
+def test_an_unnamed_continental_place_of_a_uefa_table_that_names_the_other_two_is_the_conference_league() -> None:
+    st = v6(BREMEN)
+    assert st.zone == "europe" and st.places is not None and st.places.place == "uecl" and st.places.pressure_place == "uecl"
+    outside = v6(BREMEN, uefa=False)
+    assert outside.places is not None and outside.places.place == "continental", "never guessed outside UEFA"
+
+
+def test_a_mid_table_team_reads_the_concrete_places_around_it() -> None:
+    st = v6(PADERBORN)
+    p = st.places
+    assert p is not None and not p.title_race and p.place_above == "uecl" and p.pressure == st.pressure
+
+
+def test_late_in_the_season_a_distant_leader_is_no_title_race() -> None:
+    p = v6(5, remaining=0).places
+    assert p is not None and not p.title_race
+
+
+def test_conmebol_places_are_named_from_the_providers_words() -> None:
+    rows = [(1, 1, 60, "Copa Libertadores"), (2, 2, 58, "Copa Libertadores"), (3, 3, 50, "Copa Libertadores Qualification"),
+            (4, 4, 49, "Copa Sudamericana"), (5, 5, 40, None), (6, 6, 20, "Relegation - Serie B")]
+    assert v6(3, rows, uefa=False).places.place == "libertadores"  # type: ignore[union-attr]
+    assert v6(4, rows, uefa=False).places.place == "sudamericana"  # type: ignore[union-attr]
+    assert v6(6, rows, uefa=False).places.place == "relegation"  # type: ignore[union-attr]
+    assert v6(2, rows, uefa=False).places.title_race  # type: ignore[union-attr]
+
+
+def test_names_are_read_in_order_and_off_leaves_the_packet_as_it_was() -> None:
+    assert ctx.named_place("AFC Champions League Elite") == "afc_cl" and ctx.named_place("UEFA Conference League Play-offs") == "uecl"
+    assert ctx.named_place("Promotion - Championship") is None
+    st = ctx.stakes(table(BUNDESLIGA), BAYERN, 23)
+    assert st is not None and st.places is None and "places" not in st.as_json()
+    assert ctx.places_mode({}) == "off" and ctx.places_mode({"FBI_CONTEXT_PLACES": "shadow"}) == "shadow"
+    assert ctx.places_mode({"FBI_CONTEXT_PLACES": "ON"}) == "on" and ctx.places_mode({"FBI_CONTEXT_PLACES": "yes"}) == "off"
+    assert v6(BAYERN).as_json()["places"]["rule"] == "stakes-v6"
+
+
+def test_five_points_off_the_top_at_round_eleven_is_not_a_title_race() -> None:
+    p = v6(BREMEN).places
+    assert p is not None and not p.title_race and p.leader_gap == 5
+    leverkusen = v6(5).places
+    assert leverkusen is not None and leverkusen.title_race and leverkusen.place == "uel", "two points off the top is"
+
+
+def _content(places: dict[str, object] | None) -> dict[str, object]:
+    home = {"rank": 2, "zone": "europe", "gap_down": 1, "zone_below": "europe", "pressure": "europe"}
+    if places is not None:
+        home["places"] = places
+    return {"fixture": {"home": {"name": "Bayern München"}, "away": {"name": "SC Paderborn 07"}}, "stakes": {"home": home, "away": {}}}
+
+
+PLACES = {"rule": "stakes-v6", "place": "ucl", "place_above": None, "place_below": "uel", "leader_gap": 1, "lead": None, "title_race": True,
+          "pressure": "title", "pressure_place": None}
+
+
+def _facts(monkeypatch: object, word: str, places: dict[str, object] | None) -> dict[str, dict[str, object]]:
+    from fbi.api.services import reading
+
+    monkeypatch.setenv("FBI_CONTEXT_PLACES", word)  # type: ignore[attr-defined]
+    r = reading.Reading()
+    reading.context(r, _content(places))
+    return {f.code: f.params for f in r.sections["context"]}
+
+
+def test_the_reading_reads_v6_only_when_on(monkeypatch: object) -> None:
+    on = _facts(monkeypatch, "on", PLACES)
+    assert on["stakes_pressure"]["pressure"] == "title" and on["stakes_pressure"]["leader_gap"] == 1
+    assert on["stakes_zone"]["place"] == "ucl" and on["stakes_gap_down"]["place"] == "uel"
+    for word in ("off", "shadow"):
+        same = _facts(monkeypatch, word, PLACES)
+        assert same["stakes_pressure"] == {"side": "home", "team": "Bayern München", "pressure": "europe"}, word
+        assert "place" not in same["stakes_zone"]
