@@ -17,10 +17,13 @@ import {
 } from "./figuresModel";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { TeamLogo } from "@/components/football/Logos";
+import { NO_SPOTS, type SpotMap } from "./spots";
 
 interface Crests {
   homeLogo?: string | null | undefined;
   awayLogo?: string | null | undefined;
+  /** The table's international spots (second audit): «Europa League» instead of «plazas internacionales». */
+  spots?: SpotMap | undefined;
 }
 
 const CHIP: Record<FormLetter, string> = {
@@ -63,7 +66,7 @@ interface Row {
   away: ReactNode;
 }
 
-function rows(h: SideFigures, a: SideFigures): Row[] {
+function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] {
   const out: Row[] = [];
   const dash = t("match.keyFigures.none");
   const add = (key: string, label: string, home: ReactNode | null, away: ReactNode | null) => {
@@ -73,13 +76,15 @@ function rows(h: SideFigures, a: SideFigures): Row[] {
   const rank = (s: SideFigures) =>
     s.rank === null ? null : t("match.keyFigures.rankValue", { rank: s.rank });
   add("rank", t("match.keyFigures.rank"), rank(h), rank(a));
-  const gap = (s: SideFigures) =>
-    s.gap
-      ? t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
-          count: s.gap.points,
-          zone: zoneName(s.gap.zone),
-        })
-      : null;
+  const gap = (s: SideFigures) => {
+    if (!s.gap) return null;
+    // a general «plazas internacionales» says which one when the table does: the team's own spot or the nearest above it
+    const spot = s.gap.zone === "europe" && s.rank !== null ? spots.toward(s.rank) : null;
+    return t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
+      count: s.gap.points,
+      zone: spot ?? zoneName(s.gap.zone),
+    });
+  };
   add("gap", t("match.keyFigures.gap"), gap(h), gap(a));
   const form = (s: SideFigures) =>
     s.form ? (
@@ -127,14 +132,24 @@ function scenarioLabel(s: TableScenario, f: Figures): string {
   });
 }
 
-function placesText(p: { best: number; worst: number }): string {
-  return p.best === p.worst
-    ? t("match.facts.places.one", { best: p.best })
-    : t("match.facts.places.range", { best: p.best, worst: p.worst });
+function placesText(p: { best: number; worst: number }, spots: SpotMap): string {
+  const text =
+    p.best === p.worst
+      ? t("match.facts.places.one", { best: p.best })
+      : t("match.facts.places.range", { best: p.best, worst: p.worst });
+  // the spot those places are (Champions, Europa, Conference...), only when the whole range is the same one
+  const spot = spots.at(p.best);
+  return spot && spot === spots.at(p.worst) ? `${text} · ${spot}` : text;
 }
 
-function pointsPlaces(points: number, p: { best: number; worst: number } | null): string {
-  return p ? t("match.keyFigures.pointsPlaces", { points, places: placesText(p) }) : `${points}`;
+function pointsPlaces(
+  points: number,
+  p: { best: number; worst: number } | null,
+  spots: SpotMap,
+): string {
+  return p
+    ? t("match.keyFigures.pointsPlaces", { points, places: placesText(p, spots) })
+    : `${points}`;
 }
 
 export function KeyFiguresView({
@@ -148,7 +163,7 @@ export function KeyFiguresView({
   const titleId = useId();
   const tableId = useId();
   if (!figures) return null;
-  const list = rows(figures.home, figures.away);
+  const list = rows(figures.home, figures.away, teams?.spots);
   return (
     <div className="space-y-3" data-testid="key-figures">
       {list.length ? (
@@ -211,10 +226,10 @@ export function KeyFiguresView({
                       {scenarioLabel(s, figures)}
                     </th>
                     <td className="numeric px-2 py-2">
-                      {pointsPlaces(s.homePoints, s.homePlaces)}
+                      {pointsPlaces(s.homePoints, s.homePlaces, teams?.spots ?? NO_SPOTS)}
                     </td>
                     <td className="numeric px-3 py-2">
-                      {pointsPlaces(s.awayPoints, s.awayPlaces)}
+                      {pointsPlaces(s.awayPoints, s.awayPlaces, teams?.spots ?? NO_SPOTS)}
                     </td>
                   </tr>
                 ))}

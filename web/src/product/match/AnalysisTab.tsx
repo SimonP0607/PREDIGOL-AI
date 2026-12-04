@@ -15,7 +15,7 @@ import { ReadingBlock } from "@/product/reading/ReadingBlock";
 import { t } from "@/lib/i18n";
 import { AnalysisBlock } from "./AnalysisBlock";
 import type { MatchCtx } from "./context";
-import { FormBlock, StandingsBlock } from "./ContextBlocks";
+import { StandingsBlock } from "./ContextBlocks";
 import { PostmatchAnalysis } from "./PostmatchTab";
 import { MoreButton } from "./ui";
 
@@ -52,15 +52,9 @@ function CompetitionContext({ ctx }: { ctx: MatchCtx }) {
         </h3>
         <p className="text-caption text-muted-foreground">{t("match.analysisTab.contextBody")}</p>
       </div>
-      <div className="@container">
-        <div className="grid grid-cols-1 items-start gap-4 @[40rem]:grid-cols-2">
-          <div className="min-w-0">
-            <FormBlock ctx={ctx} />
-          </div>
-          <div className="min-w-0">
-            <StandingsBlock ctx={ctx} />
-          </div>
-        </div>
+      {/* Second audit: no «Forma reciente» here (it is in the Resumen) and the table is whole and in view, not folded. */}
+      <div data-testid="analysis-standings">
+        <StandingsBlock ctx={ctx} full />
       </div>
     </div>
   );

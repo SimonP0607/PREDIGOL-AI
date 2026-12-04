@@ -17,6 +17,9 @@ import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import { PickDetailLink } from "@/product/picks/PickDetailLink";
+import { PickBrief } from "@/product/picks/PickBrief";
+import { SelectablePrice } from "@/product/odds/SelectablePrice";
+import { pickableOfCard } from "@/product/records/pickable";
 import {
   ASK_BUTTON,
   EvBadge,
@@ -31,6 +34,31 @@ import { gateReason, marketName, selectionLabel } from "./markets";
 import { PickWhyLine } from "./PickWhy";
 import { onGoldCard } from "./userStatus";
 import { UserStatusBadge } from "./UserStatusBadge";
+
+/** The card's link to the match, or - on the match's own page - a plain box: it would link to the page it is on. */
+function Wrapper({
+  linked,
+  fixtureId,
+  onClick,
+  children,
+}: {
+  linked: boolean;
+  fixtureId: number;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  if (!linked) return <div className="block flex-1 rounded-feature">{children}</div>;
+  return (
+    <Link
+      to="/matches/$fixtureId"
+      params={{ fixtureId: String(fixtureId) }}
+      onClick={onClick}
+      className="block flex-1 rounded-feature focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      {children}
+    </Link>
+  );
+}
 
 /** A pick is a bet to place: a reader in «solo fútbol» or a pause (PM-14-07) is shown none, wherever the card would be drawn. */
 export function PickCard(props: ComponentProps<typeof PickCardBody>) {
@@ -48,6 +76,7 @@ function PickCardBody({
   why,
   autoOpenWhy = false,
   hideMatch = false,
+  onMatch = false,
 }: {
   pick: PickCardData;
   /** 1-5 for the Top 5. */
@@ -64,6 +93,12 @@ function PickCardBody({
   autoOpenWhy?: boolean;
   /** Inside the match's own page the league and the teams are the page's header: not said again (sheet P11). */
   hideMatch?: boolean;
+  /**
+   * The card sits inside the match's own page (second audit): it does not link to the page it is on, its price is the
+   * yellow one with «+» that puts it in Mi parlay (no second price at the bottom), and «¿Por qué este pick?» gives way to
+   * the reason in brief and the way to the Análisis.
+   */
+  onMatch?: boolean;
 }) {
   const label = selectionLabel({
     market_key: pick.market_key,
@@ -86,11 +121,10 @@ function PickCardBody({
         className,
       )}
     >
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(pick.fixture_id) }}
+      <Wrapper
+        linked={!onMatch}
+        fixtureId={pick.fixture_id}
         onClick={() => track("pick_opened", { pick_id: pick.pick_id })}
-        className="block flex-1 rounded-feature focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         {/* The seal and the hour share the first line; the hour drops below when a narrow card cannot hold both. */}
         <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-4 pt-4">
@@ -145,7 +179,11 @@ function PickCardBody({
               </div>
             </div>
             {/* Reference odds: no bookmaker for a reader (plan PICKS, D6); the owner finds it in the audit. */}
-            <OddsPill odds={pick.best_odds} best={pick.value_now} size={compact ? "md" : "lg"} />
+            {onMatch ? (
+              <SelectablePrice sel={pickableOfCard(pick)} best={pick.value_now} size="md" />
+            ) : (
+              <OddsPill odds={pick.best_odds} best={pick.value_now} size={compact ? "md" : "lg"} />
+            )}
           </div>
 
           {!compact ? (
@@ -157,7 +195,7 @@ function PickCardBody({
             <p className="mt-2 text-caption text-warning">{gateReason(pick.value_reason)}</p>
           ) : null}
         </div>
-      </Link>
+      </Wrapper>
       {/* The figures with their help, beside the card's link and not inside it (plan UX, A1, defect F16): a tap, a
           hover or the keyboard opens each definition without opening the match. */}
       <div
@@ -177,7 +215,9 @@ function PickCardBody({
         </Hint>
       </div>
       <div className={cn("flex flex-wrap gap-2 px-4", compact ? "pb-3" : "pb-3.5")}>
-        <WhyPickButton pickId={pick.pick_id} autoOpen={autoOpenWhy} className={ASK_BUTTON} />
+        {onMatch ? null : (
+          <WhyPickButton pickId={pick.pick_id} autoOpen={autoOpenWhy} className={ASK_BUTTON} />
+        )}
         <ExplainButton
           entity="pick"
           itemId={pick.pick_id}
@@ -186,6 +226,11 @@ function PickCardBody({
         />
         <PickDetailLink pickId={pick.pick_id} />
       </div>
+      {onMatch ? (
+        <div className="border-t border-border/70 px-4 py-3">
+          <PickBrief pickId={pick.pick_id} fixtureId={pick.fixture_id} />
+        </div>
+      ) : null}
       {actions ? <div className="border-t border-border/70 px-4 py-2.5">{actions}</div> : null}
     </div>
   );

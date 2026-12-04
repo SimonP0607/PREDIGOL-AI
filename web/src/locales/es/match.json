@@ -99,10 +99,13 @@
     "evaluations": "Última de {count} evaluaciones antes del inicio",
     "closeOdds": "Último precio prepartido {odds}",
     "clv": "Valor de línea {value}",
+    "seeAnalysis": "Ver el análisis completo",
     "noneStarted": "Este partido no tuvo picks antes del inicio.",
     "prematchHelp": "Lo que PrediGol decidió antes del inicio, con la cuota y la hora en que se tomó. No se recalcula durante el partido."
   },
   "prices": {
+    "probLabel": "Probabilidad",
+    "probPreliminary": "Estimación preliminar: puede cambiar con nuevos datos",
     "title": "Mejores cuotas",
     "none": "Todavía no hay cuotas para este partido.",
     "noPrice": "Sin precio",
@@ -154,7 +157,7 @@
   },
   "form": {
     "title": "Forma reciente",
-    "lastFive": "Últimos 5",
+    "lastN": "Últimos {count}",
     "newestRight": "El más reciente, a la derecha",
     "goals": "Goles: {scored} a favor · {conceded} en contra",
     "aria": "Últimos resultados: {results}",
@@ -221,6 +224,11 @@
     "pens": "(pen. {home}–{away})"
   },
   "absences": {
+    "key": {
+      "keeper": "Portero titular",
+      "scorer": "Máximo goleador de los ausentes",
+      "starter": "Titular habitual"
+    },
     "title": "Bajas",
     "count_one": "{count} baja",
     "count_other": "{count} bajas",

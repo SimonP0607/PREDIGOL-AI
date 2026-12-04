@@ -59,6 +59,21 @@ describe("the carousel", () => {
     expect(html).toContain("@[64rem]:basis-[calc((100%-1.5rem)/3)]");
   });
 
+  test("`single`: one slide at a time whatever the width, with the arrows on a phone too (second audit)", () => {
+    const html = renderToStaticMarkup(
+      <Carousel label="Picks del partido" slideLabel={(p, total) => `Pick ${p} de ${total}`} single>
+        {[0, 1, 2].map((i) => (
+          <p key={i}>card {i}</p>
+        ))}
+      </Carousel>,
+    );
+    expect(html).not.toContain("@[40rem]:basis-");
+    const prev = html.slice(
+      html.lastIndexOf("<button", html.indexOf('data-testid="carousel-prev"')),
+    );
+    expect(prev).toMatch(/class="inline-flex /);
+  });
+
   test("one slide: no counter, no arrows, nothing to move", () => {
     const html = draw(1);
     expect(html).not.toContain('data-testid="carousel-position"');

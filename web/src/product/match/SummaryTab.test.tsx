@@ -25,16 +25,20 @@ describe("before kick-off", () => {
     html = await render(<SummaryTab ctx={ctxOf("scheduled")} />);
   });
 
-  test("the picks come first, then the two columns", () => {
+  test("the picks are the right column's first block (second audit), inside the two columns", () => {
     const [picks, columns] = order(html, ["summary-picks", "summary-columns"]);
     expect(picks).toBeGreaterThan(-1);
-    expect(columns).toBeGreaterThan(picks!);
+    expect(columns).toBeLessThan(picks!);
+    const side = html.slice(html.indexOf("<aside"));
+    expect(side.indexOf('data-block="picks"')).toBeGreaterThan(-1);
+    expect(side.indexOf('data-block="picks"')).toBeLessThan(side.indexOf('data-block="prices"'));
   });
 
-  test("left: Intelligence, forecast, head to head, calendar, absences; right: prices, news, line-ups - in the phone's order", () => {
+  test("left: Intelligence, forecast, head to head, calendar, absences; right: picks, prices, news, line-ups - in the phone's order", () => {
     const blocks = [...html.matchAll(/data-block="(\w+)" class="[^"]*\border-(\d+)\b/g)];
     const byOrder = blocks.sort((a, b) => Number(a[2]) - Number(b[2])).map((m) => m[1]);
     expect(byOrder).toEqual([
+      "picks",
       "intelligence",
       "forecast",
       "prices",
@@ -48,7 +52,8 @@ describe("before kick-off", () => {
     for (const k of ["intelligence", "forecast", "h2h", "calendar", "absences"])
       expect(main).toContain(`data-block="${k}"`);
     const side = html.slice(html.indexOf("<aside"));
-    for (const k of ["prices", "news", "lineups"]) expect(side).toContain(`data-block="${k}"`);
+    for (const k of ["picks", "prices", "news", "lineups"])
+      expect(side).toContain(`data-block="${k}"`);
   });
 
   test("two columns at a desk, one on a phone", () => {

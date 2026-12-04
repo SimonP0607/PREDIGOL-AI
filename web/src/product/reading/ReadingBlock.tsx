@@ -42,6 +42,7 @@ import type { MatchCtx } from "@/product/match/context";
 import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
+import { spotMapOfMatch, type SpotMap } from "./spots";
 import { useReading, type ReadingLoad } from "./useReading";
 
 /** The six sections of the structured reading: the ones the full analysis shows. */
@@ -190,6 +191,8 @@ export interface ChronicleTeams {
   /** The crests of the two sides, when the page has them (the Análisis draws them by each side's name). */
   homeLogo?: string | null | undefined;
   awayLogo?: string | null | undefined;
+  /** The table's international spots, for the key figures («Europa League» instead of «plazas internacionales»). */
+  spots?: SpotMap | undefined;
 }
 
 /** Which side a fact speaks of: the one its `team` parameter names, or none (a fact about the match). */
@@ -465,6 +468,10 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
           away: ctx.match.away.name,
           homeLogo: ctx.match.home.logo_url,
           awayLogo: ctx.match.away.logo_url,
+          spots: spotMapOfMatch(
+            ctx.center.data?.standings.status === "ok" ? ctx.center.data.standings.data : [],
+            ctx.center.data?.standings_tables,
+          ),
         }}
         footer={
           reading ? (

@@ -17,7 +17,9 @@ import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { Card } from "@/product/shared/States";
 import type { Choose } from "./choose";
 import { hiddenLines, type MarketView, type ViewRow } from "./marketCatalog";
-import { markLine, type MarkLine } from "./marketMarks";
+import { marksOf, markLine, type MarkLine } from "./marketMarks";
+import { present } from "@/lib/api/v1/types_intelligence";
+import type { MarketMarks } from "@/lib/api/v1/types_stats";
 import { Age, BooksTable } from "./MarketFold";
 import { PriceRow } from "./prices";
 import { MoreButton } from "./ui";
@@ -31,14 +33,36 @@ function rowLabel(view: MarketView, selection: string, label: string, line: numb
   return label;
 }
 
+/** PrediGol's probability of each selection of a row, from the marks the API already sends (`market_probs`): never computed here. */
+type RowProbs = (
+  selection: string,
+  line: number | null,
+) => { pct: number; preliminary: boolean } | null;
+
+function probsOf(view: MarketView, marks: MarketMarks | null): RowProbs {
+  if (!marks) return () => null;
+  return (selection, line) => {
+    const s = marks.selections.find((x) => {
+      if (x.selection !== selection) return false;
+      if (view.lines === null || line === null) return true;
+      const at = view.lines === "ah" && x.selection === "Away" ? -x.line : x.line;
+      return Math.abs(at - line) < 1e-6;
+    });
+    const model = s ? present(s.model) : null;
+    return model ? { pct: model.pct, preliminary: model.calibration !== "calibrada" } : null;
+  };
+}
+
 function Rows({
   view,
   rows,
   choose,
+  probs,
 }: {
   view: MarketView;
   rows: ViewRow[];
   choose: Choose | undefined;
+  probs: RowProbs;
 }) {
   return (
     <>
@@ -52,6 +76,7 @@ function Rows({
                 price={r.cells[i] ?? null}
                 choose={choose}
                 note={r.cells[i] ? <Age at={r.cells[i]?.capturedAt} /> : null}
+                prob={probs(c.selection, r.line)}
               />
             ))}
           </ul>
@@ -87,10 +112,13 @@ export function MarksLine({ line }: { line: MarkLine }) {
   );
 }
 
-function useMarkLine(fixtureId: string, view: MarketView): MarkLine | null {
+function useMarks(fixtureId: string): readonly MarketMarks[] | undefined {
   const { probs, owner } = useStatsSwitches();
   const q = useQuery({ ...live.matchMarketProbs(fixtureId, owner), enabled: probs });
-  const marks = q.data?.data.markets.items;
+  return q.data?.data.markets.items;
+}
+
+function markLineOf(view: MarketView, marks: readonly MarketMarks[] | undefined): MarkLine | null {
   if (!marks) return null;
   const labelOf = (selection: string, line: number | null) => {
     const col = view.columns.find((c) => c.selection === selection);
@@ -119,7 +147,9 @@ export function MarketFoldV3({
   const [books, setBooks] = useState(false);
   const bodyId = useId();
   const pick = view.parlay || view.catalogParlay ? choose : undefined;
-  const marks = useMarkLine(fixtureId, view);
+  const allMarks = useMarks(fixtureId);
+  const marks = markLineOf(view, allMarks);
+  const probs = probsOf(view, allMarks ? marksOf(view, allMarks) : null);
   const more = hiddenLines(view);
   const main = view.rows[view.main];
   const rows = allLines ? view.rows : main ? [main] : [];
@@ -160,7 +190,7 @@ export function MarketFoldV3({
             </p>
           ) : null}
           <ul className="m-0 p-0" data-testid="market-rows">
-            <Rows view={view} rows={rows} choose={pick} />
+            <Rows view={view} rows={rows} choose={pick} probs={probs} />
           </ul>
           {marks ? <MarksLine line={marks} /> : null}
           {view.parlay || view.catalogParlay ? null : (

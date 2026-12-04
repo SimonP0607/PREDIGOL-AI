@@ -35,6 +35,22 @@ describe("PriceRow", () => {
   });
 });
 
+describe("PriceRow · PrediGol's probability beside the price (second audit)", () => {
+  test("shows the percentage, marked as preliminary when the model is not calibrated", () => {
+    const html = renderToStaticMarkup(
+      <ul>
+        <PriceRow label="Local" price={best} prob={{ pct: 54, preliminary: true }} />
+        <PriceRow label="Empate" price={best} prob={{ pct: 26, preliminary: false }} />
+        <PriceRow label="Visita" price={best} />
+      </ul>,
+    );
+    expect(html.match(/data-testid="row-prob"/g)).toHaveLength(2);
+    expect(html).toContain("54 %*");
+    expect(html).toContain("26 %");
+    expect(html).not.toContain("26 %*");
+  });
+});
+
 describe("in-play prices (UX-275)", () => {
   const livePrice = (suspended: boolean) =>
     ({ odds: "1.85", suspended, minute: 62, at: "2026-10-12T19:20:00Z" }) as unknown as LivePrice;
