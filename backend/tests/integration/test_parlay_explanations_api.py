@@ -35,7 +35,7 @@ def test_before_anything_is_kept_the_list_says_sin_dato(world: World) -> None:
 
 
 def test_a_kept_parlay_is_listed_and_read_exactly_as_kept(world: World) -> None:
-    parlay = stored_parlay(world, "daily", {"S": SHADOW, "D": SHADOW})
+    stored_parlay(world, "daily", {"S": SHADOW, "D": SHADOW})
     job.run(world.db, at=datetime.now(UTC), mode_word="shadow", code_version="test")
     c = client(world.db)
     body = c.get(LIST).json()["data"]
@@ -44,7 +44,6 @@ def test_a_kept_parlay_is_listed_and_read_exactly_as_kept(world: World) -> None:
     one = c.get(f"/api/v1/admin/intelligence/parlays/{pid}/explanation").json()["data"]
     assert one["parlay_id"] == pid and one["kept_before_first_match"] is True and one["read_version"] == "parlay-explanations-read-v1" and one["version"].startswith("parlay-explanation-v")
     assert isinstance(one["legs"], list) and len(one["legs"]) == one["n_legs"] and isinstance(one["explanation"], dict)
-    assert parlay is None or isinstance(parlay, int)
     assert c.get(LIST, params={"verdict": "otra"}).status_code == 422
     assert c.get("/api/v1/admin/intelligence/parlays/999999999/explanation").status_code == 404
 

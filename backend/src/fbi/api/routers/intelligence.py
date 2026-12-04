@@ -25,9 +25,9 @@ from fbi.api.services import intelligence as svc
 from fbi.api.services import intelligence_alerts as alerts_svc
 from fbi.api.services import intelligence_console as console_svc
 from fbi.api.services import match_intelligence, match_intelligence_v2
+from fbi.api.services import parlay_explanations as parlay_explanations_svc
 from fbi.api.services import parlay_lab_read as parlay_lab_svc
 from fbi.api.services import parlay_states as parlay_states_svc
-from fbi.api.services import parlay_explanations as parlay_explanations_svc
 from fbi.api.services import pick_explanations as pick_explanations_svc
 from fbi.api.services import post_evaluation as post_evaluation_svc
 from fbi.api.services import product as product_svc
