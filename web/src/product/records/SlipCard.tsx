@@ -4,16 +4,26 @@
  * product of the prices; PrediGol's estimate only when the legs carry it); saving opens the sheet, where the server checks
  * the parlay before it is kept. Nothing here calls an AI («Cálculo instantáneo · sin IA»).
  */
+import { useEffect } from "react";
 import { Layers, Trash2, X } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { selectionLabel } from "@/product/shared/markets";
 import { MAX_SLIP_LEGS, MIN_SLIP_LEGS, slipEstimate, slipOdds, toProbability } from "./model";
-import { useSlip } from "./slipContext";
+import { useSlip, type PanelFrom } from "./slipContext";
 
-export function SlipCard({ className }: { className?: string | undefined }) {
+export function SlipCard({
+  className,
+  from,
+}: {
+  className?: string | undefined;
+  /** The width from which the page shows this card: the floating button gives way from there. */
+  from?: PanelFrom | undefined;
+}) {
   const slip = useSlip();
+  const { registerPanel } = slip;
+  useEffect(() => (from ? registerPanel(from) : undefined), [from, registerPanel]);
   const legs = slip.legs;
   const combined = slipOdds(legs);
   const estimate = slipEstimate(

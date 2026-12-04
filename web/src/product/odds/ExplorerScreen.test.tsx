@@ -34,6 +34,8 @@ const SLIP: SlipValue = {
   restore: () => undefined,
   open: false,
   setOpen: () => undefined,
+  panel: null,
+  registerPanel: () => () => undefined,
 };
 
 async function screen(url: string) {

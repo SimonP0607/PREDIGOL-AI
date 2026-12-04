@@ -25,7 +25,7 @@ export function PicksSide({ board }: { board: UseQueryResult<Envelope<DailyBoard
       aria-label={parlayTitle("daily")}
     >
       {/* «Mi parlay» first, then the parlay of the day (sheet K08). */}
-      <SlipCard />
+      <SlipCard from="lg" />
       <SectionHeader
         title={parlayTitle("daily")}
         icon={<Icon aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
