@@ -309,6 +309,10 @@ class HomeResult(Contract):
     goals_away: int
     pens_home: int | None = Field(default=None, description="The shoot-out's score, when there was one.")
     pens_away: int | None = None
+    highlight: str | None = Field(default=None, description=(
+        "IA-280 (C-06): one line of what stood out, by rules (comeback, upset against the market's close, rout, red cards, many goals, "
+        "shoot-out), in Spanish; with FBI_HOME_LINES. Null when no rule applies or the switch is off."))
+    highlight_en: str | None = None
 
 
 class HomeReason(Contract):
@@ -327,6 +331,10 @@ class HomeRelevant(Contract):
 
     match: LiveMatch
     reasons: list[HomeReason]
+    analysis: str | None = Field(default=None, description=(
+        "IA-280 (C-05): the live state and the first sentence of the reading PrediGol wrote before kick-off, in Spanish; with "
+        "FBI_HOME_LINES. Null without a validated reading or with the switch off."))
+    analysis_en: str | None = None
 
 
 class HomeAtStake(Contract):

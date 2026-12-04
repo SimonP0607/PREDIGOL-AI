@@ -47,7 +47,7 @@ from fbi.api.contracts.records import ItemAi
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import product as repo
-from fbi.api.services import center, home_board, pick_status, pick_why, picks_decision
+from fbi.api.services import center, home_board, home_lines, pick_status, pick_why, picks_decision
 from fbi.api.services.pick_status import Applied
 from fbi.api.services.records import ai_items
 from fbi.core import match_state
@@ -58,7 +58,7 @@ from fbi.parlays import correlation as corr
 from fbi.parlays.engine import Candidate, GateConfig, Leg, Reject
 from fbi.parlays.persist import RULE_VERSION as PARLAY_RULE
 from fbi.parlays.persist import Correlations, leg_pool
-from fbi.picks import plausibility, user_status
+from fbi.picks import eligibility, plausibility, user_status
 from fbi.picks.daily import DAY_TZ, RISK, Ranked, load_candidates, passing, product_day
 from fbi.picks.daily import Source as DailySource
 
@@ -295,6 +295,7 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
     rows = repo.pick_candidates(conn, now=moment, until=moment + timedelta(hours=hours),
                                 since=moment - CONSENSUS_LOOKBACK, include_shadow=include_shadow,
                                 fixture_id=fixture_id)
+    rows = eligibility.screen(rows, where="picks")  # IA-279: one rule for every module
     started = started_picks(conn, [r for r in repo.started_picks(
         conn, now=moment, since=started_since(moment), include_shadow=include_shadow, fixture_id=fixture_id)
         if (competition_id is None or int(r["competition_id"]) == competition_id)
@@ -403,6 +404,7 @@ def parlay_board(conn: Conn, kind: engine.ParlayKind, *, include_shadow: bool,
     spec = engine.SPECS[kind]
     rows = repo.pick_candidates(conn, now=moment, until=moment + spec.window, since=moment - CONSENSUS_LOOKBACK,
                                 include_shadow=include_shadow)
+    rows = eligibility.screen(rows, where=f"parlay_{kind}")
     applied = pick_status.applied_now(conn, (int(r["fixture_id"]) for r in rows), at=moment)
     return ok(parlay(rows, spec, include_shadow=include_shadow, moment=moment, applied=applied))
 
@@ -503,10 +505,13 @@ def home(conn: Conn, *, include_shadow: bool, at: datetime | None = None) -> Env
     live_env = center.live_board(conn, at=moment)
     in_play = home_board.by_priority(conn, list(live_env.data.matches))
     flagged = home_board.relevant(conn, in_play, at=moment)
+    lines = home_lines.shown(include_shadow)  # IA-280: Inicio's lines, the owner's preview only in shadow
+    if lines:
+        flagged = home_board.with_analysis(conn, flagged)
     shown = {x.match.fixture_id for x in flagged}
     live = [m for m in in_play if m.fixture_id not in shown][:6]
     stakes = home_board.at_stake(conn, at=moment)
-    done = home_board.results(conn, at=moment)
+    done = home_board.results(conn, at=moment, lines=lines)
     body = Home(
         source=_source(include_shadow),
         data_freshness=DataFreshness(live_at=repo.live_freshness(conn, now=moment)),
