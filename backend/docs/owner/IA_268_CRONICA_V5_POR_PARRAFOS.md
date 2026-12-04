@@ -40,9 +40,18 @@ Coste estimado en sombra: el de v3 por llamada (unos US$ 0,003), como mucho 4 ll
  "edition": "advanced"}
 ```
 
-## Lo que falta (segunda parte de C-07 y C-09)
+## Segunda parte (4-dic): hoja de hechos ampliada (C-07, C-12)
 
-La hoja de hechos ampliada (próximo partido con rival y torneo, árbitro con su muestra, importancia de cada baja) y la reescritura tras el once con la hora prevista del once en la lectura.
+v4 añade a la historia dos hechos del paquete, en el párrafo `context` (que pasa a admitir hasta 5 frases):
+
+- `next_match` (`P:schedule.<lado>.next`): el próximo partido de cada equipo, con los días que faltan, el torneo y si juega en casa. El calendario no nombra al rival y v4 tampoco lo hace.
+- `referee` (`P:referee`): el árbitro, los partidos que tiene en el registro del proveedor y, solo con al menos 10 partidos con estadísticas, sus tarjetas por partido junto a esa muestra. Es un hecho de la hoja en sombra; mostrar sus tasas al lector sigue esperando a DM-08.
+
+El nombre del árbitro se trata como un nombre (nunca se lee como cifra). v3 no cambia.
+
+## Lo que falta (C-09)
+
+La reescritura tras el once, con la hora prevista del once en la lectura.
 
 ## Vuelta atrás
 

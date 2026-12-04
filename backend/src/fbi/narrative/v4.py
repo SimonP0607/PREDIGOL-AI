@@ -50,6 +50,7 @@ from fbi.ai.brief import descriptive_factor
 from fbi.ai.config import AiSettings
 from fbi.ai.providers.base import LlmProvider
 from fbi.ai.usage import UsageLedger
+from fbi.api.services import reading as reading_service
 from fbi.api.services.story import Fact
 from fbi.narrative import job
 from fbi.narrative.job import NarrativeInput, NewsItem, RunReport, SentenceOut
@@ -63,7 +64,7 @@ MAX_PER_RUN: Final = 4
 """v4 calls in one run of the job, after v3's: about US$ 0.01 a run at most (v3 costs about US$ 0.003 a call)."""
 
 CONTEXT_CODES: Final = frozenset({"match_intro", "match_kind", "first_leg", "tie_outlook", "stakes_zone", "stakes_gap_up",
-                                  "stakes_gap_down", "stakes_pressure"})
+                                  "stakes_gap_down", "stakes_pressure", "next_match", "referee"})
 FORM_CODES: Final = frozenset({"form", "venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer", "result"})
 AVAILABILITY_CODES: Final = frozenset({"absence", "key_absences"})
 H2H_CODES: Final = frozenset({"h2h", "h2h_meeting"})
@@ -133,7 +134,8 @@ def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[s
     tie = any(c in ("first_leg", "tie_outlook") for c in codes)
     caps: dict[str, int] = {}
     if any(c in CONTEXT_CODES for c in codes):
-        caps["context"] = min(4, 1 + (1 if stakes else 0) + (1 if stakes >= 4 else 0) + (1 if tie else 0))
+        ahead = 1 if any(c in ("next_match", "referee") for c in codes) else 0
+        caps["context"] = min(5, 1 + (1 if stakes else 0) + (1 if stakes >= 4 else 0) + (1 if tie else 0) + ahead)
     extras = sum(1 for c in codes if c in ("venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer"))
     caps["form"] = min(6, 3 + min(3, extras))
     absences = sum(1 for c in codes if c == "absence")
@@ -152,12 +154,55 @@ def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[s
     return placed, ordered, ("advanced" if press else "basic")
 
 
+REFEREE_SAMPLE: Final = 10
+"""Matches with statistics a referee's cards per match needs to be a fact (the sample is told with it)."""
+EXTRA_GLOSSARY: Final[dict[str, str]] = {
+    "next_match": "the team's next match after this one: [days_after] days later, in [competition], at home when [home] is true",
+    "referee": "the referee of the match [referee], with [matches] matches in the provider's record; when [cards_per_match] is given, "
+               "he shows that many cards per match over [with_stats] matches with statistics - always say the sample with it",
+}
+"""IA-268, second part (C-07, C-12): the facts v4 adds to the story - the next match of each side and the referee."""
+
+
+def _obj(x: Any) -> Mapping[str, Any]:
+    return x if isinstance(x, Mapping) else {}
+
+
+def extra_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """The next match of each side (``schedule.<side>.next_match``) and the referee (``dossier.referee``) from the packet, as facts of the
+    ``context`` paragraph. Only what the packet holds: no opponent the calendar does not name, no rate without its sample. Pure."""
+    out: list[Fact] = []
+    fixture = _obj(content.get("fixture"))
+    schedule = _obj(content.get("schedule"))
+    for side in ("home", "away"):
+        nxt = _obj(_obj(schedule.get(side)).get("next_match"))
+        days, comp = nxt.get("days_after"), nxt.get("competition")
+        if isinstance(days, (int, float)) and not isinstance(days, bool) and days > 0 and comp:
+            team = _obj(fixture.get(side)).get("name")
+            out.append(Fact(f"P:schedule.{side}.next", "context", "next_match", {
+                "side": side, "team": str(team) if team else None, "competition": str(comp)[:60], "days_after": round(float(days)),
+                "home": bool(nxt.get("home"))}))
+    ref = _obj(_obj(content.get("dossier")).get("referee"))
+    name = ref.get("name") or fixture.get("referee")
+    if name:
+        params: dict[str, Any] = {"referee": str(name)[:60]}
+        if isinstance(ref.get("matches"), int):
+            params["matches"] = ref["matches"]
+        with_stats, cards = ref.get("with_stats"), ref.get("cards_per_match")
+        if isinstance(with_stats, int) and with_stats >= REFEREE_SAMPLE and isinstance(cards, (int, float)) and not isinstance(cards, bool):
+            params["with_stats"], params["cards_per_match"] = with_stats, round(float(cards), 1)
+        out.append(Fact("P:referee", "context", "referee", params))
+    return out
+
+
 def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> NarrativeInput | str:
-    """v3's input re-planned in paragraphs, or why there is none (v3's own codes)."""
+    """v3's input re-planned in paragraphs, with the facts v4 adds (``extra_facts``), or why there is none (v3's own codes)."""
     base = job.build_input(conn, fixture_id, at=at)
     if isinstance(base, str):
         return base
-    facts, caps, edition = plan(base.facts, base.news, base.caps)
+    basis = reading_service.reading_basis(conn, fixture_id, at=at)
+    added = tuple(extra_facts(basis.content)) if basis.content else ()
+    facts, caps, edition = plan(base.facts + added, base.news, base.caps)
     return replace(base, facts=facts, caps=caps, version=VERSION, translate=False, edition=edition)
 
 
@@ -193,6 +238,7 @@ def _system() -> str:
     u = s.index("THE CODES OF THE FACTS")
     s = s[:t] + s[u:]
     s = s.replace(" translate: news items to put into English.", " translate: always empty; return news as an empty list.")
+    s = s.rstrip("\n") + "\n" + "\n".join(f"- {code}: {meaning}" for code, meaning in EXTRA_GLOSSARY.items())
     s = s.replace("Quote someone only if the claim itself quotes him; never invent a statement, a quote or a curiosity.",
                   "Never quote anyone literally and never use quotation marks: tell what was said in your own words, attributed; never "
                   "invent a statement or a curiosity.")
