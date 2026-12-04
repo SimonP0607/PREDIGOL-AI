@@ -128,15 +128,15 @@ def test_ia280_the_highlight_comes_with_the_switch(db: psycopg.Connection[Any], 
                    "VALUES (%s, 'api-football', %s, %s, 'home', 'Card', 'Red Card', %s, now())", (reds, seq, minute, seed.payload_hash))
     plain = over(db, world, "Blues", "Greens", 5, (1, 0))
     monkeypatch.delenv("FBI_HOME_LINES", raising=False)
-    assert all(r.highlight is None for r in product.home(db, include_shadow=True, at=NOW).data.results.data)  # type: ignore[union-attr]
+    assert all(r.highlight is None for r in product.home(db, include_shadow=True, at=NOW).data.results.data)
     monkeypatch.setenv("FBI_HOME_LINES", "shadow")
-    assert all(r.highlight is None for r in product.home(db, include_shadow=False, at=NOW).data.results.data)  # type: ignore[union-attr]
-    by = {r.fixture_id: r for r in product.home(db, include_shadow=True, at=NOW).data.results.data}  # type: ignore[union-attr]
+    assert all(r.highlight is None for r in product.home(db, include_shadow=False, at=NOW).data.results.data)
+    by = {r.fixture_id: r for r in product.home(db, include_shadow=True, at=NOW).data.results.data}
     assert by[upset].highlight == "Sorpresa: ganó Reds, al que el mercado daba un 12 % antes del partido."
     assert by[reds].highlight == "Partido con 2 expulsiones." and by[reds].highlight_en == "A match with 2 red cards."
     assert by[plain].highlight is None
     monkeypatch.setenv("FBI_HOME_LINES", "on")
-    assert {r.fixture_id: r.highlight for r in product.home(db, include_shadow=False, at=NOW).data.results.data}[upset]  # type: ignore[union-attr]
+    assert {r.fixture_id: r.highlight for r in product.home(db, include_shadow=False, at=NOW).data.results.data}[upset]
 
 
 def told(db: psycopg.Connection[Any], fid: int, kickoff: datetime, written: datetime, es: str, n: int) -> None:
