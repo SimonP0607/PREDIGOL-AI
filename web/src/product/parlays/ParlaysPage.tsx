@@ -17,6 +17,7 @@ import {
   Layers,
   ListX,
   Sigma,
+  TriangleAlert,
   Unlink,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -142,6 +143,14 @@ function BuildYourOwn() {
       >
         <Layers aria-hidden className="h-4 w-4" />
         {t("records.mine.parlays.build")}
+        {slip.legs.length > 0 ? (
+          <span
+            data-testid="parlays-own-count"
+            className="numeric ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold text-gold-foreground"
+          >
+            {slip.legs.length}
+          </span>
+        ) : null}
       </button>
     </Card>
   );
@@ -243,8 +252,21 @@ export function ParlaysPage() {
           <MultiDayNotes />
         </div>
       ) : null}
-      <ParlayBuilder />
-      <BuildYourOwn />
+      {/* Sheet L01: one clear warning about what a parlay is, in view and not only in the folded rules. */}
+      <p
+        data-testid="parlays-risk"
+        className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm text-muted-foreground"
+      >
+        <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+        {t("parlays.risk")}
+      </p>
+      <section className="space-y-4" aria-labelledby="parlays-arma" data-testid="parlays-arma">
+        <h2 id="parlays-arma" className="font-display text-lg font-semibold tracking-tight">
+          {t("parlays.arma.title")}
+        </h2>
+        <ParlayBuilder />
+        <BuildYourOwn />
+      </section>
       <HowWeBuild />
       <HistoryLink />
     </div>

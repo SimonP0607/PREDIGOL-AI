@@ -49,7 +49,7 @@
   },
   "own": {
     "title": "¿Prefieres armar el tuyo?",
-    "body": "Agrega selecciones desde los partidos o los picks: comprobamos las reglas y lo guardamos en Mis picks."
+    "body": "Toca cuotas en Picks, Partidos o Cuotas y se suman a Mi parlay: comprobamos las reglas y lo guardamos en Mis picks."
   },
   "why": {
     "title": "Por qué está",
@@ -158,5 +158,9 @@
     "added_other": "Añadidas {count} selecciones a Mi parlay.",
     "addedSome_one": "Añadida {count} selección; {left} no se pudo añadir (ya empezó, hay otra del mismo partido o el parlay está lleno).",
     "addedSome_other": "Añadidas {count} selecciones; {left} no se pudo añadir (ya empezó, hay otra del mismo partido o el parlay está lleno)."
-  }
+  },
+  "arma": {
+    "title": "Arma el tuyo"
+  },
+  "risk": "Un parlay paga más porque falla más: basta una selección perdida para perderlo completo."
 }
