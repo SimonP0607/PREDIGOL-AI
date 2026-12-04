@@ -106,5 +106,12 @@
     "leaguesCount_one": "{count} liga",
     "leaguesCount_other": "{count} ligas"
   },
-  "teamMissing": "Este equipo no existe o no tiene datos."
+  "teamMissing": "Este equipo no existe o no tiene datos.",
+  "readAnalysis": "Leer el análisis",
+  "goToMatch": "Ir al partido",
+  "calendar": "Calendario",
+  "allMatches": "Todos los partidos",
+  "formLast": "Forma · últimos {count}",
+  "formHome": "Local",
+  "formAway": "Visitante"
 }
