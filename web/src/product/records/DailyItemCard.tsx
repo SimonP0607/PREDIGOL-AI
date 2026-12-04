@@ -27,8 +27,8 @@ import { PickReasons } from "./PickReasons";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import { PickPriceColumn } from "./PickPriceColumn";
 import { pickableOfItem } from "./pickable";
-import { useAuth } from "@/lib/auth/AuthProvider";
-import { SelectablePrice } from "@/product/odds/SelectablePrice";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
+import { SaveToggle } from "@/product/odds/SelectablePrice";
 import { RiskChips } from "@/product/shared/PickWhy";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { track } from "@/lib/track";
@@ -55,6 +55,7 @@ export function DailyItemCard({
   className?: string | undefined;
 }) {
   const admin = useAuth().showAdmin;
+  const noPrices = useNoPrices();
   const m = item.match;
   const label = selectionLabel({
     market_key: item.market_key,
@@ -90,14 +91,20 @@ export function DailyItemCard({
         className,
       )}
     >
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(m.fixture_id) }}
-        search={search}
-        onClick={open}
-        className="block flex-1 rounded-t-feature focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3.5">
+      {/* The whole card opens the match, but the price in it is a button (design K01): the link lies under the content and the
+          price sits above it, so no button lives inside a link. «Más sobre este pick» below is the keyboard's way in. */}
+      <div className="relative block flex-1 rounded-t-feature">
+        <Link
+          to="/matches/$fixtureId"
+          params={{ fixtureId: String(m.fixture_id) }}
+          search={search}
+          onClick={open}
+          aria-hidden
+          tabIndex={-1}
+          data-testid="pick-card-link"
+          className="absolute inset-0 z-0 rounded-t-feature"
+        />
+        <div className="pointer-events-none relative flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3.5">
           <CompetitionTag
             name={m.competition.name}
             logo={m.competition.logo_url}
@@ -109,7 +116,7 @@ export function DailyItemCard({
         </div>
         {/* Home above away, every name whole, the goals on the right (mobile UX audit: one line cut
             "Gainare Tot…" even at desktop widths). */}
-        <div className="flex items-start gap-2.5 px-4 pt-2.5">
+        <div className="pointer-events-none relative flex items-start gap-2.5 px-4 pt-2.5">
           <span
             aria-label={`#${item.rank}`}
             className={cn(
@@ -134,7 +141,7 @@ export function DailyItemCard({
           />
         </div>
 
-        <div className="mt-3 border-t border-border/70 px-4 pb-3 pt-3">
+        <div className="pointer-events-none relative mt-3 border-t border-border/70 px-4 pb-3 pt-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <OriginLabel origin="predigol" />
@@ -147,8 +154,13 @@ export function DailyItemCard({
               {/* Plan UX, B3: its state when it entered the set, in words (the one table). */}
               <UserStatusBadge state={item} className="mt-1.5" />
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <PickPriceColumn item={item} settled={settled} compact={compact} />
+            <div className="pointer-events-auto relative z-10 flex shrink-0 flex-col items-end gap-1">
+              <PickPriceColumn
+                item={item}
+                settled={settled}
+                compact={compact}
+                selectable={!started ? pickableOfItem(item) : null}
+              />
               {/* Second audit (Inicio): the state of the pick - en juego, ganado, perdido - right under the reference odds. */}
               <div
                 className="mt-1 flex flex-wrap items-center justify-end gap-1.5"
@@ -180,15 +192,11 @@ export function DailyItemCard({
           ) : null}
           <PickReasons item={item} />
         </div>
-      </Link>
+      </div>
 
-      {!started ? (
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 px-4 py-2.5">
-          <SelectablePrice sel={pickableOfItem(item)} save size="sm" />
-        </div>
-      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2">
         <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
+        {!started && !noPrices ? <SaveToggle sel={pickableOfItem(item)} label={label} /> : null}
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}

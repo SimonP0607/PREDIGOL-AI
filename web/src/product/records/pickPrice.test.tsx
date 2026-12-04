@@ -85,6 +85,21 @@ describe("the price column", () => {
     expect(words).toContain("At this price there is no longer value");
   });
 
+  test("design K01: the house is named beside the price of publication, never beside the price now", () => {
+    const published = { ...item("2.05", null), bookmaker: "Casa Dos" };
+    expect(
+      text(
+        renderToStaticMarkup(<PickPriceColumn item={published} settled={false} compact={false} />),
+      ),
+    ).toContain("Cuota de referencia · Casa Dos");
+    const current = { ...item("2.05", now("2.10")), bookmaker: "Casa Dos" };
+    expect(
+      text(
+        renderToStaticMarkup(<PickPriceColumn item={current} settled={false} compact={false} />),
+      ),
+    ).not.toContain("Casa Dos");
+  });
+
   test("without a price now it is the reference price, the published one, as before", () => {
     const words = text(column(item("1.47", null), true));
     expect(words).toContain("1,47");

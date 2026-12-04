@@ -18,7 +18,7 @@ import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import { PickDetailLink } from "@/product/picks/PickDetailLink";
 import { PickBrief } from "@/product/picks/PickBrief";
-import { SelectablePrice } from "@/product/odds/SelectablePrice";
+import { SaveToggle, SelectablePrice } from "@/product/odds/SelectablePrice";
 import { pickableOfCard } from "@/product/records/pickable";
 import {
   ASK_BUTTON,
@@ -48,15 +48,21 @@ function Wrapper({
   children: ReactNode;
 }) {
   if (!linked) return <div className="block flex-1 rounded-feature">{children}</div>;
+  // The whole card opens the match while its price is a button (design K01): the link lies under the content and the price
+  // sits above it, so no button is inside a link. «Ver detalle» below is the keyboard's way in.
   return (
-    <Link
-      to="/matches/$fixtureId"
-      params={{ fixtureId: String(fixtureId) }}
-      onClick={onClick}
-      className="block flex-1 rounded-feature focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      {children}
-    </Link>
+    <div className="relative block flex-1 rounded-feature">
+      <Link
+        to="/matches/$fixtureId"
+        params={{ fixtureId: String(fixtureId) }}
+        onClick={onClick}
+        aria-hidden
+        tabIndex={-1}
+        data-testid="pick-card-link"
+        className="absolute inset-0 z-0 rounded-feature"
+      />
+      <div className="pointer-events-none relative">{children}</div>
+    </div>
   );
 }
 
@@ -77,6 +83,7 @@ function PickCardBody({
   autoOpenWhy = false,
   hideMatch = false,
   onMatch = false,
+  choosable = false,
 }: {
   pick: PickCardData;
   /** 1-5 for the Top 5. */
@@ -99,7 +106,13 @@ function PickCardBody({
    * the reason in brief and the way to the Análisis.
    */
   onMatch?: boolean;
+  /**
+   * Its price is the yellow one with «+» that puts it in Mi parlay and a bookmark saves it (design K01): the list of all the
+   * selections, with no second price row at the bottom. Always so on the match's own page.
+   */
+  choosable?: boolean;
 }) {
+  const own = onMatch || choosable;
   const label = selectionLabel({
     market_key: pick.market_key,
     selection: pick.selection,
@@ -179,8 +192,10 @@ function PickCardBody({
               </div>
             </div>
             {/* Reference odds: no bookmaker for a reader (plan PICKS, D6); the owner finds it in the audit. */}
-            {onMatch ? (
-              <SelectablePrice sel={pickableOfCard(pick)} best={pick.value_now} size="md" />
+            {own ? (
+              <span className="pointer-events-auto relative z-10">
+                <SelectablePrice sel={pickableOfCard(pick)} best={pick.value_now} size="md" />
+              </span>
             ) : (
               <OddsPill odds={pick.best_odds} best={pick.value_now} size={compact ? "md" : "lg"} />
             )}
@@ -225,6 +240,11 @@ function PickCardBody({
           className={ASK_BUTTON}
         />
         <PickDetailLink pickId={pick.pick_id} />
+        {choosable && !onMatch ? (
+          <span className="ml-auto">
+            <SaveToggle sel={pickableOfCard(pick)} label={label} />
+          </span>
+        ) : null}
       </div>
       {onMatch ? (
         <div className="border-t border-border/70 px-4 py-3">

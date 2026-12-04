@@ -88,22 +88,12 @@ function SelectablePriceView({
   );
 }
 
-/** A card's price row (Picks, the match's Picks tab): a word of help, and the price chosen the Cuotas way. */
-export function SelectablePriceRow({ sel }: { sel: Pickable }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="min-w-0 text-caption text-muted-foreground">{t("picks.priceHelp")}</span>
-      <SelectablePrice sel={sel} save className="shrink-0" />
-    </div>
-  );
-}
-
 /**
  * "Guardar" as an icon beside a price: in "Mis picks" (filled) or not; nothing to save once it kicked off. Taking a
  * saved pick out asks first (plan UX, A1, defect F53): it goes with the price it was saved at, which a new save would
  * not get back.
  */
-function SaveToggle({ sel, label }: { sel: Pickable; label: string }) {
+export function SaveToggle({ sel, label }: { sel: Pickable; label: string }) {
   const { saved, save, remove } = useSavedPicks();
   const mine = saved.get(selectionKey(sel));
   const started = hasStarted(sel);
