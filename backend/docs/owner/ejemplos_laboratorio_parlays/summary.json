@@ -1,6 +1,25 @@
 {
   "data": {
     "available": true,
+    "effective_sample": {
+      "capped": false,
+      "days_with_settled": 1,
+      "minimums": {
+        "clusters": 200,
+        "clusters_observation": 30,
+        "days": 30,
+        "settled": 100
+      },
+      "settled_clusters": 1,
+      "settled_combinations": 3,
+      "status": "muestra_insuficiente"
+    },
+    "minimums": {
+      "clusters": 200,
+      "clusters_observation": 30,
+      "days": 30,
+      "settled": 100
+    },
     "no_data": null,
     "note": "Todo es interno y en sombra: nada se publica ni se aconseja; el retorno es por unidad nominal e hipotético.",
     "reason": null,

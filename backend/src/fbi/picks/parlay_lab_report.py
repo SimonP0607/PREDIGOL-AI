@@ -39,6 +39,8 @@ def sample_facts(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "distinct_matches": len({f for r in rows for f in r["fixture_ids"]}), "clusters": len(set(comp.values())),
             "settled_combinations": len(settled), "settled_clusters": len({comp[int(r["id"])] for r in settled}),
             "days_with_settled": len({r["day"] for r in settled}),
+            "status": ev.sample_status(len(settled), len({comp[int(r["id"])] for r in settled}), len({r["day"] for r in settled})),
+            "minimums": ev.minimums(),
             "note": ("Las combinaciones comparten selecciones y partidos: la muestra efectiva es la de grupos independientes (clusters), "
                      "no la de combinaciones.")}
 

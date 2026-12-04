@@ -48,7 +48,8 @@ def test_combinations_without_a_joint_probability_do_not_enter_the_calibration()
 def test_a_sample_under_the_minimum_is_only_an_observation_and_enough_is_labelled() -> None:
     few = ev.group([row("lost", -1.0)] * (ev.MIN_SETTLED - 1), (("all", True),))
     many = ev.group([row("lost", -1.0)] * ev.MIN_SETTLED, (("all", True),))
-    assert few.sample == "muestra_insuficiente" and many.sample == "suficiente"
+    assert few.sample == "muestra_insuficiente"
+    assert many.sample == "muestra_insuficiente", "IA-272: a count of combinations without clusters or days is never sufficient"
 
 
 def test_eligible_and_exploratory_are_never_mixed_and_the_comparisons_are_counted() -> None:
@@ -63,3 +64,34 @@ def test_eligible_and_exploratory_are_never_mixed_and_the_comparisons_are_counte
 def test_an_empty_period_is_an_empty_report_not_an_error() -> None:
     out = ev.summarize([])
     assert out["groups"] == [] and out["overall"]["generated"] == 0 and out["overall"]["hit_rate"] is None and out["overall"]["roi_per_unit"] is None
+
+
+# ── IA-272 (second audit, C-25): a sample is sufficient by independent clusters and days, never by the count of combinations ──
+
+def test_790_settled_combinations_over_14_clusters_and_one_day_are_not_a_sufficient_sample() -> None:
+    from datetime import date
+
+    rows = [row("won" if i % 5 == 0 else "lost", 3.0 if i % 5 == 0 else -1.0, id=i, pick_ids=[i % 14, 1000 + i], day=date(2026, 12, 2))
+            for i in range(790)]
+    g = ev.group(rows, (("all", True),))
+    assert g.settled == 790 and g.settled_clusters == 14 and g.days_settled == 1
+    assert g.sample == "muestra_insuficiente", "the case the console showed as «suficiente» on 3 Dec"
+
+
+def test_the_ladder_needs_clusters_and_days() -> None:
+    assert ev.sample_status(500, 20, 40) == "muestra_insuficiente"
+    assert ev.sample_status(500, 150, 40) == "exploratoria"
+    assert ev.sample_status(500, 400, 10) == "exploratoria"
+    assert ev.sample_status(500, 400, 30) == "suficiente"
+    assert ev.sample_status(99, 400, 30) == "muestra_insuficiente"
+    assert ev.sample_status(500, None, None) == "muestra_insuficiente", "rows without selections or days can never be sufficient"
+
+
+def test_many_independent_combinations_over_many_days_can_be_sufficient() -> None:
+    from datetime import date, timedelta
+
+    rows = [row("won" if i % 3 == 0 else "lost", 2.0 if i % 3 == 0 else -1.0, id=i, pick_ids=[i], day=date(2026, 12, 1) + timedelta(days=i % 35))
+            for i in range(300)]
+    g = ev.group(rows, (("all", True),))
+    assert g.settled_clusters == 300 and g.days_settled == 35 and g.sample == "suficiente"
+    assert g.as_json()["settled_clusters"] == 300
