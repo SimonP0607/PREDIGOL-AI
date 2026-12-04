@@ -31,6 +31,7 @@ from fbi.api.services import parlay_explanations as parlay_explanations_svc
 from fbi.api.services import parlay_lab_read as parlay_lab_svc
 from fbi.api.services import parlay_states as parlay_states_svc
 from fbi.api.services import pick_explanations as pick_explanations_svc
+from fbi.api.services import pick_why as pick_why_svc
 from fbi.api.services import post_evaluation as post_evaluation_svc
 from fbi.api.services import product as product_svc
 from fbi.api.services import tracking as tracking_svc
@@ -390,3 +391,11 @@ def get_news_coverage(conn: Db, days: Annotated[int, Query(ge=1, le=30)] = 7) ->
     signature of rights, D4 -, robots), what reached the store by route and domain, and the stories by country (one name per country),
     category and level, and by the competition of the matches they name. Reading only."""
     return ok(news_coverage_svc.coverage(conn, at=now(), days=days))
+
+
+@router.get("/intelligence/picks/why-sample", response_model=Envelope[dict[str, Any]])
+def get_pick_why_sample(conn: Db, n: Annotated[int, Query(ge=1, le=200)] = 50) -> Envelope[dict[str, Any]]:
+    """IA-277 (C-01) «Revisión del porqué»: the newest kept explanations with the short why a reader would read and its defects (a code,
+    a fact that does not say whose it is, a fact in favour whose own figures point against, a line repeated across selections, no why at
+    all), for the owner's sample before ``FBI_PICK_WHY`` goes beyond shadow. Reading only."""
+    return ok(pick_why_svc.sample(conn, n=n))

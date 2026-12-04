@@ -135,3 +135,21 @@ def test_ia276_each_card_says_what_the_news_of_its_match_mean_for_it(world: Worl
     a = cards[world.picks["A"]]
     assert a["selection"] == "Home" and [(n["relation"], n["level"]) for n in a["news"]] == [("riesgo", "confirmada")]
     assert all(c["news"] == [] for i, c in cards.items() if c["fixture_id"] != world.fixtures["A"]), "the other matches: «sin noticias»"
+
+
+def test_ia277_a_shadow_is_never_shown_to_a_reader_and_the_owner_can_review_a_sample(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """In shadow the why, the news and the plausibility mark reach the owner's preview only; the sample lists the kept whys with defects."""
+    from tests.integration.test_pick_states import data
+
+    keep(world)
+    monkeypatch.setenv("FBI_PICK_WHY", "shadow")
+    monkeypatch.setenv("FBI_PICK_DISPLAY_PROB", "shadow")
+    reader = data(client(world.db, "USER"), "/api/v1/picks", hours=168)
+    assert reader["picks"] and all(c["why"] is None and c["news"] is None and c["plausibility"] is None for c in reader["picks"])
+    assert reader["without_why"] is None
+    owner = data(client(world.db), "/api/v1/picks", preview="shadow", hours=168)
+    assert any(c["why"] is not None for c in owner["picks"])
+    body = client(world.db).get("/api/v1/admin/intelligence/picks/why-sample", params={"n": 10}).json()["data"]
+    assert body["available"] and body["totals"]["items"] >= 1 and all("defects" in i for i in body["items"])
+    assert body["totals"].get("sin_porque", 0) == body["totals"]["items"] - body["totals"]["with_why"]
+    assert client(world.db, "USER").get("/api/v1/admin/intelligence/picks/why-sample").status_code in (401, 403)

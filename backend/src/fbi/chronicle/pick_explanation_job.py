@@ -44,21 +44,33 @@ SWITCH: Final = "FBI_PICK_EXPLANATIONS"
 MINUTES_SWITCH: Final = "FBI_PICK_EXPLANATIONS_MINUTES"
 EVERY_MINUTES: Final = 15
 MIN_MINUTES: Final = 5
-MAX_PER_RUN: Final = 40
+MAX_PER_RUN: Final = 80
 SINCE: Final = timedelta(days=1)
 """How far back a parlay's entry or a qualified pick is looked for: what is older was already lost or already kept."""
 
 Mode = Literal["off", "shadow"]
 
 CANDIDATES_SQL: Final = """
-SELECT p.id AS pick_id FROM picks.picks p
-  JOIN core.fixtures f ON f.id = p.fixture_id
- WHERE f.kickoff_at > %(at)s
-   AND NOT EXISTS (SELECT 1 FROM ai.pick_explanations e WHERE e.pick_id = p.id)
-   AND (EXISTS (SELECT 1 FROM picks.parlay_legs l WHERE l.pick_id = p.id AND l.added_at >= %(since)s)
-        OR (p.status = 'qualified' AND p.created_at >= %(since)s))
- ORDER BY p.id DESC LIMIT %(n)s
+WITH due AS (
+    SELECT DISTINCT ON (p.fixture_id, p.market_key, p.selection, p.line) p.id AS pick_id, f.kickoff_at, x.first
+      FROM picks.picks p
+      JOIN core.fixtures f ON f.id = p.fixture_id
+     CROSS JOIN LATERAL (SELECT (EXISTS (SELECT 1 FROM picks.parlay_legs l WHERE l.pick_id = p.id AND l.added_at >= %(since)s)
+                                 OR (p.status = 'qualified' AND p.created_at >= %(since)s)) AS first) x
+     WHERE f.kickoff_at > %(at)s
+       AND (x.first OR (f.kickoff_at <= %(ahead)s AND p.created_at >= %(since)s AND p.status IN ('shadow', 'qualified', 'published')))
+       AND NOT EXISTS (SELECT 1 FROM ai.pick_explanations e WHERE e.pick_id = p.id)
+       AND NOT EXISTS (SELECT 1 FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
+                        WHERE q.fixture_id = p.fixture_id AND q.market_key = p.market_key AND q.selection = p.selection AND q.line = p.line)
+     ORDER BY p.fixture_id, p.market_key, p.selection, p.line, x.first DESC, p.id DESC
+)
+SELECT pick_id FROM due ORDER BY first DESC, kickoff_at, pick_id DESC LIMIT %(n)s
 """
+"""IA-277 (second audit, C-01): the picks that entered a parlay or qualified, as before, FIRST; then one pick of every other selection the
+board may show (evaluation included) of the matches of the next ``AHEAD`` hours whose SELECTION has no explanation kept yet - the card shows
+one selection, whose newest pick changes every hour, and the explanation is about the selection. Nearest kick-off first."""
+AHEAD: Final = timedelta(hours=36)
+
 INSERT_SQL: Final = """
 INSERT INTO ai.pick_explanations (pick_id, fixture_id, decided_at, built_at, kickoff_at, version, basic_version, plan_hash, verdict, conflicts,
                                   rebuildable, explanation, basic, notes, code_version)
@@ -136,7 +148,7 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, mode_word: Mode | None =
     if word != "shadow":
         return RunReport(word)
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(CANDIDATES_SQL, {"at": at, "since": at - SINCE, "n": MAX_PER_RUN})
+        cur.execute(CANDIDATES_SQL, {"at": at, "since": at - SINCE, "ahead": at + AHEAD, "n": MAX_PER_RUN})
         ids = [int(r["pick_id"]) for r in cur.fetchall()]
     kept = lost = failed = 0
     errors: list[str] = []

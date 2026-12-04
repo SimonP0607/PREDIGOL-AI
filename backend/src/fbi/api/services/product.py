@@ -156,13 +156,16 @@ def card(r: Row, verdict: Leg | Reject, moment: datetime, cfg: GateConfig, *, ap
     )
 
 
-def _with_why(conn: Conn, all_cards: list[PickCard]) -> tuple[list[PickCard], int | None]:
-    """IA-270 (C-01, C-18): each card with its short why, and the rule «without a why there is no pick» - by ``FBI_PICK_WHY``. Returns the
-    cards and how many have no football fact in their favour (taken out with ``on``, only counted in ``shadow``; None when off)."""
+def _with_why(conn: Conn, all_cards: list[PickCard], *, owner: bool) -> tuple[list[PickCard], int | None]:
+    """IA-270 (C-01, C-18): each card with its short why and the news of its match, and the rule «without a why there is no pick» - by
+    ``FBI_PICK_WHY``. Returns the cards and how many have no football fact in their favour (taken out with ``on``, only counted in
+    ``shadow``; None when off). IA-277: in ``shadow`` only the owner's preview (``owner``) is touched; a reader's card stays as it was."""
     word = pick_why.mode()
     if word == "off" or not all_cards:
         return all_cards, None if word == "off" else 0
-    known = pick_why.kept(conn, (c.pick_id for c in all_cards))
+    if word == "shadow" and not owner:
+        return all_cards, None
+    known = pick_why.kept(conn, ((c.pick_id, c.fixture_id, c.market_key, c.selection, c.line) for c in all_cards))
     news = pick_why.news_of(conn, (c.fixture_id for c in all_cards), at=clock_now())
     out = [c.model_copy(update={"why": PickWhy(**known.get(c.pick_id, {"verdict": None})),
                                 "news": [PickNews(**n) for n in pick_why.linked(c.market_key, c.selection, news.get(c.fixture_id, []))]})
@@ -171,6 +174,14 @@ def _with_why(conn: Conn, all_cards: list[PickCard]) -> tuple[list[PickCard], in
     if word == "on":
         out = [c for c in out if not pick_why.falls(known.get(c.pick_id))]
     return out, fallen
+
+
+def _owner_only_plausibility(all_cards: list[PickCard], *, owner: bool) -> list[PickCard]:
+    """IA-277: the plausibility guard in ``shadow`` marks the owner's cards only; a reader's card shows it once the guard is ``on`` (when the
+    value gate also refuses the pick)."""
+    if owner or plausibility.mode() != "shadow":
+        return all_cards
+    return [c.model_copy(update={"plausibility": None}) if c.plausibility is not None else c for c in all_cards]
 
 
 def cards(rows: Iterable[Row], moment: datetime, cfg: GateConfig, *, applied: Applied) -> list[PickCard]:
@@ -298,7 +309,7 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
     applied = pick_status.applied_now(conn, (int(r["fixture_id"]) for r in kept), at=moment)
     kept, from_intelligence = _read_intelligence(conn, kept, moment)
     all_cards = cards(kept, moment, cfg, applied=applied)
-    all_cards, without_why = _with_why(conn, all_cards)
+    all_cards, without_why = _with_why(conn, _owner_only_plausibility(all_cards, owner=include_shadow), owner=include_shadow)
     # A list and one match (its Picks tab) alike show a reader the RECOMMENDED picks only (UX-002, «solo verde»), and the Top 5
     # is always such a list; the owner's preview shows every pick with its state.
     shown = listed(all_cards, include_shadow=include_shadow)

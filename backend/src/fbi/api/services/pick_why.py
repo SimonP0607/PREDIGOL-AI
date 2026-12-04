@@ -8,7 +8,8 @@ fact with its sample, and what weighs against it: ``fbi.picks.why.why_short_of``
 SWITCH ``FBI_PICK_WHY``: ``off`` (default, and any other word) - nothing is read; ``shadow`` - each card carries ``why`` (the sentence, or
 none, with the verdict of its explanation) and the board counts the picks that would fall; ``on`` - a pick whose explanation says
 ``sin_respaldo`` (no football fact in its favour) is not shown as a pick, not even in evaluation. A pick whose explanation was not kept yet is
-shown with ``why.verdict = null``: the rule judges what it can read, never what it cannot.
+shown with ``why.verdict = null``: the rule judges what it can read, never what it cannot. IA-277: in ``shadow`` only the owner's preview
+carries any of it - a reader's card is unchanged until ``on`` (a shadow is never shown to a reader).
 
 IA-276 (C-21), under the same switch: each card also carries the news of its match and what each says to the selection - ``confirma``,
 ``riesgo`` or ``contexto`` (``fbi.picks.news_link``) - with its level; an empty list is «sin noticias».
@@ -18,19 +19,28 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Mapping
+from decimal import Decimal
 from typing import Any, Final, Literal
 
 from fbi.ai.gates import typed_visible
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.picks import news_link
-from fbi.picks.why import SIN_RESPALDO, why_short_of
+from fbi.picks.why import CODES, SIN_RESPALDO, why_short_of
 
 SWITCH: Final = "FBI_PICK_WHY"
 VERSION: Final = "pick-why-v1"
 Mode = Literal["off", "shadow", "on"]
 
 EXISTS_SQL: Final = "SELECT to_regclass('ai.pick_explanations') IS NOT NULL AS ok"
-KEPT_SQL: Final = "SELECT pick_id, verdict, explanation FROM ai.pick_explanations WHERE pick_id = ANY(%(ids)s)"
+KEPT_SQL: Final = """
+SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_id, q.market_key, q.selection, q.line, e.pick_id, e.verdict,
+       e.explanation
+  FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
+ WHERE q.fixture_id = ANY(%(fixtures)s)
+ ORDER BY q.fixture_id, q.market_key, q.selection, q.line, (e.pick_id = ANY(%(ids)s)) DESC, e.built_at DESC
+"""
+"""IA-277: the newest explanation kept for the SAME SELECTION (match, market, selection, line) - the card's own pick's first. The board shows
+one card per selection, whose newest pick changes every hour in evaluation; the explanation is about the selection, built before its match."""
 NEWS_SQL: Final = """
 SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin,
        coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
@@ -49,19 +59,29 @@ def mode(env: Mapping[str, str] | None = None) -> Mode:
     return word if word in ("shadow", "on") else "off"  # type: ignore[return-value]
 
 
-def kept(conn: Conn, pick_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
-    """For each pick with an explanation kept before its match: ``{verdict, es, en, facts, against}`` (es/en None without a why)."""
-    ids = sorted({int(i) for i in pick_ids})
-    if not ids:
+Card = tuple[int, int, str, str, Any]
+"""(pick id, match, market, selection, line) of a card."""
+
+
+def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
+    """For each card whose selection has an explanation kept before its match: ``{verdict, es, en, facts, against}`` (es/en None without
+    a why), by the card's pick id."""
+    wanted = list(cards)
+    if not wanted:
         return {}
     there = fetch_one(conn, EXISTS_SQL)
     if not (there and there["ok"]):
         return {}
+    rows = fetch_all(conn, KEPT_SQL, {"fixtures": sorted({int(c[1]) for c in wanted}), "ids": sorted({int(c[0]) for c in wanted})})
+    by_key = {(int(r["fixture_id"]), str(r["market_key"]), str(r["selection"]), Decimal(r["line"])): r for r in rows}
     out: dict[int, dict[str, Any]] = {}
-    for r in fetch_all(conn, KEPT_SQL, {"ids": ids}):
+    for pick_id, fixture, market, selection, line in wanted:
+        r = by_key.get((int(fixture), str(market), str(selection), Decimal(line)))
+        if r is None:
+            continue
         why = why_short_of(r["explanation"] or {})
-        out[int(r["pick_id"])] = {"verdict": r["verdict"], "es": None if why is None else why["es"], "en": None if why is None else why["en"],
-                                  "facts": [] if why is None else why["facts"], "against": False if why is None else why["against"]}
+        out[int(pick_id)] = {"verdict": r["verdict"], "es": None if why is None else why["es"], "en": None if why is None else why["en"],
+                             "facts": [] if why is None else why["facts"], "against": False if why is None else why["against"]}
     return out
 
 
@@ -87,9 +107,74 @@ def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]]) 
     return sorted(out, key=lambda n: order[n["relation"]])
 
 
+SAMPLE_SQL: Final = """
+SELECT e.pick_id, e.fixture_id, e.verdict, e.built_at, e.explanation, q.market_key, q.selection, q.line
+  FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
+ ORDER BY e.built_at DESC, e.pick_id DESC LIMIT %(n)s
+"""
+_FAVOURS: Final = {("chosen", "win", "mas_que_la_liga"), ("chosen", "loss", "menos_que_la_liga"), ("chosen", "draw", "menos_que_la_liga"),
+                   ("rival", "loss", "mas_que_la_liga"), ("rival", "win", "menos_que_la_liga"), ("rival", "draw", "menos_que_la_liga")}
+"""For a selection that backs one side: the result trends that favour it (whose, what, against the league)."""
+
+
+def defects(explanation: Mapping[str, Any], market_key: str, selection: str) -> list[str]:
+    """IA-277 (C-01): what is wrong with a kept explanation's why as a reader would read it. ``codigo`` (a code no reader reads),
+    ``sin_sujeto`` (a fact of one side, for a selection that backs a side, that does not say whose it is), ``sentido_invertido`` (a fact in
+    favour whose own figures point against: the defect UX saw), ``sin_porque`` (nothing in favour). Pure."""
+    out: list[str] = []
+    why = why_short_of(explanation)
+    if why is None:
+        return ["sin_porque"]
+    if CODES.search(why["es"]) or CODES.search(why["en"]):
+        out.append("codigo")
+    side_pick = news_link.backed_side(market_key, selection) is not None
+    parts = {str(p.get("code")): p for p in explanation.get("parts") or [] if isinstance(p, Mapping)}
+    for st in (parts.get("fundamento") or {}).get("statements") or []:
+        params = st.get("params") if isinstance(st.get("params"), Mapping) else {}
+        if st.get("code") != "hecho_a_favor" or not params.get("key"):
+            continue
+        if side_pick and params.get("side") in ("home", "away") and params.get("subject") not in ("chosen", "rival"):
+            out.append("sin_sujeto")
+        key = str(params.get("key"))
+        if side_pick and key in ("win", "draw", "loss") and \
+                (params.get("subject"), key, params.get("direction")) not in _FAVOURS:
+            out.append("sentido_invertido")
+    if side_pick and not any((st.get("params") or {}).get("key") for st in (parts.get("fundamento") or {}).get("statements") or []):
+        out.append("sin_cifras")  # a row kept before IA-277: its sentence cannot say whose the fact is
+    return sorted(set(out))
+
+
+def sample(conn: Conn, *, n: int = 50) -> dict[str, Any]:
+    """The newest ``n`` kept explanations with the why a reader would read and its defects, and the whys repeated word for word across
+    different selections (a generic line). For the owner's review before ``FBI_PICK_WHY`` goes beyond shadow. Reading only."""
+    there = fetch_one(conn, EXISTS_SQL)
+    if not (there and there["ok"]):
+        return {"version": VERSION, "available": False, "items": [], "totals": {}}
+    rows = fetch_all(conn, SAMPLE_SQL, {"n": n})
+    items = []
+    for r in rows:
+        why = why_short_of(r["explanation"] or {})
+        items.append({"pick_id": r["pick_id"], "fixture_id": r["fixture_id"], "market_key": r["market_key"], "selection": r["selection"],
+                      "line": r["line"], "verdict": r["verdict"], "built_at": r["built_at"], "why": why,
+                      "defects": defects(r["explanation"] or {}, str(r["market_key"]), str(r["selection"]))})
+    seen: dict[str, set[tuple[Any, ...]]] = {}
+    for it in items:
+        if it["why"]:
+            seen.setdefault(it["why"]["es"], set()).add((it["fixture_id"], it["market_key"], it["selection"], str(it["line"])))
+    repeated = {text for text, keys in seen.items() if len(keys) > 1}
+    for it in items:
+        if it["why"] and it["why"]["es"] in repeated:
+            it["defects"] = sorted({*it["defects"], "repetido"})
+    totals: dict[str, int] = {"items": len(items), "with_why": sum(1 for i in items if i["why"]), "clean": sum(1 for i in items if not i["defects"])}
+    for it in items:
+        for d in it["defects"]:
+            totals[d] = totals.get(d, 0) + 1
+    return {"version": VERSION, "available": True, "totals": totals, "items": items}
+
+
 def falls(why: Mapping[str, Any] | None) -> bool:
     """Whether the rule «without a why there is no pick» takes this pick out: its kept explanation says nothing backs it."""
     return why is not None and why.get("verdict") == SIN_RESPALDO
 
 
-__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "falls", "kept", "linked", "mode", "news_of"]
+__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "defects", "falls", "kept", "linked", "mode", "news_of", "sample"]

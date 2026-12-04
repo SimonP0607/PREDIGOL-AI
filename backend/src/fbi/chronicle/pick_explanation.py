@@ -172,13 +172,35 @@ def _selection(plan: plan_v2.Plan) -> Part:
     return Part(PARTS[0], (Statement("seleccion", {"name_es": es, "name_en": en}, f"Selección: {es}.", f"Selection: {en}."),))
 
 
+FACT_KEYS: Final = ("key", "team", "hits", "n", "line", "scope", "context", "league_pct", "direction")
+"""IA-277 (second audit, C-01): what a statistical fact carries into the explanation so that a reader's sentence can be written from it -
+who (the chosen side or the rival), what, how often, against its league - instead of a bare «X perdió 5 de 7»."""
+
+
+def fact_params(item: plan_v2.Item, plan: plan_v2.Plan) -> dict[str, Any]:
+    """The item's own figures, its side and whose it is for the selection: ``chosen`` (the side the selection backs), ``rival`` or None."""
+    out: dict[str, Any] = {k: item.params[k] for k in FACT_KEYS if item.params.get(k) is not None}
+    out["side"] = item.side
+    focus = plan.focus
+    backed = None if focus is None else BACKS.get((focus.market, focus.selection))
+    out["subject"] = None if backed is None or item.side not in ("home", "away") else ("chosen" if item.side == backed else "rival")
+    if item.relation is not None:
+        out["relation"] = item.relation
+    return out
+
+
+BACKS: Final = {("1X2", "Home"): "home", ("1X2", "Away"): "away", ("DC", "1X"): "home", ("DC", "X2"): "away", ("AH", "Home"): "home",
+                ("AH", "Away"): "away"}
+"""The side a selection backs (None: a draw, «12», goals, both teams to score)."""
+
+
 def _fundamento(plan: plan_v2.Plan) -> tuple[Part, int | None]:
     told = plan.quick(plan_v2.QUESTIONS[0])[:MAX_FACTS]
     if not told:
         return Part(PARTS[1], (Statement(
             "sin_respaldo", {}, "Ningún dato estadístico de los dos equipos respalda esta selección: no se inventa una razón.",
             "No statistic of the two teams backs this selection: no reason is made up."),)), None
-    out = tuple(Statement("hecho_a_favor", {"id": i.id, "kind": i.kind, "sample": i.sample},
+    out = tuple(Statement("hecho_a_favor", {"id": i.id, "kind": i.kind, "sample": i.sample, **fact_params(i, plan)},
                           quick_reading.fact_text(i, "es") + ".", quick_reading.fact_text(i, "en") + ".", (i.id,)) for i in told)
     samples = [i.sample for i in told if i.sample is not None]
     return Part(PARTS[1], out), (min(samples) if samples else None)
@@ -230,7 +252,8 @@ def _en_contra(plan: plan_v2.Plan, conflicts: Sequence[Statement]) -> Part:
     contrary = plan.by_id().get(str(answer.block.get("contrary")))
     out: list[Statement] = []
     if contrary is not None:
-        out.append(Statement("hecho_en_contra", {"id": contrary.id, "kind": contrary.kind, "sample": contrary.sample},
+        out.append(Statement("hecho_en_contra", {"id": contrary.id, "kind": contrary.kind, "sample": contrary.sample,
+                                                 **fact_params(contrary, plan)},
                              quick_reading.fact_text(contrary, "es") + ".", quick_reading.fact_text(contrary, "en") + ".", (contrary.id,)))
     out.extend(conflicts)
     if not out:

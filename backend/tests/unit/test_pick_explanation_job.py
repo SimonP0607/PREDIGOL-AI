@@ -53,7 +53,8 @@ def test_the_candidates_are_parlay_or_qualified_picks_of_matches_not_yet_played_
     sql = job.CANDIDATES_SQL
     assert "f.kickoff_at > %(at)s" in sql and "NOT EXISTS" in sql and "ai.pick_explanations" in sql
     assert "picks.parlay_legs" in sql and "p.status = 'qualified'" in sql
-    assert job.MAX_PER_RUN == 40
+    assert job.MAX_PER_RUN == 80 and job.AHEAD.total_seconds() == 36 * 3600
+    assert "q.selection = p.selection" in sql, "IA-277: one explanation per selection the board may show"
 
 
 def test_with_the_switch_off_a_pass_reads_and_writes_nothing() -> None:
