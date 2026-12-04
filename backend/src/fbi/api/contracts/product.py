@@ -264,6 +264,34 @@ class Parlay(Contract):
                     "preview). Absent otherwise - it never travels as null.")
 
 
+class ParlayWhyLeg(Contract):
+    """IA-278: one leg of the parlay a page shows and its short why - the same sentence as its pick's card."""
+
+    pick_id: int
+    fixture_id: int
+    market_key: str
+    selection: str
+    line: Decimal
+    verdict: Literal["explicable", "en_conflicto", "sin_respaldo"] | None = Field(
+        default=None, description="The verdict of the selection's kept explanation; null when none was kept yet.")
+    es: str | None = None
+    en: str | None = None
+
+
+class ParlayWhy(Contract):
+    """IA-278 «Por qué estas dos» for the reader (``parlay-why-v1``): each leg's why and the combination in words. Never a reason made of
+    prices, never a recommendation."""
+
+    version: str
+    kind: Literal["daily", "multiday"]
+    status: Literal["ok", "no_valid_parlay"]
+    legs: list[ParlayWhyLeg]
+    legs_with_why: int = Field(description="Legs whose why can be told.")
+    one_in: int | None = Field(description="All legs win together about once in this many times, by PrediGol's probabilities.")
+    combination_es: str
+    combination_en: str
+
+
 class DataFreshness(Contract):
     live_at: datetime | None
 

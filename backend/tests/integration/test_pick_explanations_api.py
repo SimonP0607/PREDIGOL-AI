@@ -153,3 +153,26 @@ def test_ia277_a_shadow_is_never_shown_to_a_reader_and_the_owner_can_review_a_sa
     assert body["available"] and body["totals"]["items"] >= 1 and all("defects" in i for i in body["items"])
     assert body["totals"].get("sin_porque", 0) == body["totals"]["items"] - body["totals"]["with_why"]
     assert client(world.db, "USER").get("/api/v1/admin/intelligence/picks/why-sample").status_code in (401, 403)
+
+
+def test_ia278_the_reader_route_of_por_que_estas_dos_follows_the_switch(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Por qué estas dos» for the parlay a page shows: 404 with FBI_PICK_WHY off; the owner's preview only in shadow; readers with on. Each
+    leg carries the same why as its pick's card."""
+    from tests.integration.test_pick_states import data
+
+    keep(world)
+    owner, reader = client(world.db), client(world.db, "USER")
+    monkeypatch.delenv("FBI_PICK_WHY", raising=False)
+    assert reader.get("/api/v1/parlays/daily/why").status_code == 404
+    monkeypatch.setenv("FBI_PICK_WHY", "shadow")
+    assert reader.get("/api/v1/parlays/daily/why").status_code == 404, "a shadow is never shown to a reader"
+    body = data(owner, "/api/v1/parlays/daily/why", preview="shadow")
+    board = data(owner, "/api/v1/parlays/daily", preview="shadow")
+    assert body["version"] == "parlay-why-v1" and [leg["pick_id"] for leg in body["legs"]] == [leg["pick_id"] for leg in board["legs"]]
+    assert "Un solo fallo pierde el parlay entero." in body["combination_es"]
+    cards = {c["pick_id"]: c for c in data(owner, "/api/v1/picks", preview="shadow", hours=168)["picks"]}
+    for leg in body["legs"]:
+        if leg["pick_id"] in cards and cards[leg["pick_id"]]["why"] is not None:
+            assert leg["es"] == cards[leg["pick_id"]]["why"]["es"], "one source: the leg says what the pick's card says"
+    monkeypatch.setenv("FBI_PICK_WHY", "on")
+    assert reader.get("/api/v1/parlays/daily/why").status_code == 200
