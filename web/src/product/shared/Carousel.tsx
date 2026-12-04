@@ -23,6 +23,7 @@ export function Carousel({
   slideLabel,
   children,
   className,
+  single = false,
 }: {
   /** What the strip holds, for assistive technology and the counter: «Picks del partido». */
   label: string;
@@ -30,6 +31,8 @@ export function Carousel({
   slideLabel: (place: number, total: number) => string;
   children: ReactNode;
   className?: string | undefined;
+  /** One slide at a time whatever the width (second audit, the match's picks): arrows and dots move one by one. */
+  single?: boolean;
 }) {
   const slides = Children.toArray(children);
   const count = slides.length;
@@ -75,8 +78,10 @@ export function Carousel({
       : t("match.carousel.at", { place: view.first + 1, total: count });
   const canPrev = view.first > 0;
   const canNext = view.last < count - 1;
-  const arrow =
-    "hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong text-foreground transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 md:inline-flex";
+  const arrow = cn(
+    single ? "inline-flex" : "hidden md:inline-flex",
+    "h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong text-foreground transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+  );
 
   return (
     <div className={cn("@container min-w-0 space-y-2", className)} data-testid="carousel">
@@ -164,7 +169,11 @@ export function Carousel({
             aria-roledescription={t("match.carousel.slide")}
             aria-label={slideLabel(i + 1, count)}
             data-testid="carousel-slide"
-            className="min-w-0 shrink-0 basis-full snap-start @[40rem]:basis-[calc((100%-0.75rem)/2)] @[64rem]:basis-[calc((100%-1.5rem)/3)]"
+            className={cn(
+              "min-w-0 shrink-0 basis-full snap-start",
+              !single &&
+                "@[40rem]:basis-[calc((100%-0.75rem)/2)] @[64rem]:basis-[calc((100%-1.5rem)/3)]",
+            )}
           >
             {slide}
           </div>

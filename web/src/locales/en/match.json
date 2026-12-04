@@ -99,10 +99,13 @@
     "evaluations": "Last of {count} evaluations before kick-off",
     "closeOdds": "Last pre-match price {odds}",
     "clv": "Line value {value}",
+    "seeAnalysis": "See the full analysis",
     "noneStarted": "This match had no picks before kick-off.",
     "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time they were taken. Not recalculated during the match."
   },
   "prices": {
+    "probLabel": "Probability",
+    "probPreliminary": "Preliminary estimate: it may change as data comes in",
     "title": "Best odds",
     "none": "No odds for this match yet.",
     "noPrice": "No price",
@@ -154,7 +157,7 @@
   },
   "form": {
     "title": "Recent form",
-    "lastFive": "Last 5",
+    "lastN": "Last {count}",
     "newestRight": "Most recent on the right",
     "goals": "Goals: {scored} scored · {conceded} conceded",
     "aria": "Recent results: {results}",
@@ -221,6 +224,11 @@
     "pens": "(pens {home}–{away})"
   },
   "absences": {
+    "key": {
+      "keeper": "Starting goalkeeper",
+      "scorer": "Top scorer among the absent",
+      "starter": "Regular starter"
+    },
     "title": "Absences",
     "count_one": "{count} absence",
     "count_other": "{count} absences",

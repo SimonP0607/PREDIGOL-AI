@@ -21,8 +21,6 @@ import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";
 import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
-import { SelectablePriceRow } from "@/product/odds/SelectablePrice";
-import { pickableOfCard } from "@/product/records/pickable";
 import { StartedPickCard } from "@/product/shared/StartedPickCard";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
@@ -108,6 +106,7 @@ export function UpcomingPicksView({
       <Carousel
         label={t("match.carousel.picksLabel")}
         slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
+        single
       >
         {picks.map((p) => (
           <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
@@ -145,8 +144,8 @@ export function UpcomingPicks({ ctx }: { ctx: MatchCtx }) {
           shadow={shadow}
           autoOpenWhy={isFocused}
           hideMatch
+          onMatch
           className="h-full"
-          actions={<SelectablePriceRow sel={pickableOfCard(p)} />}
         />
       )}
     />

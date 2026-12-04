@@ -14,7 +14,7 @@ import { sectionCodeText } from "@/components/system/sectionCode";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
-import { absenceKind, absenceReason, h2hSummary, lastFive } from "./model";
+import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormChip } from "./model";
 import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
@@ -45,6 +45,45 @@ export function beforeThisMatch<T extends { fixture_id: number; kickoff_at: stri
   );
 }
 
+/** The results the form block lists (second audit: the last six, newest first, under the squares). */
+const FORM_SHOWN = 6;
+
+/** «Rival (L) · 2–1 · G», the newest first: who, where, the score and how it ended. Only the matches the data names. */
+function FormList({ chips }: { chips: readonly FormChip[] }) {
+  const named = [...chips].reverse().filter((c) => c.opponent !== null);
+  if (named.length === 0) return null;
+  return (
+    <ol className="mt-2 space-y-1" data-testid="form-list">
+      {named.map((c, i) => (
+        <li
+          key={`${c.fixtureId ?? "f"}-${i}`}
+          className="grid grid-cols-[minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 text-caption"
+        >
+          <span className="min-w-0 break-words text-muted-foreground">
+            {c.opponent}
+            {c.venue ? (
+              <span className="ml-1 text-subtle-foreground">
+                ({t(`match.form.venue.${c.venue}`)})
+              </span>
+            ) : null}
+          </span>
+          <span className="numeric font-semibold">
+            {c.goalsFor !== null && c.goalsAgainst !== null
+              ? `${c.goalsFor}–${c.goalsAgainst}`
+              : ""}
+          </span>
+          <span
+            title={t(`match.form.long.${c.result}`)}
+            className="numeric text-right font-extrabold"
+          >
+            {t(`match.form.short.${c.result}`)}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function FormBody({ ctx }: { ctx: MatchCtx }) {
   const { center } = ctx;
   if (center.loading) return <SkeletonBlock className="h-24" />;
@@ -61,9 +100,10 @@ function FormBody({ ctx }: { ctx: MatchCtx }) {
   );
   const rows = SIDES.map((side) => ({
     side,
-    chips: lastFive(
+    chips: lastN(
       forms.find((f) => f.side === side),
       table.find((s) => s.side === side),
+      FORM_SHOWN,
     ),
   }));
   if (rows.every((r) => r.chips.length === 0)) {
@@ -78,29 +118,32 @@ function FormBody({ ctx }: { ctx: MatchCtx }) {
           const gf = withGoals.reduce((n, x) => n + (x.goalsFor ?? 0), 0);
           const ga = withGoals.reduce((n, x) => n + (x.goalsAgainst ?? 0), 0);
           return (
-            <li key={side} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
-              <div className="min-w-0">
-                <TeamName
-                  name={team.name}
-                  logo={team.logo_url}
-                  size={22}
-                  strong
-                  wrap
-                  className="text-sm"
-                />
-                {withGoals.length > 0 ? (
-                  <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground">
-                    {t("match.form.goals", { scored: gf, conceded: ga })}
-                  </p>
-                ) : null}
+            <li key={side} className="py-3 first:pt-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <TeamName
+                    name={team.name}
+                    logo={team.logo_url}
+                    size={22}
+                    strong
+                    wrap
+                    className="text-sm"
+                  />
+                  {withGoals.length > 0 ? (
+                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground">
+                      {t("match.form.goals", { scored: gf, conceded: ga })}
+                    </p>
+                  ) : null}
+                </div>
+                {chips.length > 0 ? (
+                  <FormChips chips={chips} className="shrink-0" />
+                ) : (
+                  <span className="text-caption text-subtle-foreground">
+                    {t("match.note.noData")}
+                  </span>
+                )}
               </div>
-              {chips.length > 0 ? (
-                <FormChips chips={chips} className="shrink-0" />
-              ) : (
-                <span className="text-caption text-subtle-foreground">
-                  {t("match.note.noData")}
-                </span>
-              )}
+              <FormList chips={chips} />
             </li>
           );
         })}
@@ -118,7 +161,9 @@ export function FormBlock({ ctx }: { ctx: MatchCtx }) {
       title={t("match.form.title")}
       icon={<TrendingUp />}
       right={
-        <span className="text-caption text-subtle-foreground">{t("match.form.lastFive")}</span>
+        <span className="text-caption text-subtle-foreground">
+          {t("match.form.lastN", { count: FORM_SHOWN })}
+        </span>
       }
     >
       <FormBody ctx={ctx} />
@@ -156,21 +201,33 @@ function TableCaption({ rows, competition }: { rows: StandingLine[]; competition
 export { FullTable };
 
 /** The whole table(s) the two rows come from, opened on demand; both teams highlighted. */
-function FullTables({ ctx, rows }: { ctx: MatchCtx; rows: StandingLine[] }) {
-  const [open, setOpen] = useState(false);
+function FullTables({
+  ctx,
+  rows,
+  always = false,
+}: {
+  ctx: MatchCtx;
+  rows: StandingLine[];
+  /** The Análisis shows the whole table without asking for it (second audit); elsewhere it opens on demand. */
+  always?: boolean;
+}) {
+  const [asked, setOpen] = useState(false);
+  const open = always || asked;
   const tables = matchTables(rows, ctx.center.data?.standings_tables);
   if (tables.length === 0 || tables.every((tb) => tb.rows.length <= 2)) return null;
   const mine = new Set([ctx.match.home.id, ctx.match.away.id]);
   return (
     <div className="mt-2">
-      <button
-        type="button"
-        className="tap relative inline-flex min-h-8 items-center text-caption text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {open ? t("match.standings.hideFull") : t("match.standings.showFull")}
-      </button>
+      {always ? null : (
+        <button
+          type="button"
+          className="tap relative inline-flex min-h-8 items-center text-caption text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? t("match.standings.hideFull") : t("match.standings.showFull")}
+        </button>
+      )}
       {open
         ? tables.map((tb) => (
             <div key={tb.key} className="mt-2">
@@ -222,7 +279,15 @@ export function standingsState(
   return null;
 }
 
-function StandingsTable({ ctx, rows }: { ctx: MatchCtx; rows: StandingLine[] }) {
+function StandingsTable({
+  ctx,
+  rows,
+  full = false,
+}: {
+  ctx: MatchCtx;
+  rows: StandingLine[];
+  full?: boolean;
+}) {
   const sorted = [...rows].sort((a, b) => a.rank - b.rank);
   const state = standingsState(ctx.phase, rows);
   return (
@@ -276,7 +341,7 @@ function StandingsTable({ ctx, rows }: { ctx: MatchCtx; rows: StandingLine[] }) 
         </tbody>
       </table>
       <TableFreshness rows={rows} />
-      <FullTables ctx={ctx} rows={rows} />
+      <FullTables ctx={ctx} rows={rows} always={full} />
       <CompetitionTableLink ctx={ctx} />
     </>
   );
@@ -302,11 +367,11 @@ function TableFreshness({ rows }: { rows: StandingLine[] }) {
   );
 }
 
-export function StandingsBlock({ ctx }: { ctx: MatchCtx }) {
+export function StandingsBlock({ ctx, full = false }: { ctx: MatchCtx; full?: boolean }) {
   return (
     <Block title={t("match.standings.title")} icon={<Trophy />}>
       <CenterSection center={ctx.center} pick={(c) => c.standings}>
-        {(rows) => <StandingsTable ctx={ctx} rows={rows} />}
+        {(rows) => <StandingsTable ctx={ctx} rows={rows} full={full} />}
       </CenterSection>
     </Block>
   );
@@ -446,6 +511,10 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
     { side: "away", rows: rows.filter((a) => a.side === "away") },
     { side: null, rows: rows.filter((a) => a.side === null) },
   ].filter((g) => g.rows.length > 0) as Array<{ side: Side | null; rows: Absence[] }>;
+  const key = keyAbsences(rows);
+  // The ones that weigh most go first inside each team (a stable sort keeps the provider's order for the rest).
+  for (const g of groups)
+    g.rows = [...g.rows].sort((a, b) => Number(key.has(b)) - Number(key.has(a)));
   return (
     <div className="space-y-3">
       {groups.map((g) => {
@@ -471,11 +540,16 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
             <ul className="divide-y divide-border/60">
               {g.rows.map((a, i) => {
                 const kind = absenceKind(a);
+                const weight = key.get(a);
                 return (
                   <li
                     key={`${a.player_id ?? a.player ?? "p"}-${i}`}
-                    className="flex items-center justify-between gap-2 py-1.5 text-sm"
+                    className={cn(
+                      "flex items-center justify-between gap-2 py-1.5 text-sm",
+                      weight && "-mx-1 rounded-md border-l-2 border-warning bg-warning/5 px-2",
+                    )}
                     data-testid="absence"
+                    data-key-absence={weight}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <PlayerPhoto src={a.photo_url ?? null} name={a.player ?? "?"} size={32} />
@@ -492,6 +566,11 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                         >
                           {a.player ?? t("match.events.unknownPlayer")}
                         </PlayerSummary>
+                        {weight ? (
+                          <span className="block text-caption font-semibold text-warning">
+                            {t(`match.absences.key.${weight}`)}
+                          </span>
+                        ) : null}
                         <SeasonLine season={a.season} />
                       </span>
                     </span>

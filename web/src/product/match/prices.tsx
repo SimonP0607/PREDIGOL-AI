@@ -168,12 +168,15 @@ export function PriceRow({
   price,
   choose,
   note,
+  prob,
 }: {
   label: string;
   price: BestPrice | null;
   choose?: Choose | undefined;
   /** After the bookmaker: how old the price is. */
   note?: ReactNode;
+  /** PrediGol's probability of the selection, beside its price (second audit); nothing when the API sends none. */
+  prob?: { pct: number; preliminary: boolean } | null | undefined;
 }) {
   return (
     <li className="flex min-h-11 items-center justify-between gap-3 border-t border-border/60 py-1 first:border-t-0">
@@ -184,15 +187,29 @@ export function PriceRow({
           {price && note ? <> · {note}</> : null}
         </span>
       </span>
-      {price ? (
-        choose ? (
-          <SelectablePrice sel={choose(price)} />
+      <span className="flex shrink-0 items-center gap-3">
+        {prob ? (
+          <span
+            className="numeric flex flex-col items-end leading-tight"
+            data-testid="row-prob"
+            title={prob.preliminary ? t("match.prices.probPreliminary") : undefined}
+          >
+            <span className="text-sm font-semibold">
+              {prob.pct} %{prob.preliminary ? "*" : ""}
+            </span>
+            <span className="text-micro text-subtle-foreground">{t("match.prices.probLabel")}</span>
+          </span>
+        ) : null}
+        {price ? (
+          choose ? (
+            <SelectablePrice sel={choose(price)} />
+          ) : (
+            <OddsPill odds={price.odds} />
+          )
         ) : (
-          <OddsPill odds={price.odds} />
-        )
-      ) : (
-        <span className="numeric text-sm text-subtle-foreground">—</span>
-      )}
+          <span className="numeric text-sm text-subtle-foreground">—</span>
+        )}
+      </span>
     </li>
   );
 }

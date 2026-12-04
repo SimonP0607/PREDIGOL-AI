@@ -738,7 +738,16 @@ export function lastFive(
   form: TeamForm | undefined,
   standing: StandingLine | undefined,
 ): FormChip[] {
-  const matches = latestMatches(form, 5);
+  return lastN(form, standing, 5);
+}
+
+/** The last `n` results, oldest first (the newest on the right); the table's form string gives at most five. */
+export function lastN(
+  form: TeamForm | undefined,
+  standing: StandingLine | undefined,
+  n: number,
+): FormChip[] {
+  const matches = latestMatches(form, n);
   if (matches.length > 0) {
     return matches.reverse().map((m) => ({
       result: m.result,
@@ -754,7 +763,7 @@ export function lastFive(
     .toUpperCase()
     .split("")
     .filter((x): x is ResultLetter => x === "W" || x === "D" || x === "L")
-    .slice(0, 5);
+    .slice(0, Math.min(n, 5));
   return letters.reverse().map((result) => ({
     result,
     opponent: null,
@@ -1043,4 +1052,29 @@ export function fmtStat(value: number | null, format: StatFormat): string {
 
 export function capitalize(s: string): string {
   return s ? s.charAt(0).toLocaleUpperCase(intlTag()) + s.slice(1) : s;
+}
+
+/**
+ * Which absences weigh most (second audit: «destacar bajas importantes»): from the player's own season in this competition, as the
+ * provider reports it, never a guess. A regular starter (started at least 60 % of his team's matches), his team's top scorer among the
+ * absent, or a goalkeeper who starts.
+ */
+export type KeyAbsence = "keeper" | "scorer" | "starter";
+
+export function keyAbsences(rows: readonly Absence[]): Map<Absence, KeyAbsence> {
+  const out = new Map<Absence, KeyAbsence>();
+  for (const side of ["home", "away"] as const) {
+    const team = rows.filter((a) => a.side === side);
+    const top = Math.max(0, ...team.map((a) => a.season?.goals ?? 0));
+    for (const a of team) {
+      const se = a.season;
+      if (!se) continue;
+      const total = se.team_matches ?? se.appearances ?? 0;
+      const starter = total >= 3 && (se.lineups ?? 0) / total >= 0.6;
+      if (starter && /goalkeeper/i.test(a.position ?? "")) out.set(a, "keeper");
+      else if ((se.goals ?? 0) >= 3 && se.goals === top) out.set(a, "scorer");
+      else if (starter) out.set(a, "starter");
+    }
+  }
+  return out;
 }

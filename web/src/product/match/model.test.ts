@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { MarketQuote } from "@/lib/api/v1/types";
 import type {
+  Absence,
   LineupPlayer,
   LiveQuote,
   LiveState,
@@ -20,6 +21,7 @@ import {
   eventKind,
   goalCredit,
   h2hSummary,
+  keyAbsences,
   lastFive,
   liveMarkets,
   liveSnapshot,
@@ -445,6 +447,57 @@ describe("events", () => {
     expect(subDirection({ player_id: 20 }, lineups)).toBe("playerIn");
     expect(subDirection({ player_id: 10 }, lineups)).toBe("playerOut");
     expect(subDirection({ player_id: 99 }, lineups)).toBeNull();
+  });
+});
+
+describe("important absences", () => {
+  const abs = (
+    over: Partial<Absence> & { lineups?: number; goals?: number; of?: number },
+  ): Absence => {
+    const { lineups = 0, goals = 0, of = 10, ...rest } = over;
+    return {
+      side: "home",
+      player: "X",
+      player_id: 1,
+      type: "Missing Fixture",
+      reason: "Injury",
+      position: "Midfielder",
+      season: {
+        appearances: lineups,
+        lineups,
+        minutes: null,
+        goals,
+        assists: 0,
+        yellow_cards: 0,
+        red_cards: 0,
+        team_matches: of,
+        observed_at: "2026-10-01T00:00:00Z",
+      },
+      ...rest,
+    };
+  };
+
+  test("a starting keeper, the team's top scorer among the absent and a regular starter; not a bench player", () => {
+    const keeper = abs({ position: "Goalkeeper", lineups: 9 });
+    const scorer = abs({ player_id: 2, lineups: 4, goals: 5 });
+    const starter = abs({ player_id: 3, lineups: 8 });
+    const bench = abs({ player_id: 4, lineups: 1 });
+    const lesser = abs({ player_id: 5, lineups: 4, goals: 3 });
+    const marks = keyAbsences([keeper, scorer, starter, bench, lesser]);
+    expect(marks.get(keeper)).toBe("keeper");
+    expect(marks.get(scorer)).toBe("scorer");
+    expect(marks.get(starter)).toBe("starter");
+    expect(marks.has(bench)).toBe(false);
+    expect(marks.has(lesser)).toBe(false);
+  });
+
+  test("without his season there is nothing to say, and each team is read on its own", () => {
+    const bare = abs({});
+    delete (bare as { season?: unknown }).season;
+    const away = abs({ side: "away", goals: 3, lineups: 1 });
+    const marks = keyAbsences([bare, away]);
+    expect(marks.has(bare)).toBe(false);
+    expect(marks.get(away)).toBe("scorer");
   });
 });
 
