@@ -20,6 +20,7 @@ from fbi.api.contracts.intelligence.tracking import Tracking
 from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, ok
 from fbi.api.services import capabilities as capabilities_svc
+from fbi.api.services import coherence as coherence_svc
 from fbi.api.services import families as families_svc
 from fbi.api.services import intelligence as svc
 from fbi.api.services import intelligence_alerts as alerts_svc
@@ -280,6 +281,14 @@ def get_parlay_explanation(conn: Db, parlay_id: Annotated[int, Path(ge=1, le=2**
     """IA-271: one parlay's explanation exactly as it was kept before its first match - the nine checks, the effect of removing each leg,
     the joint risk («one in N») with the dependence measured or «sin medir», and each leg. 404 when none was kept. Reading only."""
     return ok(parlay_explanations_svc.detail(conn, parlay_id))
+
+
+@router.get("/intelligence/coherence", response_model=Envelope[dict[str, Any]])
+def get_coherence(conn: Db, day: Day = None, limit: Annotated[int, Query(ge=1, le=500)] = 100) -> Envelope[dict[str, Any]]:
+    """IA-273 (C-20) «Coherencia entre módulos»: every pair of selections of one match that cannot both win, shown the same day by
+    Picks or a parlay of the day (reader level: what a reader may be shown; owner level: the evaluation too), settled with the product's
+    one settlement rule. Acceptance: 0 at the reader level seven days in a row. Reading only."""
+    return ok(coherence_svc.day_report(conn, day=day, at=now(), limit=limit))
 
 
 @router.get("/intelligence/explanations/{pick_id}", response_model=Envelope[dict[str, Any]])
