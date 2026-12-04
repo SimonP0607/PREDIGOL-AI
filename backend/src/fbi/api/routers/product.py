@@ -16,12 +16,12 @@ from fastapi import APIRouter, Depends, Path, Query
 
 from fbi.api.contracts.builder import BuiltParlay
 from fbi.api.contracts.explanation import PickExplanation
-from fbi.api.contracts.product import Home, Parlay, PicksBoard, StartedPick
+from fbi.api.contracts.product import Home, Parlay, ParlayWhy, PicksBoard, StartedPick
 from fbi.api.deps import get_db
-from fbi.api.envelope import Envelope
+from fbi.api.envelope import Envelope, ok
 from fbi.api.errors import ApiError
 from fbi.api.security import App
-from fbi.api.services import explanation, featured, parlay_states, product
+from fbi.api.services import explanation, featured, parlay_states, parlay_why, product
 from fbi.auth.roles import Permission
 from fbi.auth.service import Principal
 from fbi.parlays import builder
@@ -120,6 +120,14 @@ def build_parlay(
     except builder.FilterError as exc:
         raise ApiError(422, "invalid_filters", str(exc)) from exc
     return product.built_parlay(conn, filters, include_shadow=_shadow(preview, principal))
+
+
+@router.get("/parlays/{kind}/why", response_model=Envelope[ParlayWhy])
+def get_parlay_why(conn: Db, principal: App, kind: Literal["daily", "multiday"], preview: Preview = None) -> Envelope[ParlayWhy]:
+    """IA-278 «Por qué estas dos»: for the parlay this page shows, each leg's short why (the same sentence as its pick's card) and the
+    combination in words - distinct matches treated as independent, how often all win together («1 de cada N») and that one miss loses it.
+    Follows FBI_PICK_WHY: off - 404; shadow - the owner's preview only; on - readers."""
+    return ok(parlay_why.parlay_why(conn, kind, include_shadow=_shadow(preview, principal)))
 
 
 @router.get("/parlays/{kind}", response_model=Envelope[Parlay])
