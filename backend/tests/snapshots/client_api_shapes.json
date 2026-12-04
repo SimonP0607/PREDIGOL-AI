@@ -95,6 +95,10 @@
   {
    "date": "2026-12-04",
    "reason": "IA-275: Absence.importance (aditivo, lista vacía sin la temporada)"
+  },
+  {
+   "date": "2026-12-04",
+   "reason": "IA-276: PickCard.news y PickNews (aditivos, nulos con FBI_PICK_WHY apagado)"
   }
  ],
  "routes": {
@@ -7609,6 +7613,21 @@
        "title": "Model",
        "type": "string"
       },
+      "news": {
+       "anyOf": [
+        {
+         "items": {
+          "$ref": "#/components/schemas/PickNews"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-276: with FBI_PICK_WHY in shadow or on, the news of the match and what each says to this selection (risks first); an empty list is «sin noticias». Null when the switch is off.",
+       "title": "News"
+      },
       "p_market": {
        "anyOf": [
         {
@@ -7861,6 +7880,80 @@
       "price_at"
      ],
      "title": "PickDecision",
+     "type": "object"
+    },
+    "PickNews": {
+     "description": "IA-276 (C-21): one piece of news of the pick's match and what it says to the selection (``fbi.picks.news_link``).",
+     "properties": {
+      "claim": {
+       "description": "PrediGol's own sentence of the claim (never a source's text).",
+       "title": "Claim",
+       "type": "string"
+      },
+      "evidence_id": {
+       "title": "Evidence Id",
+       "type": "integer"
+      },
+      "kind": {
+       "title": "Kind",
+       "type": "string"
+      },
+      "level": {
+       "enum": [
+        "confirmada",
+        "probable",
+        "rumor",
+        "contradictoria"
+       ],
+       "title": "Level",
+       "type": "string"
+      },
+      "relation": {
+       "enum": [
+        "confirma",
+        "riesgo",
+        "contexto"
+       ],
+       "title": "Relation",
+       "type": "string"
+      },
+      "side": {
+       "anyOf": [
+        {
+         "enum": [
+          "home",
+          "away"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Side"
+      },
+      "source": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Source"
+      }
+     },
+     "required": [
+      "evidence_id",
+      "relation",
+      "level",
+      "side",
+      "kind",
+      "claim",
+      "source"
+     ],
+     "title": "PickNews",
      "type": "object"
     },
     "PickWhy": {

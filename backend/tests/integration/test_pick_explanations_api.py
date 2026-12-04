@@ -117,3 +117,21 @@ def test_ia270_the_card_carries_its_why_and_without_one_it_is_not_a_pick(world: 
     on = data(owner, "/api/v1/picks", preview="shadow", hours=168)
     assert not {c["pick_id"] for c in on["picks"]} & set(kept), "without a why there is no pick, not even in evaluation"
     assert {c["pick_id"] for c in on["picks"]} == set(marked) - set(kept)
+
+
+def test_ia276_each_card_says_what_the_news_of_its_match_mean_for_it(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """C-21: with ``FBI_PICK_WHY`` in shadow each card carries the news of its match - a home absence is a risk for «Home» - and an empty
+    list is «sin noticias»; off, nothing."""
+    from tests.integration.test_news_api import evidence
+    from tests.integration.test_pick_states import data
+
+    home = int(world.db.execute("SELECT home_team_id FROM core.fixtures WHERE id = %s", (world.fixtures["A"],)).fetchone()[0])  # type: ignore[index]
+    evidence(world.db, world.fixtures["A"], home, status="CONFIRMED", claim="El portero titular local es baja por lesión.")
+    owner = client(world.db)
+    monkeypatch.delenv("FBI_PICK_WHY", raising=False)
+    assert all(c["news"] is None for c in data(owner, "/api/v1/picks", preview="shadow", hours=168)["picks"])
+    monkeypatch.setenv("FBI_PICK_WHY", "shadow")
+    cards = {c["pick_id"]: c for c in data(owner, "/api/v1/picks", preview="shadow", hours=168)["picks"]}
+    a = cards[world.picks["A"]]
+    assert a["selection"] == "Home" and [(n["relation"], n["level"]) for n in a["news"]] == [("riesgo", "confirmada")]
+    assert all(c["news"] == [] for i, c in cards.items() if c["fixture_id"] != world.fixtures["A"]), "the other matches: «sin noticias»"

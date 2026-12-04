@@ -71,6 +71,18 @@ class PickWhy(Contract):
     against: bool = Field(default=False, description="Whether a contrary fact is told.")
 
 
+class PickNews(Contract):
+    """IA-276 (C-21): one piece of news of the pick's match and what it says to the selection (``fbi.picks.news_link``)."""
+
+    evidence_id: int
+    relation: Literal["confirma", "riesgo", "contexto"]
+    level: Literal["confirmada", "probable", "rumor", "contradictoria"]
+    side: Literal["home", "away"] | None
+    kind: str
+    claim: str = Field(description="PrediGol's own sentence of the claim (never a source's text).")
+    source: str | None
+
+
 class PickCard(Contract):
     """A pick as the product shows it, re-priced at the best price available now."""
 
@@ -103,6 +115,9 @@ class PickCard(Contract):
     why: PickWhy | None = Field(default=None, description=(
         "IA-270: with FBI_PICK_WHY in shadow or on, the pick's short why (one source for Picks, Inicio and parlays); never the "
         "distance to the market. Null when the switch is off."))
+    news: list[PickNews] | None = Field(default=None, description=(
+        "IA-276: with FBI_PICK_WHY in shadow or on, the news of the match and what each says to this selection (risks first); an empty "
+        "list is «sin noticias». Null when the switch is off."))
     user_status: UserStatus = Field(description=(
         "The pick's visible state (plan UX, B3; fbi/picks/user_status.py, the one table): RECOMMENDED, CAUTION (the applied AI "
         "review downgrades it), NOT_RECOMMENDED (no value at the best price now, or the applied review rejects it) or "
