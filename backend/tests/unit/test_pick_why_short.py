@@ -1,0 +1,56 @@
+"""IA-270 (second audit, C-01, C-02 and C-18): the short why of a pick - the football fact in its favour and what weighs against, never the
+market - read from the explanation as it is kept, one source for Picks, Inicio and each leg of a parlay; and the rule «without a why there is
+no pick». Pure."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from fbi.api.services import pick_why
+from fbi.chronicle import parlay_explanation as px
+from fbi.chronicle import pick_explanation as pe
+from fbi.narrative.job import fold
+
+from .test_chronicle_plan_v2 import plan
+from .test_pick_explanation import DECIDED, pick
+
+MARKET_WORDS = ("mercado", "cuota", "consenso", "puntos de diferencia", "market", "odds", "price", "consensus")
+
+
+def test_the_why_is_the_first_fact_for_and_the_contrary_one_never_the_market() -> None:
+    e = pe.explain(pick(), plan())
+    why = e.as_json()["why_short"]
+    assert why is not None and why["version"] == pe.WHY_VERSION
+    first, against = e.part("fundamento").statements[0], e.part("en_contra").statements[0]
+    assert why["es"] == f"{first.es} En contra: {against.es}" and why["en"] == f"{first.en} Against it: {against.en}"
+    assert why["against"] and why["facts"] == [*first.facts, *against.facts]
+    for word in MARKET_WORDS:
+        assert word not in fold(why["es"]) and word not in fold(why["en"]), word
+    assert why["es"].count(". ") + why["es"].endswith(".") <= 2, "at most two sentences"
+
+
+def test_nothing_backs_it_no_why_and_the_rule_takes_it_out() -> None:
+    e = pe.explain(pick(), plan(stats=()))
+    assert e.verdict == pe.SIN_RESPALDO and e.as_json()["why_short"] is None
+    assert pick_why.falls({"verdict": "sin_respaldo"}) and not pick_why.falls({"verdict": "explicable"})
+    assert not pick_why.falls(None), "a pick whose explanation was not kept is not judged"
+
+
+def test_an_old_row_gives_the_same_why_as_a_new_one() -> None:
+    e = pe.explain(pick(), plan())
+    stored = {k: v for k, v in e.as_json().items() if k != "why_short"}  # a row kept before IA-270
+    assert pe.why_short_of(stored) == e.as_json()["why_short"]
+
+
+def test_each_leg_of_a_parlay_carries_the_same_why_as_its_pick() -> None:
+    e = pe.explain(pick(), plan())
+    why = pe.why_short_of(e.as_json())
+    leg = px.LegIn(1, 11, 1, 2, 3, 2.6, 0.5, DECIDED - timedelta(minutes=5), "PENDING", e.verdict, False, e.conflicts, why)
+    other = px.LegIn(2, 12, 4, 5, 6, 1.8, 0.6, DECIDED - timedelta(minutes=5), "PENDING", None, False)
+    out = px.explain(px.ParlayIn(9, "evaluation", 4.68, 0.3, DECIDED, (leg, other))).as_json()
+    assert out["legs"] == [{"leg_no": 1, "why_short": why}, {"leg_no": 2, "why_short": None}]
+
+
+def test_the_switch_is_born_off() -> None:
+    assert pick_why.mode({}) == "off" and pick_why.mode({"FBI_PICK_WHY": "yes"}) == "off"
+    assert pick_why.mode({"FBI_PICK_WHY": "shadow"}) == "shadow" and pick_why.mode({"FBI_PICK_WHY": "on"}) == "on"

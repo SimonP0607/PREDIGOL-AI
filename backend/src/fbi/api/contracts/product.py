@@ -60,6 +60,17 @@ class PickDecision(Contract):
     price_at: datetime | None
 
 
+class PickWhy(Contract):
+    """IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match (``fbi.api.services.pick_why``)."""
+
+    verdict: Literal["explicable", "en_conflicto", "sin_respaldo"] | None = Field(
+        description="The verdict of the kept explanation; null when none was kept for this pick yet.")
+    es: str | None = Field(default=None, description="At most two sentences: the football fact in favour and what weighs against.")
+    en: str | None = Field(default=None)
+    facts: list[str] = Field(default_factory=list, description="The plan's fact ids the sentences rest on.")
+    against: bool = Field(default=False, description="Whether a contrary fact is told.")
+
+
 class PickCard(Contract):
     """A pick as the product shows it, re-priced at the best price available now."""
 
@@ -89,6 +100,9 @@ class PickCard(Contract):
         default=None, description="IA-270: with FBI_PICK_DISPLAY_PROB on or in shadow, «anomalia_datos» when the model is 20 points or "
                                   "more from the market (a symptom of bad data, never value); null when the guard is off or there is no "
                                   "market.")
+    why: PickWhy | None = Field(default=None, description=(
+        "IA-270: with FBI_PICK_WHY in shadow or on, the pick's short why (one source for Picks, Inicio and parlays); never the "
+        "distance to the market. Null when the switch is off."))
     user_status: UserStatus = Field(description=(
         "The pick's visible state (plan UX, B3; fbi/picks/user_status.py, the one table): RECOMMENDED, CAUTION (the applied AI "
         "review downgrades it), NOT_RECOMMENDED (no value at the best price now, or the applied review rejects it) or "
@@ -175,6 +189,9 @@ class PicksBoard(Contract):
         "Published picks of the window a reader is not shown now (plan UX, B3; UX-002, «solo verde»): every one that is not "
         "RECOMMENDED - without value at the best price now, or downgraded or rejected by the applied AI review -, in a list "
         "and on one match (``fixture_id``) alike. Always 0 in the owner's preview, which shows every pick."))
+    without_why: int | None = Field(default=None, description=(
+        "IA-270 (C-18): picks of the window whose explanation says no football fact backs them - taken out with FBI_PICK_WHY on, "
+        "only counted in shadow; null when the switch is off."))
     started: list[StartedPick] = Field(
         default_factory=list,
         description="Pre-match picks whose match has kicked off (today's, or every one of ``fixture_id``): they "

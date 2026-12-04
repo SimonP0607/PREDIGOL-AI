@@ -87,6 +87,10 @@
   {
    "date": "2026-12-04",
    "reason": "IA-270: PickCard.plausibility (guardia de plausibilidad, segunda auditoría C-19)"
+  },
+  {
+   "date": "2026-12-04",
+   "reason": "IA-270: PickCard.why y PicksBoard.without_why (aditivos, nulos con FBI_PICK_WHY apagado)"
   }
  ],
  "routes": {
@@ -7691,6 +7695,17 @@
        ],
        "description": "The gate it fails, as a code, when value_now is false.",
        "title": "Value Reason"
+      },
+      "why": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PickWhy"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-270: with FBI_PICK_WHY in shadow or on, the pick's short why (one source for Picks, Inicio and parlays); never the distance to the market. Null when the switch is off."
       }
      },
      "required": [
@@ -7831,6 +7846,70 @@
      "title": "PickDecision",
      "type": "object"
     },
+    "PickWhy": {
+     "description": "IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match (``fbi.api.services.pick_why``).",
+     "properties": {
+      "against": {
+       "default": false,
+       "description": "Whether a contrary fact is told.",
+       "title": "Against",
+       "type": "boolean"
+      },
+      "en": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "En"
+      },
+      "es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "At most two sentences: the football fact in favour and what weighs against.",
+       "title": "Es"
+      },
+      "facts": {
+       "description": "The plan's fact ids the sentences rest on.",
+       "items": {
+        "type": "string"
+       },
+       "title": "Facts",
+       "type": "array"
+      },
+      "verdict": {
+       "anyOf": [
+        {
+         "enum": [
+          "explicable",
+          "en_conflicto",
+          "sin_respaldo"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The verdict of the kept explanation; null when none was kept for this pick yet.",
+       "title": "Verdict"
+      }
+     },
+     "required": [
+      "verdict"
+     ],
+     "title": "PickWhy",
+     "type": "object"
+    },
     "PicksBoard": {
      "properties": {
       "competitions": {
@@ -7910,6 +7989,18 @@
        "description": "Published picks of the window a reader is not shown now (plan UX, B3; UX-002, «solo verde»): every one that is not RECOMMENDED - without value at the best price now, or downgraded or rejected by the applied AI review -, in a list and on one match (``fixture_id``) alike. Always 0 in the owner's preview, which shows every pick.",
        "title": "Withheld",
        "type": "integer"
+      },
+      "without_why": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-270 (C-18): picks of the window whose explanation says no football fact backs them - taken out with FBI_PICK_WHY on, only counted in shadow; null when the switch is off.",
+       "title": "Without Why"
       }
      },
      "required": [

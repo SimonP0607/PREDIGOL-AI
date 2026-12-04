@@ -147,7 +147,8 @@ def test_no_statement_uses_a_word_of_certainty_or_betting() -> None:
 
 def test_it_is_pure() -> None:
     text = Path(pe.__file__).read_text(encoding="utf-8")
-    assert re.findall(r"^(?:from|import) fbi[\w.]*.*$", text, flags=re.M) == ["from fbi.chronicle import plan_v2, quick_reading"]
+    assert re.findall(r"^(?:from|import) fbi[\w.]*.*$", text, flags=re.M) == ["from fbi.chronicle import plan_v2, quick_reading",
+                                                                                "from fbi.picks.why import WHY_VERSION, why_short_of"]
     assert not re.search(r"psycopg|datetime\.now|\.execute\(|os\.environ|anthropic|random", text)
     assert p2.MIN_BOOKS == pe.MIN_HOUSES
 
