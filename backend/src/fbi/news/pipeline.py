@@ -36,7 +36,17 @@ from fbi.ai import capability_budget, source_policy
 from fbi.ai import source_select as ss
 from fbi.ai.providers.base import JsonRequest
 from fbi.ai.usage import CallOutcome
-from fbi.news import anticopy, classify, entities, evidence_reads, grouping, readers, store, writer
+from fbi.news import (
+    anticopy,
+    classify,
+    entities,
+    evidence_reads,
+    grouping,
+    readers,
+    search_bank,
+    store,
+    writer,
+)
 from fbi.newsroom import moderation
 
 VERSION: Final = "news-pipeline-v1"
@@ -150,6 +160,8 @@ class Report:
     flags: Counter[str] = field(default_factory=Counter)
     cost_usd: Decimal = Decimal(0)
     errors: list[str] = field(default_factory=list)
+    banked: dict[str, int] = field(default_factory=dict)
+    """IA-269: what the match searches of the last hours did in the store (``fbi.news.search_bank``); empty while its switch is off."""
 
     def as_json(self) -> dict[str, Any]:
         return {"version": VERSION, "grouper": grouping.VERSION, "classifier": classify.VERSION, "mode": self.mode,
@@ -158,7 +170,8 @@ class Report:
                 "stories_revised": self.stories_revised, "stories_unchanged": self.stories_unchanged, "touched": self.touched,
                 "with_eligible_source": self.with_eligible, "categories": dict(sorted(self.categories.items())),
                 "levels": dict(sorted(self.levels.items())), "text": dict(sorted(self.text.items())), "flags": dict(sorted(self.flags.items())),
-                "cost_usd": str(self.cost_usd), "errors": self.errors[:10]}
+                "cost_usd": str(self.cost_usd), "errors": self.errors[:10],
+                "banked": dict(sorted(self.banked.items()))}
 
 
 # ── the text (FBI_NEWS_TEXT) ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -287,6 +300,13 @@ def run_pass(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, s
         report.skipped = "off"
         return report
     pol = policy if policy is not None else source_policy.load(conn)
+    try:  # IA-269: what the match searches found enters the store first, so this same pass groups it; never stops the pass
+        with conn.transaction():
+            report.banked = search_bank.run(conn, at=at, policy=pol, mode_word=search_bank.mode(env))
+        if commit and report.banked:
+            conn.commit()
+    except Exception as exc:
+        report.errors.append(f"search_bank:{type(exc).__name__}:{str(exc)[:120]}")
     seen_typed = _typed(conn) if typed is None else typed
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(UNLINKED_SQL, {"since": at - NEW_SINCE, "limit": MAX_NEW})
