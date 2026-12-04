@@ -99,6 +99,10 @@
   {
    "date": "2026-12-04",
    "reason": "IA-276: PickCard.news y PickNews (aditivos, nulos con FBI_PICK_WHY apagado)"
+  },
+  {
+   "date": "2026-12-04",
+   "reason": "IA-280: lineas de Inicio (highlight, analysis)"
   }
  ],
  "routes": {
@@ -1954,6 +1958,29 @@
     "HomeRelevant": {
      "description": "A match in play that has a reason to be looked at now: the live match and why (one or two reasons, the strongest first).",
      "properties": {
+      "analysis": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-280 (C-05): the live state and the first sentence of the reading PrediGol wrote before kick-off, in Spanish; with FBI_HOME_LINES. Null without a validated reading or with the switch off.",
+       "title": "Analysis"
+      },
+      "analysis_en": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Analysis En"
+      },
       "match": {
        "$ref": "#/components/schemas/LiveMatch"
       },
@@ -1992,6 +2019,29 @@
       "goals_home": {
        "title": "Goals Home",
        "type": "integer"
+      },
+      "highlight": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-280 (C-06): one line of what stood out, by rules (comeback, upset against the market's close, rout, red cards, many goals, shoot-out), in Spanish; with FBI_HOME_LINES. Null when no rule applies or the switch is off.",
+       "title": "Highlight"
+      },
+      "highlight_en": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Highlight En"
       },
       "home": {
        "$ref": "#/components/schemas/TeamBadge"

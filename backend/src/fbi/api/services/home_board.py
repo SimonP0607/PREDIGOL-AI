@@ -25,6 +25,7 @@ or the next match (those belong to a match's own page). Four at most, by competi
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any, Final
 
 from fbi.api.contracts.center import LiveMatch
@@ -37,7 +38,7 @@ from fbi.api.contracts.product import (
     TeamBadge,
 )
 from fbi.api.repositories import Conn, fetch_all
-from fbi.api.services import reading
+from fbi.api.services import home_lines, reading
 from fbi.intel import day_priority
 
 RESULTS_WINDOW: Final = timedelta(hours=24)
@@ -56,7 +57,7 @@ WITH last_state AS (
 SELECT f.id AS fixture_id, f.kickoff_at,
        CASE WHEN f.status_group = 'finished' THEN f.status_short ELSE l.status_short END AS status,
        COALESCE(r.goals_home, l.goals_home) AS goals_home, COALESCE(r.goals_away, l.goals_away) AS goals_away,
-       r.pen_home, r.pen_away,
+       r.pen_home, r.pen_away, r.ht_goals_home, r.ht_goals_away,
        c.id AS competition_id, c.name AS competition_name, c.country AS competition_country,
        c.logo_url AS competition_logo, c.flag_url AS competition_flag,
        f.home_team_id, th.name AS home_name, th.logo_url AS home_logo,
@@ -89,11 +90,55 @@ def _result(r: dict[str, Any]) -> HomeResult:
         pens_home=int(r["pen_home"]) if pens else None, pens_away=int(r["pen_away"]) if pens else None)
 
 
-def results(conn: Conn, *, at: datetime) -> list[HomeResult]:
-    """The last 24 hours' results, newest first, six at most."""
+CLOSE_1X2_SQL: Final = """
+SELECT DISTINCT ON (fixture_id, selection) fixture_id, selection, p_fair, n_bookmakers FROM market.near_close_consensus
+ WHERE fixture_id = ANY(%(ids)s) AND market_key = '1X2' AND line = 0 AND selection IN ('Home', 'Draw', 'Away')
+ ORDER BY fixture_id, selection, (devig_method = 'shin') DESC, devig_method
+"""
+"""IA-280: the market's 1X2 just before kick-off (the real close, Shin's de-vig first), read AFTER the match to tell an upset - shown,
+never used to decide anything."""
+REDS_SQL: Final = """
+SELECT fixture_id, count(DISTINCT (team_side, minute, provider_player_id))::int AS reds FROM core.fixture_events
+ WHERE fixture_id = ANY(%(ids)s) AND event_type = 'Card' AND detail = 'Red Card'
+ GROUP BY fixture_id
+"""
+"""IA-280: the provider's ``Red Card`` lines, which are its red count (a second yellow is a yellow AND a red line,
+``fbi.knowledge.events``)."""
+
+
+def results(conn: Conn, *, at: datetime, lines: bool = False) -> list[HomeResult]:
+    """The last 24 hours' results, newest first, six at most. IA-280 (C-06): with ``lines``, each with its ``highlight`` when a rule
+    applies (``home_lines.highlight``)."""
     rows = fetch_all(conn, RESULTS_SQL, {"since": at - RESULTS_WINDOW, "at": at, "finals": list(FINALS),
                                          "limit": RESULTS_MAX})
-    return [_result(r) for r in rows]
+    out = [_result(r) for r in rows]
+    if not lines or not rows:
+        return out
+    ids = [int(r["fixture_id"]) for r in rows]
+    market: dict[int, dict[str, tuple[Decimal, int]]] = {}
+    for m in fetch_all(conn, CLOSE_1X2_SQL, {"ids": ids}):
+        if m["p_fair"] is not None:
+            market.setdefault(int(m["fixture_id"]), {})[str(m["selection"])] = (Decimal(m["p_fair"]), int(m["n_bookmakers"] or 0))
+    reds = {int(x["fixture_id"]): int(x["reds"]) for x in fetch_all(conn, REDS_SQL, {"ids": ids})}
+    for i, r in enumerate(rows):
+        line = home_lines.highlight(r, market=market.get(int(r["fixture_id"]), {}), reds=reds.get(int(r["fixture_id"]), 0))
+        if line is not None:
+            out[i] = out[i].model_copy(update={"highlight": line[0], "highlight_en": line[1]})
+    return out
+
+
+def with_analysis(conn: Conn, found: list[HomeRelevant]) -> list[HomeRelevant]:
+    """IA-280 (C-05): each relevant match with its ``analysis`` (``home_lines.analysis``)."""
+    if not found:
+        return found
+    before = reading.first_summary_before_kickoff(conn, [x.match.fixture_id for x in found])
+    out = []
+    for x in found:
+        m = x.match
+        line = home_lines.analysis(home=m.home.name, away=m.away.name, goals=(m.goals_home, m.goals_away), minute=m.elapsed,
+                                   before=before.get(m.fixture_id))
+        out.append(x if line is None else x.model_copy(update={"analysis": line[0], "analysis_en": line[1]}))
+    return out
 
 
 # ── what a match is playing for: the reasons ──────────────────────────────────────────────────────────────────────────

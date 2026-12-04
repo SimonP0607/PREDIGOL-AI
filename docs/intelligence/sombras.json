@@ -411,6 +411,10 @@
   {
    "interruptor": "FBI_SHARED_ELIGIBILITY",
    "motivo": "IA-279 (4-dic-2026): nace apagado; su modo shadow cuenta en el registro las selecciones que la regla única de elegibilidad dejaría fuera; on la aplica en Picks, Inicio, parlays y armador. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_HOME_LINES",
+   "motivo": "IA-280 (4-dic-2026): nace apagado; su modo shadow pone las dos líneas de Inicio (destacado de cada resultado y análisis de cada partido relevante) solo en la vista previa del dueño; on las muestra a los lectores. Se registra aquí hasta que producción lo tenga en sombra"
   }
  ]
 }
