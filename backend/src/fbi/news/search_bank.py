@@ -5,6 +5,12 @@ suspension or a line-up was dropped, and nothing reached ``news.items`` (0 items
 eve search of Bayern-Paderborn (3 Dec) found sixteen relevant pages - the club's preview, the coach's press conference, Paderborn's own
 preview, the probable line-ups - and the match kept none of them.
 
+HOW IT READS THE SEARCH. Without touching the search: every paid search is already in the ledger (``ai.usage``, ``purpose = web_search``,
+``status = ok``, with its match and the key of its answer) and its answer, already screened for storage by the source policy, in the research
+cache (``ai.research_cache``, scope ``search``). The news pass (``fbi.news.pipeline``, every 30 minutes) reads the searches of the last
+``WINDOW`` from there and banks them (``run``). So ``fbi.ai`` does not import the news package (the import cycle of
+``tests/unit/test_architecture.py`` does not grow) and a search that failed or was a reuse of the cache costs nothing here.
+
 WHAT IT DOES. ``FBI_NEWS_SEARCH_BANK``: ``off`` (default, and any other word) - nothing; ``shadow`` - every result of the search is offered to
 the news store (``fbi.news.store.write_item``, ``found_via = 'search'``) and, when stored, linked to the match and its two teams
 (``news.item_entities``, role ``mencionado``, method ``plantilla``: the search was made FOR this match). The store's own rules decide, as for a
@@ -20,11 +26,12 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 
 import psycopg
 import structlog
+from psycopg.rows import dict_row
 
 from fbi.ai import source_policy
 from fbi.analyst.search import SearchResult
@@ -32,6 +39,10 @@ from fbi.news import store
 
 VERSION: Final = "search-bank-v1"
 SWITCH: Final = "FBI_NEWS_SEARCH_BANK"
+WINDOW: Final = timedelta(hours=6)
+"""How far back each pass reads the searches: a pass every 30 minutes, so a search is offered about twelve times - the store answers
+``unchanged`` after the first, and a pass that did not run is caught up by the next ones."""
+MAX_SEARCHES: Final = 400
 LINK_CONFIDENCE: Final = 0.6
 """A result of a search for a match names it as far as the search engine says: a link of medium confidence, never «protagonista»."""
 
@@ -91,4 +102,39 @@ def bank(conn: psycopg.Connection[Any], results: Sequence[SearchResult], *, fixt
     return counts
 
 
-__all__ = ["LINK_CONFIDENCE", "SWITCH", "VERSION", "article_of", "bank", "mode", "parse_published"]
+FOUND_SQL = """
+SELECT DISTINCT ON (u.input_hash, u.fixture_id) u.fixture_id, u.at, c.payload, f.kickoff_at, f.home_team_id, f.away_team_id
+  FROM ai.usage u
+  JOIN ai.research_cache c ON c.scope = 'search' AND c.key = u.input_hash
+  JOIN core.fixtures f ON f.id = u.fixture_id
+ WHERE u.purpose = 'web_search' AND u.status = 'ok' AND u.fixture_id IS NOT NULL AND u.at > %(since)s AND u.at <= %(at)s
+ ORDER BY u.input_hash, u.fixture_id, u.at DESC
+ LIMIT %(limit)s"""
+
+
+def run(conn: psycopg.Connection[Any], *, at: datetime, policy: source_policy.SourcePolicy | None, mode_word: Mode | None = None,
+        window: timedelta = WINDOW) -> dict[str, int]:
+    """The searches of the last ``window`` (ledger + cache), each one banked for its match. Counts by outcome, plus ``searches``; empty when
+    the switch is off."""
+    if (mode() if mode_word is None else mode_word) != "shadow":
+        return {}
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(FOUND_SQL, {"since": at - window, "at": at, "limit": MAX_SEARCHES})
+        rows = cur.fetchall()
+    total: dict[str, int] = {"searches": len(rows)}
+    for row in rows:
+        hits = [h for h in (row["payload"] or {}).get("results") or [] if isinstance(h, dict)]
+        results = []
+        for h in hits:
+            try:
+                results.append(SearchResult(**h))
+            except TypeError:
+                total["malformed"] = total.get("malformed", 0) + 1
+        fixture = {"id": row["fixture_id"], "kickoff_at": row["kickoff_at"], "home_team_id": row["home_team_id"],
+                   "away_team_id": row["away_team_id"]}
+        for outcome, n in bank(conn, results, fixture=fixture, at=row["at"], policy=policy, mode_word="shadow").items():
+            total[outcome] = total.get(outcome, 0) + n
+    return total
+
+
+__all__ = ["LINK_CONFIDENCE", "SWITCH", "VERSION", "WINDOW", "article_of", "bank", "mode", "parse_published", "run"]

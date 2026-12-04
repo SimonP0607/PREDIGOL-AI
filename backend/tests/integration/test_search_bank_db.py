@@ -44,3 +44,32 @@ def test_found_pages_are_kept_linked_and_the_policy_decides(db: psycopg.Connecti
     assert ("fixture", fixture["id"]) in links and ("team", seed.home_team_id) in links and ("team", seed.away_team_id) in links
     again = search_bank.bank(db, found, fixture=fixture, at=AT + timedelta(hours=1), policy=pol(), mode_word="shadow")
     assert again.get("created", 0) == 0 and again.get("unchanged", 0) == counts.get("created", 0), "found again: nothing new"
+
+
+def test_the_news_pass_banks_the_paid_searches_of_the_last_hours_and_nothing_else(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """What ``run`` reads is what the search already left: the ledger (a paid search for a match) and the cache (its answer, screened). A
+    failed search, a search too old and one with no match are not read; nothing in ``fbi.ai`` calls the bank."""
+    from fbi.ai import cache
+
+    fid = db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at) "
+                     "VALUES (8770002, %s, %s, %s, %s) RETURNING id", (seed.season_id, seed.home_team_id, seed.away_team_id,
+                                                                       AT + timedelta(hours=26))).fetchone()
+    assert fid is not None
+
+    def paid(key: str, *, at: datetime, status: str = "ok", fixture: int | None = fid[0]) -> None:
+        db.execute("INSERT INTO ai.usage (at, purpose, tier, provider, model, status, fixture_id, input_hash) "
+                   "VALUES (%s, 'web_search', 'search', 'exa', 'exa', %s, %s, %s)", (at, status, fixture, key))
+        cache.put(db, "search", key, {"query": key, "level": 1, "results": [
+            result("oficial.ejemplo.invalid", f"p-{key}", f"Previa {key}").as_json()]}, at=at, ttl=timedelta(days=2))
+
+    paid("sb-ok", at=AT - timedelta(hours=1))
+    paid("sb-failed", at=AT - timedelta(hours=1), status="failed")
+    paid("sb-old", at=AT - timedelta(hours=9))
+    paid("sb-nomatch", at=AT - timedelta(hours=1), fixture=None)
+    assert search_bank.run(db, at=AT, policy=pol(), mode_word="off") == {}
+    got = search_bank.run(db, at=AT, policy=pol(), mode_word="shadow")
+    assert got.get("searches") == 1 and got.get("created") == 1, got
+    titles = [r[0] for r in db.execute("SELECT source_title FROM news.items WHERE written_by = %s", (search_bank.VERSION,)).fetchall()]
+    assert titles == ["Previa sb-ok"]
+    again = search_bank.run(db, at=AT + timedelta(minutes=30), policy=pol(), mode_word="shadow")
+    assert again.get("created", 0) == 0 and again.get("unchanged") == 1, "the next pass reads it again and the store says unchanged"

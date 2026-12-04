@@ -50,7 +50,6 @@ from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
 from fbi.ai.usage import budget as budget_of
 from fbi.analyst.search import SearchResult
-from fbi.news import search_bank
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
 
@@ -104,8 +103,6 @@ class Collected:
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
     dropped_items: int = 0
     """IA-269: items of the extraction answer dropped one by one (outside the schema, or beyond ``MAX_ITEMS``); the others were kept."""
-    banked: dict[str, int] = field(default_factory=dict)
-    """IA-269: what the search results of this pass did in the news store (``fbi.news.search_bank``), by outcome; empty when its switch is off."""
     fact_schema: dict[str, int] = field(default_factory=dict)
     """RP-4.1 (``fbi.ai.fact_writer``): how each fact of this collector was written - one of ``fact_writer.OUTCOMES``. The provider's by its switch,
     the web's (IA-241) by its own."""
@@ -228,7 +225,7 @@ def extract_user(match: dict[str, Any], numbered: dict[str, SearchResult]) -> st
 
 def extract_request(user: str) -> JsonRequest:
     """The request of the extraction call (``extract-v1``) for the message ``extract_user`` wrote."""
-    return JsonRequest(EXTRACT_SYSTEM, user, EXTRACT_SCHEMA, "submit_items", max_tokens=6000)
+    return JsonRequest(EXTRACT_SYSTEM, user, EXTRACT_SCHEMA, "submit_items", max_tokens=4000)
 
 
 SearchFn = Callable[[str, datetime], list[SearchResult]]
@@ -536,7 +533,6 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     results = [SearchResult(**dict(r)) for r in payload.get("results", []) if isinstance(r, dict)]
     if not results:
         return out
-    out.banked = search_bank.bank(conn, results, fixture=f, at=at, policy=policy)  # IA-269: what was found is kept, off by default
     fresh = [r for r in results if cache.get(conn, "url", f"{fixture_id}:{r.url}", at=at) is None]
     if not fresh:
         return out
