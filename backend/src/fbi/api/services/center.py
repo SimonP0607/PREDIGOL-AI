@@ -63,6 +63,7 @@ from fbi.api.contracts.center import (
 from fbi.api.envelope import DataStatus, Envelope, Section, listing, ok, section, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as repo
+from fbi.api.services import absence_importance as importance
 from fbi.api.services import center_tie
 from fbi.api.services.live_quality import completeness
 from fbi.catalog.neutral_store import rule_in_force
@@ -145,6 +146,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     player_lines = [PlayerLine(**r) for r in fetch_all(conn, repo.PLAYER_STATS, f)]
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
                 for r in absence_rows]
+    absences = _with_importance(absences)
     standings, no_table, standing_tables = _match_standings(conn, fx)
     facts_row = _with_referee_identity(conn, fixture_id, fetch_one(conn, repo.FIXTURE_FACTS, f))
     stage, tie = center_tie.stage_and_tie(conn, fx)
@@ -199,6 +201,17 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
                            code="live_odds_not_kept" if played else pre),
     )
     return ok(body)
+
+
+def _with_importance(absences: list[Absence]) -> list[Absence]:
+    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``)."""
+    out = list(absences)
+    for side in {a.side for a in absences}:
+        idx = [i for i, a in enumerate(absences) if a.side == side]
+        found = importance.marks([(absences[i].type, absences[i].position, absences[i].season) for i in idx])
+        for i, m in zip(idx, found, strict=True):
+            out[i] = absences[i].model_copy(update={"importance": m})
+    return out
 
 
 def _player_seasons(conn: Conn, fx: Row, players: list[Any]) -> dict[tuple[int, int | None], MatchPlayerSeason]:

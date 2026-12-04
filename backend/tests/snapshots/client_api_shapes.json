@@ -91,6 +91,10 @@
   {
    "date": "2026-12-04",
    "reason": "IA-270: PickCard.why y PicksBoard.without_why (aditivos, nulos con FBI_PICK_WHY apagado)"
+  },
+  {
+   "date": "2026-12-04",
+   "reason": "IA-275: Absence.importance (aditivo, lista vacía sin la temporada)"
   }
  ],
  "routes": {
@@ -3607,6 +3611,19 @@
        ],
        "description": "When the provider reported this absence.",
        "title": "Fetched At"
+      },
+      "importance": {
+       "description": "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season.",
+       "items": {
+        "enum": [
+         "keeper",
+         "scorer",
+         "starter"
+        ],
+        "type": "string"
+       },
+       "title": "Importance",
+       "type": "array"
       },
       "photo_url": {
        "anyOf": [

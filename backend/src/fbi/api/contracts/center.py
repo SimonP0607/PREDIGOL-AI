@@ -153,6 +153,9 @@ class Absence(Contract):
     fetched_at: datetime | None = Field(default=None, description="When the provider reported this absence.")
     season: MatchPlayerSeason | None = Field(default=None, description="How much he plays: his season in this "
                                                                   "competition, as the provider aggregates it.")
+    importance: list[Literal["keeper", "scorer", "starter"]] = Field(default_factory=list, description=(
+        "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player "
+        "with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season."))
 
 
 class StandingLine(Contract):
