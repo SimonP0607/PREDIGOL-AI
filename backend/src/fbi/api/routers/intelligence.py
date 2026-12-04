@@ -26,6 +26,7 @@ from fbi.api.services import intelligence as svc
 from fbi.api.services import intelligence_alerts as alerts_svc
 from fbi.api.services import intelligence_console as console_svc
 from fbi.api.services import match_intelligence, match_intelligence_v2
+from fbi.api.services import news_coverage as news_coverage_svc
 from fbi.api.services import parlay_explanations as parlay_explanations_svc
 from fbi.api.services import parlay_lab_read as parlay_lab_svc
 from fbi.api.services import parlay_states as parlay_states_svc
@@ -381,3 +382,11 @@ def get_parlay_lab_experiments(conn: Db) -> Envelope[dict[str, Any]]:
 def get_parlay_lab_learning(conn: Db) -> Envelope[dict[str, Any]]:
     """IA-260: the learning ladder: hypotheses by rung, the effective sample, the history of the daily reports and the research pipeline."""
     return ok(parlay_lab_svc.learning(conn))
+
+
+@router.get("/intelligence/news/coverage", response_model=Envelope[dict[str, Any]])
+def get_news_coverage(conn: Db, days: Annotated[int, Query(ge=1, le=30)] = 7) -> Envelope[dict[str, Any]]:
+    """IA-269 (C-16) «Cobertura de noticias»: the health of the news ingestion (sources read, sources waiting and why - the owner's
+    signature of rights, D4 -, robots), what reached the store by route and domain, and the stories by country (one name per country),
+    category and level, and by the competition of the matches they name. Reading only."""
+    return ok(news_coverage_svc.coverage(conn, at=now(), days=days))

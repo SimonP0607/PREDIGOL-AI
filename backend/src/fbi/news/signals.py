@@ -13,7 +13,8 @@ WHAT A PASS DOES, per feed of the directory (``targets``: the ``rss_url`` of a s
    either: when its feed is due, the pass writes what it WOULD have read (``news.feed_reads``, ``would_read``, no request made) and a
    ``would_block`` row of ``ai.source_policy_log`` (path ``ingest``, action ``fetch``): the «habría leído» of the shadow.
 2. Only an authorised and signed source is read, by our own request: robots.txt first (``robots_allows``; one read per host and day;
-   a robots.txt that cannot be read counts as forbidding), then the feed with ``If-None-Match`` / ``If-Modified-Since``, an honest
+   a robots.txt that moved is followed, five redirects at most, RFC 9309; one that cannot be read counts as forbidding), then the feed
+   with ``If-None-Match`` / ``If-Modified-Since``, an honest
    User-Agent, ten seconds, no retry, no other route ever (no proxy, no other User-Agent, no cache of a third party): a 401, 403, 429 or a
    failure is a failure, and a feed that fails is read less often (``interval``: the double per consecutive failure, at most 7 days).
 3. A body whose sha256 is the one already read is not parsed again (``unchanged``). Of a parsed feed, only entries of the source's own
@@ -47,7 +48,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal, Protocol
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 import psycopg
@@ -75,6 +76,9 @@ EXA_SEARCH_USD: Final = Decimal("0.015")
 GAP_CLAIMS: Final = ("lesiones", "alineaciones", "sanciones")
 LOOKAHEAD: Final = timedelta(days=7)
 ROBOTS_TTL: Final = timedelta(hours=24)
+ROBOTS_REDIRECTS: Final = 5
+"""IA-269 (second audit, C-16): redirects of a robots.txt followed (RFC 9309: at least five). On 4 Dec 2026 a source of the directory was
+kept out only because its robots.txt answered 301."""
 INTERVALS: Final[dict[str, tuple[int, int]]] = {"le6h": (30, 60), "6_36h": (120, 180), "36h_7d": (360, 480), "none": (1440, 1440)}
 """Minutes between two reads of a feed, by tranche of its nearest match: (an official source, any other)."""
 MAX_INTERVAL: Final = timedelta(days=7)
@@ -297,7 +301,17 @@ def robots_verdict(fetch: Fetcher, url: str, at: datetime, counter: list[int]) -
     cached = _robots_cache.get(host)
     if cached is None or at - cached[0] > ROBOTS_TTL:
         counter[0] += 1
-        r = fetch(f"{host}/robots.txt", {})
+        target = f"{host}/robots.txt"
+        r = fetch(target, {})
+        for _ in range(ROBOTS_REDIRECTS):  # IA-269 (C-16): RFC 9309 2.3.1.2 - a robots.txt that moved is followed, five hops at most
+            location = next((v for k, v in r.headers.items() if k.lower() == "location"), None)
+            if r.status not in (301, 302, 307, 308) or not location:
+                break
+            target = urljoin(target, location)
+            if urlsplit(target).scheme not in ("http", "https"):
+                break
+            counter[0] += 1
+            r = fetch(target, {})
         cached = (at, r.status, r.body.decode("utf-8", "replace")[:500_000] if r.status == 200 else "")
         _robots_cache[host] = cached
     status, text = cached[1], cached[2]

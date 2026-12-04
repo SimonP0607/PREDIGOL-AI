@@ -945,7 +945,7 @@
    "sin_pruebas": 16
   },
   "news_items": {
-   "archivos": 33,
+   "archivos": 35,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_news_stories.py",
@@ -953,6 +953,7 @@
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/api/contracts/intelligence/sources.py",
     "backend/src/fbi/api/contracts/intelligence/stories.py",
+    "backend/src/fbi/api/services/news_coverage.py",
     "backend/src/fbi/factlinks/views.py",
     "backend/src/fbi/ingestion/absence_timing.py",
     "backend/src/fbi/news/__init__.py",
@@ -977,7 +978,7 @@
    "etiqueta": "circuito de noticias: news.items",
    "paquetes": {
     "ai": 1,
-    "api": 2,
+    "api": 3,
     "apps": 1,
     "factlinks": 1,
     "ingestion": 1,
@@ -990,13 +991,13 @@
    },
    "por_clase": {
     "módulo": 15,
-    "prueba": 12,
-    "ruta": 2,
+    "prueba": 13,
+    "ruta": 3,
     "script": 2,
     "trabajo": 1,
     "web": 1
    },
-   "sin_pruebas": 21
+   "sin_pruebas": 22
   },
   "pick_reviews": {
    "archivos": 106,
