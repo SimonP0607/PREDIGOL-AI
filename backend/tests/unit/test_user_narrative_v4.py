@@ -115,3 +115,10 @@ def test_confirmed_line_ups_are_a_new_fact_and_a_new_input_ia268_c09() -> None:
     assert not [f for f in v4.extra_facts({"lineups": {"confirmed": False, "home": {"formation": "4-4-2"}}}) if f.code == "lineup"]
     assert v4.NEAR_RECHECK < job.RECHECK_AFTER, "near the kick-off v4 is looked at again sooner"
     assert "- lineup:" in v4.SYSTEM
+
+
+def test_the_prompt_says_the_answers_shape_ia283() -> None:
+    """IA-283: the common output guard refused most v4 answers of the first shadow hour for an extra key in es/en or a missing news."""
+    assert "THE ANSWER'S SHAPE." in v4.SYSTEM and v4.SYSTEM.rstrip().endswith(v4.OUTPUT_TEXT)
+    assert all(s in v4.OUTPUT_TEXT for s in v4.SECTIONS) and "news is always present" in v4.OUTPUT_TEXT
+    assert set(v4.SCHEMA["properties"]["es"]["required"]) == set(v4.SECTIONS)

@@ -238,6 +238,12 @@ PLAN_TEXT: Final = (
     "news item, never the head-to-head as a cause, never a prediction.\n\n"
 )
 _START, _END = "SECTIONS, in this order", "STYLE."
+OUTPUT_TEXT: Final = (
+    "THE ANSWER'S SHAPE. Exactly three keys: es, en and news. es and en each have EXACTLY these seven keys and no other: "
+    + ", ".join(SECTIONS) + " - an empty list for every key that is not in limits; never a key of another plan (summary, home, away, "
+    "data or any other). news is always present and always an empty list.")
+"""IA-283: measured in the first shadow hour of v4 (4-dic-2026), most invalid answers were refused by the common output guard for an extra
+key inside es or en, or for a missing news: the shape is now said in so many words."""
 
 
 def _system() -> str:
@@ -249,6 +255,7 @@ def _system() -> str:
     s = s[:t] + s[u:]
     s = s.replace(" translate: news items to put into English.", " translate: always empty; return news as an empty list.")
     s = s.rstrip("\n") + "\n" + "\n".join(f"- {code}: {meaning}" for code, meaning in EXTRA_GLOSSARY.items())
+    s += "\n\n" + OUTPUT_TEXT
     s = s.replace("Quote someone only if the claim itself quotes him; never invent a statement, a quote or a curiosity.",
                   "Never quote anyone literally and never use quotation marks: tell what was said in your own words, attributed; never "
                   "invent a statement or a curiosity.")

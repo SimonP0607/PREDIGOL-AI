@@ -680,3 +680,21 @@ def test_a_sentence_may_cite_up_to_six_facts_ia264() -> None:
     assert "references" not in (un.check_sentence(s, lang="es", section="risks", inp=inp()) or "")
     s7 = un.SentenceOut(text=s.text, refs=[*s.refs, "P:fixture"])
     assert "7 references" in (un.check_sentence(s7, lang="es", section="risks", inp=inp()) or "")
+
+
+def test_a_paragraph_the_story_does_not_have_is_dropped_not_the_chronicle_ia283() -> None:
+    """IA-283: refused only for writing a paragraph the story does not have (here «risks»), the chronicle is kept without it; with any
+    other fault besides, it stays refused."""
+    caps = {k: v for k, v in CAPS.items() if k != "risks"}
+    out = un.NarrativeOut.model_validate(good())
+    refused = un.validate(out, inp(caps=caps))
+    assert not refused.ok and {p.why for p in refused.problems} == {"a section the story does not have"}
+    kept = un.salvage(out, inp(caps=caps), refused)
+    assert kept.ok and kept.content is not None
+    assert [s["key"] for s in kept.content["es"]] == ["summary", "home", "away", "h2h"]
+    assert sum(len(s["sentences"]) for s in kept.content["es"]) == 9, "every sentence of the story's own paragraphs is kept"
+    broken = good()
+    broken["en"]["home"] = broken["en"]["home"][:2]
+    out2 = un.NarrativeOut.model_validate(broken)
+    refused2 = un.validate(out2, inp(caps=caps))
+    assert not un.salvage(out2, inp(caps=caps), refused2).ok, "a structural fault is never salvaged"
