@@ -756,6 +756,47 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     return shown
 
 
+BEFORE_MANY_SQL: Final = """
+SELECT DISTINCT ON (n.fixture_id) n.fixture_id, n.content, c.name AS competition, c.country
+  FROM ai.user_narratives n
+  JOIN core.fixtures f ON f.id = n.fixture_id
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+  JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE n.fixture_id = ANY(%(ids)s) AND n.status = 'ok' AND n.version = %(version)s
+   AND n.created_at <= f.kickoff_at AND n.data_at <= f.kickoff_at
+ ORDER BY n.fixture_id, n.created_at DESC, n.id DESC
+"""
+"""IA-280 (C-05): for several matches at once, the chronicle IA-261 keeps after kick-off (``KEPT_SQL``'s rule)."""
+
+
+def _first_summary(content: Any) -> tuple[str, str] | None:
+    def first(lang: str) -> str | None:
+        for raw in (content or {}).get(lang) or []:
+            if isinstance(raw, Mapping) and raw.get("key") == "summary" and raw.get("sentences"):
+                head = raw["sentences"][0]
+                return str(head.get("text")) if isinstance(head, Mapping) and head.get("text") else None
+        return None
+
+    es, en = first("es"), first("en")
+    return (es, en) if es and en else None
+
+
+def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict[int, tuple[str, str]]:
+    """IA-280 (C-05): the first sentence (es, en) of the summary of the readers' chronicle written before each match's kick-off, for
+    Inicio's «Partidos relevantes». A chronicle the continent guard (IA-262) would not show is skipped, as in ``match_reading``."""
+    if not fixture_ids:
+        return {}
+    out: dict[int, tuple[str, str]] = {}
+    for r in fetch_all(conn, BEFORE_MANY_SQL, {"ids": list(fixture_ids), "version": NARRATIVE_VERSION}):
+        first = _first_summary(r["content"] if isinstance(r["content"], Mapping) else {})
+        if first is None:
+            continue
+        if names_europe_wrongly(" ".join(first), str(r["country"] or "") or None, names=(str(r["competition"] or ""),)) is not None:
+            continue
+        out[int(r["fixture_id"])] = first
+    return out
+
+
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None
                   ) -> Envelope[MatchReading | None]:
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})

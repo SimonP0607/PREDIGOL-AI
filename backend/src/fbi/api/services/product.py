@@ -47,7 +47,7 @@ from fbi.api.contracts.records import ItemAi
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import product as repo
-from fbi.api.services import center, home_board, pick_status, pick_why, picks_decision
+from fbi.api.services import center, home_board, home_lines, pick_status, pick_why, picks_decision
 from fbi.api.services.pick_status import Applied
 from fbi.api.services.records import ai_items
 from fbi.core import match_state
@@ -503,10 +503,13 @@ def home(conn: Conn, *, include_shadow: bool, at: datetime | None = None) -> Env
     live_env = center.live_board(conn, at=moment)
     in_play = home_board.by_priority(conn, list(live_env.data.matches))
     flagged = home_board.relevant(conn, in_play, at=moment)
+    lines = home_lines.shown(include_shadow)  # IA-280: Inicio's lines, the owner's preview only in shadow
+    if lines:
+        flagged = home_board.with_analysis(conn, flagged)
     shown = {x.match.fixture_id for x in flagged}
     live = [m for m in in_play if m.fixture_id not in shown][:6]
     stakes = home_board.at_stake(conn, at=moment)
-    done = home_board.results(conn, at=moment)
+    done = home_board.results(conn, at=moment, lines=lines)
     body = Home(
         source=_source(include_shadow),
         data_freshness=DataFreshness(live_at=repo.live_freshness(conn, now=moment)),
