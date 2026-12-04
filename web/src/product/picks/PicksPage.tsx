@@ -40,8 +40,7 @@ import { MARKETS, emptyReason, marketShort } from "@/product/shared/markets";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { PicksSide } from "./PicksSide";
 import { noPickLoad } from "@/product/records/noPick";
-import { pickableOfCard, type Pickable } from "@/product/records/pickable";
-import { SelectablePriceRow } from "@/product/odds/SelectablePrice";
+import type { Pickable } from "@/product/records/pickable";
 import { Pager } from "@/product/shared/Pager";
 import { usePaged } from "@/product/shared/paging";
 import { groupByMatch, startedState, type StartedState } from "./started";
@@ -476,7 +475,7 @@ function AllPicks({
                 pick={pick}
                 compact
                 shadow={shadow}
-                actions={<SelectablePriceRow sel={pickableOfCard(pick)} />}
+                choosable
                 why={why ? <WhyChip why={why} testId="pick-why" className="text-micro" /> : null}
               />
             );

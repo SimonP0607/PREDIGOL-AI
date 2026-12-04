@@ -7,6 +7,8 @@ import { t } from "@/lib/i18n";
 import { formatOdds, localFixed } from "@/lib/i18n/format";
 import type { DailyItem } from "@/lib/api/v1/types_records";
 import { Freshness, OddsPill } from "@/product/shared/Bits";
+import { SelectablePrice } from "@/product/odds/SelectablePrice";
+import type { Pickable } from "./pickable";
 import { PriceNowLine } from "@/product/shared/PriceNowLine";
 import { pickPrice } from "./pickPrice";
 
@@ -14,17 +16,30 @@ export function PickPriceColumn({
   item,
   settled,
   compact,
+  selectable,
 }: {
-  item: Pick<DailyItem, "odds" | "p_model" | "price_now">;
+  item: Pick<DailyItem, "odds" | "p_model" | "price_now"> & { bookmaker?: string | null };
   settled: boolean;
   compact: boolean;
+  /**
+   * Before kick-off the price in big is the one that goes to the parlay (design K01: one yellow price with «+», no second
+   * price below the card): the selection it stands for. Without it, or once the match started, it is a plain price.
+   */
+  selectable?: Pickable | null;
 }) {
   const price = pickPrice(item);
+  // The house is named only beside the price of publication: the price now is the best of several houses.
+  const house = !price.current && item.bookmaker ? item.bookmaker : null;
   return (
     <>
-      <OddsPill odds={price.shown} best={!settled} size={compact ? "md" : "lg"} />
+      {selectable ? (
+        <SelectablePrice sel={{ ...selectable, odds: price.shown }} best size="md" />
+      ) : (
+        <OddsPill odds={price.shown} best={!settled} size={compact ? "md" : "lg"} />
+      )}
       <span className="text-caption text-muted-foreground" data-testid="pick-reference-odds">
         {price.current ? t("records.card.priceCurrent") : t("records.card.referenceOdds")}
+        {house ? ` · ${house}` : ""}
       </span>
       {price.current && price.now ? (
         <>
