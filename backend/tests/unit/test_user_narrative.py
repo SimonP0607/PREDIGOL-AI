@@ -698,3 +698,17 @@ def test_a_paragraph_the_story_does_not_have_is_dropped_not_the_chronicle_ia283(
     out2 = un.NarrativeOut.model_validate(broken)
     refused2 = un.validate(out2, inp(caps=caps))
     assert not un.salvage(out2, inp(caps=caps), refused2).ok, "a structural fault is never salvaged"
+
+
+def test_matches_never_told_keep_their_turn_ia284() -> None:
+    """IA-284 (C-11): with more due matches than candidates, the ones never told still get half of the places, best first."""
+    ko = dt.datetime(2026, 12, 5, 15, 0, tzinfo=dt.UTC)
+    told = [{"fixture_id": i, "kickoff_at": ko, "tier": 1, "absences": 3, "news": 1, "has_pick": True, "told": True} for i in range(100)]
+    untold = [{"fixture_id": 1000 + i, "kickoff_at": ko, "tier": 3, "absences": 0, "news": 0, "has_pick": False, "told": False}
+              for i in range(60)]
+    got = un.candidates(told + untold)
+    assert len(got) == un.CANDIDATES
+    assert sum(1 for f in got if f >= 1000) == un.CANDIDATES // un.UNTOLD_SHARE
+    assert got[0] < 1000, "still best first: the told tier-1 match with a pick leads"
+    few = untold[:5]
+    assert un.candidates(told[:3] + few) == [0, 1, 2, *[f["fixture_id"] for f in few]], "with room for all, nothing changes"

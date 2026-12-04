@@ -1139,6 +1139,8 @@ WITH due AS (
                           AND n.status IN ('ok', 'rejected', 'invalid_output'))
 )
 SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
+       EXISTS (SELECT 1 FROM ai.user_narratives t WHERE t.fixture_id = d.fixture_id AND t.version = %(version)s
+                AND t.status IN ('ok', 'rejected', 'invalid_output')) AS told,
        EXISTS (SELECT 1 FROM picks.picks k WHERE k.fixture_id = d.fixture_id AND k.status IN ('qualified', 'published'))
          AS has_pick
   FROM due d
@@ -1166,6 +1168,26 @@ all of them."""
 TRIED_TODAY_SQL: Final = """
 SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %(fixture)s AND created_at >= %(since)s AND version = %(version)s
 """
+
+
+UNTOLD_SHARE: Final = 2
+"""IA-284: at least one in ``UNTOLD_SHARE`` of a run's candidates is a match never told yet in this version."""
+
+
+def candidates(rows: Sequence[Mapping[str, Any]]) -> list[int]:
+    """IA-284 (second audit C-11): the run's ``CANDIDATES`` best first, with a place kept for the matches never told. Before, the 80 best
+    were taken whatever they were: on a day of 279 followed matches the best 80 had all been told already (an answered input is a free
+    look and writes nothing), so the matches below them - second divisions, cups - never had their turn (4-dic-2026: 120 of 246 matches
+    of three days with a chronicle before kick-off). Now up to half of the candidates are the best matches without any chronicle of this
+    version, the rest the best of all; the run still goes best first and stops at ``MAX_PER_RUN`` calls."""
+    ranked = sorted(rows, key=priority)
+    untold = [r for r in ranked if not r.get("told")][:CANDIDATES // UNTOLD_SHARE]
+    chosen = {int(r["fixture_id"]) for r in untold}
+    for r in ranked:
+        if len(chosen) >= CANDIDATES:
+            break
+        chosen.add(int(r["fixture_id"]))
+    return [int(r["fixture_id"]) for r in ranked if int(r["fixture_id"]) in chosen]
 
 
 def priority(row: Mapping[str, Any]) -> tuple[int, int, int, int, datetime]:
@@ -1224,7 +1246,7 @@ def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, mo
         cur.execute(DUE_SQL, {"kicked": at - AFTER_KICKOFF, "until": at + AHEAD, "at": at, "recent": at - RECHECK_AFTER,
                               "version": VERSION})
         rows = cur.fetchall()
-    due = [int(r["fixture_id"]) for r in sorted(rows, key=priority)][:CANDIDATES]
+    due = candidates(rows)
     report.counts["due"] = len(rows)
     today = day_start(local_day(at))
     written = 0
