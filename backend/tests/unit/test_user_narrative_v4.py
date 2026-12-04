@@ -103,3 +103,15 @@ def test_the_sheet_adds_the_next_match_and_the_referee_with_its_sample_ia268_sec
     _, caps, _ = v4.plan(FACTS + tuple(v4.extra_facts(content)), (), {})
     assert caps["context"] == 3
     assert "- next_match:" in v4.SYSTEM and "- referee:" in v4.SYSTEM and "always say the sample" in v4.SYSTEM
+
+
+def test_confirmed_line_ups_are_a_new_fact_and_a_new_input_ia268_c09() -> None:
+    content = {"fixture": {"home": {"name": "Bayern"}, "away": {"name": "Paderborn"}},
+               "lineups": {"confirmed": True, "home": {"formation": "4-2-3-1", "coach": "V. Kompany", "starters": [1, 2]},
+                           "away": {"formation": "3-5-2", "coach": None}}}
+    got = {f.ref: (f.section, dict(f.params)) for f in v4.extra_facts(content)}
+    assert got["P:lineups.home"] == ("availability", {"side": "home", "team": "Bayern", "formation": "4-2-3-1", "coach": "V. Kompany"})
+    assert got["P:lineups.away"][1]["coach"] is None
+    assert not [f for f in v4.extra_facts({"lineups": {"confirmed": False, "home": {"formation": "4-4-2"}}}) if f.code == "lineup"]
+    assert v4.NEAR_RECHECK < job.RECHECK_AFTER, "near the kick-off v4 is looked at again sooner"
+    assert "- lineup:" in v4.SYSTEM

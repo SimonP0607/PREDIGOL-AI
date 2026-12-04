@@ -49,9 +49,11 @@ v4 añade a la historia dos hechos del paquete, en el párrafo `context` (que pa
 
 El nombre del árbitro se trata como un nombre (nunca se lee como cifra). v3 no cambia.
 
-## Lo que falta (C-09)
+## Tras el once (C-09, primera parte)
 
-La reescritura tras el once, con la hora prevista del once en la lectura.
+Cuando el paquete trae el once confirmado, v4 añade el hecho `lineup` de cada equipo (`P:lineups.<lado>`, en `availability`: formación y entrenador, contado como confirmado). Es un hecho nuevo, así que la entrada es nueva. En las 3 horas antes del pitazo, la pasada vuelve a mirar un partido cuyo v4 tenga más de 20 minutos (antes, 2 horas), de modo que el once se cuenta antes del partido. Una entrada ya respondida nunca se paga dos veces y siguen valiendo los 3 intentos al día.
+
+Falta la hora prevista del once en la lectura del lector (es de UX y de la lectura, no de la crónica).
 
 ## Vuelta atrás
 

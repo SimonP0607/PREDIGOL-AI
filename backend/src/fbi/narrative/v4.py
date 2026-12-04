@@ -35,7 +35,7 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
 
@@ -66,7 +66,7 @@ MAX_PER_RUN: Final = 4
 CONTEXT_CODES: Final = frozenset({"match_intro", "match_kind", "first_leg", "tie_outlook", "stakes_zone", "stakes_gap_up",
                                   "stakes_gap_down", "stakes_pressure", "next_match", "referee"})
 FORM_CODES: Final = frozenset({"form", "venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer", "result"})
-AVAILABILITY_CODES: Final = frozenset({"absence", "key_absences"})
+AVAILABILITY_CODES: Final = frozenset({"absence", "key_absences", "lineup"})
 H2H_CODES: Final = frozenset({"h2h", "h2h_meeting"})
 AVAILABILITY_NEWS: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
 """News kinds about whether a player will play: told in ``availability``; any other kind (a coach, a preview) is press."""
@@ -158,6 +158,7 @@ REFEREE_SAMPLE: Final = 10
 """Matches with statistics a referee's cards per match needs to be a fact (the sample is told with it)."""
 EXTRA_GLOSSARY: Final[dict[str, str]] = {
     "next_match": "the team's next match after this one: [days_after] days later, in [competition], at home when [home] is true",
+    "lineup": "the CONFIRMED starting line-up of the team: formation [formation], coach [coach] - tell it as confirmed, never as probable",
     "referee": "the referee of the match [referee], with [matches] matches in the provider's record; when [cards_per_match] is given, "
                "he shows that many cards per match over [with_stats] matches with statistics - always say the sample with it",
 }
@@ -192,6 +193,15 @@ def extra_facts(content: Mapping[str, Any]) -> list[Fact]:
         if isinstance(with_stats, int) and with_stats >= REFEREE_SAMPLE and isinstance(cards, (int, float)) and not isinstance(cards, bool):
             params["with_stats"], params["cards_per_match"] = with_stats, round(float(cards), 1)
         out.append(Fact("P:referee", "context", "referee", params))
+    lineups = _obj(content.get("lineups"))
+    if lineups.get("confirmed") is True:  # IA-268 (C-09): the confirmed eleven, a new fact - so a new input once it is known
+        for side in ("home", "away"):
+            block = _obj(lineups.get(side))
+            if block.get("formation") or block.get("coach"):
+                team = _obj(fixture.get(side)).get("name")
+                out.append(Fact(f"P:lineups.{side}", "availability", "lineup", {
+                    "side": side, "team": str(team) if team else None, "formation": str(block.get("formation") or "")[:10] or None,
+                    "coach": str(block.get("coach") or "")[:60] or None}))
     return out
 
 
@@ -297,14 +307,19 @@ SELECT n.fixture_id
   FROM ai.user_narratives n JOIN core.fixtures f ON f.id = n.fixture_id
  WHERE n.version = %(v3)s AND n.status = 'ok' AND n.created_at > %(since)s AND f.kickoff_at > %(at)s
    AND NOT EXISTS (SELECT 1 FROM ai.user_narratives w
-                    WHERE w.fixture_id = n.fixture_id AND w.version = %(v4)s AND w.created_at > %(recent)s
+                    WHERE w.fixture_id = n.fixture_id AND w.version = %(v4)s
+                      AND w.created_at > CASE WHEN f.kickoff_at <= %(at)s + %(near)s THEN %(at)s - %(near_recheck)s ELSE %(recent)s END
                       AND w.status IN ('ok', 'rejected', 'invalid_output'))
  GROUP BY n.fixture_id, f.kickoff_at
  ORDER BY max(n.created_at) DESC, f.kickoff_at
  LIMIT %(limit)s
 """
 """The matches v3 wrote a chronicle for in the last day, before their kick-off, without a v4 of the last two hours: v4 is written for
-what readers are shown, newest first, so the owner compares the two on the same matches."""
+what readers are shown, newest first, so the owner compares the two on the same matches. IA-268 (C-09): in the last ``NEAR`` before the
+kick-off a v4 older than ``NEAR_RECHECK`` is looked at again, so confirmed line-ups (a new fact, a new input) are told before the match;
+an input already answered is still never paid for again (``job.ANSWERED_SQL``)."""
+NEAR: Final = timedelta(hours=3)
+NEAR_RECHECK: Final = timedelta(minutes=20)
 
 TRIED_TODAY_SQL: Final = "SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %s AND created_at >= %s AND version = %s"
 
@@ -318,7 +333,7 @@ def run_shadow(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datet
     try:
         with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
             cur.execute(DUE_SQL, {"v3": job.VERSION, "v4": VERSION, "since": at - job.AHEAD, "at": at, "recent": at - job.RECHECK_AFTER,
-                                  "limit": job.CANDIDATES})
+                                  "near": NEAR, "near_recheck": NEAR_RECHECK, "limit": job.CANDIDATES})
             due = [int(r["fixture_id"]) for r in cur.fetchall()]
     except psycopg.Error as exc:
         log.error("user_narrative_v4.due_failed", error=type(exc).__name__)
