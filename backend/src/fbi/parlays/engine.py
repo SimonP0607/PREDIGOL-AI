@@ -39,6 +39,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from typing import Literal
 
+from fbi.picks import plausibility
+
 Q4 = Decimal("0.0001")
 Q6 = Decimal("0.000001")
 
@@ -56,6 +58,7 @@ class Reject(StrEnum):
     NO_CONSENSUS = "no_consensus"
     FEW_BOOKMAKERS = "few_bookmakers"
     PRICE_OUTLIER = "price_outlier"
+    IMPLAUSIBLE_GAP = "implausible_gap"
     NON_POSITIVE_EV = "non_positive_ev"
     SAME_FIXTURE = "same_fixture"
     SHARED_TEAM = "shared_team"
@@ -101,6 +104,8 @@ class GateConfig:
     min_minutes_to_kickoff: int = 10
     allow_unqualified: bool = False
     """Only the Admin Console's shadow preview sets this. A user's parlay never does."""
+    max_probability_gap: Decimal | None = field(default_factory=plausibility.gap_limit)
+    """IA-270: with ``FBI_PICK_DISPLAY_PROB=on``, a model this far from the market (or more) is not value (``fbi.picks.plausibility``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +172,8 @@ def assess(c: Candidate, now: datetime, cfg: GateConfig) -> Leg | Reject:
         return Reject.NO_CONSENSUS
     if (c.n_bookmakers or 0) < cfg.min_bookmakers:
         return Reject.FEW_BOOKMAKERS
+    if cfg.max_probability_gap is not None and abs(c.p_model - c.p_market_fair) >= cfg.max_probability_gap:
+        return Reject.IMPLAUSIBLE_GAP
     if c.price * c.p_market_fair - Decimal(1) > cfg.max_price_edge:
         return Reject.PRICE_OUTLIER
     push = c.p_push if c.p_push is not None else Decimal(0)
