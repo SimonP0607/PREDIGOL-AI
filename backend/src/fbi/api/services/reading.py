@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -256,7 +257,34 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
                   competition=str(nxt["competition"]) if nxt.get("competition") else None)
 
 
-def data(r: Reading, content: Mapping[str, Any]) -> None:
+Marks = Mapping[str, Mapping[int, Sequence[str]]]
+"""IA-282: the Bajas tab's marks of the match's absences, by side and provider player id (``center.absence_marks``)."""
+MARK_ORDER: Final = ("keeper", "scorer", "starter")
+ABSENCE_MARKS_SWITCH: Final = "FBI_ABSENCE_MARKS"
+
+
+def absence_marks_mode(env: Mapping[str, str] | None = None) -> Literal["off", "shadow", "on"]:
+    """IA-282 (C-13, second part): ``off`` (default, any other word) - the key absences of the reading are the packet's (``key``,
+    ``fbi.ai.context.importance``); ``shadow`` - still the packet's, and a reading where the Bajas tab's marks would name other players is
+    logged (``reading.absence_marks_shadow``); ``on`` - the key absences are the players the tab marks (keeper, scorer, starter), each with
+    its marks. ``on`` changes the reading's facts, and so its hash: the readers' chronicle of a match with absences is written again once."""
+    word = (os.environ if env is None else env).get(ABSENCE_MARKS_SWITCH, "off").strip().lower()
+    return "on" if word == "on" else "shadow" if word == "shadow" else "off"
+
+
+def _marked(listed: Sequence[Mapping[str, Any]], marks: Mapping[int, Sequence[str]]) -> list[tuple[str, list[str]]]:
+    """The listed absences the tab marks, keeper first, then scorer, then starter; the packet's order otherwise. The fact carries each
+    player's first mark (``marks``, aligned with ``players``)."""
+    found = []
+    for i, p in enumerate(listed):
+        pid = _int(p.get("player_id"))
+        m = [x for x in MARK_ORDER if pid is not None and x in (marks.get(pid) or ())]
+        if m and p.get("name"):
+            found.append((min(MARK_ORDER.index(x) for x in m), i, str(p["name"]), m))
+    return [(name, m) for _, _, name, m in sorted(found)]
+
+
+def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> None:
     form = _obj(content.get("form"))
     teams = _obj(_obj(content.get("dossier")).get("teams"))
     for side in SIDES:
@@ -301,6 +329,12 @@ def data(r: Reading, content: Mapping[str, Any]) -> None:
             r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=str(top["name"]),
                   goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")))
         listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
+        if marks is not None:
+            marked = _marked(listed, marks.get(side) or {})
+            if marked:
+                r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(marked),
+                      players=[n for n, _ in marked][:MAX_PLAYERS], marks=[m[0] for _, m in marked][:MAX_PLAYERS])
+            continue
         key = [str(p["name"]) for p in listed if p.get("key") and p.get("name")]
         if key:
             r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(key),
@@ -391,14 +425,14 @@ def conclusion(r: Reading, content: Mapping[str, Any], markets: Sequence[Forecas
 
 
 def build(content: Mapping[str, Any], missing: Sequence[str], markets: Sequence[ForecastMarket], *,
-          forecast_code: str | None, packet: bool, pre_match: bool) -> Reading:
+          forecast_code: str | None, packet: bool, pre_match: bool, marks: Marks | None = None) -> Reading:
     """The reading of one match from its packet's ``content`` (empty when there is no packet) and the forecast a reader may
     see. Pure: every fact is a value the inputs already hold."""
     r = Reading()
     summary(r, content, markets, forecast_code)
     if packet:
         context(r, content)
-        data(r, content)
+        data(r, content, marks)
         market(r, content)
     risks(r, content, missing, markets, packet=packet, pre_match=pre_match)
     conclusion(r, content, markets, forecast_code)
@@ -541,7 +575,7 @@ def selected_side(market_key: str, selection: str) -> str | None:
     return None
 
 
-def leg_reason(content: Mapping[str, Any], market_key: str, selection: str) -> Fact | None:
+def leg_reason(content: Mapping[str, Any], market_key: str, selection: str, marks: Marks | None = None) -> Fact | None:
     """One fact of the match's reading that stands behind a parlay leg, or None: the reading is not asked to say more than it
     knows. For a selection that backs a side - see ``selected_side`` -, the first of: a run of four or more matches without
     defeat of that side; a key player out for the other side; a run without a win of the other side; what the side plays
@@ -551,7 +585,7 @@ def leg_reason(content: Mapping[str, Any], market_key: str, selection: str) -> F
         return None
     other = "away" if side == "home" else "home"
     r = Reading()
-    data(r, content)
+    data(r, content, marks)
     context(r, content)
     found = [f for section in ("data", "context") for f in r.sections[section]]
     wanted = (("streak_unbeaten", side), ("key_absences", other), ("streak_winless", other), ("stakes_pressure", side))
@@ -593,10 +627,15 @@ def leg_reasons(conn: Conn, legs: Sequence[tuple[Any, ...]], *, at: datetime | N
     ats = [leg[3] if len(leg) > 3 and leg[3] is not None else default for leg in legs]
     packets = {int(r["leg"]): {k: r[k] for k in ("fixture", "stakes", "absences", "dossier") if r.get(k) is not None}
                for r in fetch_all(conn, LEG_SQL, {"ids": ids, "ats": ats})}
+    marks: dict[int, Marks] = {}
+    if absence_marks_mode() == "on":
+        from fbi.api.services import center
+
+        marks = {f: center.absence_marks(conn, f) for f in sorted(set(ids))}
     out: dict[int, Fact] = {}
     for i, leg in enumerate(legs):
         content = packets.get(i)
-        fact = None if content is None else leg_reason(content, str(leg[1]), str(leg[2]))
+        fact = None if content is None else leg_reason(content, str(leg[1]), str(leg[2]), marks.get(int(leg[0])))
         if fact is not None:
             out[i] = fact
     return out
@@ -644,6 +683,27 @@ def reading_hash(sections: Sequence[ReadingSection]) -> str:
                                      default=str).encode()).hexdigest()
 
 
+def _absence_marks(conn: Conn, fixture_id: int, content: Mapping[str, Any]) -> Marks | None:
+    """IA-282: the tab's marks with ``FBI_ABSENCE_MARKS=on``; in ``shadow`` the reading keeps the packet's key absences and a difference
+    is only logged. None (the packet's rule) otherwise, and for a match without absences in its packet."""
+    word = absence_marks_mode()
+    if word == "off" or not any(_obj(_obj(content.get("absences")).get(s)).get("players") for s in SIDES):
+        return None
+    from fbi.api.services import center
+
+    marks = center.absence_marks(conn, fixture_id)
+    if word == "on":
+        return marks
+    before, after = Reading(), Reading()
+    data(before, content)
+    data(after, content, marks)
+    old = {(f.params.get("side"), str(f.params.get("players"))) for f in before.sections["data"] if f.code == "key_absences"}
+    new = {(f.params.get("side"), str(f.params.get("players"))) for f in after.sections["data"] if f.code == "key_absences"}
+    if old != new:
+        log.info("reading.absence_marks_shadow", fixture_id=fixture_id, packet=len(old), tab=len(new))
+    return None
+
+
 def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
                   fixture: Mapping[str, Any] | None = None) -> Basis:
     """The reading of a match as a reader gets it at ``at`` (now by default), whatever the switches say; 404 for an unknown
@@ -665,8 +725,9 @@ def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
     fx.setdefault("away", {"name": fixture["away_name"]})
     content["fixture"] = fx
     markets, code, forecast_at = _forecast(conn, fixture_id, at)
+    marks = _absence_marks(conn, fixture_id, content) if row is not None else None
     reading = build(content, missing, markets, forecast_code=code, packet=row is not None,
-                    pre_match=fixture["status_group"] == "scheduled")
+                    pre_match=fixture["status_group"] == "scheduled", marks=marks)
     return Basis(fixture=fixture, packet_id=None if row is None else int(row["packet_id"]),
                  data_at=None if row is None else row["as_of"], forecast_at=forecast_at, content=content, missing=missing,
                  sections=_sections(reading))

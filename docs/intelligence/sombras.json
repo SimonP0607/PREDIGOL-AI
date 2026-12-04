@@ -407,6 +407,10 @@
   {
    "interruptor": "FBI_USER_NARRATIVE_VERSION",
    "motivo": "IA-268 (4-dic-2026): nace apagado (v3); su modo shadow escribe la crónica v4 por párrafos junto a v3, que sigue siendo la que leen los lectores. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_ABSENCE_MARKS",
+   "motivo": "IA-282 (4-dic-2026): nace apagado; su modo shadow solo registra las lecturas en que las marcas de la pestaña Bajas nombrarían otras bajas clave que el paquete; on hace que la lectura, la crónica y el porqué de las patas digan las mismas bajas que la pestaña. Se registra aquí hasta que producción lo tenga en sombra"
   }
  ]
 }
