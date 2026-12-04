@@ -579,7 +579,7 @@ SPELLED: Final[dict[str, dict[str, int]]] = {
            "twelve": 12},
 }
 """Quantities written in words are checked like digits (not «dos»/«two» - «los dos equipos» - nor «once», the starting eleven)."""
-NAME_KEYS: Final = ("team", "home", "away", "player", "players", "competition", "opponent")
+NAME_KEYS: Final = ("team", "home", "away", "player", "players", "competition", "opponent", "referee", "coach")
 QUANTITY_NOUNS: Final = (r"minutes?|matches|games|goals|points|players|days|weeks|months|years|wins|victories|defeats|losses|draws|times|"
                          r"seconds|shots|corners|cards|meetings|rounds|fixtures|starts|appearances")
 LINEUP: Final[dict[str, re.Pattern[str]]] = {

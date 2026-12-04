@@ -86,3 +86,32 @@ def test_what_v4_adds_to_the_checks_of_a_sentence() -> None:
     assert why("Upamecano es baja, según Kicker.", "availability", "E:4") is None, "availability news stays in its paragraph"
     assert why("Habrá que ver cómo suple el Bayern a Upamecano.", "closing", "P:absences.home.1") is None
     assert why("Habrá que ver si se confirma lo que publica Kicker.", "closing", "E:4") == "the closing rests on news"
+
+
+def test_the_sheet_adds_the_next_match_and_the_referee_with_its_sample_ia268_second_part() -> None:
+    content = {"fixture": {"home": {"name": "Bayern"}, "away": {"name": "Paderborn"}, "referee": "D. Siebert"},
+               "schedule": {"home": {"next_match": {"days_after": 3.6, "competition": "UEFA Champions League", "home": False}},
+                            "away": {"next_match": None}},
+               "dossier": {"referee": {"name": "D. Siebert", "matches": 40, "with_stats": 31, "cards_per_match": 4.27}}}
+    got = {f.ref: (f.section, f.code, dict(f.params)) for f in v4.extra_facts(content)}
+    assert got["P:schedule.home.next"] == ("context", "next_match", {"side": "home", "team": "Bayern", "competition": "UEFA Champions League",
+                                                                     "days_after": 4, "home": False})
+    assert got["P:referee"] == ("context", "referee", {"referee": "D. Siebert", "matches": 40, "with_stats": 31, "cards_per_match": 4.3})
+    assert "P:schedule.away.next" not in got
+    thin = {"fixture": {"referee": "X"}, "dossier": {"referee": {"with_stats": 4, "cards_per_match": 6.0}}}
+    assert [dict(f.params) for f in v4.extra_facts(thin)] == [{"referee": "X"}], "no rate without its sample"
+    _, caps, _ = v4.plan(FACTS + tuple(v4.extra_facts(content)), (), {})
+    assert caps["context"] == 3
+    assert "- next_match:" in v4.SYSTEM and "- referee:" in v4.SYSTEM and "always say the sample" in v4.SYSTEM
+
+
+def test_confirmed_line_ups_are_a_new_fact_and_a_new_input_ia268_c09() -> None:
+    content = {"fixture": {"home": {"name": "Bayern"}, "away": {"name": "Paderborn"}},
+               "lineups": {"confirmed": True, "home": {"formation": "4-2-3-1", "coach": "V. Kompany", "starters": [1, 2]},
+                           "away": {"formation": "3-5-2", "coach": None}}}
+    got = {f.ref: (f.section, dict(f.params)) for f in v4.extra_facts(content)}
+    assert got["P:lineups.home"] == ("availability", {"side": "home", "team": "Bayern", "formation": "4-2-3-1", "coach": "V. Kompany"})
+    assert got["P:lineups.away"][1]["coach"] is None
+    assert not [f for f in v4.extra_facts({"lineups": {"confirmed": False, "home": {"formation": "4-4-2"}}}) if f.code == "lineup"]
+    assert v4.NEAR_RECHECK < job.RECHECK_AFTER, "near the kick-off v4 is looked at again sooner"
+    assert "- lineup:" in v4.SYSTEM

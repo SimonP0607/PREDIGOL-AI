@@ -40,9 +40,20 @@ Coste estimado en sombra: el de v3 por llamada (unos US$ 0,003), como mucho 4 ll
  "edition": "advanced"}
 ```
 
-## Lo que falta (segunda parte de C-07 y C-09)
+## Segunda parte (4-dic): hoja de hechos ampliada (C-07, C-12)
 
-La hoja de hechos ampliada (próximo partido con rival y torneo, árbitro con su muestra, importancia de cada baja) y la reescritura tras el once con la hora prevista del once en la lectura.
+v4 añade a la historia dos hechos del paquete, en el párrafo `context` (que pasa a admitir hasta 5 frases):
+
+- `next_match` (`P:schedule.<lado>.next`): el próximo partido de cada equipo, con los días que faltan, el torneo y si juega en casa. El calendario no nombra al rival y v4 tampoco lo hace.
+- `referee` (`P:referee`): el árbitro, los partidos que tiene en el registro del proveedor y, solo con al menos 10 partidos con estadísticas, sus tarjetas por partido junto a esa muestra. Es un hecho de la hoja en sombra; mostrar sus tasas al lector sigue esperando a DM-08.
+
+El nombre del árbitro se trata como un nombre (nunca se lee como cifra). v3 no cambia.
+
+## Tras el once (C-09, primera parte)
+
+Cuando el paquete trae el once confirmado, v4 añade el hecho `lineup` de cada equipo (`P:lineups.<lado>`, en `availability`: formación y entrenador, contado como confirmado). Es un hecho nuevo, así que la entrada es nueva. En las 3 horas antes del pitazo, la pasada vuelve a mirar un partido cuyo v4 tenga más de 20 minutos (antes, 2 horas), de modo que el once se cuenta antes del partido. Una entrada ya respondida nunca se paga dos veces y siguen valiendo los 3 intentos al día.
+
+Falta la hora prevista del once en la lectura del lector (es de UX y de la lectura, no de la crónica).
 
 ## Vuelta atrás
 
