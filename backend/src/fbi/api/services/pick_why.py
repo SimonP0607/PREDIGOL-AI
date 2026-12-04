@@ -9,6 +9,9 @@ SWITCH ``FBI_PICK_WHY``: ``off`` (default, and any other word) - nothing is read
 none, with the verdict of its explanation) and the board counts the picks that would fall; ``on`` - a pick whose explanation says
 ``sin_respaldo`` (no football fact in its favour) is not shown as a pick, not even in evaluation. A pick whose explanation was not kept yet is
 shown with ``why.verdict = null``: the rule judges what it can read, never what it cannot.
+
+IA-276 (C-21), under the same switch: each card also carries the news of its match and what each says to the selection - ``confirma``,
+``riesgo`` or ``contexto`` (``fbi.picks.news_link``) - with its level; an empty list is «sin noticias».
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Final, Literal
 
 from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.picks import news_link
 from fbi.picks.why import SIN_RESPALDO, why_short_of
 
 SWITCH: Final = "FBI_PICK_WHY"
@@ -26,6 +30,17 @@ Mode = Literal["off", "shadow", "on"]
 
 EXISTS_SQL: Final = "SELECT to_regclass('ai.pick_explanations') IS NOT NULL AS ok"
 KEPT_SQL: Final = "SELECT pick_id, verdict, explanation FROM ai.pick_explanations WHERE pick_id = ANY(%(ids)s)"
+NEWS_SQL: Final = """
+SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin,
+       coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
+  FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
+ WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
+   AND e.origin IN ('web', 'provider') AND e.subject_type IS NULL AND (e.fresh_until IS NULL OR e.fresh_until > %(at)s)
+ ORDER BY e.fixture_id, e.id DESC
+"""
+"""IA-276 (C-21): the news of the cards' matches a reader may be told - verified enough, not outdated, from the web or the provider (never
+an owner's note), and never a claim of research v2 before it is on (``subject_type``)."""
+MAX_NEWS: Final = 6
 
 
 def mode(env: Mapping[str, str] | None = None) -> Mode:
@@ -49,9 +64,31 @@ def kept(conn: Conn, pick_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
     return out
 
 
+def news_of(conn: Conn, fixture_ids: Iterable[int], *, at: Any) -> dict[int, list[dict[str, Any]]]:
+    """IA-276 (C-21): each match's news, newest first, at most ``MAX_NEWS``; empty for a match without any."""
+    ids = sorted({int(i) for i in fixture_ids})
+    out: dict[int, list[dict[str, Any]]] = {i: [] for i in ids}
+    if not ids:
+        return out
+    for r in fetch_all(conn, NEWS_SQL, {"fixtures": ids, "at": at}):
+        got = out[int(r["fixture_id"])]
+        if len(got) < MAX_NEWS:
+            got.append(r)
+    return out
+
+
+def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The news of a card's match as the card shows them: what it says to THIS selection (``fbi.picks.news_link``), risks first."""
+    out = [{"evidence_id": int(r["id"]), "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"])),
+            "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": str(r["claim"])[:300],
+            "source": r["source_name"]} for r in items]
+    order = {"riesgo": 0, "confirma": 1, "contexto": 2}
+    return sorted(out, key=lambda n: order[n["relation"]])
+
+
 def falls(why: Mapping[str, Any] | None) -> bool:
     """Whether the rule «without a why there is no pick» takes this pick out: its kept explanation says nothing backs it."""
     return why is not None and why.get("verdict") == SIN_RESPALDO
 
 
-__all__ = ["SWITCH", "VERSION", "falls", "kept", "mode"]
+__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "falls", "kept", "linked", "mode", "news_of"]

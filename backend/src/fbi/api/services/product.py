@@ -36,6 +36,7 @@ from fbi.api.contracts.product import (
     Parlay,
     ParlayLeg,
     PickCard,
+    PickNews,
     PicksBoard,
     PickWhy,
     Source,
@@ -162,7 +163,10 @@ def _with_why(conn: Conn, all_cards: list[PickCard]) -> tuple[list[PickCard], in
     if word == "off" or not all_cards:
         return all_cards, None if word == "off" else 0
     known = pick_why.kept(conn, (c.pick_id for c in all_cards))
-    out = [c.model_copy(update={"why": PickWhy(**known.get(c.pick_id, {"verdict": None}))}) for c in all_cards]
+    news = pick_why.news_of(conn, (c.fixture_id for c in all_cards), at=clock_now())
+    out = [c.model_copy(update={"why": PickWhy(**known.get(c.pick_id, {"verdict": None})),
+                                "news": [PickNews(**n) for n in pick_why.linked(c.market_key, c.selection, news.get(c.fixture_id, []))]})
+           for c in all_cards]
     fallen = sum(1 for c in out if pick_why.falls(known.get(c.pick_id)))
     if word == "on":
         out = [c for c in out if not pick_why.falls(known.get(c.pick_id))]
