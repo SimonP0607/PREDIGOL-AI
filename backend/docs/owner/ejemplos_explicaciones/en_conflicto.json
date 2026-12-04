@@ -1818,9 +1818,20 @@
               "S:11:win:season:all"
             ],
             "params": {
+              "context": "all",
+              "direction": "mas_que_la_liga",
+              "hits": 13,
               "id": "S:11:win:season:all",
+              "key": "win",
               "kind": "stat.trend",
-              "sample": 18
+              "league_pct": 45,
+              "n": 18,
+              "relation": "a_favor",
+              "sample": 18,
+              "scope": "season",
+              "side": "home",
+              "subject": "chosen",
+              "team": "Getafe"
             }
           },
           {
@@ -1831,9 +1842,20 @@
               "S:22:loss:season:all"
             ],
             "params": {
+              "context": "all",
+              "direction": "mas_que_la_liga",
+              "hits": 11,
               "id": "S:22:loss:season:all",
+              "key": "loss",
               "kind": "stat.trend",
-              "sample": 18
+              "league_pct": 38,
+              "n": 18,
+              "relation": "a_favor",
+              "sample": 18,
+              "scope": "season",
+              "side": "away",
+              "subject": "rival",
+              "team": "Osasuna"
             }
           }
         ]
@@ -1849,9 +1871,20 @@
               "S:11:loss:u5:all"
             ],
             "params": {
+              "context": "all",
+              "direction": "mas_que_la_liga",
+              "hits": 3,
               "id": "S:11:loss:u5:all",
+              "key": "loss",
               "kind": "stat.trend",
-              "sample": 5
+              "league_pct": 29,
+              "n": 5,
+              "relation": "en_contra",
+              "sample": 5,
+              "scope": "u5",
+              "side": "home",
+              "subject": "chosen",
+              "team": "Getafe"
             }
           },
           {
@@ -2002,13 +2035,13 @@
     "version": "pick-explanation-v1",
     "why_short": {
       "against": true,
-      "en": "Getafe won 13 of 18 matches this season (in its league it happens in 45 of 100). Against it: Getafe lost 3 of 5 matches, its latest (in its league it happens in 29 of 100).",
-      "es": "Getafe ganó 13 de 18 partidos esta temporada (en su liga pasa en 45 de cada 100). En contra: Getafe perdió 3 de 5 partidos, los más recientes (en su liga pasa en 29 de cada 100).",
+      "en": "The chosen side, Getafe, won 13 of its 18 matches this season, more often than its league's average (45 in 100). Against it: the chosen side, Getafe, lost 3 of its 5 most recent matches, more often than its league's average (29 in 100).",
+      "es": "El equipo elegido, Getafe, ganó 13 de sus 18 partidos esta temporada, más que la media de su liga (45 de cada 100). En contra: el equipo elegido, Getafe, perdió 3 de sus 5 partidos más recientes, más que la media de su liga (29 de cada 100).",
       "facts": [
         "S:11:win:season:all",
         "S:11:loss:u5:all"
       ],
-      "version": "why-short-v1"
+      "version": "why-short-v2"
     }
   },
   "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no es un pick, un partido ni una cifra reales. SYNTHETIC: invented data for the design canvas; not a real pick, match or figure.",
