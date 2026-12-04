@@ -937,7 +937,9 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     only about sentences, every section of the story keeps at least one, at most a third of the sentences go, and what is left passes
     every check again. Measured on 3 Dec 2026: 231 of 341 chronicles of three days were refused after two attempts - a median of three
     sentences each - and their readers got no chronicle at all. Nothing is rewritten: a sentence is kept as it was written or not at
-    all. Otherwise ``refused`` is returned as it was."""
+    all. IA-283: a chronicle refused ONLY for writing a paragraph its story does not have (an «availability» with no absence, a «risks»
+    with none - 2 of the 8 v4 refusals of the first shadow hour, 4-dic-2026) is the same chronicle without that paragraph: those
+    sentences are dropped and nothing of the story's own paragraphs is touched. Otherwise ``refused`` is returned as it was."""
     drop: dict[str, set[int]] = {}
     for p in refused.problems:
         m = _INDEXED.match(p.where)
@@ -948,7 +950,8 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
         drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
     total = sum(len(getattr(out.es, s)) for s in sections if s in inp.sections)
     taken = sum(len(v) for k, v in drop.items() if k in inp.sections)
-    if taken == 0 or taken * SALVAGE_SHARE > total:
+    extra_only = taken == 0 and bool(refused.problems)  # IA-283: only paragraphs the story does not have (every other fault returned above)
+    if (taken == 0 and not extra_only) or taken * SALVAGE_SHARE > total:
         return refused
     update: dict[str, BaseModel] = {}
     for lang in ("es", "en"):
