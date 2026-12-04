@@ -1,4 +1,22 @@
 {
   "highlight": "Lo que más pesa",
-  "source": "Fuente: {source} · {when}"
+  "source": "Fuente: {source} · {when}",
+  "anomaly": {
+    "tag": "Dato por revisar",
+    "hint": "El modelo se aleja 20 puntos o más del mercado: suele ser un dato malo, no una oportunidad. Por eso no mostramos ventaja."
+  },
+  "news": {
+    "title": "Noticias del partido",
+    "riesgo": "Riesgo",
+    "confirma": "A favor",
+    "contexto": "Contexto",
+    "more_one": "y {count} noticia más",
+    "more_other": "y {count} noticias más"
+  },
+  "level": {
+    "confirmada": "Confirmada",
+    "probable": "Probable",
+    "rumor": "Rumor",
+    "contradictoria": "Contradictoria"
+  }
 }

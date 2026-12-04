@@ -1,4 +1,5 @@
 /** The automatic parlay builder's controls (REVIEW point 15): markets, competitions, legs and odds. */
+import { t as ot } from "./builderOptText";
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -155,14 +156,26 @@ export function CompetitionsPicker({
                       onChange={() => onChange(toggled(value, o.competition.id))}
                       className="h-4 w-4 accent-primary"
                     />
-                    <span className="min-w-0 flex-1 truncate">
-                      {o.competition.name}
-                      {o.competition.country ? (
-                        <span className="text-muted-foreground"> · {o.competition.country}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">
+                        {o.competition.name}
+                        {o.competition.country ? (
+                          <span className="text-muted-foreground"> · {o.competition.country}</span>
+                        ) : null}
+                      </span>
+                      {o.buildable === false ? (
+                        <span
+                          className="block text-caption text-warning"
+                          data-testid="builder-option-reason"
+                        >
+                          {o.reason ? ot(`builderopt.reason.${o.reason}`) : ot("builderopt.none")}
+                        </span>
                       ) : null}
                     </span>
                     <span className="numeric shrink-0 text-caption text-subtle-foreground">
-                      {o.selections}
+                      {o.matches !== undefined
+                        ? ot("builderopt.matches", { count: o.matches })
+                        : o.selections}
                     </span>
                   </label>
                 </li>

@@ -37,7 +37,13 @@
     "days": "Días con liquidadas",
     "insufficient": "Muestra insuficiente",
     "insufficientHint": "{settled} liquidadas de {min} mínimas: es solo una observación, no una conclusión.",
-    "enough": "Muestra suficiente para comparar ({settled} liquidadas, mínimo {min})."
+    "enough": "Muestra suficiente para comparar ({settled} liquidadas, mínimo {min}).",
+    "status": {
+      "muestra_insuficiente": "Muestra insuficiente",
+      "exploratoria": "Muestra exploratoria",
+      "suficiente": "Muestra suficiente"
+    },
+    "progress": "{clusters} grupos liquidados (mínimo {minClusters}) y {days} días con liquidadas (mínimo {minDays}): se cuenta por grupos y días, no por combinaciones."
   },
   "hypo": {
     "label": "Retorno hipotético por unidad nominal",

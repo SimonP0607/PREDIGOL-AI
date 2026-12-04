@@ -6,10 +6,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, TriangleAlert } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { getLocale } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { SkeletonBlock } from "@/product/shared/States";
+import type { PickNews, PickWhy } from "@/lib/api/v1/types_product";
+import { PickNewsLine } from "./PickNewsLine";
 import { cardReasonLists, cardReasons, type CardReason } from "./explanation";
 
 function Line({ reason, tone }: { reason: CardReason; tone: "why" | "against" }) {
@@ -39,16 +42,35 @@ function Line({ reason, tone }: { reason: CardReason; tone: "why" | "against" })
   );
 }
 
-export function PickBrief({ pickId, fixtureId }: { pickId: number; fixtureId: number }) {
+export function PickBrief({
+  pickId,
+  fixtureId,
+  why = null,
+  news = null,
+}: {
+  pickId: number;
+  fixtureId: number;
+  /** IA-270: the server's short why; when it comes it is the text, one source for every surface. */
+  why?: PickWhy | null;
+  news?: PickNews[] | null;
+}) {
   const preview = usePreviewParam();
   const q = useQuery(live.pickExplanation(pickId, preview));
   const e = q.data?.data;
   const lists = e ? cardReasonLists(e, 2) : null;
   const first = (e ? cardReasons(e) : null)?.why ?? lists?.why[0] ?? null;
   const against = lists?.against[0] ?? null;
+  const serverWhy = (getLocale() === "en" ? why?.en : why?.es) || why?.es || null;
   return (
     <div className="space-y-2" data-testid="pick-brief">
-      {q.isPending ? (
+      {serverWhy ? (
+        <p
+          className="text-sm leading-snug text-muted-foreground"
+          data-testid="pick-brief-server-why"
+        >
+          {serverWhy}
+        </p>
+      ) : q.isPending ? (
         <SkeletonBlock className="h-9" />
       ) : first || against ? (
         <ul className="space-y-1.5">
@@ -56,6 +78,7 @@ export function PickBrief({ pickId, fixtureId }: { pickId: number; fixtureId: nu
           {against ? <Line reason={against} tone="against" /> : null}
         </ul>
       ) : null}
+      <PickNewsLine news={news} />
       <Link
         to="/matches/$fixtureId"
         params={{ fixtureId: String(fixtureId) }}
