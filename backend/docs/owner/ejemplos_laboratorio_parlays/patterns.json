@@ -2,7 +2,8 @@
   "data": {
     "available": true,
     "by_rung": {
-      "observacion": 10
+      "observacion": 15,
+      "registrada": 1
     },
     "caution": "Solo cuentan las combinaciones conocidas después del registro de cada hipótesis. La unidad de la muestra es el grupo de combinaciones que comparten selecciones, no la combinación. «Sustentada» describe esta muestra; no cambia ningún modelo, ninguna decisión ni ningún producto: lo decide el dueño.",
     "hypotheses": [
@@ -326,6 +327,199 @@
         "rung": "observacion",
         "statement": "El retorno hipotético por unidad nominal de las combinaciones elegibles difiere del de las exploratorias (sin ninguna consecuencia sobre D8).",
         "title": "El retorno hipotético de las elegibles difiere del de las exploratorias",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "n_legs": 2
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "less",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "n_legs": 1
+        },
+        "key": "una_seleccion_menos_optimista_que_dos",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles de 1 selección (la referencia) tienen menos optimismo que las de 2: multiplicar probabilidades suma el error de cada pata.",
+        "title": "Una selección sola es menos optimista que dos",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "n_legs_gte": 2,
+          "n_legs_lte": 5
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "n_legs_gte": 6
+        },
+        "key": "largas_mas_optimistas_que_cortas",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles de 6 o más selecciones tienen más optimismo que las de 2 a 5 (solo las que tienen probabilidad conjunta; las que quedan bajo la precisión del almacén no cuentan).",
+        "title": "Las combinaciones de 6 a 20 selecciones son las más optimistas",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "p_joint_gte": 0.3
+        },
+        "ci95": null,
+        "clusters_baseline": 0,
+        "clusters_group": 0,
+        "days": 0,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "p_joint_lte": 0.1
+        },
+        "key": "conjunta_baja_mas_optimista",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 0,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "sin_combinaciones_liquidadas_posteriores_al_registro",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "registrada",
+        "statement": "Las combinaciones elegibles con probabilidad conjunta de 10 % o menos tienen más optimismo que las de 30 % o más.",
+        "title": "Una probabilidad conjunta baja es más optimista que una alta",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "band": "5_to_10",
+          "eligible": true
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "band": "lt2_5",
+          "eligible": true
+        },
+        "key": "cuota_combinada_baja_acierta_mas",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "hit_rate",
+        "n_baseline": 1,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con cuota combinada menor que 2,5 aciertan con más frecuencia que las de 5 a 10 (control del método, esperable por construcción).",
+        "title": "Control: la cuota combinada baja acierta más",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "lacks_market": "DC"
+        },
+        "ci95": null,
+        "clusters_baseline": 1,
+        "clusters_group": 0,
+        "days": 1,
+        "difference": null,
+        "direction": "less",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "has_market": "DC"
+        },
+        "key": "doble_oportunidad_menos_optimista",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "optimism",
+        "n_baseline": 2,
+        "n_group": 0,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "Las combinaciones elegibles con una selección de doble oportunidad tienen menos optimismo que las que no la llevan.",
+        "title": "Las selecciones de doble oportunidad desinflan la conjunta",
+        "version": "parlay-lab-patterns-v1"
+      },
+      {
+        "baseline_filter": {
+          "eligible": true,
+          "n_legs_gte": 4
+        },
+        "ci95": null,
+        "clusters_baseline": 0,
+        "clusters_group": 1,
+        "days": 1,
+        "difference": null,
+        "direction": "greater",
+        "direction_observed": null,
+        "group_filter": {
+          "eligible": true,
+          "n_legs_lte": 2
+        },
+        "key": "pocas_selecciones_mejor_retorno",
+        "matches_expected_direction": null,
+        "mean_baseline": null,
+        "mean_group": null,
+        "metric": "roi",
+        "n_baseline": 0,
+        "n_group": 2,
+        "p_value": null,
+        "q_value": null,
+        "reason": "falta_un_lado_de_la_comparacion",
+        "registered_at": "2031-06-16T11:00:00+00:00",
+        "rung": "observacion",
+        "statement": "El retorno hipotético por unidad nominal de las combinaciones elegibles de 1 o 2 selecciones es mayor que el de las de 4 o más (sin ninguna consecuencia sobre D8; ninguna recomendación al usuario sin hallazgo sostenido y firma, D9).",
+        "title": "Calidad sobre cantidad: dos selecciones o menos rinden más que cuatro o más",
         "version": "parlay-lab-patterns-v1"
       }
     ],

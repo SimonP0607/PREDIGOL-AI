@@ -128,6 +128,30 @@ def test_the_pre_registered_hypotheses_are_well_formed_and_unique() -> None:
         assert len(definition_sha(h)) == 64 and h["title"] and h["statement"]
         for flt in (h["group"], h["baseline"]):
             for k in flt:
-                assert k.removesuffix("_gte").removesuffix("_lte") in {"n_legs", "structure", "scope", "band", "eligible", "has_market", "lacks_market"}
+                assert k.removesuffix("_gte").removesuffix("_lte") in {"n_legs", "structure", "scope", "band", "eligible", "has_market", "lacks_market",
+                                                                     "p_joint"}  # IA-281: the joint probability, a column of the rows
     assert definition_sha(PREREGISTERED[0]) == definition_sha(dict(PREREGISTERED[0], title="otro titulo", statement="otra"))
     assert definition_sha(PREREGISTERED[0]) != definition_sha(dict(PREREGISTERED[0], metric="roi"))
+
+
+def test_ia281_six_more_hypotheses_on_known_columns() -> None:
+    """IA-281 (C-26): the new hypotheses filter only on what the evaluation rows carry, each compares two disjoint groups, and the thresholds stay."""
+    from fbi.parlaylab import patterns as pt
+
+    new = {"una_seleccion_menos_optimista_que_dos", "largas_mas_optimistas_que_cortas", "conjunta_baja_mas_optimista",
+           "cuota_combinada_baja_acierta_mas", "doble_oportunidad_menos_optimista", "pocas_selecciones_mejor_retorno"}
+    by = {h["key"]: h for h in PREREGISTERED}
+    assert new <= set(by) and len(PREREGISTERED) == 16
+    columns = {"eligible", "n_legs", "band", "structure", "scope", "p_joint", "combined_odds"}
+    for key in new:
+        h = by[key]
+        assert h["metric"] in pt.METRICS and h["direction"] in pt.DIRECTIONS
+        for flt in (h["group"], h["baseline"]):
+            for k in flt:
+                assert k in {"has_market", "lacks_market"} or k.removesuffix("_gte").removesuffix("_lte") in columns, (key, k)
+    rows = [{"eligible": True, "n_legs": n, "p_joint": p, "band": b, "markets": m}
+            for n, p, b, m in ((1, 0.5, "lt2_5", ["DC"]), (2, 0.35, "lt2_5", ["1X2"]), (4, 0.08, "5_to_10", ["OU"]), (7, 0.01, "ge25", ["AH"]))]
+    for key in new:
+        g, b = by[key]["group"], by[key]["baseline"]
+        assert not any(pt.matches(r, g) and pt.matches(r, b) for r in rows), f"{key}: one row in both groups"
+    assert (pt.MIN_CLUSTERS_TEST, pt.MIN_DAYS) == (200, 28)
