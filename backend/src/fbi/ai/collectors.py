@@ -23,7 +23,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 import httpx
 import psycopg
@@ -50,6 +50,7 @@ from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
 from fbi.ai.usage import budget as budget_of
 from fbi.analyst.search import SearchResult
+from fbi.news import search_bank
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
 
@@ -101,6 +102,10 @@ class Collected:
     quarantine: dict[str, int] = field(default_factory=dict)
     """IA-060: what the quarantined extractor did with the pages of this pass (``fbi.ai.quarantine``, the ``xq_*`` counts), when
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
+    dropped_items: int = 0
+    """IA-269: items of the extraction answer dropped one by one (outside the schema, or beyond ``MAX_ITEMS``); the others were kept."""
+    banked: dict[str, int] = field(default_factory=dict)
+    """IA-269: what the search results of this pass did in the news store (``fbi.news.search_bank``), by outcome; empty when its switch is off."""
     fact_schema: dict[str, int] = field(default_factory=dict)
     """RP-4.1 (``fbi.ai.fact_writer``): how each fact of this collector was written - one of ``fact_writer.OUTCOMES``. The provider's by its switch,
     the web's (IA-241) by its own."""
@@ -185,6 +190,33 @@ class Extracted(BaseModel):
     items: list[ExtractedItem] = Field(default_factory=list, max_length=20)
 
 
+MAX_ITEMS: Final = 40
+"""IA-269 (second audit, C-14): how many items of one extraction are kept. The schema asks for 20, but a match with many absences read from
+six pages says more: Bayern-Paderborn (3 Dec 2026, eve search) answered 3,416 tokens, more than 20 items, and ``Extracted`` refused the WHOLE
+answer - 16 relevant results and two paid searches, nothing kept. Now each item is checked on its own (``parse_items``): an item outside the
+schema is dropped and counted, the rest stay, up to ``MAX_ITEMS``."""
+
+
+def parse_items(data: Any) -> tuple[list[ExtractedItem], int] | None:
+    """The items of an extraction answer, each checked on its own, and how many were dropped (invalid, or beyond ``MAX_ITEMS``). ``None`` when the
+    answer is not an object with a list of items at all (``invalid_output``)."""
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        return None
+    kept: list[ExtractedItem] = []
+    dropped = 0
+    for raw in data["items"]:
+        try:
+            item = ExtractedItem.model_validate(raw)
+        except ValidationError:
+            dropped += 1
+            continue
+        if len(kept) >= MAX_ITEMS:
+            dropped += 1
+            continue
+        kept.append(item)
+    return kept, dropped
+
+
 def extract_user(match: dict[str, Any], numbered: dict[str, SearchResult]) -> str:
     """What the extraction model reads: the match and the numbered results - untrusted web text, labelled so inside the message. One
     function for the collector and for the adversarial battery (``fbi.ai.battery``), so that what the battery asks is what production asks."""
@@ -196,7 +228,7 @@ def extract_user(match: dict[str, Any], numbered: dict[str, SearchResult]) -> st
 
 def extract_request(user: str) -> JsonRequest:
     """The request of the extraction call (``extract-v1``) for the message ``extract_user`` wrote."""
-    return JsonRequest(EXTRACT_SYSTEM, user, EXTRACT_SCHEMA, "submit_items", max_tokens=4000)
+    return JsonRequest(EXTRACT_SYSTEM, user, EXTRACT_SCHEMA, "submit_items", max_tokens=6000)
 
 
 SearchFn = Callable[[str, datetime], list[SearchResult]]
@@ -504,6 +536,7 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     results = [SearchResult(**dict(r)) for r in payload.get("results", []) if isinstance(r, dict)]
     if not results:
         return out
+    out.banked = search_bank.bank(conn, results, fixture=f, at=at, policy=policy)  # IA-269: what was found is kept, off by default
     fresh = [r for r in results if cache.get(conn, "url", f"{fixture_id}:{r.url}", at=at) is None]
     if not fresh:
         return out
@@ -532,13 +565,13 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     if call.result is None:
         out.skipped = call.error
         return out
-    try:
-        parsed = Extracted.model_validate(call.result.data)
-    except ValidationError:
+    parsed = parse_items(call.result.data)
+    if parsed is None:
         out.skipped = "invalid_output"
         return out
+    items, out.dropped_items = parsed
     schema_on = fact_writer.web_mode() == "on"  # RP-4.1 (IA-241): what v1 reads from the web under the one schema, by its own switch
-    for item in parsed.items:
+    for item in items:
         r = numbered.get(item.result_id)
         if r is None or item.side not in ("home", "away") or item.kind not in (
                 "injury", "suspension", "doubtful", "lineup", "coach", "news") \
