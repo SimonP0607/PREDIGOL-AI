@@ -21,11 +21,12 @@ Everything here is DATA or a deterministic INFERENCE from data, labelled as such
 from __future__ import annotations
 
 import math
+import os
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Final, Literal
 
 # ── rest and congestion ──────────────────────────────────────────────────────
 
@@ -137,11 +138,95 @@ class Stakes:
     """The kind of the nearest better zone (the one ``gap_up`` measures to)."""
     zone_below: str | None = None
     """The kind of the nearest worse zone (the one ``gap_down`` measures to)."""
+    places: Places | None = None
+    """stakes-v6 (IA-267): the concrete places and the title race; None while ``FBI_CONTEXT_PLACES`` is off."""
 
     def as_json(self) -> dict[str, Any]:
-        return {"rank": self.rank, "zone": self.zone, "gap_up": self.gap_up, "gap_down": self.gap_down,
-                "zone_above": self.zone_above, "zone_below": self.zone_below, "remaining": self.remaining,
-                "max_gain": self.max_gain, "settled": self.settled, "pressure": self.pressure, "rule": STAKES_RULE}
+        out: dict[str, Any] = {"rank": self.rank, "zone": self.zone, "gap_up": self.gap_up, "gap_down": self.gap_down,
+               "zone_above": self.zone_above, "zone_below": self.zone_below, "remaining": self.remaining,
+               "max_gain": self.max_gain, "settled": self.settled, "pressure": self.pressure, "rule": STAKES_RULE}
+        if self.places is not None:
+            out["places"] = self.places.as_json()
+        return out
+
+
+@dataclass(frozen=True, slots=True)
+class Places:
+    """stakes-v6 (IA-267, second audit C-04): what exactly a place of the table gives, and whether the title is within reach.
+
+    ``place`` / ``place_above`` / ``place_below``: the concrete place of the team's own zone and of the zones next to it (``PLACE_CODES``):
+    the competition a continental zone leads to (Champions League, Europa League, Conference League, Libertadores, Sudamericana...), read
+    from the provider's own words; ``continental`` when the words do not name it and nothing in the table settles it. Never guessed.
+    ``leader_gap``: points behind the first (0 for the leader); ``lead``: the leader's points over the second. ``title_race``: a
+    first division, the first place within ``TITLE_GAP`` points and still reachable, or held by no more than ``NEAR_POINTS``.
+    ``pressure``: v5's, except that a team in the title race reads ``title`` - Bayern 2nd, one point behind Dortmund with 23 rounds
+    to play, read «pelea plazas internacionales» on 3 Dec 2026 (stakes-v5 stops at the zone the team is in)."""
+
+    place: str | None
+    place_above: str | None
+    place_below: str | None
+    leader_gap: int | None
+    lead: int | None
+    title_race: bool
+    pressure: str
+    pressure_place: str | None
+    """The concrete place ``pressure`` is about when it is a continental fight: the own zone's, or the one above when the team is outside."""
+
+    def as_json(self) -> dict[str, Any]:
+        return {"rule": PLACES_RULE, "place": self.place, "place_above": self.place_above, "place_below": self.place_below,
+                "leader_gap": self.leader_gap, "lead": self.lead, "title_race": self.title_race, "pressure": self.pressure,
+                "pressure_place": self.pressure_place}
+
+
+PLACES_RULE = "stakes-v6"
+TITLE_GAP: Final = 3
+"""A team that is not first is in the title race when it is one win or less behind the leader (and the points are still to play): six
+points read the whole top half of a table at round 11 as title contenders."""
+PLACE_CODES = ("title", "ucl", "uel", "uecl", "libertadores", "sudamericana", "concacaf_cl", "leagues_cup", "afc_cl", "caf_cl",
+               "continental", "promotion", "playoff", "relegation", "relegation_playoff")
+"""The concrete places of stakes-v6. ``continental``: a place abroad whose competition the provider does not name."""
+_NAMED: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bafc\b"), "afc_cl"), (re.compile(r"\bcaf\b"), "caf_cl"), (re.compile(r"\bconcacaf\b"), "concacaf_cl"),
+    (re.compile(r"\bleagues cup\b"), "leagues_cup"), (re.compile(r"\bconference\b"), "uecl"), (re.compile(r"\beuropa\b"), "uel"),
+    (re.compile(r"\bsudamericana|sulamericana\b"), "sudamericana"), (re.compile(r"\blibertadores\b"), "libertadores"),
+    (re.compile(r"\bchampions\b"), "ucl"))
+"""Checked in this order: «AFC Champions League» is not the UEFA one, «Conference League» never the Champions League."""
+PLACES_SWITCH: Final = "FBI_CONTEXT_PLACES"
+PlacesMode = Literal["off", "shadow", "on"]
+
+
+def places_mode(env: Mapping[str, str] | None = None) -> PlacesMode:
+    """``FBI_CONTEXT_PLACES`` (IA-267): ``off`` (default, any other word) - stakes-v5 only; ``shadow`` - the packet also carries stakes-v6
+    (``Places``) and nothing a reader sees changes; ``on`` - the reading and Inicio read stakes-v6."""
+    word = (os.environ if env is None else env).get(PLACES_SWITCH, "off").strip().lower()
+    return "on" if word == "on" else "shadow" if word == "shadow" else "off"
+
+
+def named_place(description: str | None) -> str | None:
+    """The competition a provider's zone names, or None when it names none."""
+    d = (description or "").lower()
+    return next((code for rx, code in _NAMED if rx.search(d)), None)
+
+
+def place_of(description: str | None, kind: str | None, *, named_in_table: frozenset[str], uefa: bool) -> str | None:
+    """The concrete place of a zone (stakes-v6): its kind made precise. A continental zone the words do not name is the Conference League
+    only in a UEFA table that names the Champions League and the Europa League elsewhere (UEFA has three club competitions); else
+    ``continental``."""
+    if kind is None or kind in ("other",):
+        return None
+    d = (description or "").lower()
+    if kind == "relegation":
+        return "relegation_playoff" if _knockout(d) else "relegation"
+    if kind in ("title", "promotion", "playoff"):
+        return kind
+    if kind == "europe":
+        named = named_place(d)
+        if named is not None:
+            return named
+        if uefa and {"ucl", "uel"} <= named_in_table:
+            return "uecl"
+        return "continental"
+    return None
 
 
 STAKES_RULE = "stakes-v5"
@@ -319,7 +404,31 @@ def zone_kind(description: str | None, rank: int | None = None, *, top_flight: b
     return "other"
 
 
-def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None) -> Stakes | None:
+def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: str | None, zone_above: str | None,
+           zone_below: str | None, above: Sequence[TableRow], below: Sequence[TableRow], max_gain: int | None, pressure: str,
+           uefa: bool) -> Places:
+    """stakes-v6 on top of v5's reading of the same table (see ``Places``)."""
+    named = frozenset(p for p in (named_place(r.description) for r in rows) if p is not None)
+    place = place_of(me.description, zone, named_in_table=named, uefa=uefa)
+    p_above = place_of(above[-1].description, zone_above, named_in_table=named, uefa=uefa) if above else None
+    p_below = place_of(below[0].description, zone_below, named_in_table=named, uefa=uefa) if below else None
+    first = rows[0] if rows else None
+    second = rows[1] if len(rows) > 1 else None
+    leader_gap = None if first is None else first.points - me.points
+    lead = (me.points - second.points) if me.rank == 1 and second is not None else None
+    reach = None if max_gain is None else min(max_gain, NEAR_POINTS)
+    race = False
+    if zones.top_flight and reach is not None and max_gain and max_gain > 0 and first is not None and pressure != "settled":
+        race = (lead is not None and lead <= reach) or (me.rank != 1 and leader_gap is not None and leader_gap <= min(reach, TITLE_GAP))
+    new_pressure = "title" if race else pressure
+    target = None
+    if new_pressure == "europe":
+        target = place if zone == "europe" else p_above
+    return Places(place, p_above, p_below, leader_gap, lead, race, new_pressure, target)
+
+
+def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, with_places: bool = False,
+           uefa: bool = False) -> Stakes | None:
     """The team's position against the zones of its table. A zone is a run of ranks sharing the
     provider's description; the boundary above is the last rank of the nearest better zone, the
     boundary below the first rank of the nearest worse one."""
@@ -358,8 +467,10 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None) -> St
         if gap_up is not None and above and gap_up <= near:
             options.append((gap_up, 1, zone_above or "mid_table"))
         pressure = min(options)[2] if options else "mid_table"
+    extra = places(rows, me, zones, zone=zone, zone_above=zone_above, zone_below=zone_below, above=above, below=below,
+                   max_gain=max_gain, pressure=pressure, uefa=uefa) if with_places else None
     return Stakes(team_id, me.rank, zone, gap_up, gap_down, remaining, max_gain, settled, pressure, zone_above,
-                  zone_below)
+                  zone_below, extra)
 
 
 # ── form ─────────────────────────────────────────────────────────────────────

@@ -190,7 +190,13 @@ GLOSSARY: Final[dict[str, str]] = {
     "stakes_gap_up": "the team is [gap] points from the zone above it [zone]",
     "stakes_gap_down": "the team is [gap] points above the zone below it [zone]",
     "stakes_pressure": "what the team plays for [pressure: title, europe = international (continental) places - never «European» "
-                       "-, relegation, promotion, playoff; settled = nothing left in the table]",
+                       "-, relegation, promotion, playoff; settled = nothing left in the table]; with [leader_gap] the team is that many "
+                       "points behind the leader (0: it leads, [lead] points clear of the second) and is in the title race. Any stakes_* fact may carry "
+                       "[place], the EXACT place: ucl = UEFA Champions League, uel = UEFA Europa League, uecl = UEFA Conference League, "
+                       "libertadores = Copa Libertadores, sudamericana = Copa Sudamericana, concacaf_cl = Copa de Campeones de la Concacaf, "
+                       "leagues_cup = Leagues Cup, afc_cl = AFC Champions League, caf_cl = CAF Champions League, continental = a continental "
+                       "place the table does not name («plaza internacional»), relegation_playoff = the relegation play-off; name a "
+                       "competition only when [place] names it",
     "first_leg": "the first leg's score: [home_goals] of today's home side, [away_goals] of today's away side",
     "tie_outlook": "the aggregate after 90 minutes: the home side [home] is ahead if it wins today by [ahead_from] goals or "
                    "more (0: a draw is enough; negative: it may lose by that many), level if its margin is [level_at]",
