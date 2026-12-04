@@ -1,0 +1,329 @@
+"""The chronicle by paragraphs, ``user-narrative-v4`` (IA-268, plan of the second audit, C-07). Born in SHADOW beside v3.
+
+WHY. The second audit read the chronicle readers see (``user-narrative-v3``): a lead, a paragraph per side, the head-to-head and the
+risks, three or four sentences each - short, and organised by team rather than by what a reader asks first: what is at stake, how they
+come, who is missing, what the press says, what could go wrong. Bayern-Paderborn (3 Dec 2026) said «Bayern pelea plazas internacionales»
+of the second in the table one point from the leader, and nothing the press had published.
+
+WHAT IT IS. The same facts, the same news, the same checks, the same budget and the same model as v3 (``fbi.narrative.job``: every
+sentence carries its references and is checked number by number, language by language; a refused chronicle keeps its passing sentences,
+IA-264) - with a FIXED PLAN OF PARAGRAPHS instead of one per side:
+
+* ``context`` - what the match is and what each side plays for (the stakes, with the exact place of IA-267 when the packet has it);
+* ``form`` - how they arrive: results with score and opponent, runs, goals, top scorer, record at the venue;
+* ``availability`` - who is out or in doubt, with the provider's reason, and the news about it;
+* ``press`` - what the press published about the match (previews, a coach's press conference), ALWAYS attributed («según Marca»), in
+  paraphrase: no literal quote until the owner's decision DM-08 on quoting;
+* ``h2h`` - the last meetings;
+* ``risks`` - what could go wrong, rumours and contradictions called what they are;
+* ``closing`` - one or two sentences of what to watch, resting on facts already told: no news, no descriptive factor.
+
+A match with no press to tell gets the BASIC edition (no ``press`` paragraph); with press, the ADVANCED one (``content.edition``). Every
+paragraph has a ceiling from the facts it has; a paragraph without facts is not written.
+
+ADDED CHECKS (never one taken away from v3): no quotation marks at all (paraphrase, DM-08); a ``press`` sentence cites a news item and
+attributes it; news about the press never outside ``press`` or ``risks``; the ``closing`` cites no news and no descriptive factor.
+
+SWITCH. ``FBI_USER_NARRATIVE_VERSION``: anything but ``shadow`` (default ``v3``) - nothing; ``shadow`` - after v3's own pass, the job
+writes v4 for at most ``MAX_PER_RUN`` matches (``ai.user_narratives``, ``version = user-narrative-v4``). Readers keep reading v3
+(``fbi.api.services.reading.NARRATIVE_VERSION``); turning v4 on for them is a separate activation, after the owner's sample.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from collections.abc import Mapping
+from dataclasses import replace
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Final, Literal
+
+import httpx
+import psycopg
+import structlog
+from psycopg.rows import dict_row, tuple_row
+from pydantic import BaseModel, ConfigDict
+
+from fbi.ai import user_budget
+from fbi.ai.brief import descriptive_factor
+from fbi.ai.config import AiSettings
+from fbi.ai.providers.base import LlmProvider
+from fbi.ai.usage import UsageLedger
+from fbi.api.services.story import Fact
+from fbi.narrative import job
+from fbi.narrative.job import NarrativeInput, NewsItem, RunReport, SentenceOut
+
+log = structlog.get_logger(__name__)
+
+VERSION: Final = "user-narrative-v4"
+SWITCH: Final = "FBI_USER_NARRATIVE_VERSION"
+SECTIONS: Final = ("context", "form", "availability", "press", "h2h", "risks", "closing")
+MAX_PER_RUN: Final = 4
+"""v4 calls in one run of the job, after v3's: about US$ 0.01 a run at most (v3 costs about US$ 0.003 a call)."""
+
+CONTEXT_CODES: Final = frozenset({"match_intro", "match_kind", "first_leg", "tie_outlook", "stakes_zone", "stakes_gap_up",
+                                  "stakes_gap_down", "stakes_pressure"})
+FORM_CODES: Final = frozenset({"form", "venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer", "result"})
+AVAILABILITY_CODES: Final = frozenset({"absence", "key_absences"})
+H2H_CODES: Final = frozenset({"h2h", "h2h_meeting"})
+AVAILABILITY_NEWS: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
+"""News kinds about whether a player will play: told in ``availability``; any other kind (a coach, a preview) is press."""
+TOLD: Final = ("CONFIRMED", "PROBABLE")
+
+Mode = Literal["off", "shadow"]
+
+
+def mode(env: Mapping[str, str] | None = None) -> Mode:
+    return "shadow" if (os.environ if env is None else env).get(SWITCH, "v3").strip().lower() == "shadow" else "off"
+
+
+# ── what the model returns ────────────────────────────────────────────────────────────────────────────────────────────
+
+class LanguageOutV4(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    context: list[SentenceOut]
+    form: list[SentenceOut]
+    availability: list[SentenceOut]
+    press: list[SentenceOut]
+    h2h: list[SentenceOut]
+    risks: list[SentenceOut]
+    closing: list[SentenceOut]
+
+
+class NarrativeOutV4(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    es: LanguageOutV4
+    en: LanguageOutV4
+    news: list[job.NewsOut] = []
+
+
+def _language_schema() -> dict[str, Any]:
+    return {"type": "object", "additionalProperties": False, "required": list(SECTIONS),
+            "properties": {k: {"type": "array", "items": job._sentence_schema()} for k in SECTIONS}}
+
+
+SCHEMA: Final[dict[str, Any]] = {
+    "type": "object", "additionalProperties": False, "required": ["es", "en", "news"],
+    "properties": {"es": _language_schema(), "en": _language_schema(), "news": job.SCHEMA["properties"]["news"]},
+}
+
+
+# ── the paragraph plan ────────────────────────────────────────────────────────────────────────────────────────────────
+
+def section_of(code: str) -> str:
+    if code in CONTEXT_CODES:
+        return "context"
+    if code in AVAILABILITY_CODES:
+        return "availability"
+    if code in H2H_CODES:
+        return "h2h"
+    return "form"
+
+
+def is_press(n: NewsItem) -> bool:
+    return n.kind not in AVAILABILITY_NEWS and n.status in TOLD
+
+
+def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[str, int]) -> tuple[tuple[Fact, ...], dict[str, int], str]:
+    """The facts placed in v4's paragraphs, the most sentences each paragraph may have, and the edition. Pure."""
+    placed = tuple(replace(f, section=section_of(f.code)) for f in facts)
+    codes = [f.code for f in placed]
+    stakes = sum(1 for c in codes if c.startswith("stakes_"))
+    tie = any(c in ("first_leg", "tie_outlook") for c in codes)
+    caps: dict[str, int] = {}
+    if any(c in CONTEXT_CODES for c in codes):
+        caps["context"] = min(4, 1 + (1 if stakes else 0) + (1 if stakes >= 4 else 0) + (1 if tie else 0))
+    extras = sum(1 for c in codes if c in ("venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer"))
+    caps["form"] = min(6, 3 + min(3, extras))
+    absences = sum(1 for c in codes if c == "absence")
+    availability_news = sum(1 for n in news if n.kind in AVAILABILITY_NEWS and n.status in TOLD)
+    if absences or availability_news:
+        caps["availability"] = min(4, 1 + min(3, absences + availability_news))
+    press = sum(1 for n in news if is_press(n))
+    if press:
+        caps["press"] = min(3, press)
+    if "h2h_meeting" in codes:
+        caps["h2h"] = 2
+    if "risks" in v3_caps:
+        caps["risks"] = 3
+    caps["closing"] = 2
+    ordered: dict[str, int] = {s: caps[s] for s in SECTIONS if s in caps}
+    return placed, ordered, ("advanced" if press else "basic")
+
+
+def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> NarrativeInput | str:
+    """v3's input re-planned in paragraphs, or why there is none (v3's own codes)."""
+    base = job.build_input(conn, fixture_id, at=at)
+    if isinstance(base, str):
+        return base
+    facts, caps, edition = plan(base.facts, base.news, base.caps)
+    return replace(base, facts=facts, caps=caps, version=VERSION, translate=False, edition=edition)
+
+
+# ── the instruction ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+PLAN_TEXT: Final = (
+    "PARAGRAPHS, in this order, only the keys of limits; any other is an empty list. Each is ONE flowing paragraph of as many "
+    "sentences as its facts support and never more than its limit; never pad.\n"
+    "- context: what the match is (the competition, the round, a derby, the second leg of a tie) and what EACH side plays for - its "
+    "place in the table, the exact place it fights for when [place] names it, the points to the leader or to the zone.\n"
+    "- form: how both sides arrive: their latest results with the score and the opponent, their runs, their goals, the top scorer, "
+    "the record at this venue. Tell the home side first, then the away side.\n"
+    "- availability: who is out or in doubt on each side, with the cause as the provider gives it, and what the news on absences and "
+    "line-ups say.\n"
+    "- press: what the press published about the match - a preview, a coach's press conference, a statement - from the news items "
+    "whose kind is not an absence or a line-up. EVERY sentence cites its news item and names who says it («según Marca», «el "
+    "técnico dijo en rueda de prensa, según Kicker», «according to Marca»). PARAPHRASE ONLY: never a literal quote, never quotation "
+    "marks.\n"
+    "- h2h: the last meetings between the two with their score, and what they show.\n"
+    "- risks: what could go wrong as the facts show it: absences and doubts, a side without a win, news that are only probable, a "
+    "rumour or a contradiction. Never invent a risk.\n"
+    "- closing: one or two sentences on what to watch in the match, resting ONLY on facts already told above (cite them): never a "
+    "news item, never the head-to-head as a cause, never a prediction.\n\n"
+)
+_START, _END = "SECTIONS, in this order", "STYLE."
+
+
+def _system() -> str:
+    s = job.SYSTEM
+    a, b = s.index(_START), s.index(_END)
+    s = s[:a] + PLAN_TEXT + s[b:]
+    t = s.index("TRANSLATE.")
+    u = s.index("THE CODES OF THE FACTS")
+    s = s[:t] + s[u:]
+    s = s.replace(" translate: news items to put into English.", " translate: always empty; return news as an empty list.")
+    s = s.replace("Quote someone only if the claim itself quotes him; never invent a statement, a quote or a curiosity.",
+                  "Never quote anyone literally and never use quotation marks: tell what was said in your own words, attributed; never "
+                  "invent a statement or a curiosity.")
+    return s
+
+
+SYSTEM: Final = _system()
+
+
+# ── the added checks ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+QUOTES: Final = re.compile("[\"\u201c\u201d\u201e\u00ab\u00bb\u2018]")
+"""Any double quotation mark or guillemet, and an opening single one - a literal quote waits for DM-08. The apostrophe (O'Higgins,
+United's, don't) is not one."""
+PRESS_SAYS: Final[dict[str, re.Pattern[str]]] = {
+    "es": job._words([r"\bsegun\b", r"\binforma\w*", r"\bpublic\w*", r"\brecog\w*", r"\breport\w*", r"\bdijo\b", r"\bdeclar\w*",
+                      r"\bexplic\w*", r"\bafirm\w*", r"\bsenal\w*", r"\badelant\w*", r"\bprensa\b", r"\bmedios?\b"]),
+    "en": job._words([r"\baccording to\b", r"\breport\w*", r"\bsaid\b", r"\bsays\b", r"\btold\b", r"\bwrote\b", r"\bpublish\w*",
+                      r"\bexplain\w*", r"\bstated?\b", r"\bpress\b", r"\bmedia\b"]),
+}
+
+
+def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) -> str | None:
+    """What v4 adds to v3's checks of one sentence (``job.check_sentence`` already passed)."""
+    text = job._clean(s.text)
+    bare = job._strip_names(text, inp.names)
+    if QUOTES.search(text) is not None:
+        return "a quotation mark: paraphrase, never quote (DM-08)"
+    refs = [r.strip() for r in s.refs]
+    news = {n.ref: n for n in inp.news}
+    cited = [news[r] for r in refs if r in news]
+    folded = job.fold(bare)
+    if section == "press":
+        if not cited:
+            return "a press sentence cites no news item"
+        if PRESS_SAYS[lang].search(folded) is None and not any(n.source and job.fold(n.source) in job.fold(text) for n in cited):
+            return "a press sentence that does not say who says it"
+    elif any(is_press(n) for n in cited) and section != "risks":
+        return f"press ({next(n.ref for n in cited if is_press(n))}) outside the press paragraph"
+    if section == "closing":
+        if cited:
+            return "the closing rests on news"
+        factor = descriptive_factor(refs, inp.validated)
+        if factor is not None:
+            return f"the closing rests on {factor}, a DESCRIPTIVE factor"
+    return None
+
+
+SPEC: Final = job.Spec(VERSION, SYSTEM, SCHEMA, NarrativeOutV4, SECTIONS, extra_check, "submit_chronicle")
+
+
+# ── the shadow pass ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+DUE_SQL: Final = """
+SELECT n.fixture_id
+  FROM ai.user_narratives n JOIN core.fixtures f ON f.id = n.fixture_id
+ WHERE n.version = %(v3)s AND n.status = 'ok' AND n.created_at > %(since)s AND f.kickoff_at > %(at)s
+   AND NOT EXISTS (SELECT 1 FROM ai.user_narratives w
+                    WHERE w.fixture_id = n.fixture_id AND w.version = %(v4)s AND w.created_at > %(recent)s
+                      AND w.status IN ('ok', 'rejected', 'invalid_output'))
+ GROUP BY n.fixture_id, f.kickoff_at
+ ORDER BY max(n.created_at) DESC, f.kickoff_at
+ LIMIT %(limit)s
+"""
+"""The matches v3 wrote a chronicle for in the last day, before their kick-off, without a v4 of the last two hours: v4 is written for
+what readers are shown, newest first, so the owner compares the two on the same matches."""
+
+TRIED_TODAY_SQL: Final = "SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %s AND created_at >= %s AND version = %s"
+
+
+def run_shadow(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, cap: Decimal, today: datetime, report: RunReport,
+               ledger: UsageLedger | None = None, transport: httpx.BaseTransport | None = None,
+               provider: tuple[LlmProvider, str] | None = None, mode_word: Mode | None = None) -> None:
+    """v4 for the matches v3 just told, at most ``MAX_PER_RUN`` calls; counted in ``report`` as ``v4_<outcome>``. Never raises."""
+    if (mode() if mode_word is None else mode_word) != "shadow":
+        return
+    try:
+        with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(DUE_SQL, {"v3": job.VERSION, "v4": VERSION, "since": at - job.AHEAD, "at": at, "recent": at - job.RECHECK_AFTER,
+                                  "limit": job.CANDIDATES})
+            due = [int(r["fixture_id"]) for r in cur.fetchall()]
+    except psycopg.Error as exc:
+        log.error("user_narrative_v4.due_failed", error=type(exc).__name__)
+        report.counts["v4_errors"] += 1
+        return
+    written = 0
+    for fixture_id in due:
+        if written >= MAX_PER_RUN:
+            report.counts["v4_left_for_next_run"] += 1
+            continue
+        try:
+            with conn.transaction():
+                outcome = _one(conn, settings, fixture_id, at=at, cap=cap, today=today, ledger=ledger, transport=transport,
+                               provider=provider)
+        except Exception as exc:  # one match must never stop the others, nor v3's report
+            report.counts["v4_errors"] += 1
+            log.error("user_narrative_v4.match_failed", fixture_id=fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])
+            continue
+        if isinstance(outcome, str):
+            report.counts[f"v4_{outcome}"] += 1
+            if outcome == "user_over_budget":
+                return
+            continue
+        report.counts[f"v4_{outcome.status}"] += 1
+        report.cost_usd += outcome.cost
+        if outcome.status in job.WRITTEN:
+            written += 1
+        elif outcome.status in ("over_budget", "not_configured"):
+            return
+        log.info("user_narrative_v4.match", fixture_id=fixture_id, status=outcome.status, cost_usd=str(outcome.cost),
+                 problems=len(outcome.problems))
+
+
+def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *, at: datetime, cap: Decimal, today: datetime,
+         ledger: UsageLedger | None, transport: httpx.BaseTransport | None,
+         provider: tuple[LlmProvider, str] | None) -> job.Outcome | str:
+    inp = build_input(conn, fixture_id, at=at)
+    if isinstance(inp, str):
+        return inp
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(job.ANSWERED_SQL, {"fixture": fixture_id, "input": inp.hash})
+        answered = cur.fetchone()
+        cur.execute(TRIED_TODAY_SQL, (fixture_id, today, VERSION))
+        tried = int((cur.fetchone() or (0,))[0])
+    if answered is not None and answered[0] in ("ok", "rejected", "invalid_output"):
+        return "already_answered"
+    if tried >= job.MAX_PER_DAY:
+        return "day_cap"
+    if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
+        return "user_over_budget"
+    return job.narrate(conn, settings, inp, at=at, ledger=ledger, transport=transport, provider=provider, spec=SPEC)
+
+
+__all__ = ["MAX_PER_RUN", "SECTIONS", "SPEC", "SWITCH", "SYSTEM", "VERSION", "build_input", "extra_check", "mode", "plan", "run_shadow"]

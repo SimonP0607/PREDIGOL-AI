@@ -1,0 +1,100 @@
+"""IA-268 over a real database: with ``FBI_USER_NARRATIVE_VERSION=shadow`` the job writes the paragraph chronicle (``user-narrative-v4``)
+beside v3, for the match v3 just told, with the same checks and the readers' budget; readers keep reading v3; with the switch at its
+default nothing of v4 is written or paid. The transaction is rolled back."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import psycopg
+import pytest
+
+from fbi.narrative import v4
+from tests.integration.conftest import Seed
+from tests.integration.test_match_forecast import World, world  # noqa: F401  (the fixture)
+from tests.integration.test_user_narrative import Model, S, answer, frozen, match, narrative, run  # noqa: F401
+
+pytestmark = pytest.mark.integration
+
+
+def chronicle(ids: dict[str, int]) -> dict[str, Any]:
+    """A paragraph chronicle that passes every check against the story of the v3 tests (basic edition: no press to tell)."""
+    doubt, rum = f"E:{ids['doubt']}", f"E:{ids['rumour']}"
+
+    def lang(es: bool) -> dict[str, Any]:
+        t = (lambda a, b: a) if es else (lambda a, b: b)
+        return {
+            "context": [S(t("Partido de la Premier League, jornada 9: el Manchester United se juega las plazas europeas y el Liverpool, "
+                            "el título.", "A Premier League match in round 9: Manchester United play for the European places and "
+                            "Liverpool for the title."), "P:fixture", "P:stakes.home", "P:stakes.away")],
+            "form": [S(t("El Manchester United viene de ganar 2-1 al Mainz en casa, tras empatar 0-0 con el Brighton.",
+                         "Manchester United come off a 2-1 home win over Mainz, after a 0-0 draw at Brighton."),
+                       "P:results.home.1", "P:results.home.2"),
+                     S(t("El Liverpool llega tras ganar 3-0 en el campo del Chelsea.", "Liverpool arrive after a 3-0 win at Chelsea."),
+                       "P:results.away.1")],
+            "availability": [S(t("Lisandro Martínez, titular habitual, es baja por una lesión en el isquiotibial y Tom Heaton es duda "
+                                 "por un golpe.", "Lisandro Martínez, a regular starter, is out with a hamstring injury and Tom Heaton "
+                                 "is a doubt after a knock."), "P:absences.home.1", "P:absences.home.2"),
+                             S(t("Según marca.com, Mohamed Salah es duda por unas molestias en el tobillo.",
+                                 "According to marca.com, Mohamed Salah is a doubt with discomfort in his ankle."), doubt)],
+            "press": [],
+            "h2h": [S(t("Los últimos cruces fueron un 2-2 hace 6 meses y una victoria del Liverpool por 0-1 hace 12 meses.",
+                        "The last meetings were a 2-2 draw 6 months ago and a Liverpool win by 0-1 12 months ago."),
+                      "P:h2h.meeting.1", "P:h2h.meeting.2")],
+            "risks": [S(t("Hay un rumor sin confirmar sobre el portero titular del Manchester United.",
+                          "There is an unconfirmed rumour about Manchester United's first-choice goalkeeper."), rum)],
+            "closing": [S(t("Habrá que ver cómo suple el Manchester United la baja de Lisandro Martínez.",
+                            "It remains to be seen how Manchester United cover for Lisandro Martínez."), "P:absences.home.1")],
+        }
+
+    return {"es": lang(True), "en": lang(False), "news": []}
+
+
+def test_v4_is_written_beside_v3_in_shadow_and_readers_keep_v3(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(v4.SWITCH, "shadow")
+    model = Model(answer(ids), chronicle(ids))
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and report.counts["v4_ok"] == 1, report.counts
+    assert len(model.asked) == 2 and model.asked[1].schema_name == "submit_chronicle"
+    sent = model.asked[1].user
+    assert '"context"' in sent and '"translate": []' in sent and "Parte del proveedor" not in sent
+    assert "PARAPHRASE ONLY" in model.asked[1].system
+    rows = db.execute("SELECT version, status, content FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id", (fid,)).fetchall()
+    assert [(r[0], r[1]) for r in rows] == [("user-narrative-v3", "ok"), ("user-narrative-v4", "ok")]
+    content = rows[1][2]
+    assert [s["key"] for s in content["es"]] == ["context", "form", "availability", "h2h", "risks", "closing"]
+    assert content["edition"] == "basic" and len(content["es"]) >= 4
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["version"] == "user-narrative-v3", "readers keep v3"
+    spent = db.execute("SELECT count(*) FROM ai.user_usage WHERE fixture_id = %s", (fid,)).fetchone()
+    assert spent is not None and spent[0] == 2, "v4 is paid from the readers' budget, like v3"
+    again = run(db, Model())
+    assert again.counts["v4_ok"] == 0, "the same match is not written again within two hours"
+
+
+def test_with_the_switch_at_its_default_nothing_of_v4_is_written(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.delenv(v4.SWITCH, raising=False)
+    model = Model(answer(ids))
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and not any(k.startswith("v4_") for k in report.counts)
+    assert len(model.asked) == 1
+    versions = [r[0] for r in db.execute("SELECT version FROM ai.user_narratives WHERE fixture_id = %s", (fid,)).fetchall()]
+    assert versions == ["user-narrative-v3"]
+
+
+def test_a_v4_with_a_literal_quote_is_refused_and_v3_is_untouched(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(v4.SWITCH, "shadow")
+    bad = chronicle(ids)
+    for lang in ("es", "en"):
+        bad[lang]["closing"] = [S("El técnico dijo: «vamos a ganar».", "P:absences.home.1")]
+    report = run(db, Model(answer(ids), bad, bad))
+    assert report.counts["ok"] == 1 and report.counts["v4_rejected"] == 1, report.counts
+    row = db.execute("SELECT status, rejected FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
+                     (fid, v4.VERSION)).fetchone()
+    assert row is not None and row[0] == "rejected" and any("quotation" in p["why"] for p in row[1])
