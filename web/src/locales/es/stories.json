@@ -87,7 +87,10 @@
     "topics": "Por tema",
     "window": "Historias de las últimas {hours} horas",
     "empty": "Todavía no hay historias en las últimas {hours} horas.",
-    "emptyBody": "Cuando una fuente publique algo de un partido o un equipo, aparece aquí."
+    "emptyBody": "Cuando una fuente publique algo de un partido o un equipo, aparece aquí.",
+    "tabAll": "Portada",
+    "recent": "Más recientes",
+    "legend": "Cómo leer el nivel de confirmación"
   },
   "filters": {
     "label": "Filtros",
