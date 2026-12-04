@@ -399,6 +399,10 @@
   {
    "interruptor": "FBI_PARLAY_EXPLANATIONS",
    "motivo": "IA-259: en sombra en producción desde el 2-dic-2026, después del recuento de 26 del 26-nov que fija este registro"
+  },
+  {
+   "interruptor": "FBI_PICK_WHY",
+   "motivo": "IA-270, 2.ª parte (4-dic-2026): nace apagado; su modo shadow pone el porqué corto en cada tarjeta y cuenta los picks sin respaldo; on los retira. Se registra aquí hasta que producción lo tenga en sombra"
   }
  ]
 }

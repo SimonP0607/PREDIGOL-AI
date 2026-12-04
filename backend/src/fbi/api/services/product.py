@@ -37,6 +37,7 @@ from fbi.api.contracts.product import (
     ParlayLeg,
     PickCard,
     PicksBoard,
+    PickWhy,
     Source,
     StartedPick,
     TeamBadge,
@@ -45,7 +46,7 @@ from fbi.api.contracts.records import ItemAi
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import product as repo
-from fbi.api.services import center, home_board, pick_status, picks_decision
+from fbi.api.services import center, home_board, pick_status, pick_why, picks_decision
 from fbi.api.services.pick_status import Applied
 from fbi.api.services.records import ai_items
 from fbi.core import match_state
@@ -152,6 +153,20 @@ def card(r: Row, verdict: Leg | Reject, moment: datetime, cfg: GateConfig, *, ap
         user_status=status, status_reason=reason, context_pending=pending, decision=decision,
         plausibility=None if plausibility.mode() == "off" else plausibility.judge(p_model, p_market),
     )
+
+
+def _with_why(conn: Conn, all_cards: list[PickCard]) -> tuple[list[PickCard], int | None]:
+    """IA-270 (C-01, C-18): each card with its short why, and the rule «without a why there is no pick» - by ``FBI_PICK_WHY``. Returns the
+    cards and how many have no football fact in their favour (taken out with ``on``, only counted in ``shadow``; None when off)."""
+    word = pick_why.mode()
+    if word == "off" or not all_cards:
+        return all_cards, None if word == "off" else 0
+    known = pick_why.kept(conn, (c.pick_id for c in all_cards))
+    out = [c.model_copy(update={"why": PickWhy(**known.get(c.pick_id, {"verdict": None}))}) for c in all_cards]
+    fallen = sum(1 for c in out if pick_why.falls(known.get(c.pick_id)))
+    if word == "on":
+        out = [c for c in out if not pick_why.falls(known.get(c.pick_id))]
+    return out, fallen
 
 
 def cards(rows: Iterable[Row], moment: datetime, cfg: GateConfig, *, applied: Applied) -> list[PickCard]:
@@ -279,6 +294,7 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
     applied = pick_status.applied_now(conn, (int(r["fixture_id"]) for r in kept), at=moment)
     kept, from_intelligence = _read_intelligence(conn, kept, moment)
     all_cards = cards(kept, moment, cfg, applied=applied)
+    all_cards, without_why = _with_why(conn, all_cards)
     # A list and one match (its Picks tab) alike show a reader the RECOMMENDED picks only (UX-002, «solo verde»), and the Top 5
     # is always such a list; the owner's preview shows every pick with its state.
     shown = listed(all_cards, include_shadow=include_shadow)
@@ -297,6 +313,7 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
     board = PicksBoard(source=_source(include_shadow), top=top, picks=shown,
                        competitions=sorted(competitions.values(), key=lambda c: c.name), markets=markets,
                        window_hours=hours, reason=reason, withheld=len(all_cards) - len(shown), started=started,
+                       without_why=without_why,
                        decision_source="intelligence" if from_intelligence else "legacy")
     newest = max((p.price_at for p in shown if p.price_at), default=None)
     return ok(board, count=len(shown), data_as_of=newest)

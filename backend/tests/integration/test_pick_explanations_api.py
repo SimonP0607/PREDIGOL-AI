@@ -92,3 +92,28 @@ def test_the_read_writes_nothing(world: World) -> None:
     c.get(LIST)
     c.get(f"{LIST}/{world.picks['D']}")
     assert world.db.execute("SELECT count(*), max(built_at) FROM ai.pick_explanations").fetchone() == before
+
+
+def test_ia270_the_card_carries_its_why_and_without_one_it_is_not_a_pick(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """C-01/C-18: with ``FBI_PICK_WHY`` in shadow each card carries the why of its kept explanation and the board counts the picks nothing
+    backs; with ``on`` those are not shown, not even in the owner's preview. Off, nothing is read."""
+    from tests.integration.test_pick_states import data
+
+    keep(world)
+    kept = dict(world.db.execute("SELECT pick_id, verdict FROM ai.pick_explanations").fetchall())
+    assert kept and set(kept.values()) == {"sin_respaldo"}, "a world without statistics: nothing backs its picks"
+    owner = client(world.db)
+    monkeypatch.delenv("FBI_PICK_WHY", raising=False)
+    off = data(owner, "/api/v1/picks", preview="shadow", hours=168)
+    assert off["without_why"] is None and all(c["why"] is None for c in off["picks"])
+    monkeypatch.setenv("FBI_PICK_WHY", "shadow")
+    shadow = data(owner, "/api/v1/picks", preview="shadow", hours=168)
+    marked = {c["pick_id"]: c["why"] for c in shadow["picks"]}
+    assert marked and all(w is not None for w in marked.values())
+    assert {i for i, w in marked.items() if w["verdict"] == "sin_respaldo"} == set(kept) & set(marked)
+    assert all(w["es"] is None for i, w in marked.items() if i in kept), "nothing backs it: no sentence is made up"
+    assert shadow["without_why"] == len(set(kept) & set(marked)) >= 1
+    monkeypatch.setenv("FBI_PICK_WHY", "on")
+    on = data(owner, "/api/v1/picks", preview="shadow", hours=168)
+    assert not {c["pick_id"] for c in on["picks"]} & set(kept), "without a why there is no pick, not even in evaluation"
+    assert {c["pick_id"] for c in on["picks"]} == set(marked) - set(kept)

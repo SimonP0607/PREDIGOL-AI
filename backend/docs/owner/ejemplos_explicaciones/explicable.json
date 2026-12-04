@@ -1962,7 +1962,17 @@
     "pick_id": 7,
     "plan_hash": "5c4c5cbd64919b9cff4ded0cd5a46ab365cb0f2a960fd79933345d4a4bb7ad42",
     "verdict": "explicable",
-    "version": "pick-explanation-v1"
+    "version": "pick-explanation-v1",
+    "why_short": {
+      "against": true,
+      "en": "Getafe won 13 of 18 matches this season (in its league it happens in 45 of 100). Against it: Getafe lost 3 of 5 matches, its latest (in its league it happens in 29 of 100).",
+      "es": "Getafe ganó 13 de 18 partidos esta temporada (en su liga pasa en 45 de cada 100). En contra: Getafe perdió 3 de 5 partidos, los más recientes (en su liga pasa en 29 de cada 100).",
+      "facts": [
+        "S:11:win:season:all",
+        "S:11:loss:u5:all"
+      ],
+      "version": "why-short-v1"
+    }
   },
   "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no es un pick, un partido ni una cifra reales. SYNTHETIC: invented data for the design canvas; not a real pick, match or figure.",
   "synthetic": true,

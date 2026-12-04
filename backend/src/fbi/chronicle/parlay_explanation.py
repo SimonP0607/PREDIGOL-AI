@@ -21,7 +21,7 @@ contradicts the legs). A check that cannot be measured does not make it fail, an
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final
@@ -58,6 +58,9 @@ class LegIn:
     """The verdict of the pick's explanation; None when it was not built."""
     qualified: bool
     conflicts: tuple[str, ...] = ()
+    why: Mapping[str, Any] | None = None
+    """IA-270 (C-02): the short why of the leg's pick (``pick_explanation.why_short_of``), the same sentence Picks and Inicio show; None
+    when the pick's explanation was not built or nothing backs it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +111,8 @@ class Explanation:
     risk_es: str
     risk_en: str
     version: str = VERSION
+    legs: tuple[tuple[int, Mapping[str, Any] | None], ...] = ()
+    """IA-270 (C-02): each leg's number and its short why, in order."""
 
     def check(self, code: str) -> Check:
         return next(c for c in self.checks if c.code == code)
@@ -121,7 +126,8 @@ class Explanation:
     def as_json(self) -> dict[str, Any]:
         return {"version": self.version, "parlay_id": self.parlay_id, "verdict": self.verdict, "one_in": self.one_in, "weakest": self.weakest,
                 "risk": {"es": self.risk_es, "en": self.risk_en}, "checks": [c.as_json() for c in self.checks],
-                "effects": [e.as_json() for e in self.effects]}
+                "effects": [e.as_json() for e in self.effects],
+                "legs": [{"leg_no": n, "why_short": None if w is None else dict(w)} for n, w in self.legs]}
 
 
 def _product(values: Sequence[float]) -> float:
@@ -261,7 +267,7 @@ def explain(p: ParlayIn) -> Explanation:
     checks = (_explicables(p), _prices(p), _distinct(p), _dependence(p), _joint(p), _odds(p), _conflicts(p), _settlement(p), _not_a_recommendation(p))
     one_in, weakest, effects, es, en = _risk(p)
     verdict = NO_COMBINABLE if any(c.state == NO_CUMPLE for c in checks) else COMBINABLE
-    return Explanation(p.parlay_id, verdict, checks, one_in, weakest, effects, es, en)
+    return Explanation(p.parlay_id, verdict, checks, one_in, weakest, effects, es, en, legs=tuple((leg.leg_no, leg.why) for leg in p.legs))
 
 
 __all__ = ["CHECKS", "COMBINABLE", "CUMPLE", "NO_COMBINABLE", "NO_CUMPLE", "SIN_MEDIR", "VERSION", "Check", "Effect", "Explanation", "LegIn", "ParlayIn",

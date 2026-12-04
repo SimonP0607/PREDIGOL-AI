@@ -34,6 +34,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final
 
 from fbi.chronicle import plan_v2, quick_reading
+from fbi.picks.why import WHY_VERSION, why_short_of
 
 VERSION: Final = "pick-explanation-v1"
 LANGS: Final = ("es", "en")
@@ -139,8 +140,10 @@ class Explanation:
         return self.verdict != SIN_RESPALDO
 
     def as_json(self) -> dict[str, Any]:
+        parts = [p.as_json() for p in self.parts]
         return {"version": self.version, "pick_id": self.pick_id, "fixture_id": self.fixture_id, "verdict": self.verdict,
-                "conflicts": list(self.conflicts), "plan_hash": self.plan_hash, "parts": [p.as_json() for p in self.parts]}
+                "conflicts": list(self.conflicts), "plan_hash": self.plan_hash, "parts": parts,
+                "why_short": why_short_of({"parts": parts})}
 
 
 # ── numbers, as they are written ─────────────────────────────────────────────────────────────────────────────
@@ -317,5 +320,26 @@ def explain(pick: PickIn, plan: plan_v2.Plan, *, reviews: Sequence[ReviewIn] = (
     return Explanation(pick.pick_id, pick.fixture_id, verdict, parts, plan.hash, tuple(s.code for s in conflicts))
 
 
-__all__ = ["DISAGREE", "DOWNGRADES", "EN_CONFLICTO", "EXPLICABLE", "MAX_FACTS", "MIN_HOUSES", "PARTS", "SIN_RESPALDO", "STALE", "VERDICTS", "VERSION",
-           "Explanation", "Part", "PickIn", "ReviewIn", "SiblingIn", "Statement", "explain", "points"]
+__all__ = [
+    "DISAGREE",
+    "DOWNGRADES",
+    "EN_CONFLICTO",
+    "EXPLICABLE",
+    "MAX_FACTS",
+    "MIN_HOUSES",
+    "PARTS",
+    "SIN_RESPALDO",
+    "STALE",
+    "VERDICTS",
+    "VERSION",
+    "WHY_VERSION",
+    "Explanation",
+    "Part",
+    "PickIn",
+    "ReviewIn",
+    "SiblingIn",
+    "Statement",
+    "explain",
+    "points",
+    "why_short_of",
+]

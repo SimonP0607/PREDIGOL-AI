@@ -62,7 +62,8 @@ def load(conn: psycopg.Connection[Any], parlay_id: int) -> Loaded | None:
             leg_no=int(r["leg_no"]), fixture_id=int(r["fixture_id"]), home_team_id=int(r["home_team_id"]), away_team_id=int(r["away_team_id"]),
             competition_id=int(r["competition_id"]), odds=float(r["odds"]), p_low=float(r["p_low"]), price_at=r["price_at"], status=str(r["status"]),
             verdict=None if explanation is None else explanation.verdict, qualified=qualified,
-            conflicts=() if explanation is None else explanation.conflicts))
+            conflicts=() if explanation is None else explanation.conflicts,
+            why=None if explanation is None else pe.why_short_of(explanation.as_json())))
     parlay = px.ParlayIn(
         parlay_id=int(head["id"]), source=str(head["source"]), combined_odds=float(head["combined_odds"]), p_all_low=float(head["p_all_low"]),
         ready_at=head["ready_at"], legs=tuple(legs), settled_at=head["settled_at"],
