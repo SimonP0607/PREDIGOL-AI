@@ -78,3 +78,14 @@ def test_a_combination_is_settled_from_final_results_with_its_own_frozen_odds(wo
     row = world.db.execute("SELECT result, profit_units, n_won, n_lost, n_void FROM ai.parlay_lab_settlements WHERE combo_id = %s", (cid,)).fetchone()
     assert row is not None and row[0] == "won" and row[1] == Decimal(odds) - 1 and (row[2], row[3], row[4]) == (2, 0, 0)
     assert store.settle(world.db, at=later, before=later)["settled"] == 0, "a settled combination is not settled again"
+
+
+def test_ia272_the_long_draw_writes_one_to_many_legs_under_its_own_version(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_PARLAY_LAB_LEGS", "shadow")
+    r = job.run(world.db, at=NOW, mode_word="shadow", budget=BUDGET, code_version="test")
+    assert r.wave is not None and r.combos > 0
+    versions = {v for (v,) in world.db.execute("SELECT DISTINCT rule_version FROM ai.parlay_lab_combos")}
+    assert versions == {g.VERSION_LONG}
+    legs = {n for (n,) in world.db.execute("SELECT DISTINCT n_legs FROM ai.parlay_lab_combos")}
+    assert 1 in legs, "the selections alone are the reference"
+    assert scalar(world.db.execute("SELECT count(*) FROM ai.parlay_lab_waves WHERE rule_version = %s", (g.VERSION_LONG,))) == 1

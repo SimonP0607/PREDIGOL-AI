@@ -27,6 +27,7 @@ from fbi.parlaylab.switch import (
     SWITCH,
     Mode,
     every_minutes,
+    legs_mode,
     mode,
 )
 from fbi.picks import parlay_lab_store as store
@@ -71,15 +72,18 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, mode_word: Mode | None =
     wave = f"{day.isoformat()}#{slot}"
     made: tuple[int, int] | None = None
     report = g.WaveReport()
+    long = legs_mode() == "shadow"  # IA-272: 1 to 20 legs (parlay-lab-v2), FBI_PARLAY_LAB_LEGS
+    version = g.leg_plan(long)[2]
     with conn.cursor() as cur:
-        cur.execute("SELECT 1 FROM ai.parlay_lab_waves WHERE rule_version = %s AND day = %s AND slot = %s", (g.VERSION, day, slot))
+        cur.execute("SELECT 1 FROM ai.parlay_lab_waves WHERE rule_version = %s AND day = %s AND slot = %s", (version, day, slot))
         exists = cur.fetchone() is not None
     if not exists:
         window = (at + timedelta(minutes=store.MIN_MINUTES_TO_KICKOFF), at + WINDOW)
         pool = store.load_pool(conn, at=at, until=window[1])
-        combos, report = g.generate(pool, wave=wave, budget=budget)
+        combos, report = g.generate(pool, wave=wave, budget=budget, long=long)
         with conn.transaction():
-            made = store.write_wave(conn, day=day, slot=slot, at=at, window=window, combos=combos, report=report, budget=budget, code_version=code_version)
+            made = store.write_wave(conn, day=day, slot=slot, at=at, window=window, combos=combos, report=report, budget=budget, code_version=code_version,
+                                    version=version)
     counts = store.settle(conn, at=at, before=at - SETTLE_AFTER)
     _report(conn, at=at, code_version=code_version)
     return RunReport(word, wave if made is not None else None, report.pool_size, 0 if made is None else made[0], 0 if made is None else made[1],

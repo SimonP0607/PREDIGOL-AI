@@ -294,7 +294,7 @@ def get_parlay_lab_generation(conn: Db, day: Day = None, limit: Annotated[int, Q
 
 @router.get("/intelligence/parlay-lab/results", response_model=Envelope[dict[str, Any]])
 def get_parlay_lab_results(conn: Db, date_from: Annotated[date | None, Query(alias="from")] = None, date_to: Annotated[date | None, Query(alias="to")] = None,
-                           n_legs: Annotated[int | None, Query(ge=2, le=5)] = None, structure: LabStructure | None = None, scope: LabScope | None = None,
+                           n_legs: Annotated[int | None, Query(ge=1, le=20)] = None, structure: LabStructure | None = None, scope: LabScope | None = None,
                            band: LabBand | None = None, eligible: bool | None = None, market: Market | None = None,
                            competition: Annotated[int | None, Query(ge=1, le=2**62)] = None,
                            by: Annotated[list[LabGroupKey] | None, Query()] = None) -> Envelope[dict[str, Any]]:
@@ -307,7 +307,7 @@ def get_parlay_lab_results(conn: Db, date_from: Annotated[date | None, Query(ali
 
 @router.get("/intelligence/parlay-lab/combos", response_model=Envelope[dict[str, Any]])
 def get_parlay_lab_combos(conn: Db, date_from: Annotated[date | None, Query(alias="from")] = None, date_to: Annotated[date | None, Query(alias="to")] = None,
-                          n_legs: Annotated[int | None, Query(ge=2, le=5)] = None, structure: LabStructure | None = None, scope: LabScope | None = None,
+                          n_legs: Annotated[int | None, Query(ge=1, le=20)] = None, structure: LabStructure | None = None, scope: LabScope | None = None,
                           band: LabBand | None = None, eligible: bool | None = None, market: Market | None = None,
                           competition: Annotated[int | None, Query(ge=1, le=2**62)] = None,
                           cursor: Annotated[int | None, Query(ge=1, le=2**62)] = None,
