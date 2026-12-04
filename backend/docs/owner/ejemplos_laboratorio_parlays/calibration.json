@@ -62,9 +62,17 @@
     ],
     "brier": 0.2292,
     "criterion": {
+      "days_settled": 1,
       "max_optimism_pp": 2.0,
       "meets": null,
-      "reason": "muestra_insuficiente"
+      "minimums": {
+        "clusters": 200,
+        "clusters_observation": 30,
+        "days": 30,
+        "settled": 100
+      },
+      "reason": "muestra_insuficiente",
+      "settled_clusters": 1
     },
     "n": 3,
     "no_data": null,

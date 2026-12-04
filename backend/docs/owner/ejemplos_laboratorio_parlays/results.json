@@ -8,6 +8,7 @@
       "groups": [
         {
           "brier": 0.0625,
+          "days_settled": 1,
           "generated": 1,
           "hit_rate": 0.0,
           "hit_rate_ci95": [
@@ -31,11 +32,13 @@
           "roi_per_unit": -1.0,
           "sample": "muestra_insuficiente",
           "settled": 1,
+          "settled_clusters": 1,
           "void": 0,
           "won": 0
         },
         {
           "brier": 0.0625,
+          "days_settled": 1,
           "generated": 1,
           "hit_rate": 0.0,
           "hit_rate_ci95": [
@@ -59,11 +62,13 @@
           "roi_per_unit": -1.0,
           "sample": "muestra_insuficiente",
           "settled": 1,
+          "settled_clusters": 1,
           "void": 0,
           "won": 0
         },
         {
           "brier": 0.5625,
+          "days_settled": 1,
           "generated": 2,
           "hit_rate": 1.0,
           "hit_rate_ci95": [
@@ -87,13 +92,21 @@
           "roi_per_unit": 4.29,
           "sample": "muestra_insuficiente",
           "settled": 1,
+          "settled_clusters": 1,
           "void": 0,
           "won": 1
         }
       ],
       "min_settled": 100,
+      "minimums": {
+        "clusters": 200,
+        "clusters_observation": 30,
+        "days": 30,
+        "settled": 100
+      },
       "overall": {
         "brier": 0.2292,
+        "days_settled": 1,
         "generated": 4,
         "hit_rate": 0.3333,
         "hit_rate_ci95": [
@@ -116,6 +129,7 @@
         "roi_per_unit": 0.7633,
         "sample": "muestra_insuficiente",
         "settled": 3,
+        "settled_clusters": 1,
         "void": 0,
         "won": 1
       },

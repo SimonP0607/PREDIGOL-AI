@@ -39,7 +39,8 @@ FILTERS_SQL: Final = f"""
 """
 ROWS_SQL: Final = f"""
 SELECT c.id, c.n_legs, c.structure, c.scope, c.band, c.eligible, c.p_joint::float8 AS p_joint, c.combined_odds::float8 AS combined_odds,
-       s.result, s.profit_units::float8 AS profit_units, {DAY_SQL} AS day
+       s.result, s.profit_units::float8 AS profit_units, {DAY_SQL} AS day,
+       (SELECT array_agg(DISTINCT l.pick_id) FROM ai.parlay_lab_legs l WHERE l.combo_id = c.id) AS pick_ids
   FROM ai.parlay_lab_combos c LEFT JOIN ai.parlay_lab_settlements s ON s.combo_id = c.id
  WHERE TRUE {FILTERS_SQL}
  ORDER BY c.id DESC LIMIT %(cap)s
@@ -119,7 +120,24 @@ def summary(conn: Conn, *, at: datetime) -> dict[str, Any]:
                        "without_joint_probability": t.get("not_computed"), "settled": t.get("settled"), "pending": combos - int(t.get("settled") or 0),
                        "overdue_to_settle": t.get("overdue"), "first_at": t.get("first_at"), "last_at": t.get("last_at")},
             "note": "Todo es interno y en sombra: nada se publica ni se aconseja; el retorno es por unidad nominal e hipotético.",
-            "sample_minimum": ev.MIN_SETTLED}
+            "sample_minimum": ev.MIN_SETTLED, "minimums": ev.minimums(), "effective_sample": effective_sample(conn)}
+
+
+SETTLED_SQL: Final = f"""
+SELECT c.id, {DAY_SQL} AS day, (SELECT array_agg(DISTINCT l.pick_id) FROM ai.parlay_lab_legs l WHERE l.combo_id = c.id) AS pick_ids
+  FROM ai.parlay_lab_combos c JOIN ai.parlay_lab_settlements s ON s.combo_id = c.id
+ ORDER BY c.id DESC LIMIT %(cap)s
+"""
+
+
+def effective_sample(conn: Conn) -> dict[str, Any]:
+    """IA-272 (C-25): what the settled combinations are worth as evidence, now - settled combinations, independent clusters among them, distinct
+    days - and the state that follows (``muestra_insuficiente`` / ``exploratoria`` / ``suficiente``). The console shows this state, never the count of
+    combinations alone."""
+    done = fetch_all(conn, SETTLED_SQL, {"cap": MAX_ROWS})
+    clusters, days = ev.effective(done)
+    return {"settled_combinations": len(done), "settled_clusters": clusters, "days_with_settled": days,
+            "status": ev.sample_status(len(done), clusters, days), "minimums": ev.minimums(), "capped": len(done) >= MAX_ROWS}
 
 
 def generation(conn: Conn, *, day: date | None, limit: int) -> dict[str, Any]:
@@ -277,13 +295,14 @@ def calibration(conn: Conn, *, frm: date | None, to: date | None, eligible: bool
         p_mean = sum(r["p_joint"] for r in inside) / len(inside) if inside else None
         bins.append({"from": low, "to": min(high, 1.0), "n": len(inside), "p_joint_mean": None if p_mean is None else round(p_mean, 4),
                      "hit_rate": round(hits / len(inside), 4) if inside else None, "hit_rate_ci95": ev.wilson(hits, len(inside)),
-                     "sample": "suficiente" if len(inside) >= ev.MIN_SETTLED else "muestra_insuficiente"})
+                     "sample": ev.sample_status(len(inside), *ev.effective(inside))})
     g = ev.group(done, (("all", True),))
-    ok = None if g.optimism_pp is None or g.n_p < ev.MIN_SETTLED else g.optimism_pp <= OPTIMISM_LIMIT_PP
+    ok = None if g.optimism_pp is None or g.sample != "suficiente" else g.optimism_pp <= OPTIMISM_LIMIT_PP
     return {"version": VERSION, "available": True, "no_data": None if done else "sin dato", "n": len(done),
             "without_joint_probability": sum(1 for r in rows if r["p_joint"] is None and r["result"] is not None),
             "bins": bins, "optimism_pp": g.optimism_pp, "brier": g.brier,
-            "criterion": {"max_optimism_pp": OPTIMISM_LIMIT_PP, "meets": ok, "reason": None if ok is not None else "muestra_insuficiente"},
+            "criterion": {"max_optimism_pp": OPTIMISM_LIMIT_PP, "meets": ok, "reason": None if ok is not None else g.sample,
+                          "settled_clusters": g.settled_clusters, "days_settled": g.days_settled, "minimums": ev.minimums()},
             "risk": {"roi_per_unit": g.roi, "roi_ci95": g.roi_ci, "note": "retorno hipotético por unidad nominal; no es dinero ganado"}}
 
 

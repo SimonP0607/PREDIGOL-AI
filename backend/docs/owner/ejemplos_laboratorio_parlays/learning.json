@@ -18,9 +18,16 @@
           "days_with_settled": 1,
           "distinct_matches": 2,
           "distinct_selections": 2,
+          "minimums": {
+            "clusters": 200,
+            "clusters_observation": 30,
+            "days": 30,
+            "settled": 100
+          },
           "note": "Las combinaciones comparten selecciones y partidos: la muestra efectiva es la de grupos independientes (clusters), no la de combinaciones.",
           "settled_clusters": 1,
-          "settled_combinations": 3
+          "settled_combinations": 3,
+          "status": "muestra_insuficiente"
         },
         "totals": {
           "combinations": 4,
@@ -54,9 +61,16 @@
       "days_with_settled": 1,
       "distinct_matches": 2,
       "distinct_selections": 2,
+      "minimums": {
+        "clusters": 200,
+        "clusters_observation": 30,
+        "days": 30,
+        "settled": 100
+      },
       "note": "Las combinaciones comparten selecciones y partidos: la muestra efectiva es la de grupos independientes (clusters), no la de combinaciones.",
       "settled_clusters": 1,
-      "settled_combinations": 3
+      "settled_combinations": 3,
+      "status": "muestra_insuficiente"
     },
     "thresholds": {
       "alpha": 0.05,
