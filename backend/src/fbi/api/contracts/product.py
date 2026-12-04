@@ -85,6 +85,10 @@ class PickCard(Contract):
     freshness: Freshness
     value_now: bool = Field(description="Passes the value gate at this moment.")
     value_reason: str | None = Field(description="The gate it fails, as a code, when value_now is false.")
+    plausibility: Literal["ok", "anomalia_datos"] | None = Field(
+        default=None, description="IA-270: with FBI_PICK_DISPLAY_PROB on or in shadow, «anomalia_datos» when the model is 20 points or "
+                                  "more from the market (a symptom of bad data, never value); null when the guard is off or there is no "
+                                  "market.")
     user_status: UserStatus = Field(description=(
         "The pick's visible state (plan UX, B3; fbi/picks/user_status.py, the one table): RECOMMENDED, CAUTION (the applied AI "
         "review downgrades it), NOT_RECOMMENDED (no value at the best price now, or the applied review rejects it) or "

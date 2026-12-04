@@ -83,6 +83,10 @@
   {
    "date": "2026-11-24",
    "reason": "UX-232 (PM-13-07): GET /api/v1/odds/best retired with the old Cuotas page; the explorer's /odds/board replaced it. It answers 404 now; the snapshot holds five routes (BestOddsBoard and its five schemas leave with it)"
+  },
+  {
+   "date": "2026-12-04",
+   "reason": "IA-270: PickCard.plausibility (guardia de plausibilidad, segunda auditoría C-19)"
   }
  ],
  "routes": {
@@ -7604,6 +7608,22 @@
       "pick_id": {
        "title": "Pick Id",
        "type": "integer"
+      },
+      "plausibility": {
+       "anyOf": [
+        {
+         "enum": [
+          "ok",
+          "anomalia_datos"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-270: with FBI_PICK_DISPLAY_PROB on or in shadow, «anomalia_datos» when the model is 20 points or more from the market (a symptom of bad data, never value); null when the guard is off or there is no market.",
+       "title": "Plausibility"
       },
       "price_at": {
        "anyOf": [

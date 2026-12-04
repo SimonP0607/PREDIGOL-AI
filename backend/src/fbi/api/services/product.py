@@ -55,7 +55,7 @@ from fbi.parlays import correlation as corr
 from fbi.parlays.engine import Candidate, GateConfig, Leg, Reject
 from fbi.parlays.persist import RULE_VERSION as PARLAY_RULE
 from fbi.parlays.persist import leg_pool
-from fbi.picks import user_status
+from fbi.picks import plausibility, user_status
 from fbi.picks.daily import DAY_TZ, RISK, Ranked, load_candidates, passing, product_day
 from fbi.picks.daily import Source as DailySource
 
@@ -149,6 +149,7 @@ def card(r: Row, verdict: Leg | Reject, moment: datetime, cfg: GateConfig, *, ap
         fair_odds=(Decimal(1) / p_market).quantize(Q3, ROUND_HALF_UP) if p_market else None,
         edge=edge, ev=ev, freshness=freshness, value_now=value_now, value_reason=value_reason,
         user_status=status, status_reason=reason, context_pending=pending, decision=decision,
+        plausibility=None if plausibility.mode() == "off" else plausibility.judge(p_model, p_market),
     )
 
 
