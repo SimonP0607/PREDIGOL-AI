@@ -239,12 +239,15 @@ function PickCardBody({
           testId="explain-pick"
           className={ASK_BUTTON}
         />
-        <PickDetailLink pickId={pick.pick_id} />
+        {/* The way in and the bookmark stay together when the row breaks (a narrow card in two columns). */}
         {choosable && !onMatch ? (
-          <span className="ml-auto">
+          <div className="flex flex-1 basis-auto items-center gap-2">
+            <PickDetailLink pickId={pick.pick_id} />
             <SaveToggle sel={pickableOfCard(pick)} label={label} />
-          </span>
-        ) : null}
+          </div>
+        ) : (
+          <PickDetailLink pickId={pick.pick_id} />
+        )}
       </div>
       {onMatch ? (
         <div className="border-t border-border/70 px-4 py-3">

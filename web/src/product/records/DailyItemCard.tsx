@@ -196,18 +196,21 @@ export function DailyItemCard({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2">
         <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
-        {!started && !noPrices ? <SaveToggle sel={pickableOfItem(item)} label={label} /> : null}
-        <Link
-          to="/matches/$fixtureId"
-          params={{ fixtureId: String(m.fixture_id) }}
-          search={search}
-          onClick={open}
-          data-testid="pick-more"
-          className="tap-y relative -mx-1 inline-flex min-h-9 items-center gap-0.5 rounded-md px-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          {t("records.card.more")}
-          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-        </Link>
+        {/* The way in and the bookmark stay together when the row breaks (design K01: bookmark at the end of the row). */}
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/matches/$fixtureId"
+            params={{ fixtureId: String(m.fixture_id) }}
+            search={search}
+            onClick={open}
+            data-testid="pick-more"
+            className="tap-y relative -mx-1 inline-flex min-h-9 items-center gap-0.5 rounded-md px-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            {t("records.card.more")}
+            <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+          </Link>
+          {!started && !noPrices ? <SaveToggle sel={pickableOfItem(item)} label={label} /> : null}
+        </div>
       </div>
       {/* The owner's, in the evaluation set only: what a reader never sees on a pick (plan de Inicio, 2.3). */}
       {admin && evaluation ? (
