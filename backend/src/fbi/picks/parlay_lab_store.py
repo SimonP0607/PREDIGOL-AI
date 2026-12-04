@@ -48,15 +48,15 @@ def load_pool(conn: psycopg.Connection[Any], *, at: datetime, until: datetime) -
 
 
 def write_wave(conn: psycopg.Connection[Any], *, day: Any, slot: int, at: datetime, window: tuple[datetime, datetime], combos: list[g.Combo],
-               report: g.WaveReport, budget: g.Budget, code_version: str | None) -> tuple[int, int] | None:
+               report: g.WaveReport, budget: g.Budget, code_version: str | None, version: str = g.VERSION) -> tuple[int, int] | None:
     """One wave and its combinations; returns (combinations written, of them eligible), or ``None`` when that wave already exists (idempotent).
     A combination already registered by an earlier wave (same legs, same odds) is left as it was, not rewritten. The wave row carries its final
     counts from the start because the table is append-only."""
     with conn.cursor() as cur:
-        cur.execute("SELECT 1 FROM ai.parlay_lab_waves WHERE rule_version = %s AND day = %s AND slot = %s", (g.VERSION, day, slot))
+        cur.execute("SELECT 1 FROM ai.parlay_lab_waves WHERE rule_version = %s AND day = %s AND slot = %s", (version, day, slot))
         if cur.fetchone() is not None:
             return None
-        cur.execute("SELECT combo_key FROM ai.parlay_lab_combos WHERE rule_version = %s AND combo_key = ANY(%s)", (g.VERSION, [c.key for c in combos]))
+        cur.execute("SELECT combo_key FROM ai.parlay_lab_combos WHERE rule_version = %s AND combo_key = ANY(%s)", (version, [c.key for c in combos]))
         known = {str(r[0]) for r in cur.fetchall()}
         fresh = [c for c in combos if c.key not in known]
         eligible = sum(c.eligible for c in fresh)
@@ -64,7 +64,7 @@ def write_wave(conn: psycopg.Connection[Any], *, day: Any, slot: int, at: dateti
             "INSERT INTO ai.parlay_lab_waves (rule_version, day, slot, generated_at, window_from, window_to, pool_size, pool_used, fixtures, attempts, "
             "n_combos, n_eligible, seconds, stopped_by, budgets, by_stratum, code_version) "
             "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-            (g.VERSION, day, slot, at, window[0], window[1], report.pool_size, report.pool_used, report.fixtures, report.attempts, len(fresh), eligible,
+            (version, day, slot, at, window[0], window[1], report.pool_size, report.pool_used, report.fixtures, report.attempts, len(fresh), eligible,
              report.seconds, report.stopped_by, Jsonb({"max_combos": budget.max_combos, "max_pool": budget.max_pool, "max_seconds": budget.max_seconds}),
              Jsonb(report.by_stratum), code_version))
         wave = cur.fetchone()
@@ -74,7 +74,7 @@ def write_wave(conn: psycopg.Connection[Any], *, day: Any, slot: int, at: dateti
                 "INSERT INTO ai.parlay_lab_combos (wave_id, rule_version, combo_key, n_legs, structure, scope, band, stratum, combined_odds, p_joint, "
                 "p_joint_low, p_joint_method, ev, eligible, exploratory_reasons, dependence, first_kickoff, last_kickoff, known_at) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-                (int(wave[0]), g.VERSION, c.key, c.n_legs, c.structure, c.scope, c.band, c.stratum, c.combined_odds, c.p_joint, c.p_joint_low,
+                (int(wave[0]), version, c.key, c.n_legs, c.structure, c.scope, c.band, c.stratum, c.combined_odds, c.p_joint, c.p_joint_low,
                  c.p_joint_method, c.ev, c.eligible, Jsonb(list(c.exploratory_reasons)), Jsonb(list(c.dependence)),
                  c.legs[0].kickoff_at, c.legs[-1].kickoff_at, at))
             made = cur.fetchone()

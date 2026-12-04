@@ -26,9 +26,24 @@ from decimal import Decimal
 from typing import Final, Literal
 
 VERSION: Final = "parlay-lab-v1"
+VERSION_LONG: Final = "parlay-lab-v2"
+"""IA-272 (second audit, C-24): the draw with 1 to 20 legs, used when ``FBI_PARLAY_LAB_LEGS=shadow``. A new version because the same pool and
+wave draw other combinations (the draw is deterministic per version); v1's combinations are kept and read together with v2's."""
 N_LEGS: Final = (2, 3, 4, 5)
 LEG_SHARE: Final = {2: 0.35, 3: 0.35, 4: 0.20, 5: 0.10}
 """Share of a wave's budget per number of legs."""
+N_LEGS_LONG: Final = tuple(range(1, 21))
+LEG_SHARE_LONG: Final = {1: 0.05, 2: 0.25, 3: 0.22, 4: 0.14, 5: 0.10, 6: 0.06, 7: 0.05, 8: 0.04, 9: 0.02, 10: 0.02,
+                         **dict.fromkeys(range(11, 21), 0.005)}
+"""IA-272: the same budget (``Budget.max_combos``) shared over 1 to 20 legs - most of it where the questions are (2 to 5), a steady trickle for the
+long ones. One leg is the reference: the selections alone. From six legs up a stratum takes any combined odds (they are all long)."""
+BANDED_UP_TO: Final = 5
+LOW_PRECISION: Final = Decimal("0.00000001")
+"""The store keeps a joint probability with eight decimals: a smaller product is not stored as zero, it is left uncomputed and labelled."""
+
+
+def leg_plan(long: bool) -> tuple[tuple[int, ...], dict[int, float], str]:
+    return (N_LEGS_LONG, LEG_SHARE_LONG, VERSION_LONG) if long else (N_LEGS, LEG_SHARE, VERSION)
 BANDS: Final = (("lt2_5", Decimal(0), Decimal("2.5")), ("2_5_to_5", Decimal("2.5"), Decimal(5)), ("5_to_10", Decimal(5), Decimal(10)),
                 ("10_to_25", Decimal(10), Decimal(25)), ("ge25", Decimal(25), Decimal(10) ** 9))
 """Bands of the combined odds, as ``[low, high)``."""
@@ -143,13 +158,13 @@ def band_of(odds: Decimal) -> str:
     return BANDS[-1][0]
 
 
-def combo_key(legs: Sequence[PoolLeg]) -> str:
+def combo_key(legs: Sequence[PoolLeg], version: str = VERSION) -> str:
     parts = sorted(f"{x.fixture_id}|{x.market_key}|{x.selection}|{x.line}|{x.odds}" for x in legs)
-    return hashlib.sha256((VERSION + "#" + "#".join(parts)).encode()).hexdigest()[:40]
+    return hashlib.sha256((version + "#" + "#".join(parts)).encode()).hexdigest()[:40]
 
 
-def seed_of(wave: str, stratum: str) -> int:
-    return int(hashlib.sha256(f"{VERSION}|{wave}|{stratum}".encode()).hexdigest()[:15], 16)
+def seed_of(wave: str, stratum: str, version: str = VERSION) -> int:
+    return int(hashlib.sha256(f"{version}|{wave}|{stratum}".encode()).hexdigest()[:15], 16)
 
 
 def dependence_of(legs: Sequence[PoolLeg]) -> tuple[dict[str, object], ...]:
@@ -175,7 +190,7 @@ def j_no(legs: Sequence[PoolLeg], leg: PoolLeg) -> int:
     raise ValueError("leg not in legs")
 
 
-def build(legs: Sequence[PoolLeg], *, structure: Structure, stratum: str) -> Combo:
+def build(legs: Sequence[PoolLeg], *, structure: Structure, stratum: str, version: str = VERSION) -> Combo:
     odds = math.prod((x.odds for x in legs), start=Decimal(1)).quantize(Decimal("0.0001"))
     days = {x.day for x in legs}
     teams: Counter[int] = Counter()
@@ -191,25 +206,35 @@ def build(legs: Sequence[PoolLeg], *, structure: Structure, stratum: str) -> Com
         reasons.extend(f"pata:{r}" for r in x.passes_rules())
     reasons = sorted(set(reasons))
     independent = structure == "distinct" and not any(d.get("kind") == "shared_team" for d in dep)
-    p_joint = math.prod((x.p_model for x in legs), start=Decimal(1)).quantize(Decimal("0.00000001")) if independent else None
+    p_joint = math.prod((x.p_model for x in legs), start=Decimal(1)).quantize(LOW_PRECISION) if independent else None
+    if p_joint is not None and p_joint < LOW_PRECISION:
+        p_joint = None  # IA-272: too small for the store's eight decimals - not computed, and said so
+        independent = False
+        reasons = sorted({*reasons, "probabilidad_conjunta_bajo_precision"})
     p_low = None
     if independent and all(x.p_low is not None for x in legs):
-        p_low = math.prod((x.p_low for x in legs if x.p_low is not None), start=Decimal(1)).quantize(Decimal("0.00000001"))
+        p_low = math.prod((x.p_low for x in legs if x.p_low is not None), start=Decimal(1)).quantize(LOW_PRECISION)
+        if p_low < LOW_PRECISION:
+            p_low = None
     ev = (p_joint * odds - 1).quantize(Decimal("0.000001")) if p_joint is not None else None
-    return Combo(key=combo_key(legs), legs=tuple(sorted(legs, key=lambda x: (x.kickoff_at, x.fixture_id, x.market_key, x.selection))),
+    return Combo(key=combo_key(legs, version), legs=tuple(sorted(legs, key=lambda x: (x.kickoff_at, x.fixture_id, x.market_key, x.selection))),
                  n_legs=len(legs), structure=structure, scope="same_day" if len(days) == 1 else "multiday", band=band_of(odds),
                  combined_odds=odds, p_joint=p_joint, p_joint_low=p_low,
                  p_joint_method="product_independent" if independent else "not_computed", ev=ev, eligible=not reasons,
                  exploratory_reasons=tuple(reasons), dependence=dep, stratum=stratum)
 
 
-def strata(budget: Budget) -> list[tuple[str, int, Structure, str | None, int, bool]]:
+def strata(budget: Budget, *, long: bool = False) -> list[tuple[str, int, Structure, str | None, int, bool]]:
     """(name, n_legs, structure, band or None, quota, only legs that pass every rule) for every stratum of a wave."""
     out: list[tuple[str, int, Structure, str | None, int, bool]] = []
+    legs, shares, _ = leg_plan(long)
     distinct_total = int(budget.max_combos * (1 - SAME_MATCH_SHARE))
     for kind, only_good, weight in (("d", False, 1 - ELIGIBLE_POOL_SHARE), ("e", True, ELIGIBLE_POOL_SHARE)):
-        for n in N_LEGS:
-            share = int(distinct_total * weight * LEG_SHARE[n])
+        for n in legs:
+            share = int(distinct_total * weight * shares[n])
+            if n > BANDED_UP_TO or n == 1:
+                out.append((f"{kind}{n}:any", n, "distinct", None, max(1, share), only_good))
+                continue
             per_band = max(1, share // len(BANDS))
             for name, _, _ in BANDS:
                 out.append((f"{kind}{n}:{name}", n, "distinct", name, per_band, only_good))
@@ -219,7 +244,8 @@ def strata(budget: Budget) -> list[tuple[str, int, Structure, str | None, int, b
     return out
 
 
-def generate(pool: Sequence[PoolLeg], *, wave: str, budget: Budget | None = None, clock: Callable[[], float] = time.monotonic) -> tuple[list[Combo], WaveReport]:
+def generate(pool: Sequence[PoolLeg], *, wave: str, budget: Budget | None = None, clock: Callable[[], float] = time.monotonic,
+             long: bool = False) -> tuple[list[Combo], WaveReport]:
     """The combinations of one wave and what the draw did. Deterministic given the pool (as a set), the wave name and the budget; stops at the
     time budget, so a slow machine draws fewer, never different ones for the strata it finished."""
     budget = budget or Budget()
@@ -241,11 +267,12 @@ def generate(pool: Sequence[PoolLeg], *, wave: str, budget: Budget | None = None
     for x in rows:
         if not x.passes_rules():
             good_by_fixture.setdefault(x.fixture_id, []).append(x)
-    for name, n, structure, band, quota, only_good in strata(budget):
+    version = leg_plan(long)[2]
+    for name, n, structure, band, quota, only_good in strata(budget, long=long):
         if clock() - started > budget.max_seconds:
             report.stopped_by = "time"
             break
-        rng = random.Random(seed_of(wave, name))
+        rng = random.Random(seed_of(wave, name, version))
         got = 0
         attempts = 0
         while got < quota and attempts < quota * ATTEMPTS_PER_COMBO:
@@ -266,7 +293,7 @@ def generate(pool: Sequence[PoolLeg], *, wave: str, budget: Budget | None = None
                     if not others:
                         break
                     legs.append(rng.choice(by_fixture[rng.choice(others)]))
-            combo = build(legs, structure=structure, stratum=name)
+            combo = build(legs, structure=structure, stratum=name, version=version)
             if (band is not None and combo.band != band) or combo.key in seen:
                 continue
             seen.add(combo.key)

@@ -101,3 +101,35 @@ def test_a_third_of_the_distinct_budget_is_drawn_only_from_legs_that_pass_every_
     assert good and all(not x.passes_rules() for c in good for x in c.legs)
     assert all(c.eligible or c.exploratory_reasons == ("equipo_repetido",) for c in good), "only a repeated team can still keep one out"
     assert rep.eligible >= len(good) // 2
+
+
+# ── IA-272 (second audit, C-24): 1 to 20 legs inside the same budget ──
+
+def test_the_long_draw_covers_one_to_twenty_legs_within_the_budget_and_is_its_own_version() -> None:
+    combos, rep = g.generate(pool(), wave="w", budget=g.Budget(max_combos=1000), long=True)
+    legs = {c.n_legs for c in combos}
+    assert 1 in legs and {6, 10, 20} <= legs and max(legs) == 20
+    assert len(combos) <= 1000 and rep.combos == len(combos) and len({c.key for c in combos}) == len(combos)
+    short, _ = g.generate(pool(), wave="w", budget=g.Budget(max_combos=1000))
+    assert {c.n_legs for c in short} <= {2, 3, 4, 5}, "off: the draw of v1, unchanged"
+    assert not {c.key for c in combos} & {c.key for c in short}, "v2's keys never collide with v1's"
+    again, _ = g.generate(list(reversed(pool())), wave="w", budget=g.Budget(max_combos=1000), long=True)
+    assert [c.key for c in again] == [c.key for c in combos], "deterministic"
+    single = next(c for c in combos if c.n_legs == 1)
+    assert single.p_joint == single.legs[0].p_model and single.combined_odds == single.legs[0].odds
+
+
+def test_a_joint_probability_below_the_stores_precision_is_left_uncomputed_and_labelled() -> None:
+    legs = [leg(f, p="0.35", odds="2.80", p_low="0.30") for f in range(1, 21)]
+    c = g.build(legs, structure="distinct", stratum="d20:any", version=g.VERSION_LONG)
+    assert c.p_joint is None and c.p_joint_method == "not_computed" and c.p_joint_low is None and not c.eligible
+    assert "probabilidad_conjunta_bajo_precision" in c.exploratory_reasons
+    ok = g.build(legs[:5], structure="distinct", stratum="d5:any", version=g.VERSION_LONG)
+    assert ok.p_joint is not None and ok.p_joint_method == "product_independent"
+
+
+def test_the_legs_switch_is_born_off() -> None:
+    from fbi.parlaylab import switch
+
+    assert switch.legs_mode({}) == "off" and switch.legs_mode({"FBI_PARLAY_LAB_LEGS": "shadow"}) == "shadow"
+    assert switch.legs_mode({"FBI_PARLAY_LAB_LEGS": "on"}) == "off"

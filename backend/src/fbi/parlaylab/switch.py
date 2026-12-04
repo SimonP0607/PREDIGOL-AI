@@ -29,3 +29,11 @@ def every_minutes(env: Mapping[str, str] | None = None) -> int:
         return max(MIN_MINUTES, int((os.environ if env is None else env).get(MINUTES_SWITCH, EVERY_MINUTES)))
     except ValueError:
         return EVERY_MINUTES
+
+
+LEGS_SWITCH: Final = "FBI_PARLAY_LAB_LEGS"
+
+
+def legs_mode(env: Mapping[str, str] | None = None) -> Mode:
+    """IA-272 (second audit, C-24): ``shadow`` draws 1 to 20 legs (``parlay-lab-v2``) inside the same budget; ``off`` (default) keeps 2 to 5."""
+    return "shadow" if (os.environ if env is None else env).get(LEGS_SWITCH, "off").strip().lower() == "shadow" else "off"
