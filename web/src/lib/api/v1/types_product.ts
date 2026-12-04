@@ -241,6 +241,11 @@ export interface HomeResult {
   /** The shoot-out's score, when there was one. */
   pens_home?: number | null;
   pens_away?: number | null;
+  /**
+   * What stood out of the match - many goals, an upset, a derby, red cards -, one line written by PrediGol Intelligence (second
+   * audit, Inicio). Not emitted yet: the row draws it when it comes and says nothing while it is absent.
+   */
+  highlight?: string | null;
 }
 
 /**
@@ -257,6 +262,11 @@ export interface HomeReason {
 export interface HomeRelevant {
   match: LiveMatch;
   reasons: HomeReason[];
+  /**
+   * A paragraph of reading about the match, written by PrediGol Intelligence (second audit, Inicio). Not emitted yet: Inicio draws
+   * it under the reasons when it comes and says nothing while it is absent.
+   */
+  analysis?: string | null;
 }
 
 /** A match of the next 36 hours with something at stake: one reason. */

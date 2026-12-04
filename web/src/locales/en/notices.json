@@ -8,9 +8,6 @@
     "update": "Update",
     "general": "General notice"
   },
-  "updates": {
-    "fromOwner": "Notice from PrediGol"
-  },
   "admin": {
     "title": "Communiqués",
     "description": "The owner's notices to readers: maintenance, incident, update or general notice. Always a draft, a preview and a phrase to publish.",

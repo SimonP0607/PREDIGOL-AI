@@ -50,7 +50,7 @@ import { OfflineNote } from "./offline";
 import { NewsBlock } from "./NewsBlock";
 import { SuggestionCard } from "@/product/favorites/SuggestionCard";
 import { ContextBlock, TodayBlock } from "./TodayBlocks";
-import { TodayMatchesBlock } from "./TodayMatches";
+import { ofToday, TodayMatchesBlock } from "./TodayMatches";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { AtStakeBlock, RelevantNowBlock } from "./HomeStakes";
 import { ResultsBlock } from "./ResultsBlock";
@@ -263,7 +263,7 @@ export function HomePage() {
   // «El día en PrediGol»: counted from what the page already has (sheets I01, I03, I06)
   const hero = heroFacts(
     board.data?.data,
-    today.data?.data ? (today.data.data.matches.data?.length ?? 0) : null,
+    today.data?.data ? ofToday(todayMatches).length : null,
     home.data?.data
       ? (home.data.data.live.data?.length ?? 0) + (home.data.data.relevant?.data?.length ?? 0)
       : null,

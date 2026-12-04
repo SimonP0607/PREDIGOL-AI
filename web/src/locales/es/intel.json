@@ -3,7 +3,6 @@
     "match": "Partido"
   },
   "day": {
-    "title": "El día de PrediGol Intelligence",
     "prev": "Día anterior",
     "next": "Día siguiente",
     "today": "Hoy",
@@ -14,8 +13,6 @@
     "limited": "Contexto externo limitado",
     "cost": "Coste IA del día",
     "tokens": "Tokens (entrada / salida)",
-    "statesTitle": "Estado de cada candidato",
-    "statesHelp": "La última decisión de cada selección de los partidos del día.",
     "depthTitle": "Profundidad del análisis",
     "passes": "Pasadas",
     "briefs": "Briefs (LLM / reglas)",
@@ -35,7 +32,6 @@
     "v5Empty": "La selección del día no eligió picks este día.",
     "reportTitle": "DAILY LEARNING REPORT",
     "reportEmpty": "Aún no hay informe para este día (se escribe a las 07:50 del día siguiente).",
-    "runsTitle": "Últimas ejecuciones",
     "origin": "Origen",
     "status": "Estado",
     "tier": "Nivel",
@@ -97,8 +93,7 @@
     "filterState": "Estado",
     "filterMarket": "Mercado",
     "all": "Todos",
-    "empty": "Sin decisiones para este día con estos filtros.",
-    "open": "Ver decisión"
+    "empty": "Sin decisiones para este día con estos filtros."
   },
   "detail": {
     "title": "Decisión #{id}",
@@ -106,7 +101,6 @@
     "filters": "Los diez filtros",
     "score": "PrediGol Pick Score",
     "stake": "Stake",
-    "context": "Contexto de PrediGol Intelligence",
     "review": "Revisión de la IA",
     "evidence": "Evidencias",
     "pick": "Modelo y datos",
@@ -115,7 +109,6 @@
     "postmortem": "Post-mortem",
     "pmVersion": "Versión del post-mortem",
     "history": "Historial de la selección",
-    "cost": "Coste de revisiones",
     "points": "Puntos",
     "weight": "Peso",
     "kelly": "Kelly completo",
@@ -127,8 +120,6 @@
     "pending": "Aún sin resultado.",
     "verdict": "Veredicto",
     "quality": "Calidad de la decisión",
-    "causes": "Causas",
-    "answers": "Preguntas",
     "modelVersion": "Versión",
     "features": "Features (hash)",
     "cutoff": "Corte de datos",

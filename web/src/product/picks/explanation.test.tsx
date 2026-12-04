@@ -20,6 +20,7 @@ import {
   LAYERS,
   conclusionText,
   contextEmptyText,
+  cardReasonLists,
   cardReasons,
   contextLines,
   dayText,
@@ -436,6 +437,27 @@ describe("the reasons on a pick's card (level one)", () => {
     });
     expect(factSubject({ market_key: "OU", selection: "Over" }, e.context[0]!)).toBeNull();
     expect(factSubject({ market_key: "1X2", selection: "Draw" }, e.context[0]!)).toBeNull();
+  });
+
+  test("cardReasonLists gives every reason in favour (never a repeat, never one that weighs against) and what weighs against", () => {
+    setLocale("es");
+    const winless = {
+      code: "streak_winless",
+      params: { side: "home", team: "Millonarios", n: 6 },
+      ref: "packet:streak.home",
+    };
+    const rest = {
+      code: "rest_days",
+      params: { team: "Millonarios", days: 5 },
+      ref: "packet:rest",
+    };
+    const e = explanation({ context: [winless, rest], risks: [] });
+    const lists = cardReasonLists(e);
+    expect(lists.why.map((r) => r.text).some((x) => x.includes("sin ganar"))).toBe(false);
+    expect(lists.why.length).toBeGreaterThan(0);
+    expect(new Set(lists.why.map((r) => r.text)).size).toBe(lists.why.length);
+    expect(lists.against.map((r) => r.text)).toContain("Millonarios lleva 6 partidos sin ganar.");
+    expect(cardReasonLists(e, 1).why.length).toBe(1);
   });
 
   test("a run of the backed side without a win is never the reason for the pick: it is what weighs against it", () => {

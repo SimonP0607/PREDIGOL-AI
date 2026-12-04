@@ -16,7 +16,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { TodayNews } from "@/lib/api/v1/types_news";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import { NewsCard, StatusChip } from "@/product/news/NewsCard";
-import { headline, homeNews } from "@/product/news/news";
+import { headline, homeNews, summary, summaryLang } from "@/product/news/news";
 import { SectionHeader } from "@/product/shared/States";
 
 export type TodayNewsQuery = UseQueryResult<Envelope<TodayNews | null>>;
@@ -46,6 +46,7 @@ export function NewsBlock({
         title={t("home.news.title")}
         subtitle={t(suggested ? "home.news.subtitle" : "home.news.subtitleMine")}
         icon={<Newspaper aria-hidden className="h-4 w-4 shrink-0 text-primary" />}
+        titleTo="/news"
       />
       {query.dataUpdatedAt ? (
         <p className="mt-1 text-caption text-subtle-foreground" data-testid="block-updated">
@@ -61,47 +62,60 @@ export function NewsBlock({
         )}
         data-testid="home-news-list"
       >
-        {shown.map(({ match, item }, i) => (
-          <li
-            key={`${match.fixture_id}-${item.id}`}
-            // A phone shows the two best headlines (plan de Inicio, 4.1); the third is for the tablet and up.
-            className={cn("min-w-0 space-y-1.5", i >= 2 && "max-sm:hidden")}
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <Link
-                to="/matches/$fixtureId"
-                params={{ fixtureId: String(match.fixture_id) }}
-                hash="news"
-                data-testid="home-news-match"
-                className="tap-y relative flex min-w-0 items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
-              >
-                <span className="min-w-0 truncate">
-                  {t("home.news.match", {
-                    home: match.home,
-                    away: match.away,
-                    time: formatTime(match.kickoff_at),
-                  })}
-                </span>
-                <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
-              </Link>
-              {!suggested && match.followed ? (
-                <WhyChip
-                  why={match.followed}
-                  testId="home-news-why"
-                  className="max-w-[45%] text-micro"
-                />
-              ) : null}
-            </div>
-            {compact ? (
-              <div className="space-y-1" data-testid="home-news-compact">
+        {shown.map(({ match, item }, i) => {
+          const claim = item.claims[0];
+          return (
+            <li
+              key={`${match.fixture_id}-${item.id}`}
+              // A phone shows the two best headlines (plan de Inicio, 4.1); the third is for the tablet and up.
+              className={cn("min-w-0 space-y-1.5", i >= 2 && "max-sm:hidden")}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <Link
+                  to="/matches/$fixtureId"
+                  params={{ fixtureId: String(match.fixture_id) }}
+                  hash="news"
+                  data-testid="home-news-match"
+                  className="tap-y relative flex min-w-0 items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <span className="min-w-0 truncate">
+                    {t("home.news.match", {
+                      home: match.home,
+                      away: match.away,
+                      time: formatTime(match.kickoff_at),
+                    })}
+                  </span>
+                  <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                </Link>
+                {/* Second audit: the level - Confirmado, Probable, Rumor - beside the match's title. */}
                 <StatusChip status={item.status} />
-                <p className="text-sm font-semibold leading-snug">{headline(item)}</p>
+                {!suggested && match.followed ? (
+                  <WhyChip
+                    why={match.followed}
+                    testId="home-news-why"
+                    className="max-w-[45%] text-micro"
+                  />
+                ) : null}
               </div>
-            ) : (
-              <NewsCard item={item} now={now} />
-            )}
-          </li>
-        ))}
+              {compact ? (
+                <div className="space-y-1" data-testid="home-news-compact">
+                  <p className="text-sm font-semibold leading-snug">{headline(item)}</p>
+                  {claim ? (
+                    <p
+                      className="text-caption leading-snug text-muted-foreground"
+                      lang={summaryLang(claim)}
+                      data-testid="home-news-summary"
+                    >
+                      {summary(item, claim)}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <NewsCard item={item} now={now} noStatus />
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

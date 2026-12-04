@@ -77,6 +77,11 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
             {playedAt(r.kickoff_at, now)}
           </span>
         </div>
+        {r.highlight ? (
+          <p className="text-sm leading-snug text-muted-foreground" data-testid="result-highlight">
+            {r.highlight}
+          </p>
+        ) : null}
       </div>
     </Link>
   );

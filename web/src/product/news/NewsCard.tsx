@@ -182,7 +182,16 @@ function ClaimView({
   );
 }
 
-export function NewsCard({ item, now }: { item: NewsItem; now?: number | undefined }) {
+export function NewsCard({
+  item,
+  now,
+  noStatus = false,
+}: {
+  item: NewsItem;
+  now?: number | undefined;
+  /** Inicio says the status beside the match's title, so its card does not say it twice. */
+  noStatus?: boolean;
+}) {
   const id = useId();
   const contradiction = item.claims.length > 1;
   return (
@@ -197,7 +206,7 @@ export function NewsCard({ item, now }: { item: NewsItem; now?: number | undefin
       )}
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <StatusChip status={item.status} />
+        {noStatus ? null : <StatusChip status={item.status} />}
         <RelevanceChip relevance={item.relevance} />
         <RelationChip item={item} />
         <time

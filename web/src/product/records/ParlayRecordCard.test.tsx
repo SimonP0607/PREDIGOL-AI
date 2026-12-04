@@ -150,11 +150,11 @@ describe("compact parlay legs, UX-100", () => {
     expect(row!.match(/<a\b[^>]*>/)![0]).toContain("basis-48");
   });
 
-  test("the price and the state sit in a column that goes to the right of the row", async () => {
+  test("the state sits to the left of the price, in a group that goes to the right of the row", async () => {
     const [row] = await render([leg(1, "PENDING", LIVE()), leg(2, "PENDING", match({}))]);
     const column = row!.match(/<div class="[^"]*ml-auto[^"]*"/)?.[0] ?? "";
     expect(column).toContain("shrink-0");
-    expect(column).toContain("flex-col");
+    expect(column).toContain("items-center");
     expect(tag(row!, "match-state")).toContain('data-phase="live"');
   });
 

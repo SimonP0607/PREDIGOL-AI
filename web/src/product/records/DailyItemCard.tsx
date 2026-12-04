@@ -149,6 +149,18 @@ export function DailyItemCard({
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <PickPriceColumn item={item} settled={settled} compact={compact} />
+              {/* Second audit (Inicio): the state of the pick - en juego, ganado, perdido - right under the reference odds. */}
+              <div
+                className="mt-1 flex flex-wrap items-center justify-end gap-1.5"
+                data-testid="pick-result"
+              >
+                {!settled && started && phase !== "scheduled" && phase !== "unknown" ? (
+                  <MatchStateBadge match={m} />
+                ) : (
+                  <ResultBadge status={item.status} />
+                )}
+                {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
+              </div>
             </div>
           </div>
           {Number.isFinite(model) && Number.isFinite(market) ? (
@@ -170,18 +182,11 @@ export function DailyItemCard({
         </div>
       </Link>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className="text-caption text-subtle-foreground">{t("records.labels.result")}</span>
-          {!settled && started && phase !== "scheduled" && phase !== "unknown" ? (
-            <MatchStateBadge match={m} />
-          ) : (
-            <ResultBadge status={item.status} />
-          )}
-          {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
+      {!started ? (
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 px-4 py-2.5">
+          <SelectablePrice sel={pickableOfItem(item)} save size="sm" />
         </div>
-        {!started ? <SelectablePrice sel={pickableOfItem(item)} save size="sm" /> : null}
-      </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2">
         <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
         <Link

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
 import { countLegs } from "./model";
-import { formatDate, formatKickoff, formatRelative } from "@/lib/time";
+import { formatDate, formatKickoff, formatRelative, formatTime } from "@/lib/time";
 import type { ParlayRecord, ParlayRecordLeg, RecordKind } from "@/lib/api/v1/types_records";
 import { TeamLogo } from "@/components/football/Logos";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
@@ -28,48 +28,47 @@ import { dayRange, groupByDay } from "./parlayDays";
 
 type Variant = "compact" | "full";
 
-function CompactLeg({ leg }: { leg: ParlayRecordLeg }) {
+function CompactLeg({ leg, kind }: { leg: ParlayRecordLeg; kind: RecordKind }) {
   const m = leg.match;
   const view = viewOfRecord(leg);
   return (
     <li
       data-testid="parlay-leg"
       data-status={leg.status}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-elevated/40 sm:px-5 pointer-coarse:py-1.5"
+      className="flex flex-wrap items-start gap-x-3 gap-y-1.5 px-4 py-3 transition-colors hover:bg-elevated/40 sm:px-5 pointer-coarse:py-2"
     >
       <Link
         to="/matches/$fixtureId"
         params={{ fixtureId: String(m.fixture_id) }}
-        className="flex min-w-0 flex-1 basis-48 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:min-h-11"
+        className="flex min-w-0 flex-1 basis-48 items-start gap-3 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:min-h-11"
       >
         <LegNumber n={leg.leg_no} />
         <div className="min-w-0 flex-1">
-          {/* The selection and the match whole, on two lines if need be (mobile UX audit). */}
+          {/* Second audit (Inicio): the selection, the match («A contra B») and the hour - a multi-day parlay already says the
+              day over its legs, so a leg of it says the hour only. */}
           <div className="break-words text-title" data-testid="parlay-leg-selection">
             {legLabel(view)}
           </div>
           <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-caption text-muted-foreground">
-            <span className="numeric shrink-0">{formatKickoff(m.kickoff_at)}</span>
-            <span aria-hidden className="text-subtle-foreground">
-              ·
-            </span>
             <span className="mt-px flex shrink-0 items-center gap-0.5">
               <TeamLogo src={m.home.logo_url} name={m.home.name} size={14} />
               <TeamLogo src={m.away.logo_url} name={m.away.name} size={14} />
             </span>
             <span className="min-w-0 break-words">
-              {m.home.name} – {m.away.name}
+              {t("home.parlays.versus", { home: m.home.name, away: m.away.name })}
             </span>
           </div>
-          <LegFact fact={leg.why} pick={leg} className="mt-1" />
+          <div className="numeric mt-0.5 text-caption text-muted-foreground" data-testid="leg-hour">
+            {kind === "multiday" ? formatTime(m.kickoff_at) : formatKickoff(m.kickoff_at)}
+          </div>
+          <LegFact fact={leg.why} pick={leg} size="md" className="mt-1.5" />
         </div>
       </Link>
-      {/* The price and the match's state go under the leg, to the right, when there is no room beside it: «En juego · 63' · 1–0»
-          is wider than what a phone leaves next to the text and, in a row that could not wrap, it squeezed the leg to a few
-          letters per line (UX-100). */}
-      <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
-        <LegPrice leg={view} size="sm" />
+      {/* The state of the leg goes to the left of its price (second audit); on a phone, under the leg when there is no room
+          beside it («En juego · 63' · 1–0» is wider than what a phone leaves next to the text, UX-100). */}
+      <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
         <RecordState status={leg.status} match={m} hidePending />
+        <LegPrice leg={view} size="sm" />
       </div>
     </li>
   );
@@ -380,7 +379,7 @@ export function ParlayRecordCard({
                 kind === "multiday" ? (
                   <DayHeading key={`day-${group.day}`} at={group.at} count={group.legs.length} />
                 ) : null,
-                ...group.legs.map((leg) => <CompactLeg key={leg.leg_no} leg={leg} />),
+                ...group.legs.map((leg) => <CompactLeg key={leg.leg_no} leg={leg} kind={kind} />),
               ])}
             </ol>
             <Summary parlay={parlay} />
