@@ -8,9 +8,6 @@
     "update": "Actualización",
     "general": "Comunicado general"
   },
-  "updates": {
-    "fromOwner": "Aviso de PrediGol"
-  },
   "admin": {
     "title": "Comunicados",
     "description": "Avisos del dueño a los lectores: mantenimiento, incidencia, actualización o comunicado general. Siempre un borrador, una vista previa y una frase para publicar.",

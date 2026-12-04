@@ -59,13 +59,26 @@ function Rows({
 }
 
 /** The sentences of a match's reasons: the ones the client can word, in the server's order. */
-export function Reasons({ reasons }: { reasons: HomeReason[] }) {
+export function Reasons({
+  reasons,
+  size = "sm",
+}: {
+  reasons: HomeReason[];
+  /** `md` where the row has room (Partidos relevantes): the sentence reads at body size. */
+  size?: "sm" | "md";
+}) {
   const lines = reasons.map(reasonText).filter((x): x is string => x !== null);
   if (lines.length === 0) return null;
   return (
     <ul className="space-y-1 border-l-2 border-primary/30 pl-2.5" data-testid="reason-lines">
       {lines.map((line) => (
-        <li key={line} className="text-xs leading-snug text-muted-foreground">
+        <li
+          key={line}
+          className={cn(
+            "leading-snug text-muted-foreground",
+            size === "md" ? "text-sm" : "text-xs",
+          )}
+        >
           {line}
         </li>
       ))}
@@ -87,19 +100,22 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
       data-fixture={m.fixture_id}
       className={ROW}
     >
-      <div className="min-w-14 shrink-0 pt-0.5">
-        <MatchClock m={m} />
-      </div>
       <div className="min-w-0 flex-1 space-y-1.5">
-        <Matchup
-          home={{ name: m.home.name, logo: m.home.logo_url }}
-          away={{ name: m.away.name, logo: m.away.logo_url }}
-          score={score}
-          live
-          size={18}
-          strong={false}
-          className="font-medium"
-        />
+        {/* Second audit: the live minute goes beside the score, not in a column of its own. */}
+        <div className="flex items-start gap-2">
+          <Matchup
+            home={{ name: m.home.name, logo: m.home.logo_url }}
+            away={{ name: m.away.name, logo: m.away.logo_url }}
+            score={score}
+            live
+            size={18}
+            strong={false}
+            className="min-w-0 flex-1 font-medium"
+          />
+          <div className="shrink-0 pt-0.5" data-testid="relevant-clock">
+            <MatchClock m={m} />
+          </div>
+        </div>
         <CompetitionTag
           name={m.competition}
           logo={m.competition_logo}
@@ -108,7 +124,12 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
           size={12}
           className="min-w-0 text-caption"
         />
-        <Reasons reasons={x.reasons} />
+        <Reasons reasons={x.reasons} size="md" />
+        {x.analysis ? (
+          <p className="text-sm leading-snug text-muted-foreground" data-testid="relevant-analysis">
+            {x.analysis}
+          </p>
+        ) : null}
       </div>
     </Link>
   );

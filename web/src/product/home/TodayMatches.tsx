@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { BookOpenText, CalendarDays } from "lucide-react";
 import { CompetitionTag, TeamName } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
-import { formatTime } from "@/lib/time";
+import { dayKey, formatTime, getTimeZone, todayKey } from "@/lib/time";
 import type { TodayMatch } from "@/lib/api/v1/types_today";
 import { Card, SectionHeader } from "@/product/shared/States";
 
@@ -28,7 +28,27 @@ function when(m: TodayMatch): { text: string; live: boolean } {
   return { text: formatTime(m.kickoff_at), live: false };
 }
 
-export function TodayMatchesBlock({ matches }: { matches: readonly TodayMatch[] }) {
+/**
+ * The matches of the reader's own day, in their time zone - GET /today sends the last 48 hours and the next 36, so the block
+ * cuts them here (second audit: «Partidos de hoy» showed other days). A match still in play from the night before stays
+ * with today's: it is on now. Pure: the zone and the clock are arguments.
+ */
+export function ofToday(
+  matches: readonly TodayMatch[],
+  tz: string = getTimeZone(),
+  now: number = Date.now(),
+): TodayMatch[] {
+  const today = todayKey(tz, now);
+  return matches.filter((m) => {
+    if (dayKey(m.kickoff_at, tz) === today) return true;
+    // in play, and started within the last 6 hours: a stale row from days ago is not on now
+    const started = Date.parse(m.kickoff_at);
+    return when(m).live && started <= now && started >= now - 6 * 3_600_000;
+  });
+}
+
+export function TodayMatchesBlock({ matches: all }: { matches: readonly TodayMatch[] }) {
+  const matches = ofToday(all);
   if (matches.length === 0) return null;
   const shown = [...matches]
     .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at))

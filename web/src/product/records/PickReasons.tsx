@@ -12,7 +12,7 @@ import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { localizeServerText } from "@/lib/i18n/format";
 import type { DailyItem } from "@/lib/api/v1/types_records";
-import { cardReasons, type CardReason } from "@/product/picks/explanation";
+import { cardReasonLists, cardReasons, type CardReason } from "@/product/picks/explanation";
 import { SkeletonBlock } from "@/product/shared/States";
 import { whyLines } from "./cardWhy";
 
@@ -27,7 +27,7 @@ function Row({
 }) {
   const Icon = tone === "why" ? Check : TriangleAlert;
   return (
-    <li className="flex items-start gap-1.5 text-xs leading-snug" data-testid={testId}>
+    <li className="flex items-start gap-1.5 text-sm leading-snug" data-testid={testId}>
       <Icon
         aria-hidden
         className={
@@ -54,23 +54,37 @@ export function PickReasons({ item }: { item: DailyItem }) {
   const review = whyLines(item);
   const e = q.data?.data;
   const fromReading = e ? cardReasons(e) : null;
-  const why: CardReason | null = review.positive
+  const lists = e ? cardReasonLists(e) : null;
+  const first: CardReason | null = review.positive
     ? { text: review.positive, subject: null }
     : (fromReading?.why ?? null);
+  // The card has room: the review's line first, then every other reason the reading has in favour (never the same sentence twice)
+  const why: CardReason[] = [];
+  if (first) why.push(first);
+  for (const r of lists?.why ?? []) {
+    if (why.length < 3 && !why.some((w) => w.text === r.text)) why.push(r);
+  }
   const reviewRisk = review.risk ? localizeServerText(review.risk) : null;
-  const against: CardReason | null = reviewRisk
-    ? { text: reviewRisk, subject: null }
-    : (fromReading?.against ?? null);
+  const against: CardReason[] = [];
+  if (reviewRisk) against.push({ text: reviewRisk, subject: null });
+  else if (fromReading?.against) against.push(fromReading.against);
+  for (const r of lists?.against ?? []) {
+    if (against.length < 2 && !against.some((a) => a.text === r.text)) against.push(r);
+  }
   return (
     <div className="mt-3" data-testid="pick-reasons">
       <p className="text-overline text-muted-foreground">{t("records.card.whyLabel")}</p>
-      {q.isPending && !why ? (
+      {q.isPending && why.length === 0 ? (
         <SkeletonBlock className="mt-1.5 h-9" />
       ) : (
         <ul className="mt-1.5 space-y-1.5" data-testid="pick-why-lines">
-          {why ? <Row reason={why} tone="why" testId="pick-why" /> : null}
-          {against ? <Row reason={against} tone="against" testId="pick-against" /> : null}
-          {!why && fromReading?.empty ? (
+          {why.map((r, i) => (
+            <Row key={`w${i}`} reason={r} tone="why" testId="pick-why" />
+          ))}
+          {against.map((r, i) => (
+            <Row key={`a${i}`} reason={r} tone="against" testId="pick-against" />
+          ))}
+          {why.length === 0 && fromReading?.empty ? (
             <li className="text-xs leading-snug text-muted-foreground" data-testid="pick-why-empty">
               {fromReading.empty}
             </li>

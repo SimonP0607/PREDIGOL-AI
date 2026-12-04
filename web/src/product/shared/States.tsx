@@ -58,22 +58,41 @@ export function SectionHeader({
   subtitle,
   icon,
   action,
+  titleTo,
   className,
 }: {
   title: string;
   subtitle?: string | undefined;
   icon?: ReactNode;
   action?: { label: string; to: NonNullable<LinkProps["to"]> } | undefined;
+  /** The title is the way to its module, with an arrow beside it (second audit, Inicio's Noticias). */
+  titleTo?: NonNullable<LinkProps["to"]> | undefined;
   className?: string | undefined;
 }) {
+  const heading = (
+    <>
+      {icon}
+      {/* The whole title, on two lines if need be (mobile UX plan, UX-095): cut with «…» it lost the end of
+          «Todas las selecciones que cumplen la regla» on a 320 px phone. */}
+      <span className="min-w-0 break-words">{title}</span>
+    </>
+  );
   return (
     <div className={cn("flex items-end justify-between gap-3", className)}>
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2 text-heading">
-          {icon}
-          {/* The whole title, on two lines if need be (mobile UX plan, UX-095): cut with «…» it lost the end of
-          «Todas las selecciones que cumplen la regla» on a 320 px phone. */}
-          <span className="min-w-0 break-words">{title}</span>
+        <h2 className="text-heading">
+          {titleTo ? (
+            <Link
+              to={titleTo}
+              data-testid="section-title-link"
+              className="tap-y relative inline-flex items-center gap-2 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {heading}
+              <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+            </Link>
+          ) : (
+            <span className="flex items-center gap-2">{heading}</span>
+          )}
         </h2>
         {subtitle ? <p className="mt-1 text-small text-muted-foreground">{subtitle}</p> : null}
       </div>

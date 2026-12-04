@@ -151,9 +151,9 @@ describe("Partidos relevantes", () => {
       />,
     );
     expect(text(markup)).toContain("Descanso");
-    // A fixed 3.5 rem cell clipped the pill over the crest; the cell is a minimum now.
+    // A fixed 3.5 rem cell clipped the pill over the crest; the clock sits beside the score and never shrinks.
     expect(markup).not.toMatch(/class="w-14 shrink-0/);
-    expect(markup).toContain("min-w-14 shrink-0");
+    expect(markup).toContain('class="shrink-0 pt-0.5" data-testid="relevant-clock"');
   });
 
   test("a reason the client cannot word leaves no line, never a wrong one", async () => {

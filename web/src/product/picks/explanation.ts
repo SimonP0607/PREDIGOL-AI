@@ -192,6 +192,56 @@ function narrativeRef(ref: string): string | null {
 }
 
 /**
+ * The card's lines of why when it has room (Inicio, second audit): every reason the reading has in the pick's favour - the
+ * reason written for a reader first, then the chronicle's sentences that do not rest on a fact against the pick, then the facts
+ * that favour it - and every one that weighs against it, at most `max` of each. The same rule as {@link cardReasons} (no
+ * fact against the pick in favour, nothing written here), only with more of it.
+ */
+export function cardReasonLists(
+  e: PickExplanation,
+  max = 3,
+): { why: CardReason[]; against: CardReason[] } {
+  const facts = e.context.flatMap((f) => {
+    const text = factText(f);
+    if (!text) return [];
+    const subject = factSubject(e, f);
+    return [{ text, subject, lean: leaning(f.code, subject, f.params), ref: narrativeRef(f.ref) }];
+  });
+  const contraryRefs = facts.flatMap((f) => (f.lean === "against" && f.ref ? [f.ref] : []));
+  const restsOnContrary = (refs: readonly string[]) =>
+    refs.some((r) => contraryRefs.some((c) => r === c || r.startsWith(`${c}.`)));
+  const sections = e.narrative ? (getLocale() === "es" ? e.narrative.es : e.narrative.en) : [];
+  const told = (keys: readonly NarrativeSectionKey[]) =>
+    keys.flatMap((k) => sections.find((s) => s.key === k)?.sentences ?? []);
+  const seen = new Set<string>();
+  const add = (list: CardReason[], r: CardReason | null) => {
+    if (!r || !r.text || seen.has(r.text) || list.length >= max) return;
+    seen.add(r.text);
+    list.push(r);
+  };
+  const why: CardReason[] = [];
+  const reason = serverReason(e);
+  if (reason) add(why, { text: reason, subject: null });
+  for (const s of told(["home", "away", "h2h"])) {
+    if (!restsOnContrary(s.refs)) add(why, { text: s.text, subject: null });
+  }
+  // the facts in favour first, then the neutral ones (as the card's single reason does); never one that points against
+  for (const f of facts) if (f.lean === "for") add(why, { text: f.text, subject: f.subject });
+  for (const f of facts)
+    if (f.lean !== "for" && f.lean !== "against") add(why, { text: f.text, subject: f.subject });
+  const against: CardReason[] = [];
+  for (const f of facts) {
+    if (f.lean === "against") add(against, { text: f.text, subject: f.subject });
+  }
+  for (const s of told(["risks"])) add(against, { text: s.text, subject: null });
+  for (const f of e.risks) {
+    const text = factText(f);
+    if (text) add(against, { text, subject: factSubject(e, f) });
+  }
+  return { why, against: against.slice(0, 2) };
+}
+
+/**
  * Level one of the explanation on a pick's card (plan «Picks», two levels): the first thing the reading says in the pick's
  * favour - never a fact that points the other way, nor a sentence of the chronicle that rests on one (it cites the fact's
  * reference) - preferring a fact about the team it backs, and what weighs against it: a fact of the reading that points

@@ -13,11 +13,14 @@ import { factSubject, leaning } from "@/product/picks/factSubject";
 export function LegFact({
   fact,
   pick,
+  size = "sm",
   className,
 }: {
   fact: ReadingFact | null | undefined;
   /** What the leg backs: with it a fact about the other side says so («Rival:»), so a run of the opponent is not read as the reason. */
   pick?: { market_key: string; selection: string } | undefined;
+  /** `md` where the card has room (Inicio's parlay): the line reads at body size. */
+  size?: "sm" | "md";
   className?: string | undefined;
 }) {
   const text = fact ? factText(fact) : null;
@@ -30,7 +33,11 @@ export function LegFact({
     <p
       data-testid="leg-fact"
       data-leaning={against ? "against" : undefined}
-      className={cn("flex items-start gap-1.5 text-caption text-muted-foreground", className)}
+      className={cn(
+        "flex items-start gap-1.5 text-muted-foreground",
+        size === "md" ? "text-sm leading-snug" : "text-caption",
+        className,
+      )}
     >
       {against ? (
         <TriangleAlert aria-hidden className="mt-0.5 h-3 w-3 shrink-0 text-warning" />

@@ -3,7 +3,6 @@
     "match": "Match"
   },
   "day": {
-    "title": "PrediGol Intelligence's day",
     "prev": "Previous day",
     "next": "Next day",
     "today": "Today",
@@ -14,8 +13,6 @@
     "limited": "Limited outside context",
     "cost": "AI cost of the day",
     "tokens": "Tokens (in / out)",
-    "statesTitle": "State of each candidate",
-    "statesHelp": "The newest decision of every selection of the day's matches.",
     "depthTitle": "Depth of the analysis",
     "passes": "Passes",
     "briefs": "Briefs (LLM / rules)",
@@ -35,7 +32,6 @@
     "v5Empty": "The selection of the day chose no picks this day.",
     "reportTitle": "DAILY LEARNING REPORT",
     "reportEmpty": "No report for this day yet (written at 07:50 the next morning).",
-    "runsTitle": "Latest runs",
     "origin": "Origin",
     "status": "Status",
     "tier": "Level",
@@ -97,8 +93,7 @@
     "filterState": "State",
     "filterMarket": "Market",
     "all": "All",
-    "empty": "No decisions for this day with these filters.",
-    "open": "Open decision"
+    "empty": "No decisions for this day with these filters."
   },
   "detail": {
     "title": "Decision #{id}",
@@ -106,7 +101,6 @@
     "filters": "The ten filters",
     "score": "PrediGol Pick Score",
     "stake": "Stake",
-    "context": "PrediGol Intelligence context",
     "review": "AI review",
     "evidence": "Evidence",
     "pick": "Model and data",
@@ -115,7 +109,6 @@
     "postmortem": "Post-mortem",
     "pmVersion": "Post-mortem version",
     "history": "Selection history",
-    "cost": "Review cost",
     "points": "Points",
     "weight": "Weight",
     "kelly": "Full Kelly",
@@ -127,8 +120,6 @@
     "pending": "No result yet.",
     "verdict": "Verdict",
     "quality": "Decision quality",
-    "causes": "Causes",
-    "answers": "Questions",
     "modelVersion": "Version",
     "features": "Features (hash)",
     "cutoff": "Data cut-off",
