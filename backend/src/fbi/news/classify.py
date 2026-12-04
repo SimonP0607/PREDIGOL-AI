@@ -1,4 +1,4 @@
-"""The category, language, country and level of a story (IA-100, plan piece AD-G03): ``classify-v2``. By code, from the type of claim, the
+"""The category, language, country and level of a story (IA-100, plan piece AD-G03): ``classify-v3``. By code, from the type of claim, the
 entities and the directory - no model (none is needed: the rules cover every story, and a rule can be read and checked). Pure.
 
 CATEGORY - one of the front page's (``vocab.CATEGORIES``), the first rule that applies:
@@ -17,7 +17,8 @@ have most (es, en, pt, fr, it, de); without that, the first language of its sour
 default, ``source_select.info_of``).
 
 COUNTRY - the country its teams share (as the provider writes it: ``Colombia``); teams of several countries -> ``Internacional``; no team
--> the country of its sources in the directory when they agree; otherwise ``Internacional``.
+-> the country of its sources in the directory when they agree; otherwise ``Internacional``. classify-v3 (IA-269, second audit C-16): every
+name is the provider's English one (``fbi.competitions.country_names``): the directory's «España» and a team's «Spain» are one country, «Spain».
 
 LEVEL - the ladder of AD-C07 (``fbi.ai.assertions``, ``ladder-v2``) applied to the story's items as assertions of the story's fact: the
 authority of each source FOR THIS TYPE OF CLAIM from the directory (``autoridad_por_afirmacion``; a club's ``confirma`` «solo lo propio»
@@ -38,11 +39,12 @@ from typing import Any, Final
 
 from fbi.ai import assertions
 from fbi.ai.source_policy import SourcePolicy
+from fbi.competitions import country_names as countries
 from fbi.core.fingerprint import folded
 from fbi.news import grouping, vocab
 from fbi.people.identity.names import alias_key, names_compatible
 
-VERSION: Final = "classify-v2"
+VERSION: Final = "classify-v3"
 _WORD: Final = re.compile(r"[0-9a-z]+")
 COLOMBIA: Final = "Colombia"
 INTERNATIONAL: Final = "Internacional"
@@ -113,13 +115,14 @@ def language(items: Sequence[grouping.ItemSignal], source_langs: Sequence[str] =
 
 
 def country(items: Sequence[grouping.ItemSignal], teams: Mapping[int, TeamFacts], source_countries: Sequence[str] = ()) -> str:
-    found = {(teams[t].country or "").strip() for i in items for t in i.teams if t in teams}
+    """IA-269 (C-16): every name through ``countries.canonical`` - one name per country («España» and «Spain» are «Spain»)."""
+    found = {countries.canonical(teams[t].country) for i in items for t in i.teams if t in teams}
     found.discard("")
     if len(found) == 1:
         return next(iter(found))[:60]
     if len(found) > 1:
         return INTERNATIONAL
-    agreed = {c.strip() for c in source_countries if c and c.strip()}
+    agreed = {countries.canonical(c) for c in source_countries if c and c.strip()}
     return next(iter(agreed))[:60] if len(agreed) == 1 else INTERNATIONAL
 
 

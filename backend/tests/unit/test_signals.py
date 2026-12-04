@@ -266,3 +266,26 @@ def test_nothing_in_the_ingestion_calls_a_model_or_exa() -> None:
     src = (Path(signals.__file__).read_text() + Path(feeds.__file__).read_text() + Path(ss.__file__).read_text())
     for word in ("fbi.ai.providers", "call_json", "LlmProvider", "fbi.analyst.search", "exa_search", "anthropic"):
         assert word not in src, word
+
+
+def test_a_robots_txt_that_moved_is_followed_ia269() -> None:
+    """RFC 9309: a 301 on robots.txt is followed (at most five hops); a redirect loop still forbids. On 4 Dec 2026 one source was out only for
+    that."""
+    signals.reset_robots_cache()
+    asked: list[str] = []
+
+    def fetch(url: str, headers: object) -> signals.Response:
+        asked.append(url)
+        if url == "https://movido.invalid/robots.txt":
+            return signals.Response(301, {"Location": "https://www.movido.invalid/robots.txt"}, b"", 1)
+        if url == "https://www.movido.invalid/robots.txt":
+            return signals.Response(200, {}, b"User-agent: *\nDisallow: /privado\n", 1)
+        return signals.Response(302, {"location": url}, b"", 1)  # a loop
+
+    counter = [0]
+    assert signals.robots_verdict(fetch, "https://movido.invalid/feed/", AT, counter) == (True, "robots_allows")
+    assert signals.robots_verdict(fetch, "https://movido.invalid/privado/x", AT, counter) == (False, "robots_disallows")
+    assert counter == [2] and asked == ["https://movido.invalid/robots.txt", "https://www.movido.invalid/robots.txt"]
+    assert signals.robots_verdict(fetch, "https://bucle.invalid/feed/", AT, counter) == (False, "robots_unreadable:302")
+    assert counter == [2 + 1 + signals.ROBOTS_REDIRECTS]
+    signals.reset_robots_cache()

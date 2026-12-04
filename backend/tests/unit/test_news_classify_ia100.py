@@ -159,4 +159,4 @@ def test_a_story_that_names_no_team_or_player_is_actualidad_and_a_topic_still_wi
     assert classify.category("contexto", [award], {7: classify.TeamFacts("Colombia", True)}, "Colombia") == "premios"
     transfer = replace(plain, title="Balón de Oro ficha por el club")
     assert classify.category("fichajes", [transfer], {}, "Colombia") == "fichajes"
-    assert classify.VERSION == "classify-v2"
+    assert classify.VERSION == "classify-v3"
