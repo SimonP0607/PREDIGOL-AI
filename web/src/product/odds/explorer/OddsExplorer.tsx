@@ -16,6 +16,7 @@ import type { RowEnv } from "./env";
 import { DayTabs, dayLabel, nextDayWithPrices } from "./DayTabs";
 import { filterOptions } from "./filterOptions";
 import { ExplorerSearch, FiltersRow, FiltersSheet } from "./Filters";
+import { SlipCard } from "@/product/records/SlipCard";
 import { useAnnouncer, useMarketMemory, usePriceMoves, useSeen, useSlipAnnouncer } from "./hooks";
 import { MarketCard } from "./MarketCard";
 import type { BoardSort, ExplorerData } from "./model";
@@ -327,7 +328,13 @@ export function OddsExplorer({
           onApply={(f, sort) => change({ ...withFilters(state, f), sort })}
         />
       </div>
-      {content}
+      {/* «Mi parlay» at the side from 1280 px (sheet C06), as «Por partido» has it; below it, the floating button. */}
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-6">
+        <div className="min-w-0 space-y-4">{content}</div>
+        <aside className="hidden xl:sticky xl:top-20 xl:block" aria-label={t("records.slip.title")}>
+          <SlipCard from="xl" />
+        </aside>
+      </div>
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-testid="explorer-live">
         {said}
       </p>

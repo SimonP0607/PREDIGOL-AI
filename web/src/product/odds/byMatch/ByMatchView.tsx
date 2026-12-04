@@ -287,7 +287,7 @@ export function ByMatchView({
         </div>
         {/* «Mi parlay» at the side from 1280 px (C06); below it, the floating button opens the same parlay. */}
         <aside className="hidden xl:sticky xl:top-20 xl:block" aria-label={t("records.slip.title")}>
-          <SlipCard />
+          <SlipCard from="xl" />
         </aside>
       </div>
       {opened ? (

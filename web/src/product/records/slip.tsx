@@ -20,7 +20,7 @@ import {
   type SlipLeg,
   type SlipUndo,
 } from "./model";
-import { SlipContext, type SlipValue } from "./slipContext";
+import { SlipContext, type PanelFrom, type SlipValue } from "./slipContext";
 import { track } from "@/lib/track";
 import { isParlayMarket } from "@/product/odds/parlay";
 
@@ -47,6 +47,7 @@ export function SlipProvider({ children }: { children: ReactNode }) {
   const [legs, setLegs] = useState<SlipLeg[]>(read);
   const [open, setOpenState] = useState(false);
   const [undo, setUndo] = useState<SlipUndo | null>(null);
+  const [panels, setPanels] = useState<PanelFrom[]>([]);
   const current = useRef(legs);
   const shown = useRef(false);
   const offer = useRef<{ undo: SlipUndo; timer: number; toast: string | number | null } | null>(
@@ -125,6 +126,21 @@ export function SlipProvider({ children }: { children: ReactNode }) {
     [withdraw, restore],
   );
 
+  const registerPanel = useCallback((from: PanelFrom) => {
+    setPanels((all) => [...all, from]);
+    return () =>
+      setPanels((all) => {
+        const at = all.indexOf(from);
+        return at < 0 ? all : [...all.slice(0, at), ...all.slice(at + 1)];
+      });
+  }, []);
+  // the widest reach wins: from 1024 px if any panel shows there, else from 1280 px
+  const panel: PanelFrom | null = panels.includes("lg")
+    ? "lg"
+    : panels.includes("xl")
+      ? "xl"
+      : null;
+
   const value = useMemo<SlipValue>(
     () => ({
       legs,
@@ -137,8 +153,10 @@ export function SlipProvider({ children }: { children: ReactNode }) {
       restore,
       open,
       setOpen,
+      panel,
+      registerPanel,
     }),
-    [legs, undo, open, apply, restore, setOpen],
+    [legs, undo, open, apply, restore, setOpen, panel, registerPanel],
   );
   return <SlipContext.Provider value={value}>{children}</SlipContext.Provider>;
 }

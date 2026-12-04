@@ -51,6 +51,8 @@ function slip(legs: SlipLeg[] = []): SlipValue {
     restore: () => undefined,
     open: false,
     setOpen: () => undefined,
+    panel: null,
+    registerPanel: () => () => undefined,
   };
 }
 

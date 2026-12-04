@@ -16,7 +16,16 @@ export interface SlipValue {
   restore: () => void;
   open: boolean;
   setOpen: (open: boolean) => void;
+  /**
+   * From which width a page shows «Mi parlay» as a panel of its own (sheets C06 and K08), or null: the floating button gives
+   * way there, the parlay being in view; below it (a phone, a tablet) the button and the sheet are the way in.
+   */
+  panel: PanelFrom | null;
+  /** A panel on screen says so while it is mounted; the returned function takes it back. */
+  registerPanel: (from: PanelFrom) => () => void;
 }
+
+export type PanelFrom = "lg" | "xl";
 
 export const SlipContext = createContext<SlipValue | null>(null);
 
