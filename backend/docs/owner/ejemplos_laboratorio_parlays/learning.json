@@ -2,14 +2,16 @@
   "data": {
     "available": true,
     "by_rung": {
-      "observacion": 10
+      "observacion": 15,
+      "registrada": 1
     },
     "caution": "Observación temprana no es evidencia. Se promueve o descarta solo con muestra suficiente, ajuste por comparaciones múltiples y la firma del dueño.",
     "history": [
       {
         "built_at": "2031-06-17T12:00:00+00:00",
         "by_rung": {
-          "observacion": 10
+          "observacion": 15,
+          "registrada": 1
         },
         "day": "2031-06-16",
         "sample": {
