@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import psycopg
 
-from fbi.api.services.center import match_center
+from fbi.api.services.center import absence_marks, match_center
 from tests.integration.conftest import Seed
 
 KO = datetime(2026, 9, 15, 19, 0, tzinfo=UTC)
@@ -67,6 +67,9 @@ def test_lineups_and_absences_carry_the_players_season(db: psycopg.Connection, s
     star = c.absences.data[0]
     assert star.season is not None and (star.season.appearances, star.season.goals) == (8, 6), (
         "his numbers for the away side, not for the team he left")
+    # IA-282 (C-13, second part): the reading gets the tab's marks, computed the same way
+    assert star.importance == ["scorer"]
+    assert absence_marks(db, seed.fixture_id) == {"home": {}, "away": {502: ["scorer"]}}
 
 
 def test_no_season_stored_is_null_not_zero(db: psycopg.Connection, seed: Seed) -> None:

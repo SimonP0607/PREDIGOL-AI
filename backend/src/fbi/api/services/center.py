@@ -214,6 +214,26 @@ def _with_importance(absences: list[Absence]) -> list[Absence]:
     return out
 
 
+def absence_marks(conn: Conn, fixture_id: int) -> dict[str, dict[int, list[str]]]:
+    """IA-282 (C-13, second part): the marks of the Bajas tab (``absence_importance``) by side and provider player id, computed exactly as
+    ``match_center`` computes them, for the reading of the match (``fbi.api.services.reading``) - so the chronicle, the picks and the tab
+    say the same of who weighs."""
+    fx = fetch_one(conn, repo.FIXTURE, {"f": fixture_id})
+    if fx is None:
+        return {}
+    rows = fetch_all(conn, repo.ABSENCES, {"f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
+                                           "current_only": fx["status_group"] in ("scheduled", "live")})
+    seasons = _player_seasons(conn, fx, [r["provider_player_id"] for r in rows])
+    team_of = {"home": fx["home_pid"], "away": fx["away_pid"]}
+    out: dict[str, dict[int, list[str]]] = {}
+    for side in ("home", "away"):
+        mine = [r for r in rows if r["side"] == side]
+        found = importance.marks([(r["type"], r["position"], None if r["provider_player_id"] is None
+                                   else seasons.get((int(r["provider_player_id"]), team_of[side]))) for r in mine])
+        out[side] = {int(r["provider_player_id"]): list(m) for r, m in zip(mine, found, strict=True) if r["provider_player_id"] is not None}
+    return out
+
+
 def _player_seasons(conn: Conn, fx: Row, players: list[Any]) -> dict[tuple[int, int | None], MatchPlayerSeason]:
     """Each player's season in this competition for the team he plays for here (provider aggregate), with the
     team's finished matches in it so a page can say "started 7 of 8"."""

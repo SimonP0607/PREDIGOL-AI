@@ -415,6 +415,10 @@
   {
    "interruptor": "FBI_HOME_LINES",
    "motivo": "IA-280 (4-dic-2026): nace apagado; su modo shadow pone las dos líneas de Inicio (destacado de cada resultado y análisis de cada partido relevante) solo en la vista previa del dueño; on las muestra a los lectores. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_ABSENCE_MARKS",
+   "motivo": "IA-282 (4-dic-2026): nace apagado; su modo shadow solo registra las lecturas en que las marcas de la pestaña Bajas nombrarían otras bajas clave que el paquete; on hace que la lectura, la crónica y el porqué de las patas digan las mismas bajas que la pestaña. Se registra aquí hasta que producción lo tenga en sombra"
   }
  ]
 }
