@@ -58,7 +58,7 @@ from fbi.parlays import correlation as corr
 from fbi.parlays.engine import Candidate, GateConfig, Leg, Reject
 from fbi.parlays.persist import RULE_VERSION as PARLAY_RULE
 from fbi.parlays.persist import Correlations, leg_pool
-from fbi.picks import plausibility, user_status
+from fbi.picks import eligibility, plausibility, user_status
 from fbi.picks.daily import DAY_TZ, RISK, Ranked, load_candidates, passing, product_day
 from fbi.picks.daily import Source as DailySource
 
@@ -295,6 +295,7 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
     rows = repo.pick_candidates(conn, now=moment, until=moment + timedelta(hours=hours),
                                 since=moment - CONSENSUS_LOOKBACK, include_shadow=include_shadow,
                                 fixture_id=fixture_id)
+    rows = eligibility.screen(rows, where="picks")  # IA-279: one rule for every module
     started = started_picks(conn, [r for r in repo.started_picks(
         conn, now=moment, since=started_since(moment), include_shadow=include_shadow, fixture_id=fixture_id)
         if (competition_id is None or int(r["competition_id"]) == competition_id)
@@ -403,6 +404,7 @@ def parlay_board(conn: Conn, kind: engine.ParlayKind, *, include_shadow: bool,
     spec = engine.SPECS[kind]
     rows = repo.pick_candidates(conn, now=moment, until=moment + spec.window, since=moment - CONSENSUS_LOOKBACK,
                                 include_shadow=include_shadow)
+    rows = eligibility.screen(rows, where=f"parlay_{kind}")
     applied = pick_status.applied_now(conn, (int(r["fixture_id"]) for r in rows), at=moment)
     return ok(parlay(rows, spec, include_shadow=include_shadow, moment=moment, applied=applied))
 

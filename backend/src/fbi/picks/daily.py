@@ -384,9 +384,10 @@ def frozen_inputs(x: Ranked, *, at: datetime, source: Source, rule: str, ai: AiV
 def load_candidates(conn: psycopg.Connection[Any], *, at: datetime, until: datetime,
                     include_shadow: bool) -> list[dict[str, Any]]:
     from fbi.api.repositories import product as repo
+    from fbi.picks import eligibility
 
-    return repo.pick_candidates(conn, now=at, until=until, since=at - CONSENSUS_LOOKBACK,
-                                include_shadow=include_shadow)
+    rows = repo.pick_candidates(conn, now=at, until=until, since=at - CONSENSUS_LOOKBACK, include_shadow=include_shadow)
+    return eligibility.screen(rows, where="daily_and_builder")  # IA-279: the parlays of the day and the builder, by the same rule
 
 
 @dataclass
