@@ -1,0 +1,14 @@
+{
+  "reason": {
+    "no_candidates": "No selections pass the rules",
+    "risk_cap": "Its odds exceed the risk limit",
+    "not_reviewed": "Not reviewed by Intelligence yet",
+    "no_match": "None meets your other filters",
+    "too_few_legs": "Too few matches for your minimum",
+    "total_odds_cap": "Does not fit your maximum total odds",
+    "no_growth": "No combination grows as a whole"
+  },
+  "matches_one": "{count} match",
+  "matches_other": "{count} matches",
+  "none": "Cannot be built from this one alone"
+}

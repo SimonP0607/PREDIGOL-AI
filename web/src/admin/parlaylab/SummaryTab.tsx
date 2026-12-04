@@ -199,7 +199,12 @@ export function SummaryTab() {
           const sample = patterns.data?.data.available ? patterns.data.data.sample : undefined;
           return (
             <>
-              <SampleCard sample={sample} min={min} settled={d.totals?.settled ?? 0} />
+              <SampleCard
+                sample={sample}
+                min={min}
+                settled={d.totals?.settled ?? 0}
+                effective={d.effective_sample}
+              />
               <Totals d={d} />
               <Groups min={min} />
             </>

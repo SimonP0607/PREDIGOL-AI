@@ -37,7 +37,13 @@
     "days": "Days with settled",
     "insufficient": "Insufficient sample",
     "insufficientHint": "{settled} settled of a minimum {min}: an observation only, not a conclusion.",
-    "enough": "Enough sample to compare ({settled} settled, minimum {min})."
+    "enough": "Enough sample to compare ({settled} settled, minimum {min}).",
+    "status": {
+      "muestra_insuficiente": "Insufficient sample",
+      "exploratoria": "Exploratory sample",
+      "suficiente": "Sufficient sample"
+    },
+    "progress": "{clusters} settled groups (minimum {minClusters}) and {days} days with settled results (minimum {minDays}): counted by groups and days, not by combinations."
   },
   "hypo": {
     "label": "Hypothetical return per nominal unit",

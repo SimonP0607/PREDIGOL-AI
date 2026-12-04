@@ -18,6 +18,8 @@ import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import { PickDetailLink } from "@/product/picks/PickDetailLink";
 import { PickBrief } from "@/product/picks/PickBrief";
+import { PickNewsLine } from "@/product/picks/PickNewsLine";
+import { t as pickWhy } from "@/product/picks/pickWhyText";
 import { SaveToggle, SelectablePrice } from "@/product/odds/SelectablePrice";
 import { pickableOfCard } from "@/product/records/pickable";
 import {
@@ -217,14 +219,24 @@ function PickCardBody({
         className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 pb-2.5"
         data-testid="pick-card-figures"
       >
-        <GlossaryTerm term="expectedValue" className="no-underline">
-          <EvBadge ev={pick.ev} hint={false} />
-        </GlossaryTerm>
-        {pick.edge !== null ? (
-          <GlossaryTerm term="edge" className={cn(TAG, "no-underline")}>
-            {t("common.edge")} {fmtSignedPp(pick.edge)}
-          </GlossaryTerm>
-        ) : null}
+        {pick.plausibility === "anomalia_datos" ? (
+          <Hint text={pickWhy("pickwhy.anomaly.hint")} className="no-underline">
+            <span className={cn(TAG, "text-warning")} data-testid="pick-anomaly">
+              {pickWhy("pickwhy.anomaly.tag")}
+            </span>
+          </Hint>
+        ) : (
+          <>
+            <GlossaryTerm term="expectedValue" className="no-underline">
+              <EvBadge ev={pick.ev} hint={false} />
+            </GlossaryTerm>
+            {pick.edge !== null ? (
+              <GlossaryTerm term="edge" className={cn(TAG, "no-underline")}>
+                {t("common.edge")} {fmtSignedPp(pick.edge)}
+              </GlossaryTerm>
+            ) : null}
+          </>
+        )}
         <Hint text={t(`common.freshnessLevel.${pick.freshness}`)} className="ml-auto no-underline">
           <Freshness at={pick.price_at} level={pick.freshness} hint={false} />
         </Hint>
@@ -249,9 +261,17 @@ function PickCardBody({
           <PickDetailLink pickId={pick.pick_id} />
         )}
       </div>
+      {pick.news && pick.news.length > 0 && !compact && !onMatch ? (
+        <PickNewsLine news={pick.news} className="px-4 pb-3" />
+      ) : null}
       {onMatch ? (
         <div className="border-t border-border/70 px-4 py-3">
-          <PickBrief pickId={pick.pick_id} fixtureId={pick.fixture_id} />
+          <PickBrief
+            pickId={pick.pick_id}
+            fixtureId={pick.fixture_id}
+            why={pick.why ?? null}
+            news={pick.news ?? null}
+          />
         </div>
       ) : null}
       {actions ? <div className="border-t border-border/70 px-4 py-2.5">{actions}</div> : null}

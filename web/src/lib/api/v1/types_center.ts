@@ -139,6 +139,8 @@ export interface Absence {
   fetched_at?: Iso | null;
   /** How much he plays: his season in this competition (provider aggregate). */
   season?: MatchPlayerSeason | null;
+  /** IA-275: how much the absence weighs, judged on the server (`keeper`, `scorer`, `starter`, in that order; empty when none). Absent before that release. */
+  importance?: Array<"keeper" | "scorer" | "starter"> | null;
 }
 
 export interface StandingLine {

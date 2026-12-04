@@ -614,12 +614,11 @@ export function MatchesPage() {
         data-testid="matches-bar"
         className="top-sticky sticky z-20 -mx-4 space-y-2 bg-background/95 px-4 py-2 backdrop-blur short:static"
       >
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* From 1024 px the day strip (~520 px) and the four controls do not fit one line in the 1000 px column: the
+            arrow ended over «País» at 1440 (4-dic): the controls go on their own line below the days. */}
+        <div className="flex flex-col gap-3">
           <DayNav day={view.day} today={today} onChange={(day) => update({ day })} />
-          <div
-            className="hidden gap-2 lg:flex lg:flex-wrap lg:justify-end"
-            data-testid="matches-facets"
-          >
+          <div className="hidden gap-2 lg:flex lg:flex-wrap" data-testid="matches-facets">
             {countryPicker(false)}
             {categoryPicker(false)}
             {competitionPicker(false)}

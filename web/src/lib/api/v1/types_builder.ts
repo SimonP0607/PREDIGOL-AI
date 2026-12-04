@@ -74,6 +74,12 @@ export interface BuilderFunnel {
 export interface BuilderOption {
   competition: CompetitionBadge;
   selections: number;
+  /** IA-271: distinct matches among them (a parlay has one leg per match); absent before that release. */
+  matches?: number;
+  /** IA-271: the builder can build a parlay from this competition alone with the other filters as they are; absent means yes. */
+  buildable?: boolean;
+  /** IA-271: when it cannot, the builder's own reason. */
+  reason?: BuildReason | null;
 }
 
 export interface BuiltParlay {

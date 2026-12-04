@@ -1,4 +1,22 @@
 {
   "highlight": "What weighs most",
-  "source": "Source: {source} · {when}"
+  "source": "Source: {source} · {when}",
+  "anomaly": {
+    "tag": "Data to review",
+    "hint": "The model is 20 points or more from the market: usually bad data, not an opportunity. That is why no edge is shown."
+  },
+  "news": {
+    "title": "Match news",
+    "riesgo": "Risk",
+    "confirma": "In favour",
+    "contexto": "Context",
+    "more_one": "and {count} more item",
+    "more_other": "and {count} more items"
+  },
+  "level": {
+    "confirmada": "Confirmed",
+    "probable": "Likely",
+    "rumor": "Rumour",
+    "contradictoria": "Contradictory"
+  }
 }

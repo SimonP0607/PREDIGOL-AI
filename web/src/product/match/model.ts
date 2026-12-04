@@ -1067,6 +1067,11 @@ export function keyAbsences(rows: readonly Absence[]): Map<Absence, KeyAbsence> 
     const team = rows.filter((a) => a.side === side);
     const top = Math.max(0, ...team.map((a) => a.season?.goals ?? 0));
     for (const a of team) {
+      // IA-275: when the server judged the weight (keeper, scorer, starter in order) it rules; the local reading is the fallback.
+      if (Array.isArray(a.importance)) {
+        if (a.importance.length > 0) out.set(a, a.importance[0]!);
+        continue;
+      }
       const se = a.season;
       if (!se) continue;
       const total = se.team_matches ?? se.appearances ?? 0;

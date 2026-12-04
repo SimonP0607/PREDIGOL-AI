@@ -67,6 +67,27 @@ export interface CompetitionBadge {
   flag_url: string | null;
 }
 
+/** IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match: at most two sentences, never the distance to the market. */
+export interface PickWhy {
+  verdict: "explicable" | "en_conflicto" | "sin_respaldo" | null;
+  es?: string | null;
+  en?: string | null;
+  facts?: string[];
+  /** Whether a contrary fact is told. */
+  against?: boolean;
+}
+
+/** IA-276 (C-21): one piece of news of the pick's match and what it says to the selection (PrediGol's own sentence, never a source's text). */
+export interface PickNews {
+  evidence_id: number;
+  relation: "confirma" | "riesgo" | "contexto";
+  level: "confirmada" | "probable" | "rumor" | "contradictoria";
+  side: "home" | "away" | null;
+  kind: string;
+  claim: string;
+  source: string | null;
+}
+
 export interface PickCard {
   pick_id: number;
   fixture_id: number;
@@ -95,6 +116,12 @@ export interface PickCard {
   value_now: boolean;
   /** The gate it fails, as a code, when value_now is false. */
   value_reason: string | null;
+  /** IA-270 (FBI_PICK_DISPLAY_PROB): «anomalia_datos» when the model is 20 points or more from the market: a symptom of bad data, never value. */
+  plausibility?: "ok" | "anomalia_datos" | null;
+  /** IA-270 (FBI_PICK_WHY): the short why, one source for Picks, Inicio and parlays; null or absent while the switch is off. */
+  why?: PickWhy | null;
+  /** IA-276 (FBI_PICK_WHY): the match's news and what each says to this selection, risks first; an empty list is «sin noticias». */
+  news?: PickNews[] | null;
   user_status: UserStatus;
   status_reason: StatusReason;
   context_pending: boolean;
@@ -173,6 +200,8 @@ export interface PicksBoard {
    * alike. 0 in the owner's preview.
    */
   withheld?: number;
+  /** IA-270 (C-18): picks of the window whose explanation says no football fact backs them; null while FBI_PICK_WHY is off. */
+  without_why?: number | null;
   /** Pre-match picks whose match kicked off today (or every one of fixture_id), as taken. */
   started?: StartedPick[];
   /** Where the cards' numbers and states come from; "legacy" when absent. */

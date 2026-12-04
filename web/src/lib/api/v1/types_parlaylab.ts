@@ -21,9 +21,23 @@ export interface LabBase {
   version?: string;
 }
 
+/** IA-272: how much evidence there is, counted by independent groups and days, not by combinations. */
+export type LabSampleStatus = "muestra_insuficiente" | "exploratoria" | "suficiente";
+
+export interface LabEffectiveSample {
+  settled_combinations: number;
+  settled_clusters: number;
+  days_with_settled: number;
+  status: LabSampleStatus;
+  minimums: { settled: number; clusters_observation: number; clusters: number; days: number };
+  capped?: boolean;
+}
+
 export interface LabSummary extends LabBase {
   note?: string | null;
   sample_minimum?: number;
+  /** The sample as the server judges it (IA-272); absent before that release: the count of combinations is then the fallback. */
+  effective_sample?: LabEffectiveSample;
   state?: { eval_version?: string; mode: string; switch: string; version: string };
   totals?: {
     combos: number;
