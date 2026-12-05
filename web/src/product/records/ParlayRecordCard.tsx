@@ -291,9 +291,12 @@ export function ParlayRecordCard({
       className={cn(
         // «Noche de partido» (plan maestro UX/UI 2026, PR-13): a parlay PrediGol built, on the gold card
         "@container flex flex-col overflow-hidden rounded-feature",
-        built
+        // an evaluation record is never dressed as PrediGol's recommendation (auditoría correctiva, regla 7)
+        built && !evaluation
           ? "surface-gold hairline-gold"
-          : "border border-gold/25 bg-gradient-to-b from-gold-soft/50 to-card",
+          : built
+            ? "card-surface"
+            : "border border-gold/25 bg-gradient-to-b from-gold-soft/50 to-card",
         className,
       )}
     >
