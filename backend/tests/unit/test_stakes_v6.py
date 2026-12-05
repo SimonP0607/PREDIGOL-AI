@@ -39,17 +39,20 @@ def test_the_leader_with_a_short_lead_is_in_the_title_race() -> None:
     assert p is not None and p.title_race and p.lead == 1 and p.leader_gap == 0 and p.pressure == "title"
 
 
-def test_an_unnamed_continental_place_of_a_uefa_table_that_names_the_other_two_is_the_conference_league() -> None:
+def test_an_unnamed_continental_place_is_continental_never_guessed_ia293() -> None:
+    """IA-293: «Qualifying» was read as the Conference League in a UEFA table naming the other two; Ligue 1's 4th («Qualifying», 5 Dec
+    2026) goes to the Champions League qualifiers. A place is named only when the provider names it."""
     st = v6(BREMEN)
-    assert st.zone == "europe" and st.places is not None and st.places.place == "uecl" and st.places.pressure_place == "uecl"
+    assert st.zone == "europe" and st.places is not None and st.places.place == "continental"
+    assert st.places.pressure_place == "continental"
     outside = v6(BREMEN, uefa=False)
-    assert outside.places is not None and outside.places.place == "continental", "never guessed outside UEFA"
+    assert outside.places is not None and outside.places.place == "continental"
 
 
 def test_a_mid_table_team_reads_the_concrete_places_around_it() -> None:
     st = v6(PADERBORN)
     p = st.places
-    assert p is not None and not p.title_race and p.place_above == "uecl" and p.pressure == st.pressure
+    assert p is not None and not p.title_race and p.place_above == "continental" and p.pressure == st.pressure
 
 
 def test_late_in_the_season_a_distant_leader_is_no_title_race() -> None:
