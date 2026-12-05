@@ -48,7 +48,14 @@ function Row({
   );
 }
 
-export function PickReasons({ item }: { item: DailyItem }) {
+export function PickReasons({
+  item,
+  variant = "list",
+}: {
+  item: DailyItem;
+  /** «paragraph»: the card of lámina K08 - one reason in favour and, if there is one, one against; no heading. */
+  variant?: "list" | "paragraph";
+}) {
   const preview = usePreviewParam();
   const q = useQuery(live.pickExplanation(item.pick_id, preview));
   const review = whyLines(item);
@@ -70,6 +77,18 @@ export function PickReasons({ item }: { item: DailyItem }) {
   else if (fromReading?.against) against.push(fromReading.against);
   for (const r of lists?.against ?? []) {
     if (against.length < 2 && !against.some((a) => a.text === r.text)) against.push(r);
+  }
+  if (variant === "paragraph") {
+    if (q.isPending && why.length === 0)
+      return <SkeletonBlock className="h-9" data-testid="pick-reasons" />;
+    const lines = [why[0], against[0]].filter((r): r is CardReason => !!r);
+    if (lines.length === 0) return null;
+    return (
+      <ul className="relative space-y-1.5" data-testid="pick-reasons">
+        {why[0] ? <Row reason={why[0]} tone="why" testId="pick-why" /> : null}
+        {against[0] ? <Row reason={against[0]} tone="against" testId="pick-against" /> : null}
+      </ul>
+    );
   }
   return (
     <div className="mt-3" data-testid="pick-reasons">

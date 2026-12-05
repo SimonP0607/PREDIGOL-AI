@@ -9,19 +9,19 @@
 import { Hint } from "@/components/system/Hint";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Snowflake } from "lucide-react";
+import { Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import type { DailyItem } from "@/lib/api/v1/types_records";
-import { CompetitionTag, Matchup } from "@/components/football/Logos";
-import { EvBadge, Kickoff, ProbCompare } from "@/product/shared/Bits";
+import { TeamName } from "@/components/football/Logos";
+import { EvBadge, ProbCompare } from "@/product/shared/Bits";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { AiNote } from "./AiNote";
 import { CorrectionNote } from "./CorrectionNote";
 import { DecisionChain } from "./DecisionChain";
-import { formatTime } from "@/lib/time";
+import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
 import { isLivePhase, matchPhaseOf } from "@/product/matches/status";
-import { MatchStateBadge, OriginLabel, ResultBadge, Units } from "./Badges";
+import { MatchStateBadge, ResultBadge, Units } from "./Badges";
 import { hasStarted } from "./model";
 import { PickReasons } from "./PickReasons";
 import { WhyPickButton } from "@/product/picks/WhyPick";
@@ -32,6 +32,7 @@ import { SaveToggle } from "@/product/odds/SelectablePrice";
 import { RiskChips } from "@/product/shared/PickWhy";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { track } from "@/lib/track";
+import { ExplainButton } from "@/product/explain/ExplainSheet";
 
 export function MatchScore({ home, away }: { home: number | null; away: number | null }) {
   if (home === null || away === null) return null;
@@ -78,22 +79,30 @@ export function DailyItemCard({
     Number.isFinite(model) && Number.isFinite(market) ? Math.round((model - market) * 100) : null;
   const search = { s: "resumen", pick: item.pick_id } as const;
   const open = () => track("pick_opened", { pick_id: item.pick_id });
+  // Lámina K08 (auditoría correctiva, 5-dic): every pick PrediGol recommends sits on the gold card while it is open, live
+  // included; an evaluation record never does - it carries «En evaluación», never «Recomendado».
+  const gold = !evaluation && item.user_status === "RECOMMENDED" && !settled;
+  const score =
+    m.score_home !== null && m.score_away !== null
+      ? { home: m.score_home, away: m.score_away }
+      : liveScore;
+  const priceAt = item.price_now?.as_of ?? item.price_at;
   return (
     <article
       data-testid="daily-item"
       data-status={item.status}
+      data-gold={gold || undefined}
       className={cn(
-        // «Noche de partido» (plan maestro UX/UI 2026, PR-13): the day's first pick, while it is open, on the gold card
-        "flex h-full flex-col rounded-feature transition-colors",
-        item.rank === 1 && !settled
+        "flex h-full flex-col rounded-[1.25rem] transition-colors",
+        gold
           ? "surface-gold hairline-gold"
-          : cn("card-surface rounded-feature", !settled && "hover:border-border-strong"),
+          : cn("card-surface", !settled && "hover:border-border-strong"),
         className,
       )}
     >
       {/* The whole card opens the match, but the price in it is a button (design K01): the link lies under the content and the
-          price sits above it, so no button lives inside a link. «Más sobre este pick» below is the keyboard's way in. */}
-      <div className="relative block flex-1 rounded-t-feature">
+          price sits above it, so no button lives inside a link. */}
+      <div className="relative flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}
@@ -102,115 +111,143 @@ export function DailyItemCard({
           aria-hidden
           tabIndex={-1}
           data-testid="pick-card-link"
-          className="absolute inset-0 z-0 rounded-t-feature"
+          className="absolute inset-0 z-0 rounded-[1.25rem]"
         />
-        <div className="pointer-events-none relative flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3.5">
-          <CompetitionTag
-            name={m.competition.name}
-            logo={m.competition.logo_url}
-            flag={m.competition.flag_url}
-            country={m.competition.country}
-            className="min-w-[9rem] flex-1"
-          />
-          <Kickoff at={m.kickoff_at} className="ml-auto shrink-0" />
-        </div>
-        {/* Home above away, every name whole, the goals on the right (mobile UX audit: one line cut
-            "Gainare Tot…" even at desktop widths). */}
-        <div className="pointer-events-none relative flex items-start gap-2.5 px-4 pt-2.5">
+        <div className="pointer-events-none relative flex flex-wrap items-center gap-2">
           <span
             aria-label={`#${item.rank}`}
             className={cn(
-              "numeric mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-              item.rank === 1
+              "numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
+              gold || item.rank === 1
                 ? "bg-gold text-gold-foreground"
                 : "bg-elevated text-muted-foreground",
             )}
           >
             {item.rank}
           </span>
-          <Matchup
-            home={{ name: m.home.name, logo: m.home.logo_url }}
-            away={{ name: m.away.name, logo: m.away.logo_url }}
-            score={
-              m.score_home !== null && m.score_away !== null
-                ? { home: m.score_home, away: m.score_away }
-                : liveScore
-            }
-            live={!!liveScore && !(m.score_home !== null && m.score_away !== null)}
-            className="flex-1"
-          />
-        </div>
-
-        <div className="pointer-events-none relative mt-3 border-t border-border/70 px-4 pb-3 pt-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <OriginLabel origin="predigol" />
-              <div className="mt-1.5 text-overline text-muted-foreground">
-                {marketName(item.market_key)}
-              </div>
-              <div className="mt-1 break-words text-subheading" data-testid="pick-selection">
-                {label}
-              </div>
-              {/* Plan UX, B3: its state when it entered the set, in words (the one table). */}
-              <UserStatusBadge state={item} className="mt-1.5" />
-            </div>
-            <div className="pointer-events-auto relative z-10 flex shrink-0 flex-col items-end gap-1">
-              <PickPriceColumn
-                item={item}
-                settled={settled}
-                compact={compact}
-                selectable={!started ? pickableOfItem(item) : null}
-              />
-              {/* Second audit (Inicio): the state of the pick - en juego, ganado, perdido - right under the reference odds. */}
-              <div
-                className="mt-1 flex flex-wrap items-center justify-end gap-1.5"
-                data-testid="pick-result"
+          <UserStatusBadge state={item} pendingNote={false} />
+          <span className="ml-auto min-w-0 text-right">
+            {liveScore ? (
+              <MatchStateBadge match={m} />
+            ) : (
+              <span
+                className="inline-flex max-w-full items-center gap-1 text-caption text-muted-foreground"
+                data-testid="pick-competition"
               >
-                {!settled && started && phase !== "scheduled" && phase !== "unknown" ? (
-                  <MatchStateBadge match={m} />
-                ) : (
-                  <ResultBadge status={item.status} />
-                )}
-                {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
-              </div>
-            </div>
-          </div>
-          {Number.isFinite(model) && Number.isFinite(market) ? (
-            <div className="mt-3 space-y-2" data-testid="pick-probs">
-              <ProbCompare
-                model={model}
-                market={market}
-                modelLabel={t("records.card.modelLabel")}
-                marketLabel={t("records.card.marketLabel")}
+                <span className="truncate">{m.competition.name}</span>
+                <span aria-hidden>·</span>
+                <span className="shrink-0 whitespace-nowrap">{formatKickoff(m.kickoff_at)}</span>
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="pointer-events-none relative space-y-1.5">
+          {[
+            { side: "home" as const, team: m.home, goals: score?.home },
+            { side: "away" as const, team: m.away, goals: score?.away },
+          ].map((r) => (
+            <div key={r.side} className="flex items-center justify-between gap-3">
+              <TeamName
+                name={r.team.name}
+                logo={r.team.logo_url}
+                size={26}
+                wrap
+                className="font-display text-[1.0625rem] font-bold"
               />
-              {edge !== null && edge > 0 ? (
-                <p className="numeric inline-flex rounded-full border border-border-strong bg-elevated px-2 py-0.5 text-caption font-semibold text-foreground">
-                  {t("records.card.edge", { pp: edge })}
-                </p>
+              {r.goals !== undefined && r.goals !== null ? (
+                <span className={cn("numeric text-xl font-extrabold", liveScore && "text-primary")}>
+                  {r.goals}
+                </span>
               ) : null}
             </div>
-          ) : null}
-          <PickReasons item={item} />
+          ))}
         </div>
+        <div className="pointer-events-none relative flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-overline text-muted-foreground">{marketName(item.market_key)}</div>
+            <div
+              className="mt-1 break-words font-display text-[1.375rem] font-bold leading-tight"
+              data-testid="pick-selection"
+            >
+              {label}
+            </div>
+          </div>
+          <div
+            className="pointer-events-auto relative z-10 flex shrink-0 flex-col items-center gap-1"
+            data-testid="pick-price"
+          >
+            <PickPriceColumn
+              item={item}
+              settled={settled}
+              compact={compact}
+              selectable={!started ? pickableOfItem(item) : null}
+            />
+          </div>
+        </div>
+        {Number.isFinite(model) && Number.isFinite(market) ? (
+          <div className="pointer-events-none relative" data-testid="pick-probs">
+            <ProbCompare
+              model={model}
+              market={market}
+              modelLabel={t("records.card.modelLabel")}
+              marketLabel={t("records.card.marketLabel")}
+            />
+          </div>
+        ) : null}
+        {!started ? (
+          <div
+            className="pointer-events-none relative flex flex-wrap items-center gap-2"
+            data-testid="pick-chips"
+          >
+            <EvBadge ev={item.ev} hint={false} />
+            {edge !== null && edge > 0 ? (
+              <span className="numeric inline-flex h-6 items-center rounded-full bg-elevated px-2.5 text-caption font-semibold text-foreground">
+                {t("records.card.edge", { pp: edge })}
+              </span>
+            ) : null}
+            {item.bookmaker ? (
+              <span className="inline-flex h-6 items-center rounded-full border border-border-strong px-2.5 text-caption font-semibold text-muted-foreground">
+                {item.bookmaker}
+              </span>
+            ) : null}
+            <span className="ml-auto text-caption text-subtle-foreground">
+              {formatRelative(priceAt)}
+            </span>
+          </div>
+        ) : (
+          <div
+            className="pointer-events-none relative flex flex-wrap items-center gap-2"
+            data-testid="pick-result"
+          >
+            {/* lámina K08: the live state is in the card's head; here only the pick's own state */}
+            <ResultBadge status={item.status} />
+            {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
+          </div>
+        )}
+        <PickReasons item={item} variant="paragraph" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
         <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
-        {/* The way in and the bookmark stay together when the row breaks (design K01: bookmark at the end of the row). */}
-        <div className="ml-auto flex items-center gap-2">
+        {started ? (
           <Link
             to="/matches/$fixtureId"
             params={{ fixtureId: String(m.fixture_id) }}
             search={search}
             onClick={open}
             data-testid="pick-more"
-            className="tap-y relative -mx-1 inline-flex min-h-9 items-center gap-0.5 rounded-md px-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex min-h-9 items-center rounded-lg border border-border-strong px-3 text-xs font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            {t("records.card.more")}
-            <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+            {t("records.slip.openMatch")}
           </Link>
-          {!started && !noPrices ? <SaveToggle sel={pickableOfItem(item)} label={label} /> : null}
-        </div>
+        ) : (
+          <ExplainButton entity="pick" itemId={item.pick_id} testId="explain-pick" />
+        )}
+        {!started && !noPrices ? (
+          <span className="ml-auto">
+            <SaveToggle sel={pickableOfItem(item)} label={label} />
+          </span>
+        ) : null}
       </div>
       {/* The owner's, in the evaluation set only: what a reader never sees on a pick (plan de Inicio, 2.3). */}
       {admin && evaluation ? (

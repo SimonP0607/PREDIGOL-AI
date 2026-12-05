@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { DailyBoard } from "@/lib/api/v1/types_records";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
-import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
+import { ParlayOfDayCompact } from "./ParlayOfDayCompact";
 import { SlipCard } from "@/product/records/SlipCard";
 import { SectionHeader, SkeletonBlock } from "@/product/shared/States";
 
@@ -36,13 +36,7 @@ export function PicksSide({ board }: { board: UseQueryResult<Envelope<DailyBoard
           <SkeletonBlock className="h-56 rounded-xl" />
         )
       ) : built ? (
-        <ParlayRecordCard
-          kind="daily"
-          parlay={data.daily_parlay}
-          evaluation={data.evaluation_mode}
-          variant="compact"
-          showTitle={false}
-        />
+        <ParlayOfDayCompact parlay={data.daily_parlay!} evaluation={data.evaluation_mode} />
       ) : (
         <p
           data-empty-state
@@ -61,6 +55,7 @@ export function PicksSide({ board }: { board: UseQueryResult<Envelope<DailyBoard
           </span>
         </p>
       )}
+      <p className="text-caption text-subtle-foreground">{t("common.disclaimer")}</p>
     </aside>
   );
 }
