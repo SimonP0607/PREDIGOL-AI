@@ -143,14 +143,14 @@ def test_outside_uefa_a_champions_league_is_the_confederations_own_and_a_regiona
 
 
 CHAMP, RELEG = "Promotion - Premiership (Championship Group)", "Premiership (Relegation Group)"
-SCOTLAND = [(r, r, 40 - 3 * r, CHAMP if r <= 6 else RELEG) for r in range(1, 13)]  # the provider's words of 5 Dec 2026
-EREDIVISIE = [  # rank, team, points, description - 5 Dec 2026
+SCOTLAND: list[tuple[int, int, int, str | None]] = [(r, r, 40 - 3 * r, CHAMP if r <= 6 else RELEG) for r in range(1, 13)]  # the provider's words of 5 Dec 2026
+EREDIVISIE: list[tuple[int, int, int, str | None]] = [  # rank, team, points, description - 5 Dec 2026
     (1, 1, 35, "Promotion - Champions League (League phase)"), (2, 2, 30, "Promotion - Champions League (Qualification)"),
     (3, 3, 28, "Promotion - Europa League (Qualification)"), *[(r, r, 30 - r, "Promotion - Eredivisie (Conference League - Play Offs)")
                                                               for r in range(4, 8)],
     *[(r, r, 30 - r, None) for r in range(8, 16)], (16, 16, 12, "Eredivisie (Relegation)"),
     (17, 17, 10, "Relegation - Eerste Divisie"), (18, 18, 8, "Relegation - Eerste Divisie")]
-CHAMPIONSHIP = [(1, 1, 40, "Promotion - Premier League"), (2, 2, 38, "Promotion - Premier League"),
+CHAMPIONSHIP: list[tuple[int, int, int, str | None]] = [(1, 1, 40, "Promotion - Premier League"), (2, 2, 38, "Promotion - Premier League"),
                 *[(r, r, 40 - r, "Promotion - Championship (Play Offs: Semi-finals)") for r in (3, 4)],
                 *[(r, r, 40 - r, "Promotion - Championship (Play Offs: Quarter-finals)") for r in range(5, 9)],
                 *[(r, r, 40 - r, None) for r in range(9, 22)], *[(r, r, 40 - r, "Relegation - League One") for r in (22, 23, 24)]]
