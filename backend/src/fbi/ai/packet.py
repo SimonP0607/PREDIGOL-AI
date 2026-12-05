@@ -631,8 +631,9 @@ class PacketBuilder:
             if own:
                 left = [x["round"] for x in _rows(self.conn, REMAINING_SQL, {
                     "season": f["season_id"], "team": team, "kickoff": f["kickoff_at"]})]
+                conf = confederation(f.get("competition_country"))
                 st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage), with_places=places_on,
-                                uefa=confederation(f.get("competition_country")) == "UEFA")
+                                uefa=conf == "UEFA", confederation=conf)
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
                          "form": r["form"], "description": r["description"], "group": group, "teams": len(table),
                          "stage": stage, "selection": found.choice.reason,

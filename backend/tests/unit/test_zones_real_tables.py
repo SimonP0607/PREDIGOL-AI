@@ -27,7 +27,7 @@ TABLES = [
                                 (4, 4, "Qualifying", "europe"), (5, 5, "Europa League league stage", "europe"), (6, 6, "Play-offs", "europe"),
                                 (16, 16, "Relegation Playoffs", "relegation"), (17, 18, "Relegation", "relegation")]),
     ("League One SCO", "Division2", 10, [(1, 1, P + "Championship", "promotion"), (2, 4, P + "League One (Promotion - Play Offs)", "promotion"),
-                                         (9, 9, "League One (Promotion - Play Offs)", "promotion"), (10, 10, "Relegation - League Two", "relegation")]),
+                                         (9, 9, "League One (Promotion - Play Offs)", "relegation"), (10, 10, "Relegation - League Two", "relegation")]),
     ("Bundesliga GER", "Bundesliga", 18, [(1, 1, "Champions League league stage", "title"), (2, 4, "Champions League league stage", "europe"),
                                           (5, 5, "Europa League league stage", "europe"), (6, 6, "Qualifying", "europe"),
                                           (16, 16, "Relegation Playoffs", "relegation"), (17, 18, "Relegation", "relegation")]),
@@ -98,6 +98,9 @@ TABLES = [
                                     (19, 19, "J3 League (Relegation)", "relegation"), (20, 20, "Relegation", "relegation")]),
     ("Bundesliga AUT", "Bundesliga", 12, [(1, 1, P + "Bundesliga (Championship Group)", "title"), (2, 6, P + "Bundesliga (Championship Group)", "europe"),
                                           (7, 12, "Bundesliga (Relegation Group)", "relegation")]),
+    # IA-289 (5 Dec 2026): Poland abbreviates its places; «EL Qualification» was read as «ascenso» in a first division
+    ("Ekstraklasa POL", "Ekstraklasa", 18, [(1, 2, "Qualifying", "other"), (3, 3, "EL Qualification", "other"), (4, 5, "Play-offs", "playoff"),
+                                            (16, 18, "Relegation", "relegation")]),
 ]
 
 
