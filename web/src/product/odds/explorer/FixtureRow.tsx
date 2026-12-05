@@ -24,6 +24,8 @@ import { blockText, explorerLeg, priceBlock } from "./legs";
 import type { OddsBoardRow, OddsSelectionPrice } from "./model";
 import { MOTION } from "./motion";
 import { ComparePanel, MovementPanel } from "./Panels";
+import { PAGE_MARKETS } from "../match/pageMarkets";
+import { t as op } from "../match/oddsPageText";
 import { priceKey, rowFreshness } from "./rows";
 import { edgeText, priceDescription, selectionLabel, type Sides } from "./selections";
 import { MoveArrow } from "./ui";
@@ -207,6 +209,19 @@ export function FixtureRow({
       >
         {t("explorer.movement.toggle")}
       </PanelToggle>
+      {PAGE_MARKETS.some((p) => p.key === env.info.key) ? (
+        // láminas C02/C04: the same comparison and movement as their own page
+        <Link
+          to="/odds/$fixtureId"
+          params={{ fixtureId: String(row.fixture_id) }}
+          search={{ v: "compare", m: env.info.key }}
+          data-testid="explorer-open-page"
+          className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary hover:underline"
+        >
+          {op("oddspage.open")}
+          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+        </Link>
+      ) : null}
       <Link
         to="/matches/$fixtureId"
         params={{ fixtureId: String(row.fixture_id) }}
