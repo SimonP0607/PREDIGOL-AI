@@ -215,3 +215,24 @@ def test_the_lab_lines_of_the_plan_pm_are_registered_before_their_export() -> No
         assert "firma del dueño" in proto.require(key).pass_rule
     assert "DM-14" in proto.require("PM-09-07").pass_rule
     assert "nunca baja un mínimo vigente" in proto.require("PM-10-08").pass_rule
+
+
+PINNED_SA = {
+    "SA-IA270-GUARD": "758ccb9a843506c85949d6443c50ae0f26ec8ad26728cb908fa8ba4c6aed4c05",
+    "SA-IA279-ELIG": "54ac5727c993c8e4cecd678a60c4cc27d439f77badb06845e884e209e14de204",
+}
+
+
+def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
+    """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
+    protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
+    assert set(proto.SA_GATES) == set(PINNED_SA)
+    assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
+    for key, fp in PINNED_SA.items():
+        p = proto.require(key)
+        assert proto.fingerprint(p) == fp, key
+        assert p.registered_on == "2026-12-05" and "05:00 UTC" in p.data and "Prospectivo" in p.split
+        assert "Una sola evaluación" in p.stopping and proto.stamp(key)["fingerprint"] == fp
+    guard = proto.require("SA-IA270-GUARD")
+    assert "0,20" in guard.unit and "nunca toca una probabilidad" in guard.pass_rule and "2.000" in guard.min_sample
+    assert "no inferioridad" in proto.require("SA-IA279-ELIG").alternative

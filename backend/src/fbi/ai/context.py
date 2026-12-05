@@ -202,13 +202,27 @@ def places_mode(env: Mapping[str, str] | None = None) -> PlacesMode:
     return "on" if word == "on" else "shadow" if word == "shadow" else "off"
 
 
-def named_place(description: str | None) -> str | None:
-    """The competition a provider's zone names, or None when it names none."""
+_REGIONAL = re.compile(r"\b(?:gulf|arab club|asean|cosafa|cecafa|uncaf|caribbean club)\b|\bafc champions league 2\b|\bacl ?2\b")
+"""IA-289: a regional cup («Gulf Club Champions League», «Arab Club Champions Cup») or the AFC's second competition («AFC Champions League
+2») is a place abroad, but not the Champions League it shares words with: ``continental``."""
+_OWN_CL: Final[dict[str, str]] = {"AFC": "afc_cl", "CAF": "caf_cl", "CONCACAF": "concacaf_cl"}
+
+
+def named_place(description: str | None, confederation: str | None = None) -> str | None:
+    """The competition a provider's zone names, or None when it names none. IA-289: read in the competition's own ``confederation``
+    when it is known - the Champions, Europa and Conference League are UEFA's, so outside UEFA «Champions League» is that
+    confederation's own (AFC, CAF, CONCACAF) and anything else ``continental``; a regional cup is ``continental``."""
     d = (description or "").lower()
-    return next((code for rx, code in _NAMED if rx.search(d)), None)
+    code = next((code for rx, code in _NAMED if rx.search(d)), None)
+    if code is not None and _REGIONAL.search(d):
+        return "continental"
+    if code in ("ucl", "uel", "uecl") and confederation is not None and confederation != "UEFA":
+        return _OWN_CL.get(confederation, "continental") if code == "ucl" else "continental"
+    return code
 
 
-def place_of(description: str | None, kind: str | None, *, named_in_table: frozenset[str], uefa: bool) -> str | None:
+def place_of(description: str | None, kind: str | None, *, named_in_table: frozenset[str], uefa: bool,
+             confederation: str | None = None) -> str | None:
     """The concrete place of a zone (stakes-v6): its kind made precise. A continental zone the words do not name is the Conference League
     only in a UEFA table that names the Champions League and the Europa League elsewhere (UEFA has three club competitions); else
     ``continental``."""
@@ -220,7 +234,7 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
     if kind in ("title", "promotion", "playoff"):
         return kind
     if kind == "europe":
-        named = named_place(d)
+        named = named_place(d, confederation)
         if named is not None:
             return named
         if uefa and {"ucl", "uel"} <= named_in_table:
@@ -334,9 +348,17 @@ def table_zones(descriptions: Iterable[str | None]) -> TableZones:
     return TableZones(relegation and abroad, relegation, sends_up, frozenset(targets))
 
 
+_DEFEND_PLAYOFF = re.compile(r"[^()]+\(promotion\s*-\s*play\s*-?\s*offs?\)")
+"""IA-289: «League One (Promotion - Play Offs)» WITHOUT the «Promotion - » head is, for the team that has it, the play-off it plays to
+keep its place in that league (the 9th of Scotland's League One against League Two's 2nd to 4th): a relegation play-off. With the
+head («Promotion - League One (Promotion - Play Offs)») it is the way up, as before."""
+
+
 def _zone_kind_v5(d: str, rank: int | None, table: TableZones) -> str:
     """stakes-v5: one zone of a table, read with what the whole table says (see ``STAKES_RULE``'s notes)."""
     if "relegation" in d or "descenso" in d:
+        return "relegation"
+    if _DEFEND_PLAYOFF.fullmatch(d) and not d.startswith("promotion") and not INTERNATIONAL.search(d):
         return "relegation"
     first = table.top_flight and rank == 1 and bool(TITLE_WORDS.search(d))
     parsed = _promotion_to(d)
@@ -370,7 +392,9 @@ def _zone_kind_v5(d: str, rank: int | None, table: TableZones) -> str:
     if _knockout(d) or "next round" in d:
         return "promotion" if table.sends_up else "playoff"  # Denmark «Play-offs», Colombia «Post season qualification»
     if "qualification" in d:
-        return "promotion"
+        # IA-289: a bare qualification is a way up only in a table that sends teams up; in a first division whose words the provider
+        # abbreviates («EL Qualification», Poland) it was read as «ascenso» - nothing is said rather than something false
+        return "promotion" if table.sends_up else "other"
     return "other"
 
 
@@ -406,12 +430,13 @@ def zone_kind(description: str | None, rank: int | None = None, *, top_flight: b
 
 def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: str | None, zone_above: str | None,
            zone_below: str | None, above: Sequence[TableRow], below: Sequence[TableRow], max_gain: int | None, pressure: str,
-           uefa: bool) -> Places:
+           uefa: bool, confederation: str | None = None) -> Places:
     """stakes-v6 on top of v5's reading of the same table (see ``Places``)."""
-    named = frozenset(p for p in (named_place(r.description) for r in rows) if p is not None)
-    place = place_of(me.description, zone, named_in_table=named, uefa=uefa)
-    p_above = place_of(above[-1].description, zone_above, named_in_table=named, uefa=uefa) if above else None
-    p_below = place_of(below[0].description, zone_below, named_in_table=named, uefa=uefa) if below else None
+    conf = confederation if confederation is not None else "UEFA" if uefa else None
+    named = frozenset(p for p in (named_place(r.description, conf) for r in rows) if p is not None)
+    place = place_of(me.description, zone, named_in_table=named, uefa=uefa, confederation=conf)
+    p_above = place_of(above[-1].description, zone_above, named_in_table=named, uefa=uefa, confederation=conf) if above else None
+    p_below = place_of(below[0].description, zone_below, named_in_table=named, uefa=uefa, confederation=conf) if below else None
     first = rows[0] if rows else None
     second = rows[1] if len(rows) > 1 else None
     leader_gap = None if first is None else first.points - me.points
@@ -428,7 +453,7 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
 
 
 def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, with_places: bool = False,
-           uefa: bool = False) -> Stakes | None:
+           uefa: bool = False, confederation: str | None = None) -> Stakes | None:
     """The team's position against the zones of its table. A zone is a run of ranks sharing the
     provider's description; the boundary above is the last rank of the nearest better zone, the
     boundary below the first rank of the nearest worse one."""
@@ -468,7 +493,7 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
             options.append((gap_up, 1, zone_above or "mid_table"))
         pressure = min(options)[2] if options else "mid_table"
     extra = places(rows, me, zones, zone=zone, zone_above=zone_above, zone_below=zone_below, above=above, below=below,
-                   max_gain=max_gain, pressure=pressure, uefa=uefa) if with_places else None
+                   max_gain=max_gain, pressure=pressure, uefa=uefa, confederation=confederation) if with_places else None
     return Stakes(team_id, me.rank, zone, gap_up, gap_down, remaining, max_gain, settled, pressure, zone_above,
                   zone_below, extra)
 

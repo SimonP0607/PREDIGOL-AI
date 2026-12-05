@@ -111,3 +111,29 @@ def test_the_reading_reads_v6_only_when_on(monkeypatch: Any) -> None:
         same = _facts(monkeypatch, word, PLACES)
         assert same["stakes_pressure"] == {"side": "home", "team": "Bayern München", "pressure": "europe"}, word
         assert "place" not in same["stakes_zone"]
+
+
+SAUDI = [  # the provider's words of 5 Dec 2026 (Saudi Professional League)
+    (1, 1, 30, "Promotion - AFC Champions League (League phase)"), (2, 2, 28, "Promotion - AFC Champions League (League phase)"),
+    (3, 3, 27, "Promotion - AFC Champions League (League phase)"), (4, 4, 25, "Promotion - AFC Champions League (League phase)"),
+    (5, 5, 24, "Promotion - AFC Champions League (Qualification)"), (6, 6, 22, "Promotion - AFC Champions League 2"),
+    (7, 7, 21, "Promotion - Gulf Club Champions League"), (8, 8, 20, None), (9, 9, 18, None), (10, 10, 17, None), (11, 11, 15, None),
+    (12, 12, 14, None), (13, 13, 13, None), (14, 14, 12, None), (15, 15, 10, None), (16, 16, 8, "Relegation - Division 1"),
+    (17, 17, 6, "Relegation - Division 1"), (18, 18, 4, "Relegation - Division 1")]
+
+
+def test_outside_uefa_a_champions_league_is_the_confederations_own_and_a_regional_cup_is_only_continental_ia289() -> None:
+    """IA-289 (C-04 audit, 5 Dec 2026): «Gulf Club Champions League» was read as the UEFA Champions League (``ucl``) for the 7th of the
+    Saudi and Qatari leagues, and «AFC Champions League 2» as the AFC Champions League."""
+    def at(team: int) -> ctx.Places:
+        st = ctx.stakes(table(SAUDI), team, 20, with_places=True, uefa=False, confederation="AFC")
+        assert st is not None and st.places is not None
+        return st.places
+
+    assert at(2).place == "afc_cl" and at(5).place == "afc_cl"
+    assert at(6).place == "continental", "the AFC's second competition is not its Champions League"
+    assert at(7).place == "continental" and at(8).place_above == "continental", "a regional cup, never «ucl»"
+    assert ctx.named_place("Promotion - Champions League (League phase)", "CAF") == "caf_cl"
+    assert ctx.named_place("Promotion - Europa League (League phase)", "AFC") == "continental"
+    assert ctx.named_place("Promotion - Champions League (League phase)", "UEFA") == "ucl"
+    assert ctx.named_place("Promotion - Champions League (League phase)") == "ucl", "an unknown confederation keeps the words"
