@@ -17,6 +17,7 @@ import { setTimeZone } from "@/lib/time";
 import type { MatchSummary } from "@/lib/api/v1/types";
 import type { NewsItem, NewsStatus } from "@/lib/api/v1/types_news";
 import { ItemBody } from "./ItemPage";
+import { NewsCard } from "./NewsCard";
 import {
   distinctSources,
   firstLink,
@@ -232,6 +233,32 @@ describe("the page of an item", () => {
     expect(html).toContain("The essentials");
     expect(html).toContain("Level of confirmation");
     expect(html).toContain("It rests on 2 distinct sources.");
+  });
+});
+
+describe("lámina 09 and 10 (UX-304)", () => {
+  test("the headline is the page's title in display size and the two actions share the row", async () => {
+    const html = await wrap(
+      <ItemBody
+        item={item("a1", "2026-11-21T13:26:00Z")}
+        match={MATCH}
+        related={[]}
+        fixtureId="55"
+      />,
+    );
+    expect(html).toMatch(/<h1 class="[^"]*md:text-\[1\.75rem\][^"]*">Titular a1<\/h1>/);
+    expect(html).toContain("flex-1 items-center justify-center");
+  });
+
+  test("a search result's way into the item sits inside its card", async () => {
+    const html = await wrap(
+      <NewsCard item={item("a1", "2026-11-21T13:26:00Z")} action={<a href="/x">Abrir</a>} />,
+    );
+    const card = html.slice(
+      html.indexOf('data-testid="news-card"'),
+      html.lastIndexOf("</article>"),
+    );
+    expect(card).toContain('href="/x"');
   });
 });
 

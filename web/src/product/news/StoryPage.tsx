@@ -113,7 +113,11 @@ export function StoryBody({ story }: { story: StoryDetail }) {
             {category ? <CategoryChip category={category} /> : null}
             <WarningChips warnings={story.warnings} />
           </div>
-          <h1 className="text-title leading-snug" lang={lang} data-testid="story-headline">
+          <h1
+            className="text-pretty font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]"
+            lang={lang}
+            data-testid="story-headline"
+          >
             {headline ?? t("stories.untitled")}
           </h1>
           <p className="text-caption text-muted-foreground">
@@ -270,7 +274,7 @@ export function StoryPage({ storyKey }: { storyKey: string }) {
     </Link>
   );
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-testid="story-view">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="story-view">
       {back}
       {!open ? (
         <EmptyState

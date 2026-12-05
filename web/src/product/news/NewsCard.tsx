@@ -5,7 +5,7 @@
  * (`rel="noopener noreferrer"`). A contradiction is one card with each claim and its own sources. From IA-016 it also says its relation
  * with the match: what it is about and which side it touches.
  */
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   BadgeCheck,
@@ -186,11 +186,14 @@ export function NewsCard({
   item,
   now,
   noStatus = false,
+  action,
 }: {
   item: NewsItem;
   now?: number | undefined;
   /** Inicio says the status beside the match's title, so its card does not say it twice. */
   noStatus?: boolean;
+  /** A way into the item, inside the card at its foot (lámina 10: the result is one card, not a card and a loose link). */
+  action?: ReactNode;
 }) {
   const id = useId();
   const contradiction = item.claims.length > 1;
@@ -235,6 +238,7 @@ export function NewsCard({
           <ClaimView key={i} item={item} claim={claim} labelled={contradiction} />
         ))}
       </div>
+      {action ? <div className="mt-2.5 border-t border-border/70 pt-2.5">{action}</div> : null}
     </article>
   );
 }
