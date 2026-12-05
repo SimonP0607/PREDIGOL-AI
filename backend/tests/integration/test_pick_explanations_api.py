@@ -168,8 +168,13 @@ def test_ia278_the_reader_route_of_por_que_estas_dos_follows_the_switch(world: W
     assert reader.get("/api/v1/parlays/daily/why").status_code == 404, "a shadow is never shown to a reader"
     body = data(owner, "/api/v1/parlays/daily/why", preview="shadow")
     board = data(owner, "/api/v1/parlays/daily", preview="shadow")
-    assert body["version"] == "parlay-why-v1" and [leg["pick_id"] for leg in body["legs"]] == [leg["pick_id"] for leg in board["legs"]]
+    assert body["version"] == "parlay-why-v2" and [leg["pick_id"] for leg in body["legs"]] == [leg["pick_id"] for leg in board["legs"]]
     assert "Un solo fallo pierde el parlay entero." in body["combination_es"]
+    if board["status"] == "ok" and board["independence"] == "distinct_fixtures_and_teams":
+        market = 1.0
+        for leg in board["legs"]:
+            market *= float(leg["p_market"])
+        assert body["one_in"] == max(1, round(1 / market)), "IA-290: «1 de cada N» is the market's, not the model's"
     cards = {c["pick_id"]: c for c in data(owner, "/api/v1/picks", preview="shadow", hours=168)["picks"]}
     for leg in body["legs"]:
         if leg["pick_id"] in cards and cards[leg["pick_id"]]["why"] is not None:

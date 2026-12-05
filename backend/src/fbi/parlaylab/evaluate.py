@@ -11,6 +11,11 @@ For each group:
   hit_rate (+ Wilson 95 %)           won / (won + lost), voids left out
   p_joint_mean, n_p                  the mean joint probability the generator gave, over the combinations that have one (``not_computed`` have none)
   optimism_pp                        100 * (p_joint_mean - hit_rate) over those same combinations: what the model said minus what happened
+  market_joint_mean, market_optimism_pp  IA-290: the same for the product of the legs' de-vigged market probabilities (the reference a reader
+                                     is told), over the combinations that have both; and ``low_joint_mean`` / ``low_optimism_pp`` for the
+                                     generator's lower bound. On 5 Dec 2026 (2,585 settled): 2 legs - model 26.0 %, market 18.7 %, lower 12.6 %,
+                                     won 16.7 %; 4 legs - 9.1 / 4.9 / 2.4 against 2.6 %. The model's joint probability is optimistic, more
+                                     with every leg; the market's much less.
   brier                              mean squared error of p_joint against won / lost, over those combinations
   roi (+ 95 %)                       mean profit per unit over the settled ones (hypothetical), with the normal interval of the mean
 """
@@ -80,13 +85,20 @@ class Group:
     sample: str
     settled_clusters: int | None = None
     days_settled: int | None = None
+    market_joint_mean: float | None = None
+    market_optimism_pp: float | None = None
+    n_market: int = 0
+    low_joint_mean: float | None = None
+    low_optimism_pp: float | None = None
 
     def as_json(self) -> dict[str, Any]:
         return {"key": dict(self.key), "generated": self.generated, "settled": self.settled, "pending": self.generated - self.settled, "won": self.won,
                 "lost": self.lost, "void": self.void, "hit_rate": self.hit_rate, "hit_rate_ci95": self.hit_rate_ci, "n_with_p_joint": self.n_p,
                 "p_joint_mean": self.p_joint_mean, "optimism_pp": self.optimism_pp, "brier": self.brier, "roi_per_unit": self.roi,
                 "roi_ci95": self.roi_ci, "mean_combined_odds": self.mean_odds, "sample": self.sample,
-                "settled_clusters": self.settled_clusters, "days_settled": self.days_settled}
+                "settled_clusters": self.settled_clusters, "days_settled": self.days_settled,
+                "n_with_market_joint": self.n_market, "market_joint_mean": self.market_joint_mean, "market_optimism_pp": self.market_optimism_pp,
+                "low_joint_mean": self.low_joint_mean, "low_optimism_pp": self.low_optimism_pp}
 
 
 def _r(x: float | None, nd: int = 4) -> float | None:
@@ -128,12 +140,26 @@ def group(rows: Sequence[Mapping[str, Any]], key: tuple[tuple[str, Any], ...]) -
     roi, roi_ci = _mean_ci([float(r["profit_units"]) for r in done]) if done else (None, None)
     odds = [float(r["combined_odds"]) for r in rows if r.get("combined_odds") is not None]
     n_clusters, n_days = effective(done)
+    market_mean, market_opt, n_market = _reference(with_p, "p_market_joint")
+    low_mean, low_opt, _ = _reference(with_p, "p_joint_low")
     return Group(key=key, generated=len(rows), settled=len(done), won=won, lost=lost, void=void, hit_rate=_r(hit),
                  hit_rate_ci=wilson(won, decided), n_p=n_p, p_joint_mean=_r(p_mean),
                  optimism_pp=None if p_mean is None or hit_p is None else round(100 * (p_mean - hit_p), 2), brier=_r(brier),
                  roi=_r(roi), roi_ci=None if roi_ci is None else (round(roi_ci[0], 4), round(roi_ci[1], 4)),
                  mean_odds=_r(sum(odds) / len(odds) if odds else None, 2),
-                 sample=sample_status(len(done), n_clusters, n_days), settled_clusters=n_clusters, days_settled=n_days)
+                 sample=sample_status(len(done), n_clusters, n_days), settled_clusters=n_clusters, days_settled=n_days,
+                 market_joint_mean=market_mean, market_optimism_pp=market_opt, n_market=n_market, low_joint_mean=low_mean,
+                 low_optimism_pp=low_opt)
+
+
+def _reference(rows: Sequence[Mapping[str, Any]], key: str) -> tuple[float | None, float | None, int]:
+    """IA-290: the mean of a reference joint probability and what it says minus what happened, over the rows that have it."""
+    have = [r for r in rows if r.get(key) is not None]
+    if not have:
+        return None, None, 0
+    mean = sum(float(r[key]) for r in have) / len(have)
+    hit = sum(1 for r in have if float(r["profit_units"]) > 0) / len(have)
+    return _r(mean), round(100 * (mean - hit), 2), len(have)
 
 
 def minimums() -> dict[str, int]:

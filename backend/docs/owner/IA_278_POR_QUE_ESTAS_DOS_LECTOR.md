@@ -28,3 +28,16 @@ Conectar el espacio reservado de «Por qué estas dos» a esta ruta, con el mism
 ## Vuelta atrás
 
 `FBI_PICK_WHY=off` o revertir el commit.
+
+## IA-290 · «1 de cada N» con el mercado, no con el modelo (`parlay-why-v2`, 5-dic-2026)
+
+El laboratorio midió la probabilidad conjunta del modelo frente a lo ocurrido (2.585 combinaciones liquidadas, en sombra):
+
+| Patas | Modelo | Mercado sin margen | Cota baja del generador | Acertaron |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 26,0 % | 18,7 % | 12,6 % | 16,7 % |
+| 3 | 15,0 % | 9,2 % | 5,3 % | 7,9 % |
+| 4 | 9,1 % | 4,9 % | 2,4 % | 2,6 % |
+| 5 | 5,4 % | 2,5 % | 1,1 % | 1,4 % |
+
+La del modelo es optimista y lo es más con cada pata (un pick se elige donde el modelo ve más que el mercado). Desde IA-290 el lector lee «Con las probabilidades del mercado sin margen, que ganen todas a la vez pasa 1 de cada N veces», y `one_in` es ese producto. El laboratorio guarda las dos referencias en cada grupo de su evaluación (`market_joint_mean`, `market_optimism_pp`, `low_joint_mean`, `low_optimism_pp`) para seguir midiéndolo. La forma del contrato no cambia.
