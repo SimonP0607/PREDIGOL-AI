@@ -3,10 +3,9 @@
  * selection, why it is there (REVIEW point 15) and its price - a price chosen the Cuotas way while the match has not
  * started (REVIEW point 18), the price as taken once it has.
  */
+import { t } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { cn } from "@/lib/utils";
-import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { EvBadge, Kickoff, OddsPill } from "@/product/shared/Bits";
 import { marketName } from "@/product/shared/markets";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
@@ -47,56 +46,52 @@ export function LegRow({
   /** data-status, for the records' tests. */
   status?: string | undefined;
 }) {
+  // Lámina L01: one line per selection - its number, the selection, the match and its time, then the price and how it
+  // stands; the one fact in view and the full «Por qué está» one tap away, so the card reads like the sheet.
   return (
-    <li data-testid="parlay-leg" data-status={status} className="px-4 py-4 sm:px-5">
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(leg.fixture_id) }}
-        className="-mx-2 block rounded-lg px-2 py-1 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2 text-caption">
-            <LegNumber n={leg.n} />
-            <CompetitionTag
-              name={leg.competition.name}
-              logo={leg.competition.logo_url}
-              flag={leg.competition.flag_url}
-              country={leg.competition.country}
-              className="min-w-0"
-            />
-          </div>
-          <Kickoff at={leg.kickoff_at} className="shrink-0" />
-        </div>
-        {/* Home above away, every name whole (mobile UX audit: "Kocaelis…" on a phone). */}
-        <Matchup
-          home={{ name: leg.home.name, logo: leg.home.logo_url }}
-          away={{ name: leg.away.name, logo: leg.away.logo_url }}
-          score={leg.score}
-          className="mt-2.5"
-        />
-      </Link>
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <div className="text-overline text-muted-foreground">{marketName(leg.market_key)}</div>
-          <div className="mt-1 text-title" data-testid="parlay-leg-selection">
+    <li data-testid="parlay-leg" data-status={status} className="px-4 py-3.5 sm:px-5">
+      <div className="flex items-start gap-3">
+        <LegNumber n={leg.n} />
+        <Link
+          to="/matches/$fixtureId"
+          params={{ fixtureId: String(leg.fixture_id) }}
+          className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <div
+            className="font-display text-base font-bold leading-snug"
+            data-testid="parlay-leg-selection"
+          >
             {legLabel(leg)}
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <EvBadge ev={leg.why.ev} />
-            {state}
+          <div className="mt-0.5 text-caption text-muted-foreground">
+            {leg.home.name} – {leg.away.name}
+            {leg.score ? (
+              <b className="numeric ml-1 text-foreground">
+                {leg.score.home}–{leg.score.away}
+              </b>
+            ) : null}{" "}
+            · <Kickoff at={leg.kickoff_at} className="inline-flex" />
           </div>
-        </div>
-        <div className={cn("flex flex-col items-end gap-1")}>
+          <div className="mt-0.5 text-caption text-subtle-foreground">
+            {marketName(leg.market_key)}
+            {leg.bookmaker ? ` · ${leg.bookmaker}` : ""}
+          </div>
+        </Link>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
           <LegPrice leg={leg} />
-          {leg.bookmaker ? (
-            <span className="max-w-[7rem] truncate text-caption text-muted-foreground">
-              {leg.bookmaker}
-            </span>
-          ) : null}
+          {state}
         </div>
-        <LegFact fact={leg.fact} pick={leg} className="col-span-2 mt-1" />
-        <LegWhy why={leg.why} frozen={leg.frozen} className="col-span-2 mt-1" />
       </div>
+      <LegFact fact={leg.fact} pick={leg} className="ml-9 mt-2" />
+      <details className="group ml-9 mt-1.5">
+        <summary className="cursor-pointer list-none text-xs font-semibold text-primary hover:underline">
+          {t("parlays.why.title")}
+        </summary>
+        <div className="mt-2 space-y-2">
+          <EvBadge ev={leg.why.ev} />
+          <LegWhy why={leg.why} frozen={leg.frozen} />
+        </div>
+      </details>
     </li>
   );
 }

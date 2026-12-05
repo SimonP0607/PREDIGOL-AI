@@ -37,7 +37,8 @@ import { AddToSlipButton } from "./AddToSlipButton";
 import { CopyParlayButton } from "./CopyParlayButton";
 import { MultiDayNotes } from "./MultiDayNotes";
 import { t as more } from "./moreText";
-import { ParlayBuilder } from "./Builder";
+import { BuilderSheet } from "./BuilderSheet";
+import { ParlayWhyBlock } from "./ParlayWhyBlock";
 import { KindSwitch, kindVisibility } from "./KindSwitch";
 import { useGuideScreen } from "@/product/guides/context";
 
@@ -81,7 +82,7 @@ function HowWeBuild() {
           className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
         />
       </summary>
-      <div className="grid gap-6 border-t border-border px-4 py-5 sm:px-5 md:grid-cols-2 md:gap-8 xl:grid-cols-4">
+      <div className="grid gap-5 border-t border-border px-4 py-5 sm:px-5">
         <RuleGroup
           icon={BadgeCheck}
           title={t("parlays.how.value.title")}
@@ -216,9 +217,10 @@ export function ParlaysPage() {
       />
       {data?.evaluation_mode ? <EvaluationNote /> : null}
       <KindSwitch active={active} onChange={setActive} />
-      {/* AP-L03: the cards side by side where the page is wide enough (by the page's own width, not the screen's). */}
-      <div className="@container">
-        <div className="grid gap-6 @3xl:grid-cols-2 @3xl:items-stretch" data-testid="parlays-cards">
+      {/* Lámina L01: the chosen parlay on the left; «Arma el tuyo», how parlays are built, the warning and the history on the
+          right (one column under 1024 px). */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 space-y-4" data-testid="parlays-cards">
           {KINDS.map((kind) =>
             data ? (
               <ParlayRecordCard
@@ -245,30 +247,37 @@ export function ParlaysPage() {
               />
             ),
           )}
+          {KINDS.map((kind) => (
+            <div key={`why-${kind}`} className={kindVisibility(kind, active)}>
+              <ParlayWhyBlock kind={kind} />
+            </div>
+          ))}
+          {data?.multiday_parlay && data.multiday_parlay.legs.length > 0 ? (
+            <div className={kindVisibility("multiday", active)}>
+              <MultiDayNotes />
+            </div>
+          ) : null}
+        </div>
+        <div className="min-w-0 space-y-6">
+          <section className="space-y-4" aria-labelledby="parlays-arma" data-testid="parlays-arma">
+            <h2 id="parlays-arma" className="font-display text-lg font-semibold tracking-tight">
+              {t("parlays.arma.title")}
+            </h2>
+            <BuilderSheet />
+            <BuildYourOwn />
+          </section>
+          <HowWeBuild />
+          {/* Sheet L01: one clear warning about what a parlay is, in view and not only in the folded rules. */}
+          <p
+            data-testid="parlays-risk"
+            className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm text-muted-foreground"
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            {t("parlays.risk")}
+          </p>
+          <HistoryLink />
         </div>
       </div>
-      {data?.multiday_parlay && data.multiday_parlay.legs.length > 0 ? (
-        <div className={kindVisibility("multiday", active)}>
-          <MultiDayNotes />
-        </div>
-      ) : null}
-      {/* Sheet L01: one clear warning about what a parlay is, in view and not only in the folded rules. */}
-      <p
-        data-testid="parlays-risk"
-        className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm text-muted-foreground"
-      >
-        <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-        {t("parlays.risk")}
-      </p>
-      <section className="space-y-4" aria-labelledby="parlays-arma" data-testid="parlays-arma">
-        <h2 id="parlays-arma" className="font-display text-lg font-semibold tracking-tight">
-          {t("parlays.arma.title")}
-        </h2>
-        <ParlayBuilder />
-        <BuildYourOwn />
-      </section>
-      <HowWeBuild />
-      <HistoryLink />
     </div>
   );
 }
