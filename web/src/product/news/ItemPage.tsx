@@ -352,7 +352,10 @@ export function ItemBody({
           <span>{kindLabel(item.kind, claim?.assertion ?? "info")}</span>
           <StatusChip status={item.status} />
         </div>
-        <h1 className="text-balance text-title leading-snug">{headline(item)}</h1>
+        {/* lámina 09: the headline is the page's title, in display size */}
+        <h1 className="text-pretty font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]">
+          {headline(item)}
+        </h1>
         <p className="text-caption text-muted-foreground" title={whenTitle(item)}>
           {by ? `${by.name} · ` : ""}
           {whenText(item, now)}
@@ -363,7 +366,7 @@ export function ItemBody({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-strong px-4 text-sm font-semibold hover:bg-elevated/60"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border border-border-strong px-4 text-sm font-semibold hover:bg-elevated/60"
               data-testid="item-read"
             >
               {t("newsitem.actions.read")}
@@ -376,7 +379,7 @@ export function ItemBody({
               to="/matches/$fixtureId"
               params={{ fixtureId }}
               hash="news"
-              className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-strong px-4 text-sm font-semibold hover:bg-elevated/60"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border border-border-strong px-4 text-sm font-semibold hover:bg-elevated/60"
             >
               {t("newsitem.actions.match")}
             </Link>
@@ -478,7 +481,7 @@ export function ItemPage({ fixtureId, itemId }: { fixtureId: string; itemId: str
     );
   }
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-testid="item-page">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="item-page">
       {back}
       {content}
     </div>
