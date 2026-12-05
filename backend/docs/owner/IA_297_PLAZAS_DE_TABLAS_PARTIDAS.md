@@ -1,4 +1,4 @@
-# IA-297 · Plazas de stakes-v6: tablas partidas y playoffs (5-dic-2026)
+# IA-297 e IA-299 · Plazas: tablas partidas y playoffs (5-dic-2026)
 
 **Qué pasaba.** Antes de encender `FBI_CONTEXT_PLACES`, la revisión de la v6 desplegada (IA-289 e IA-293) leyó, liga por liga, la plaza que
 da a cada puesto. Cuatro lecturas decían algo falso:
@@ -14,7 +14,20 @@ da a cada puesto. Cuatro lecturas decían algo falso:
 **Por qué.** La mitad de una tabla que se parte dice en qué grupo juega un equipo después del corte, no qué plaza alcanza: en Escocia solo
 baja el 12.º y las plazas europeas dependen también de la copa. No se dice nada antes que algo falso. Un playoff no es la plaza a la que lleva.
 
-**Qué no cambia.** stakes-v5, que la lectura usa mientras `FBI_CONTEXT_PLACES` no está en `on`, queda igual. La v6 solo se lee en sombra.
+**Qué no cambia en la v6.** La v6 solo se lee en sombra. (IA-299, abajo, corrige lo mismo en stakes-v5.)
 
 **Siguiente paso.** Tras desplegar, repetir la revisión de las ligas principales (`placesreview2.py`); si no hay ninguna plaza falsa,
 `FBI_CONTEXT_PLACES` puede pasar a `on` en una ventana, con su comprobación.
+
+## IA-299 · Lo mismo en lo que lee el lector (stakes-v5)
+
+La revisión mostró que el error de las tablas partidas no se limitaba a la sombra. Las crónicas de lectores del 5-dic decían cosas falsas:
+
+- «Aberdeen está en zona de descenso» (8.º de 12).
+- «Motherwell, séptimo, en zona de descenso».
+- «Dundee Utd ocupa una plaza internacional» (6.º).
+- «Celtic, a 20 puntos de la zona de descenso».
+
+Esas palabras del proveedor aparecen en 13 ligas seguidas: Austria, Bulgaria, Chipre, Ecuador, Egipto, Grecia, Israel, Rumanía, Escocia, Serbia, Eslovaquia y Corea del Sur.
+
+**Ahora:** en esas tablas solo el líder conserva su zona («title»). Para los demás, zona y presión quedan desconocidas, y no se dan distancias a la otra mitad. La crónica cuenta su puesto y sus puntos, no una lucha inventada. En las demás tablas, stakes-v5 no cambia.

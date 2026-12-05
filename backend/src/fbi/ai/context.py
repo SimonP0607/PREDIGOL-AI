@@ -24,7 +24,7 @@ import math
 import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Final, Literal
 
@@ -259,7 +259,10 @@ def split_group(description: str | None) -> bool:
     """IA-297 (C-04 review, 5 Dec 2026): a zone that is one half of a table that splits. Scotland's 2nd to 6th («Championship Group») were
     told a continental place and its 7th to 12th («Relegation Group») relegation: the half says which group a team plays after the split,
     not which places it reaches - only the 12th goes down and the Europe places depend on the cup. Nothing is said rather than something
-    false: no place, and the pressure is not inferred from the half (``places``)."""
+    false: no place, and the pressure is not inferred from the half (``places``). IA-299: the same in stakes-v5, which the reading reads -
+    the readers' chronicles of 5 Dec 2026 told Aberdeen (8th) and Motherwell (7th) «en zona de descenso» and Dundee Utd (6th) «en una
+    plaza internacional»; 13 tracked leagues use these words (Austria, Bulgaria, Cyprus, Ecuador, Egypt, Greece, Israel, Romania,
+    Scotland, Serbia, Slovakia, South Korea)."""
     return bool(_SPLIT.search((description or "").lower()))
 
 
@@ -500,6 +503,15 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
         settled = up_closed and down_closed
     zone_above = zone_kind(above[-1].description, above[-1].rank, table=zones) if above else None
     zone_below = zone_kind(below[0].description, below[0].rank, table=zones) if below else None
+    if split_group(me.description):
+        # IA-299: a half of a split table says which group the team plays after the split, not the places it reaches; the distances
+        # to the other half are no distance to a zone. Only the leader keeps its title; the rest of the table is not inferred.
+        title = zone == "title"
+        out = Stakes(team_id, me.rank, zone if title else None, None, None, remaining, max_gain, None,
+                     "title" if title else "unknown")
+        extra = places(rows, me, zones, zone=out.zone, zone_above=None, zone_below=None, above=above, below=below, max_gain=max_gain,
+                       pressure=out.pressure, uefa=uefa, confederation=confederation) if with_places else None
+        return replace(out, places=extra)
     if settled:
         pressure = "settled"
     elif zone in ("title", "europe", "relegation", "promotion", "playoff"):

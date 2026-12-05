@@ -166,7 +166,10 @@ def test_a_half_of_a_split_table_is_no_place_and_play_offs_are_not_the_place_the
     assert second.places is not None and second.places.place is None and second.places.pressure == "unknown"
     assert ninth.places is not None and ninth.places.place is None and ninth.places.pressure == "unknown"
     assert ninth.places.place_above is None and second.places.pressure_place is None
-    assert ninth.pressure == "relegation", "stakes-v5, which the reading reads while the switch is not on, is kept as it was"
+    assert ninth.zone is None and ninth.pressure == "unknown" and ninth.gap_down is None and ninth.gap_up is None, (
+        "IA-299: stakes-v5, which the reading reads, no longer tells the 9th «en zona de descenso»")
+    assert second.zone is None and second.pressure == "unknown" and second.zone_below is None
+    assert leader.zone == "title" and leader.pressure == "title" and leader.gap_down is None, "no «20 points above the relegation zone»"
     ered = {t: v6(t, EREDIVISIE, remaining=20).places for t in (5, 16, 17)}
     assert ered[5] is not None and ered[5].place == "playoff"
     assert ered[16] is not None and ered[16].place == "relegation_playoff"
