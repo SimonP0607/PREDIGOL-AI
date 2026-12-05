@@ -712,3 +712,23 @@ def test_matches_never_told_keep_their_turn_ia284() -> None:
     assert got[0] < 1000, "still best first: the told tier-1 match with a pick leads"
     few = untold[:5]
     assert un.candidates(told[:3] + few) == [0, 1, 2, *[f["fixture_id"] for f in few]], "with room for all, nothing changes"
+
+
+def test_a_paragraph_over_its_limit_is_trimmed_only_when_the_prompt_asks_ia291() -> None:
+    """IA-291: the v4 keeps a paragraph over its limit up to the limit, in both languages; v3 (``trim_over`` off) refuses it as before."""
+    caps = {**CAPS, "home": 2}
+    out = un.NarrativeOut.model_validate(good())
+    refused = un.validate(out, inp(caps=caps))
+    assert not refused.ok and any(p.why == "3 sentences (at most 2)" for p in refused.problems)
+    assert un.salvage(out, inp(caps=caps), refused) is refused, "v3: a paragraph over its limit is a structural fault"
+    kept = un.salvage(out, inp(caps=caps), refused, trim_over=True)
+    assert kept.ok and kept.content is not None
+    home_es = next(s for s in kept.content["es"] if s["key"] == "home")["sentences"]
+    home_en = next(s for s in kept.content["en"] if s["key"] == "home")["sentences"]
+    assert [s["text"] for s in home_es] == [s.text for s in out.es.home[:2]] and len(home_en) == 2, "the first ones, in both languages"
+    assert any("taken out (IA-264)" in p.why and "at most 2" in p.why for p in kept.dropped)
+    broken = good()
+    broken["en"]["away"] = broken["en"]["away"][:1]
+    out2 = un.NarrativeOut.model_validate(broken)
+    refused2 = un.validate(out2, inp(caps=caps))
+    assert not un.salvage(out2, inp(caps=caps), refused2, trim_over=True).ok, "any other structural fault is still refused"

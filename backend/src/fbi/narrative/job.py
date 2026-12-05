@@ -932,21 +932,34 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
 SALVAGE_SHARE: Final = 3
 """IA-264: a chronicle refused on a few sentences keeps the rest when at most one in ``SALVAGE_SHARE`` of its sentences is taken out."""
 _INDEXED: Final = re.compile(r"^(?:(?:es|en)\.)?(?P<section>[a-z0-9]+)\[(?P<i>\d+)\]$")
+_OVER: Final = re.compile(r"^\d+ sentences \(at most \d+\)$")
+_PARAGRAPH: Final = re.compile(r"^(?P<lang>es|en)\.(?P<section>[a-z0-9]+)$")
 
 
 def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequence[str] = SECTIONS,
-            extra: ExtraCheck | None = None) -> Verdict:
+            extra: ExtraCheck | None = None, trim_over: bool = False) -> Verdict:
     """IA-264. The chronicle of ``out`` without the sentences ``refused`` names (each taken out in BOTH languages), when the refusal is
     only about sentences, every section of the story keeps at least one, at most a third of the sentences go, and what is left passes
     every check again. Measured on 3 Dec 2026: 231 of 341 chronicles of three days were refused after two attempts - a median of three
     sentences each - and their readers got no chronicle at all. Nothing is rewritten: a sentence is kept as it was written or not at
     all. IA-283: a chronicle refused ONLY for writing a paragraph its story does not have (an «availability» with no absence, a «risks»
     with none - 2 of the 8 v4 refusals of the first shadow hour, 4-dic-2026) is the same chronicle without that paragraph: those
-    sentences are dropped and nothing of the story's own paragraphs is touched. Otherwise ``refused`` is returned as it was."""
+    sentences are dropped and nothing of the story's own paragraphs is touched. Otherwise ``refused`` is returned as it was.
+
+    IA-291 (``trim_over``, the v4 only - v3, the readers' chronicle, is left as it was): a paragraph with more sentences than its limit
+    keeps its first ones up to the limit, the same in both languages; the ones past the limit count as taken out (the one-in-three share
+    applies) and what is left is checked again. In production (4-dic 18:47 to 5-dic 01:37 UTC), 11 of the 13 refused v4 chronicles
+    named a paragraph over its limit - almost always the form - and for 5 of them it was the only kind of fault."""
     drop: dict[str, set[int]] = {}
     for p in refused.problems:
         m = _INDEXED.match(p.where)
         if m is None:
+            over = _PARAGRAPH.match(p.where) if trim_over and _OVER.match(p.why) else None
+            if over is not None and over.group("section") in inp.sections:
+                section = over.group("section")
+                n = len(getattr(getattr(out, over.group("lang")), section))
+                drop.setdefault(section, set()).update(range(inp.caps[section], n))
+                continue
             if p.why != "a section the story does not have":
                 return refused  # a structural fault (an empty section, too many sentences, a language longer than the other)
             continue
@@ -1054,6 +1067,12 @@ class Spec:
     sections: tuple[str, ...]
     extra: ExtraCheck | None = None
     tool: str = "submit_narrative"
+    trim_over: bool = False
+    """IA-291: ``salvage`` keeps a paragraph over its limit up to the limit (the v4 only)."""
+    retry_invalid: bool = False
+    """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
+    7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
+    guard is never loosened for them."""
 
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS)
@@ -1086,6 +1105,11 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
         cost += call.cost
         if call.result is None:
             error = call.error or "failed"
+            if spec.retry_invalid and error == "invalid_output" and call.rejected and attempt + 1 < ATTEMPTS:
+                # IA-292: the output guard refused the answer's SHAPE (a wrapper, a key of no section): asked once more, with the reasons
+                note = RETRY_NOTE.format(problems="- the answer does not follow the schema: " + "; ".join(call.rejected[:8])
+                                         + ". Answer with exactly two keys at the top, es and en, each with only the paragraph keys.")
+                continue
             break
         try:
             parsed = spec.model.model_validate(call.result.data)
@@ -1109,7 +1133,8 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
         return Outcome(inp.fixture_id, error or "failed", cost=cost)
     chosen = verdict if verdict is not None and verdict.ok else best
     if chosen is not None and not chosen.ok and best_out is not None:
-        chosen = salvage(best_out, inp, chosen, sections=spec.sections, extra=spec.extra)  # IA-264: the passing sentences are kept
+        chosen = salvage(best_out, inp, chosen, sections=spec.sections, extra=spec.extra,  # IA-264: the passing sentences are kept
+                         trim_over=spec.trim_over)
         error = None if chosen.ok else error
     if chosen is not None and chosen.ok:
         status = "ok"
