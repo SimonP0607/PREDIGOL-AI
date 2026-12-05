@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, LineChart, Search } from "lucide-react";
 import { live } from "@/lib/api/v1/queries";
+import { t as op } from "../match/oddsPageText";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Segmented } from "@/components/ui/segmented";
 import { fieldVariants } from "@/components/ui/field";
@@ -371,6 +372,17 @@ export function MatchOddsSheet({
               ? t("odds.byMatch.sheet.marketsView")
               : t("odds.byMatch.sheet.movement")}
           </button>
+          {/* láminas C02/C04: the same match as its own page, every bookmaker side by side */}
+          <Link
+            to="/odds/$fixtureId"
+            params={{ fixtureId: String(fixtureId) }}
+            search={{ v: "compare", m: "result.1x2" }}
+            data-testid="match-odds-open-page"
+            className="col-span-2 inline-flex h-10 items-center justify-center gap-1 rounded-control border border-border text-sm font-semibold text-primary hover:bg-elevated"
+          >
+            {op("oddspage.openPage")}
+            <ChevronRight aria-hidden className="h-4 w-4" />
+          </Link>
         </div>
         {open ? (
           view === "markets" ? (

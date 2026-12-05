@@ -1,9 +1,12 @@
 /** The match in context: recent form, the table, head to head, absences, line-up status. */
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { t } from "@/lib/i18n";
+import { getLocale, t } from "@/lib/i18n";
+import { live } from "@/lib/api/v1/queries";
+import { groupRows, mixedGroups, stageLabel } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
 import { formatDateYear, formatRelative } from "@/lib/time";
 import type { TeamRef } from "@/lib/api/v1/types";
@@ -175,7 +178,7 @@ export function FormBlock({ ctx }: { ctx: MatchCtx }) {
 
 /** Which table the rows come from: "Tabla: Clausura", each team's group, and why for a knock-out round. */
 function TableCaption({ rows, competition }: { rows: StandingLine[]; competition: string | null }) {
-  const labels = captionLabels(rows, competition);
+  const labels = captionLabels(rows, competition).map(readableTable);
   if (labels.length === 0) return null;
   const first = rows.find((r) => r.table);
   const stage = first?.fixture_stage ?? null;
@@ -199,6 +202,40 @@ function TableCaption({ rows, competition }: { rows: StandingLine[]; competition
 // The table's header and the full table live in `product/shared/StandingsTable.tsx` since UX-178 (the competition's page draws
 // the same tables); re-exported here so the Match Center's imports do not change.
 export { FullTable };
+
+/** A provider label in the reader's words: «Primera Division: Clausura - Quadrangular» -> «Clausura · Cuadrangular». */
+function readableTable(label: string): string {
+  const stage = label.includes(": ") ? label.slice(label.indexOf(": ") + 2) : label;
+  return stageLabel(stage, getLocale() === "es");
+}
+
+/**
+ * Auditoría correctiva (5-dic-2026): a group stage whose groups the provider sends in one table (the Colombian cuadrangular:
+ * ranks 1 to 4 twice). Only this match's group is drawn: the home side and the rivals it met in that stage, read from its
+ * matches; while that is unknown, the two sides alone - never eight teams as one group.
+ */
+function GroupTable({
+  ctx,
+  rows,
+  stage,
+  label,
+  mine,
+}: {
+  ctx: MatchCtx;
+  rows: TableRow[];
+  stage: string | null;
+  label: string;
+  mine: ReadonlySet<number>;
+}) {
+  const home = ctx.match.home.id;
+  const q = useQuery(live.team(String(home)));
+  const detail = q.data?.data;
+  const group = detail
+    ? groupRows(rows, stage, home, [...detail.recent, ...detail.upcoming])
+    : null;
+  const shown = group ?? rows.filter((r) => mine.has(r.team_id));
+  return <FullTable rows={shown} mine={mine} label={readableTable(label)} />;
+}
 
 /** The whole table(s) the two rows come from, opened on demand; both teams highlighted. */
 function FullTables({
@@ -232,9 +269,21 @@ function FullTables({
         ? tables.map((tb) => (
             <div key={tb.key} className="mt-2">
               {tables.length > 1 ? (
-                <p className="mb-1 text-caption font-medium text-muted-foreground">{tb.label}</p>
+                <p className="mb-1 text-caption font-medium text-muted-foreground">
+                  {readableTable(tb.label)}
+                </p>
               ) : null}
-              <FullTable rows={tb.rows} mine={mine} label={tb.label} />
+              {mixedGroups(tb.rows) ? (
+                <GroupTable
+                  ctx={ctx}
+                  rows={tb.rows}
+                  stage={tb.stage}
+                  label={tb.label}
+                  mine={mine}
+                />
+              ) : (
+                <FullTable rows={tb.rows} mine={mine} label={readableTable(tb.label)} />
+              )}
             </div>
           ))
         : null}

@@ -42,19 +42,34 @@ export function phaseTable(
     byMatch ??
     tables.filter((t) => t.kind !== "aggregate").at(-1) ??
     tables.at(-1)!;
-  const ranks = new Set(table.rows.map((r) => r.rank));
-  if (ranks.size < table.rows.length) {
-    const ids = new Set<number>([teamId]);
-    for (const m of matches)
-      if (sameStage(m.round, table.stage) && (m.home.id === teamId || m.away.id === teamId))
-        ids.add(m.home.id === teamId ? m.away.id : m.home.id);
-    const rows = table.rows.filter((r) => ids.has(r.team_id)).sort((a, b) => a.rank - b.rank);
-    return rows.length >= 2
+  if (mixedGroups(table.rows)) {
+    const rows = groupRows(table.rows, table.stage, teamId, matches);
+    return rows
       ? { table, rows, grouped: true, unresolved: false }
       : { table, rows: [], grouped: false, unresolved: true };
   }
   const rows = table.rows.length <= 8 ? [...table.rows] : excerpt(table.rows, teamId);
   return { table, rows: rows.sort((a, b) => a.rank - b.rank), grouped: false, unresolved: false };
+}
+
+/** A table whose provider put two or more groups together: the same rank more than once. */
+export function mixedGroups(rows: readonly TableRow[]): boolean {
+  return new Set(rows.map((r) => r.rank)).size < rows.length;
+}
+
+/** The team's own group of a mixed table: the team and every rival it met in that stage; null when that cannot be told. */
+export function groupRows(
+  rows: readonly TableRow[],
+  stage: string | null,
+  teamId: number,
+  matches: readonly MatchSummary[],
+): TableRow[] | null {
+  const ids = new Set<number>([teamId]);
+  for (const m of matches)
+    if (sameStage(m.round, stage) && (m.home.id === teamId || m.away.id === teamId))
+      ids.add(m.home.id === teamId ? m.away.id : m.home.id);
+  const out = rows.filter((r) => ids.has(r.team_id)).sort((a, b) => a.rank - b.rank);
+  return out.length >= 2 ? out : null;
 }
 
 const STAGE_WORDS: Array<[RegExp, string]> = [
