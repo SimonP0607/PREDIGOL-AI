@@ -229,15 +229,38 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
     ``named_in_table`` and ``uefa`` are kept for the callers."""
     if kind is None or kind in ("other",):
         return None
-    d = (description or "").lower()
+    d = (description or "").lower().strip()
+    if split_group(d):
+        return "title" if kind == "title" else None  # IA-297: a half of a split table is no place (see ``split_group``)
     if kind == "relegation":
-        return "relegation_playoff" if _knockout(d) else "relegation"
-    if kind in ("title", "promotion", "playoff"):
+        return "relegation_playoff" if _knockout(d) or _OWN_RELEGATION.fullmatch(d) else "relegation"
+    if kind == "promotion":
+        return "playoff" if _knockout(d) else "promotion"  # IA-297: the promotion play-offs are not a promotion place
+    if kind in ("title", "playoff"):
         return kind
     if kind == "europe":
+        parsed = _promotion_to(d)
+        if parsed is not None and not INTERNATIONAL.search(parsed[0]) and _knockout(parsed[1]):
+            return "playoff"  # IA-297: the own league's play-off for a place abroad (Eredivisie 4th-7th), not the place itself
         named = named_place(d, confederation)
         return named if named is not None else "continental"
     return None
+
+
+_SPLIT: Final = re.compile(r"\b(?:championship|relegation|title)\s+(?:group|round)\b")
+"""IA-297: the provider's words for the two halves of a table that splits («Promotion - Premiership (Championship Group)», «Premiership
+(Relegation Group)», «Bundesliga (Championship Round)»)."""
+_OWN_RELEGATION: Final = re.compile(r"(?!relegation\b)[^()]+\(\s*relegation\s*\)")
+"""IA-297: «Eredivisie (Relegation)», «Liga Portugal (Relegation)», «Bundesliga (Relegation)» - the own league's relegation play-off (the
+16th against a second division's team), never the direct relegation that «Relegation - Eerste Divisie» is."""
+
+
+def split_group(description: str | None) -> bool:
+    """IA-297 (C-04 review, 5 Dec 2026): a zone that is one half of a table that splits. Scotland's 2nd to 6th («Championship Group») were
+    told a continental place and its 7th to 12th («Relegation Group») relegation: the half says which group a team plays after the split,
+    not which places it reaches - only the 12th goes down and the Europe places depend on the cup. Nothing is said rather than something
+    false: no place, and the pressure is not inferred from the half (``places``)."""
+    return bool(_SPLIT.search((description or "").lower()))
 
 
 STAKES_RULE = "stakes-v5"
@@ -443,6 +466,8 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
     if zones.top_flight and reach is not None and max_gain and max_gain > 0 and first is not None and pressure != "settled":
         race = (lead is not None and lead <= reach) or (me.rank != 1 and leader_gap is not None and leader_gap <= min(reach, TITLE_GAP))
     new_pressure = "title" if race else pressure
+    if split_group(me.description) and zone != "title" and new_pressure in ("europe", "relegation", "promotion", "playoff"):
+        new_pressure = "unknown"  # IA-297: the half of a split table says nothing of the places it reaches
     target = None
     if new_pressure == "europe":
         target = place if zone == "europe" else p_above
