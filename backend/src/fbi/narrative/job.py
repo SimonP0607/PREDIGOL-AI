@@ -1069,6 +1069,10 @@ class Spec:
     tool: str = "submit_narrative"
     trim_over: bool = False
     """IA-291: ``salvage`` keeps a paragraph over its limit up to the limit (the v4 only)."""
+    retry_invalid: bool = False
+    """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
+    7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
+    guard is never loosened for them."""
 
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS)
@@ -1101,6 +1105,11 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
         cost += call.cost
         if call.result is None:
             error = call.error or "failed"
+            if spec.retry_invalid and error == "invalid_output" and call.rejected and attempt + 1 < ATTEMPTS:
+                # IA-292: the output guard refused the answer's SHAPE (a wrapper, a key of no section): asked once more, with the reasons
+                note = RETRY_NOTE.format(problems="- the answer does not follow the schema: " + "; ".join(call.rejected[:8])
+                                         + ". Answer with exactly two keys at the top, es and en, each with only the paragraph keys.")
+                continue
             break
         try:
             parsed = spec.model.model_validate(call.result.data)

@@ -32,3 +32,18 @@ Rechazos restantes, todos por veracidad (no se relajan): números no citados, ru
 ## IA-291 · Un párrafo largo se recorta en vez de rechazar la crónica (solo v4)
 
 En producción (4-dic 18:47 a 5-dic 01:37 UTC), 11 de las 13 crónicas v4 rechazadas tenían un párrafo por encima de su límite (casi siempre la forma), y en 5 era el único tipo de fallo. Desde IA-291, la v4 conserva las primeras frases del párrafo hasta su límite, igual en los dos idiomas; las sobrantes cuentan como quitadas (la regla de un tercio sigue) y lo que queda se vuelve a comprobar entero. Ninguna frase se reescribe ni se acepta una que no pase. La v3 de los lectores no cambia.
+
+## Validación con IA-285 + IA-291 (5-dic, 50 partidos reales nuevos, sin guardar nada)
+
+| Resultado | Partidos |
+| --- | ---: |
+| Aceptadas tal cual | 15 |
+| Aceptadas quitando frases (IA-264, IA-283, IA-291) | 24 |
+| Rechazadas por veracidad o forma de frase | 4 (8 %) |
+| Inválidas (forma de la respuesta) | 7 (14 %) |
+
+Aceptadas: 39 de 50 (78 %); rechazos dentro del límite (≤ 10 %), inválidas por encima (≤ 3 %). Coste: US$ 0,15.
+
+## IA-292 · Una respuesta con forma rechazada se pide otra vez (solo v4)
+
+El diagnóstico de forma (16 respuestas reales, solo nombres de clave) mostró las dos causas de las inválidas: el modelo envuelve la respuesta entera dentro de `en` (`{"en": {"es": …, "en": …}}`) o deja un `form_placeholder` vacío. El guardián de salidas las rechaza y así sigue: no se afloja. La v4 pide una vez más con los motivos (`Spec.retry_invalid`); la v3 no cambia.

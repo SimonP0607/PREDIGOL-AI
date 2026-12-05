@@ -4,6 +4,7 @@ default nothing of v4 is written or paid. The transaction is rolled back."""
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import psycopg
@@ -98,3 +99,25 @@ def test_a_v4_with_a_literal_quote_is_refused_and_v3_is_untouched(
     row = db.execute("SELECT status, rejected FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
                      (fid, v4.VERSION)).fetchone()
     assert row is not None and row[0] == "rejected" and any("quotation" in p["why"] for p in row[1])
+
+
+def test_a_v4_answer_refused_for_its_shape_is_asked_once_more_ia292(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-292: the whole answer wrapped inside «en» (seen in 2 of 10 real answers on 5-dic-2026) is refused by the output guard, never
+    loosened; the v4 asks once more with the reasons and keeps the second answer. v3 is untouched."""
+    from dataclasses import replace
+
+    from fbi.ai import user_budget
+    from fbi.ai.usage import shared
+    from fbi.narrative import job as un
+    from tests.integration.test_user_narrative import MODEL, RUN_AT, SETTINGS
+
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(v4.SWITCH, "shadow")
+    model = Model(answer(ids), {"en": chronicle(ids)}, chronicle(ids))
+    report = un.run(db, replace(SETTINGS, output_guard="enforce"), at=RUN_AT, monthly=Decimal("30"), mode="on",
+                    ledger=user_budget.UserUsageLedger(shared(db)), provider=(model, MODEL))
+    assert report.counts["ok"] == 1 and report.counts["v4_ok"] == 1, report.counts
+    assert len(model.asked) == 3 and "Answer with exactly two keys" in model.asked[2].user
+    statuses = [r[0] for r in db.execute("SELECT status FROM ai.user_usage WHERE fixture_id = %s ORDER BY id", (fid,)).fetchall()]
+    assert statuses == ["ok", "invalid_output", "ok"], "the refused answer is recorded as refused"

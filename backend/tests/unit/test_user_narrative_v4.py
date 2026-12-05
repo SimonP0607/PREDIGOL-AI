@@ -147,3 +147,4 @@ def test_form_is_asked_one_sentence_less_than_it_may_have_ia285() -> None:
 
 def test_only_the_v4_trims_a_paragraph_over_its_limit_ia291() -> None:
     assert v4.SPEC.trim_over and not job.V3.trim_over, "the readers' chronicle (v3) is left as it was"
+    assert v4.SPEC.retry_invalid and not job.V3.retry_invalid, "IA-292: only the v4 asks again after a refused shape"
