@@ -198,8 +198,12 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   if (!built(body.data.daily_parlay) && !built(body.data.multiday_parlay)) {
     await expect(page.getByTestId("home-parlays-none")).toBeVisible();
   } else {
-    await expectParlay(page.getByTestId("home-parlay-daily"), body.data.daily_parlay);
-    await expectParlay(page.getByTestId("home-parlay-multiday"), body.data.multiday_parlay);
+    // láminas I01/I06/I07: one compact parlay, the day's (the multi-day one only when it is the only one built)
+    const kind = built(body.data.daily_parlay) ? "daily" : "multiday";
+    const shown = kind === "daily" ? body.data.daily_parlay : body.data.multiday_parlay;
+    await expect(page.getByTestId(`home-parlay-${kind}`).getByTestId("compact-leg")).toHaveCount(
+      shown!.legs.length,
+    );
   }
 
   // 6 · Resultados, then what is in play everywhere (Mejores cuotas left Inicio, plan Inicio 2.1)

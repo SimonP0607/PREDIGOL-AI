@@ -1,5 +1,6 @@
 /**
- * The parlay of the day as the side column of Picks draws it (lámina K08): one line per selection with its price, the combined
+ * The parlay of the day as the side column of Picks draws it (lámina K08), and Inicio at every width (láminas I01/I06/I07):
+ * one line per selection with its price, the combined
  * price in gold, the chance of hitting them all when PrediGol has it, and the way to the whole parlay. Its reasons live in
  * Parlays; this column only points there.
  */
@@ -46,7 +47,11 @@ export function ParlayOfDayCompact({
       </div>
       <ol className="space-y-2.5">
         {parlay.legs.map((leg, i) => (
-          <li key={leg.leg_no} className="flex items-center gap-2.5 text-sm">
+          <li
+            key={leg.leg_no}
+            className="flex items-center gap-2.5 text-sm"
+            data-testid="compact-leg"
+          >
             <span className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold text-gold-foreground">
               {i + 1}
             </span>
