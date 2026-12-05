@@ -8,7 +8,7 @@
  *   PrediGol   the same for everyone, whatever they follow; nothing of the product is hidden. Top to bottom:
  *
  *     1  Picks del día                the published set with its real state - or why there is none
- *     2  Parlays                      PrediGol's parlays: of the day and multi-day
+ *     2  Parlays                      PrediGol's parlay of the day, compact (láminas I01/I06/I07)
  *     3  Partidos relevantes          the matches in play with a reason the server chose (final, second leg, a fight for the
  *                                     title / Europe / relegation / promotion, a comeback) - only when there are some
  *     4  Qué se juega                 the matches of the next 36 hours with something at stake, one sentence each (only
@@ -39,10 +39,9 @@ import type { Home } from "@/lib/api/v1/types_product";
 import type { DailyBoard, ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
 import { Card, ErrorState, SectionHeader, SkeletonBlock } from "@/product/shared/States";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
-import { KindSwitch, kindVisibility } from "@/product/parlays/KindSwitch";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { noPickLoad } from "@/product/records/noPick";
-import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
+import { ParlayOfDayCompact } from "@/product/picks/ParlayOfDayCompact";
 import { HomeHeader } from "./HomeHeader";
 import { heroFacts, HomeHero } from "./HomeHero";
 import { LiveTiles } from "./LiveTiles";
@@ -65,45 +64,6 @@ import { useGuideScreen } from "@/product/guides/context";
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
 type HomeQuery = UseQueryResult<Envelope<Home>>;
 
-function ParlayBlock({
-  kind,
-  board,
-  active,
-}: {
-  kind: RecordKind;
-  board: BoardQuery;
-  /** The kind a phone has open (./KindSwitch): the other one waits, hidden, and shows from md up. */
-  active: RecordKind;
-}) {
-  const Icon = PARLAY_ICON[kind];
-  const data = board.data?.data;
-  return (
-    <section data-testid={`home-parlay-${kind}`} className={kindVisibility(kind, active)}>
-      <SectionHeader
-        title={parlayTitle(kind)}
-        icon={<Icon aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
-        action={{ label: t("home.parlays.seeDetail"), to: "/parlays" }}
-      />
-      {data ? (
-        <ParlayRecordCard
-          kind={kind}
-          parlay={kind === "daily" ? data.daily_parlay : data.multiday_parlay}
-          evaluation={data.evaluation_mode}
-          variant="compact"
-          showTitle={false}
-          className="mt-3"
-        />
-      ) : board.isError ? (
-        <Card className="mt-3">
-          <ErrorState error={board.error} onRetry={() => void board.refetch()} />
-        </Card>
-      ) : (
-        <SkeletonBlock className="mt-3 h-72 rounded-xl" />
-      )}
-    </section>
-  );
-}
-
 function built(p: ParlayRecord | null | undefined): boolean {
   return Boolean(p && p.legs.length > 0);
 }
@@ -116,7 +76,6 @@ function HomeParlays({ board }: { board: BoardQuery }) {
   // «solo fútbol» or a pause (PM-14-07): PrediGol's parlays are bets, not shown
   const noPrices = useNoPrices();
   const data = board.data?.data;
-  const [active, setActive] = useState<RecordKind>("daily");
   if (noPrices) return null;
   if (data && !built(data.daily_parlay) && !built(data.multiday_parlay)) {
     return (
@@ -139,12 +98,30 @@ function HomeParlays({ board }: { board: BoardQuery }) {
       </p>
     );
   }
+  // láminas I01/I06/I07: Inicio shows one parlay, the day's, as the compact card (its picks with their prices, the combined
+  // price, the way to Parlays); the multi-day one is shown when it is the only one built, and lives in Parlays otherwise.
+  const kind: RecordKind = !data || built(data.daily_parlay) ? "daily" : "multiday";
+  const parlay = data ? (kind === "daily" ? data.daily_parlay : data.multiday_parlay) : null;
+  const Icon = PARLAY_ICON[kind];
   return (
-    <div className="grid grid-cols-1 items-start gap-9 sm:gap-10 @3xl:grid-cols-2 @3xl:gap-6">
-      <KindSwitch active={active} onChange={setActive} className="-mb-5" />
-      <ParlayBlock kind="daily" board={board} active={active} />
-      <ParlayBlock kind="multiday" board={board} active={active} />
-    </div>
+    <section data-testid={`home-parlay-${kind}`}>
+      <SectionHeader
+        title={parlayTitle(kind)}
+        icon={<Icon aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
+        action={{ label: t("home.parlays.seeDetail"), to: "/parlays" }}
+      />
+      {data && parlay ? (
+        <div className="mt-3">
+          <ParlayOfDayCompact parlay={parlay} evaluation={data.evaluation_mode} />
+        </div>
+      ) : board.isError ? (
+        <Card className="mt-3">
+          <ErrorState error={board.error} onRetry={() => void board.refetch()} />
+        </Card>
+      ) : (
+        <SkeletonBlock className="mt-3 h-56 rounded-xl" />
+      )}
+    </section>
   );
 }
 

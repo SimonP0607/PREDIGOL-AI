@@ -50,8 +50,9 @@ export function HomeHeader({
               {formatDateLong(Date.now())}
             </span>
           </span>{" "}
+          {/* láminas I01/I07: a quiet line under the date on a phone and a tablet; I06: the page's big title at a desk */}
           <span
-            className="mt-1 block text-2xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-[1.75rem]"
+            className="mt-1 block text-[1.125rem] font-medium leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-[2.75rem] lg:tracking-[-0.02em]"
             data-testid="home-hello"
           >
             {first ? t("home.hello", { name: first }) : t("common.day.today")}
