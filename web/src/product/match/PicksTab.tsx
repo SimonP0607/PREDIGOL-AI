@@ -21,12 +21,11 @@ import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";
 import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
-import { StartedPickCard } from "@/product/shared/StartedPickCard";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
-import { matchPicks, outcomeCounts, useMatchPicks } from "./picks";
+import { matchPicks, useMatchPicks } from "./picks";
 import { Block, SectionNote } from "./ui";
-import { MatchPickSlide } from "./MatchPickSlide";
+import { MatchPickSlide, TakenPickSlide } from "./MatchPickSlide";
 import { PickAnchor, useFocusedPick } from "./pickFocus";
 
 export type UpcomingPicksLoad =
@@ -130,6 +129,7 @@ export function UpcomingPicksView({
         label={t("match.carousel.picksLabel")}
         slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
         single={!band}
+        stretch={band}
       >
         {picks.map((p) => (
           <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
@@ -163,7 +163,7 @@ export function UpcomingPicks({ ctx, band = false }: { ctx: MatchCtx; band?: boo
       band={band}
       renderPick={(p, rank, shadow, isFocused) =>
         band ? (
-          <MatchPickSlide pick={p} shadow={shadow} autoOpenWhy={isFocused} />
+          <MatchPickSlide pick={p} autoOpenWhy={isFocused} />
         ) : (
           <PickCard
             pick={p}
@@ -186,7 +186,6 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
   const shadow = board?.source === "shadow_preview";
   const picks = (board?.started ?? []).filter((p) => p.fixture_id === Number(ctx.fixtureId));
   const focused = useFocusedPick();
-  const c = outcomeCounts(picks);
   return (
     <Block
       title={t("match.picksTab.takenTitle")}
@@ -202,27 +201,20 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
         <SectionNote>{t("match.picks.noneStarted")}</SectionNote>
       ) : (
         <div className={cn(PICK_GRID_HOST, "space-y-3")} data-testid="prematch-picks">
+          {/* láminas P14/P15: one line on what these are, then the compact cards; the probabilities are in each pick's why */}
           <p className="text-caption text-muted-foreground">{t("match.picks.prematchHelp")}</p>
-          {/* the same note as before kick-off: a pick's probability and the forecast's are not the same figure */}
-          <p className="text-caption text-muted-foreground" data-testid="prematch-picks-origin">
-            {t("match.intelligence.picksOrigin")}
-          </p>
-          <p className="numeric text-xs font-medium" data-testid="picks-outcome">
-            {t("match.picksTab.outcome", { won: c.won, lost: c.lost, open: c.open, void: c.void })}
-          </p>
           <Carousel
             label={t("match.carousel.takenLabel")}
             slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
+            stretch
           >
             {picks.map((p) => (
               <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
-                <StartedPickCard
+                <TakenPickSlide
                   pick={p}
                   shadow={shadow}
                   autoOpenWhy={focused === p.pick_id}
                   footer={why?.(p.pick_id)}
-                  hideMatch
-                  className="h-full"
                 />
               </PickAnchor>
             ))}

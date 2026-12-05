@@ -15,6 +15,7 @@ import { setLocale } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { PicksTab } from "@/product/match/PicksTab";
+import { MatchPickSlide, TakenPickSlide } from "@/product/match/MatchPickSlide";
 import { tabsFor, tabsForCoverage } from "@/product/match/useMatchTab";
 import { PickCard } from "@/product/shared/PickCard";
 import { PriceNowLine } from "@/product/shared/PriceNowLine";
@@ -56,6 +57,8 @@ describe("what a reader in the mode is not shown", () => {
     expect(reader(false, <PriceNowLine now={now as never} />)).not.toBe("");
     expect(reader(true, <PickCard pick={{} as never} />)).toBe("");
     expect(reader(true, <StartedPickCard pick={{} as never} />)).toBe("");
+    expect(reader(true, <MatchPickSlide pick={{} as never} />)).toBe("");
+    expect(reader(true, <TakenPickSlide pick={{} as never} />)).toBe("");
     expect(reader(true, <DailySetBlock query={{} as never} />)).toBe("");
     expect(reader(true, <PicksTab ctx={{} as never} />)).toBe("");
   });

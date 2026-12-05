@@ -6,7 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
 import { renderPage } from "./phaseFixtures";
-import { MatchPickSlide } from "./MatchPickSlide";
+import type { StartedPick } from "@/lib/api/v1/types_product";
+import { MatchPickSlide, TakenPickSlide } from "./MatchPickSlide";
 
 setLocale("es");
 
@@ -70,5 +71,45 @@ describe("the Match Center's pick band (lámina P13)", () => {
     );
     expect(html).toContain("Casa Dos");
     expect(html).not.toContain("ventaja");
+  });
+});
+
+const started = (over: Partial<StartedPick> = {}): StartedPick =>
+  ({
+    ...card(),
+    created_at: "2031-06-16T12:00:00Z",
+    taken_at: "2031-06-16T12:11:00Z",
+    odds_taken: "2.0500",
+    evaluations: 1,
+    phase: "finished",
+    status_short: "FT",
+    live_minute: null,
+    live_extra: null,
+    live_home: 2,
+    live_away: 1,
+    score_home: 2,
+    score_away: 1,
+    result_status: "win",
+    profit_units: "1.0500",
+    settled_at: "2031-06-16T17:00:00Z",
+    review_reason: null,
+    near_close_odds: null,
+    line_value: null,
+    ...over,
+  }) as unknown as StartedPick;
+
+describe("the picks taken before kick-off (láminas P14/P15)", () => {
+  test("settled: its result and units, the price and hour it was taken, gold when it was a recommendation", async () => {
+    const html = await renderPage(<TakenPickSlide pick={started()} />);
+    expect(html).toContain('data-result="win"');
+    expect(html).toContain("surface-gold");
+    expect(html).toContain('data-testid="taken-pick-at"');
+    expect(html).toContain("2,05");
+    expect(html).toContain("Casa Dos · ventaja +11");
+  });
+
+  test("the owner's shadow preview is never gold", async () => {
+    const html = await renderPage(<TakenPickSlide pick={started()} shadow />);
+    expect(html).not.toContain("surface-gold");
   });
 });
