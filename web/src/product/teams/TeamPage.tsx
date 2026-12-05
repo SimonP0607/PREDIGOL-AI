@@ -201,6 +201,7 @@ function FormRows({ items }: { items: FormItem[] }) {
                 <span className="block truncate text-sm font-semibold">{rival.name}</span>
                 <span className="block truncate text-caption text-muted-foreground">
                   {f.home ? t("profiles.formHome") : t("profiles.formAway")} ·{" "}
+                  {matchday(f.match.round) ? `${matchday(f.match.round)} · ` : ""}
                   {formatDate(f.match.kickoff_at)}
                 </span>
               </span>
@@ -220,6 +221,38 @@ function FormRows({ items }: { items: FormItem[] }) {
         );
       })}
     </ol>
+  );
+}
+
+/** «fecha 5» from the provider's round («Clausura - Quadrangular - 5»), as lámina 11 writes each result. */
+function matchday(round: string | null): string | null {
+  const n = round?.match(/ - (\d+)$/)?.[1];
+  return n ? tt("teamtable.matchday", { n }) : null;
+}
+
+/** Lámina 11: under the club's name, where it stands now - the current phase's table, never the season's first one. */
+function StandingLine({ detail }: { detail: TeamDetail }) {
+  const competition = tableCompetition(detail);
+  const q = useQuery({
+    ...live.standings(String(competition ?? 0)),
+    enabled: competition !== null,
+  });
+  const data = q.data?.data;
+  if (!data) return null;
+  const matches = [...detail.recent, ...detail.upcoming];
+  const phase = phaseTable(data, detail.team.id, matches);
+  const own = phase.rows.find((r) => r.team_id === detail.team.id);
+  const stage = phase.table?.stage ?? phase.table?.phase;
+  const name = matches.find((m) => m.competition.id === competition)?.competition.name;
+  if (!own || !stage || !name) return null;
+  return (
+    <p className="-mt-2 text-sm text-muted-foreground" data-testid="profile-standing">
+      {tt(phase.grouped ? "teamtable.standingGroup" : "teamtable.standing", {
+        competition: name,
+        rank: own.rank,
+        stage: stageLabel(stage, getLocale() === "es"),
+      })}
+    </p>
   );
 }
 
@@ -626,6 +659,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
           />
         }
       />
+      {kind === "club" ? <StandingLine detail={detail} /> : null}
       {/* five tabs: on a narrow phone they scroll sideways rather than squeeze */}
       <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
         <Segmented<ProfileTab>

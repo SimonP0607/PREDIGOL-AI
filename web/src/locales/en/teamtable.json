@@ -8,5 +8,8 @@
   "drawn": "D",
   "lost": "L",
   "diff": "GD",
-  "excerpt": "Positions around {team}"
+  "excerpt": "Positions around {team}",
+  "standing": "{competition} · {rank} in {stage}",
+  "standingGroup": "{competition} · {rank} in their group of {stage}",
+  "matchday": "matchday {n}"
 }
