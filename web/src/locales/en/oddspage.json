@@ -1,0 +1,14 @@
+{
+  "back": "Odds",
+  "compare": "Compare bookmakers",
+  "movement": "Movement",
+  "views": "View",
+  "markets": "Market",
+  "openMatch": "Open the match",
+  "bestTitle": "If you take the best of each bookmaker",
+  "bestLabel": "Combined margin",
+  "bestVs": "Against {from} – {to} if you stay with one bookmaker.",
+  "bestHint": "The lower the margin, the closer the price is to the real probability. Comparing bookmakers is the simplest way to pay less.",
+  "noMarket": "This match has no prices for this market right now.",
+  "open": "Open"
+}

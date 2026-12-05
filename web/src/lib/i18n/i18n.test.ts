@@ -32,6 +32,11 @@ import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
+import "@/product/odds/match/oddsPageText";
+import "@/product/parlays/parlayHistText";
+import "@/product/parlays/parlayWhyText";
+import "@/product/parlays/builderOptText";
+import "@/product/teams/teamTableText";
 
 function keys(node: Catalog, prefix = ""): string[] {
   return Object.entries(node).flatMap(([k, v]) =>

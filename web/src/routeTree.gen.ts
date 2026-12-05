@@ -72,6 +72,7 @@ import { Route as NewsIndexRouteImport } from './routes/news.index'
 import { Route as NewsKeyRouteImport } from './routes/news.$key'
 import { Route as OddsIndexRouteImport } from './routes/odds.index'
 import { Route as OddsStatusRouteImport } from './routes/odds.status'
+import { Route as OddsFixtureIdRouteImport } from './routes/odds_.$fixtureId'
 import { Route as ParlaysHistoryRouteImport } from './routes/parlays_.history'
 import { Route as PicksIndexRouteImport } from './routes/picks.index'
 import { Route as PicksPickIdRouteImport } from './routes/picks.$pickId'
@@ -409,6 +410,11 @@ const OddsStatusRoute = OddsStatusRouteImport.update({
   path: '/odds/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OddsFixtureIdRoute = OddsFixtureIdRouteImport.update({
+  id: '/odds_/$fixtureId',
+  path: '/odds/$fixtureId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ParlaysHistoryRoute = ParlaysHistoryRouteImport.update({
   id: '/parlays_/history',
   path: '/parlays/history',
@@ -568,6 +574,7 @@ export interface FileRoutesByFullPath {
   '/nations/$teamId': typeof NationsTeamIdRoute
   '/news/$key': typeof NewsKeyRoute
   '/odds/status': typeof OddsStatusRoute
+  '/odds/$fixtureId': typeof OddsFixtureIdRoute
   '/parlays/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -652,6 +659,7 @@ export interface FileRoutesByTo {
   '/nations/$teamId': typeof NationsTeamIdRoute
   '/news/$key': typeof NewsKeyRoute
   '/odds/status': typeof OddsStatusRoute
+  '/odds/$fixtureId': typeof OddsFixtureIdRoute
   '/parlays/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -738,6 +746,7 @@ export interface FileRoutesById {
   '/nations/$teamId': typeof NationsTeamIdRoute
   '/news/$key': typeof NewsKeyRoute
   '/odds/status': typeof OddsStatusRoute
+  '/odds_/$fixtureId': typeof OddsFixtureIdRoute
   '/parlays_/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -825,6 +834,7 @@ export interface FileRouteTypes {
     | '/nations/$teamId'
     | '/news/$key'
     | '/odds/status'
+    | '/odds/$fixtureId'
     | '/parlays/history'
     | '/picks/$pickId'
     | '/players/$playerId'
@@ -909,6 +919,7 @@ export interface FileRouteTypes {
     | '/nations/$teamId'
     | '/news/$key'
     | '/odds/status'
+    | '/odds/$fixtureId'
     | '/parlays/history'
     | '/picks/$pickId'
     | '/players/$playerId'
@@ -994,6 +1005,7 @@ export interface FileRouteTypes {
     | '/nations/$teamId'
     | '/news/$key'
     | '/odds/status'
+    | '/odds_/$fixtureId'
     | '/parlays_/history'
     | '/picks/$pickId'
     | '/players/$playerId'
@@ -1050,6 +1062,7 @@ export interface RootRouteChildren {
   NationsTeamIdRoute: typeof NationsTeamIdRoute
   NewsKeyRoute: typeof NewsKeyRoute
   OddsStatusRoute: typeof OddsStatusRoute
+  OddsFixtureIdRoute: typeof OddsFixtureIdRoute
   ParlaysHistoryRoute: typeof ParlaysHistoryRoute
   PicksPickIdRoute: typeof PicksPickIdRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
@@ -1512,6 +1525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OddsStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/odds_/$fixtureId': {
+      id: '/odds_/$fixtureId'
+      path: '/odds/$fixtureId'
+      fullPath: '/odds/$fixtureId'
+      preLoaderRoute: typeof OddsFixtureIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parlays_/history': {
       id: '/parlays_/history'
       path: '/parlays/history'
@@ -1769,6 +1789,7 @@ const rootRouteChildren: RootRouteChildren = {
   NationsTeamIdRoute: NationsTeamIdRoute,
   NewsKeyRoute: NewsKeyRoute,
   OddsStatusRoute: OddsStatusRoute,
+  OddsFixtureIdRoute: OddsFixtureIdRoute,
   ParlaysHistoryRoute: ParlaysHistoryRoute,
   PicksPickIdRoute: PicksPickIdRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
