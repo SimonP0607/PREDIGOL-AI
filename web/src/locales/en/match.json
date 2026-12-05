@@ -112,7 +112,8 @@
     "ou25": "Over/Under {line} goals",
     "bestOf_one": "Best price from the one bookmaker PrediGol checks; not the whole market",
     "bestOf_other": "Best price among the {count} bookmakers PrediGol checks; not the whole market",
-    "allMarkets": "All markets"
+    "allMarkets": "All markets",
+    "no1x2": "No match-result price for this match right now; the other markets are in Markets."
   },
   "markets": {
     "books_one": "{count} bookmaker",
@@ -320,6 +321,21 @@
       "penalty_cancelled": "Penalty cancelled",
       "card_upgrade": "Card changed",
       "red_card_cancelled": "Red card cancelled"
+    },
+    "list": {
+      "titleLive": "Minute by minute",
+      "titleAfter": "How the match went",
+      "finished": "Full time",
+      "kickoff": "Kick-off",
+      "goal": "Goal by {name}",
+      "penalty": "Penalty goal by {name}",
+      "ownGoal": "Own goal by {name}",
+      "missedPenalty": "Penalty missed by {name}",
+      "yellow": "Yellow card for {name}",
+      "red": "Red card for {name}",
+      "secondYellow": "Second yellow for {name}",
+      "subIn": "Substitution for {team}: {name} on",
+      "subOut": "{name} off"
     }
   },
   "stats": {

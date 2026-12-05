@@ -112,7 +112,8 @@
     "ou25": "Más/Menos {line} goles",
     "bestOf_one": "Mejor precio de la única casa que consulta PrediGol; no es todo el mercado",
     "bestOf_other": "Mejor precio entre las {count} casas que consulta PrediGol; no es todo el mercado",
-    "allMarkets": "Todos los mercados"
+    "allMarkets": "Todos los mercados",
+    "no1x2": "Este partido no tiene cuota de resultado final ahora; los demás mercados están en Mercados."
   },
   "markets": {
     "books_one": "{count} casa",
@@ -320,6 +321,21 @@
       "penalty_cancelled": "Penal anulado",
       "card_upgrade": "Tarjeta cambiada",
       "red_card_cancelled": "Roja anulada"
+    },
+    "list": {
+      "titleLive": "Minuto a minuto",
+      "titleAfter": "Cómo fue el partido",
+      "finished": "Partido terminado",
+      "kickoff": "Empieza el partido",
+      "goal": "Gol de {name}",
+      "penalty": "Gol de penal de {name}",
+      "ownGoal": "Autogol de {name}",
+      "missedPenalty": "Penal fallado por {name}",
+      "yellow": "Amarilla a {name}",
+      "red": "Roja a {name}",
+      "secondYellow": "Doble amarilla a {name}",
+      "subIn": "Cambio en {team}: entra {name}",
+      "subOut": "Sale {name}"
     }
   },
   "stats": {

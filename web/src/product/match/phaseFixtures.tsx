@@ -134,20 +134,43 @@ const ok = <T,>(data: T) => ({ status: "ok", data, reason: null });
 const empty = { status: "empty", data: [], reason: null };
 
 /** The last pre-match capture of a 1X2 market: three selections at one bookmaker, seen at 17:00 on the match day. */
-export function prematchQuotes() {
-  return ["Home", "Draw", "Away"].map((selection, i) => ({
-    bookmaker_id: 1,
-    bookmaker: "Casa Dos",
-    market_key: "1X2",
-    selection,
-    line: "0",
-    odds_decimal: String([1.9, 3.3, 4.1][i]),
-    implied_probability: "0.5",
-    captured_at: "2026-10-12T17:00:00Z",
-    minutes_to_ko: 60,
-    source: "prematch",
-    payload_hash: `h${i}`,
-  }));
+export function prematchQuotes(withOthers = false) {
+  const others = withOthers
+    ? [
+        { market_key: "OU", selection: "Over", line: "2.5", odds: "1.80" },
+        { market_key: "OU", selection: "Under", line: "2.5", odds: "2.00" },
+        { market_key: "BTTS", selection: "Yes", line: "0", odds: "1.70" },
+        { market_key: "BTTS", selection: "No", line: "0", odds: "2.10" },
+      ].map((o, i) => ({
+        bookmaker_id: 1,
+        bookmaker: "Casa Dos",
+        market_key: o.market_key,
+        selection: o.selection,
+        line: o.line,
+        odds_decimal: o.odds,
+        implied_probability: "0.5",
+        captured_at: "2026-10-12T17:00:00Z",
+        minutes_to_ko: 60,
+        source: "prematch",
+        payload_hash: `o${i}`,
+      }))
+    : [];
+  return [
+    ...others,
+    ...["Home", "Draw", "Away"].map((selection, i) => ({
+      bookmaker_id: 1,
+      bookmaker: "Casa Dos",
+      market_key: "1X2",
+      selection,
+      line: "0",
+      odds_decimal: String([1.9, 3.3, 4.1][i]),
+      implied_probability: "0.5",
+      captured_at: "2026-10-12T17:00:00Z",
+      minutes_to_ko: 60,
+      source: "prematch",
+      payload_hash: `h${i}`,
+    })),
+  ];
 }
 
 export interface FixtureOptions {
@@ -155,6 +178,8 @@ export interface FixtureOptions {
   tableCounts?: boolean;
   /** Pre-match quotes the capture kept. */
   withQuotes?: boolean;
+  /** Besides the 1X2, over/under 2.5 and both teams to score. */
+  withOtherMarkets?: boolean;
   /** Suspend the in-play prices. */
   suspended?: boolean;
 }
@@ -176,7 +201,7 @@ export function phaseCtx(phase: Phase, opts: FixtureOptions = {}): MatchCtx {
       score: { et_home: null, et_away: null, pen_home: null, pen_away: null },
     },
     goTo: () => {},
-    markets: opts.withQuotes ? ok(prematchQuotes()) : empty,
+    markets: opts.withQuotes ? ok(prematchQuotes(opts.withOtherMarkets)) : empty,
     priceStatus: [],
     center: {
       data: {
