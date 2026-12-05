@@ -1073,7 +1073,8 @@ class Spec:
     retry_invalid: bool = False
     """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
     7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
-    guard is never loosened for them."""
+    guard is never loosened for them. IA-298: the shape's call is one more than ``ATTEMPTS`` (at most three calls), so an answer refused for
+    its shape still gets the second chance at its content that every other answer gets."""
 
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS)
@@ -1096,7 +1097,10 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
     call = None
     attempts = 0
     note = ""
-    for attempt in range(ATTEMPTS):
+    shape_retry = 0
+    attempt = -1
+    while attempt + 1 < ATTEMPTS + shape_retry:
+        attempt += 1
         attempts = attempt + 1
         request = JsonRequest(spec.system, user + note, dict(spec.schema), spec.tool, max_tokens=8000, timeout_s=90.0)
         call = call_json(conn, settings, tier="bulk", purpose="other", request=request, at=at, prompt_version=spec.version,
@@ -1106,8 +1110,10 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
         cost += call.cost
         if call.result is None:
             error = call.error or "failed"
-            if spec.retry_invalid and error == "invalid_output" and call.rejected and attempt + 1 < ATTEMPTS:
-                # IA-292: the output guard refused the answer's SHAPE (a wrapper, a key of no section): asked once more, with the reasons
+            if spec.retry_invalid and error == "invalid_output" and call.rejected and shape_retry == 0:
+                # IA-292: the output guard refused the answer's SHAPE (a wrapper, a key of no section): asked once more, with the reasons.
+                # IA-298: that call is one MORE, never the content's own second chance (a refused shape used to spend it)
+                shape_retry = 1
                 note = RETRY_NOTE.format(problems="- the answer does not follow the schema: " + "; ".join(call.rejected[:8])
                                          + ". Answer with exactly two keys at the top, es and en, each with only the paragraph keys.")
                 continue

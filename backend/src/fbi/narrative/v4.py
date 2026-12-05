@@ -242,17 +242,23 @@ PLAN_TEXT: Final = (
     "- form: how both sides arrive: their latest results with the score and the opponent, their runs, their goals, the top scorer, "
     "the record at this venue. Tell the home side first, then the away side, in about half of the limit each.\n"
     "- availability: who is out or in doubt on each side, with the cause as the provider gives it, and what the news on absences and "
-    "line-ups say.\n"
+    "line-ups say - only news items whose status is CONFIRMED or PROBABLE (a PROBABLE one attributed).\n"
     "- press: what the press published about the match - a preview, a coach's press conference, a statement - from the news items "
-    "whose kind is not an absence or a line-up. EVERY sentence cites its news item and names who says it («según Marca», «el "
+    "whose kind is not an absence or a line-up AND whose status is CONFIRMED or PROBABLE. EVERY sentence cites its news item and names who says it («según Marca», «el "
     "técnico dijo en rueda de prensa, según Kicker», «according to Marca»). PARAPHRASE ONLY: never a literal quote, never quotation "
     "marks.\n"
     "- h2h: the last meetings between the two with their score, and what they show.\n"
     "- risks: what could go wrong as the facts show it: absences and doubts, a side without a win, news that are only probable, a "
-    "rumour or a contradiction. Never invent a risk.\n"
+    "rumour or a contradiction. Never invent a risk. A RUMOR or a CONTRADICTORY news item goes HERE and nowhere else, called what it "
+    "is (rumor sin confirmar / unconfirmed rumour; informaciones contradictorias / conflicting reports).\n"
     "- closing: one or two sentences on what to watch in the match, resting ONLY on facts already told above (cite them): never a "
-    "news item, never the head-to-head as a cause, never a prediction.\n\n"
+    "news item, never the head-to-head as a cause, never a prediction. A closing sentence cites ONLY codes of facts, never a news "
+    "ref (E:...): what the news say was told in availability, press or risks.\n\n"
 )
+"""IA-298 (LAB, 5-dic-2026, 50 real matches with IA-292's retry: 84 % kept, 0 invalid): of the 8 refused, the press and availability
+paragraphs told RUMOR and CONTRADICTORY items, which only risks may tell, and the closing cited news. The rules that v3 already gives for
+news are now said in the paragraph where they bite: press and availability tell only CONFIRMED and PROBABLE items, risks takes the rest,
+and the closing cites only codes of facts."""
 _START, _END = "SECTIONS, in this order", "STYLE."
 OUTPUT_TEXT: Final = (
     "THE ANSWER'S SHAPE. Exactly two keys: es and en, nothing else at the top. es and en each have EXACTLY these seven keys and no "
