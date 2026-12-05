@@ -1,0 +1,14 @@
+{
+  "back": "Parlays",
+  "title": "Historial de parlays",
+  "mine": "Mis parlays",
+  "ours": "De PrediGol",
+  "all": "Todos",
+  "pending": "Pendientes",
+  "settled": "Liquidados",
+  "days_one": "Los parlays de PrediGol del último día.",
+  "days_other": "Los parlays de PrediGol de los últimos {count} días.",
+  "summary": "{settled} liquidados · {won} ganados",
+  "none": "PrediGol no armó parlays en estos días.",
+  "none_filter": "No hay parlays con este filtro."
+}

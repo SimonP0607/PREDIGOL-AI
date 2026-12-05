@@ -1,0 +1,14 @@
+{
+  "back": "Parlays",
+  "title": "Parlay history",
+  "mine": "My parlays",
+  "ours": "PrediGol's",
+  "all": "All",
+  "pending": "Pending",
+  "settled": "Settled",
+  "days_one": "PrediGol's parlays of the last day.",
+  "days_other": "PrediGol's parlays of the last {count} days.",
+  "summary": "{settled} settled · {won} won",
+  "none": "PrediGol built no parlays in these days.",
+  "none_filter": "No parlays with this filter."
+}

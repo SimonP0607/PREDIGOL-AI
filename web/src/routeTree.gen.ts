@@ -72,6 +72,7 @@ import { Route as NewsIndexRouteImport } from './routes/news.index'
 import { Route as NewsKeyRouteImport } from './routes/news.$key'
 import { Route as OddsIndexRouteImport } from './routes/odds.index'
 import { Route as OddsStatusRouteImport } from './routes/odds.status'
+import { Route as ParlaysHistoryRouteImport } from './routes/parlays_.history'
 import { Route as PicksIndexRouteImport } from './routes/picks.index'
 import { Route as PicksPickIdRouteImport } from './routes/picks.$pickId'
 import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
@@ -408,6 +409,11 @@ const OddsStatusRoute = OddsStatusRouteImport.update({
   path: '/odds/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ParlaysHistoryRoute = ParlaysHistoryRouteImport.update({
+  id: '/parlays_/history',
+  path: '/parlays/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PicksIndexRoute = PicksIndexRouteImport.update({
   id: '/picks/',
   path: '/picks/',
@@ -562,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/nations/$teamId': typeof NationsTeamIdRoute
   '/news/$key': typeof NewsKeyRoute
   '/odds/status': typeof OddsStatusRoute
+  '/parlays/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/profile/$section': typeof ProfileSectionRoute
@@ -645,6 +652,7 @@ export interface FileRoutesByTo {
   '/nations/$teamId': typeof NationsTeamIdRoute
   '/news/$key': typeof NewsKeyRoute
   '/odds/status': typeof OddsStatusRoute
+  '/parlays/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/profile/$section': typeof ProfileSectionRoute
@@ -730,6 +738,7 @@ export interface FileRoutesById {
   '/nations/$teamId': typeof NationsTeamIdRoute
   '/news/$key': typeof NewsKeyRoute
   '/odds/status': typeof OddsStatusRoute
+  '/parlays_/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/profile/$section': typeof ProfileSectionRoute
@@ -816,6 +825,7 @@ export interface FileRouteTypes {
     | '/nations/$teamId'
     | '/news/$key'
     | '/odds/status'
+    | '/parlays/history'
     | '/picks/$pickId'
     | '/players/$playerId'
     | '/profile/$section'
@@ -899,6 +909,7 @@ export interface FileRouteTypes {
     | '/nations/$teamId'
     | '/news/$key'
     | '/odds/status'
+    | '/parlays/history'
     | '/picks/$pickId'
     | '/players/$playerId'
     | '/profile/$section'
@@ -983,6 +994,7 @@ export interface FileRouteTypes {
     | '/nations/$teamId'
     | '/news/$key'
     | '/odds/status'
+    | '/parlays_/history'
     | '/picks/$pickId'
     | '/players/$playerId'
     | '/profile/$section'
@@ -1038,6 +1050,7 @@ export interface RootRouteChildren {
   NationsTeamIdRoute: typeof NationsTeamIdRoute
   NewsKeyRoute: typeof NewsKeyRoute
   OddsStatusRoute: typeof OddsStatusRoute
+  ParlaysHistoryRoute: typeof ParlaysHistoryRoute
   PicksPickIdRoute: typeof PicksPickIdRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
   ProfileSectionRoute: typeof ProfileSectionRoute
@@ -1499,6 +1512,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OddsStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/parlays_/history': {
+      id: '/parlays_/history'
+      path: '/parlays/history'
+      fullPath: '/parlays/history'
+      preLoaderRoute: typeof ParlaysHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/picks/': {
       id: '/picks/'
       path: '/picks'
@@ -1749,6 +1769,7 @@ const rootRouteChildren: RootRouteChildren = {
   NationsTeamIdRoute: NationsTeamIdRoute,
   NewsKeyRoute: NewsKeyRoute,
   OddsStatusRoute: OddsStatusRoute,
+  ParlaysHistoryRoute: ParlaysHistoryRoute,
   PicksPickIdRoute: PicksPickIdRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
   ProfileSectionRoute: ProfileSectionRoute,
