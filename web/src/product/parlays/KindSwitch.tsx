@@ -25,7 +25,7 @@ export function KindSwitch({
       aria-label={t("parlays.kindSwitch.label")}
       data-testid="parlay-kind-switch"
       className={cn(
-        "grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 md:hidden",
+        "grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1",
         className,
       )}
     >
@@ -55,5 +55,6 @@ export function KindSwitch({
 
 /** What a kind's card wears when the switch has the other one open: hidden on a phone, there from `md` up. */
 export function kindVisibility(kind: RecordKind, active: RecordKind): string {
-  return kind === active ? "" : "hidden md:block";
+  // lámina L01: «Del día / Multi-día» at every width, one parlay at a time
+  return kind === active ? "" : "hidden";
 }

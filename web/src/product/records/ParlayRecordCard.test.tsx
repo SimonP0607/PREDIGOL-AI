@@ -207,7 +207,8 @@ describe("the Parlays page: the day's selections in view, then the price (sheet 
     );
     expect(markup).toContain('data-testid="parlay-combined-odds"');
     expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(2);
-    expect(markup).not.toContain("<details");
+    // lámina L01: the selections are never folded; only each one's «Por qué está» is one tap away
+    expect(markup.match(/<details/g)).toHaveLength(2);
   });
 
   test("once it ended the selections stay in view, each with how it ended; the result is in the summary", async () => {
@@ -216,7 +217,7 @@ describe("the Parlays page: the day's selections in view, then the price (sheet 
       status: "LOST" as const,
     };
     const markup = await html(<ParlayRecordCard kind="daily" parlay={ended} />);
-    expect(markup).not.toContain("<details");
+    expect(markup.match(/<details/g)).toHaveLength(2);
     expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(2);
     expect(markup).toContain('data-testid="parlay-summary"');
   });
