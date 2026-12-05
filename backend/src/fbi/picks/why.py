@@ -24,6 +24,15 @@ SUBJECT: Final[dict[str | None, tuple[str, str]]] = {
     "rival": ("el rival, {team},", "the opponent, {team},"),
     None: ("{team}", "{team}"),
 }
+NONE_OF: Final[dict[str, tuple[str, str]]] = {
+    "win": ("no ganó ninguno de sus {n} partidos", "won none of its {n} matches"),
+    "draw": ("no empató ninguno de sus {n} partidos", "drew none of its {n} matches"),
+    "loss": ("no perdió ninguno de sus {n} partidos", "lost none of its {n} matches"),
+    "scores": ("no marcó en ninguno de sus {n} partidos", "scored in none of its {n} matches"),
+    "btts": ("no vio marcar a los dos equipos en ninguno de sus {n} partidos", "saw both teams score in none of its {n} matches"),
+    "over": ("no vio más de {line} goles en ninguno de sus {n} partidos", "saw over {line} goals in none of its {n} matches"),
+}
+"""IA-286: a count of none, said as a reader says it."""
 VERB: Final[dict[str, tuple[str, str]]] = {
     "win": ("ganó {hits} de sus {n} partidos", "won {hits} of its {n} matches"),
     "draw": ("empató {hits} de sus {n} partidos", "drew {hits} of its {n} matches"),
@@ -79,6 +88,8 @@ def sentence(params: Mapping[str, Any], lang: str) -> str | None:
     subject = params.get("subject") if params.get("subject") in ("chosen", "rival") else None
     who = SUBJECT[subject][k].format(team=team)
     what = VERB[verb][k].format(hits=hits, n=n, line="" if line is None else _num(line, lang))
+    if hits == 0:  # IA-286: «no empató ninguno de sus 9 partidos», never «empató 0 de sus 9»
+        what = NONE_OF.get(verb, ("", ""))[k].format(n=n, line="" if line is None else _num(line, lang)) or what
     scope, context = str(params.get("scope") or "season"), str(params.get("context") or "all")
     if scope == "season":
         when = PERIOD.get((scope, context), PERIOD[("season", "all")])[k]

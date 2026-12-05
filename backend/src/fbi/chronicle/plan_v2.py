@@ -119,10 +119,41 @@ RELATION: Final[Mapping[tuple[str, str], Mapping[tuple[str, str], int]]] = {
     ("1X2", "Draw"): {("home", "draw"): 1, ("away", "draw"): 1, ("home", "win"): -1, ("home", "loss"): -1, ("away", "win"): -1, ("away", "loss"): -1},
     ("BTTS", "Yes"): {("home", "btts"): 1, ("away", "btts"): 1},
     ("BTTS", "No"): {("home", "btts"): -1, ("away", "btts"): -1},
+    # IA-286 (second audit C-01/C-18): double chance - a side not losing; «12» - somebody wins. Measured 4/5-dic-2026: every DC selection
+    # was «sin_respaldo» because this table had no row for the market, not because nothing backed it.
+    ("DC", "1X"): {("home", "win"): 1, ("home", "draw"): 1, ("home", "loss"): -1, ("away", "loss"): 1, ("away", "draw"): 1, ("away", "win"): -1},
+    ("DC", "X2"): {("away", "win"): 1, ("away", "draw"): 1, ("away", "loss"): -1, ("home", "loss"): 1, ("home", "draw"): 1, ("home", "win"): -1},
+    ("DC", "12"): {("home", "win"): 1, ("home", "loss"): 1, ("away", "win"): 1, ("away", "loss"): 1, ("home", "draw"): -1, ("away", "draw"): -1},
 }
 """For a focus without a line: what a trend going UP (the team does it more than its league) says of it. +1 in favour, -1 against."""
 OVER_KEYS: Final[Mapping[float, str]] = {1.5: "over_1_5", 2.5: "over_2_5", 3.5: "over_3_5"}
-"""The goals lines the documents count a trend for (``fbi.stats.team.TRENDS``): only the trend of the SAME line is an argument for a total."""
+"""The goals lines the documents count a trend for (``fbi.stats.team.TRENDS``). A line they count is argued only by the trend of the SAME
+line; IA-286: a line they do not count (2.25, 2.75, 3.0...) by the counted line nearest to it within ``NEAR_LINE`` - for an over, the one
+above on a tie, for an under the one below - the fact keeps saying its own line («más de 2,5 goles»). Further than that, nothing."""
+NEAR_LINE: Final = 0.5
+
+
+def over_key(selection: str, line: float) -> str | None:
+    """The trend that argues a total of ``line`` (see ``OVER_KEYS``), or None. Pure."""
+    if line in OVER_KEYS:
+        return OVER_KEYS[line]
+    near = sorted((abs(x - line), (x < line) if selection == "Over" else (x > line), x) for x in OVER_KEYS if abs(x - line) <= NEAR_LINE)
+    return OVER_KEYS[near[0][2]] if near else None
+
+
+def handicap_relation(selection: str, line: float) -> Mapping[tuple[str, str], int]:
+    """IA-286: an Asian handicap on ``selection``'s side (the line is that side's, ``fbi.picks.settlement``): its side winning more than its
+    league is in its favour and losing more against, the other side the reverse; a side drawing more is against a handicap the side gives
+    (line < 0) and in favour of one it receives (line > 0); level (0) it says nothing. Pure."""
+    side = {"Home": "home", "Away": "away"}.get(selection)
+    if side is None:
+        return {}
+    other = "away" if side == "home" else "home"
+    table = {(side, "win"): 1, (side, "loss"): -1, (other, "win"): -1, (other, "loss"): 1}
+    if line != 0:
+        sign = -1 if line < 0 else 1
+        table.update({(side, "draw"): sign, (other, "draw"): sign})
+    return table
 
 SUPPORTS: Final = ("estadistica", "contexto", "precio", "busqueda")
 LEVELS: Final = ("alta", "media", "baja")
@@ -306,9 +337,11 @@ def relation_of(focus: Focus | None, side: str | None, key: str) -> int:
     if focus is None or side not in ("home", "away"):
         return 0
     if focus.market == "OU":
-        if OVER_KEYS.get(focus.line) != key:
+        if over_key(focus.selection, focus.line) != key:
             return 0
         return {"Over": 1, "Under": -1}.get(focus.selection, 0)
+    if focus.market == "AH":
+        return handicap_relation(focus.selection, focus.line).get((side, key), 0)
     return RELATION.get((focus.market, focus.selection), {}).get((side, key), 0)
 
 
@@ -487,8 +520,56 @@ def build(inp: Input) -> Plan:
                 (observed, matters, backs, wrong, price, conclusion), coverage, level, tuple(supports), contradicted, ctx.hash)
 
 
-__all__ = ["AGAINST", "BASES", "CERTAIN", "COVERAGE", "COVERED", "EMPTY", "FAVOUR", "LEVELS", "LEVEL_VERSION", "MAX_OBSERVED", "MAX_PEOPLE",
-           "MAX_PER_TEAM", "MAX_PRICE_AGE_MINUTES", "MAX_RISKS", "MAX_STAKES", "MIN_BOOKS", "MIN_WEIGHT", "NOT_COVERED", "NOT_QUICK",
-           "NO_FAVOUR", "NO_RECORD", "NO_REFERENCE", "NO_STATISTICS", "OVER_KEYS", "PEOPLE", "QUESTIONS", "RAW", "RELATION", "RISKS", "STAKES", "STATES",
-           "STATE_OF", "STRONG_WEIGHT", "SUPPORTS", "VERSION", "Answer", "CoverageIn", "DecisionIn", "Focus", "Input", "Item", "Plan", "PriceIn",
-           "build", "coverage_of", "level_of", "relation_of", "stat_id", "stat_item", "state_of"]
+__all__ = [
+    "AGAINST",
+    "BASES",
+    "CERTAIN",
+    "COVERAGE",
+    "COVERED",
+    "EMPTY",
+    "FAVOUR",
+    "LEVELS",
+    "LEVEL_VERSION",
+    "MAX_OBSERVED",
+    "MAX_PEOPLE",
+    "MAX_PER_TEAM",
+    "MAX_PRICE_AGE_MINUTES",
+    "MAX_RISKS",
+    "MAX_STAKES",
+    "MIN_BOOKS",
+    "MIN_WEIGHT",
+    "NEAR_LINE",
+    "NOT_COVERED",
+    "NOT_QUICK",
+    "NO_FAVOUR",
+    "NO_RECORD",
+    "NO_REFERENCE",
+    "NO_STATISTICS",
+    "OVER_KEYS",
+    "PEOPLE",
+    "QUESTIONS",
+    "RAW",
+    "RELATION",
+    "RISKS",
+    "STAKES",
+    "STATES",
+    "STATE_OF",
+    "STRONG_WEIGHT",
+    "SUPPORTS",
+    "VERSION",
+    "Answer",
+    "CoverageIn",
+    "DecisionIn",
+    "Focus",
+    "Input",
+    "Item",
+    "Plan",
+    "PriceIn",
+    "build",
+    "coverage_of",
+    "level_of",
+    "relation_of",
+    "stat_id",
+    "stat_item",
+    "state_of",
+]

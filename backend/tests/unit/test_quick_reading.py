@@ -62,13 +62,14 @@ def test_it_is_pure_and_written_only_from_the_plan() -> None:
 def test_every_code_the_plan_can_give_has_its_words_in_both_languages() -> None:
     assert set(qr.TREND) == {t.key for t in team.TRENDS}, "a sentence for every trend the documents count"
     assert set(qr.CONCLUSION) == set(p2.STATES) and set(qr.LEVEL) == set(p2.LEVELS) and set(qr.COVERAGE) == set(p2.COVERAGE)
-    assert set(qr.SELECTION) == set(p2.RELATION) | {("OU", "Over"), ("OU", "Under")}, "every selection the plan can relate a trend to"
+    assert set(qr.SELECTION) == set(p2.RELATION) | {("OU", "Over"), ("OU", "Under"), ("AH", "Home"), ("AH", "Away")}, \
+        "every selection the plan can relate a trend to"
     pairs = [*qr.SELECTION.values(), *qr.TREND.values(), *qr.PERIOD.values(), *qr.RECENT.values(), qr.LEAGUE, *qr.LEVEL.values(),
              *qr.CONCLUSION.values(), qr.DESCRIPTIVE, *qr.COVERAGE.values(), qr.LINEUPS, qr.OLD_PRICE]
     assert all(len(pair) == 2 and all(isinstance(t, str) and t for t in pair) for pair in pairs)
     for k, lang in enumerate(qr.LANGS):
         for pair in pairs:
-            said = pair[k].format(home="A", away="B", team="A", hits=3, n=9, line="2,5", pct=40, level="alto")
+            said = pair[k].format(home="A", away="B", team="A", hits=3, n=9, line="2,5", signed="-0,75", pct=40, level="alto")
             assert FORBIDDEN[lang].search(fold(said)) is None, said
             assert "%" not in said
 

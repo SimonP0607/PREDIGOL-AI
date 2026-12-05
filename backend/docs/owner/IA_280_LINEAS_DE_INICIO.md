@@ -12,9 +12,9 @@ Una línea por resultado, la de la **primera regla** que aplica, en este orden:
 
 | Regla | Condición | Ejemplo |
 | --- | --- | --- |
-| Remontada | el ganador perdía al descanso | «Remontada: Blues perdía 0-2 al descanso y ganó 3-2.» |
+| Remontada | el ganador perdía al descanso | «Remontada: Blues perdía 0-2 ante Reds al descanso y ganó 3-2.» |
 | Sorpresa | el resultado tenía < 25 % en el cierre real del mercado (`market.near_close_consensus`, Shin), con 3 casas o más | «Sorpresa: ganó Reds, al que el mercado daba un 12 % antes del partido.» |
-| Goleada | 3 goles o más de diferencia | «Goleada de Blues: 4-1.» |
+| Goleada | 3 goles o más de diferencia | «Goleada de Blues ante Reds: 4-1.» |
 | Expulsiones | 2 o más líneas `Red Card` del proveedor | «Partido con 2 expulsiones.» |
 | Muchos goles | 5 o más | «Partido de 5 goles.» |
 | Penaltis | se decidió en la tanda | «Se decidió en los penaltis (4-3).» |

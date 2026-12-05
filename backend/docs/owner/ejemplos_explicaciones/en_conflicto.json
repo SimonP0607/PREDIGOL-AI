@@ -2032,7 +2032,7 @@
     "pick_id": 7,
     "plan_hash": "5c4c5cbd64919b9cff4ded0cd5a46ab365cb0f2a960fd79933345d4a4bb7ad42",
     "verdict": "en_conflicto",
-    "version": "pick-explanation-v1",
+    "version": "pick-explanation-v2",
     "why_short": {
       "against": true,
       "en": "The chosen side, Getafe, won 13 of its 18 matches this season, more often than its league's average (45 in 100). Against it: the chosen side, Getafe, lost 3 of its 5 most recent matches, more often than its league's average (29 in 100).",

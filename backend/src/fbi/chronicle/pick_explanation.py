@@ -36,7 +36,8 @@ from typing import Any, Final
 from fbi.chronicle import plan_v2, quick_reading
 from fbi.picks.why import WHY_VERSION, why_short_of
 
-VERSION: Final = "pick-explanation-v1"
+VERSION: Final = "pick-explanation-v2"
+"""v2 (IA-286): the plan relates double chance, Asian handicaps and totals off the counted lines (``plan_v2.relation_of``)."""
 LANGS: Final = ("es", "en")
 PARTS: Final = ("seleccion", "fundamento", "en_contra", "cuota", "limites", "auditoria")
 MAX_FACTS: Final = 3

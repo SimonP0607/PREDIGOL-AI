@@ -94,6 +94,18 @@ def test_the_review_names_each_defect_ux_saw_ia277() -> None:
         "a defeat of the chosen side told in favour"
     assert "sin_sujeto" in pick_why.defects(expl({**base, "subject": None}), "1X2", "Home")
     assert pick_why.defects({"parts": []}, "1X2", "Home") == ["sin_porque"]
+    drew_more = {**base, "key": "draw", "subject": "chosen", "side": "away", "direction": "mas_que_la_liga"}
+    assert pick_why.defects(expl(drew_more), "DC", "X2") == [], "IA-286: drawing more backs double chance"
+    assert pick_why.defects(expl(drew_more), "AH", "Away", 0.5) == [], "... and a handicap the side receives"
+    assert pick_why.defects(expl(drew_more), "AH", "Away", -0.5) == ["sentido_invertido"], "... not one it gives"
     old = {"parts": [{"code": "fundamento", "statements": [{"code": "hecho_a_favor", "params": {}, "es": "Rival perdió 5 de 7.", "en": "x.",
                                                             "facts": []}]}]}
     assert pick_why.defects(old, "1X2", "Home") == ["sin_cifras"], "a row kept before IA-277 cannot say whose the fact is"
+
+
+def test_none_is_said_as_none_ia286() -> None:
+    p = {"key": "draw", "team": "Racing", "hits": 0, "n": 9, "scope": "season", "context": "away", "league_pct": 24,
+         "direction": "menos_que_la_liga", "subject": "chosen"}
+    es = sentence(p, "es")
+    assert es is not None and "no empató ninguno de sus 9 partidos" in es and "empató 0" not in es
+    assert "drew none of its 9 matches" in (sentence(p, "en") or "")

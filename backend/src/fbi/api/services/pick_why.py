@@ -112,12 +112,26 @@ SELECT e.pick_id, e.fixture_id, e.verdict, e.built_at, e.explanation, q.market_k
   FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
  ORDER BY e.built_at DESC, e.pick_id DESC LIMIT %(n)s
 """
-_FAVOURS: Final = {("chosen", "win", "mas_que_la_liga"), ("chosen", "loss", "menos_que_la_liga"), ("chosen", "draw", "menos_que_la_liga"),
-                   ("rival", "loss", "mas_que_la_liga"), ("rival", "win", "menos_que_la_liga"), ("rival", "draw", "menos_que_la_liga")}
-"""For a selection that backs one side: the result trends that favour it (whose, what, against the league)."""
+def _draw_sign(market_key: str, selection: str, line: float) -> int:
+    """IA-286: what a side drawing MORE than its league says of a selection that backs one side - against a win (1X2, a handicap the side
+    gives), in favour of not losing (double chance, a handicap the side receives); nothing on a level handicap."""
+    if market_key == "DC":
+        return 1
+    if market_key == "AH":
+        return 0 if line == 0 else (-1 if line < 0 else 1)
+    return -1
 
 
-def defects(explanation: Mapping[str, Any], market_key: str, selection: str) -> list[str]:
+def _favours(market_key: str, selection: str, line: float, subject: Any, key: str, direction: Any) -> bool:
+    """For a selection that backs one side: whether a result trend (whose, what, against the league) is in its favour."""
+    rel = {("chosen", "win"): 1, ("chosen", "loss"): -1, ("rival", "win"): -1, ("rival", "loss"): 1}.get((str(subject), key), 0)
+    if key == "draw" and subject in ("chosen", "rival"):
+        rel = _draw_sign(market_key, selection, line)
+    sign = {"mas_que_la_liga": 1, "menos_que_la_liga": -1}.get(str(direction), 0)
+    return rel * sign > 0
+
+
+def defects(explanation: Mapping[str, Any], market_key: str, selection: str, line: float = 0.0) -> list[str]:
     """IA-277 (C-01): what is wrong with a kept explanation's why as a reader would read it. ``codigo`` (a code no reader reads),
     ``sin_sujeto`` (a fact of one side, for a selection that backs a side, that does not say whose it is), ``sentido_invertido`` (a fact in
     favour whose own figures point against: the defect UX saw), ``sin_porque`` (nothing in favour). Pure."""
@@ -137,7 +151,7 @@ def defects(explanation: Mapping[str, Any], market_key: str, selection: str) -> 
             out.append("sin_sujeto")
         key = str(params.get("key"))
         if side_pick and key in ("win", "draw", "loss") and \
-                (params.get("subject"), key, params.get("direction")) not in _FAVOURS:
+                not _favours(market_key, selection, line, params.get("subject"), key, params.get("direction")):
             out.append("sentido_invertido")
     if side_pick and not any((st.get("params") or {}).get("key") for st in (parts.get("fundamento") or {}).get("statements") or []):
         out.append("sin_cifras")  # a row kept before IA-277: its sentence cannot say whose the fact is
@@ -156,7 +170,7 @@ def sample(conn: Conn, *, n: int = 50) -> dict[str, Any]:
         why = why_short_of(r["explanation"] or {})
         items.append({"pick_id": r["pick_id"], "fixture_id": r["fixture_id"], "market_key": r["market_key"], "selection": r["selection"],
                       "line": r["line"], "verdict": r["verdict"], "built_at": r["built_at"], "why": why,
-                      "defects": defects(r["explanation"] or {}, str(r["market_key"]), str(r["selection"]))})
+                      "defects": defects(r["explanation"] or {}, str(r["market_key"]), str(r["selection"]), float(r["line"] or 0))})
     seen: dict[str, set[tuple[Any, ...]]] = {}
     for it in items:
         if it["why"]:

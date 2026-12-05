@@ -1248,7 +1248,7 @@
     "pick_id": 7,
     "plan_hash": "47ccce68d68f650838ba545cb1861f891719b2b432c7270bf0f3d673fd891b78",
     "verdict": "sin_respaldo",
-    "version": "pick-explanation-v1",
+    "version": "pick-explanation-v2",
     "why_short": null
   },
   "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no es un pick, un partido ni una cifra reales. SYNTHETIC: invented data for the design canvas; not a real pick, match or figure.",

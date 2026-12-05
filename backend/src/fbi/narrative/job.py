@@ -338,6 +338,9 @@ class NarrativeInput:
     """Whether the call also translates the news items (v3 does; v4 leaves it to v3)."""
     edition: str | None = None
     """IA-268: ``basic`` (no press to tell) or ``advanced`` (attributed press), kept in the content; None for v3."""
+    asked: Mapping[str, int] | None = None
+    """IA-285: the limits the model is TOLD when they differ from the ones checked (``caps``): v4 asks one sentence less in its form
+    paragraph than it accepts. None (v3): the model is told ``caps``."""
 
     @property
     def sections(self) -> tuple[str, ...]:
@@ -351,7 +354,7 @@ class NarrativeInput:
         """What the model is sent: the facts and the news, nothing else."""
         return {
             "match": {"home": self.home, "away": self.away, "competition": self.competition},
-            "limits": dict(self.caps),
+            "limits": dict(self.caps if self.asked is None else self.asked),
             "facts": [{"ref": f.ref, "section": f.section, "code": f.code, "params": dict(f.params)} for f in self.facts],
             "news": [{"ref": n.ref, "kind": n.kind, "status": n.status, "side": n.side, "source": n.source,
                       "claim": n.claim, "source_standing": n.tier} for n in self.news],
