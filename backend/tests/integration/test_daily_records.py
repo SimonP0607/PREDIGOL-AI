@@ -308,3 +308,35 @@ def test_the_board_says_when_the_day_before_still_has_a_pick_to_settle(db: psyco
     assert settled is not None and not settled.previous_day_open, "both settled: nothing left of the day before"
     first = daily_board(db, day=product_day(AT), include_shadow=False, at=AT).data
     assert first is not None and not first.previous_day_open, "no set the day before"
+
+
+def test_ia295_a_pick_of_the_day_and_a_leg_carry_the_short_why_by_the_switch(db: psycopg.Connection[Any], seed: Seed,
+                                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-295 (UX, 5-dic-2026): the pick of the day and each leg of a stored parlay carry the card's short why (``PickWhy``) with
+    FBI_PICK_WHY - nothing while off, the owner's preview only in shadow, readers with on - and no frozen pick leaves its set."""
+    w = World(db, seed)
+    w.review_all()
+    build_daily_sets(db, at=AT)
+    build_parlays(db, at=AT)
+    day = product_day(AT)
+
+    def board(preview: bool, minute: int) -> Any:
+        got = daily_board(db, day=day, include_shadow=preview, at=AT + timedelta(minutes=minute)).data
+        assert got is not None and got.set is not None
+        return got
+
+    monkeypatch.delenv("FBI_PICK_WHY", raising=False)
+    off = board(False, 1)
+    assert all(i.why is None for i in off.set.items)
+    assert off.daily_parlay is None or all(leg.why_short is None for leg in off.daily_parlay.legs)
+    monkeypatch.setenv("FBI_PICK_WHY", "shadow")
+    assert all(i.why is None for i in board(False, 2).set.items), "a shadow is never shown to a reader"
+    preview = board(True, 3)
+    assert preview.set.items and all(i.why is not None and i.why.verdict is None for i in preview.set.items), \
+        "no explanation kept in this world: the why says so (verdict null), nothing is made up"
+    monkeypatch.setenv("FBI_PICK_WHY", "on")
+    on = board(False, 4)
+    assert [i.pick_id for i in on.set.items] == [i.pick_id for i in off.set.items], "the set is what was published"
+    assert all(i.why is not None for i in on.set.items)
+    if on.daily_parlay is not None:
+        assert all(leg.why_short is not None for leg in on.daily_parlay.legs)

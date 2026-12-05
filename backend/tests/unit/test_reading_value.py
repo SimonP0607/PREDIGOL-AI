@@ -150,3 +150,17 @@ def test_a_reading_that_is_not_shown_gets_nothing_added() -> None:
 
 def test_the_derived_sections_are_never_one_of_the_six_the_ai_reads() -> None:
     assert set(rv.EXTRA_KEYS).isdisjoint(SECTIONS)
+
+
+def test_a_league_round_is_told_as_its_match_day_ia294() -> None:
+    """IA-294 (UX, 5-dic-2026): a reader read «jornada Regular Season - 15». A round-robin round is its match day (and the stage when it
+    has a name of its own); any other round keeps the provider's label."""
+    from fbi.api.services.reading import round_params
+
+    assert round_params("Regular Season - 15") == {"round": None, "match_day": 15, "stage": None}
+    assert round_params("Apertura - 7") == {"round": None, "match_day": 7, "stage": "Apertura"}
+    assert round_params("Group Stage - 2") == {"round": None, "match_day": 2, "stage": None, "group_stage": True}
+    assert round_params("League Stage - 6") == {"round": None, "match_day": 6, "stage": None}, "one table, not groups"
+    assert round_params("Round of 16") == {"round": "Round of 16"}
+    assert round_params("Apertura - Quarter-finals") == {"round": "Apertura - Quarter-finals"}
+    assert round_params(None) == {"round": None}
