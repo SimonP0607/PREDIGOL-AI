@@ -103,6 +103,14 @@
   {
    "date": "2026-12-04",
    "reason": "IA-280: lineas de Inicio (highlight, analysis)"
+  },
+  {
+   "date": "2026-12-05",
+   "reason": "IA-295: DailyItem.why and ParlayRecordLeg.why_short (PickWhy)"
+  },
+  {
+   "date": "2026-12-05",
+   "reason": "IA-296: PickWhy.no_statistics"
   }
  ],
  "routes": {
@@ -537,6 +545,17 @@
        ],
        "title": "User Status",
        "type": "string"
+      },
+      "why": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PickWhy"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-295: the pick's short why - the same sentence as its card in Picks (``PickCard.why``, ``fbi.api.services.pick_why``) - with FBI_PICK_WHY: null while off; the owner's preview only in shadow; readers with on. A frozen pick of the day is never taken out of its set by the why: the set is what was published."
       }
      },
      "required": [
@@ -1280,6 +1299,17 @@
         }
        ],
        "description": "One line of why this leg: a fact of the match's reading that stands behind the side the leg backs (a run without defeat, a key player out for the other side, a run without a win of the other, what the side plays for), as the reading itself words it. None when the match has no such fact, the leg backs no side or readers do not see the reading: nothing is made up. Known before kick-off (plan de Inicio, 2.4b)."
+      },
+      "why_short": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PickWhy"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-295: the leg's short why, the same sentence as its pick's card (``PickCard.why``) and as its leg in «Por qué estas dos» (``ParlayWhy``), with FBI_PICK_WHY: null while off; the owner's preview only in shadow; readers with on."
       }
      },
      "required": [
@@ -1298,6 +1328,76 @@
       "status"
      ],
      "title": "ParlayRecordLeg",
+     "type": "object"
+    },
+    "PickWhy": {
+     "description": "IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match (``fbi.api.services.pick_why``).",
+     "properties": {
+      "against": {
+       "default": false,
+       "description": "Whether a contrary fact is told.",
+       "title": "Against",
+       "type": "boolean"
+      },
+      "en": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "En"
+      },
+      "es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "At most two sentences: the football fact in favour and what weighs against.",
+       "title": "Es"
+      },
+      "facts": {
+       "description": "The plan's fact ids the sentences rest on.",
+       "items": {
+        "type": "string"
+       },
+       "title": "Facts",
+       "type": "array"
+      },
+      "no_statistics": {
+       "default": false,
+       "description": "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule «sin porqué no hay pick» does not take it out.",
+       "title": "No Statistics",
+       "type": "boolean"
+      },
+      "verdict": {
+       "anyOf": [
+        {
+         "enum": [
+          "explicable",
+          "en_conflicto",
+          "sin_respaldo"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The verdict of the kept explanation; null when none was kept for this pick yet.",
+       "title": "Verdict"
+      }
+     },
+     "required": [
+      "verdict"
+     ],
+     "title": "PickWhy",
      "type": "object"
     },
     "PriceNow": {
@@ -8045,6 +8145,12 @@
        },
        "title": "Facts",
        "type": "array"
+      },
+      "no_statistics": {
+       "default": false,
+       "description": "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule «sin porqué no hay pick» does not take it out.",
+       "title": "No Statistics",
+       "type": "boolean"
       },
       "verdict": {
        "anyOf": [

@@ -57,6 +57,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
 from fbi.api.switches import ON, user_switch
+from fbi.competitions import stages
 from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
@@ -170,11 +171,34 @@ def match_kind(content: Mapping[str, Any]) -> str | None:
             "friendly" if ctx.get("friendly") else None)
 
 
+GENERIC_STAGES: Final = frozenset({"regular season", "league stage", "league phase", "group stage"})
+"""IA-294: the provider's generic English names of a round-robin stage, never told as such («jornada Regular Season - 15»)."""
+
+
+def round_params(label: str | None) -> dict[str, Any]:
+    """IA-294 (UX, 5-dic-2026: «jornada Regular Season - 15» in a reader's text): a round of a round-robin is told as its match day -
+    ``match_day`` and, when the stage has a name of its own («Apertura», «Clausura»), ``stage``; the provider's label stays in ``round``
+    only for a round that is not a match day of a league («Round of 16», «Apertura - Quarter-finals»). A match day of a group stage also
+    says ``group_stage: True``. Pure."""
+    if not label:
+        return {"round": None}
+    day = stages.match_day_of(label)
+    stage = stages.stage_of(label)
+    role = stages.classify(stage, numbered=True).role
+    if day is None or role not in ("league", "group"):
+        return {"round": label}
+    out: dict[str, Any] = {"round": None, "match_day": day,
+                           "stage": None if stage.strip().lower() in GENERIC_STAGES else stage}
+    if role == "group" and "group" in stage.lower():  # the Champions League's «League Stage» is one table, not groups
+        out["group_stage"] = True
+    return out
+
+
 def summary(r: Reading, content: Mapping[str, Any], markets: Sequence[ForecastMarket], forecast_code: str | None) -> None:
     fixture = _obj(content.get("fixture"))
     if fixture.get("competition"):
         r.add("summary", "match_intro", "packet:fixture", competition=str(fixture["competition"]),
-              round=str(fixture["round"]) if fixture.get("round") else None,
+              **round_params(str(fixture["round"]) if fixture.get("round") else None),
               neutral=bool(fixture.get("neutral")) or None)
     kind = match_kind(content)
     if kind is not None:

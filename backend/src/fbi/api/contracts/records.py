@@ -10,7 +10,7 @@ from typing import Any, Literal
 from pydantic import AwareDatetime, BaseModel, Field
 
 from fbi.api.contracts.common import Contract, MatchPhase, StatusReason, UserStatus
-from fbi.api.contracts.product import CompetitionBadge, TeamBadge
+from fbi.api.contracts.product import CompetitionBadge, PickWhy, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 
 ResultStatus = Literal["PENDING", "WIN", "LOSS", "PUSH", "VOID", "HALF_WIN", "HALF_LOSS"]
@@ -138,6 +138,10 @@ class DailyItem(Contract):
     price_now: PriceNow | None = Field(default=None, description=(
         "The price now of the same selection against ``odds``, only while the match is still to be played and a capture "
         "exists in the last 36 hours. Null: no price now (started, finished or never priced). Changes nothing about the pick."))
+    why: PickWhy | None = Field(default=None, description=(
+        "IA-295: the pick's short why - the same sentence as its card in Picks (``PickCard.why``, ``fbi.api.services.pick_why``) - "
+        "with FBI_PICK_WHY: null while off; the owner's preview only in shadow; readers with on. A frozen pick of the day is never "
+        "taken out of its set by the why: the set is what was published."))
 
 
 class DailySet(Contract):
@@ -171,6 +175,9 @@ class ParlayRecordLeg(Contract):
         "defeat, a key player out for the other side, a run without a win of the other, what the side plays for), as the reading "
         "itself words it. None when the match has no such fact, the leg backs no side or readers do not see the reading: "
         "nothing is made up. Known before kick-off (plan de Inicio, 2.4b)."))
+    why_short: PickWhy | None = Field(default=None, description=(
+        "IA-295: the leg's short why, the same sentence as its pick's card (``PickCard.why``) and as its leg in «Por qué estas dos» "
+        "(``ParlayWhy``), with FBI_PICK_WHY: null while off; the owner's preview only in shadow; readers with on."))
 
 
 class ParlayRecord(Contract):

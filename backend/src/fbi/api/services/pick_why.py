@@ -34,7 +34,10 @@ Mode = Literal["off", "shadow", "on"]
 EXISTS_SQL: Final = "SELECT to_regclass('ai.pick_explanations') IS NOT NULL AS ok"
 KEPT_SQL: Final = """
 SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_id, q.market_key, q.selection, q.line, e.pick_id, e.verdict,
-       e.explanation
+       e.explanation,
+       (SELECT coalesce(sum(CASE WHEN d.value->>'facts' ~ '^[0-9]+$' THEN (d.value->>'facts')::int ELSE 0 END), 0)
+          FROM jsonb_each(CASE WHEN jsonb_typeof(e.notes->'documents') = 'object' THEN e.notes->'documents' ELSE '{}'::jsonb END) d)
+         AS statistics
   FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
  WHERE q.fixture_id = ANY(%(fixtures)s)
  ORDER BY q.fixture_id, q.market_key, q.selection, q.line, (e.pick_id = ANY(%(ids)s)) DESC, e.built_at DESC
@@ -81,7 +84,8 @@ def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
             continue
         why = why_short_of(r["explanation"] or {})
         out[int(pick_id)] = {"verdict": r["verdict"], "es": None if why is None else why["es"], "en": None if why is None else why["en"],
-                             "facts": [] if why is None else why["facts"], "against": False if why is None else why["against"]}
+                             "facts": [] if why is None else why["facts"], "against": False if why is None else why["against"],
+                             "no_statistics": int(r.get("statistics") or 0) == 0}
     return out
 
 
@@ -187,8 +191,13 @@ def sample(conn: Conn, *, n: int = 50) -> dict[str, Any]:
 
 
 def falls(why: Mapping[str, Any] | None) -> bool:
-    """Whether the rule «without a why there is no pick» takes this pick out: its kept explanation says nothing backs it."""
-    return why is not None and why.get("verdict") == SIN_RESPALDO
+    """Whether the rule «without a why there is no pick» takes this pick out: its kept explanation says nothing backs it.
+
+    IA-296 (owner, 5-dic-2026: no valid selection may disappear for a gap of the data): «sin respaldo» takes a pick out only when the
+    explanation HAD statistics to read and none backs the selection. Without any usable statistic - a document computed after the cut-off,
+    too few matches, no league reference: 317 of the 1,506 «sin respaldo» of 12 hours of production - nothing was judged, and the pick stays
+    with ``no_statistics`` (the card says that the data are not enough, never that nothing backs it)."""
+    return why is not None and why.get("verdict") == SIN_RESPALDO and not why.get("no_statistics")
 
 
 __all__ = ["MAX_NEWS", "SWITCH", "VERSION", "defects", "falls", "kept", "linked", "mode", "news_of", "sample"]

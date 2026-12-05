@@ -112,11 +112,12 @@ def test_ia270_the_card_carries_its_why_and_without_one_it_is_not_a_pick(world: 
     assert marked and all(w is not None for w in marked.values())
     assert {i for i, w in marked.items() if w["verdict"] == "sin_respaldo"} == set(kept) & set(marked)
     assert all(w["es"] is None for i, w in marked.items() if i in kept), "nothing backs it: no sentence is made up"
-    assert shadow["without_why"] == len(set(kept) & set(marked)) >= 1
+    # IA-296: this world has no statistics at all - nothing was judged, so the rule takes nothing out and the card says the data are short
+    assert all(w["no_statistics"] for i, w in marked.items() if i in kept)
+    assert shadow["without_why"] == 0
     monkeypatch.setenv("FBI_PICK_WHY", "on")
     on = data(owner, "/api/v1/picks", preview="shadow", hours=168)
-    assert not {c["pick_id"] for c in on["picks"]} & set(kept), "without a why there is no pick, not even in evaluation"
-    assert {c["pick_id"] for c in on["picks"]} == set(marked) - set(kept)
+    assert {c["pick_id"] for c in on["picks"]} == set(marked), "a gap of the data never takes a pick out"
 
 
 def test_ia276_each_card_says_what_the_news_of_its_match_mean_for_it(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

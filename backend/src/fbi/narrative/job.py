@@ -182,7 +182,8 @@ SCHEMA: Final[dict[str, Any]] = {
 every length and every count itself."""
 
 GLOSSARY: Final[dict[str, str]] = {
-    "match_intro": "the competition [competition], its round [round] and whether it is played on neutral ground [neutral]",
+    "match_intro": ("the competition [competition], its match day [match_day] of the stage [stage] (a group stage when [group_stage]) "
+                    "or its round [round], and whether it is played on neutral ground [neutral]"),
     "match_kind": "a final, the second leg of a tie, a knockout, a derby or a friendly [kind]",
     "stakes_zone": "the team is in the zone of the table [zone: title, europe = places for a CONTINENTAL club competition of the "
                    "competition's own confederation - write «plazas internacionales» / «international places», never «European» nor the "

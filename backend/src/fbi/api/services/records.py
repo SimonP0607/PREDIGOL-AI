@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any
 
 from fbi.api.cache import shared
-from fbi.api.contracts.product import CompetitionBadge, TeamBadge
+from fbi.api.contracts.product import CompetitionBadge, PickWhy, TeamBadge
 from fbi.api.contracts.reading import ReadingFact
 from fbi.api.contracts.records import (
     AiLatest,
@@ -37,7 +37,7 @@ from fbi.api.contracts.records import (
 )
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
-from fbi.api.services import pick_filter, price_now, reading, transparency
+from fbi.api.services import pick_filter, pick_why, price_now, reading, transparency
 from fbi.core import match_state
 from fbi.core.clock import now as clock_now
 from fbi.market import closing_value
@@ -230,6 +230,17 @@ def progress_of(status: str, legs: list[str]) -> ParlayProgress:
     return "OPEN"
 
 
+def short_whys(conn: Conn, rows: Sequence[Row], *, preview: bool) -> dict[int, PickWhy]:
+    """IA-295 (UX, 5-dic-2026): each frozen pick's short why by its position in ``rows`` - the card's sentence (``pick_why.kept``) - as
+    ``FBI_PICK_WHY`` says: nothing while off; only the owner's preview (``preview``) in shadow; everyone with on."""
+    word = pick_why.mode()
+    if word == "off" or (word == "shadow" and not preview) or not rows:
+        return {}
+    known = pick_why.kept(conn, ((int(r["pick_id"]), int(r["m_fixture_id"]), str(r["market_key"]), str(r["selection"]), r["line"])
+                                 for r in rows))
+    return {i: PickWhy(**known.get(int(r["pick_id"]), {"verdict": None})) for i, r in enumerate(rows)}
+
+
 def _parlay(conn: Conn, kind: str, day: date, source: SetSource) -> ParlayRecord | None:
     p = fetch_one(conn, PARLAY_SQL, {"kind": kind, "day": day, "source": source})
     if p is None:
@@ -244,12 +255,13 @@ def _parlay(conn: Conn, kind: str, day: date, source: SetSource) -> ParlayRecord
     latest = ai_latest(conn, rows, reveal=source == "evaluation")
     trail = corrections(conn, {0: parlay_trail("parlay", int(p["id"]), [int(r["leg_no"]) for r in rows])})
     why = reading.leg_reasons(conn, [(int(r["fixture_id"]), r["market_key"], r["selection"], r.get("added_at")) for r in rows])
+    short = short_whys(conn, rows, preview=source == "evaluation")
     legs = [ParlayRecordLeg(
         leg_no=r["leg_no"], pick_id=r["pick_id"], match=match_of(r), market_key=r["market_key"],
         selection=r["selection"], line=r["line"], odds=r["odds"], bookmaker=r["bookmaker"], p_model=r["p_model"],
         p_low=r["p_low"], p_market=r["p_market"], ev=r["ev"], status=r["status"], ai=ai.get(i),
         ai_latest=latest.get(i),
-        why=None if i not in why else ReadingFact(code=why[i].code, params=why[i].params, ref=why[i].ref))
+        why=None if i not in why else ReadingFact(code=why[i].code, params=why[i].params, ref=why[i].ref), why_short=short.get(i))
         for i, r in enumerate(rows)]
     statuses = [str(r["status"]) for r in rows]
     return ParlayRecord(
@@ -294,6 +306,7 @@ def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datet
         latest = ai_latest(conn, rows, reveal=include_shadow)
         trail = corrections(conn, {r["rank"]: [("daily_item", f"{s['id']}/{r['rank']}")] for r in rows})
         states = [item_state(r, source) for r in rows]
+        short = short_whys(conn, rows, preview=include_shadow)
         now_prices = price_now.read(conn, {
             i: ((int(r["fixture_id"]), r["market_key"], r["selection"], Decimal(r["line"])), r["odds"])
             for i, r in enumerate(rows)
@@ -306,7 +319,7 @@ def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datet
             p_market=r["p_market"], ev=r["ev"], model=r["model"], status=r["status"],
             profit_units=r["profit_units"], settled_at=r["settled_at"], ai=ai.get(i), ai_latest=latest.get(i),
             corrections=trail.get(r["rank"], []), user_status=states[i].status, status_reason=states[i].reason,
-            context_pending=states[i].context_pending, price_now=now_prices.get(i))
+            context_pending=states[i].context_pending, price_now=now_prices.get(i), why=short.get(i))
             for i, r in enumerate(rows)]
         daily_set = DailySet(id=s["id"], day=s["day"], timezone=s["timezone"], source=s["source"],
                              rule_version=s["rule_version"], status=s["status"], items=items)
