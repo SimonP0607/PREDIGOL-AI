@@ -279,7 +279,7 @@ class ParlayWhyLeg(Contract):
 
 
 class ParlayWhy(Contract):
-    """IA-278 «Por qué estas dos» for the reader (``parlay-why-v1``): each leg's why and the combination in words. Never a reason made of
+    """IA-278 «Por qué estas dos» for the reader (``parlay-why-v2`` since IA-290): each leg's why and the combination in words. Never a reason made of
     prices, never a recommendation."""
 
     version: str
@@ -287,7 +287,8 @@ class ParlayWhy(Contract):
     status: Literal["ok", "no_valid_parlay"]
     legs: list[ParlayWhyLeg]
     legs_with_why: int = Field(description="Legs whose why can be told.")
-    one_in: int | None = Field(description="All legs win together about once in this many times, by PrediGol's probabilities.")
+    one_in: int | None = Field(description="All legs win together about once in this many times, by the market's de-vigged probabilities "
+                                           "(IA-290, parlay-why-v2; PrediGol's joint probability proved optimistic in the laboratory).")
     combination_es: str
     combination_en: str
 

@@ -143,6 +143,8 @@ def settle(conn: psycopg.Connection[Any], *, at: datetime, before: datetime, lim
 
 ROWS_SQL = """
 SELECT c.id, c.n_legs, c.structure, c.scope, c.band, c.eligible, c.p_joint::float8 AS p_joint, c.combined_odds::float8 AS combined_odds,
+       c.p_joint_low::float8 AS p_joint_low,
+       CASE WHEN count(l.p_market) = count(*) THEN exp(sum(ln(l.p_market::float8))) END AS p_market_joint,
        c.known_at, (c.first_kickoff AT TIME ZONE 'America/Bogota')::date AS day, s.result, s.profit_units::float8 AS profit_units,
        s.known_at AS settled_at, array_agg(DISTINCT l.pick_id) AS pick_ids, array_agg(DISTINCT l.market_key) AS markets,
        array_agg(DISTINCT l.fixture_id) AS fixture_ids

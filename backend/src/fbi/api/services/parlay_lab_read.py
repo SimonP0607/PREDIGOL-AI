@@ -40,7 +40,10 @@ FILTERS_SQL: Final = f"""
 ROWS_SQL: Final = f"""
 SELECT c.id, c.n_legs, c.structure, c.scope, c.band, c.eligible, c.p_joint::float8 AS p_joint, c.combined_odds::float8 AS combined_odds,
        s.result, s.profit_units::float8 AS profit_units, {DAY_SQL} AS day,
-       (SELECT array_agg(DISTINCT l.pick_id) FROM ai.parlay_lab_legs l WHERE l.combo_id = c.id) AS pick_ids
+       (SELECT array_agg(DISTINCT l.pick_id) FROM ai.parlay_lab_legs l WHERE l.combo_id = c.id) AS pick_ids,
+       c.p_joint_low::float8 AS p_joint_low,
+       (SELECT CASE WHEN count(l.p_market) = count(*) THEN exp(sum(ln(l.p_market::float8))) END
+          FROM ai.parlay_lab_legs l WHERE l.combo_id = c.id) AS p_market_joint
   FROM ai.parlay_lab_combos c LEFT JOIN ai.parlay_lab_settlements s ON s.combo_id = c.id
  WHERE TRUE {FILTERS_SQL}
  ORDER BY c.id DESC LIMIT %(cap)s

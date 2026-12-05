@@ -95,3 +95,16 @@ def test_many_independent_combinations_over_many_days_can_be_sufficient() -> Non
     g = ev.group(rows, (("all", True),))
     assert g.settled_clusters == 300 and g.days_settled == 35 and g.sample == "suficiente"
     assert g.as_json()["settled_clusters"] == 300
+
+
+def test_the_models_joint_probability_is_compared_with_the_market_and_the_lower_bound_ia290() -> None:
+    """IA-290 (C-24): the optimism of the model's joint probability is read against two references fixed before looking - the product of the
+    legs' de-vigged market probabilities and the generator's lower bound - over the combinations that have each."""
+    rows = ([row("won", 3.0, p=0.4, p_market_joint=0.25, p_joint_low=0.2)] * 2 + [row("lost", -1.0, p=0.4, p_market_joint=0.25, p_joint_low=0.2)] * 8
+            + [row("lost", -1.0, p=0.4)] * 2)
+    g = ev.group(rows, (("all", True),)).as_json()
+    assert g["optimism_pp"] == round(100 * (0.4 - 2 / 12), 2)
+    assert g["n_with_market_joint"] == 10 and g["market_joint_mean"] == 0.25 and g["market_optimism_pp"] == 5.0
+    assert g["low_joint_mean"] == 0.2 and g["low_optimism_pp"] == 0.0
+    empty = ev.group([row("won", 3.0)], (("all", True),)).as_json()
+    assert empty["market_joint_mean"] is None and empty["n_with_market_joint"] == 0
