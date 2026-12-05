@@ -266,30 +266,12 @@ export function PicksFilters({
   const reset = () => onChange({ ...NO_FILTER, q: value.q });
   const active = activeCount({ ...value, q: "" });
   return (
-    <div className={cn("space-y-3", className)} data-testid="mypicks-filters">
-      {/* At a desk the fields are the section's own panel (plan UX, section 37). */}
-      <div
-        className="hidden grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4 lg:grid xl:grid-cols-3"
-        data-testid="mypicks-filters-panel"
-      >
-        <FilterFields {...fields} />
-        {active > 0 ? (
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={reset}
-              data-testid="mypicks-filters-reset"
-              className="tap-y relative h-9 rounded-full border border-border-strong px-4 text-xs font-semibold text-muted-foreground hover:bg-elevated hover:text-foreground"
-            >
-              {t("common.filters.reset")}
-            </button>
-          </div>
-        ) : null}
-      </div>
-      {/* Below 1024 px the same fields in the «Filtros» sheet (plan UX, A15). */}
-      <div className="flex lg:hidden">
+    <div className={cn("shrink-0", className)} data-testid="mypicks-filters">
+      {/* lámina K06: the fields fold behind «Filtros» at every width, beside the search. */}
+      <div className="flex">
         <FilterSheet
           testId="mypicks-filters-sheet"
+          everywhere
           title={t("records.mine.filters.title")}
           active={active}
           onReset={reset}

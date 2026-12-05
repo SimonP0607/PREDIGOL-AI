@@ -29,6 +29,7 @@ export function FilterSheet({
   title,
   className,
   guide,
+  everywhere = false,
   children,
 }: {
   /** How many filters are on (shown on the button and in the sheet). */
@@ -41,6 +42,8 @@ export function FilterSheet({
   testId: string;
   title?: string | undefined;
   className?: string | undefined;
+  /** The button at every width (lámina K06), not only under 1024 px. */
+  everywhere?: boolean;
   /** Where a screen's guide rests below 1024 px, when what it points at is inside this sheet (`data-guide`, UX-070). */
   guide?: string | undefined;
   children: ReactNode;
@@ -57,7 +60,8 @@ export function FilterSheet({
           data-testid={`${testId}-open`}
           data-guide={guide}
           className={cn(
-            "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden",
+            "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            !everywhere && "lg:hidden",
             on
               ? "border-primary/45 bg-primary/12 text-primary"
               : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",

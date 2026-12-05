@@ -59,6 +59,7 @@ import { Recap } from "./Recap";
 import { CONCLUSIVE, MIN_SAMPLE, sampleLine } from "./sample";
 import { NO_FILTER, activeCount, toApiFilter, type PicksFilterState } from "./myPicksFilter";
 import { PicksFilters, PicksSearch } from "./PicksFilters";
+import { Segmented } from "@/components/ui/segmented";
 import { PicksSummaryBlock } from "./PicksSummary";
 import { lineValueText } from "./picksText";
 import { track } from "@/lib/track";
@@ -173,22 +174,22 @@ function Results() {
   const history = q.data?.data;
   return (
     <section className="space-y-3" data-testid="my-results" data-guide="mine-results">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <SectionHeader
-          title={t("records.mine.results.title")}
-          icon={<LineChart aria-hidden className="h-4 w-4 text-primary" />}
-        />
-        <ChipGroup
-          label={t("records.mine.results.periods")}
-          value={period}
-          options={PERIODS.map((p) => ({ value: p, label: t(`records.mine.results.period.${p}`) }))}
-          onChange={setPeriod}
-          testId="history-period"
-        />
-      </div>
+      {/* lámina K06: the period first, as wide as the page, then «Mis resultados» two by two */}
+      <Segmented
+        label={t("records.mine.results.periods")}
+        value={period}
+        options={PERIODS.map((p) => ({ value: p, label: t(`records.mine.results.period.${p}`) }))}
+        onChange={setPeriod}
+        testId="history-period"
+        full
+      />
+      <SectionHeader
+        title={t("records.mine.results.title")}
+        icon={<LineChart aria-hidden className="h-4 w-4 text-primary" />}
+      />
       {history?.evaluation_mode ? <EvaluationBadge /> : null}
       {q.isPending ? (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3">
           {HISTORY_GROUPS.map((g) => (
             <SkeletonBlock key={g} className="h-32" />
           ))}
@@ -199,9 +200,7 @@ function Results() {
         </Card>
       ) : history ? (
         <>
-          <div
-            className={cn("grid grid-cols-2 gap-3 xl:grid-cols-4", q.isFetching && "opacity-70")}
-          >
+          <div className={cn("grid grid-cols-2 gap-3", q.isFetching && "opacity-70")}>
             {HISTORY_GROUPS.map((g) => (
               <GroupCard
                 key={g}
@@ -551,28 +550,21 @@ function SavedPicks() {
       />
       {everything ? (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <PicksSearch
-              value={filter.q}
-              onChange={(value) => setFilter({ ...filter, q: value })}
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <PicksSearch
+                value={filter.q}
+                onChange={(value) => setFilter({ ...filter, q: value })}
+              />
+            </div>
+            <PicksFilters
+              value={filter}
+              onChange={setFilter}
+              markets={options?.markets ?? []}
+              competitions={options?.competitions ?? []}
+              showLabel={t("records.mine.filters.show", { count: total, n: fmtInt(total) })}
             />
           </div>
-          <PicksFilters
-            value={filter}
-            onChange={setFilter}
-            markets={options?.markets ?? []}
-            competitions={options?.competitions ?? []}
-            showLabel={t("records.mine.filters.show", { count: total, n: fmtInt(total) })}
-          />
-          {summary.data ? (
-            <PicksSummaryBlock
-              summary={summary.data.data}
-              exportHref={exportUrl("picks", api)}
-              busy={summary.isFetching}
-            />
-          ) : summary.isError ? null : (
-            <SkeletonBlock className="h-28" />
-          )}
         </>
       ) : null}
       {pages.isPending ? (
@@ -646,6 +638,13 @@ function SavedPicks() {
           )}
         </>
       )}
+      {everything && summary.data ? (
+        <PicksSummaryBlock
+          summary={summary.data.data}
+          exportHref={exportUrl("picks", api)}
+          busy={summary.isFetching}
+        />
+      ) : null}
     </section>
   );
 }

@@ -84,33 +84,6 @@ const sentence = (text: string, settled: number): TextReading => ({
 
 const units = (n: number) => fmtUnits(Math.round(n * 100) / 100);
 
-function Kpi({
-  label,
-  value,
-  tone,
-  hint,
-  testId,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  tone?: string | undefined;
-  hint?: ReactNode;
-  testId: string;
-}) {
-  return (
-    <div className="min-w-0 rounded-xl border border-border bg-card px-4 py-3">
-      <div className="text-label leading-tight text-subtle-foreground">{label}</div>
-      <div
-        className={cn("numeric mt-1.5 text-xl font-semibold leading-none", tone)}
-        data-testid={`recap-kpi-${testId}`}
-      >
-        {value}
-      </div>
-      {hint ? <div className="mt-1 text-caption text-muted-foreground">{hint}</div> : null}
-    </div>
-  );
-}
-
 function Counted({ value, format }: { value: number | null; format: (n: number) => string }) {
   return <>{value === null ? DASH : format(value)}</>;
 }
@@ -165,52 +138,77 @@ function tone(n: number | null): string | undefined {
   return n > 0 ? "text-positive" : "text-negative";
 }
 
+function Big({
+  label,
+  value,
+  tone,
+  testId,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  tone?: string | undefined;
+  testId: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <div
+        className={cn("numeric font-display text-[1.75rem] font-extrabold leading-none", tone)}
+        data-testid={`recap-kpi-${testId}`}
+      >
+        {value}
+      </div>
+      <div className="mt-1.5 text-caption text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+/** Lámina K06: one card, the three figures large, the record and the average price under them. */
 function Kpis({ r }: { r: RecapData }) {
   const shown = enough(r.staked);
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" data-testid="recap-kpis">
-      <Kpi
-        label={<GlossaryTerm term="settlement">{t("records.recap.kpi.settled")}</GlossaryTerm>}
-        testId="settled"
-        value={<Counted value={r.settled} format={(n) => fmtInt(Math.round(n))} />}
-        hint={t("records.recap.kpi.record", { won: r.wins, lost: r.losses, void: r.voids })}
-      />
-      <Kpi
-        label={t("records.recap.kpi.hitRate")}
-        testId="hit-rate"
-        value={<Counted value={shown ? r.hitRate : null} format={(n) => fmtPct(n, 0)} />}
-      />
-      <Kpi
-        label={t("records.recap.kpi.profit")}
-        testId="profit"
-        value={<Counted value={shown ? r.profit : null} format={units} />}
-        tone={shown ? tone(r.profit) : undefined}
-      />
-      <Kpi
-        label={<GlossaryTerm term="roi">{t("records.recap.kpi.roi")}</GlossaryTerm>}
-        testId="roi"
-        value={<Counted value={shown ? r.roi : null} format={(n) => fmtPct(n, 1)} />}
-        tone={shown ? tone(r.roi) : undefined}
-        hint={
-          r.staked > 0 ? (
-            <span data-testid="recap-roi-sample">
+    <div className="card-surface rounded-xl p-4 sm:p-5" data-testid="recap-kpis">
+      <div className="grid grid-cols-3 gap-3">
+        <Big
+          label={<GlossaryTerm term="settlement">{t("records.recap.kpi.settled")}</GlossaryTerm>}
+          testId="settled"
+          value={<Counted value={r.settled} format={(n) => fmtInt(Math.round(n))} />}
+        />
+        <Big
+          label={t("records.recap.kpi.hitRate")}
+          testId="hit-rate"
+          value={<Counted value={shown ? r.hitRate : null} format={(n) => fmtPct(n, 0)} />}
+        />
+        <Big
+          label={t("records.recap.kpi.profit")}
+          testId="profit"
+          value={<Counted value={shown ? r.profit : null} format={units} />}
+          tone={shown ? tone(r.profit) : undefined}
+        />
+      </div>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-caption text-muted-foreground">
+        <span>{t("records.recap.kpi.record", { won: r.wins, lost: r.losses, void: r.voids })}</span>
+        <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+          <GlossaryTerm term="roi">{t("records.recap.kpi.roi")}</GlossaryTerm>
+          <b className={cn("numeric", shown ? tone(r.roi) : undefined)} data-testid="recap-kpi-roi">
+            <Counted value={shown ? r.roi : null} format={(n) => fmtPct(n, 1)} />
+          </b>
+          {r.staked > 0 ? (
+            <span data-testid="recap-roi-sample" className="text-subtle-foreground">
+              (
               <GlossaryTerm term="sample">
                 {sampleLine({ n: r.staked, margin: shown ? marginOf(r.staked) : null })}
               </GlossaryTerm>
+              )
             </span>
-          ) : undefined
-        }
-      />
-      <Kpi
-        label={t("records.recap.kpi.avgOdds")}
-        testId="avg-odds"
-        value={<Counted value={r.avgOdds} format={(n) => formatOdds(n)} />}
-        hint={
-          r.avgOddsWon !== null
-            ? t("records.recap.kpi.avgOddsWon", { odds: formatOdds(r.avgOddsWon) })
-            : undefined
-        }
-      />
+          ) : null}
+        </span>
+        <span data-testid="recap-kpi-avg-odds">
+          {t("records.recap.kpi.avgOdds")}{" "}
+          <b className="numeric text-foreground">
+            <Counted value={r.avgOdds} format={(n) => formatOdds(n)} />
+          </b>
+        </span>
+      </div>
     </div>
   );
 }
