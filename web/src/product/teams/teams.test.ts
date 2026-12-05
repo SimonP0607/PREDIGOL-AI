@@ -2,7 +2,12 @@
 /** The profiles' model (UX-154 to UX-157): the last results, the table excerpt, the squad by position, the age. */
 import { describe, expect, test } from "bun:test";
 import type { CompetitionSummary, MatchSummary } from "@/lib/api/v1/types";
-import type { PlayerSummary, TableRow } from "@/lib/api/v1/types_center";
+import type {
+  CompetitionTable,
+  PlayerSummary,
+  StandingsTable,
+  TableRow,
+} from "@/lib/api/v1/types_center";
 import { setLocale, t } from "@/lib/i18n";
 import {
   ageOf,
@@ -14,6 +19,7 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
+import { phaseTable, stageLabel } from "./phaseTable";
 import {
   byCountry,
   byRegion,
@@ -260,5 +266,112 @@ describe("Equipos · el conteo de las regiones (UX-282)", () => {
     expect(countsCountries("internacional")).toBe(false);
     expect(countsCountries("sudamerica")).toBe(true);
     expect(countsCountries("europa")).toBe(true);
+  });
+});
+
+describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () => {
+  const row = (
+    team_id: number,
+    rank: number,
+    points: number,
+    extra: Partial<TableRow> = {},
+  ): TableRow =>
+    ({
+      rank,
+      team_id,
+      team: `T${team_id}`,
+      played: 4,
+      wins: 1,
+      draws: 2,
+      losses: 1,
+      goals_for: 5,
+      goals_against: 5,
+      points,
+      form: null,
+      group: "Clausura - Quadrangular",
+      ...extra,
+    }) as TableRow;
+  const table = (stage: string | null, rows: TableRow[], is_current = false, kind = "full") =>
+    ({
+      key: stage ?? "anual",
+      label: stage ?? "anual",
+      stage,
+      stages: [],
+      phase: null,
+      kind,
+      method: "label",
+      agreement: "",
+      note: "",
+      is_current,
+      rows,
+    }) as unknown as StandingsTable;
+  const match = (id: number, home: number, away: number, round: string, kickoff: string) =>
+    ({
+      id,
+      round,
+      kickoff_at: kickoff,
+      home: { id: home },
+      away: { id: away },
+    }) as unknown as MatchSummary;
+  const apertura = table(
+    "Apertura",
+    Array.from({ length: 20 }, (_, i) => row(100 + i, i + 1, 40 - i)).map((r, i) =>
+      i === 12 ? { ...r, team_id: 5 } : r,
+    ),
+  );
+  const quad = table(
+    "Clausura - Quadrangular",
+    [
+      row(1, 1, 6),
+      row(2, 1, 8),
+      row(5, 2, 5),
+      row(3, 2, 6),
+      row(6, 3, 5),
+      row(4, 3, 5),
+      row(7, 4, 2),
+      row(8, 4, 4),
+    ],
+    true,
+  );
+  const ct = {
+    competition_id: 49,
+    season: 2026,
+    snapshot_at: "",
+    tables: [apertura, quad],
+    rows: [...apertura.rows, ...quad.rows],
+  } as unknown as CompetitionTable;
+  const matches = [
+    match(1, 5, 2, "Clausura - Quadrangular - 1", "2026-11-20T00:00:00Z"),
+    match(2, 7, 5, "Clausura - Quadrangular - 2", "2026-11-24T00:00:00Z"),
+    match(3, 5, 6, "Clausura - Quadrangular - 3", "2026-11-28T00:00:00Z"),
+    match(4, 5, 109, "Clausura - 19", "2026-11-10T00:00:00Z"),
+  ];
+
+  test("the current stage wins over the first table, and mixed groups are cut to the team's rivals", () => {
+    const p = phaseTable(ct, 5, matches);
+    expect(p.table?.stage).toBe("Clausura - Quadrangular");
+    expect(p.grouped).toBe(true);
+    expect(p.rows.map((r) => r.team_id)).toEqual([2, 5, 6, 7]);
+  });
+
+  test("without the rivals of that stage it says so rather than show eight teams as one group", () => {
+    const p = phaseTable(ct, 5, [matches[3]!]);
+    expect(p.unresolved).toBe(true);
+    expect(p.rows).toEqual([]);
+  });
+
+  test("a single league table keeps the excerpt around the team; an answer without tables falls back to rows", () => {
+    const one = { ...ct, tables: [apertura] } as CompetitionTable;
+    const p = phaseTable(one, 5, []);
+    expect(p.rows.length).toBe(5);
+    expect(p.rows.some((r) => r.team_id === 5)).toBe(true);
+    const legacy = { ...ct, tables: undefined } as unknown as CompetitionTable;
+    expect(phaseTable(legacy, 5, []).table).toBeNull();
+  });
+
+  test("the stage is told in the reader's words", () => {
+    expect(stageLabel("Clausura - Quadrangular", true)).toBe("Clausura · Cuadrangular");
+    expect(stageLabel("Clausura - Quadrangular", false)).toBe("Clausura · Quadrangular");
+    expect(stageLabel("Regular Season", true)).toBe("Fase regular");
   });
 });

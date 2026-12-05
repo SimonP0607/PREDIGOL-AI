@@ -1,0 +1,12 @@
+{
+  "groupOf": "Grupo de {team}",
+  "after_one": "Tras {count} partido",
+  "after_other": "Tras {count} partidos",
+  "unresolved": "El proveedor publica juntos los grupos de esta fase y todavía no podemos separar el de {team}. Preferimos no mostrar una tabla que no es la suya.",
+  "zone": "Clasifica o asciende según el reglamento",
+  "won": "G",
+  "drawn": "E",
+  "lost": "P",
+  "diff": "DG",
+  "excerpt": "Posiciones alrededor de {team}"
+}
