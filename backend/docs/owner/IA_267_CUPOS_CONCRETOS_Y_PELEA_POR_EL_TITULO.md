@@ -8,7 +8,7 @@ stakes-v5 junta Champions, Europa League y Conference en una sola zona «europe�
 
 ## Qué cambia (stakes-v6, `fbi.ai.context.Places`)
 
-- **Plaza concreta** de la zona del equipo y de las de al lado: `ucl`, `uel`, `uecl`, `libertadores`, `sudamericana`, `concacaf_cl`, `leagues_cup`, `afc_cl`, `caf_cl`, `title`, `promotion`, `playoff`, `relegation`, `relegation_playoff`. Se lee de las palabras del proveedor, en este orden («AFC Champions League» no es la de la UEFA). Una plaza continental sin nombre es la **Conference League** solo en una tabla de la UEFA que ya nombra la Champions y la Europa League en otras filas (la UEFA tiene tres torneos de clubes); en cualquier otro caso queda `continental`. Nunca se adivina.
+- **Plaza concreta** de la zona del equipo y de las de al lado: `ucl`, `uel`, `uecl`, `libertadores`, `sudamericana`, `concacaf_cl`, `leagues_cup`, `afc_cl`, `caf_cl`, `title`, `promotion`, `playoff`, `relegation`, `relegation_playoff`. Se lee de las palabras del proveedor, en este orden («AFC Champions League» no es la de la UEFA). Una plaza continental sin nombre queda `continental` (IA-293: antes se deducía la Conference League en una tabla de la UEFA que nombraba las otras dos, y el 4.º de la Ligue 1, «Qualifying», va a la previa de la Champions). Nunca se adivina.
 - **Pelea por el título**: primera división, puntos aún en juego, y el equipo a ≤ 3 puntos del líder (una victoria) o líder con ≤ 6 de ventaja. Bayern (2.º, a 1) pasa de «plazas internacionales» a **título**; Bremen (6.º, a 5) no.
 - `leader_gap`, `lead` y `pressure_place` (la plaza concreta de la pelea continental).
 - stakes-v5 no cambia: `pressure`, `zone` y los huecos siguen iguales; v6 va aparte, en `stakes.<lado>.places`.

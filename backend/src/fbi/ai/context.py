@@ -223,9 +223,10 @@ def named_place(description: str | None, confederation: str | None = None) -> st
 
 def place_of(description: str | None, kind: str | None, *, named_in_table: frozenset[str], uefa: bool,
              confederation: str | None = None) -> str | None:
-    """The concrete place of a zone (stakes-v6): its kind made precise. A continental zone the words do not name is the Conference League
-    only in a UEFA table that names the Champions League and the Europa League elsewhere (UEFA has three club competitions); else
-    ``continental``."""
+    """The concrete place of a zone (stakes-v6): its kind made precise. A continental zone the words do not name is ``continental``.
+    IA-293: it was the Conference League in a UEFA table that named the other two; on 5 Dec 2026 Ligue 1's 4th («Qualifying») goes to the
+    Champions League qualifiers, and that inference made it «Conference League». A place is named only when the provider names it.
+    ``named_in_table`` and ``uefa`` are kept for the callers."""
     if kind is None or kind in ("other",):
         return None
     d = (description or "").lower()
@@ -235,11 +236,7 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
         return kind
     if kind == "europe":
         named = named_place(d, confederation)
-        if named is not None:
-            return named
-        if uefa and {"ucl", "uel"} <= named_in_table:
-            return "uecl"
-        return "continental"
+        return named if named is not None else "continental"
     return None
 
 
