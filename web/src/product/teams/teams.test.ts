@@ -19,7 +19,7 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import { phaseTable, stageLabel } from "./phaseTable";
+import { groupRows, mixedGroups, phaseTable, stageLabel } from "./phaseTable";
 import {
   byCountry,
   byRegion,
@@ -373,5 +373,14 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
     expect(stageLabel("Clausura - Quadrangular", true)).toBe("Clausura · Cuadrangular");
     expect(stageLabel("Clausura - Quadrangular", false)).toBe("Clausura · Quadrangular");
     expect(stageLabel("Regular Season", true)).toBe("Fase regular");
+  });
+
+  test("UX-301: the Match Center cuts a mixed table the same way, from either side's matches", () => {
+    expect(mixedGroups(quad.rows)).toBe(true);
+    expect(mixedGroups(apertura.rows)).toBe(false);
+    expect(groupRows(quad.rows, quad.stage, 5, matches)?.map((r) => r.team_id)).toEqual([
+      2, 5, 6, 7,
+    ]);
+    expect(groupRows(quad.rows, quad.stage, 5, [matches[3]!])).toBeNull();
   });
 });
