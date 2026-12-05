@@ -107,6 +107,10 @@
   {
    "date": "2026-12-05",
    "reason": "IA-295: DailyItem.why and ParlayRecordLeg.why_short (PickWhy)"
+  },
+  {
+   "date": "2026-12-05",
+   "reason": "IA-296: PickWhy.no_statistics"
   }
  ],
  "routes": {
@@ -1365,6 +1369,12 @@
        },
        "title": "Facts",
        "type": "array"
+      },
+      "no_statistics": {
+       "default": false,
+       "description": "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule «sin porqué no hay pick» does not take it out.",
+       "title": "No Statistics",
+       "type": "boolean"
       },
       "verdict": {
        "anyOf": [
@@ -8135,6 +8145,12 @@
        },
        "title": "Facts",
        "type": "array"
+      },
+      "no_statistics": {
+       "default": false,
+       "description": "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule «sin porqué no hay pick» does not take it out.",
+       "title": "No Statistics",
+       "type": "boolean"
       },
       "verdict": {
        "anyOf": [

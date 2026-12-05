@@ -19,3 +19,7 @@ La crónica recibe esos parámetros y su glosario los nombra. **UX:** la plantil
 ## IA-295 · El porqué corto en el pick del día y en cada pata
 
 `DailyItem.why` y `ParlayRecordLeg.why_short` (forma `PickWhy`, la misma de `PickCard.why`): la misma frase que la tarjeta del pick. Siguen `FBI_PICK_WHY`: nada con `off`, solo la vista previa del dueño con `shadow`, lectores con `on`. Un pick del día nunca sale de su conjunto por el porqué: el conjunto es lo que se publicó.
+
+## IA-296 · Un hueco de datos nunca quita un pick
+
+Antes de encender `FBI_PICK_WHY` se midió qué hay detrás de «sin respaldo» (producción, 12 h, explicaciones v2): de 1.506, **1.189** tenían estadísticas de los dos equipos y ninguna a favor de la selección (sin razón futbolística: la regla los retira), y **317** no tenían ninguna estadística utilizable (documento calculado después del corte, menos partidos que el mínimo, liga sin referencia): ahí no se juzgó nada. Desde IA-296 la regla solo retira los primeros; los segundos se quedan y su porqué lleva `no_statistics: true` (la tarjeta puede decir «datos insuficientes para explicarlo», nunca «nada lo respalda»).

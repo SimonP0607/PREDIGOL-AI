@@ -60,6 +60,9 @@ def test_nothing_backs_it_no_why_and_the_rule_takes_it_out() -> None:
     assert e.verdict == pe.SIN_RESPALDO and e.as_json()["why_short"] is None
     assert pick_why.falls({"verdict": "sin_respaldo"}) and not pick_why.falls({"verdict": "explicable"})
     assert not pick_why.falls(None), "a pick whose explanation was not kept is not judged"
+    assert not pick_why.falls({"verdict": "sin_respaldo", "no_statistics": True}), \
+        "IA-296: without any usable statistic nothing was judged - the data are not enough, the pick stays"
+    assert pick_why.falls({"verdict": "sin_respaldo", "no_statistics": False})
 
 
 def test_an_old_row_gives_the_same_why_as_a_new_one() -> None:

@@ -161,6 +161,10 @@ def test_a_league_round_is_told_as_its_match_day_ia294() -> None:
     assert round_params("Apertura - 7") == {"round": None, "match_day": 7, "stage": "Apertura"}
     assert round_params("Group Stage - 2") == {"round": None, "match_day": 2, "stage": None, "group_stage": True}
     assert round_params("League Stage - 6") == {"round": None, "match_day": 6, "stage": None}, "one table, not groups"
+    assert round_params("Clausura - Quadrangular - 3") == {"round": None, "match_day": 3, "stage": "Clausura - Quadrangular"}, \
+        "a cuadrangular keeps its name"
     assert round_params("Round of 16") == {"round": "Round of 16"}
+    assert round_params("8th Finals") == {"round": "8th Finals"} and round_params("Final") == {"round": "Final"}, "cups keep their round"
+    assert round_params("MLS Cup - Conference Semi-finals") == {"round": "MLS Cup - Conference Semi-finals"}
     assert round_params("Apertura - Quarter-finals") == {"round": "Apertura - Quarter-finals"}
     assert round_params(None) == {"round": None}
