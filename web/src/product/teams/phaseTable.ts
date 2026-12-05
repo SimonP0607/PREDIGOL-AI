@@ -1,0 +1,83 @@
+/** The phase table of a club's profile, apart from the profile's model so the first visit's JS does not carry it. */
+import type { MatchSummary } from "@/lib/api/v1/types";
+import type { CompetitionTable, StandingsTable, TableRow } from "@/lib/api/v1/types_center";
+import { excerpt } from "./model";
+
+/** The table the profile shows: the phase the team is playing now, never the season's first table by default. */
+export interface PhaseTable {
+  table: StandingsTable | null;
+  rows: TableRow[];
+  /** The provider put two or more groups in one table and the team's own group was read from its rivals of that phase. */
+  grouped: boolean;
+  /** The provider mixes groups in this table and the team's group could not be told apart: no rows rather than a wrong table. */
+  unresolved: boolean;
+}
+
+const sameStage = (round: string | null, stage: string | null) =>
+  !!round && !!stage && (round === stage || round.startsWith(`${stage} - `));
+
+/**
+ * The phase table of a team (fifth audit, Bucaramanga): the table of the current stage that has the team, else the stage of its
+ * latest match, else its last full table; the deprecated flat `rows` only when the answer has no `tables`. A group stage whose
+ * groups come mixed in one table (ranks 1 to 4 twice) is cut to the team and the rivals it met in that stage, which is the
+ * group; when that cannot be read the result says so instead of showing eight teams as one group.
+ */
+export function phaseTable(
+  ct: CompetitionTable,
+  teamId: number,
+  matches: readonly MatchSummary[],
+): PhaseTable {
+  const has = (t: StandingsTable) => t.rows.some((r) => r.team_id === teamId);
+  const tables = (ct.tables ?? []).filter(has);
+  if (tables.length === 0)
+    return { table: null, rows: excerpt(ct.rows, teamId), grouped: false, unresolved: false };
+  const latest = [...matches]
+    .filter((m) => m.round)
+    .sort((a, b) => b.kickoff_at.localeCompare(a.kickoff_at));
+  const byMatch = latest
+    .map((m) => tables.find((t) => sameStage(m.round, t.stage)))
+    .find((t) => t !== undefined);
+  const table =
+    tables.find((t) => t.is_current) ??
+    byMatch ??
+    tables.filter((t) => t.kind !== "aggregate").at(-1) ??
+    tables.at(-1)!;
+  const ranks = new Set(table.rows.map((r) => r.rank));
+  if (ranks.size < table.rows.length) {
+    const ids = new Set<number>([teamId]);
+    for (const m of matches)
+      if (sameStage(m.round, table.stage) && (m.home.id === teamId || m.away.id === teamId))
+        ids.add(m.home.id === teamId ? m.away.id : m.home.id);
+    const rows = table.rows.filter((r) => ids.has(r.team_id)).sort((a, b) => a.rank - b.rank);
+    return rows.length >= 2
+      ? { table, rows, grouped: true, unresolved: false }
+      : { table, rows: [], grouped: false, unresolved: true };
+  }
+  const rows = table.rows.length <= 8 ? [...table.rows] : excerpt(table.rows, teamId);
+  return { table, rows: rows.sort((a, b) => a.rank - b.rank), grouped: false, unresolved: false };
+}
+
+const STAGE_WORDS: Array<[RegExp, string]> = [
+  [/Quadrangular/i, "Cuadrangular"],
+  [/Regular Season/i, "Fase regular"],
+  [/Play[- ]?Offs?/i, "Playoffs"],
+  [/Group Stage/i, "Fase de grupos"],
+  [/Group/i, "Grupo"],
+  [/Quarter-finals/i, "Cuartos de final"],
+  [/Semi-finals/i, "Semifinales"],
+  [/Final/i, "Final"],
+  [/Championship Round/i, "Grupo por el título"],
+  [/Relegation Round/i, "Grupo por la permanencia"],
+];
+
+/** A stage label of the provider in the reader's words when it is Spanish («Clausura - Quadrangular» -> «Clausura · Cuadrangular»). */
+export function stageLabel(stage: string, spanish: boolean): string {
+  const parts = stage.split(" - ").map((p) => p.trim());
+  if (!spanish) return parts.join(" · ");
+  return parts
+    .map((p) => {
+      for (const [re, word] of STAGE_WORDS) if (re.test(p)) return p.replace(re, word);
+      return p;
+    })
+    .join(" · ");
+}

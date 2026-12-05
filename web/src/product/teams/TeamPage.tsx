@@ -14,7 +14,8 @@ import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { MatchSummary, TeamDetail, TeamRecord } from "@/lib/api/v1/types";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
-import { t } from "@/lib/i18n";
+import { getLocale, t } from "@/lib/i18n";
+import { t as tt } from "./teamTableText";
 import { formatDate, formatKickoff, formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Segmented } from "@/components/ui/segmented";
@@ -24,7 +25,6 @@ import { EntityHeader } from "@/product/shared/intelligence/Pieces";
 import { TeamStatsHub } from "./stats/TeamStatsHub";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
-  excerpt,
   formOf,
   countryName,
   isNation,
@@ -35,6 +35,7 @@ import {
   type FormItem,
   type ProfileTab,
 } from "./model";
+import { phaseTable, stageLabel } from "./phaseTable";
 
 const RESULT_TONE: Record<FormItem["result"], string> = {
   W: "bg-positive-soft text-positive",
@@ -222,50 +223,129 @@ function FormRows({ items }: { items: FormItem[] }) {
   );
 }
 
-function TableExcerpt({ competitionId, teamId }: { competitionId: number; teamId: number }) {
+function TableExcerpt({
+  competitionId,
+  teamId,
+  teamName,
+  matches,
+}: {
+  competitionId: number;
+  teamId: number;
+  teamName: string;
+  matches: readonly MatchSummary[];
+}) {
   const q = useQuery(live.standings(String(competitionId)));
-  const table = q.data?.data ?? null;
-  const rows = table ? excerpt(table.rows, teamId) : [];
+  const data = q.data?.data ?? null;
   if (q.isPending) return <SkeletonCards count={1} />;
-  if (!table || rows.length === 0)
+  const phase = data ? phaseTable(data, teamId, matches) : null;
+  if (phase?.unresolved)
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="profile-table-unresolved">
+        {tt("teamtable.unresolved", { team: teamName })}
+      </p>
+    );
+  if (!phase || phase.rows.length === 0)
     return <p className="text-sm text-muted-foreground">{t("profiles.tableNone")}</p>;
+  const own = phase.rows.find((r) => r.team_id === teamId);
+  const zones = phase.rows.some((r) => r.description);
+  const stage = phase.table?.stage ?? phase.table?.phase ?? null;
+  const sub = [
+    stage ? stageLabel(stage, getLocale() === "es") : null,
+    phase.grouped ? tt("teamtable.groupOf", { team: teamName }) : null,
+  ].filter(Boolean);
+  const all = phase.table !== null && phase.rows.length === phase.table.rows.length;
   return (
-    <table className="w-full text-sm" data-testid="profile-table">
-      <thead>
-        <tr className="text-left text-label text-subtle-foreground">
-          <th scope="col" className="w-8 py-1 font-medium">
-            #
-          </th>
-          <th scope="col" className="py-1 font-medium">
-            {t("profiles.team")}
-          </th>
-          <th scope="col" className="py-1 text-right font-medium">
-            {t("profiles.played")}
-          </th>
-          <th scope="col" className="py-1 text-right font-medium">
-            {t("profiles.points")}
-          </th>
-        </tr>
-      </thead>
-      <tbody className="numeric">
-        {rows.map((r) => (
-          <tr
-            key={r.team_id}
-            className={cn(
-              "border-t border-border",
-              r.team_id === teamId && "bg-primary-soft/40 font-semibold",
-            )}
-          >
-            <td className="py-1.5 text-muted-foreground">{r.rank}</td>
-            <th scope="row" className="py-1.5 text-left font-[inherit]">
-              <TeamName name={r.team} logo={r.team_logo} size={16} />
+    <div className="space-y-2" data-testid="profile-table-block">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        {sub.length ? (
+          <p className="text-sm font-semibold" data-testid="profile-table-phase">
+            {sub.join(" · ")}
+          </p>
+        ) : null}
+        {own ? (
+          <span className="text-caption text-muted-foreground">
+            {tt("teamtable.after", { count: own.played })}
+          </span>
+        ) : null}
+      </div>
+      <table className="w-full text-sm" data-testid="profile-table">
+        {!all && !phase.grouped ? (
+          <caption className="sr-only">{tt("teamtable.excerpt", { team: teamName })}</caption>
+        ) : null}
+        <thead>
+          <tr className="text-left text-label text-subtle-foreground">
+            <th scope="col" className="w-8 py-1 font-medium">
+              #
             </th>
-            <td className="py-1.5 text-right">{r.played}</td>
-            <td className="py-1.5 text-right font-semibold">{r.points}</td>
+            <th scope="col" className="py-1 font-medium">
+              {t("profiles.team")}
+            </th>
+            <th scope="col" className="py-1 text-right font-medium">
+              {t("profiles.played")}
+            </th>
+            <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+              {tt("teamtable.won")}
+            </th>
+            <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+              {tt("teamtable.drawn")}
+            </th>
+            <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+              {tt("teamtable.lost")}
+            </th>
+            <th scope="col" className="py-1 text-right font-medium">
+              {tt("teamtable.diff")}
+            </th>
+            <th scope="col" className="py-1 text-right font-medium">
+              {t("profiles.points")}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="numeric">
+          {phase.rows.map((r) => {
+            const diff = r.goals_diff ?? r.goals_for - r.goals_against;
+            return (
+              <tr
+                key={r.team_id}
+                className={cn(
+                  "border-t border-border",
+                  r.team_id === teamId && "bg-primary-soft/40 font-semibold",
+                )}
+                data-own={r.team_id === teamId || undefined}
+              >
+                <td className="py-1.5 text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      aria-hidden
+                      title={r.description ?? undefined}
+                      className={cn(
+                        "h-3.5 w-1 rounded-full",
+                        r.description ? "bg-primary" : "bg-transparent",
+                      )}
+                    />
+                    {r.rank}
+                  </span>
+                </td>
+                <th scope="row" className="py-1.5 text-left font-[inherit]">
+                  <TeamName name={r.team} logo={r.team_logo} size={16} />
+                </th>
+                <td className="py-1.5 text-right">{r.played}</td>
+                <td className="hidden py-1.5 text-right sm:table-cell">{r.wins}</td>
+                <td className="hidden py-1.5 text-right sm:table-cell">{r.draws}</td>
+                <td className="hidden py-1.5 text-right sm:table-cell">{r.losses}</td>
+                <td className="py-1.5 text-right">{diff > 0 ? `+${diff}` : diff}</td>
+                <td className="py-1.5 text-right font-semibold">{r.points}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {zones ? (
+        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+          <span aria-hidden className="h-3 w-1 rounded-full bg-primary" />
+          {tt("teamtable.zone")}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -458,7 +538,12 @@ function Body({
       <div className="flex min-w-0 flex-col gap-4">
         <Block title={t("profiles.table")}>
           {competition ? (
-            <TableExcerpt competitionId={competition} teamId={id} />
+            <TableExcerpt
+              competitionId={competition}
+              teamId={id}
+              teamName={detail.team.name}
+              matches={[...detail.recent, ...detail.upcoming]}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">{t("profiles.tableNone")}</p>
           )}
