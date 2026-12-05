@@ -11,7 +11,10 @@
       "lead": "There is less information.",
       "body": "For the last days there may not be line-ups or late news yet."
     },
-    "all": { "lead": "If one fails, everything is lost,", "body": "even if the others came in." }
+    "all": {
+      "lead": "If one fails, everything is lost,",
+      "body": "even if the others came in."
+    }
   },
   "copy": {
     "button": "Copy",
@@ -22,6 +25,6 @@
   },
   "history": {
     "title": "Parlay history",
-    "body": "PrediGol's parlays and yours, with their result, in My picks."
+    "body": "PrediGol's parlays and yours, with their result."
   }
 }

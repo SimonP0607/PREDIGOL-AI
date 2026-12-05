@@ -770,7 +770,7 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
   );
 }
 
-function MyParlays() {
+export function MyParlays() {
   const q = useInfiniteQuery(live.myParlaysPages(PARLAYS_PAGE));
   const slip = useSlip();
   const parlays = q.data?.pages.flatMap((p) => p.data) ?? [];

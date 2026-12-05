@@ -11,7 +11,10 @@
       "lead": "Hay menos información.",
       "body": "Para los últimos días aún puede no haber alineaciones ni noticias de última hora."
     },
-    "all": { "lead": "Si una falla, se pierde todo,", "body": "aunque las otras hayan acertado." }
+    "all": {
+      "lead": "Si una falla, se pierde todo,",
+      "body": "aunque las otras hayan acertado."
+    }
   },
   "copy": {
     "button": "Copiar",
@@ -22,6 +25,6 @@
   },
   "history": {
     "title": "Historial de parlays",
-    "body": "Los parlays de PrediGol y los tuyos, con su resultado, en Mis picks."
+    "body": "Los parlays de PrediGol y los tuyos, con su resultado."
   }
 }
