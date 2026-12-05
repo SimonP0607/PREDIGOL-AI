@@ -1533,6 +1533,103 @@ PM1203_OP30: Final = Protocol(
     seed=20261121,
 )
 
+_SA_PICKS = (
+    "Selecciones de picks.picks creadas el 5-dic-2026 a las 05:00 UTC o después (00:00 de Bogotá, tras este registro), antes del saque, la "
+    "última de cada (partido, mercado, selección, línea, versión de modelo), con resultado liquidado ganada o perdida (media ganada y media "
+    "perdida cuentan 0,5; nula, devuelta y pendiente se excluyen). Probabilidad del modelo: p_model de la fila; del mercado: p_market_fair "
+    "de la fila (consenso sin margen en el momento del pick). Nada calculado después de la creación del pick."
+)
+_SA_BOOT = "Intervalos al 95 % por bootstrap agrupado por partido (2.000 remuestreos, semilla fija)."
+
+SA_IA270: Final = Protocol(
+    key="SA-IA270-GUARD",
+    version="proto-sa-ia270-guard-v1",
+    title="Guardia de plausibilidad: de sombra a encendida",
+    question=(
+        "Cuando el modelo se separa 20 puntos o más del mercado sin margen, ¿las selecciones aciertan como dice el modelo o como dice el "
+        "mercado? El registro retrospectivo de IA-270 (30 días, 17.991 selecciones: modelo 67,8 %, mercado 39,8 %, aciertos 37,6 %) ya se "
+        "miró; este protocolo lo comprueba solo con selecciones posteriores a su registro, antes de que la puerta de valor (picks del día, "
+        "parlays, armador) las rechace con FBI_PICK_DISPLAY_PROB=on."
+    ),
+    null="En la franja de 20 puntos o más, la tasa de acierto supera la probabilidad media del mercado: la cifra del modelo aporta algo.",
+    alternative="En esa franja la tasa de acierto no supera la del mercado y queda muy por debajo de la del modelo.",
+    unit="Una selección de la franja (|p_model - p_market_fair| >= 0,20), con su resultado.",
+    data=_SA_PICKS,
+    split="Prospectivo: solo selecciones creadas después del registro; ninguna anterior entra.",
+    primary_metric=(
+        "D = tasa de acierto observada menos probabilidad media del mercado en la franja, y M = probabilidad media del modelo menos tasa "
+        "observada. " + _SA_BOOT
+    ),
+    pass_rule=(
+        "PASA (la guardia se enciende) si el extremo superior del intervalo de D es <= 0,02 y el extremo inferior del de M es >= 0,10: "
+        "lo ocurrido sigue al mercado y el modelo exagera. La activación sigue el procedimiento del kit; nunca toca una probabilidad, un "
+        "modelo ni un registro pasado."
+    ),
+    reject_rule=(
+        "NO PASA si el extremo inferior del intervalo de D es > 0 (en esa franja el modelo aporta algo sobre el mercado): la guardia sigue "
+        "en sombra y el umbral se estudia por mercado y línea en un protocolo v2. INCONCLUSO en otro caso: una sola ampliación a 4.000 "
+        "selecciones, y si sigue inconcluso, sigue en sombra."
+    ),
+    secondary=(
+        "D y M por familia de mercado (1X2, más/menos, hándicap, ambos marcan, doble oportunidad) y en la franja de 10 a 20 puntos.",
+        "Cuántos picks del día y patas de parlay habría quitado la guardia en esos días.",
+    ),
+    min_sample="2.000 selecciones de la franja liquidadas (unas 600 al día en el retrospectivo: cuatro días).",
+    power_note=(
+        "Con 2.000 selecciones agrupadas en partidos, el error típico de una tasa cercana al 40 % ronda 1,5 puntos (unos 3 con el "
+        "agrupamiento): basta para separar 0,02 de una diferencia de 28 puntos como la retrospectiva, no para efectos pequeños."
+    ),
+    exclusions=("Selecciones sin p_market_fair.", "Partidos suspendidos o sin resultado del proveedor."),
+    stopping="Una sola evaluación el primer día con la muestra mínima (o la ampliación única); no se repite cambiando la ventana.",
+    segments=("Todas las ligas.", "Por familia de mercado (secundario)."),
+    registered_on="2026-12-05",
+    seed=20261205,
+)
+
+SA_IA279: Final = Protocol(
+    key="SA-IA279-ELIG",
+    version="proto-sa-ia279-elig-v1",
+    title="Elegibilidad única: de sombra a encendida",
+    question=(
+        "Entre dos selecciones del mismo partido que no pueden ganar a la vez (fbi.picks.coherence), eligibility-v1 deja la que PrediGol "
+        "valora más (valor esperado al mejor precio, luego probabilidad) y saca la otra de todos los módulos. ¿Saca selecciones que rinden "
+        "mejor que las que deja? La regla existe por coherencia (C-20), no para ganar más; lo que este protocolo comprueba es que no tire "
+        "valor."
+    ),
+    null="La seleccionada que se queda rinde peor que la que sale (beneficio por unidad, pareado por partido).",
+    alternative="La que se queda no rinde peor que la que sale, con un margen de no inferioridad de 0,05 unidades por selección.",
+    unit="Un par (se queda, sale) de selecciones contradictorias del mismo partido, ambas con resultado.",
+    data=(
+        _SA_PICKS + " Pares: los que eligibility-v1 formaría entre las selecciones que pasan la puerta de valor en el momento del pick, "
+        "con la misma regla y el mismo orden que el código."
+    ),
+    split="Prospectivo: solo pares de selecciones creadas después del registro.",
+    primary_metric="Diferencia pareada del beneficio por unidad (se queda menos sale) al precio tomado, por par. " + _SA_BOOT,
+    pass_rule=(
+        "PASA (la regla se enciende) si el extremo inferior del intervalo de la diferencia es > -0,05. Además, por construcción, cero "
+        "selecciones contradictorias en Picks, Inicio, parlays y armador."
+    ),
+    reject_rule=(
+        "NO PASA si el extremo superior del intervalo es < 0 (las que salen rinden mejor con seguridad): la regla de elección se revisa en "
+        "una v2 antes de encender. INCONCLUSO en otro caso: una ampliación única a 1.000 pares."
+    ),
+    secondary=("La diferencia por tipo de contradicción (1X2 frente a doble oportunidad, más frente a menos, hándicap).",),
+    min_sample="500 pares liquidados (unos 240 excluidos al día en sombra: dos a tres días).",
+    power_note=(
+        "Las dos de un par casi nunca ganan juntas, así que la diferencia tiene mucha varianza (desviación cercana a 1,4 unidades): con "
+        "500 pares el error típico ronda 0,06 y solo se verían diferencias grandes; por eso la regla es de no inferioridad y no de mejora."
+    ),
+    exclusions=("Pares en los que alguna no tiene precio tomado o resultado.",),
+    stopping="Una sola evaluación el primer día con la muestra mínima (o la ampliación única).",
+    segments=("Todas las ligas.",),
+    registered_on="2026-12-05",
+    seed=20261205,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
+"""IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
+protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
+
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03, B07, K02, C08, C09, K03, K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
@@ -1547,7 +1644,7 @@ def require(key: str) -> Protocol:
     from fbi.research.exp_protocol import EXPERIMENTS
 
     try:
-        return PROTOCOLS[key] if key in PROTOCOLS else PM_LAB[key] if key in PM_LAB else EXPERIMENTS[key]
+        return PROTOCOLS[key] if key in PROTOCOLS else PM_LAB[key] if key in PM_LAB else SA_GATES[key] if key in SA_GATES else EXPERIMENTS[key]
     except KeyError:
         raise LookupError(f"no hay protocolo registrado para {key}: regístralo antes de mirar los datos") from None
 
