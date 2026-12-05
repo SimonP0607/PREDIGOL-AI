@@ -29,7 +29,6 @@ import { EvaluationBadge } from "./Badges";
 import { DailyItemCard } from "./DailyItemCard";
 import { DayNav } from "./DayNav";
 import { DEFAULT_DAILY_ORDER, orderDaily, type DailyOrder } from "./dailyOrder";
-import { FunnelLine } from "./FunnelLine";
 import { noPickView, type NoPickLoad } from "./noPick";
 import { DayHighlights } from "@/product/shared/DayHighlights";
 import { NoPickState } from "./NoPickState";
@@ -108,7 +107,7 @@ function DailySetBlockBody({
   mine?: ReadonlyMap<number, RelatedPick> | undefined;
 }) {
   const board = query.data?.data;
-  const [order, setOrder] = useState<DailyOrder>(DEFAULT_DAILY_ORDER);
+  const [order, setOrder] = useState<DailyOrder>(variant === "page" ? "time" : DEFAULT_DAILY_ORDER);
   const raw = board?.set?.items ?? [];
   // «Mejores primero / Por hora / Por valor» (lámina K01): las mismas selecciones en otro orden; el rango de cada tarjeta
   // sigue siendo el de PrediGol. En Inicio y en la columna lateral va siempre del mejor al quinto (AP-K01).
@@ -212,7 +211,7 @@ function DailySetBlockBody({
           className="min-w-0"
           title={title ?? t("records.daily.title")}
           subtitle={
-            board
+            board && variant === "home"
               ? t("records.daily.subtitle", { date: dayLabel(board.day, board.timezone) }) +
                 // Inicio: every block says when it was read (plan UX, A9; section 24)
                 (variant === "home" && query.dataUpdatedAt
@@ -236,14 +235,14 @@ function DailySetBlockBody({
               value={order}
               onChange={setOrder}
               testId="daily-order"
+              // lámina K08: «Ordenar · Por hora / Por valor»; the rank of each pick stays on its card
               options={[
-                { value: "best", label: t("records.daily.byBest") },
                 { value: "time", label: t("records.daily.byTime") },
                 { value: "value", label: t("records.daily.byValue") },
               ]}
             />
           ) : null}
-          {items.length > 0 ? (
+          {items.length > 0 && variant !== "page" ? (
             <span
               className="numeric mb-0.5 text-caption text-muted-foreground"
               data-testid="daily-count"
@@ -254,7 +253,6 @@ function DailySetBlockBody({
         </div>
       </div>
       {nav ? <DayNav day={nav.day} today={nav.today} onDay={nav.onDay} items={items} /> : null}
-      {variant === "page" ? <FunnelLine /> : null}
       {evaluation ? <EvaluationNote /> : null}
       {query.isError && board ? <StaleNote onRetry={() => void query.refetch()} /> : null}
       {body}
