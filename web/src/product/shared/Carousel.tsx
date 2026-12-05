@@ -24,6 +24,7 @@ export function Carousel({
   children,
   className,
   single = false,
+  stretch = false,
 }: {
   /** What the strip holds, for assistive technology and the counter: «Picks del partido». */
   label: string;
@@ -33,6 +34,8 @@ export function Carousel({
   className?: string | undefined;
   /** One slide at a time whatever the width (second audit, the match's picks): arrows and dots move one by one. */
   single?: boolean;
+  /** Every slide as tall as the tallest one (the Match Center's pick band, lámina P13): no card hangs short of its row. */
+  stretch?: boolean;
 }) {
   const slides = Children.toArray(children);
   const count = slides.length;
@@ -160,7 +163,10 @@ export function Carousel({
           move(m);
         }}
         data-testid="carousel-strip"
-        className="scroll-strip relative flex snap-x snap-mandatory items-start gap-3 overflow-x-auto overscroll-x-contain rounded-xl pb-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className={cn(
+          "scroll-strip relative flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-xl pb-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          stretch ? "items-stretch" : "items-start",
+        )}
       >
         {slides.map((slide, i) => (
           <div
