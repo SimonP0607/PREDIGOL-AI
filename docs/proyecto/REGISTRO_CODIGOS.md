@@ -620,6 +620,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`.
 | UX-294 | Mis picks (auditoría correctiva 5-dic-2026): periodo arriba a lo ancho, resultados dos por dos, recapitulación en una tarjeta y filtros plegados junto al buscador, según la lámina K06 | este PR | — |
 | UX-295 | Parlays (auditoría correctiva 5-dic-2026): pestañas Del día / Multi-día en todos los anchos, dos columnas de la lámina L01, filas de selección compactas con su porqué a un toque y armador en hoja propia | este PR | Intelligence («Por qué estas dos» a lectores, IA-278) |
 | UX-296 | Equipos (auditoría correctiva 5-dic-2026): situación del club en la fase en curso bajo su nombre y la fecha de la fase en cada resultado de «Forma» (lámina 11) | este PR | Intelligence/PM (C-09: qué se juega, novedades, bajas, palmarés) |
+| UX-297 | Picks (pedido de Intelligence, 5-dic-2026): la tarjeta compacta dice el porqué corto de Intelligence (`PickCard.why`) en lugar de la distancia al mercado | este PR | Intelligence (encender `FBI_PICK_WHY` para lectores) |
 | UX-234 | Recuento de preguntas sin respuesta del asistente de Ayuda (AP-H02): cuando el asistente no encuentra respuesta, el navegador cuenta hasta tres palabras sueltas de lo escrito (solo letras minúsculas de 3 a 20, sin conectores; nada de la pregunta si lleva un número, una «@» o un enlace) con el evento nuevo `help_unanswered` (41 eventos, tipo de propiedad `word`) y el panel de producto del propietario las lista (más lectores primero) solo cuando al menos 20 lectores distintos escribieron la misma palabra. Sin texto libre, sin cambios en modelos ni probabilidades. Además asigna el trabajo `availability_shadow` (BE-094) a la etapa de ingesta del diagrama en vivo de Aprendizaje (AP-A08), que la prueba de etapas pedía. | pendiente | pendiente | UX-216 |
 | DOC-013 | Estado de las noticias con historias (UX-227 a UX-229) y de los correos nuevos en la guía de interruptores: `FBI_NEWS_V2` en `backend/docs/owner/INTERRUPTORES_UX.md` dice qué pantallas lo consumen, que solo muestran palabras de PrediGol más el nombre, la hora y el enlace de la fuente, y las condiciones para encenderlo (autorización de publicación DM-14/DM-05 y respuesta del abogado sobre autor y resumen `pendiente_derechos`). Solo documentación: ni código ni interruptores | en curso | este PR | UX-227 |
 | DOC-014 | Reserva de los códigos de Plan Maestro PM, bloque 14 (PM-14-04, PM-14-07, PM-14-08, I04): las filas de UX-241 a UX-243 y BE-111 a BE-113 entran en un PR de solo documentación que se fusiona primero, para que los cuatro PR de código (descarga de picks, migración de «solo fútbol», su código y el chip del Match Center) no choquen cada vez que otra sesión mueve la línea del siguiente número libre y para que ningún otro PR tome esos números. Sin código ni interruptores | hecho | este PR | PM-14-07 |
@@ -759,7 +760,7 @@ Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identi
 
 ## Siguiente número libre
 
-CI-023 · SEG-005 · UX-297 · BE-119 · FE-011 · OPS-028 · DOC-017
+CI-023 · SEG-005 · UX-298 · BE-119 · FE-011 · OPS-028 · DOC-017
 
 IA-290
 

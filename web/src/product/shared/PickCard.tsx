@@ -7,6 +7,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { serverWhy } from "./serverWhy";
 import { fmtSignedPp } from "@/lib/i18n/format";
 import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
 import { CompetitionTag, Matchup } from "@/components/football/Logos";
@@ -115,6 +116,7 @@ function PickCardBody({
   choosable?: boolean;
 }) {
   const own = onMatch || choosable;
+  const whyText = serverWhy(pick.why);
   const label = selectionLabel({
     market_key: pick.market_key,
     selection: pick.selection,
@@ -205,6 +207,15 @@ function PickCardBody({
 
           {!compact ? (
             <ProbCompare model={pick.p_model} market={pick.p_market} className="mt-3.5" />
+          ) : whyText ? (
+            // IA-277: with Intelligence's short why present, it is the card's reason as it comes - never the distance to the
+            // market, which is not a reason (IA-270).
+            <p
+              className="mt-2.5 text-sm leading-snug text-muted-foreground"
+              data-testid="pick-server-why"
+            >
+              {whyText}
+            </p>
           ) : (
             <PickWhyLine model={pick.p_model} market={pick.p_market} className="mt-2.5" />
           )}
