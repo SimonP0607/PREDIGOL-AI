@@ -141,6 +141,13 @@ export const live = {
     staleTime: MINUTE,
     retry: false,
   }),
+  /** IA-278: none (404) while Intelligence keeps it off; the owner's alone in shadow. */
+  parlayWhy: (kind: ParlayKind) => ({
+    queryKey: ["v1", "parlay-why", kind],
+    queryFn: () => v1.parlayWhy(kind),
+    retry: false,
+    staleTime: 5 * MINUTE,
+  }),
   parlay: (kind: ParlayKind, preview: Preview) => ({
     queryKey: ["v1", "parlay", kind, preview ?? "qualified"],
     queryFn: () => v1.parlay(kind, { preview }),

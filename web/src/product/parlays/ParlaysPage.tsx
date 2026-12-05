@@ -38,6 +38,7 @@ import { CopyParlayButton } from "./CopyParlayButton";
 import { MultiDayNotes } from "./MultiDayNotes";
 import { t as more } from "./moreText";
 import { BuilderSheet } from "./BuilderSheet";
+import { ParlayWhyBlock } from "./ParlayWhyBlock";
 import { KindSwitch, kindVisibility } from "./KindSwitch";
 import { useGuideScreen } from "@/product/guides/context";
 
@@ -246,6 +247,11 @@ export function ParlaysPage() {
               />
             ),
           )}
+          {KINDS.map((kind) => (
+            <div key={`why-${kind}`} className={kindVisibility(kind, active)}>
+              <ParlayWhyBlock kind={kind} />
+            </div>
+          ))}
           {data?.multiday_parlay && data.multiday_parlay.legs.length > 0 ? (
             <div className={kindVisibility("multiday", active)}>
               <MultiDayNotes />

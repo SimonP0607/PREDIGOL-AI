@@ -376,3 +376,26 @@ export interface SettlementLatency {
   rows: SettlementRow[];
   waiting: WaitingSettlement[];
 }
+
+/** IA-278 (`parlay-why-v1`): «Por qué estas dos» for the reader; 404 while FBI_PICK_WHY is off, the owner's alone in shadow. */
+export interface ParlayWhyLeg {
+  pick_id: number;
+  fixture_id: number;
+  market_key: string;
+  selection: string;
+  line: string | null;
+  verdict: "explicable" | "en_conflicto" | "sin_respaldo" | null;
+  es: string | null;
+  en: string | null;
+}
+
+export interface ParlayWhy {
+  version: string;
+  kind: "daily" | "multiday";
+  status: "ok" | "no_valid_parlay";
+  legs: ParlayWhyLeg[];
+  legs_with_why: number;
+  one_in: number | null;
+  combination_es: string | null;
+  combination_en: string | null;
+}

@@ -311,6 +311,7 @@ import type {
 import type {
   Home,
   Parlay,
+  ParlayWhy,
   ParlayKind,
   PicksBoard,
   PicksQuery,
@@ -755,6 +756,7 @@ export const v1 = {
   explainParlay: (legs: SlipLegBody[]) =>
     postJson<Envelope<Explanation>>("/explain/parlay", { legs }),
   parlay: (kind: ParlayKind, q: Preview = {}) => getJson<Envelope<Parlay>>(`/parlays/${kind}`, q),
+  parlayWhy: (kind: ParlayKind) => getJson<Envelope<ParlayWhy>>(`/parlays/${kind}/why`),
   /** The automatic parlay builder (REVIEW pt 15): nothing is stored - saving it is createParlay. */
   buildParlay: (q: BuilderQuery & Preview) =>
     getJson<Envelope<BuiltParlay>>("/parlays/build", q as unknown as Params),
