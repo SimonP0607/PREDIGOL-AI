@@ -3,6 +3,7 @@ instruction (v3's rules, a fixed plan, paraphrase only) and the checks it adds t
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from fbi.api.services.story import Fact
@@ -36,7 +37,7 @@ def test_the_facts_go_to_their_paragraph_and_the_plan_follows_them() -> None:
                                                   "P:form.home": "form", "P:results.home.1": "form", "P:dossier.players.home": "form",
                                                   "P:absences.home.1": "availability", "P:h2h.meeting.1": "h2h"}
     assert list(caps) == ["context", "form", "availability", "h2h", "closing"] and edition == "basic"
-    assert caps["form"] == 4 and caps["availability"] == 2 and caps["closing"] == 2
+    assert caps["form"] == 5 and caps["availability"] == 2 and caps["closing"] == 2
     assert len(caps) >= 4, "the audit's acceptance: at least four paragraphs for a match of the first group"
 
 
@@ -120,5 +121,25 @@ def test_confirmed_line_ups_are_a_new_fact_and_a_new_input_ia268_c09() -> None:
 def test_the_prompt_says_the_answers_shape_ia283() -> None:
     """IA-283: the common output guard refused most v4 answers of the first shadow hour for an extra key in es/en or a missing news."""
     assert "THE ANSWER'S SHAPE." in v4.SYSTEM and v4.SYSTEM.rstrip().endswith(v4.OUTPUT_TEXT)
-    assert all(s in v4.OUTPUT_TEXT for s in v4.SECTIONS) and "news is always present" in v4.OUTPUT_TEXT
+    assert all(s in v4.OUTPUT_TEXT for s in v4.SECTIONS) and "no news" in v4.OUTPUT_TEXT and "placeholder" in v4.OUTPUT_TEXT
     assert set(v4.SCHEMA["properties"]["es"]["required"]) == set(v4.SECTIONS)
+
+
+def test_the_answer_has_no_news_list_and_form_has_room_ia285() -> None:
+    """IA-285: real calls of 5-dic put the news list inside es/en; v4 answers es and en only. Form gets up to eight sentences."""
+    assert v4.SCHEMA["required"] == ["es", "en"] and set(v4.SCHEMA["properties"]) == {"es", "en"}
+    assert "return news as an empty list" not in v4.SYSTEM and "translate:" not in v4.SYSTEM.split("PARAGRAPHS")[0]
+    empty: dict[str, list[object]] = {s: [] for s in v4.SECTIONS}
+    assert v4.NarrativeOutV4.model_validate({"es": empty, "en": empty}).news == []
+    many = tuple(fact(f"P:results.home.{i}", "result", "home") for i in range(10)) + tuple(
+        fact(f"P:x.{c}", c, "home") for c in ("venue_record", "xg", "top_scorer", "streak_unbeaten", "venue_record"))
+    _, caps, _ = v4.plan(many, (), {"summary": 2})
+    assert caps["form"] == 8
+
+
+def test_form_is_asked_one_sentence_less_than_it_may_have_ia285() -> None:
+    """IA-285: the model is told the form limit minus one; the checks keep the limit (v3's input is unchanged)."""
+    base = _inp(())
+    assert base.asked is None and base.body()["limits"] == dict(base.caps)
+    v = replace(base, caps={"context": 3, "form": 7, "closing": 2}, asked={"context": 3, "form": 6, "closing": 2})
+    assert v.body()["limits"]["form"] == 6 and v.caps["form"] == 7

@@ -47,7 +47,7 @@ def chronicle(ids: dict[str, int]) -> dict[str, Any]:
                             "It remains to be seen how Manchester United cover for Lisandro Martínez."), "P:absences.home.1")],
         }
 
-    return {"es": lang(True), "en": lang(False), "news": []}
+    return {"es": lang(True), "en": lang(False)}  # IA-285: v4 answers no news list
 
 
 def test_v4_is_written_beside_v3_in_shadow_and_readers_keep_v3(

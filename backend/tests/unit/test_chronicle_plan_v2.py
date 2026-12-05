@@ -142,6 +142,23 @@ def test_what_a_trend_going_up_says_of_the_focus(focus: tuple[str, str, float], 
     assert p2.relation_of(p2.Focus(*focus), side, key) == sign
 
 
+@pytest.mark.parametrize(("focus", "side", "key", "sign"), [
+    (("DC", "1X", 0.0), "home", "win", 1), (("DC", "1X", 0.0), "home", "draw", 1), (("DC", "1X", 0.0), "home", "loss", -1),
+    (("DC", "1X", 0.0), "away", "win", -1), (("DC", "X2", 0.0), "away", "draw", 1), (("DC", "X2", 0.0), "home", "win", -1),
+    (("DC", "12", 0.0), "home", "draw", -1), (("DC", "12", 0.0), "away", "win", 1),
+    (("AH", "Home", -0.75), "home", "win", 1), (("AH", "Home", -0.75), "home", "draw", -1), (("AH", "Home", -0.75), "away", "loss", 1),
+    (("AH", "Home", 0.5), "home", "draw", 1), (("AH", "Home", 0.0), "home", "draw", 0), (("AH", "Away", -1.0), "away", "win", 1),
+    (("AH", "Away", -1.0), "home", "win", -1), (("AH", "Away", 1.25), "home", "draw", 1), (("AH", "Home", -0.5), "home", "btts", 0),
+    (("OU", "Over", 2.75), "home", "over_2_5", 1), (("OU", "Under", 2.25), "away", "over_2_5", -1), (("OU", "Over", 2.0), "home", "over_2_5", 1),
+    (("OU", "Under", 2.0), "home", "over_1_5", -1), (("OU", "Over", 2.0), "home", "over_1_5", 0), (("OU", "Under", 1.25), "home", "over_1_5", -1),
+    (("OU", "Over", 4.0), "home", "over_3_5", 1), (("OU", "Over", 4.25), "home", "over_3_5", 0), (("OU", "Under", 5.5), "home", "over_3_5", 0),
+])
+def test_ia286_double_chance_handicaps_and_uncounted_lines_have_their_arguments(focus: tuple[str, str, float], side: str, key: str,
+                                                                                 sign: int) -> None:
+    """IA-286 (C-18): measured 4/5-dic, every AH and DC selection and every total off 1.5/2.5/3.5 was «sin_respaldo» for want of a row."""
+    assert p2.relation_of(p2.Focus(*focus), side, key) == sign
+
+
 def test_the_table_is_the_same_seen_from_either_side_and_without_a_focus_nothing_is_an_argument() -> None:
     swap = {"home": "away", "away": "home"}
     assert {(swap[s], k): v for (s, k), v in p2.RELATION[("1X2", "Home")].items()} == dict(p2.RELATION[("1X2", "Away")])

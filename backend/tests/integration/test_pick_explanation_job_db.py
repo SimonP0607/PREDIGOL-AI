@@ -42,7 +42,7 @@ def test_each_pick_of_the_parlay_is_kept_once_before_its_match_with_the_basic_ch
     for pick_id, verdict, rebuildable, built, kickoff, decided, explanation, basic, version, basic_version in rows:
         assert built < kickoff and decided <= built
         assert verdict == explanation["verdict"] and explanation["pick_id"] == pick_id and rebuildable is False, "a world with no statistics"
-        assert version == "pick-explanation-v1" and basic_version == "basic-chronicle-v1"
+        assert version == "pick-explanation-v2" and basic_version == "basic-chronicle-v1"
         assert set(basic) == {"es", "en", "hash"} and len(basic["es"]["sections"]) == 11
 
 

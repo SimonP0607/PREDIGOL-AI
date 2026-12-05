@@ -71,7 +71,7 @@ def test_one_pick_is_returned_exactly_as_it_was_kept(world: World) -> None:
     keep(world)
     pick = world.picks["D"]
     body = client(world.db).get(f"{LIST}/{pick}").json()["data"]
-    assert body["pick_id"] == pick and body["kept_before_kickoff"] is True and body["version"] == "pick-explanation-v1"
+    assert body["pick_id"] == pick and body["kept_before_kickoff"] is True and body["version"] == "pick-explanation-v2"
     assert body["explanation"]["pick_id"] == pick and body["explanation"]["verdict"] == body["verdict"]
     assert set(body["basic"]) == {"es", "en", "hash"} and len(body["basic"]["es"]["sections"]) == 11
     stored = world.db.execute("SELECT explanation FROM ai.pick_explanations WHERE pick_id = %s", (pick,)).fetchone()

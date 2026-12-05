@@ -34,7 +34,7 @@ def said(e: pe.Explanation, part: str, lang: str = "es") -> str:
 def test_six_parts_in_their_order_in_both_languages() -> None:
     e = pe.explain(pick(), plan())
     assert tuple(p.code for p in e.parts) == pe.PARTS == ("seleccion", "fundamento", "en_contra", "cuota", "limites", "auditoria")
-    assert e.version == "pick-explanation-v1" and e.plan_hash == plan().hash
+    assert e.version == "pick-explanation-v2" and e.plan_hash == plan().hash
     assert all(s.es and s.en for p in e.parts for s in p.statements)
     assert pe.explain(pick(), plan()) == e, "the same inputs, the same explanation"
     assert e.as_json()["parts"][0]["code"] == "seleccion"

@@ -52,9 +52,14 @@ def highlight(r: Mapping[str, Any], *, market: Mapping[str, tuple[Decimal, int]]
     outcome = "Home" if gh > ga else "Away" if ga > gh else "Draw"
     winner = home if outcome == "Home" else away if outcome == "Away" else None
     hth, hta = r.get("ht_goals_home"), r.get("ht_goals_away")
+    # IA-287: every score is told from the side the line is about, its goals first («perdía 0-2», never «perdía 2-0» for the away side),
+    # and the rival is named; no ground is claimed (a cup final or a national team may play on neutral ground)
+    own, theirs = (gh, ga) if outcome == "Home" else (ga, gh)
+    loser = away if outcome == "Home" else home
     if winner and isinstance(hth, int) and isinstance(hta, int) and ((outcome == "Home" and hth < hta) or (outcome == "Away" and hta < hth)):
-        return (f"Remontada: {winner} perdía {hth}-{hta} al descanso y ganó {gh}-{ga}.",
-                f"Comeback: {winner} trailed {hth}-{hta} at half-time and won {gh}-{ga}.")
+        ht_own, ht_theirs = (hth, hta) if outcome == "Home" else (hta, hth)
+        return (f"Remontada: {winner} perdía {ht_own}-{ht_theirs} ante {loser} al descanso y ganó {own}-{theirs}.",
+                f"Comeback: {winner} trailed {loser} {ht_own}-{ht_theirs} at half-time and won {own}-{theirs}.")
     p, houses = market.get(outcome, (None, 0))
     if p is not None and houses >= MIN_HOUSES and p < UPSET_BELOW:
         if winner:
@@ -63,11 +68,13 @@ def highlight(r: Mapping[str, Any], *, market: Mapping[str, tuple[Decimal, int]]
         return (f"Sorpresa: empate, que el mercado daba en un {_pct(p)} % antes del partido.",
                 f"Upset: a draw, given {_pct(p)}% by the market before kick-off.")
     if winner and abs(gh - ga) >= ROUT_MARGIN:
-        return (f"Goleada de {winner}: {gh}-{ga}.", f"A rout by {winner}: {gh}-{ga}.")
+        return (f"Goleada de {winner} ante {loser}: {own}-{theirs}.", f"A rout by {winner} against {loser}: {own}-{theirs}.")
     if reds >= REDS:
         return (f"Partido con {reds} expulsiones.", f"A match with {reds} red cards.")
     if gh + ga >= MANY_GOALS:
-        return (f"Partido de {gh + ga} goles.", f"A {gh + ga}-goal match.")
+        n = gh + ga
+        article = "An" if str(n).startswith("8") or n in (11, 18) else "A"  # «an 8-goal match», «an 11-goal match»
+        return (f"Partido de {n} goles.", f"{article} {n}-goal match.")
     if r.get("status") == "PEN" and r.get("pen_home") is not None and r.get("pen_away") is not None:
         return (f"Se decidió en los penaltis ({r['pen_home']}-{r['pen_away']}).", f"Decided on penalties ({r['pen_home']}-{r['pen_away']}).")
     return None

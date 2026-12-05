@@ -61,14 +61,16 @@ WITH due AS (
        AND (x.first OR (f.kickoff_at <= %(ahead)s AND p.created_at >= %(since)s AND p.status IN ('shadow', 'qualified', 'published')))
        AND NOT EXISTS (SELECT 1 FROM ai.pick_explanations e WHERE e.pick_id = p.id)
        AND NOT EXISTS (SELECT 1 FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
-                        WHERE q.fixture_id = p.fixture_id AND q.market_key = p.market_key AND q.selection = p.selection AND q.line = p.line)
+                        WHERE q.fixture_id = p.fixture_id AND q.market_key = p.market_key AND q.selection = p.selection AND q.line = p.line
+                          AND e.version = %(version)s)
      ORDER BY p.fixture_id, p.market_key, p.selection, p.line, x.first DESC, p.id DESC
 )
 SELECT pick_id FROM due ORDER BY first DESC, kickoff_at, pick_id DESC LIMIT %(n)s
 """
 """IA-277 (second audit, C-01): the picks that entered a parlay or qualified, as before, FIRST; then one pick of every other selection the
 board may show (evaluation included) of the matches of the next ``AHEAD`` hours whose SELECTION has no explanation kept yet - the card shows
-one selection, whose newest pick changes every hour, and the explanation is about the selection. Nearest kick-off first."""
+one selection, whose newest pick changes every hour, and the explanation is about the selection. Nearest kick-off first. IA-286: a selection
+explained only by an older version of the rules gets the current one (on a newer pick of it; nothing kept is rewritten)."""
 AHEAD: Final = timedelta(hours=36)
 
 INSERT_SQL: Final = """
@@ -148,7 +150,7 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, mode_word: Mode | None =
     if word != "shadow":
         return RunReport(word)
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(CANDIDATES_SQL, {"at": at, "since": at - SINCE, "ahead": at + AHEAD, "n": MAX_PER_RUN})
+        cur.execute(CANDIDATES_SQL, {"at": at, "since": at - SINCE, "ahead": at + AHEAD, "n": MAX_PER_RUN, "version": pe.VERSION})
         ids = [int(r["pick_id"]) for r in cur.fetchall()]
     kept = lost = failed = 0
     errors: list[str] = []

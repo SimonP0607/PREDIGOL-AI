@@ -58,6 +58,12 @@ SELECTION: Final[Mapping[tuple[str, str], tuple[str, str]]] = {
     ("OU", "Under"): ("menos de {line} goles en el partido", "under {line} goals in the match"),
     ("BTTS", "Yes"): ("marcan los dos equipos", "both teams score"),
     ("BTTS", "No"): ("al menos uno de los dos equipos no marca", "at least one of the teams does not score"),
+    # IA-286: the markets the plan now relates a trend to have their words too
+    ("DC", "1X"): ("{home} gana o empata", "{home} win or draw"),
+    ("DC", "X2"): ("{away} gana o empata", "{away} win or draw"),
+    ("DC", "12"): ("gana uno de los dos: no hay empate", "either side wins: no draw"),
+    ("AH", "Home"): ("{home} con hándicap asiático {signed}", "{home} on an Asian handicap of {signed}"),
+    ("AH", "Away"): ("{away} con hándicap asiático {signed}", "{away} on an Asian handicap of {signed}"),
 }
 """The selection in plain language. One the table does not know is named by its codes: it is never guessed."""
 
@@ -196,7 +202,8 @@ def selection_text(plan: plan_v2.Plan, lang: str) -> str:
     template = SELECTION.get((focus.market, focus.selection))
     if template is None:
         return f"{focus.market} {focus.selection} {number(focus.line, lang)}"
-    return template[_lang(lang)].format(home=plan.home, away=plan.away, line=number(focus.line, lang))
+    signed = ("+" if focus.line > 0 else "") + number(focus.line, lang)
+    return template[_lang(lang)].format(home=plan.home, away=plan.away, line=number(focus.line, lang), signed=signed)
 
 
 def fact_text(item: plan_v2.Item, lang: str) -> str:

@@ -105,8 +105,8 @@ def _language_schema() -> dict[str, Any]:
 
 
 SCHEMA: Final[dict[str, Any]] = {
-    "type": "object", "additionalProperties": False, "required": ["es", "en", "news"],
-    "properties": {"es": _language_schema(), "en": _language_schema(), "news": job.SCHEMA["properties"]["news"]},
+    "type": "object", "additionalProperties": False, "required": ["es", "en"],
+    "properties": {"es": _language_schema(), "en": _language_schema()},
 }
 
 
@@ -126,9 +126,23 @@ def is_press(n: NewsItem) -> bool:
     return n.kind not in AVAILABILITY_NEWS and n.status in TOLD
 
 
+FORM_HEADROOM: Final = 1
+"""IA-285: the form paragraph is ASKED for one sentence less than it is allowed: on real calls (5-dic-2026) the model went one over its
+limit in about one answer in four, and a paragraph one sentence long is not a less truthful one. Every other limit is told as checked."""
+RESULTS_PER_SIDE: Final = 3
+"""IA-285: the latest results of each side the form paragraph is given. With ten (five a side) the model wrote eight to ten sentences
+against a limit of six and the chronicle was refused (real calls, 5-dic-2026); the form fact keeps the record of the last matches."""
+_RESULT_REF: Final = re.compile(r"^P:results\.(?:home|away)\.(\d+)$")
+
+
+def _older_result(f: Fact) -> bool:
+    m = _RESULT_REF.match(f.ref)
+    return f.code == "result" and m is not None and int(m.group(1)) > RESULTS_PER_SIDE
+
+
 def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[str, int]) -> tuple[tuple[Fact, ...], dict[str, int], str]:
     """The facts placed in v4's paragraphs, the most sentences each paragraph may have, and the edition. Pure."""
-    placed = tuple(replace(f, section=section_of(f.code)) for f in facts)
+    placed = tuple(replace(f, section=section_of(f.code)) for f in facts if not _older_result(f))
     codes = [f.code for f in placed]
     stakes = sum(1 for c in codes if c.startswith("stakes_"))
     tie = any(c in ("first_leg", "tie_outlook") for c in codes)
@@ -137,7 +151,7 @@ def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[s
         ahead = 1 if any(c in ("next_match", "referee") for c in codes) else 0
         caps["context"] = min(5, 1 + (1 if stakes else 0) + (1 if stakes >= 4 else 0) + (1 if tie else 0) + ahead)
     extras = sum(1 for c in codes if c in ("venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer"))
-    caps["form"] = min(6, 3 + min(3, extras))
+    caps["form"] = min(8, 4 + min(4, extras))  # IA-285: ~20 form facts (ten results, runs, goals, scorer, venue) did not fit in 6
     absences = sum(1 for c in codes if c == "absence")
     availability_news = sum(1 for n in news if n.kind in AVAILABILITY_NEWS and n.status in TOLD)
     if absences or availability_news:
@@ -213,18 +227,20 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
     basis = reading_service.reading_basis(conn, fixture_id, at=at)
     added = tuple(extra_facts(basis.content)) if basis.content else ()
     facts, caps, edition = plan(base.facts + added, base.news, base.caps)
-    return replace(base, facts=facts, caps=caps, version=VERSION, translate=False, edition=edition)
+    asked = {k: (v - FORM_HEADROOM if k == "form" and v > 4 else v) for k, v in caps.items()}
+    return replace(base, facts=facts, caps=caps, version=VERSION, translate=False, edition=edition, asked=asked)
 
 
 # ── the instruction ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 PLAN_TEXT: Final = (
     "PARAGRAPHS, in this order, only the keys of limits; any other is an empty list. Each is ONE flowing paragraph of as many "
-    "sentences as its facts support and never more than its limit; never pad.\n"
+    "sentences as its facts support and NEVER more than its limit - one sentence over the limit and the whole chronicle is refused; "
+    "with more facts than sentences, keep the most telling and leave the rest out (two facts may share one sentence). Never pad.\n"
     "- context: what the match is (the competition, the round, a derby, the second leg of a tie) and what EACH side plays for - its "
     "place in the table, the exact place it fights for when [place] names it, the points to the leader or to the zone.\n"
     "- form: how both sides arrive: their latest results with the score and the opponent, their runs, their goals, the top scorer, "
-    "the record at this venue. Tell the home side first, then the away side.\n"
+    "the record at this venue. Tell the home side first, then the away side, in about half of the limit each.\n"
     "- availability: who is out or in doubt on each side, with the cause as the provider gives it, and what the news on absences and "
     "line-ups say.\n"
     "- press: what the press published about the match - a preview, a coach's press conference, a statement - from the news items "
@@ -239,11 +255,13 @@ PLAN_TEXT: Final = (
 )
 _START, _END = "SECTIONS, in this order", "STYLE."
 OUTPUT_TEXT: Final = (
-    "THE ANSWER'S SHAPE. Exactly three keys: es, en and news. es and en each have EXACTLY these seven keys and no other: "
-    + ", ".join(SECTIONS) + " - an empty list for every key that is not in limits; never a key of another plan (summary, home, away, "
-    "data or any other). news is always present and always an empty list.")
-"""IA-283: measured in the first shadow hour of v4 (4-dic-2026), most invalid answers were refused by the common output guard for an extra
-key inside es or en, or for a missing news: the shape is now said in so many words."""
+    "THE ANSWER'S SHAPE. Exactly two keys: es and en, nothing else at the top. es and en each have EXACTLY these seven keys and no "
+    "other: " + ", ".join(SECTIONS) + " - an empty list for every key that is not in limits. Never another key inside es or en: no news, "
+    "no placeholder, no key of another plan (summary, home, away, data). The news items of the input are only cited by their refs "
+    "(E:...) inside the sentences.")
+"""IA-283/IA-285: the common output guard refused most v4 answers for an extra key. Real calls of 5-dic-2026 (key names only, guard in
+shadow for the diagnosis) showed which: a ``news`` list put inside es and en (the prompt asked for an empty news list beside them) and an
+invented ``form_placeholder``. IA-285 takes news out of v4's answer altogether and names the forbidden keys."""
 
 
 def _system() -> str:
@@ -253,7 +271,7 @@ def _system() -> str:
     t = s.index("TRANSLATE.")
     u = s.index("THE CODES OF THE FACTS")
     s = s[:t] + s[u:]
-    s = s.replace(" translate: news items to put into English.", " translate: always empty; return news as an empty list.")
+    s = s.replace(" translate: news items to put into English.", "")  # IA-285: v4 translates nothing and answers no news list
     s = s.rstrip("\n") + "\n" + "\n".join(f"- {code}: {meaning}" for code, meaning in EXTRA_GLOSSARY.items())
     s += "\n\n" + OUTPUT_TEXT
     s = s.replace("Quote someone only if the claim itself quotes him; never invent a statement, a quote or a curiosity.",

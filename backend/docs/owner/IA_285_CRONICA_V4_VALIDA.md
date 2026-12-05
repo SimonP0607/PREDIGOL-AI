@@ -1,0 +1,30 @@
+# IA-285 · La crónica v4 deja de rechazarse por su forma (C-07)
+
+*Segunda auditoría, 5-dic-2026. La v3 de los lectores no cambia.*
+
+## Causa real (llamadas reales, solo nombres de claves, sin guardar nada)
+
+- El modelo metía la lista `news` dentro de `es`/`en` (el prompt pedía devolver una lista de noticias vacía junto a ellas) e inventaba `form_placeholder`: la guardia común de salidas las rechazaba enteras.
+- El párrafo de forma recibía unos 20 hechos (diez resultados, rachas, goles, goleador, campo) para un tope de 6 frases: escribía 7–10 y la crónica se rechazaba.
+- Párrafos que la historia no tiene: IA-283 ya los quita sin tocar el resto.
+
+## El cambio
+
+- La v4 responde solo `es` y `en` (nunca una lista de noticias); el prompt nombra las claves prohibidas.
+- La forma recibe los 3 últimos resultados de cada lado (el registro de los últimos partidos sigue en su hecho), admite hasta 8 frases y se le piden 7 (`asked`): pasarse de una sola frase ya no tira la crónica.
+- El prompt dice que pasarse de un tope rechaza toda la crónica y que, con más hechos que frases, se eligen los más significativos.
+- Todas las comprobaciones de veracidad siguen igual.
+
+## Validación previa con 50 partidos reales
+
+Rama sin fusionar, ejecutada en el worker de producción sin guardar crónicas (llamadas registradas en el presupuesto de lectores):
+
+| | Antes (producción, 4–5 dic) | Rama IA-285 |
+| --- | --- | --- |
+| Aceptadas (incluidas las rescatadas) | 6 de 33 (18 %) | 38 de 49 (78 %) |
+| Rechazadas | 13 (39 %) | 6 (12 %) |
+| Inválidas | 14 (42 %) | 6 (12 %) |
+
+Rechazos restantes, todos por veracidad (no se relajan): números no citados, rumor contado como hecho, una noticia probable como hecho, palabra prohibida. Inválidas restantes: claves en `en` (en diagnóstico).
+
+**Criterio de la auditoría aún no cumplido** (rechazos ≤ 10 %, inválidas ≤ 3 %): la v4 sigue en sombra; los lectores leen la v3.

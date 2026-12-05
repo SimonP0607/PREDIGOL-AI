@@ -21,8 +21,10 @@ def test_the_switch_reaches_readers_only_when_on() -> None:
 
 def test_a_comeback_comes_first() -> None:
     es, en = hl.highlight(row(3, 2, ht_goals_home=0, ht_goals_away=2), market={"Home": (Decimal("0.2"), 5)}, reds=3) or ("", "")
-    assert es == "Remontada: Blues perdía 0-2 al descanso y ganó 3-2."
-    assert en.startswith("Comeback: Blues trailed 0-2")
+    assert es == "Remontada: Blues perdía 0-2 ante Reds al descanso y ganó 3-2."
+    away = hl.highlight(row(2, 3, ht_goals_home=2, ht_goals_away=0), market={}, reds=0)
+    assert away is not None and away[0] == "Remontada: Reds perdía 0-2 ante Blues al descanso y ganó 3-2.", "the winner's goals first"
+    assert en == "Comeback: Blues trailed Reds 0-2 at half-time and won 3-2."
 
 
 def test_an_upset_needs_three_houses_and_a_low_price() -> None:
@@ -35,9 +37,12 @@ def test_an_upset_needs_three_houses_and_a_low_price() -> None:
 
 
 def test_rout_reds_goals_and_shootout_in_that_order() -> None:
-    assert (hl.highlight(row(4, 1), market={}, reds=2) or ("",))[0] == "Goleada de Blues: 4-1."
+    assert (hl.highlight(row(4, 1), market={}, reds=2) or ("",))[0] == "Goleada de Blues ante Reds: 4-1."
+    assert (hl.highlight(row(0, 3), market={}, reds=0) or ("",))[0] == "Goleada de Reds ante Blues: 3-0."
     assert (hl.highlight(row(1, 1), market={}, reds=2) or ("",))[0] == "Partido con 2 expulsiones."
     assert (hl.highlight(row(3, 2), market={}, reds=1) or ("",))[0] == "Partido de 5 goles."
+    assert (hl.highlight(row(5, 3), market={}, reds=0) or ("", ""))[1] == "An 8-goal match."
+    assert (hl.highlight(row(4, 2), market={}, reds=0) or ("", ""))[1] == "A 6-goal match."
     pen = hl.highlight(row(1, 1, status="PEN", pen_home=4, pen_away=3), market={}, reds=0)
     assert pen is not None and pen[0] == "Se decidió en los penaltis (4-3)."
 
