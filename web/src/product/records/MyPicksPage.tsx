@@ -26,7 +26,6 @@ import { exportUrl, v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { HistoryGroup, HistoryPeriod, UserParlay, UserPick } from "@/lib/api/v1/types_records";
 import { useAuth, usePreviewParam } from "@/lib/auth/AuthProvider";
-import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { OddsPill } from "@/product/shared/Bits";
 import { PriceNowLine } from "@/product/shared/PriceNowLine";
@@ -349,25 +348,9 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
       data-status={pick.status}
       data-fixture-id={m.fixture_id}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Plan UX, A1: the user's own selection says so, and a PrediGol pick they saved stays PrediGol's - never mixed. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {pick.origin === "predigol_pick" ? (
-            <>
-              <OriginLabel origin="predigol" />
-              <span className="text-caption text-subtle-foreground">
-                {t("records.labels.savedPredigol")}
-              </span>
-            </>
-          ) : (
-            <OriginLabel origin="mine" />
-          )}
-        </div>
-        <span className="text-caption text-subtle-foreground">
-          {t("records.mine.picks.savedAt", { when: formatRelative(pick.saved_at) })}
-        </span>
-      </div>
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
+      {/* Lámina K06: one compact line - who chose it and when it plays, the selection, the match and the house; the price and
+          its state on the right; the reader's own actions under it, small. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}
@@ -376,46 +359,40 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
           data-testid="my-pick-match"
           className="min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          <CompetitionTag
-            name={m.competition.name}
-            logo={m.competition.logo_url}
-            flag={m.competition.flag_url}
-            country={m.competition.country}
-            className="min-w-0"
-          />
-          {/* Home above away, every name whole (mobile UX audit: "Atlético Nac…"). */}
-          <Matchup
-            home={{ name: m.home.name, logo: m.home.logo_url }}
-            away={{ name: m.away.name, logo: m.away.logo_url }}
-            score={
-              m.score_home !== null && m.score_away !== null
-                ? { home: m.score_home, away: m.score_away }
-                : null
-            }
-            size={18}
-            className="mt-1.5"
-          />
-          <div className="mt-1 text-caption text-muted-foreground">
-            <span className="numeric">{formatKickoff(m.kickoff_at)}</span> ·{" "}
-            {marketName(pick.market_key)}
+          {/* Plan UX, A1: the user's own selection says so, and a PrediGol pick they saved stays PrediGol's - never mixed. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-subtle-foreground">
+            <OriginLabel origin={pick.origin === "predigol_pick" ? "predigol" : "mine"} />
+            <span className="numeric">· {formatKickoff(m.kickoff_at)}</span>
           </div>
           <div
-            className="mt-0.5 font-display text-[0.95rem] font-semibold"
+            className="mt-1 font-display text-[0.95rem] font-semibold"
             data-testid="saved-pick-selection"
           >
             {label}
           </div>
+          <div className="mt-0.5 text-caption text-muted-foreground">
+            {m.home.name}
+            {m.score_home !== null && m.score_away !== null ? (
+              <b className="numeric mx-1 text-foreground">
+                {m.score_home}–{m.score_away}
+              </b>
+            ) : (
+              " – "
+            )}
+            {m.away.name}
+            {pick.bookmaker ? ` · ${pick.bookmaker}` : ""}
+          </div>
         </Link>
-        <div className="flex flex-col items-end gap-1 text-right">
-          <span className="text-caption text-subtle-foreground">
-            {t("records.mine.picks.shown")}
-          </span>
+        <div className="flex flex-col items-end gap-1.5 text-right">
           <OddsPill odds={pick.odds} size="sm" />
-          {pick.bookmaker ? (
-            <span className="max-w-[7rem] truncate text-caption text-muted-foreground">
-              {pick.bookmaker}
-            </span>
+          <RecordState status={pick.status} match={m} />
+          {pick.status !== "PENDING" ? (
+            <Units value={pick.profit_units} className="text-xs" />
           ) : null}
+        </div>
+      </div>
+      {pick.user_odds || pick.price_now ? (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {pick.user_odds ? (
             <span className="text-caption text-primary" data-testid="saved-pick-user-odds">
               {t("records.mine.picks.yours")}{" "}
@@ -424,49 +401,38 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
           ) : null}
           <PriceNowLine now={pick.price_now} />
         </div>
-      </div>
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-caption text-subtle-foreground">{t("records.labels.result")}</span>
-          <RecordState status={pick.status} match={m} />
-          {pick.status !== "PENDING" ? (
-            <Units value={pick.profit_units} className="text-xs" />
-          ) : null}
+      ) : null}
+      {open && !editing ? (
+        <div className="mt-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            data-testid="saved-pick-odds"
+            className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-elevated hover:text-foreground pointer-coarse:min-h-11"
+          >
+            <Pencil aria-hidden className="h-3 w-3" />
+            {pick.user_odds ? t("records.mine.picks.editYours") : t("records.mine.picks.addYours")}
+          </button>
+          <ConfirmAction
+            testId="remove-pick"
+            title={t("records.mine.picks.confirmRemove.title")}
+            body={t("records.mine.picks.confirmRemove.body")}
+            confirm={t("records.mine.picks.confirmRemove.ok")}
+            onConfirm={() => remove.mutate()}
+            trigger={
+              <button
+                type="button"
+                disabled={remove.isPending}
+                data-testid="saved-pick-remove"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-50 pointer-coarse:min-h-11"
+              >
+                <Trash2 aria-hidden className="h-3 w-3" />
+                {t("records.mine.picks.remove")}
+              </button>
+            }
+          />
         </div>
-        {open && !editing ? (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              data-testid="saved-pick-odds"
-              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border-strong px-3 text-xs font-medium hover:bg-elevated pointer-coarse:min-h-11"
-            >
-              <Pencil aria-hidden className="h-3 w-3" />
-              {pick.user_odds
-                ? t("records.mine.picks.editYours")
-                : t("records.mine.picks.addYours")}
-            </button>
-            <ConfirmAction
-              testId="remove-pick"
-              title={t("records.mine.picks.confirmRemove.title")}
-              body={t("records.mine.picks.confirmRemove.body")}
-              confirm={t("records.mine.picks.confirmRemove.ok")}
-              onConfirm={() => remove.mutate()}
-              trigger={
-                <button
-                  type="button"
-                  disabled={remove.isPending}
-                  data-testid="saved-pick-remove"
-                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border-strong px-3 text-xs font-medium text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-50 pointer-coarse:min-h-11"
-                >
-                  <Trash2 aria-hidden className="h-3 w-3" />
-                  {t("records.mine.picks.remove")}
-                </button>
-              }
-            />
-          </div>
-        ) : null}
-      </div>
+      ) : null}
       {lineValueText(pick.line_value) ? (
         <p
           className="mt-1.5 text-caption text-muted-foreground"
