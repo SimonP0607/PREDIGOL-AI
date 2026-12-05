@@ -28,3 +28,7 @@ Rama sin fusionar, ejecutada en el worker de producción sin guardar crónicas (
 Rechazos restantes, todos por veracidad (no se relajan): números no citados, rumor contado como hecho, una noticia probable como hecho, palabra prohibida. Inválidas restantes: claves en `en` (en diagnóstico).
 
 **Criterio de la auditoría aún no cumplido** (rechazos ≤ 10 %, inválidas ≤ 3 %): la v4 sigue en sombra; los lectores leen la v3.
+
+## IA-291 · Un párrafo largo se recorta en vez de rechazar la crónica (solo v4)
+
+En producción (4-dic 18:47 a 5-dic 01:37 UTC), 11 de las 13 crónicas v4 rechazadas tenían un párrafo por encima de su límite (casi siempre la forma), y en 5 era el único tipo de fallo. Desde IA-291, la v4 conserva las primeras frases del párrafo hasta su límite, igual en los dos idiomas; las sobrantes cuentan como quitadas (la regla de un tercio sigue) y lo que queda se vuelve a comprobar entero. Ninguna frase se reescribe ni se acepta una que no pase. La v3 de los lectores no cambia.

@@ -322,7 +322,7 @@ def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
     return None
 
 
-SPEC: Final = job.Spec(VERSION, SYSTEM, SCHEMA, NarrativeOutV4, SECTIONS, extra_check, "submit_chronicle")
+SPEC: Final = job.Spec(VERSION, SYSTEM, SCHEMA, NarrativeOutV4, SECTIONS, extra_check, "submit_chronicle", trim_over=True)
 
 
 # ── the shadow pass ───────────────────────────────────────────────────────────────────────────────────────────────────
