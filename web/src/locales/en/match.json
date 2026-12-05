@@ -1651,5 +1651,10 @@
     "pickWhyTitle": "Each pick and why it ended as it did",
     "pickWhyNone": "PrediGol published no picks before this match started.",
     "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change."
+  },
+  "picksBand": {
+    "title": "PrediGol picks for this match",
+    "subtitle": "Best value first. Each with its price and its state.",
+    "priceAt": "Reference price · {ago}"
   }
 }

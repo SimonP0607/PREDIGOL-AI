@@ -154,6 +154,10 @@ export function PreMatchContext({ ctx }: { ctx: MatchCtx }) {
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
     <div className="space-y-4" data-testid="summary-before">
+      {/* lámina P13: the picks, one to three in view, are a band across the page above the two columns */}
+      <div className="empty:hidden" data-testid="summary-picks">
+        <UpcomingPicks ctx={ctx} band />
+      </div>
       <OrderedColumns
         testId="summary-columns"
         main={[
@@ -164,16 +168,6 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
           { key: "absences", node: <AbsencesBlock ctx={ctx} />, order: 7 },
         ]}
         side={[
-          // second audit: the picks, one at a time with arrows, are the right column's first block
-          {
-            key: "picks",
-            node: (
-              <div className="empty:hidden" data-testid="summary-picks">
-                <UpcomingPicks ctx={ctx} />
-              </div>
-            ),
-            order: 1,
-          },
           { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 4 },
           { key: "news", node: <NewsPreview ctx={ctx} />, order: 8 },
           { key: "lineups", node: <LineupsPreview ctx={ctx} />, order: 9 },

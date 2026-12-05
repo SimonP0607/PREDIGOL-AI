@@ -26,6 +26,7 @@ import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { matchPicks, outcomeCounts, useMatchPicks } from "./picks";
 import { Block, SectionNote } from "./ui";
+import { MatchPickSlide } from "./MatchPickSlide";
 import { PickAnchor, useFocusedPick } from "./pickFocus";
 
 export type UpcomingPicksLoad =
@@ -51,8 +52,14 @@ export function UpcomingPicksView({
   load,
   renderPick,
   focused = null,
+  band = false,
 }: {
   load: UpcomingPicksLoad;
+  /**
+   * The full-width band above the Resumen's columns (lámina P13): its own title, one to three compact cards in view as the
+   * width allows, no notes on the two probabilities (the band's cards show no probability).
+   */
+  band?: boolean;
   /** Kept for the callers that name the match; the carousel starts at the first pick on its own. */
   resetKey?: string;
   renderPick: (
@@ -88,25 +95,41 @@ export function UpcomingPicksView({
       data-shadow={shadow ? "true" : "false"}
       className={cn(PICK_GRID_HOST, "space-y-3 rounded-lg", shadow && "border border-info/40 p-3")}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          {shadow ? t("match.intelligence.picksShadow") : t("match.intelligence.picks")}
-        </h3>
-        {shadow ? <ShadowBadge compact /> : null}
-      </div>
-      {shadow ? null : (
-        <p className="text-caption text-muted-foreground">{t("match.picksTab.intro")}</p>
+      {band ? (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h2 className="text-subheading font-semibold">
+              {shadow ? t("match.intelligence.picksShadow") : t("match.picksBand.title")}
+            </h2>
+            {shadow ? <ShadowBadge compact /> : null}
+          </div>
+          <p className="text-caption text-muted-foreground">{t("match.picksBand.subtitle")}</p>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {shadow ? t("match.intelligence.picksShadow") : t("match.intelligence.picks")}
+            </h3>
+            {shadow ? <ShadowBadge compact /> : null}
+          </div>
+          {shadow ? null : (
+            <p className="text-caption text-muted-foreground">{t("match.picksTab.intro")}</p>
+          )}
+        </>
       )}
       {/* The two probabilities (plan Partidos y Match Center, decision 4): a pick's probability comes from the decision
           layer's model and the forecast's from its own, so the same selection can carry two numbers on one page; each
           says where it comes from instead of looking like a mistake. */}
-      <p className="text-caption text-muted-foreground" data-testid="match-picks-origin">
-        {t("match.intelligence.picksOrigin")}
-      </p>
+      {band ? null : (
+        <p className="text-caption text-muted-foreground" data-testid="match-picks-origin">
+          {t("match.intelligence.picksOrigin")}
+        </p>
+      )}
       <Carousel
         label={t("match.carousel.picksLabel")}
         slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
-        single
+        single={!band}
       >
         {picks.map((p) => (
           <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
@@ -119,7 +142,7 @@ export function UpcomingPicksView({
 }
 
 /** The match's picks before kick-off, from the picks board (`/picks`), as PrediGol Intelligence shows them. */
-export function UpcomingPicks({ ctx }: { ctx: MatchCtx }) {
+export function UpcomingPicks({ ctx, band = false }: { ctx: MatchCtx; band?: boolean }) {
   const q = useMatchPicks(ctx);
   const focused = useFocusedPick();
   const board = q.data?.data;
@@ -137,17 +160,22 @@ export function UpcomingPicks({ ctx }: { ctx: MatchCtx }) {
     <UpcomingPicksView
       load={load}
       focused={focused}
-      renderPick={(p, rank, shadow, isFocused) => (
-        <PickCard
-          pick={p}
-          rank={rank}
-          shadow={shadow}
-          autoOpenWhy={isFocused}
-          hideMatch
-          onMatch
-          className="h-full"
-        />
-      )}
+      band={band}
+      renderPick={(p, rank, shadow, isFocused) =>
+        band ? (
+          <MatchPickSlide pick={p} shadow={shadow} autoOpenWhy={isFocused} />
+        ) : (
+          <PickCard
+            pick={p}
+            rank={rank}
+            shadow={shadow}
+            autoOpenWhy={isFocused}
+            hideMatch
+            onMatch
+            className="h-full"
+          />
+        )
+      }
     />
   );
 }

@@ -1651,5 +1651,10 @@
     "pickWhyTitle": "Cada pick y por qué terminó así",
     "pickWhyNone": "PrediGol no publicó picks antes del inicio de este partido.",
     "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian."
+  },
+  "picksBand": {
+    "title": "Picks de PrediGol para este partido",
+    "subtitle": "Los de más valor primero. Cada uno con su cuota y su estado.",
+    "priceAt": "Cuota de referencia · {ago}"
   }
 }
