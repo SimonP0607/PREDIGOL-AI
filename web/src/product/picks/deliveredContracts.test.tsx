@@ -133,3 +133,21 @@ describe("the words", () => {
     }
   });
 });
+
+describe("the compact card's reason (IA-277)", () => {
+  test("Intelligence's why, in the reader's language, or nothing", async () => {
+    const { serverWhy } = await import("@/product/shared/serverWhy");
+    const why = {
+      verdict: "explicable" as const,
+      es: "El rival perdió 5 de 7 fuera.",
+      en: "Lost 5 of 7 away.",
+      facts: [],
+      against: false,
+    };
+    expect(serverWhy(why)).toBe("El rival perdió 5 de 7 fuera.");
+    setLocale("en");
+    expect(serverWhy(why)).toBe("Lost 5 of 7 away.");
+    expect(serverWhy({ ...why, en: null })).toBe("El rival perdió 5 de 7 fuera.");
+    expect(serverWhy(null)).toBeNull();
+  });
+});
