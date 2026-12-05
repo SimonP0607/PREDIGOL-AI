@@ -25,3 +25,7 @@ Todas las tablas de liga con partido en las próximas 72 h (107 tablas, 1.716 eq
 ## Lo que no cambia
 
 El criterio de UX-071 para los grupos de la segunda fase («Relegation Group»: se leen como pelea por no descender) y todo lo demás de v5. `FBI_CONTEXT_PLACES` sigue en sombra hasta una nueva auditoría tras el despliegue.
+
+## IA-293 · Una plaza sin nombre es «continental»
+
+Revisión a mano de 17 ligas principales (5-dic): la regla que llamaba Conference League a una plaza continental sin nombre en una tabla de la UEFA acertaba en la Bundesliga y la Serie A (6.º) pero no en la Ligue 1, cuyo 4.º («Qualifying») va a la previa de la Champions. Ahora solo se nombra la competición que nombra el proveedor; lo demás es «plaza internacional».
