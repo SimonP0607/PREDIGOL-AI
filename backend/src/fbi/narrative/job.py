@@ -1050,10 +1050,11 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     with none - 2 of the 8 v4 refusals of the first shadow hour, 4-dic-2026) is the same chronicle without that paragraph: those
     sentences are dropped and nothing of the story's own paragraphs is touched. Otherwise ``refused`` is returned as it was.
 
-    IA-291 (``trim_over``, the v4 only - v3, the readers' chronicle, is left as it was): a paragraph with more sentences than its limit
-    keeps its first ones up to the limit, the same in both languages; the ones past the limit count as taken out (the one-in-three share
-    applies) and what is left is checked again. In production (4-dic 18:47 to 5-dic 01:37 UTC), 11 of the 13 refused v4 chronicles
-    named a paragraph over its limit - almost always the form - and for 5 of them it was the only kind of fault."""
+    IA-291 (``trim_over``): a paragraph with more sentences than its limit keeps its first ones up to the limit, the same in both
+    languages; the ones past the limit count as taken out (the one-in-three share applies) and what is left is checked again. In
+    production (4-dic 18:47 to 5-dic 01:37 UTC), 11 of the 13 refused v4 chronicles named a paragraph over its limit - almost always the
+    form - and for 5 of them it was the only kind of fault. IA-310: the readers' v3 too - of its 40 refusals of 48 h (6-dic-2026), 17
+    named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all."""
     drop: dict[str, set[int]] = {}
     for p in refused.problems:
         m = _INDEXED.match(p.where)
@@ -1172,7 +1173,7 @@ class Spec:
     extra: ExtraCheck | None = None
     tool: str = "submit_narrative"
     trim_over: bool = False
-    """IA-291: ``salvage`` keeps a paragraph over its limit up to the limit (the v4 only)."""
+    """IA-291: ``salvage`` keeps a paragraph over its limit up to the limit (the v4; IA-310: the v3 too)."""
     normalize: Callable[[Any], Any] | None = None
     """IA-301: what a prompt's answer is made into before it is checked - the v4 writes Spanish decimals with a comma; IA-306: both make
     a meeting of two years or more read in years and «también no» read «tampoco» (``tidy``)."""
@@ -1183,7 +1184,7 @@ class Spec:
     its shape still gets the second chance at its content that every other answer gets."""
 
 
-V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, normalize=normalize_v3)
+V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3)
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,
