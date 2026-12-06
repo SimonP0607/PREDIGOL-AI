@@ -28,7 +28,7 @@ def client(migrated_database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[
     reset_cache()
     system.forget_health()
     opened: list[int] = []
-    real = system.read_only_connection
+    real = system.read_only_connection  # type: ignore[attr-defined]  # the name the router imported, patched below
 
     def counting() -> Any:
         opened.append(1)
