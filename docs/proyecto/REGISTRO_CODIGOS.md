@@ -785,7 +785,7 @@ Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identi
 
 ## Siguiente número libre
 
-CI-023 · SEG-005 · UX-310 · BE-119 · FE-011 · OPS-028 · DOC-017
+CI-023 · SEG-011 · UX-310 · BE-119 · FE-011 · OPS-028 · DOC-017
 
 IA-302
 
