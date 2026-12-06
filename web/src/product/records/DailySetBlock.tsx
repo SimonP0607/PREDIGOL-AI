@@ -11,7 +11,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ArrowRight, Target, Trophy } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
-import { formatDateLong, formatTime } from "@/lib/time";
+import { formatDate, formatDateLong, formatTime, shiftDay } from "@/lib/time";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { RelatedPick } from "@/lib/api/v1/types_me_today";
 import type { DailyBoard } from "@/lib/api/v1/types_records";
@@ -27,7 +27,7 @@ import {
 } from "@/product/shared/States";
 import { EvaluationBadge } from "./Badges";
 import { DailyItemCard } from "./DailyItemCard";
-import { DayNav } from "./DayNav";
+import { DayFacts } from "./DayNav";
 import { DEFAULT_DAILY_ORDER, orderDaily, type DailyOrder } from "./dailyOrder";
 import { noPickView, type NoPickLoad } from "./noPick";
 import { DayHighlights } from "@/product/shared/DayHighlights";
@@ -39,6 +39,13 @@ type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
 /** The product day is a calendar day in the board's own zone (America/Bogota). */
 function dayLabel(day: string, zone: string): string {
   return formatDateLong(`${day}T12:00:00Z`, zone);
+}
+
+/** «Picks de hoy», «Picks de ayer», «Picks del 4 dic» (lámina K08): the set's title says its day. */
+function dayTitle(day: string, today: string): string {
+  if (day === today) return t("records.daily.titleToday");
+  if (day === shiftDay(today, -1)) return t("records.daily.titleYesterday");
+  return t("records.daily.titleDay", { date: formatDate(`${day}T12:00:00Z`, "America/Bogota") });
 }
 
 export function EvaluationNote() {
@@ -94,8 +101,11 @@ function DailySetBlockBody({
   variant?: "page" | "home";
   /** A title of its own (Home's "Ayer · aún por terminar"). */
   title?: string | undefined;
-  /** The page's day navigation: the previous days' sets stay readable, never gone. */
-  nav?: { day: string; today: string; onDay: (day: string) => void } | undefined;
+  /**
+   * The page's day (its strip of days is in the page's header, láminas K01/K08): the set says which day it is, its date
+   * and what it came to; the previous days' sets stay readable, never gone.
+   */
+  nav?: { day: string; today: string } | undefined;
   /** Today's set: why it is empty (GET /today). Not for another day, never for the evaluation records. */
   noPick?: NoPickLoad | undefined;
   /** On a day without picks, whether «Lo más interesante de hoy» goes under the reason (Inicio turns it off when «Qué se juega» already says the same). */
@@ -209,7 +219,7 @@ function DailySetBlockBody({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <SectionHeader
           className="min-w-0"
-          title={title ?? t("records.daily.title")}
+          title={title ?? (nav ? dayTitle(nav.day, nav.today) : t("records.daily.title"))}
           subtitle={
             board && variant === "home"
               ? t("records.daily.subtitle", { date: dayLabel(board.day, board.timezone) }) +
@@ -220,15 +230,21 @@ function DailySetBlockBody({
               : undefined
           }
           icon={
+            // lámina K08: «Picks de hoy» on its own on the page; Inicio keeps its mark
             variant === "home" ? (
               <Target aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-            ) : (
+            ) : nav ? undefined : (
               <Trophy aria-hidden className="h-4 w-4 text-gold" />
             )
           }
           action={variant === "home" ? { label: t("home.picks.seeAll"), to: "/picks" } : undefined}
         />
         <div className="flex items-center gap-2">
+          {variant === "page" && items.length > 1 ? (
+            <span aria-hidden className="hidden text-caption text-muted-foreground sm:inline">
+              {t("records.daily.orderShort")}
+            </span>
+          ) : null}
           {variant === "page" && items.length > 1 ? (
             <Segmented
               label={t("records.daily.order")}
@@ -252,7 +268,7 @@ function DailySetBlockBody({
           ) : null}
         </div>
       </div>
-      {nav ? <DayNav day={nav.day} today={nav.today} onDay={nav.onDay} items={items} /> : null}
+      {nav ? <DayFacts day={nav.day} today={nav.today} items={items} /> : null}
       {evaluation ? <EvaluationNote /> : null}
       {query.isError && board ? <StaleNote onRetry={() => void query.refetch()} /> : null}
       {body}
