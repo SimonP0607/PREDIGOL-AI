@@ -33,6 +33,8 @@ for d in "${dumps[@]}"; do  # newest first
   if jq -e '.offsite.verified_at' "$manifest" > /dev/null 2>&1; then checked=1; fi
   newer_is_copied=$verified_newer
   if (( checked )); then verified_newer=1; fi
+  # A deploy's dump that backup.sh chose not to copy (SEG-005) waits for nothing: it rotates as if off-server copies were off.
+  if jq -e '.offsite.skipped' "$manifest" > /dev/null 2>&1; then checked=1; fi
   [[ -n "${keep[$d]:-}" ]] && continue
   if [[ -n "$protect" && "${d%.dump}" == "$protect" ]]; then echo "kept $d: the last dump that passed its restore test"; continue; fi
   if (( offsite && ! checked )); then

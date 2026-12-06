@@ -26,13 +26,16 @@ def tools_present() -> bool:
 
 
 RCLONE_STUB = """#!__PY__
-import fnmatch, json, os, shutil, sys, time
+import fnmatch, json, os, re, shutil, sys, time
 
 ROOT = os.environ["RCLONE_STUB_ROOT"]
 LOCKED = [p for p in os.environ.get("RCLONE_STUB_LOCKED", "").split(",") if p]
+DENY_PUT = [p for p in os.environ.get("RCLONE_STUB_DENY_PUT", "").split(",") if p]
 LOG = os.environ.get("RCLONE_STUB_LOG")
 REFUSAL = os.environ.get("RCLONE_STUB_REFUSAL", "AccessDenied: the object is locked")
 SHORT = bool(os.environ.get("RCLONE_STUB_SHORT_UPLOAD"))
+TRUNCATE = os.environ.get("RCLONE_STUB_TRUNCATE_MATCH", "")
+REMOTE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):(.*)$", re.S)
 VALUE_FLAGS = {"s3-chunk-size", "s3-upload-concurrency", "retries", "low-level-retries", "contimeout", "timeout", "count",
                "transfers", "checkers", "include", "exclude", "min-age", "min-size", "log-level", "stats", "log-file", "filter"}
 flags, positional, args = {}, [], sys.argv[1:]
@@ -55,16 +58,27 @@ if LOG:
         fh.write(json.dumps({"argv": sys.argv[1:]}) + "\\n")
 
 
+def remote(path):  # the part after `name:` of a remote path (any remote name: r2:, PITRTOKEN:); None for a local path
+    m = REMOTE.match(path)
+    return m.group(2) if m else None
+
+
 def real(path):
-    return os.path.join(ROOT, path[3:]) if path.startswith("r2:") else path
+    rest = remote(path)
+    return os.path.join(ROOT, rest) if rest is not None else path
 
 
 def key(path):
-    return path[3:].split("/", 1)[1] if path.startswith("r2:") and "/" in path[3:] else ""
+    rest = remote(path)
+    return rest.split("/", 1)[1] if rest and "/" in rest else ""
 
 
 def locked(path):
-    return path.startswith("r2:") and any(key(path).startswith(p) for p in LOCKED)
+    return remote(path) is not None and any(key(path).startswith(p) for p in LOCKED)
+
+
+def denied(path):
+    return remote(path) is not None and any(key(path).startswith(p) for p in DENY_PUT)
 
 
 def die(msg, code=1):
@@ -72,14 +86,15 @@ def die(msg, code=1):
     sys.exit(code)
 
 
-def no_head():
+def no_head(path):
     # What the real R2 does to rclone 1.60.x (Ubuntu 24.04 ships 1.60.1), seen on the real bucket on 2026-10-26: the answer to the PUT
     # carries a version id, rclone then asks HEAD <object>?versionId=..., R2 answers 501 NotImplemented, and rclone reports the
-    # upload as failed although the object IS stored. `no_head` (in the [r2] section of the config file, as RCLONE_CONFIG_R2_NO_HEAD,
-    # or --s3-no-head) makes rclone trust the 200 of the PUT instead.
+    # upload as failed although the object IS stored. `no_head` (in the remote's section of the config file, as
+    # RCLONE_CONFIG_<NAME>_NO_HEAD, or --s3-no-head) makes rclone trust the 200 of the PUT instead.
     if "s3-no-head" in flags:
         return True
-    env = os.environ.get("RCLONE_CONFIG_R2_NO_HEAD")
+    name = REMOTE.match(path).group(1)
+    env = os.environ.get("RCLONE_CONFIG_" + name.upper() + "_NO_HEAD")
     if env is not None:
         return env.strip().lower() == "true"
     conf, section = os.environ.get("RCLONE_CONFIG", ""), None
@@ -89,7 +104,7 @@ def no_head():
                 line = line.strip()
                 if line.startswith("[") and line.endswith("]"):
                     section = line[1:-1]
-                elif section == "r2":
+                elif section == name:
                     k, _, v = line.partition("=")
                     if k.strip() == "no_head":
                         return v.strip().lower() == "true"
@@ -100,6 +115,8 @@ def put(src, dst):
     target = real(dst)
     src = real(src)
     size = os.path.getsize(src)
+    if denied(dst):
+        die("%s: AccessDenied: this token cannot write here" % dst)
     if os.path.exists(target):
         same = os.path.getsize(target) == size
         if "immutable" in flags and same:
@@ -110,10 +127,10 @@ def put(src, dst):
             die("%s: %s" % (dst, REFUSAL))
     os.makedirs(os.path.dirname(target), exist_ok=True)
     shutil.copyfile(src, target)
-    if SHORT and target.endswith(".age"):
+    if (SHORT and target.endswith(".age")) or (TRUNCATE and TRUNCATE in dst):
         with open(target, "r+b") as fh:
             fh.truncate(max(size - 1, 0))
-    if dst.startswith("r2:") and not no_head():
+    if remote(dst) is not None and not no_head(dst):
         die("%s: Failed to copy: NotImplemented: Not Implemented status code: 501, request id: , host id: "
             % os.path.basename(dst))
     return "copied"
@@ -193,7 +210,7 @@ else:
 """
 
 DOCKER_STUB = """#!__PY__
-import json, os, sys
+import json, os, subprocess, sys
 
 STATE = os.environ["DOCKER_STUB_STATE"]
 with open(STATE) as fh:
@@ -206,7 +223,58 @@ def save():
         json.dump(state, fh)
 
 
+def run_inner(script, extra):
+    # `docker run --entrypoint sh IMAGE -c SCRIPT ARG0 ARGS...`: the container's shell script, run here with the real sh. The programs it
+    # calls are recorders (pgbackrest writes its argument list, one JSON line per call, to pgbackrest-argv.log beside docker.json).
+    here = os.path.dirname(STATE)
+    fake = os.path.join(here, "container-bin")
+    os.makedirs(fake, exist_ok=True)
+    bodies = {
+        "predigol-entrypoint": "#!/bin/sh\\nexit 0\\n",
+        "su-exec": "#!/bin/sh\\nshift\\nexec \\"$@\\"\\n",
+        "postgres": "#!/bin/sh\\nexit 0\\n",
+        "pgbackrest": "#!" + sys.executable + "\\nimport json, os, sys\\nwith open(" + repr(os.path.join(here, "pgbackrest-argv.log")) +
+                      ", 'a') as fh:\\n    fh.write(json.dumps(sys.argv[1:]) + chr(10))\\nsys.exit(1 if os.environ.get('PGBACKREST_STUB_FAILS') else 0)\\n",
+    }
+    for name, body in bodies.items():
+        path = os.path.join(fake, name)
+        with open(path, "w") as fh:
+            fh.write(body)
+        os.chmod(path, 0o755)
+    env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"])
+    if state.get("pgbackrest_fails"):
+        env["PGBACKREST_STUB_FAILS"] = "1"
+    return subprocess.run(["sh", "-c", script, *extra], env=env, check=False).returncode
+
+
+def env_file_values(path):
+    values = {}
+    with open(path) as fh:
+        for line in fh:
+            line = line.rstrip("\\n")
+            if "=" in line and not line.lstrip().startswith("#"):
+                name, value = line.split("=", 1)
+                values[name] = value
+    return values
+
+
 if args[:1] == ["compose"]:
+    if "up" in args:
+        # What compose builds the container from: the --env-file, but a variable that is set in the caller's ENVIRONMENT wins
+        # over it - even an empty one. A script that edits the file and then runs `compose up` therefore gets its OLD values
+        # unless it unsets them first (lib.sh exports every name the file holds).
+        file_values = env_file_values(args[args.index("--env-file") + 1])
+        names = {k for k in set(file_values) | set(os.environ) if k.startswith("PITR_S3_")}
+        effective = {k: os.environ[k] if k in os.environ else file_values.get(k, "") for k in sorted(names)}
+        state.setdefault("ups", []).append({"args": args[args.index("up") + 1:], "env": effective})
+        box = state.setdefault("pg", {"image": "predigol-postgres:stand-in"})
+        box["status"] = "running"
+        if not state.get("ignores_up"):  # (a compose that finds nothing to change leaves the container as it was)
+            box["env"] = effective
+        bad = state.get("unhealthy_with_pitr") and effective.get("PITR_S3_BUCKET")
+        box["health"] = "unhealthy" if bad else "healthy"
+        save()
+        sys.exit(0)
     if "exec" not in args:
         sys.exit(0)
     tail = args[args.index("exec") + 1:]
@@ -214,9 +282,13 @@ if args[:1] == ["compose"]:
     assert tail[0] == "postgres", tail
     prog, rest = tail[1], tail[2:]
     if prog == "psql":
+        if state.get("psql_fails"):
+            sys.exit(1)
         query = [rest[i + 1] for i, a in enumerate(rest) if a == "-c"][-1]
         if "alembic_version" in query:
             print("0093")
+        elif "status_group = 'live'" in query:
+            print(state.get("live", 0))
         elif "json_build_object" in query:
             print(json.dumps({"core.fixtures": 10, "auth.users": 2}))
         elif "jsonb_build_object" in query and "catalog" in state:
@@ -233,7 +305,69 @@ if args[:1] == ["compose"]:
         sys.exit(1 if os.environ.get("DOCKER_STUB_RESTORE_FAILS") else 0)
     sys.exit(0)
 
-if args[:2] == ["ps", "-a"]:
+if args[:1] == ["inspect"]:  # state["pg"] = the database container, state["boxes"][name] = a throwaway one: {status, health, image}
+    box = state.get("pg") if args[-1] == "predigol-postgres" else state.get("boxes", {}).get(args[-1])
+    if box is None:
+        sys.stderr.write("Error: No such object: %s\\n" % args[-1])
+        sys.exit(1)
+    out = args[args.index("-f") + 1]
+    env_lines = "".join("%s=%s\\n" % kv for kv in sorted(box.get("env", {}).items()))
+    out = out.replace("{{range .Config.Env}}{{println .}}{{end}}", env_lines)
+    out = out.replace("{{if .State.Health}}{{.State.Health.Status}}{{end}}", box.get("health", ""))
+    out = out.replace("{{.State.Status}}", box["status"]).replace("{{.Config.Image}}", box["image"])
+    if "{{" in out:
+        sys.stderr.write("the stand-in docker does not know the format %s\\n" % args)
+        sys.exit(9)
+    print(out)
+elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info | stanza-create | check
+    words = args[1:]
+    while words and words[0].startswith("-"):
+        words = words[2:] if words[0] in ("-u", "-e", "-w") else words[1:]
+    container, prog, tail = words[0], words[1], words[2:]
+    if prog == "psql" and container in state.get("boxes", {}):  # a throwaway server: promoted unless it never finishes recovering
+        if state["boxes"][container]["status"] != "running":
+            sys.stderr.write("Error response from daemon: container is not running\\n")
+            sys.exit(1)
+        print("f" if state["boxes"][container].get("promoted") else "t")
+        sys.exit(0)
+    if prog != "predigol-pitr":
+        sys.stderr.write("the stand-in docker does not know %s\\n" % args)
+        sys.exit(9)
+    box = state.setdefault("pitr", {})
+    box.setdefault("calls", []).append(tail[0])
+    save()
+    if tail[0] == "info":
+        print(json.dumps([{"status": {"code": 0}}] if box.get("stanza") else []))
+    elif tail[0] == "stanza-create":
+        box["stanza"] = True
+        save()
+    elif tail[0] == "check" and state.get("pitr_check_fails"):
+        sys.stderr.write("ERROR: [082]: WAL segment was not archived before the 60000ms timeout\\n")
+        sys.exit(1)
+elif args[:1] == ["run"]:  # pitr.sh test / restore (a detached, named throwaway server) and recover (a foreground one-off)
+    code = 0
+    if "--entrypoint" in args:
+        inner = args[args.index("--entrypoint") + 1:]  # sh IMAGE -c SCRIPT [ARG0 ARGS...]
+        if inner[0] == "sh" and len(inner) > 3 and inner[2] == "-c":
+            code = run_inner(inner[3], inner[4:])
+    state.setdefault("runs", []).append(args)
+    if "--name" in args:
+        crashes = bool(state.get("throwaway_crashes")) or code != 0  # it never finishes recovering: it is not running any more
+        state.setdefault("boxes", {})[args[args.index("--name") + 1]] = {
+            "status": "exited" if crashes else "running",
+            "health": "",
+            "image": "throwaway",
+            "promoted": not crashes,
+        }
+        print("container-id")
+    save()
+    if "--name" not in args:
+        sys.exit(code)
+elif args[:2] == ["rm", "-f"]:
+    state.get("boxes", {}).pop(args[2], None)
+    state.setdefault("rm", []).append(args[2])
+    save()
+elif args[:2] == ["ps", "-a"]:
     if "-q" in args:
         volume = [a.split("=", 1)[1] for a in args if a.startswith("volume=")][0]
         print("\\n".join("c%d" % n for n, c in enumerate(state.get("containers", [])) if volume in state.get("uses", {}).get(c, [])))
@@ -267,11 +401,12 @@ elif args[:2] == ["volume", "inspect"]:
         sys.exit(1)
     print(state["volumes"][name].get("project", ""))
 elif args[:2] == ["volume", "rm"]:
-    if args[2] in state.get("volume_rm_fails", []):
-        sys.stderr.write("Error response from daemon: unable to remove volume %s\\n" % args[2])
-        sys.exit(1)
-    state["volumes"].pop(args[2])
-    state.setdefault("removed_volumes", []).append(args[2])
+    for name in [a for a in args[2:] if not a.startswith("-")]:
+        if name in state.get("volume_rm_fails", []):
+            sys.stderr.write("Error response from daemon: unable to remove volume %s\\n" % name)
+            sys.exit(1)
+        state.get("volumes", {}).pop(name, None)
+        state.setdefault("removed_volumes", []).append(name)
     save()
 else:
     sys.stderr.write("the stand-in docker does not know %s\\n" % args)
@@ -292,6 +427,18 @@ while [[ $# -gt 0 ]]; do
 done
 emit() { echo "age-encryption.org/v1"; cat "${in:-/dev/stdin}"; }
 if [[ -n "$out" ]]; then emit > "$out"; else emit; fi
+"""
+
+INSTALL_STUB = """#!/usr/bin/env bash
+# install without -o / -g (the tests do not run as root; the scripts ask for the owner postgres has inside its container)
+args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o | -g) shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+exec "$REAL_INSTALL" "${args[@]}"
 """
 
 DATE_STUB = """#!/usr/bin/env bash
@@ -324,6 +471,7 @@ class Sandbox:
             ("docker", DOCKER_STUB),
             ("age", AGE_STUB),
             ("date", DATE_STUB),
+            ("install", INSTALL_STUB),
         ):
             path = self.stubs / name
             path.write_text(body.replace("__PY__", py))
@@ -390,6 +538,7 @@ class Sandbox:
             RCLONE_CONFIG=str(self.root / "rclone.conf"),
             DOCKER_STUB_STATE=str(self.docker_state),
             REAL_DATE=shutil.which("date") or "/usr/bin/date",
+            REAL_INSTALL=shutil.which("install") or "/usr/bin/install",
         )
         env.update(self.extra_env)
         env.update(extra)

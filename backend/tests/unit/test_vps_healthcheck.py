@@ -263,9 +263,12 @@ def test_empty_raw_files_of_the_last_week_are_a_warning_and_none_is_silent(sb: S
 
 
 @needs_tools
-def test_nothing_is_said_about_the_bucket_until_one_is_configured(sb: Sandbox) -> None:
+def test_no_bucket_configured_is_a_warning_and_an_alert_not_silence(sb: Sandbox) -> None:
+    """H-BAK-02 (SEG-005): with no off-server copy every dump lives on one disk; the monitor used to say "ok" about it."""
     sb.set_env(BACKUP_RCLONE_REMOTE=None, RAW_RCLONE_REMOTE=None)
-    assert _offsite_verdict(sb) == []
+    verdict = _offsite_verdict(sb)
+    assert any("NO off-server copy is configured" in line for line in verdict), verdict
+    assert [a.split(" ", 2)[:2] for a in _alerts(verdict)] == [["backup.offsite", "SEV2"]], verdict
 
 
 @needs_tools
