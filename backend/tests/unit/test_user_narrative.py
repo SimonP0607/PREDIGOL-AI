@@ -802,3 +802,13 @@ def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     fixed = un.normalize_v3(out)
     assert (fixed.es.h2h[0].text, fixed.en.h2h[0].text) == ("Fue hace 7 años.", "It was 7 years ago.")
     assert "BELOW the zone above it" in un.GLOSSARY["stakes_gap_up"] and "ABOVE the zone below it" in un.GLOSSARY["stakes_gap_down"]
+
+
+def test_a_parameter_name_is_never_told_to_a_reader_ia311() -> None:
+    """IA-311 (third v4 sample for the owner, 6-dic-2026): «Plaza Amador llega con cinco victorias, con un ppg de 2,5»."""
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:form.home"]), lang=lang, section="home", inp=inp())
+
+    assert "only the system says" in (why("Manchester United llega con 3 victorias, con un ppg de 2,0.") or "")
+    assert "only the system says" in (why("Manchester United arrive with a PPG of 2.0.", lang="en") or "")
+    assert why("Manchester United suma 2,0 puntos por partido en sus últimos 5.") is None

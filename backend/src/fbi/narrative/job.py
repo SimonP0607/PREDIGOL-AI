@@ -499,8 +499,10 @@ FORBIDDEN: Final[dict[str, re.Pattern[str]]] = {
 
 SYSTEM_TOKENS: Final = re.compile(
     r"\b(?:1X2|BTTS|OU|AH|DC|CONFIRMED|PROBABLE|RUMOR|CONTRADICTORY|OUTDATED|DESCRIPTIVE|VALIDATED|UNCALIBRATED|CALIBRATED|"
-    r"NOT_FIT|PRODUCT_ONLY|INSUFFICIENT)\b|\b\w+_\w+\b|\b[PE]:\S*|https?://|www\.|@|\*\*|`")
-"""What only the system says: codes in capitals, names with underscores, references, links, markdown."""
+    r"NOT_FIT|PRODUCT_ONLY|INSUFFICIENT)\b|\b\w+_\w+\b|\b[PE]:\S*|https?://|www\.|@|\*\*|`|(?i:\bppg\b)")
+"""What only the system says: codes in capitals, names with underscores, references, links, markdown. IA-311: «ppg», the name of a
+parameter («con un ppg de 2,5»: third v4 sample for the owner, 6-dic-2026; 2 of 658 readers' chronicles of 7 days) - a reader reads
+«puntos por partido»."""
 
 CAUSAL: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bporque\b", r"\bpor (?:eso|ello|lo que|lo tanto|esa razon)\b", r"\basi que\b", r"\bde (?:modo|manera) que\b",

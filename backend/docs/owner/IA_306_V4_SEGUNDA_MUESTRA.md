@@ -14,3 +14,7 @@ La segunda muestra de la crónica v4 se hizo con el código desplegado con IA-30
 El glosario que reciben las dos versiones explica ahora la dirección de cada distancia: `gap_up` son los puntos que le faltan para subir a la zona de arriba y `gap_down`, el margen sobre la zona de abajo.
 
 Ninguno de estos cambios toca las puertas de publicación de la v4: sigue sin llegar a los lectores hasta superar sus umbrales y que el dueño revise la muestra. Los cambios de la v3 solo arreglan la forma de las frases; ningún dato cambia.
+
+## IA-311 · «ppg» (tercera muestra, 6-dic-2026)
+
+La tercera muestra, con el código de `main` medido en el LAB, decía «Plaza Amador llega con cinco victorias en sus últimos seis partidos, con un ppg de 2,5». «ppg» es el nombre del parámetro, no una palabra para el lector. En la v3 de lectores pasó en 2 de 658 crónicas en 7 días. Ahora la comprobación común lo trata como un código del sistema: la frase se pide de nuevo o se quita, y el lector lee «puntos por partido».
