@@ -602,5 +602,11 @@
       "chosen": "Chosen team:",
       "rival": "Opponent:"
     }
+  },
+  "row": {
+    "model": "PrediGol {pct}",
+    "market": "Market {pct}",
+    "ev": "EV {ev}",
+    "hint": "Tap a price to add it to your parlay; the bookmark keeps it in My picks."
   }
 }

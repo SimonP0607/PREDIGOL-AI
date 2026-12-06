@@ -4,7 +4,8 @@
   "liveNone": "No recent live data",
   "picks": {
     "seeAll": "See all",
-    "allTile": "See all picks"
+    "allTile": "See all picks",
+    "seeCount": "See all {count}"
   },
   "parlays": {
     "seeDetail": "See details",
@@ -229,7 +230,8 @@
     "matchesLabel_other": "matches today",
     "liveLabel": "live",
     "why": "See why",
-    "matchesToday": "Today's matches"
+    "matchesToday": "Today's matches",
+    "updated": "Updated {time}"
   },
   "todayMatches": {
     "title": "Today's matches",

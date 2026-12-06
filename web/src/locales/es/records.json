@@ -602,5 +602,11 @@
       "chosen": "Equipo elegido:",
       "rival": "Rival:"
     }
+  },
+  "row": {
+    "model": "PrediGol {pct}",
+    "market": "Mercado {pct}",
+    "ev": "VE {ev}",
+    "hint": "Toca una cuota para agregarla a tu parlay; el marcador la guarda en Mis picks."
   }
 }
