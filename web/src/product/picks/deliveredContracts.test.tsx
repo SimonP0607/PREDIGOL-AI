@@ -151,3 +151,39 @@ describe("the compact card's reason (IA-277)", () => {
     expect(serverWhy(null)).toBeNull();
   });
 });
+
+describe("IA-295: the pick of the day's and the parlay leg's short why", () => {
+  test("a recorded leg carries Intelligence's sentence in the reader's language; without it, none", async () => {
+    const { viewOfRecord } = await import("@/product/parlays/legs");
+    const leg = {
+      leg_no: 1,
+      pick_id: 7,
+      match: {
+        fixture_id: 3,
+        kickoff_at: "2031-06-16T18:00:00Z",
+        status_group: "scheduled",
+        competition: { id: 1, name: "Liga", country: "CO", logo_url: null, flag_url: null },
+        home: { id: 1, name: "A", logo_url: null },
+        away: { id: 2, name: "B", logo_url: null },
+        score_home: null,
+        score_away: null,
+      },
+      market_key: "1X2",
+      selection: "Home",
+      line: "0",
+      odds: "2.0",
+      bookmaker: null,
+      p_model: "0.5",
+      p_low: "0.45",
+      p_market: "0.45",
+      ev: "0.1",
+      status: "PENDING",
+    } as never;
+    const withWhy = {
+      ...(leg as object),
+      why_short: { verdict: "explicable", es: "A gana en casa.", en: "A wins at home." },
+    } as never;
+    expect(viewOfRecord(withWhy).serverWhy).toBe("A gana en casa.");
+    expect(viewOfRecord(leg).serverWhy).toBeNull();
+  });
+});

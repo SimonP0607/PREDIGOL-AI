@@ -24,6 +24,7 @@ import { isLivePhase, matchPhaseOf } from "@/product/matches/status";
 import { MatchStateBadge, ResultBadge, Units } from "./Badges";
 import { hasStarted } from "./model";
 import { PickReasons } from "./PickReasons";
+import { serverWhy } from "@/product/shared/serverWhy";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import { PickPriceColumn } from "./PickPriceColumn";
 import { pickableOfItem } from "./pickable";
@@ -224,7 +225,14 @@ export function DailyItemCard({
             {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
           </div>
         )}
-        <PickReasons item={item} variant="paragraph" />
+        {serverWhy(item.why) ? (
+          // IA-295: with Intelligence's short why present, the card says it as it comes - not the reasons composed here
+          <p className="text-sm leading-snug text-muted-foreground" data-testid="daily-server-why">
+            {serverWhy(item.why)}
+          </p>
+        ) : (
+          <PickReasons item={item} variant="paragraph" />
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
