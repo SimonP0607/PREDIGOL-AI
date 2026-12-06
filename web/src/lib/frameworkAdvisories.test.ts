@@ -6,6 +6,9 @@
  *   @tanstack/react-start < 1.168.60, @tanstack/start-server-core < 1.169.39   GHSA-qx66-fv34-fjm8 (reflected XSS
  *     in server-function responses, unauthenticated)
  *   seroval <= 1.6.0 (GHSA-p6vx-979v-rg4c) and <= 1.6.2 (GHSA-jp82-f5mq-hwhp)    the serializer of the router
+ *   seroval < 1.6.10 (GHSA-9wx9-5pv9-3349) and < 1.6.11 (GHSA-f86p-h4j2-7qgj)     the same serializer: script injection
+ *     through RegExp sources, code injection through a typed array's constructor (SEG-009, audit of 18 Nov 2026,
+ *     H-API-07 / H-CI-04); seroval-plugins follows it in the same override of package.json
  *   zod < 4.6.6 (GHSA-mrhx-c7xc-m3w5)                                            pulled in by the router's build tools
  *
  * Read from bun.lock, which is exactly what the image installs (`bun install --frozen-lockfile`): every copy the
@@ -22,7 +25,12 @@ const LOCK = readFileSync(join(import.meta.dir, "..", "..", "bun.lock"), "utf8")
 const FLOORS: ReadonlyArray<readonly [string, string, string]> = [
   ["@tanstack/react-start", "1.168.60", "GHSA-qx66-fv34-fjm8"],
   ["@tanstack/start-server-core", "1.169.39", "GHSA-qx66-fv34-fjm8"],
-  ["seroval", "1.6.3", "GHSA-p6vx-979v-rg4c, GHSA-jp82-f5mq-hwhp"],
+  [
+    "seroval",
+    "1.6.11",
+    "GHSA-p6vx-979v-rg4c, GHSA-jp82-f5mq-hwhp, GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj",
+  ],
+  ["seroval-plugins", "1.6.11", "GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj (released with seroval)"],
   ["zod", "4.6.6", "GHSA-mrhx-c7xc-m3w5"],
 ];
 
