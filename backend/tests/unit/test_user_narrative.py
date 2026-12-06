@@ -768,3 +768,35 @@ def test_a_distance_to_a_zone_is_told_in_its_own_direction_ia305() -> None:
     assert why("Manchester United está a 3 puntos de las plazas internacionales y 9 puntos por encima de la zona de descenso.") is None
     assert why("Manchester United está tres puntos por debajo de las plazas internacionales.") is None
     assert "UP to the zone above" in (why("Manchester United are 3 points above the European places.", lang="en") or "")
+
+
+def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
+    """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
+    («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
+    assert un.tidy("Fue hace 84 meses, antes hace 30 meses y hace 13 meses.", "es") \
+        == "Fue hace 7 años, antes hace más de 2 años y hace 13 meses."
+    assert un.tidy("It was 24 months ago.", "en") == "It was 2 years ago."
+    assert un.tidy("También no juega Sidibe, y Le Mans también no cuenta con él.", "es") \
+        == "Tampoco juega Sidibe, y Le Mans tampoco cuenta con él."
+    assert un.tidy("Also not Sidibe, también no, 1.67 goals.", "en") == "Also not Sidibe, también no, 1.67 goals.", "only Spanish"
+    assert un.tidy("Media de 1.67 goles a favor y 2.00.", "es") == "Media de 1,67 goles a favor y 2,00."
+    old = (*[f for f in FACTS if f.ref != "P:h2h.meeting.1"],
+           F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=3, goals_away=0, winner="home", months_ago=84,
+             competition="Premier League"))
+
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:h2h.meeting.1"]), lang=lang, section="h2h", inp=inp(facts=old))
+
+    assert why("Manchester United ganó 3-0 hace 7 años en la Premier League.") is None
+    assert why("Manchester United won 3-0 more than 7 years ago.", lang="en") is None
+    assert "numbers not in what it cites" in (why("Manchester United ganó 3-0 hace 8 años.") or "")
+
+    def s(text: str) -> un.SentenceOut:
+        return un.SentenceOut(text=text, refs=["P:h2h.meeting.1"])
+
+    empty: dict[str, list[un.SentenceOut]] = {k: [] for k in un.SECTIONS}
+    out = un.NarrativeOut(es=un.LanguageOut(**{**empty, "h2h": [s("Fue hace 84 meses.")]}),
+                          en=un.LanguageOut(**{**empty, "h2h": [s("It was 84 months ago.")]}))
+    fixed = un.normalize_v3(out)
+    assert (fixed.es.h2h[0].text, fixed.en.h2h[0].text) == ("Fue hace 7 años.", "It was 7 years ago.")
+    assert "BELOW the zone above it" in un.GLOSSARY["stakes_gap_up"] and "ABOVE the zone below it" in un.GLOSSARY["stakes_gap_down"]
