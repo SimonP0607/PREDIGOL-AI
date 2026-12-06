@@ -268,7 +268,8 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/picks");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.picks);
-  await expect(page.getByRole("heading", { name: t.records.daily.title })).toBeVisible();
+  // láminas K01/K08: the page's set is titled by its day, today's first
+  await expect(page.getByRole("heading", { name: t.records.daily.titleToday })).toBeVisible();
   const items = body.data.set?.items ?? [];
   await expect(page.getByTestId("daily-item")).toHaveCount(items.length);
   if (items.length === 0) {
