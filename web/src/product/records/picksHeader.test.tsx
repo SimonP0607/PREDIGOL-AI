@@ -1,6 +1,6 @@
 /**
  * The head of Picks (láminas K01 y K08, auditoría correctiva 6-dic-2026): the strip of days with the chosen one pressed and the
- * arrows to the day before and after, the set titled by its day («Picks de hoy», «Picks de ayer», «Picks del …») with no trophy,
+ * arrows to the day before and after, the set titled by its day («Picks de hoy», «Picks de ayer», «Picks del 3 de diciembre») with no trophy,
  * and the day's date and what it came to under that title.
  */
 import { describe, expect, test } from "bun:test";
@@ -61,7 +61,6 @@ describe("the head of Picks", () => {
     const before = await renderPage(
       <DailySetBlock query={query("2026-12-03")} nav={{ day: "2026-12-03", today: TODAY }} />,
     );
-    expect(before).toContain("Picks del ");
-    expect(before).toContain("3 dic");
+    expect(before).toContain("Picks del 3 de diciembre");
   });
 });
