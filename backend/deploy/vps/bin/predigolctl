@@ -11,6 +11,8 @@
 #   predigolctl prune [--dry-run]  old images and build cache (bin/prune.sh); a deploy runs it by itself when it is done
 #   predigolctl pitr init|backup|verify|test|status|restore ...   point-in-time recovery (bin/pitr.sh)
 #   predigolctl incident list|show|note|severity|open|close ...   the incident register: causes, users affected, closing (bin/incident.sh)
+#   predigolctl pitr-enable /root/r2.env [--check-only] | --revert   switch point-in-time recovery on (or off): one planned
+#                                  restart of PostgreSQL (bin/pitr-enable.sh)
 #   predigolctl secrets-export [--out DIR]   the server's secrets, encrypted with the owner's age PUBLIC key, in one file for
 #                                  the password manager and the offline copy (bin/secrets-export.sh); no value is printed
 #   predigolctl alert-test         one test message to the owner's Telegram, through the function every alert uses (bin/alert-test.sh);
@@ -161,6 +163,7 @@ case "${1:-}" in
   import) shift; exec "$BIN/import.sh" "$@" ;;
   pitr) shift; exec "$BIN/pitr.sh" "$@" ;;
   incident) shift; exec "$BIN/incident.sh" "$@" ;;
+  pitr-enable) shift; exec "$BIN/pitr-enable.sh" "$@" ;;
   secrets-export) shift; exec "$BIN/secrets-export.sh" "$@" ;;
   alert-test) shift; exec "$BIN/alert-test.sh" "$@" ;;
   alert-drill) shift; exec "$BIN/alert-drill.sh" "$@" ;;
@@ -177,5 +180,5 @@ case "${1:-}" in
   pgstat) shift; exec "$BIN/pgstat.sh" "$@" ;;
   psql) compose exec -e PGOPTIONS="-c default_transaction_read_only=on" postgres psql -U fbi -d fbi ;;
   create-user) shift; cmd_create_user "$@" ;;
-  *) sed -n '2,33p' "$0"; exit 2 ;;
+  *) awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' "$0"; exit 2 ;;  # the whole header, however long it grows
 esac
