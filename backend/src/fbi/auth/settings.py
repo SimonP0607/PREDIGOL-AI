@@ -53,6 +53,11 @@ class AuthSettings(BaseSettings):
     lock_max_minutes: int = Field(default=1440, ge=1, le=10080)
     """Each further failure while the streak goes on doubles the lock, up to this."""
     recovery_codes: int = Field(default=10, ge=4, le=20)
+    hash_concurrency: int = Field(default=4, ge=1, le=64)
+    """Argon2 hashes or verifications one process runs at once (SEG-009, H-AUT-01): each takes 64 MiB, so a process
+    never uses more than this many times 64 MiB for passwords (4: 256 MiB; the API runs two processes)."""
+    hash_wait_seconds: float = Field(default=3.0, ge=0.1, le=30.0)
+    """How long a sign-in waits for one of those slots before it is answered 429 rate_limited (nothing counted)."""
 
     def required_roles(self) -> frozenset[str]:
         return frozenset(r.strip() for r in self.mfa_roles.split(",") if r.strip())

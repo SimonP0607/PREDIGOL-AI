@@ -210,7 +210,10 @@ def login(email: str, password: str, *, ip: str | None, user_agent: str | None) 
     # The client's own window first: it is the same for every address, and costs no database work.
     if throttle.BY_CLIENT.blocked(client):
         raise AuthError(429, "too_many_attempts", retry_after=throttle.BY_CLIENT.retry_after(client))
-    with write_connection() as conn:
+    # One of the process's Argon2 slots BEFORE the database (SEG-009, H-AUT-01): a sign-in waiting for one holds neither
+    # a connection nor memory, and one that gets none in time is answered 429 rate_limited with nothing counted
+    # (passwords.HashingBusyError, fbi.api.errors).
+    with passwords.hashing_slot(), write_connection() as conn:
         # The address first, by the same rule whether or not it has an account (R12; plan UX, A1): its streak is in
         # the database, read before the account is looked at - one decision at a time per address - so the answer
         # depends on the address alone, whichever API process answers, and after a restart. A refusal while locked
