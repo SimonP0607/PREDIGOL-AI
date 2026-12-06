@@ -127,25 +127,43 @@ def bits_apart(a: int, b: int) -> int:
 # ── the type of claim of a title (when no claim of the item says it) ────────────────────────────────────────────────────
 
 _TYPE_RULES: Final[tuple[tuple[str, re.Pattern[str]], ...]] = tuple((t, re.compile(p)) for t, p in (
+    # IA-308: a title that NAMES the probable line-ups is about them, whatever injury it mentions («probabili formazioni: Modric recuperato»)
+    ("alineaciones", r"\b(?:probabil\w* formazion\w*|predicted line ?ups?|possible line ?ups?|"
+                     r"alineacion\w* (?:posible|probable)\w*|alineaciones probables|onze provavel|compositions? probables?|"
+                     r"voraussichtliche aufstellung\w*)\b"),
     ("sanciones", r"\b(?:sancion\w*|suspendid\w*|suspension\w*|suspended|banned|ban|expulsad\w*|expulsion|tarjeta roja|red card|"
                   r"sancao|suspenso|squalific\w*|gesperrt|sperre)\b"),
     ("lesiones", r"\b(?:lesion\w*|lesionad\w*|injur\w*|baja\w*|ruled out|out for|se pierde|molestia\w*|duda para|doubtful|"
-                 r"lesao|lesionado|blessure|blesse|infortun\w*|verletz\w*|fitness|recupera\w*|knock|parte medico)\b"),
-    ("convocatorias", r"\b(?:convoca\w*|called up|call up|squad list|nomina|lista de|selecionad\w*|convocati|aufgebot)\b"),
-    ("alineaciones", r"\b(?:alineacion\w*|once titular|line ?up|lineups|starting xi|titulares|escalacao|formazione|aufstellung)\b"),
+                 r"lesao|lesionado|blessure|blesse|infortun\w*|verletz\w*|fitness|recupera\w*|knock|parte medico|"
+                 # IA-308 (C-15, 128 titles of the search bank, 6-dic-2026): the same news in the other languages of the first group
+                 r"(?:could|set to|will|to) miss|absent\w*|ausent\w*|desfalc\w*|fastidio|le ultime|teil ?training|"
+                 r"regress\w* as opcoes)\b"),
+    ("convocatorias", r"\b(?:convoca\w*|called up|call up|squad list|nomina|lista de|selecionad\w*|convocati|aufgebot|"
+                      r"la lista|lista del|squad to face)\b"),
+    ("alineaciones", r"\b(?:alineacion\w*|once titular|line ?ups?|lineups|starting xi|titulares|escalac\w*|formazion\w*|aufstellung|"
+                     r"(?:no|o|do) onze|titularidade)\b"),
     ("fichajes", r"\b(?:fichaj\w*|ficha\w*|refuerzo\w*|traspaso\w*|transfer\w*|sign\w*|contrat\w*|renuev\w*|renova\w*|cedid\w*|"
                  r"prestamo|loan\w*|mercato|calciomercato|wechsel|neuzugang)\b"),
     ("arbitraje", r"\b(?:arbitr\w*|referee\w*|var|juez|designacion)\b"),
     ("reglamento", r"\b(?:reglamento|regulation\w*|formato|format|norma\w*)\b"),
     ("declaraciones", r"\b(?:dijo|declar\w*|rueda de prensa|entrevista|said|says|press conference|interview|afirmo|aseguro|"
-                      r"habla|hablo|disse|afirmou|ha detto|a declare|sagte)\b"),
+                      r"habla|hablo|disse|afirmou|ha detto|a declare|sagte|"
+                      r"conferenza stampa|pressekonferenz|pk|point presse|conf d avant match|antevisao)\b"),
     ("resultados", r"\b(?:vence\w*|venci\w*|gana\w*|gano|empat\w*|derrot\w*|gole\w*|beat\w*|win\w*|won|draw\w*|defeat\w*|victoria|"
                    r"resultado\w*|result\w*|\d+ \d+)\b"),
     ("calendario", r"\b(?:horario\w*|programacion|schedule\w*|kick off|calendario|fecha \d+|jornada|matchday|fixture\w*)\b"),
     ("rumores", r"\b(?:rumor\w*|rumour\w*|se especula|interesa|suena|podria|could|linked|target\w*|reportedly)\b"),
 ))
 """The first rule whose words a folded title has decides; none, ``contexto``. A title written as a rumour about a transfer is a transfer
-(its level, AD-G03, says it is a rumour)."""
+(its level, AD-G03, says it is a rumour). IA-308: measured on the 128 pages the match searches banked for the first group (5-6 dic-2026,
+labelled by hand from the title): 70 of them were ``contexto`` - Italian, German, Portuguese and French titles of line-ups, team news and
+press conferences, and the English «could miss» read as a rumour. A preview has no type of its own (``contexto``) until its type exists
+(``claude/DISENO_C15_TIPOS_NOTICIA_20261206.md``)."""
+
+
+QUOTED: Final = re.compile("[\u00ab\u201c\u201e\"][^\u00bb\u201d\"]{6,}[\u00bb\u201d\"]|:\\s*'[^']{6,}'")
+"""IA-308: a title that quotes somebody («Zanetti: "Dobbiamo dare il massimo"», «Bruno Pinheiro: «Não estou a prever…»») is what he said -
+when no rule of a more specific type matched it first."""
 
 
 def claim_type_of_title(title: str | None) -> str:
@@ -153,7 +171,7 @@ def claim_type_of_title(title: str | None) -> str:
     for kind, pattern in _TYPE_RULES:
         if pattern.search(text):
             return kind
-    return "contexto"
+    return "declaraciones" if title and QUOTED.search(title) else "contexto"
 
 
 # ── items and stories ───────────────────────────────────────────────────────────────────────────────────────────────────
