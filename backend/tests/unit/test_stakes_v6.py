@@ -204,3 +204,21 @@ def test_a_distance_to_a_zone_of_the_same_kind_is_not_told_unless_the_places_tel
     facts = [(f.code, f.params.get("side")) for f in r.sections["context"]]
     assert ("stakes_gap_down", "home") not in facts and ("stakes_zone", "home") in facts
     assert ("stakes_gap_down", "away") in facts, "a team outside any zone keeps its distance to the relegation zone"
+
+
+GREECE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Super League 1)
+    (1, 1, 40, "Promotion - Super League (Championship Group)"),
+    *[(r, r, 40 - 2 * r, "Promotion - Super League (Championship Group)") for r in (2, 3, 4)],
+    *[(r, r, 40 - 2 * r, "Promotion - Super League (Conference League Group)") for r in (5, 6, 7, 8)],
+    *[(r, r, 40 - 2 * r, "Super League (Relegation Group)") for r in range(9, 15)]]
+
+
+def test_the_own_leagues_group_for_a_place_abroad_is_a_play_off_not_the_place_ia302() -> None:
+    """IA-302 (C-04 review after IA-297, 6 Dec 2026): Greece's 5th to 8th play a group of their own league for one Conference League
+    place; v6 told the four of them «uecl». A competition abroad's own group stage («Promotion - Europa League (Group Stage)») keeps its
+    place."""
+    fifth = v6(5, GREECE, remaining=10).places
+    assert fifth is not None and fifth.place == "playoff"
+    assert ctx.place_of("Promotion - Europa League (Group Stage)", "europe", named_in_table=frozenset(), uefa=True) == "uel"
+    assert ctx.place_of("Promotion - Copa Libertadores (Group Stage)", "europe", named_in_table=frozenset(), uefa=False,
+                        confederation="CONMEBOL") == "libertadores"

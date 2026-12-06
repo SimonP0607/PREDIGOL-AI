@@ -240,8 +240,10 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
         return kind
     if kind == "europe":
         parsed = _promotion_to(d)
-        if parsed is not None and not INTERNATIONAL.search(parsed[0]) and _knockout(parsed[1]):
-            return "playoff"  # IA-297: the own league's play-off for a place abroad (Eredivisie 4th-7th), not the place itself
+        if parsed is not None and not INTERNATIONAL.search(parsed[0]) and (_knockout(parsed[1]) or _GROUP.search(parsed[1])):
+            # IA-297: the own league's play-off for a place abroad (Eredivisie 4th-7th), not the place itself. IA-302: so is the own
+            # league's group for it («Promotion - Super League (Conference League Group)», Greece 5th-8th: four teams, one place)
+            return "playoff"
         named = named_place(d, confederation)
         return named if named is not None else "continental"
     return None
@@ -250,6 +252,8 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
 _SPLIT: Final = re.compile(r"\b(?:championship|relegation|title)\s+(?:group|round)\b")
 """IA-297: the provider's words for the two halves of a table that splits («Promotion - Premiership (Championship Group)», «Premiership
 (Relegation Group)», «Bundesliga (Championship Round)»)."""
+_GROUP: Final = re.compile(r"\bgroup\b")
+"""IA-302: a phase that is a group of the own league («(Conference League Group)»)."""
 _OWN_RELEGATION: Final = re.compile(r"(?!relegation\b)[^()]+\(\s*relegation\s*\)")
 """IA-297: «Eredivisie (Relegation)», «Liga Portugal (Relegation)», «Bundesliga (Relegation)» - the own league's relegation play-off (the
 16th against a second division's team), never the direct relegation that «Relegation - Eerste Divisie» is."""
