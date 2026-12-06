@@ -947,6 +947,12 @@ function slug(s: string): string {
 function stageLabel(s: string): string {
   const known = translateOr(`match.round.stage.${slug(s)}`, "");
   if (known) return known;
+  // «Clausura - Quadrangular»: a tournament and its phase, each said in the reader's words and joined (UX-309)
+  if (/\s-\s/.test(s))
+    return s
+      .split(/\s+-\s+/)
+      .map((part) => stageLabel(part))
+      .join(" · ");
   // «Round of 128» is the round with 128 teams left: «1/64 de final» in Spanish, as «Round of 16» is «Octavos de final».
   const roundOf = /^Round\s+of\s+(\d+)$/i.exec(s);
   if (roundOf?.[1]) {

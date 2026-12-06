@@ -597,6 +597,8 @@ describe("labels", () => {
     setLocale("es");
     expect(roundLabel("Regular Season - 31")).toBe("Jornada 31");
     expect(roundLabel("Clausura - 11")).toBe("Clausura · Jornada 11");
+    // UX-309: the Colombian cuadrangular, seen in production as «Clausura - Quadrangular · Jornada 5»
+    expect(roundLabel("Clausura - Quadrangular - 5")).toBe("Clausura · Cuadrangular · Jornada 5");
     expect(roundLabel("Group Stage")).toBe("Fase de grupos");
     expect(roundLabel("Group A - 2")).toBe("Grupo A · Jornada 2");
     setLocale("en");
