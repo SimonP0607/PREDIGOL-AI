@@ -5,6 +5,7 @@
  * removable) and the stories that match. Every filter lives in the address. Behind FBI_NEWS_FEED and FBI_NEWS_V2: with either off
  * - or with no stories yet from the server - the page shows the news feed as it was.
  */
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -73,7 +74,7 @@ function Section({
 }) {
   return (
     <section aria-label={title} data-testid={testId} className="space-y-2">
-      <h2 className="text-subheading">{title}</h2>
+      <h2 className={SECTION_TITLE}>{title}</h2>
       {children}
     </section>
   );

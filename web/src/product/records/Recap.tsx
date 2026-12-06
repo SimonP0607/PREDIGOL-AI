@@ -192,13 +192,13 @@ function Kpis({ r }: { r: RecapData }) {
           <b className={cn("numeric", shown ? tone(r.roi) : undefined)} data-testid="recap-kpi-roi">
             <Counted value={shown ? r.roi : null} format={(n) => fmtPct(n, 1)} />
           </b>
+          {/* The sample on a line of its own: in parentheses beside the ROI, a long sentence broke on a phone into «(», the
+              sentence and «)» on three lines (Mis picks at 390, 6-dic). */}
           {r.staked > 0 ? (
-            <span data-testid="recap-roi-sample" className="text-subtle-foreground">
-              (
+            <span data-testid="recap-roi-sample" className="w-full text-subtle-foreground">
               <GlossaryTerm term="sample">
                 {sampleLine({ n: r.staked, margin: shown ? marginOf(r.staked) : null })}
               </GlossaryTerm>
-              )
             </span>
           ) : null}
         </span>
