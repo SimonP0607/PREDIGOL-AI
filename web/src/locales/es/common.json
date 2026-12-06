@@ -149,5 +149,6 @@
     "active_other": "{count} filtros activos",
     "reset": "Borrar filtros",
     "show": "Ver resultados"
-  }
+  },
+  "whyNoStatistics": "Datos insuficientes para explicar esta selección."
 }

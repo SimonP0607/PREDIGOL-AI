@@ -31,3 +31,14 @@ La revisión mostró que el error de las tablas partidas no se limitaba a la som
 Esas palabras del proveedor aparecen en 13 ligas seguidas: Austria, Bulgaria, Chipre, Ecuador, Egipto, Grecia, Israel, Rumanía, Escocia, Serbia, Eslovaquia y Corea del Sur.
 
 **Ahora:** en esas tablas solo el líder conserva su zona («title»). Para los demás, zona y presión quedan desconocidas, y no se dan distancias a la otra mitad. La crónica cuenta su puesto y sus puntos, no una lucha inventada. En las demás tablas, stakes-v5 no cambia.
+
+## IA-302 · El grupo de la propia liga por una plaza europea
+
+Se revisaron los cupos en producción después de IA-297 y quedaba un residuo. Del 5.º al 8.º de Grecia aparecen como «Promotion - Super League (Conference League Group)»: juegan un grupo de su liga por **una** plaza de la Conference League. La v6 les daba `uecl` a los cuatro. Ahora les da `playoff`, igual que al playoff de la Eredivisie para esa misma plaza. La fase de grupos de una competición europea («Promotion - Europa League (Group Stage)») conserva su plaza.
+
+## IA-303 · Auditoría de 25 ligas antes de encender
+
+La revisión de las 25 ligas con más partidos en tres días (164 partidos) encontró dos lecturas más:
+
+- En la Eerste Divisie, del 3.º al 8.º, y en el 3.º de Liga Portugal 2 aparece «Promotion - X (Promotion)», junto al «Promotion - X» directo del 1.º y el 2.º. Juegan el playoff de ascenso, no suben directamente: ahora es `playoff`. Si en la tabla no hay un ascenso directo al lado, la lectura no cambia.
+- El 16.º y el 17.º de la Serie B («Serie B (Play Out)») no tenían plaza. Ahora es `relegation_playoff`.

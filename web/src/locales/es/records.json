@@ -70,7 +70,11 @@
     "order": "Ordenar los picks",
     "byBest": "Mejores primero",
     "byTime": "Por hora",
-    "byValue": "Por valor"
+    "byValue": "Por valor",
+    "titleToday": "Picks de hoy",
+    "titleYesterday": "Picks de ayer",
+    "titleDay": "Picks del {date}",
+    "orderShort": "Ordenar"
   },
   "parlay": {
     "pAllLow": "Probabilidad de acertar todas",

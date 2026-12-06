@@ -204,3 +204,41 @@ def test_a_distance_to_a_zone_of_the_same_kind_is_not_told_unless_the_places_tel
     facts = [(f.code, f.params.get("side")) for f in r.sections["context"]]
     assert ("stakes_gap_down", "home") not in facts and ("stakes_zone", "home") in facts
     assert ("stakes_gap_down", "away") in facts, "a team outside any zone keeps its distance to the relegation zone"
+
+
+GREECE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Super League 1)
+    (1, 1, 40, "Promotion - Super League (Championship Group)"),
+    *[(r, r, 40 - 2 * r, "Promotion - Super League (Championship Group)") for r in (2, 3, 4)],
+    *[(r, r, 40 - 2 * r, "Promotion - Super League (Conference League Group)") for r in (5, 6, 7, 8)],
+    *[(r, r, 40 - 2 * r, "Super League (Relegation Group)") for r in range(9, 15)]]
+
+
+def test_the_own_leagues_group_for_a_place_abroad_is_a_play_off_not_the_place_ia302() -> None:
+    """IA-302 (C-04 review after IA-297, 6 Dec 2026): Greece's 5th to 8th play a group of their own league for one Conference League
+    place; v6 told the four of them «uecl». A competition abroad's own group stage («Promotion - Europa League (Group Stage)») keeps its
+    place."""
+    fifth = v6(5, GREECE, remaining=10).places
+    assert fifth is not None and fifth.place == "playoff"
+    assert ctx.place_of("Promotion - Europa League (Group Stage)", "europe", named_in_table=frozenset(), uefa=True) == "uel"
+    assert ctx.place_of("Promotion - Copa Libertadores (Group Stage)", "europe", named_in_table=frozenset(), uefa=False,
+                        confederation="CONMEBOL") == "libertadores"
+
+
+EERSTE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Eerste Divisie, regular season)
+    (1, 1, 40, "Promotion - Eredivisie"), (2, 2, 38, "Promotion - Eredivisie"),
+    *[(r, r, 40 - 2 * r, "Promotion - Eredivisie (Promotion)") for r in range(3, 9)], *[(r, r, 40 - 2 * r, None) for r in range(9, 21)]]
+SERIE_B: list[tuple[int, int, int, str | None]] = [  # Serie B, 6 Dec 2026
+    (1, 1, 40, "Promotion - Serie A"), (2, 2, 38, "Promotion - Serie A"), *[(r, r, 40 - 2 * r, None) for r in range(3, 16)],
+    (16, 16, 8, "Serie B (Play Out)"), (17, 17, 7, "Serie B (Play Out)"), *[(r, r, 26 - r, "Relegation") for r in (18, 19, 20)]]
+
+
+def test_a_promotion_play_off_beside_a_straight_promotion_and_italys_play_out_ia303() -> None:
+    """IA-303 (C-04 audit of 25 leagues, 6 Dec 2026): the Eerste Divisie's 3rd-8th («Promotion - Eredivisie (Promotion)», beside the
+    straight «Promotion - Eredivisie» of the 1st and 2nd) play the promotion play-off and were told «promotion»; Serie B's 16th and 17th
+    («Serie B (Play Out)») play the play-out and had no place."""
+    third, first = v6(3, EERSTE, uefa=False, remaining=20).places, v6(1, EERSTE, uefa=False, remaining=20).places
+    assert third is not None and third.place == "playoff" and first is not None and first.place == "promotion"
+    sixteenth = v6(16, SERIE_B, uefa=False, remaining=20).places
+    assert sixteenth is not None and sixteenth.place == "relegation_playoff"
+    assert ctx.place_of("Promotion - Liga Portugal (Promotion)", "promotion", named_in_table=frozenset(), uefa=True) == "promotion", (
+        "without a straight promotion beside it, «(Promotion)» is not read as a play-off")

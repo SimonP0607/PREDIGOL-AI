@@ -156,5 +156,6 @@
     "label": "Picks y Mis picks",
     "picks": "Picks del día",
     "mine": "Mis picks"
-  }
+  },
+  "updatedAt": "Actualizado {time}."
 }
