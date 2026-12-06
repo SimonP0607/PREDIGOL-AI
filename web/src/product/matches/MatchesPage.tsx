@@ -546,8 +546,8 @@ export function MatchesPage() {
       },
     });
   }
-  // The same pickers in the desk's row and in the sheet, where their name is written above them: there, while nothing
-  // is chosen, they say «Todos los países» instead of repeating «País».
+  // The pickers live in the «Filtros» sheet, where their name is written above them: while nothing is chosen they say
+  // «Todos los países» instead of repeating «País».
   const countryPicker = (sheet: boolean) => (
     <FacetPicker<string>
       label={t("matches.filters.country")}
@@ -591,11 +591,29 @@ export function MatchesPage() {
 
   return (
     <div ref={page} className="space-y-4">
+      {/* Lámina P01 (390 y escritorio): «Filtros» beside the title at every width - the search, the country, the category
+          and the competition in its sheet (P02) - and the bar below keeps the days and the states. */}
       <PageTitle
         quiet
         guide="matches"
         title={t("nav.matches")}
         subtitle={dayTitle(view.day, today)}
+        right={
+          <FilterSheet
+            testId="matches-filters"
+            everywhere
+            active={facetsOn}
+            onReset={resetFacets}
+            showLabel={matches.data ? t("matches.filters.show", { count: shown }) : undefined}
+          >
+            <SheetField label={t("matches.filters.teamOrCompetition")}>{searchBox}</SheetField>
+            <SheetField label={t("matches.filters.country")}>{countryPicker(true)}</SheetField>
+            <SheetField label={t("matches.filters.category")}>{categoryPicker(true)}</SheetField>
+            <SheetField label={t("matches.filters.competition")}>
+              {competitionPicker(true)}
+            </SheetField>
+          </FilterSheet>
+        }
       />
 
       {follow ? (
@@ -619,20 +637,9 @@ export function MatchesPage() {
         data-testid="matches-bar"
         className="top-sticky sticky z-20 -mx-4 space-y-2 bg-background/95 px-4 py-2 backdrop-blur short:static"
       >
-        {/* From 1024 px the day strip (~520 px) and the four controls do not fit one line in the 1000 px column: the
-            arrow ended over «País» at 1440 (4-dic): the controls go on their own line below the days. */}
-        <div className="flex flex-col gap-3">
-          <DayNav day={view.day} today={today} onChange={(day) => update({ day })} />
-          <div className="hidden gap-2 lg:flex lg:flex-wrap" data-testid="matches-facets">
-            {countryPicker(false)}
-            {categoryPicker(false)}
-            {competitionPicker(false)}
-            {searchBox}
-          </div>
-        </div>
+        <DayNav day={view.day} today={today} onChange={(day) => update({ day })} />
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="min-w-0 flex-1">
-            {/* On a phone the chips scroll from the screen's left edge up to the «Filtros» button. */}
             <StatusChips
               value={view.status}
               counts={matches.data ? counts : null}
@@ -645,19 +652,6 @@ export function MatchesPage() {
               className="mr-0 pr-1"
             />
           </div>
-          <FilterSheet
-            testId="matches-filters"
-            active={facetsOn}
-            onReset={resetFacets}
-            showLabel={matches.data ? t("matches.filters.show", { count: shown }) : undefined}
-          >
-            <SheetField label={t("matches.filters.teamOrCompetition")}>{searchBox}</SheetField>
-            <SheetField label={t("matches.filters.country")}>{countryPicker(true)}</SheetField>
-            <SheetField label={t("matches.filters.category")}>{categoryPicker(true)}</SheetField>
-            <SheetField label={t("matches.filters.competition")}>
-              {competitionPicker(true)}
-            </SheetField>
-          </FilterSheet>
         </div>
       </div>
       {rows.length > 0 ? (
