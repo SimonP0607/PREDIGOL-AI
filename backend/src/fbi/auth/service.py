@@ -14,10 +14,17 @@ Signing in is a short sequence of STAGES, each a session of its own:
 A staged session can do nothing but finish its stage (10 minutes, 5 wrong codes). Finishing one ISSUES A NEW
 session and revokes the old one, so a token seen before the second factor is worthless after it.
 
-Failures - a wrong password or a wrong code - count against the ACCOUNT, in the database, across every API
-process: lock_threshold in a row lock it for lock_minutes, doubling while the streak goes on. Only a fully
-completed sign-in resets the streak (a right password alone does not: otherwise an attacker holding the password
-could try codes forever, five per session).
+Failures - a wrong password or a wrong code - count against the ADDRESS, in the database, across every API
+process, and are read two ways (SEG-009, H-AUT-02 of the audit of 18 Nov 2026: a stranger who knew an address could
+keep its holder out for good with one wrong password per lock period):
+  - per client IP: lock_threshold in a row from one IP lock THAT IP out of the address for lock_minutes, doubling while
+    its streak goes on;
+  - per address: lock_address_threshold in a row from all IPs together lock the address, by the same doubling rule,
+    for every IP it has not finished a sign-in from in the last store.KNOWN_IP_DAYS - many IPs guessing one password
+    are still stopped, and the holder's usual network still gets in.
+Only a fully completed sign-in resets a streak (a right password alone does not: otherwise an attacker holding the
+password could try codes forever, five per session); it ends the address-wide streak and its own IP's, not another
+IP's.
 """
 
 from __future__ import annotations
@@ -219,7 +226,7 @@ def login(email: str, password: str, *, ip: str | None, user_agent: str | None) 
         # depends on the address alone, whichever API process answers, and after a restart. A refusal while locked
         # writes nothing: the attempts of a locked address cannot grow the trail.
         store.lock_address(conn, address)
-        state = store.address_streak(conn, address)
+        state = store.address_streak(conn, address, ip=ip)
         wait = _wait(state, cfg)
         if wait:
             refusal = AuthError(429, "too_many_attempts", retry_after=wait)
@@ -266,9 +273,29 @@ def login(email: str, password: str, *, ip: str | None, user_agent: str | None) 
 
 
 def _wait(state: dict[str, Any], cfg: Any) -> int:
-    """Seconds the address of `state` (store.address_streak) must still wait; 0 when it may try."""
-    return throttle.wait_seconds(state["streak"], state["last_at"], state["now"], threshold=cfg.lock_threshold,
+    """Seconds the client of `state` (store.address_streak, read with its IP) must still wait before it may try this
+    address again; 0 when it may. Its own IP's lock always applies; the address-wide one only to an IP the address has
+    not signed in from lately (SEG-009, H-AUT-02)."""
+    own = throttle.wait_seconds(state["ip_streak"], state["ip_last_at"], state["now"], threshold=cfg.lock_threshold,
+                                minutes=cfg.lock_minutes, max_minutes=cfg.lock_max_minutes)
+    if state["known"]:
+        return own
+    wide = throttle.wait_seconds(state["streak"], state["last_at"], state["now"], threshold=cfg.lock_address_threshold,
                                  minutes=cfg.lock_minutes, max_minutes=cfg.lock_max_minutes)
+    return max(own, wide)
+
+
+def lock_after_failure(state: dict[str, Any], cfg: Any) -> int:
+    """Minutes the client of `state` is locked out of the address once ONE more failure of it is recorded (0: not
+    locked): the rule of _wait applied to both streaks plus that failure. The account's own lock (the Admin Console's
+    `locked_until`) is set to it."""
+    own = throttle.lock_minutes(int(state["ip_streak"]) + 1, threshold=cfg.lock_threshold, minutes=cfg.lock_minutes,
+                                max_minutes=cfg.lock_max_minutes)
+    if state["known"]:
+        return own
+    wide = throttle.lock_minutes(int(state["streak"]) + 1, threshold=cfg.lock_address_threshold,
+                                 minutes=cfg.lock_minutes, max_minutes=cfg.lock_max_minutes)
+    return max(own, wide)
 
 
 def _count_failure(conn: psycopg.Connection[Any], state: dict[str, Any], cfg: Any, *, address: str,
@@ -278,9 +305,9 @@ def _count_failure(conn: psycopg.Connection[Any], state: dict[str, Any], cfg: An
     real wait (plan UX, A1: until A1 it answered 401 and only the next attempt learned of the lock), for an address
     with or without an account alike."""
     streak = int(state["streak"]) + 1
-    minutes = throttle.lock_minutes(streak, threshold=cfg.lock_threshold, minutes=cfg.lock_minutes,
-                                    max_minutes=cfg.lock_max_minutes)
-    store.record_event(conn, action, target_user_id=user_id, email=address, ip=ip, detail={**detail, "streak": streak})
+    minutes = lock_after_failure(state, cfg)
+    store.record_event(conn, action, target_user_id=user_id, email=address, ip=ip,
+                       detail={**detail, "streak": streak, "ip_streak": int(state["ip_streak"]) + 1})
     if user_id is not None:
         store.set_failures(conn, user_id, streak=streak, lock_minutes=minutes)
     if minutes:
@@ -315,9 +342,9 @@ def _wrong_code(conn: psycopg.Connection[Any], principal: Principal, *, kind: st
     address = normalize_email(principal.email)
     store.lock_address(conn, address)  # already held: every caller takes it first (_lock_streak_of)
     attempts = store.bump_mfa_attempts(conn, principal.session_id)
-    streak = int(store.address_streak(conn, address)["streak"]) + 1
-    minutes = throttle.lock_minutes(streak, threshold=cfg.lock_threshold, minutes=cfg.lock_minutes,
-                                    max_minutes=cfg.lock_max_minutes)
+    state = store.address_streak(conn, address, ip=ip)
+    streak = int(state["streak"]) + 1
+    minutes = lock_after_failure(state, cfg)
     counters = store.set_failures(conn, principal.user_id, streak=streak, lock_minutes=minutes)
     store.record_event(conn, "mfa.failed", target_user_id=principal.user_id, email=address, ip=ip,
                        detail={"kind": kind, "attempts": attempts, "streak": streak})
@@ -344,9 +371,12 @@ def verify_mfa(principal: Principal, *, code: str | None, recovery_code: str | N
         user = store.user_by_id(conn, principal.user_id, for_update=True)
         if user is None or user["status"] != "active":
             raise AuthError(401, "unauthenticated")
-        if user["is_locked"]:
+        # The lock of THIS client (SEG-009, H-AUT-02), not the account's row: a stranger's failures from elsewhere
+        # must not stop the holder's code from a network the address signs in from.
+        wait = _wait(store.address_streak(conn, normalize_email(principal.email), ip=ip), auth_settings())
+        if wait:
             store.revoke_session(conn, principal.session_id, "locked")
-            refusal = AuthError(429, "too_many_attempts", retry_after=_retry_after(user["locked_until"]))
+            refusal = AuthError(429, "too_many_attempts", retry_after=wait)
         elif user["totp_secret"] is None:
             raise AuthError(409, "wrong_stage")
         else:

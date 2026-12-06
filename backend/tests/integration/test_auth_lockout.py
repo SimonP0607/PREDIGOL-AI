@@ -245,7 +245,7 @@ def test_a_refusal_while_locked_writes_nothing_and_the_streak_is_read_through_it
         conn.execute("DROP INDEX auth.audit_events_at_idx")
         conn.execute("DROP INDEX auth.audit_events_target_idx")
         plan = "\n".join(r[0] for r in conn.execute("EXPLAIN " + ADDRESS_STREAK_SQL,
-                                                     {"a": UNKNOWN, "h": 30}).fetchall())
+                                                     {"a": UNKNOWN, "h": 30, "ip": "testclient", "k": 90}).fetchall())
         conn.rollback()
     assert "audit_events_signin_idx" in plan, plan
 

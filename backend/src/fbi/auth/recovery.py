@@ -33,6 +33,7 @@ from fbi.auth.service import (
     _lock_streak_of,
     _new_password_problems,
     _wait,
+    lock_after_failure,
     normalize_email,
 )
 from fbi.auth.settings import auth_settings
@@ -162,9 +163,9 @@ def _second_factor(conn: psycopg.Connection[Any], user: dict[str, Any], *, grant
         store.record_event(conn, "mfa.verified", actor_user_id=user_id, target_user_id=user_id, ip=ip,
                            detail={"kind": kind, "for": "password_reset"})
         return None
-    streak = int(store.address_streak(conn, address)["streak"]) + 1
-    minutes = throttle.lock_minutes(streak, threshold=cfg.lock_threshold, minutes=cfg.lock_minutes,
-                                    max_minutes=cfg.lock_max_minutes)
+    state = store.address_streak(conn, address, ip=ip)
+    streak = int(state["streak"]) + 1
+    minutes = lock_after_failure(state, cfg)
     store.record_event(conn, "mfa.failed", target_user_id=user_id, email=address, ip=ip,
                        detail={"kind": kind, "for": "password_reset", "grant": grant, "streak": streak})
     store.set_failures(conn, user_id, streak=streak, lock_minutes=minutes)
@@ -231,7 +232,7 @@ def request_unlock(email: str, *, ip: str | None) -> None:
             user = store.user_by_email(conn, address)
             if user is None or user["status"] != "active":
                 return
-            if not _wait(store.address_streak(conn, address), auth_settings()):
+            if not _wait(store.address_streak(conn, address, ip=ip), auth_settings()):
                 return
             grant = tokens.issue(conn, int(user["id"]), "unlock")
             if grant is None:
