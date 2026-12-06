@@ -177,8 +177,15 @@ async function fixtures(admin: APIRequestContext): Promise<Record<Name, number>>
   return out;
 }
 
-function listed(page: Page, name: Name): Locator {
-  return page.getByTestId("picks-list").getByTestId("pick-card").filter({ hasText: HOME_OF[name] });
+/** Lámina K01: «Todas las selecciones» is a compact table; a row opens in place to its whole card. Opens it, returns the card. */
+async function listed(page: Page, name: Name): Promise<Locator> {
+  const list = page.getByTestId("picks-list");
+  const row = list.getByTestId("selections-row").filter({ hasText: HOME_OF[name] });
+  if ((await row.count()) > 0) {
+    const toggle = row.first().getByTestId("selections-toggle");
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  }
+  return list.getByTestId("pick-card").filter({ hasText: HOME_OF[name] });
 }
 
 async function expectState(
@@ -244,15 +251,25 @@ test("Picks lists only what a reader may be recommended, the state in words, and
 
     await page.goto("/picks");
     await settle(page);
-    await expectState(listed(page, "A"), "RECOMMENDED", "approved", t.picks.status.RECOMMENDED);
-    await expectState(listed(page, "D"), "RECOMMENDED", "not_reviewed", t.picks.status.RECOMMENDED);
+    await expectState(
+      await listed(page, "A"),
+      "RECOMMENDED",
+      "approved",
+      t.picks.status.RECOMMENDED,
+    );
+    await expectState(
+      await listed(page, "D"),
+      "RECOMMENDED",
+      "not_reviewed",
+      t.picks.status.RECOMMENDED,
+    );
     await expect(
-      listed(page, "D").getByTestId("pick-status-pending"),
+      (await listed(page, "D")).getByTestId("pick-status-pending"),
       "a recommendation the review has not looked at says so",
     ).toHaveText(t.picks.status.contextPending);
-    await expect(listed(page, "A").getByTestId("pick-status-pending")).toHaveCount(0);
+    await expect((await listed(page, "A")).getByTestId("pick-status-pending")).toHaveCount(0);
     for (const name of ["B", "C", "E", "S"] as const)
-      await expect(listed(page, name)).toHaveCount(0);
+      await expect(await listed(page, name)).toHaveCount(0);
     await expect(
       page
         .getByTestId("picks-list")
@@ -290,7 +307,7 @@ test("«¿Por qué este pick?» at a desk: from the side, five layers, the concl
     const api = await seeded(page.request);
     await page.goto("/picks");
     await settle(page);
-    const button = listed(page, "A").getByTestId("why-pick");
+    const button = (await listed(page, "A")).getByTestId("why-pick");
     await expect(button).toHaveText(t.picks.why.open);
     await button.focus();
     await page.keyboard.press("Enter");
@@ -359,6 +376,10 @@ test("on a 320 px phone: the states and the button inside the screen, the explan
     await seeded(page.request);
     await page.goto("/picks");
     await settle(page);
+    // lámina K01: the list is a compact table; every row opened to its card, then each card checked on the phone
+    const toggles = page.getByTestId("picks-list").getByTestId("selections-toggle");
+    await expect(toggles.first()).toBeVisible();
+    for (const toggle of await toggles.all()) await toggle.click();
     const cards = page.getByTestId("picks-list").getByTestId("pick-card");
     await expect(cards.first()).toBeVisible();
     for (const card of await cards.all()) {
@@ -373,7 +394,7 @@ test("on a 320 px phone: the states and the button inside the screen, the explan
     );
     expect(over, "nothing sideways").toBeLessThanOrEqual(1);
 
-    await listed(page, "A").getByTestId("why-pick").click();
+    await (await listed(page, "A")).getByTestId("why-pick").click();
     const sheet = page.getByTestId("why-sheet");
     await expect(sheet.getByTestId("why-explanation")).toBeVisible();
     const box = (await sheet.boundingBox())!;
@@ -467,7 +488,7 @@ test("a match never shows a reader a pick that is not green; the owner's preview
     await ob.addInitScript(() => window.sessionStorage.setItem("predigol.shadowPreview", "1"));
     await ob.goto("/picks");
     await settle(ob);
-    await listed(ob, "B").getByTestId("why-pick").click();
+    await (await listed(ob, "B")).getByTestId("why-pick").click();
     const bSheet = ob.getByTestId("why-sheet");
     await expect(bSheet.getByTestId("why-status")).toHaveAttribute("data-status", "CAUTION");
     await bSheet.getByTestId("why-layer-risks").locator("summary").click();
@@ -485,7 +506,7 @@ test("a match never shows a reader a pick that is not green; the owner's preview
     const ownerText = (await op.locator("html").getAttribute("lang"))?.startsWith("en")
       ? L.en
       : L.es;
-    const s = listed(op, "S");
+    const s = await listed(op, "S");
     await expectState(s, "EVALUATION", "evaluation", ownerText.picks.status.EVALUATION);
     await s.getByTestId("why-pick").click();
     const ownerSheet = op.getByTestId("why-sheet");

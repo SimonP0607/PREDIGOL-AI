@@ -40,6 +40,9 @@ function opened(page: Page): Locator {
 async function termInACard(page: Page): Promise<{ term: Locator; key: Term }> {
   await page.goto("/picks");
   await settle(page);
+  // lámina K01: a selection's card opens from its row of the compact table
+  const row = page.getByTestId("selections-toggle").first();
+  if (await row.count()) await row.click();
   const inPick = page
     .getByTestId("pick-card-figures")
     .locator('[data-glossary="expectedValue"]')

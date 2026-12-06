@@ -24,7 +24,6 @@ import { formatRelative, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ShadowBadge } from "@/product/shared/Bits";
 import { DataDelayed } from "@/product/shared/DataDelayed";
-import { PickCard } from "@/product/shared/PickCard";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { StartedMatchGroupCard } from "@/product/shared/StartedMatchGroup";
 import {
@@ -37,7 +36,9 @@ import {
 } from "@/product/shared/States";
 import { MARKETS, emptyReason, marketShort } from "@/product/shared/markets";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
+import { DayStrip } from "@/product/records/DayNav";
 import { PicksSide } from "./PicksSide";
+import { SelectionsTable } from "./SelectionsTable";
 import { noPickLoad } from "@/product/records/noPick";
 import type { Pickable } from "@/product/records/pickable";
 import { Pager } from "@/product/shared/Pager";
@@ -91,23 +92,40 @@ export function PicksPage() {
 
   return (
     <div className="space-y-8">
-      <PageTitle
-        guide="picks"
-        title={t("nav.picks")}
-        subtitle={
-          <>
-            {t("picks.subtitle")} <GlossaryTerm term="pick">{t("picks.whatIsPick")}</GlossaryTerm>
-          </>
-        }
-        right={auth.showAdmin ? <ShadowToggle /> : undefined}
-      />
+      {/* Láminas K01 y K08: «Picks», what it is and when it was read; the strip of days at its right at a desk, under it on
+          a phone, the chosen day always in sight. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        <PageTitle
+          className="min-w-0 flex-1"
+          guide="picks"
+          title={t("nav.picks")}
+          subtitle={
+            <>
+              {t("picks.subtitle")}{" "}
+              {daily.dataUpdatedAt ? (
+                <span data-testid="picks-updated">
+                  {t("picks.updatedAt", { time: formatTime(daily.dataUpdatedAt) })}{" "}
+                </span>
+              ) : null}
+              <GlossaryTerm term="pick">{t("picks.whatIsPick")}</GlossaryTerm>
+            </>
+          }
+          right={auth.showAdmin ? <ShadowToggle /> : undefined}
+        />
+        <DayStrip
+          day={day}
+          today={today}
+          onDay={setDay}
+          className="w-full min-w-0 lg:mt-1 lg:w-[36rem] lg:shrink-0"
+        />
+      </div>
       {/* At a desk (sheet K08) the picks are the main column and the parlay of the day a side column of 380 px; the
           cards lay out by the column's room. Under 1024 px, one column as always. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-6">
         <div className="@container min-w-0 space-y-8" data-testid="picks-main">
           <DailySetBlock
             query={daily}
-            nav={{ day, today, onDay: setDay }}
+            nav={{ day, today }}
             noPick={day === today ? noPickLoad(reason, (n) => n) : undefined}
           />
           <AllPicks
@@ -456,28 +474,27 @@ function AllPicks({
   } else {
     body = (
       <>
+        {/* lámina K01: the rest of the window as one compact table; each row opens in place to its whole card */}
         <div
           aria-busy={refreshing}
           data-testid="picks-list"
           data-guide="picks-list"
-          className={cn(
-            "grid grid-cols-1 gap-3 transition-opacity sm:grid-cols-2 @5xl:grid-cols-3",
-            refreshing && "opacity-60",
-          )}
+          className={cn("transition-opacity", refreshing && "opacity-60")}
         >
-          {paged.items.map((pick) => {
-            const why = follow ? whyOf(reasonOf(pick, follow), follow.suggested) : null;
-            return (
-              <PickCard
-                key={pick.pick_id}
-                pick={pick}
-                compact
-                shadow={shadow}
-                choosable
-                why={why ? <WhyChip why={why} testId="pick-why" className="text-micro" /> : null}
-              />
-            );
-          })}
+          <SelectionsTable
+            picks={paged.items}
+            shadow={shadow}
+            why={
+              follow
+                ? (pick) => {
+                    const why = whyOf(reasonOf(pick, follow), follow.suggested);
+                    return why ? (
+                      <WhyChip why={why} testId="pick-why" className="text-micro" />
+                    ) : null;
+                  }
+                : undefined
+            }
+          />
         </div>
         {withheldNote}
         <Pager
