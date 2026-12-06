@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import psycopg
 import pytest
 
 from fbi.odds.partitions import ensure_partitions
+from tests import db_manifest
 
 GRANTS = Path(__file__).resolve().parents[2] / "deploy" / "vps" / "db" / "grants.sql"
 ROLES = ("predigol_worker", "predigol_api")
@@ -259,7 +261,7 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     # PrediGol Intelligence reads none of it
     ("predigol_api", "customer.lifecycle_snapshots", "SELECT", True),
     ("predigol_api", "customer.lifecycle_snapshots", "INSERT", True),
-    ("predigol_api", "customer.lifecycle_snapshots", "DELETE", True),
+    ("predigol_api", "customer.lifecycle_snapshots", "DELETE", False),  # SEG-008: only through the owner's two functions (0193)
     ("predigol_api", "customer.lifecycle_snapshots", "UPDATE", False),
     ("predigol_worker", "customer.lifecycle_snapshots", "SELECT", False),
     ("predigol_worker", "customer.lifecycle_snapshots", "INSERT", False),
@@ -284,7 +286,20 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     ("predigol_api", "picks.user_picks", "DELETE", True),
     ("predigol_api", "picks.user_parlays", "DELETE", True),
     ("predigol_api", "auth.sessions", "DELETE", True),
-    ("predigol_api", "auth.audit_events", "UPDATE", True),
+    ("predigol_api", "auth.audit_events", "UPDATE", False),       # SEG-008 (H-BD-03): the email column alone, see below
+    ("predigol_api", "auth.audit_events", "DELETE", False),
+    ("predigol_api", "auth.users", "DELETE", False),
+    ("predigol_api", "auth.roles", "UPDATE", False),
+    ("predigol_api", "auth.roles", "DELETE", False),
+    # SEG-008 (H-BD-02): the history of picks and predictions is never deleted by the worker; it still writes and settles it
+    *(("predigol_worker", table, "DELETE", False)
+      for table in ("picks.picks", "picks.pick_results", "picks.pick_events", "picks.pick_line_value", "picks.pick_candidates",
+                    "picks.parlays", "picks.parlay_legs", "picks.daily_sets", "picks.daily_set_items", "picks.resettlements",
+                    "picks.settlement_latency", "models.predictions", "core.fixtures")),
+    ("predigol_worker", "picks.picks", "UPDATE", True),
+    ("predigol_worker", "picks.pick_results", "INSERT", True),
+    ("predigol_worker", "models.predictions", "INSERT", True),
+    ("predigol_worker", "core.fixtures", "UPDATE", True),
     # A8: the membership - recorded by the owner's console and the messenger, never edited or deleted; the worker reads
     # none of it
     ("predigol_api", "customer.payments", "INSERT", True),
@@ -492,3 +507,337 @@ def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted
             conn.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'messenger_cycle'")
             conn.execute("DELETE FROM auth.users WHERE email = 'roles.messenger@example.org'")
             conn.commit()
+
+
+# ── SEG-008 (audit of 18-nov-2026, A4) ────────────────────────────────────────────────────────────────────────────────
+
+RELATIONS = r"""
+    SELECT n.nspname || '.' || c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname NOT LIKE 'pg\_%' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+       AND NOT c.relispartition
+       AND NOT EXISTS (SELECT 1 FROM pg_depend e WHERE e.classid = 'pg_class'::regclass AND e.objid = c.oid AND e.deptype = 'e')
+"""
+
+
+def relations(conn: psycopg.Connection) -> dict[str, str]:
+    """Every table, view and materialized view of the application (partitions go with their parent; an extension's own are not ours)."""
+    return {str(name): str(kind) for name, kind in conn.execute(RELATIONS).fetchall()}
+
+
+def unclassified(conn: psycopg.Connection) -> list[str]:
+    return sorted(set(relations(conn)) - set(db_manifest.by_relation()))
+
+
+def effective(conn: psycopg.Connection, role: str, relation: str) -> str:
+    """What the role can do with the relation, in the manifest's letters (TRUNCATE, REFERENCES and TRIGGER as upper-case: never)."""
+    row = conn.execute("""
+        SELECT concat(CASE WHEN has_table_privilege(%(r)s, %(t)s, 'INSERT') THEN 'a' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'SELECT') THEN 'r' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'UPDATE') THEN 'w' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'DELETE') THEN 'd' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'TRUNCATE') THEN 'T' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'REFERENCES') THEN 'R' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'TRIGGER') THEN 'X' END)
+    """, {"r": role, "t": relation}).fetchone()
+    assert row is not None
+    return str(row[0]) or "-"
+
+
+def test_every_relation_of_the_database_is_in_the_manifest(granted: str) -> None:
+    """H-BD-05: a migration that adds a table, a view or a schema adds its line to the manifest of grants.sql in the same change - what
+    the worker and the API may do with it is decided, not inherited. This is the check that turns CI red when it does not."""
+    with psycopg.connect(granted) as conn:
+        found = relations(conn)
+        missing = unclassified(conn)
+        suggestions = [f"'{name}  <class>  {effective(conn, 'predigol_worker', name)}  {effective(conn, 'predigol_api', name)}',"
+                       for name in missing]
+    assert not missing, ("relations without a line in the manifest of deploy/vps/db/grants.sql (SEG-008); add one each, with the "
+                         "class and what the code really does with it - today they have:\n" + "\n".join(suggestions))
+    stale = sorted(set(db_manifest.by_relation()) - set(found))
+    assert not stale, f"lines of the manifest for relations the migrations no longer make: {stale}"
+
+
+def test_each_role_can_do_exactly_what_its_line_says(granted: str) -> None:
+    """H-BD-05: the manifest is applied last, on each relation and its partitions; nothing else gives a role more."""
+    wrong: list[str] = []
+    with psycopg.connect(granted) as conn:
+        for line in db_manifest.lines():
+            targets = [row[0] for row in conn.execute("""
+                WITH RECURSIVE tree(oid) AS (SELECT %s::regclass::oid
+                                             UNION ALL SELECT h.inhrelid FROM pg_inherits h JOIN tree ON h.inhparent = tree.oid)
+                SELECT oid::regclass::text FROM tree
+            """, (line.relation,)).fetchall()]
+            for target in targets:
+                for role in db_manifest.ROLES:
+                    if (got := effective(conn, role, target)) != line.letters(role):
+                        wrong.append(f"{target} {role}: {got}, the manifest says {line.letters(role)}")
+    assert not wrong, "\n".join(wrong)
+
+
+def test_a_relation_with_personal_data_is_classed_as_such(granted: str) -> None:
+    """H-BD-05: a table with an account's id, an address, a phone or an IP is classed usuario, cliente or credencial - never futbol or
+    interno, where the worker reads and deletes by default."""
+    lines = db_manifest.by_relation()
+    wrong: list[str] = []
+    with psycopg.connect(granted) as conn:
+        rows = conn.execute("""
+            SELECT n.nspname || '.' || c.relname, a.attname FROM pg_attribute a
+              JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE a.attnum > 0 AND NOT a.attisdropped AND c.relkind IN ('r', 'p', 'v', 'm', 'f') AND NOT c.relispartition
+               AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+        """).fetchall()
+    for relation, column in rows:
+        line = lines.get(str(relation))
+        if line is not None and db_manifest.PERSONAL.match(str(column)) and line.klass not in db_manifest.PERSONAL_CLASSES:
+            wrong.append(f"{relation}.{column} is personal data and the relation is classed {line.klass}")
+    assert not wrong, "\n".join(sorted(set(wrong)))
+
+
+def test_the_worker_only_reads_a_view(granted: str) -> None:
+    """An automatically updatable view writes its table with the OWNER's privileges: written through, it would get past the table's
+    line (a view over picks.picks would delete picks)."""
+    lines = db_manifest.by_relation()
+    with psycopg.connect(granted) as conn:
+        views = [name for name, kind in relations(conn).items() if kind in ("v", "m")]
+        assert views
+        for name in views:
+            assert lines[name].worker in ("-", "r"), name
+        conn.execute("SET ROLE predigol_worker")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("DELETE FROM core.coach_spells WHERE false")  # automatically updatable
+        conn.rollback()
+
+
+def test_an_unclassified_table_turns_the_check_red_and_draws_a_warning(granted: str) -> None:
+    """What CI does with a migration that forgets its line: the table is found, and grants.sql says so when it runs."""
+    warnings: list[str] = []
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.add_notice_handler(lambda d: warnings.append(f"{d.severity}: {d.message_primary}"))
+        conn.execute("CREATE TABLE core.zz_unclassified (id bigserial PRIMARY KEY, user_id bigint)")
+        try:
+            assert unclassified(conn) == ["core.zz_unclassified"]
+            conn.execute(GRANTS.read_text())
+            assert any(w.startswith("WARNING") and "core.zz_unclassified is not in the manifest" in w for w in warnings), warnings
+        finally:
+            conn.execute("DROP TABLE core.zz_unclassified")
+        assert unclassified(conn) == []
+
+
+def test_a_new_schema_gives_the_worker_nothing(granted: str) -> None:
+    """H-BD-05: the worker gets the schemas it works in, by name; a schema a later migration makes reaches it only through the
+    manifest (the audit's example: a «billing» schema readable and deletable by the worker)."""
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.execute("CREATE SCHEMA zz_billing")
+        try:
+            conn.execute("CREATE TABLE zz_billing.payouts (id bigserial PRIMARY KEY, v int)")
+            conn.execute(GRANTS.read_text())
+            assert can(conn, "predigol_api", "zz_billing.payouts", "SELECT")
+            for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+                assert not can(conn, "predigol_worker", "zz_billing.payouts", privilege), privilege
+            assert conn.execute("SELECT has_sequence_privilege('predigol_worker', 'zz_billing.payouts_id_seq', 'USAGE')"
+                                ).fetchone() == (False,)
+        finally:
+            conn.execute("DROP SCHEMA zz_billing CASCADE")
+
+
+def test_no_guard_reads_the_maintenance_switch_itself(granted: str) -> None:
+    """H-BD-01: a guard asks public.maintenance_switch_on (migration 0193), which counts the switch only for the owner. A guard a later
+    migration writes with ``current_setting('fbi.<x>_maintenance')`` would give the worker its bypass back: this test names it."""
+    with psycopg.connect(granted) as conn:
+        readers = [str(r[0]) for r in conn.execute(r"""
+            SELECT p.oid::regprocedure FROM pg_proc p
+             WHERE p.prosrc ~* 'current_setting\s*\(\s*''fbi\.[a-z_]+_maintenance'''
+        """).fetchall()]
+        askers = conn.execute("SELECT count(*) FROM pg_proc WHERE prosrc LIKE '%public.maintenance_switch_on(%'").fetchone()
+    assert readers == [], f"use public.maintenance_switch_on('fbi.<x>_maintenance', TG_RELID) in: {readers}"
+    assert askers is not None and askers[0] >= 15
+
+
+@contextmanager
+def session_of(conn: psycopg.Connection, role: str) -> Iterator[None]:
+    """The connection becomes a session OF the role - session_user, not only current_user, as the worker's and the API's own logins
+    are on the server (a SET ROLE would leave the owner as the session's user)."""
+    row = conn.execute("SELECT rolsuper FROM pg_roles WHERE rolname = session_user").fetchone()
+    if not (row and row[0]):
+        pytest.skip("SET SESSION AUTHORIZATION needs the cluster's superuser (CI's 'fbi' is one)")
+    conn.execute(f"SET SESSION AUTHORIZATION {role}")
+    conn.commit()  # a SET is undone by the transaction's rollback: committed, it holds for the session until RESET
+    try:
+        yield
+    finally:
+        conn.rollback()
+        conn.execute("RESET SESSION AUTHORIZATION")
+        conn.commit()
+
+
+def test_the_maintenance_switch_counts_only_for_the_owner(granted: str) -> None:
+    """H-BD-01, the audit's reproduction: the worker sets the switch and still cannot rewrite or delete an append-only row; the owner can."""
+    report = "parlay-lab-report-v9999"
+    with psycopg.connect(granted) as conn:
+        conn.execute("INSERT INTO ai.parlay_lab_reports (rule_version, day, built_at, payload) "
+                     "VALUES (%s, DATE '2001-01-01', now(), '{}')", (report,))
+        conn.commit()
+        try:
+            with session_of(conn, "predigol_worker"):
+                for sql in ("UPDATE ai.parlay_lab_reports SET payload = '{\"forged\": true}' WHERE rule_version = %s",
+                            "DELETE FROM ai.parlay_lab_reports WHERE rule_version = %s"):
+                    conn.execute("SET LOCAL fbi.ai_maintenance = 'on'")
+                    with pytest.raises(psycopg.errors.CheckViolation):
+                        conn.execute(sql, (report,))
+                    conn.rollback()
+        finally:
+            conn.execute("SET LOCAL fbi.ai_maintenance = 'on'")
+            assert conn.execute("DELETE FROM ai.parlay_lab_reports WHERE rule_version = %s", (report,)).rowcount == 1
+            conn.commit()
+
+
+def test_a_cascade_the_worker_sets_off_cannot_use_the_switch(granted: str) -> None:
+    """H-BD-01: a cascade runs as the table's owner. Set off by the worker (switch on) into an append-only child, it is still refused;
+    set off by the owner, it goes through."""
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.execute("""
+            CREATE TABLE core.zz_cascade_parent (id int PRIMARY KEY);
+            CREATE TABLE ai.zz_cascade_child (id int PRIMARY KEY,
+                                              parent int NOT NULL REFERENCES core.zz_cascade_parent ON DELETE CASCADE);
+            CREATE TRIGGER zz_append_only BEFORE UPDATE OR DELETE ON ai.zz_cascade_child FOR EACH ROW EXECUTE FUNCTION ai.refuse_change();
+            INSERT INTO core.zz_cascade_parent VALUES (1);
+            INSERT INTO ai.zz_cascade_child VALUES (1, 1);
+        """)
+        conn.autocommit = False
+        try:
+            assert can(conn, "predigol_worker", "core.zz_cascade_parent", "DELETE"), "the parent is the worker's to delete"
+            with session_of(conn, "predigol_worker"):
+                conn.execute("SET LOCAL fbi.ai_maintenance = 'on'")
+                with pytest.raises(psycopg.errors.CheckViolation):
+                    conn.execute("DELETE FROM core.zz_cascade_parent WHERE id = 1")
+            conn.execute("SET LOCAL fbi.ai_maintenance = 'on'")
+            assert conn.execute("DELETE FROM core.zz_cascade_parent WHERE id = 1").rowcount == 1
+            conn.commit()
+        finally:
+            conn.rollback()
+            conn.autocommit = True
+            conn.execute("DROP TABLE ai.zz_cascade_child; DROP TABLE core.zz_cascade_parent")
+
+
+def _user(conn: psycopg.Connection, email: str, role: str = "USER") -> int:
+    row = conn.execute("INSERT INTO auth.users (email, display_name, password_hash, role) VALUES "
+                       "(%s, %s, '$argon2id$v=19$m=65536,t=3,p=4$cm9sZXM$cm9sZXM', %s) RETURNING id",
+                       (email, email.split("@")[0], role)).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def _forget_users(conn: psycopg.Connection, ids: list[int], emails: list[str]) -> None:
+    """The owner removes what a test made (the owner may: H-BD-01 and H-BD-03 bind the application, not the owner)."""
+    conn.rollback()
+    conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
+    for table in ("customer.lifecycle_snapshots", "auth.sessions", "auth.account_tokens", "auth.recovery_codes"):
+        conn.execute(f"DELETE FROM {table} WHERE user_id = ANY(%s)", (ids,))
+    conn.execute("DELETE FROM auth.audit_events WHERE email = ANY(%s) OR actor_user_id = ANY(%s) OR target_user_id = ANY(%s)",
+                 (emails, ids, ids))
+    conn.execute("DELETE FROM auth.users WHERE id = ANY(%s)", (ids,))
+    conn.commit()
+
+
+def test_the_api_deletes_a_readers_states_only_through_the_owners_functions(granted: str) -> None:
+    """H-BD-01 for the one switch the application used: the anonymisation and the retention of customer.lifecycle_snapshots run in
+    functions of the owner; the API itself can no longer delete a state, with or without the switch; the worker cannot call them."""
+    from fbi.customer import lifecycle
+
+    email = "roles.lifecycle@example.org"
+    with psycopg.connect(granted) as conn:
+        uid = _user(conn, email)
+        conn.execute("INSERT INTO customer.lifecycle_snapshots (user_id, day, state, reasons) VALUES "
+                     "(%s, DATE '2020-01-01', 'invited', ARRAY['account_invited']), (%s, current_date, 'invited', ARRAY['account_invited'])",
+                     (uid, uid))
+        conn.commit()
+        try:
+            with session_of(conn, "predigol_api"):
+                conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("DELETE FROM customer.lifecycle_snapshots WHERE user_id = %s", (uid,))
+                conn.rollback()
+                assert lifecycle.purge(conn, at=datetime.now(UTC), mode="on") == lifecycle.PurgeReport("on", 1)  # 2020's
+                # the retention never takes a day younger than 730 days, whatever it is asked: today's stays
+                assert conn.execute("SELECT customer.purge_lifecycle(DATE '2999-01-01')").fetchone() == (0,)
+                assert lifecycle.forget(conn, uid) == 1
+                conn.commit()
+            assert scalar_count(conn, "SELECT count(*) FROM customer.lifecycle_snapshots WHERE user_id = %s", (uid,)) == 0
+            with session_of(conn, "predigol_worker"), pytest.raises(psycopg.errors.InsufficientPrivilege):
+                conn.execute("SELECT customer.forget_lifecycle(%s)", (uid,))
+        finally:
+            _forget_users(conn, [uid], [email])
+
+
+def scalar_count(conn: psycopg.Connection, sql: str, params: tuple[object, ...]) -> int:
+    row = conn.execute(sql, params).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def test_the_api_cannot_rewrite_the_security_trail(granted: str) -> None:
+    """H-BD-03, the audit's reproduction: as the API, a line of auth.audit_events is not deleted nor changed - only its address masked
+    as the anonymisation does it, for the account it belongs to; an account and a role are not deleted."""
+    email, other = "roles.trail@example.org", "roles.trail.other@example.org"
+    with psycopg.connect(granted) as conn:
+        uid, oid = _user(conn, email), _user(conn, other)
+        conn.commit()
+        try:
+            with session_of(conn, "predigol_api"):
+                row = conn.execute("INSERT INTO auth.audit_events (action, email, ip) VALUES ('login.failed', %s, '203.0.113.9') "
+                                   "RETURNING id", (email,)).fetchone()
+                assert row is not None
+                conn.commit()
+                event = row[0]
+                for sql, error in (
+                    ("DELETE FROM auth.audit_events WHERE id = %(e)s", psycopg.errors.InsufficientPrivilege),
+                    ("UPDATE auth.audit_events SET ip = NULL WHERE id = %(e)s", psycopg.errors.InsufficientPrivilege),
+                    ("UPDATE auth.audit_events SET email = 'someone@else.org' WHERE id = %(e)s", psycopg.errors.CheckViolation),
+                    ("UPDATE auth.audit_events SET email = 'deleted-' || %(o)s || '@deleted.invalid' WHERE id = %(e)s",
+                     psycopg.errors.CheckViolation),
+                    ("DELETE FROM auth.users WHERE id = %(o)s", psycopg.errors.InsufficientPrivilege),
+                    ("DELETE FROM auth.roles WHERE false", psycopg.errors.InsufficientPrivilege),
+                ):
+                    with pytest.raises(error):
+                        conn.execute(sql, {"e": event, "o": oid})
+                    conn.rollback()
+                masked = f"deleted-{uid}@deleted.invalid"
+                assert conn.execute("UPDATE auth.audit_events SET email = %s WHERE email = %s", (masked, email)).rowcount == 1
+                conn.commit()
+            assert conn.execute("SELECT email, ip FROM auth.audit_events WHERE id = %s", (event,)).fetchone() == (masked,
+                                                                                                                 "203.0.113.9")
+        finally:
+            _forget_users(conn, [uid, oid], [email, other, f"deleted-{uid}@deleted.invalid"])
+
+
+def test_the_anonymisation_still_works_as_the_api(granted: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The narrower API (H-BD-01, H-BD-03) still anonymises an account end to end: its states of the day go, the trail is masked."""
+    from fbi.auth import anonymize
+    from tests.integration.signed_in import principal
+
+    owner_email, gone_email = "roles.owner@example.org", "roles.gone@example.org"
+    with psycopg.connect(granted) as conn:
+        owner, gone = _user(conn, owner_email, "SUPER_ADMIN"), _user(conn, gone_email)
+        conn.execute("INSERT INTO customer.lifecycle_snapshots (user_id, day, state, reasons) "
+                     "VALUES (%s, current_date, 'invited', ARRAY['account_invited'])", (gone,))
+        conn.execute("INSERT INTO auth.audit_events (action, email) VALUES ('login.failed', %s)", (gone_email,))
+        conn.commit()
+
+    @contextmanager
+    def as_the_api() -> Iterator[psycopg.Connection]:
+        with psycopg.connect(granted) as conn, session_of(conn, "predigol_api"):
+            yield conn
+            conn.commit()
+
+    monkeypatch.setattr(anonymize, "write_connection", as_the_api)
+    try:
+        done = anonymize.anonymise(principal("SUPER_ADMIN", user_id=owner), gone, confirm=gone_email, ip=None)
+        assert done.trail_rows == 1
+        with psycopg.connect(granted) as conn:
+            assert scalar_count(conn, "SELECT count(*) FROM customer.lifecycle_snapshots WHERE user_id = %s", (gone,)) == 0
+            assert scalar_count(conn, "SELECT count(*) FROM auth.audit_events WHERE email = %s", (gone_email,)) == 0
+            assert scalar_count(conn, "SELECT count(*) FROM auth.audit_events WHERE email = %s",
+                                (f"deleted-{gone}@deleted.invalid",)) == 1
+    finally:
+        with psycopg.connect(granted) as conn:
+            _forget_users(conn, [owner, gone], [owner_email, gone_email, f"deleted-{gone}@deleted.invalid"])

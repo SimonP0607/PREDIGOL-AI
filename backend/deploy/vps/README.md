@@ -31,7 +31,10 @@ Usuario ──HTTPS──▶ Cloudflare (DNS, proxy, TLS, anti-bots; solo cachea
   | `predigol_worker` | el worker: lee y escribe datos; nada de cuentas ni de esquema |
   | `predigol_api` | la API: lee; escribe solo cuentas, registros del usuario y la consola |
 
-  Ningún servicio usa un superusuario.
+  Ningún servicio usa un superusuario. Lo que cada rol puede hacer con cada tabla lo dice una línea del **manifiesto** al final
+  de `db/grants.sql` (SEG-008): una migración que crea una tabla, una vista o un esquema añade su línea en el mismo cambio, o
+  `tests/integration/test_db_roles.py` falla. El interruptor de mantenimiento de las tablas de solo añadir (`fbi.<x>_maintenance`)
+  solo cuenta para el dueño (`fbi`), desde la migración 0193.
 
 **Servidor recomendado: Contabo Cloud VPS 6** (6 vCPU, 12 GB, 200 GB SSD, US Central). Los motivos, los precios y
 las alternativas están en `docs/owner/INFRA_DECISION_2026-10-07.md`.
