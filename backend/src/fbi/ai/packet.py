@@ -634,6 +634,8 @@ class PacketBuilder:
                 conf = confederation(f.get("competition_country"))
                 st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage), with_places=places_on,
                                 uefa=conf == "UEFA", confederation=conf)
+                if st is not None and ctx.reserve_team(f.get(f"{side}_name")):
+                    st = ctx.without_promotion(st)  # IA-312: a reserve side cannot go up to its first team's league
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
                          "form": r["form"], "description": r["description"], "group": group, "teams": len(table),
                          "stage": stage, "selection": found.choice.reason,

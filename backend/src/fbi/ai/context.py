@@ -294,6 +294,38 @@ def split_table(descriptions: Iterable[str | None]) -> bool:
     return len(kinds) == 2 and any(_HALVES[0].fullmatch(k) for k in kinds) and any(_HALVES[1].fullmatch(k) for k in kinds)
 
 
+_RESERVE: Final = re.compile(r"^jong\s+\S|\s(?:b|ii|u19|u21|u23|reserves?)$")
+NOT_RESERVES: Final = frozenset({"willem ii"})
+"""Club names that only look like a reserve side («Willem II» is a club of its own)."""
+
+
+def reserve_team(name: str | None) -> bool:
+    """IA-312: a club's second team - «Sporting CP B», «Celta de Vigo II», «Jong Ajax», «KAA Gent II», «Chelsea U21» - by the words its
+    name carries. Pure."""
+    n = " ".join((name or "").lower().split())
+    return bool(n) and n not in NOT_RESERVES and _RESERVE.search(n) is not None
+
+
+def without_promotion(st: Stakes) -> Stakes:
+    """IA-312 (third v4 sample for the owner, 6-dic-2026): a reserve side cannot go up to its first team's league - «Benfica B juega por
+    el ascenso», «Sporting CP B (1.º) en zona de ascenso», Jong Ajax, Jong AZ and KAA Gent II read «promotion» in the packets of three days.
+    The table's words are about the RANK, not the team: for a reserve side the promotion zone, the distance to it and the fight for it are
+    not told (``unknown``); relegation and the rest stay as they are. Its play-offs are the promotion's too (a second division's play-offs,
+    read ``promotion`` by stakes-v5)."""
+    up, above, below = st.zone == "promotion", st.zone_above == "promotion", st.zone_below == "promotion"
+    if not (up or above or below or st.pressure == "promotion"):
+        return st
+    places = st.places
+    if places is not None:
+        places = replace(places, place=None if up else places.place, place_above=None if above else places.place_above,
+                         place_below=None if below else places.place_below,
+                         pressure="unknown" if places.pressure == "promotion" else places.pressure,
+                         pressure_place=None if places.pressure == "promotion" else places.pressure_place)
+    return replace(st, zone=None if up else st.zone, gap_up=None if above else st.gap_up, zone_above=None if above else st.zone_above,
+                   gap_down=None if below else st.gap_down, zone_below=None if below else st.zone_below,
+                   pressure="unknown" if st.pressure == "promotion" else st.pressure, places=places)
+
+
 STAKES_RULE = "stakes-v5"
 NEAR_POINTS = 6
 """stakes-v2 (13 Oct 2026): a zone boundary presses a team outside the zones when it is within two wins and still

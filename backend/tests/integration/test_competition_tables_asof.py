@@ -208,3 +208,22 @@ def test_what_is_left_to_play_is_what_the_stage_of_the_table_has_left(db: psycop
 
     stakes = got.content["stakes"]
     assert {stakes[side]["remaining"] for side in ("home", "away")} == {1}, "this match is all that is left of the Apertura"
+
+
+def test_a_reserve_side_is_never_given_a_promotion_in_the_packet_ia312(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """IA-312: «Sporting CP B (1st) en zona de ascenso» - the table's words are about the rank; a reserve side cannot go up to its first
+    team's league, so the packet tells it no promotion zone, distance or fight."""
+    s = Season(db, 99957)
+    db.execute("UPDATE core.teams SET name = 'Sporting CP B' WHERE id = %s", (s.team[1],))
+    played = s.rounds("Regular Season", START, 4, 3)
+    s.snapshot(START + 3 * WEEK - timedelta(days=1), {"Regular Season": played})
+    db.execute("UPDATE core.standings SET description = 'Promotion - Liga Portugal' WHERE competition_season_id = %s AND rank <= 2",
+               (s.cs,))
+    match, home, _away = next((int(fid), int(h), int(a)) for fid, h, a in db.execute(
+        "SELECT id, home_team_id, away_team_id FROM core.fixtures WHERE competition_season_id = %s AND round = 'Regular Season - 4' "
+        "AND %s IN (home_team_id, away_team_id) ORDER BY id", (s.cs, s.team[1])).fetchall())
+    got = packet(db, match, START + 3 * WEEK)
+    reserve = "home" if home == s.team[1] else "away"
+    stakes = got.content["stakes"][reserve]
+    assert got.content["standings"][reserve]["rank"] == 1
+    assert stakes["zone"] is None and stakes["pressure"] != "promotion", stakes

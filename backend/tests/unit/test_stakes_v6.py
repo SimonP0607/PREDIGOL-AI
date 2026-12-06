@@ -261,3 +261,26 @@ def test_a_table_split_in_play_offs_and_relegation_playoffs_is_a_split_table_ia3
     serie_a = [(r, r, 40 - r, "Play-offs" if r == 6 else "Relegation" if r >= 18 else None) for r in range(1, 21)]
     assert not ctx.split_table(d for *_, d in serie_a), "Serie A's 6th «Play-offs» is a place, not a half"
     assert v6(6, serie_a).zone is not None, "not a split: Serie A's 6th keeps its zone"
+
+
+LIGA2: list[tuple[int, int, int, str | None]] = [(1, 1, 30, "Promotion - Liga Portugal"), (2, 2, 28, "Promotion - Liga Portugal"),
+                                                 (3, 3, 26, "Promotion - Liga Portugal (Promotion)"),
+                                                 *[(r, r, 26 - r, None) for r in range(4, 16)], (16, 16, 8, "Liga Portugal 2 (Relegation)"),
+                                                 (17, 17, 6, "Relegation - Liga 3"), (18, 18, 4, "Relegation - Liga 3")]
+
+
+def test_a_reserve_side_is_never_told_a_promotion_ia312() -> None:
+    """IA-312 (third v4 sample, 6-dic-2026): «Benfica B juega por el ascenso», «Sporting CP B (1.º) en zona de ascenso» - a reserve side
+    cannot go up to its first team's league. The promotion zone, the distance to it and the fight for it are not told; relegation is."""
+    assert [ctx.reserve_team(n) for n in ("Sporting CP B", "Celta de Vigo II", "Jong Ajax", "Jong PSV U21", "KAA Gent II", "Chelsea U21",
+                                          "Willem II", "Benfica", "Club Brugge", None)] == [True] * 6 + [False] * 4
+    first = ctx.without_promotion(v6(1, LIGA2, uefa=True, remaining=20))
+    assert first.zone is None and first.pressure == "unknown" and first.zone_below is None and first.gap_down is None
+    assert first.places is not None and first.places.place is None and first.places.pressure == "unknown"
+    fourth = ctx.without_promotion(v6(4, LIGA2, uefa=True, remaining=20))
+    assert fourth.zone_above is None and fourth.gap_up is None and fourth.pressure == "unknown"
+    assert fourth.places is not None and fourth.places.place_above is None
+    sixteenth = ctx.without_promotion(v6(16, LIGA2, uefa=True, remaining=20))
+    assert sixteenth.zone == "relegation" and sixteenth.pressure == "relegation" and sixteenth.gap_down == 2, "relegation reads as any other"
+    assert sixteenth.gap_up is None and sixteenth.zone_above is None, "no «18 points from the promotion zone» for a reserve side"
+    assert sixteenth.places is not None and sixteenth.places.place == "relegation_playoff"
