@@ -698,6 +698,46 @@ def _covered(ref: str, given: set[str]) -> bool:
     return ref in given or any(g.startswith(ref + ".") for g in given)
 
 
+IN_RELEGATION: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"(?<!no esta )(?<!no )\ben (?:la |los )?(?:zona|puestos) de descenso\b"),
+    "en": re.compile(r"(?<!not )\bin the (?:relegation|drop) (?:zone|places)\b"),
+}
+"""IA-304 (readers' chronicles of 6-dic-2026): «Krasnodar y Rubin, con ambos equipos en la zona de descenso» of two teams six and ten points
+above it, «Getafe y Valencia, ambos en zona de descenso» beside «Getafe está a un punto por encima». Read on the folded text."""
+BOTH: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\b(?:ambos|los dos)\b"), "en": re.compile(r"\b(?:both|the two)\b")}
+
+
+DIRECTION: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(\d+|[a-z]+) puntos? por (encima|debajo) de\b"),
+    "en": re.compile(r"\b(\d+|[a-z]+) points? (above|below)\b"),
+}
+"""IA-305 (v4 sample for the owner, 6-dic-2026): «Frankfurt está 3 puntos por encima de las plazas internacionales» of a 7th three points
+BELOW them (``stakes_gap_up``), «Zbrojovka Brno está 4 puntos por debajo de la zona de descenso» of a 10th four points ABOVE it
+(``stakes_gap_down``). The numbers were right; the direction was not."""
+
+
+def _direction_problem(folded: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-305: a distance to a zone told in the direction opposite to the fact's: a ``stakes_gap_up`` (points to climb to the zone above)
+    said «por encima», a ``stakes_gap_down`` (points over the zone below) said «por debajo». A value both facts share is not judged."""
+    def gaps(code: str) -> set[float]:
+        return {float(g) for f in cited if f.code == code and isinstance(g := f.params.get("gap"), (int, float)) and not isinstance(g, bool)}
+
+    ups, downs = gaps("stakes_gap_up"), gaps("stakes_gap_down")
+    if not ups and not downs:
+        return None
+    for m in DIRECTION[lang].finditer(folded):
+        word, way = m.group(1), m.group(2)
+        n = float(word) if word.isdigit() else SPELLED[lang].get(word)
+        if n is None:
+            continue
+        above = way in ("encima", "above")
+        if above and n in ups and n not in downs:
+            return f"tells a distance UP to the zone above as points above it ({m.group(0)!r})"
+        if not above and n in downs and n not in ups:
+            return f"tells a distance over the zone below as points below it ({m.group(0)!r})"
+    return None
+
+
 def _facts_cited(refs: Sequence[str], inp: NarrativeInput) -> list[Fact]:
     return [f for f in inp.facts if any(f.ref == r or f.ref.startswith(r + ".") for r in refs)]
 
@@ -746,6 +786,15 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     loose = [f.raw for f in stated_here if not stated(f, allowed)]
     if loose:
         return f"numbers not in what it cites: {', '.join(loose)}"
+    if (m := IN_RELEGATION[lang].search(folded)) is not None:
+        # IA-304: «en zona de descenso» only of a side a cited stakes_zone fact puts there - and «ambos» only when it puts both
+        down = {f.params.get("side") for f in cited if f.code == "stakes_zone" and f.params.get("zone") == "relegation"}
+        if not down:
+            return f"puts a team in the relegation zone that no cited fact puts there ({m.group(0)!r})"
+        if BOTH[lang].search(folded) is not None and len(down) < 2:
+            return "puts both teams in the relegation zone when the facts put one"
+    if (why := _direction_problem(folded, lang, cited)) is not None:
+        return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
         if section == "conclusion":
