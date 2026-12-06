@@ -299,7 +299,7 @@ export function PageTitle({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       {/* the title gives way to the guide's «?» (lámina K01): a long subtitle no longer pushes it onto a line of its own */}
-      <div className="min-w-0 flex-[1_1_15rem]">
+      <div className="min-w-0 flex-[1_1_10rem]">
         <h1 className={quiet ? PAGE_TITLE_QUIET : PAGE_TITLE}>{title}</h1>
         {subtitle ? (
           <p
