@@ -122,8 +122,25 @@ def section_of(code: str) -> str:
     return "form"
 
 
+ABOUT_PLAYING: Final = re.compile(
+    r"\b(?:convoca\w*|convocad\w*|lista|plantilla|disponib\w*|disponiv\w*|bajas?|lesion\w*|lesao|descartad\w*|once|titular\w*|"
+    r"alineacion\w*|escalac\w*|onze|squad|available|availability|injur\w*|ruled out|line-?ups?|starting|kader|verletz\w*|aufstellung|"
+    r"startelf|convocat\w*|infortun\w*|formazion\w*|titolar\w*)\b")
+"""IA-313 (third v4 sample, 6-dic-2026): words of a claim that says who will or will not play, read on the folded claim. The extractor files
+some of these as ``news`` («salvo Amaury García, Cruz Azul tendría toda su plantilla disponible», «Manu González y Morante se quedan
+fuera de la lista»): they are availability, not press."""
+
+
+def reads_as_availability(n: NewsItem) -> bool:
+    """IA-313: a news item about whether players will play, whatever kind the extractor gave it."""
+    return n.kind in AVAILABILITY_NEWS or (n.kind in ("news", "other") and ABOUT_PLAYING.search(job.fold(n.claim)) is not None)
+
+
 def is_press(n: NewsItem) -> bool:
-    return n.kind not in AVAILABILITY_NEWS and n.status in TOLD
+    """A news item the press paragraph tells: told (CONFIRMED or PROBABLE) and not about who plays. IA-313: before, a ``news`` item about
+    the squad was press, the model rightly told it in availability, the check took it out and the press paragraph was left empty - 4 of
+    the 8 refusals of the third v4 sample (LAB, 50 matches)."""
+    return n.status in TOLD and not reads_as_availability(n)
 
 
 FORM_HEADROOM: Final = 1
@@ -153,7 +170,7 @@ def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[s
     extras = sum(1 for c in codes if c in ("venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer"))
     caps["form"] = min(8, 4 + min(4, extras))  # IA-285: ~20 form facts (ten results, runs, goals, scorer, venue) did not fit in 6
     absences = sum(1 for c in codes if c == "absence")
-    availability_news = sum(1 for n in news if n.kind in AVAILABILITY_NEWS and n.status in TOLD)
+    availability_news = sum(1 for n in news if reads_as_availability(n) and n.status in TOLD)
     if absences or availability_news:
         caps["availability"] = min(4, 1 + min(3, absences + availability_news))
     press = sum(1 for n in news if is_press(n))
@@ -244,10 +261,11 @@ PLAN_TEXT: Final = (
     "names the team it is about, or opens with «su» / «their» right after a sentence that names it (never «Lleva siete partidos sin "
     "ganar» on its own). Each side's results go from the latest "
     "backwards («su último resultado fue…; antes…; y antes…»), never «después» for an older one.\n"
-    "- availability: who is out or in doubt on each side, with the cause as the provider gives it, and what the news on absences and "
-    "line-ups say - only news items whose status is CONFIRMED or PROBABLE (a PROBABLE one attributed).\n"
+    "- availability: who is out or in doubt on each side, with the cause as the provider gives it, and what the news say about who will "
+    "or will not play - absences, the squad list, the line-up, whatever their kind - only news items whose status is CONFIRMED or "
+    "PROBABLE (a PROBABLE one attributed).\n"
     "- press: what the press published about the match - a preview, a coach's press conference, a statement - from the news items "
-    "whose kind is not an absence or a line-up AND whose status is CONFIRMED or PROBABLE. EVERY sentence cites its news item and names who says it («según Marca», «el "
+    "that do not say who will or will not play AND whose status is CONFIRMED or PROBABLE. EVERY sentence cites its news item and names who says it («según Marca», «el "
     "técnico dijo en rueda de prensa, según Kicker», «according to Marca»). PARAPHRASE ONLY: never a literal quote, never quotation "
     "marks.\n"
     "- h2h: the last meetings between the two with their score, and what they show.\n"

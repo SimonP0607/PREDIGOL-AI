@@ -18,3 +18,9 @@ Ninguno de estos cambios toca las puertas de publicación de la v4: sigue sin ll
 ## IA-311 · «ppg» (tercera muestra, 6-dic-2026)
 
 La tercera muestra, con el código de `main` medido en el LAB, decía «Plaza Amador llega con cinco victorias en sus últimos seis partidos, con un ppg de 2,5». «ppg» es el nombre del parámetro, no una palabra para el lector. En la v3 de lectores pasó en 2 de 658 crónicas en 7 días. Ahora la comprobación común lo trata como un código del sistema: la frase se pide de nuevo o se quita, y el lector lee «puntos por partido».
+
+## IA-313 · La prensa que habla de quién juega va a Bajas (6-dic-2026)
+
+En la tercera muestra, 4 de los 8 rechazos fueron un párrafo de prensa vacío. Las únicas noticias de «prensa» de esos partidos eran del tipo `news`, pero hablaban de la plantilla: «salvo Amaury García, Cruz Azul tendría toda su plantilla disponible», «Manu González y Morante se quedan fuera de la lista». El modelo las contaba, con razón, en Bajas. La comprobación las quitaba por estar fuera de Prensa, y Prensa se quedaba sin frases.
+
+Ahora una noticia que dice quién jugará o no (convocatoria, lista, plantilla, disponible, baja, lesión, once, titular, en español, inglés, portugués, alemán e italiano) es de Bajas, sea cual sea su tipo. Prensa se queda con lo demás: previas, ruedas de prensa y declaraciones. Si no queda nada, la crónica es la edición básica. Solo afecta a la v4, que sigue en sombra.
