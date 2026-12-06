@@ -115,3 +115,16 @@ def test_protecting_nothing_or_a_dump_that_is_gone_rotates_as_before(tmp_path: P
         _dumps(other, names)
         kept, _ = _rotate_protecting(other, protect)
         assert kept == plain
+
+
+def test_a_deploys_dump_that_was_never_meant_to_go_off_the_server_rotates_normally(tmp_path: Path) -> None:
+    """SEG-005: backup.sh marks a deploy's dump `offsite.skipped`; the rotation must not keep it waiting for a copy that is
+    not coming (six of them would hold 24 GB of disk)."""
+    _dumps(tmp_path, [f"202610{d:02d}T061939Z-pre-deploy-x{d}" for d in range(1, 9)])
+    for d in range(1, 9):
+        (tmp_path / f"predigol-202610{d:02d}T061939Z-pre-deploy-x{d}.json").write_text(
+            '{"offsite": {"skipped": "deploy dump", "at": "2026-10-01T06:20:00Z"}}'
+        )
+    kept = _rotate(tmp_path, offsite=1, unverified=6)
+    assert kept == _rotate(tmp_path, offsite=0), "the same choice as with no off-server copy at all"
+    assert "20261001T061939Z-pre-deploy-x1" not in kept

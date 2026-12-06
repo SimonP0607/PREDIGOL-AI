@@ -117,12 +117,14 @@ throwaway() {  # throwaway <pgbackrest restore options...>: restore into a new v
   ca_mount
   docker run -d --init --name "$BOX" --network "${PITR_TEST_NETWORK:-bridge}" "${env[@]}" -v "$VOL:/var/lib/postgresql/data" \
     ${PITR_TEST_PUBLISH:+-p "$PITR_TEST_PUBLISH"} \
-    --entrypoint sh "$IMAGE" -c "
+    --entrypoint sh "$IMAGE" -c '
       set -e
       predigol-entrypoint true
-      su-exec postgres pgbackrest --stanza=predigol restore --archive-mode=off --target-action=promote $*
-      exec su-exec postgres postgres -c listen_addresses='*'
-    " > /dev/null
+      su-exec postgres pgbackrest --stanza=predigol restore --archive-mode=off --target-action=promote "$@"
+      exec su-exec postgres postgres -c listen_addresses="*"
+    ' sh "$@" > /dev/null
+  # (The options reach the inner shell as ARGUMENTS, not pasted into its script: a time target has a space in it -
+  # "2026-10-08 12:00:00+00" - and pasted it became two words, which pgbackrest refuses: "command does not allow parameters".)
 }
 
 cmd_test() {
@@ -188,7 +190,11 @@ cmd_restore() {
     --name) target=(--type=name "--target=${2:?name}") ;;
     *) echo "usage: pitr.sh restore --time 'YYYY-MM-DD HH:MM:SS+00' | --name NAME" >&2; exit 2 ;;
   esac
-  BOX=predigol-pitr-restore VOL=predigol-pitr-restore-data PITR_TEST_PUBLISH="127.0.0.1:55432:5432" throwaway "${target[@]}"
+  # Plain assignments, not a prefix of the call: a prefix is undone when `throwaway` returns, and wait_promoted (and the lines below)
+  # would then look at - and tell the owner to remove - the container of `pitr test`, not this one.
+  BOX=predigol-pitr-restore
+  VOL=predigol-pitr-restore-data
+  PITR_TEST_PUBLISH="127.0.0.1:55432:5432" throwaway "${target[@]}"
   if wait_promoted 7200; then
     log "restored and promoted: docker exec -it -u postgres $BOX psql -d fbi   (or 127.0.0.1:55432)"
     log "when done: docker rm -f $BOX && docker volume rm $VOL"
@@ -211,6 +217,13 @@ cmd_recover() {
   exclusive deploy 8
   exclusive pitr
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  aside=""
+  # A recovery is what one does at the worst moment: if it stops half way, ONE message says where everything is.
+  trap 'rc=$?; trap - ERR
+    log "recover FAILED (exit $rc). Nothing was deleted. The stack was stopped for this: predigolctl up starts it again."
+    [[ -z "$aside" ]] || log "recover: the database folder that was here is $aside; to go back to it: rm -rf $PREDIGOL_DATA/pgdata && mv $aside $PREDIGOL_DATA/pgdata && predigolctl up"
+    notify "la recuperación (pitr recover) FALLÓ: el servidor está parado, mira predigolctl logs"
+    exit "$rc"' ERR
   log "recover: stopping the stack"
   compose stop > /dev/null 2>&1 || true
   docker image inspect "$IMAGE" > /dev/null 2>&1 || compose build postgres
@@ -226,11 +239,11 @@ cmd_recover() {
   # The rehearsal's S3 stand-in is a service of the stack itself: it must be up for the restore to reach it.
   if compose config --services 2> /dev/null | grep -qx s3; then compose up -d s3 > /dev/null; fi
   docker run --rm --init --network "${PITR_TEST_NETWORK:-bridge}" "${env[@]}" \
-    -v "$PREDIGOL_DATA/pgdata:/var/lib/postgresql/data" --entrypoint sh "$IMAGE" -c "
+    -v "$PREDIGOL_DATA/pgdata:/var/lib/postgresql/data" --entrypoint sh "$IMAGE" -c '
       set -e
       predigol-entrypoint true
-      su-exec postgres pgbackrest --stanza=predigol restore ${target[*]}
-    "
+      su-exec postgres pgbackrest --stanza=predigol restore "$@"
+    ' sh "${target[@]}"
   log "recover: starting the database (it replays the archived WAL, then opens on a new timeline)"
   compose up -d postgres > /dev/null
   local deadline=$(( SECONDS + 7200 ))
@@ -241,6 +254,7 @@ cmd_recover() {
   log "recover: database open - revision $(sql "SELECT version_num FROM public.alembic_version"), timeline $(sql "SELECT timeline_id FROM pg_control_checkpoint()")"
   compose up -d --no-build > /dev/null
   log "recover: stack started; a full backup starts the new timeline's window"
+  trap - ERR
   cmd_backup full
   "$KIT/bin/healthcheck.sh" || true
 }
