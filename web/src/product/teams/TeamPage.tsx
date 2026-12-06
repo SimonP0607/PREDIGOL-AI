@@ -198,9 +198,10 @@ function NextMatch({
               </p>
             ) : null}
           </div>
-          <div className="flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border border-primary/30 text-center sm:h-32 sm:w-32">
+          {/* the hour fits its circle in either clock (production: «5:15 pm» ran out of a 128 px circle) */}
+          <div className="flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-full border border-primary/30 text-center sm:h-36 sm:w-36">
             <span className="text-label text-muted-foreground">{day}</span>
-            <span className="numeric font-display text-3xl font-extrabold leading-none sm:text-4xl">
+            <span className="numeric whitespace-nowrap font-display text-[1.5rem] font-extrabold leading-none sm:text-[1.75rem]">
               {formatTime(m.kickoff_at)}
             </span>
             {started ? null : (
@@ -794,7 +795,11 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
       ? { label: tt("teamtable.country"), value: countryName(detail.team.country) }
       : null,
     venue?.capacity
-      ? { label: tt("teamtable.capacity"), value: venue.capacity.toLocaleString() }
+      ? {
+          label: tt("teamtable.capacity"),
+          // in the reader's language: «28.000», not the browser's «28,000»
+          value: venue.capacity.toLocaleString(getLocale() === "en" ? "en-US" : "es-ES"),
+        }
       : null,
   ].filter((x): x is { label: string; value: string } => Boolean(x));
   return (

@@ -46,7 +46,9 @@
       "preliminary_round": "Ronda preliminar",
       "3rd_place_final": "Tercer puesto",
       "league_stage": "Fase liga",
-      "knockout_round_play_offs": "Play-offs de eliminatoria"
+      "knockout_round_play_offs": "Play-offs de eliminatoria",
+      "quadrangular": "Cuadrangular",
+      "quadrangulars": "Cuadrangulares"
     }
   },
   "header": {

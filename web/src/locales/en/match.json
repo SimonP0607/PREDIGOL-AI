@@ -46,7 +46,9 @@
       "preliminary_round": "Preliminary round",
       "3rd_place_final": "Third place",
       "league_stage": "League stage",
-      "knockout_round_play_offs": "Knockout round play-offs"
+      "knockout_round_play_offs": "Knockout round play-offs",
+      "quadrangular": "Quadrangular",
+      "quadrangulars": "Quadrangulars"
     }
   },
   "header": {
