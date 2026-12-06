@@ -116,10 +116,10 @@ def history(db: psycopg.Connection[Any], seed: Seed, *, home: int = 3, away: int
 
 
 def match(db: psycopg.Connection[Any], world: World, seed: Seed, *, content: dict[str, Any] | None = None,  # noqa: F811
-          past: bool = True, kind: str = "final", ko: datetime | None = None) -> tuple[int, int, dict[str, int]]:
+          past: bool = True, kind: str | None = "final", ko: datetime | None = None) -> tuple[int, int, dict[str, int]]:
     """A match with PrediGol's forecast, the last results of both sides, a packet with a market, two absences, two meetings and
-    three news items from the web (and a provider's report that must never reach the call), and a pass of Intelligence on it.
-    Returns the match, the packet and the items' ids."""
+    three news items from the web (and a provider's report that must never reach the call), and a pass of Intelligence on it (none
+    with ``kind=None``). Returns the match, the packet and the items' ids."""
     fid = world.fixture(ko) if ko is not None else world.fixture()
     for model in ("poisson", "dixon_coles"):
         world.predict_all(fid, model)
@@ -152,6 +152,8 @@ def match(db: psycopg.Connection[Any], world: World, seed: Seed, *, content: dic
         "VALUES (%s, 'packet-v8', %s, %s, %s, %s, %s) RETURNING id",
         (fid, AT, AT + timedelta(minutes=1), "c" * 64, Jsonb(body), ["stats"]))))
     kickoff = scalar(db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (fid,)))
+    if kind is None:  # IA-307: a match Intelligence has not analysed
+        return fid, packet, ids
     db.execute("INSERT INTO ai.fixture_passes (fixture_id, day, pass, started_at, finished_at, kickoff_at, status, packet_id) "
                "VALUES (%s, %s, %s, %s, %s, %s, 'ok', %s)",
                (fid, kickoff.date(), kind, RUN_AT - timedelta(minutes=12), RUN_AT - timedelta(minutes=10), kickoff, packet))
@@ -352,6 +354,17 @@ def test_any_pass_of_intelligence_is_enough_to_be_narrated(
     _, _, ids = match(db, world, seed, kind="first")
     report = run(db, Model(answer(ids)))
     assert report.counts["ok"] == 1, report.counts
+
+
+def test_a_match_of_the_first_hours_of_the_bogota_day_is_narrated_from_its_packet_ia307(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-307 (C-11): Intelligence opens its Bogotá day at 00:05, so a match kicking off at 00:30 there (05:30 UTC) never has a pass
+    before kick-off. Before 02:00 in Bogotá the packet is enough; a later match without a pass still waits for one."""
+    early, _, ids = match(db, world, seed, kind=None, ko=datetime(2026, 10, 4, 5, 30, tzinfo=AT.tzinfo))
+    match(db, world, seed, past=False, kind=None, ko=datetime(2026, 10, 4, 8, 0, tzinfo=AT.tzinfo))
+    report = run(db, Model(answer(ids)))
+    assert report.counts["due"] == 1 and report.counts["ok"] == 1, report.counts
+    assert db.execute("SELECT fixture_id FROM ai.user_narratives").fetchall() == [(early,)]
 
 
 def test_the_money_goes_to_the_nearest_match_first_and_the_rest_waits_for_the_next_run(
