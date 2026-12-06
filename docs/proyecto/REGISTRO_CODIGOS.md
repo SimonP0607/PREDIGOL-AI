@@ -51,6 +51,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`.
 | SEG-002 | Llave de solo lectura para las auditorías del plan PICKS (F1, F2, F6): orden forzada `predigol-audits` (`backend/deploy/release/templates/gate/`) que solo deja lanzar `audit_picks_module`, `audit_settlement` y `research_picks_calibration` con sus opciones numéricas acotadas, dentro del worker y con su conexión `READ ONLY`; rechaza consola, otros scripts, metacaracteres y opciones ajenas, y registra cada llamada en `/var/log/predigol-audits.log`. Pasos para instalarla y quitarla en `PICKS_LINEA_BASE.md`. Suite `test_audits_gate.sh` (37 comprobaciones). No toca la llave de root ni la del despliegue; sin migración | en curso | este PR | Plan PICKS F1, F2, F6 |
 | SEG-003 | La regla de Gitleaks que ya clasifica como falsas las claves de catálogo de mercado (códigos como `result_1x2.FT.match`, identificadores públicos, no credenciales) en los ejemplos del contrato C-14 (`tests/fixtures/contracts/intelligence/C-14/<ejemplo>.json`) cubre también sus copias de versiones anteriores (`C-14/anteriores/<versión>/<ejemplo>.json`), que los contratos de Intelligence guardan al subir de versión (C-14 1.2.0 conserva los ejemplos 1.1.0). Se añade solo la subcarpeta `anteriores/<x.y.z>/` a la ruta de la lista permitida existente; la condición sigue siendo AND con la línea exacta, la regla genérica es la única relajada y cualquier otro valor en esos ficheros se sigue marcando. Sin ningún cambio de código ni de datos. |
 | SEG-004 | Gitleaks deja de marcar como secreto la clave de combinación (`combo_key`: hash de 40 hexadecimales de las patas y cuotas de una combinación) en los dos JSON de ejemplo del contrato del laboratorio de parlays (`backend/docs/owner/ejemplos_laboratorio_parlays/combo.json` y `combos.json`), que tras fusionar IA-259 marcó 8 coincidencias de la regla genérica en main. Son identificadores públicos de una combinación inventada, no credenciales. Se añade una lista permitida con condición AND (solo esos dos ficheros y solo la línea exacta `"combo_key": "<40 hex>"`); la regla genérica es la única relajada y cualquier otro valor en esos ficheros se sigue marcando | hecho | este PR | IA-258 |
+| SEG-006 | Despliegues controlados (H-CI-01/02/03 de la auditoría del 18-nov-2026): el despliegue automático no lleva a producción código que el servidor ejecuta como root (guiones y temporizadores de `deploy/vps`, plantillas de la cadena, compose, Caddyfile, Dockerfiles) sin el botón `Deploy` del dueño (`AUTO_DEPLOY_INFRA_REVIEW=false` lo apaga); `gate.sh` solo acepta ejecuciones del CI de un `push` a `main` y rechaza un árbol con CI en rojo en `main`; un despliegue con humo, roles, verificación o lecturas fallidas termina en rojo en GitHub y avisa por Telegram. Ajustes del repositorio del 6-dic: `enforce_admins`, comprobaciones obligatorias `scan` y `secrets (gitleaks, full history)`, solo acciones de GitHub y `oven-sh/setup-bun`, aprobación de todo contribuidor externo | en curso | este PR | Auditoría maestra 2026, D3/D4 |
 
 ## IA — capa de inteligencia artificial
 
@@ -784,7 +785,7 @@ Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identi
 
 ## Siguiente número libre
 
-CI-023 · SEG-005 · UX-310 · BE-119 · FE-011 · OPS-028 · DOC-017
+CI-023 · SEG-007 · UX-310 · BE-119 · FE-011 · OPS-028 · DOC-017
 
 IA-302
 

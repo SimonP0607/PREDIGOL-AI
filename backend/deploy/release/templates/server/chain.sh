@@ -133,6 +133,14 @@ log "step_verify.sh status $v, lines NOT OK: ${VN:-?}"
 p=$?
 log "post_deploy_reads.sh status $p"
 echo "deployed; smoke=$s roles=$r verify=$v verify_not_ok=${VN:-?} post_reads=$p" > "$D/chain.status"
+# H-CI-03 (SEG-006): a deploy whose smoke test, roles, verification or reads failed is NOT a success. GitHub marks it red (the
+# workflows read this line) and the owner hears of it now, not from the next user: the smoke test is what checks that the
+# protected routes still answer 401 and /docs 404.
+if [ "$s" != 0 ] || [ "$r" != 0 ] || [ "$v" != 0 ] || [ "${VN:-?}" != 0 ] || [ "$p" != 0 ]; then
+  log "deployed WITH FAILURES: smoke=$s roles=$r verify=$v verify_not_ok=${VN:-?} post_reads=$p (smoke.log, roles.log, verify.log, post_reads.log)"
+  bash -c '. /opt/predigol/backend/deploy/vps/bin/lib.sh > /dev/null 2>&1 && notify "$1"' _ \
+    "despliegue $REL CON FALLOS: smoke=$s roles=$r verify=$v verify_not_ok=${VN:-?} post_reads=$p (mira chain.log)" < /dev/null > /dev/null 2>&1 || true
+fi
 
 # 5. the follow-ups, detached (read-only)
 if systemd-run --unit="$REL-followups" --collect --quiet --working-directory="$D" /bin/bash -c "'$D/followups.sh' < /dev/null > '$D/followups.out' 2>&1"; then

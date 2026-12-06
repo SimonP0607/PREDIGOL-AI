@@ -208,8 +208,50 @@ def _in(seconds: int) -> str:
 
 
 def test_the_job_is_green_only_when_it_saw_the_chain_deploy(tmp_path: Path) -> None:
-    out, summary, _ = _follow(tmp_path, ["STATE: running (step_backup)\n", "STATE: deployed 20261111T1247Z-auto-10d637d\nsmoke OK\n"], _in(30))
+    good = "STATE: deployed (deployed; smoke=0 roles=0 verify=0 verify_not_ok=0 post_reads=0)\nsmoke OK\n"
+    out, summary, _ = _follow(tmp_path, ["STATE: running (step_backup)\n", good], _in(30))
     assert out.returncode == 0 and "### Desplegado" in summary and "sigue en marcha" not in summary
+    assert "CON FALLOS" not in summary
+
+
+@pytest.mark.parametrize("counters", ["smoke=1 roles=skipped verify=0 verify_not_ok=0 post_reads=0",
+                                      "smoke=0 roles=0 verify=1 verify_not_ok=2 post_reads=0",
+                                      "smoke=0 roles=0 verify=0 verify_not_ok=0 post_reads=3"])
+def test_a_deploy_whose_checks_failed_is_red_not_green(tmp_path: Path, counters: str) -> None:
+    """H-CI-03 (SEG-006): production runs the new version, but a smoke test or a verification failed - that is not a success."""
+    out, summary, _ = _follow(tmp_path, [f"STATE: deployed (deployed; {counters})\n"], _in(30))
+    assert out.returncode == 1 and "CON FALLOS" in summary
+
+
+def _infra_world(world: World) -> str:
+    first = commit(world.repo, both(1), "one")
+    release_checkout(world.app, "backend", {"app.py": "b1\n"}, f"release x: backend (monorepo {first[:12]})")
+    release_checkout(world.app, "web", {"app.ts": "w1\n"}, f"release x: web (monorepo {first[:12]})")
+    return first
+
+
+@pytest.mark.parametrize("path", ["backend/deploy/vps/bin/backup.sh", "backend/deploy/release/templates/server/chain.sh",
+                                  "backend/deploy/vps/docker-compose.yml", "web/Dockerfile"])
+def test_code_the_server_runs_as_root_waits_for_the_manual_deploy(world: World, path: str) -> None:
+    """H-CI-01 (SEG-006): a change to what runs as root on the server is not released without the owner."""
+    _infra_world(world)
+    commit(world.repo, {path: "x\n", "backend/app.py": "b2\n"}, "root code")
+    out = world.run()
+    assert out.returncode == 1 and "runs as root" in out.stderr and path in out.stderr and "PARTS=" not in out.stdout
+
+
+def test_the_owner_can_switch_the_root_code_check_off(world: World) -> None:
+    _infra_world(world)
+    commit(world.repo, {"backend/deploy/vps/bin/backup.sh": "x\n"}, "root code")
+    env = {**GIT_ENV, "PREDIGOL_APP_DIR": str(world.app), "AUTO_INFRA_REVIEW": "false"}
+    out = subprocess.run(["bash", str(SCRIPT), "local", "HEAD"], cwd=world.repo, env=env, capture_output=True, text=True, check=False)
+    assert out.returncode == 0 and out.stdout.strip().splitlines()[-1] == "PARTS=backend"
+
+
+def test_application_code_and_migrations_still_deploy_by_themselves(world: World) -> None:
+    _infra_world(world)
+    commit(world.repo, {"backend/migrations/versions/0999_x.py": "x\n", "backend/src/fbi/x.py": "y\n"}, "app code")
+    assert world.run().stdout.strip().splitlines()[-1] == "PARTS=backend"
 
 
 def test_the_job_is_red_when_the_chain_stopped(tmp_path: Path) -> None:
@@ -228,3 +270,46 @@ def test_when_the_clock_runs_out_the_job_is_red_and_says_the_chain_goes_on(tmp_p
 def test_a_clock_that_is_not_a_time_starts_nothing(tmp_path: Path, bad: str) -> None:
     out, _, calls = _follow(tmp_path, ["STATE: running\n"], bad)
     assert out.returncode == 1 and "bad deadline" in out.stdout and calls == 0, "the chain is not started without a clock to follow it"
+
+
+# ---- gate.sh: which CI runs count (H-CI-02, SEG-006) -------------------------------------------------------------------------
+
+GATE = ROOT / "gate.sh"
+
+
+def _gate(world: World, head: str, success: list[str], failure: list[str]) -> subprocess.CompletedProcess[str]:
+    """gate.sh with a stand-in `gh`: it answers only a query for runs of a PUSH to MAIN, as the gate must ask."""
+    bindir = world.repo.parent / "bin"
+    bindir.mkdir(exist_ok=True)
+    (bindir / "gh").write_text(
+        "#!/usr/bin/env bash\n"
+        'args=" $* "\n'
+        '[[ "$args" == *" --branch main "* && "$args" == *" --event push "* ]] || exit 0\n'
+        f'case "$args" in *" --status success "*) printf "%s\\n" {" ".join(success) or "''"} ;; '
+        f'*" --status failure "*) printf "%s\\n" {" ".join(failure) or "''"} ;; esac\n'
+    )
+    (bindir / "gh").chmod(0o755)
+    env = {**GIT_ENV, "PATH": f"{bindir}:/usr/bin:/bin"}
+    return subprocess.run(["bash", str(GATE), "--head", head, "--parts", "backend"], cwd=world.repo, env=env,
+                          capture_output=True, text=True, check=False)
+
+
+def test_the_gate_takes_a_green_run_of_main_on_the_same_tree(world: World) -> None:
+    green = commit(world.repo, both(1), "one")
+    head = commit(world.repo, {"docs/x.md": "x\n"}, "docs only")
+    assert _gate(world, head, [green], []).returncode == 0
+
+
+def test_the_gate_ignores_runs_that_are_not_pushes_to_main(world: World) -> None:
+    """A pull request or a ci/** branch may carry a trimmed workflow: the stand-in answers nothing to a query without
+    --branch main --event push, so a gate that does not ask for them finds no green run."""
+    head = commit(world.repo, both(1), "one")
+    out = _gate(world, head, [], [])
+    assert out.returncode == 1 and "push to main" in out.stderr
+
+
+def test_a_red_run_of_main_on_the_same_tree_outweighs_an_old_green_one(world: World) -> None:
+    green = commit(world.repo, both(1), "one")
+    red = commit(world.repo, {"docs/x.md": "x\n"}, "same backend tree, CI failed on main")
+    out = _gate(world, red, [green], [red])
+    assert out.returncode == 1 and "FAILED on main" in out.stderr
