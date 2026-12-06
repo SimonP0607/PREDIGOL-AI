@@ -751,3 +751,20 @@ def test_a_team_is_in_the_relegation_zone_only_where_a_cited_fact_puts_it_ia304(
     assert why("Ambos equipos están en zona de descenso.", down_both, refs=("P:stakes.home", "P:stakes.away", "P:stakes.away.z")) is None
     assert why("Liverpool no está en zona de descenso y le saca seis puntos.", down_home) is None, "a denial is no claim"
     assert "no cited fact" in (why("Both sides are in the relegation zone.", FACTS, lang="en") or "")
+
+
+def test_a_distance_to_a_zone_is_told_in_its_own_direction_ia305() -> None:
+    """IA-305 (v4 sample for the owner, 6-dic-2026): «Frankfurt está 3 puntos por encima de las plazas internacionales» of a 7th three
+    points below them; «Zbrojovka Brno está 4 puntos por debajo de la zona de descenso» of a 10th four points above it."""
+    gaps = (F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=3, zone="europe"),
+            F("P:stakes.home.d", "home", "stakes_gap_down", side="home", team=MU, gap=9, zone="relegation"))
+
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.home.d"]), lang=lang, section="summary",
+                                 inp=inp(facts=gaps))
+
+    assert "UP to the zone above" in (why("Manchester United está 3 puntos por encima de las plazas internacionales.") or "")
+    assert "below it" in (why("Manchester United está 9 puntos por debajo de la zona de descenso.") or "")
+    assert why("Manchester United está a 3 puntos de las plazas internacionales y 9 puntos por encima de la zona de descenso.") is None
+    assert why("Manchester United está tres puntos por debajo de las plazas internacionales.") is None
+    assert "UP to the zone above" in (why("Manchester United are 3 points above the European places.", lang="en") or "")
