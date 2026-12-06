@@ -145,8 +145,8 @@ def test_form_is_asked_one_sentence_less_than_it_may_have_ia285() -> None:
     assert v.body()["limits"]["form"] == 6 and v.caps["form"] == 7
 
 
-def test_only_the_v4_trims_a_paragraph_over_its_limit_ia291() -> None:
-    assert v4.SPEC.trim_over and not job.V3.trim_over, "the readers' chronicle (v3) is left as it was"
+def test_both_chronicles_trim_a_paragraph_over_its_limit_ia291_ia310() -> None:
+    assert v4.SPEC.trim_over and job.V3.trim_over, "IA-310: the readers' chronicle (v3) too - 6 of its 40 refusals of 48 h had no other fault"
     assert v4.SPEC.retry_invalid and not job.V3.retry_invalid, "IA-292: only the v4 asks again after a refused shape"
 
 

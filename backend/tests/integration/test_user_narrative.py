@@ -405,12 +405,29 @@ def test_a_refused_chronicle_leaves_the_facts_with_its_reasons_and_is_never_paid
     assert again.counts["already_answered"] == 1 and again.counts["errors"] == 0
 
 
-def test_a_chronicle_that_says_more_than_the_facts_allow_is_refused(
+def test_a_chronicle_that_says_more_than_the_facts_allow_keeps_the_first_sentences_or_is_refused_ia310(
         db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-310: a paragraph over its limit keeps its first sentences up to the limit (6 of the readers' 40 refusals of 48 h had no other
+    fault); when that would take out more than one sentence in three, the chronicle is refused as before."""
     _, _, ids = match(db, world, seed)
     long = answer(ids)
     for lang in ("es", "en"):
         long[lang]["h2h"] = long[lang]["h2h"] * 2  # four sentences where the facts allow two
+    report = run(db, Model(long, copy.deepcopy(long)))
+    assert report.counts["ok"] == 1, report.counts
+    row = db.execute("SELECT content, rejected FROM ai.user_narratives").fetchone()
+    assert row is not None
+    h2h = next(s for s in row[0]["es"] if s["key"] == "h2h")["sentences"]
+    assert [s["text"] for s in h2h] == [s["text"] for s in long["es"]["h2h"][:2]], "the first two, as written"
+    assert any("taken out (IA-264)" in p["why"] and "at most 2" in p["why"] for p in row[1]), row[1]
+
+
+def test_a_chronicle_far_over_its_limits_is_refused_ia310(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    _, _, ids = match(db, world, seed)
+    long = answer(ids)
+    for lang in ("es", "en"):
+        long[lang]["h2h"] = long[lang]["h2h"] * 5  # ten sentences where the facts allow two: more than one in three would go
     report = run(db, Model(long, copy.deepcopy(long)))
     assert report.counts["rejected"] == 1, report.counts
     why = [p["why"] for p in db.execute("SELECT rejected FROM ai.user_narratives").fetchone()[0]]  # type: ignore[index]

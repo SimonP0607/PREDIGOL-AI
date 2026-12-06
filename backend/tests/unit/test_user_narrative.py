@@ -715,12 +715,14 @@ def test_matches_never_told_keep_their_turn_ia284() -> None:
 
 
 def test_a_paragraph_over_its_limit_is_trimmed_only_when_the_prompt_asks_ia291() -> None:
-    """IA-291: the v4 keeps a paragraph over its limit up to the limit, in both languages; v3 (``trim_over`` off) refuses it as before."""
+    """IA-291: a prompt with ``trim_over`` keeps a paragraph over its limit up to the limit, in both languages; without it the paragraph is
+    refused as before. IA-310: both the v4 and the readers' v3 have it."""
     caps = {**CAPS, "home": 2}
     out = un.NarrativeOut.model_validate(good())
     refused = un.validate(out, inp(caps=caps))
     assert not refused.ok and any(p.why == "3 sentences (at most 2)" for p in refused.problems)
-    assert un.salvage(out, inp(caps=caps), refused) is refused, "v3: a paragraph over its limit is a structural fault"
+    assert un.salvage(out, inp(caps=caps), refused) is refused, "without trim_over a paragraph over its limit is a structural fault"
+    assert un.V3.trim_over, "IA-310: the readers' chronicle trims it"
     kept = un.salvage(out, inp(caps=caps), refused, trim_over=True)
     assert kept.ok and kept.content is not None
     home_es = next(s for s in kept.content["es"] if s["key"] == "home")["sentences"]
