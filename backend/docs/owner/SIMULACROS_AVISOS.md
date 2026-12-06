@@ -105,6 +105,7 @@ nombre.
 | — | `pitr.backup` | SEV2 | la copia base PITR tiene más de 26 h | ● |
 | 15 | `pitr.test` | SEV2 | falló la última verificación del repositorio PITR | ● |
 | 14 | `pitr.wal` | SEV1 | el archivado de WAL hacia el repositorio PITR está fallando | ● |
+| 14 | `pitr.wal` | SEV3 | la recuperación a un minuto (PITR) no está configurada: solo se puede volver a la última copia |  |
 | 18 | `provider.quota` | SEV2 | el presupuesto diario de API-Football va por el 93 % | ● |
 | — | `provider.subscription` | SEV1 | la suscripción de API-Football no está activa o ya venció (plan free, fin 2026-11-29 21:45 UTC): la ingesta cae a 100 peticiones al día; renueva el plan en el panel del proveedor |  |
 | — | `provider.subscription` | SEV2 | la suscripción de API-Football vence en 9 días y 23 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor | ● |
