@@ -353,7 +353,7 @@ def confirm(link: str, *, password: str, ip: str | None, user_agent: str | None,
             _lock_streak_of(conn, address)
             user = store.user_by_id(conn, user_id, for_update=True)
             assert user is not None
-            state = store.address_streak(conn, address)
+            state = store.address_streak(conn, address, ip=ip)
             wait = _wait(state, cfg)
             problems = (passwords.password_problems(password, email=address, name=str(user["display_name"]))
                         if replace_password else [])

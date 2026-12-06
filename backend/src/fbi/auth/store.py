@@ -139,6 +139,10 @@ def _in(actions: tuple[str, ...]) -> str:
     return ", ".join(f"'{a}'" for a in actions)
 
 
+KNOWN_IP_DAYS = 90
+"""How long a client address the account signed in from stays "known" to it (the same 90 days as a known device,
+account_mail.KNOWN_DEVICE_DAYS): from there the address-wide lock does not apply (SEG-009, H-AUT-02)."""
+
 # The action lists are written into the SQL as constants, never sent as parameters: the partial index of revision 0094
 # (auth.audit_events (email, at DESC) for these five actions) is used only when the planner sees them.
 # The first half reads the rows of the address. The second reads the account's rows written WITHOUT an address -
@@ -147,22 +151,38 @@ def _in(actions: tuple[str, ...]) -> str:
 # so neither its cost nor its time tells whether the address has an account, and nobody can grow it (third review of
 # A1: through the index of every action of the account, it read the account's whole month, and someone with the
 # password could grow it at will).
+# SEG-009 (H-AUT-02 of the audit of 18 Nov 2026): the same rows, read three ways. `streak`/`last_at` count every
+# failure of the address (all client IPs) since what last ended them, as before. `ip_streak`/`ip_last_at` count only the
+# failures that came from the asking client's IP, since what last ended THAT IP's streak: its own finished sign-in, or
+# an unlock or a password reset (those end every streak) - another client's success ends the address-wide count but not
+# this IP's. `known` tells whether the address finished a sign-in from this IP in the last KNOWN_IP_DAYS. Everything is
+# read by address, never by whether the address has an account (R12): an address without one has no row of success, so
+# for it `known` is always false - alike for the holder of any address that has never signed in from there.
 ADDRESS_STREAK_SQL = f"""
     WITH account AS (SELECT id FROM auth.users WHERE email = %(a)s),
     recent AS (
-        SELECT e.at, e.action FROM auth.audit_events e
+        SELECT e.at, e.action, e.ip FROM auth.audit_events e
          WHERE e.email = %(a)s AND e.at > now() - make_interval(days => %(h)s)
            AND e.action IN ({_in(FAILURE_ACTIONS + RESET_ACTIONS)})
         UNION ALL
-        SELECT e.at, e.action FROM auth.audit_events e
+        SELECT e.at, e.action, e.ip FROM auth.audit_events e
          WHERE e.target_user_id = (SELECT id FROM account) AND e.email IS NULL
            AND e.at > now() - make_interval(days => %(h)s)
            AND e.action IN ({_in(FAILURE_ACTIONS + RESET_ACTIONS)})),
-    reset AS (SELECT max(at) AS at FROM recent WHERE action IN ({_in(RESET_ACTIONS)}))
+    reset AS (SELECT max(at) AS at,
+                     max(at) FILTER (WHERE action <> 'login.succeeded' OR ip IS NOT DISTINCT FROM %(ip)s) AS ip_at
+                FROM recent WHERE action IN ({_in(RESET_ACTIONS)}))
     SELECT count(*) FILTER (WHERE r.action IN ({_in(FAILURE_ACTIONS)})
                               AND (reset.at IS NULL OR r.at > reset.at))::int AS streak,
            max(r.at) FILTER (WHERE r.action IN ({_in(FAILURE_ACTIONS)})
                                AND (reset.at IS NULL OR r.at > reset.at)) AS last_at,
+           count(*) FILTER (WHERE r.action IN ({_in(FAILURE_ACTIONS)}) AND r.ip IS NOT DISTINCT FROM %(ip)s
+                              AND (reset.ip_at IS NULL OR r.at > reset.ip_at))::int AS ip_streak,
+           max(r.at) FILTER (WHERE r.action IN ({_in(FAILURE_ACTIONS)}) AND r.ip IS NOT DISTINCT FROM %(ip)s
+                               AND (reset.ip_at IS NULL OR r.at > reset.ip_at)) AS ip_last_at,
+           EXISTS (SELECT 1 FROM auth.audit_events k
+                    WHERE k.email = %(a)s AND k.action = 'login.succeeded' AND k.ip = %(ip)s
+                      AND k.at > now() - make_interval(days => %(k)s)) AS known,
            now() AS now
       FROM reset LEFT JOIN recent r ON true
 """
@@ -174,15 +194,17 @@ def lock_address(conn: Conn, address: str) -> None:
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 7041))", (address[:254],))
 
 
-def address_streak(conn: Conn, address: str) -> Row:
+def address_streak(conn: Conn, address: str, *, ip: str | None = None) -> Row:
     """The consecutive sign-in failures of an address since what last ended them, the time of the last one and the
     database's now - read from the audit trail every API process writes (plan UX, A1; R12). The API runs several
     worker processes and restarts: a count kept in one process's memory would lock an address without an account
     later than one with (the account's own count is in the database), and tell which addresses have accounts. The
     trail already records every failure with its address, with or without an account, and from A1 every row that
     ends a streak too (a success, an unlock, a password reset); the rows an account got without an address before A1
-    are read by its id."""
-    row = _one(conn, ADDRESS_STREAK_SQL, {"a": address[:254], "h": STREAK_HORIZON_DAYS})
+    are read by its id. With the asking client's `ip` (as record_event stores it), also that IP's own streak and
+    whether the address signed in from it lately (SEG-009, H-AUT-02; see ADDRESS_STREAK_SQL)."""
+    row = _one(conn, ADDRESS_STREAK_SQL, {"a": address[:254], "h": STREAK_HORIZON_DAYS,
+                                          "ip": (ip or None) and ip[:64], "k": KNOWN_IP_DAYS})
     assert row is not None
     return row
 

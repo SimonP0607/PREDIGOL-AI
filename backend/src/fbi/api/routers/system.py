@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import threading
+import time
 from typing import Annotated, Any, Literal
 
 import psycopg
@@ -23,10 +25,69 @@ from fbi.api.contracts.ops import (
 from fbi.api.deps import get_db, read_only_connection
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.services import ops, storage
+from fbi.core.config import settings
 
 router = APIRouter(tags=["system"])
 admin_router = APIRouter(tags=["admin: operations & data quality"])
 Db = Annotated[psycopg.Connection[Any], Depends(get_db)]
+
+
+HEALTH_CACHE_S = 15.0
+"""How long one process answers /health from its last reading (FBI_API_HEALTH_CACHE_S; 0 reads every time)."""
+_HEALTH: dict[str, tuple[float, SystemHealth]] = {}
+_HEALTH_LOCK = threading.Lock()
+
+
+def _health_ttl() -> float:
+    try:
+        return max(0.0, float(os.environ.get("FBI_API_HEALTH_CACHE_S", HEALTH_CACHE_S)))
+    except ValueError:
+        return HEALTH_CACHE_S
+
+
+def _read_health() -> SystemHealth:
+    try:
+        conn: psycopg.Connection[Any] | None = read_only_connection()
+    except psycopg.OperationalError:
+        conn = None
+    try:
+        return ops.system_health(conn)
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def cached_health(clock: Any = time.monotonic) -> SystemHealth:
+    """The process's last reading of the system's health, at most FBI_API_HEALTH_CACHE_S old (SEG-009, H-API-01 and
+    H-REN-01 of the audit of 18 Nov 2026). /health is public and each reading opens a connection of its own and runs
+    the health queries (about 340 ms of database in production): read on every request, anybody could spend the
+    database's connections and time at will. Now ONE thread of the process reads at a time and the others answer
+    from that reading - the last one while a new one is being made - so whatever the traffic, a process reads at
+    most once per period. Keyed by the database's address: a test that points the API elsewhere gets its own."""
+    key = settings.database.psycopg_url
+    ttl = _health_ttl()
+    cached = _HEALTH.get(key)
+    if ttl and cached is not None and clock() - cached[0] < ttl:
+        return cached[1]
+    # Nobody waits behind a slow reading when there is one to give, however old: the database may be what is slow.
+    if not _HEALTH_LOCK.acquire(blocking=cached is None or not ttl):
+        assert cached is not None
+        return cached[1]
+    try:
+        cached = _HEALTH.get(key)
+        if ttl and cached is not None and clock() - cached[0] < ttl:
+            return cached[1]
+        fresh = _read_health()
+        _HEALTH[key] = (clock(), fresh)
+        return fresh
+    finally:
+        _HEALTH_LOCK.release()
+
+
+def forget_health() -> None:
+    """Drop the process's cached readings (tests)."""
+    with _HEALTH_LOCK:
+        _HEALTH.clear()
 
 
 @router.get("/health", response_model=SystemHealth)
@@ -35,16 +96,9 @@ def get_health(response: Response) -> SystemHealth:
 
     Anyone may ask, so a deployment answers HOW each part is, not WHY (FBI_API_HEALTH_DETAIL=0): the
     reasons name the schema revision, the provider's quota and its last error. The Admin Console reads
-    the full picture through /api/v1/admin/overview."""
-    try:
-        conn: psycopg.Connection[Any] | None = read_only_connection()
-    except psycopg.OperationalError:
-        conn = None
-    try:
-        h = ops.system_health(conn)
-    finally:
-        if conn is not None:
-            conn.close()
+    the full picture through /api/v1/admin/overview. The answer is the process's reading of the last
+    FBI_API_HEALTH_CACHE_S seconds (15; cached_health), so asking often costs the database nothing more."""
+    h = cached_health()
     if h.status == "down":
         response.status_code = 503
     if os.environ.get("FBI_API_HEALTH_DETAIL", "1").strip().lower() in {"0", "false", "no", "off"}:

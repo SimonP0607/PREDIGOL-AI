@@ -48,11 +48,21 @@ class AuthSettings(BaseSettings):
     mfa_max_attempts: int = Field(default=5, ge=1, le=20)
     """Wrong codes allowed on one staged session before it is revoked."""
     lock_threshold: int = Field(default=5, ge=1, le=50)
-    """Consecutive failures (wrong password or wrong code) that lock an account for lock_minutes."""
+    """Consecutive failures (wrong password or wrong code) from ONE client IP that lock that IP out of the address for
+    lock_minutes (SEG-009, H-AUT-02: until then they locked the address for everybody)."""
+    lock_address_threshold: int = Field(default=20, ge=1, le=500)
+    """Consecutive failures of an address from ALL client IPs together that lock it for every IP it has not signed in
+    from lately (store.KNOWN_IP_DAYS), by the same doubling rule: the brake on many IPs guessing one password, which
+    a stranger cannot use to keep the holder out of their own usual network (SEG-009, H-AUT-02)."""
     lock_minutes: int = Field(default=15, ge=1, le=1440)
     lock_max_minutes: int = Field(default=1440, ge=1, le=10080)
     """Each further failure while the streak goes on doubles the lock, up to this."""
     recovery_codes: int = Field(default=10, ge=4, le=20)
+    hash_concurrency: int = Field(default=4, ge=1, le=64)
+    """Argon2 hashes or verifications one process runs at once (SEG-009, H-AUT-01): each takes 64 MiB, so a process
+    never uses more than this many times 64 MiB for passwords (4: 256 MiB; the API runs two processes)."""
+    hash_wait_seconds: float = Field(default=3.0, ge=0.1, le=30.0)
+    """How long a sign-in waits for one of those slots before it is answered 429 rate_limited (nothing counted)."""
 
     def required_roles(self) -> frozenset[str]:
         return frozenset(r.strip() for r in self.mfa_roles.split(",") if r.strip())
