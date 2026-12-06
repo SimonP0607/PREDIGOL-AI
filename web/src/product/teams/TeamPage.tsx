@@ -16,12 +16,10 @@ import type { MatchSummary, TeamDetail, TeamRecord } from "@/lib/api/v1/types";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { t as tt } from "./teamTableText";
-import { formatDate, formatKickoff, formatRelative } from "@/lib/time";
+import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { Segmented } from "@/components/ui/segmented";
-import { TeamName } from "@/components/football/Logos";
+import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
-import { EntityHeader } from "@/product/shared/intelligence/Pieces";
 import { TeamStatsHub } from "./stats/TeamStatsHub";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
@@ -65,6 +63,32 @@ function Block({
   );
 }
 
+/**
+ * Lámina 11: a section's title sits above its card, in the page's quiet heading, with what qualifies it on the right («Tras
+ * 5 de 6 fechas», «Todos los partidos», the form's five results).
+ */
+function Section({
+  title,
+  right,
+  children,
+  testId,
+}: {
+  title: string;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+  testId?: string;
+}) {
+  return (
+    <section className="min-w-0 space-y-3" data-testid={testId}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 className="font-display text-base font-medium">{title}</h2>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
   const home = m.home.id === teamId;
   const rival = home ? m.away : m.home;
@@ -99,18 +123,18 @@ function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
   );
 }
 
+/** The five results as small squares, oldest to newest, beside the section's title (lámina 11). */
 function FormStrip({ items }: { items: FormItem[] }) {
-  if (items.length === 0)
-    return <p className="text-sm text-muted-foreground">{t("profiles.formNone")}</p>;
+  if (items.length === 0) return null;
   return (
-    <ol className="flex flex-wrap gap-2" data-testid="profile-form">
+    <ol className="flex gap-1" data-testid="profile-form">
       {items.map((f) => (
         <li key={f.match.id}>
           <Link
             to="/matches/$fixtureId"
             params={{ fixtureId: String(f.match.id) }}
             className={cn(
-              "numeric inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-bold",
+              "numeric inline-flex h-6 w-6 items-center justify-center rounded-md text-micro font-bold",
               RESULT_TONE[f.result],
             )}
             title={`${f.match.home.name} ${f.match.score?.home}–${f.match.score?.away} ${f.match.away.name}`}
@@ -127,28 +151,67 @@ function FormStrip({ items }: { items: FormItem[] }) {
   );
 }
 
-/** The next match as a card of its own (sheet E-11): the two sides, the hour, how long to go, and the way to the match. */
-function NextMatch({ m, teamId }: { m: MatchSummary; teamId: number }) {
+/**
+ * The next match as lámina 11 draws it: a pitch-green card with the competition, its phase and «fecha N», the two sides with
+ * their crests, the hour large in a circle on the right with the day above and how long to go below, and the stadium when the
+ * club plays at home. The way to the analysis and to the match goes under it (inside «Qué se juega» once contract C-09 brings
+ * it).
+ */
+function NextMatch({
+  m,
+  teamId,
+  stadium,
+}: {
+  m: MatchSummary;
+  teamId: number;
+  /** The club's own ground, said only when it plays at home. */
+  stadium: string | null;
+}) {
   const started = Date.parse(m.kickoff_at) <= Date.now();
+  const rel = relativeDay(m.kickoff_at);
+  const day =
+    rel === "today"
+      ? tt("teamtable.today")
+      : rel === "tomorrow"
+        ? tt("teamtable.tomorrow")
+        : formatDate(m.kickoff_at);
+  const stage = m.round ? stageLabel(m.round.replace(/ - \d+$/, ""), getLocale() === "es") : null;
+  const head = [m.competition.name, stage, matchday(m.round)].filter(Boolean).join(" · ");
+  const home = m.home.id === teamId;
   return (
     <div className="space-y-3" data-testid="profile-next-card">
-      <p className="text-caption text-muted-foreground">{m.competition.name}</p>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1.5">
-          <div className={cn("text-sm", m.home.id === teamId && "font-semibold")}>
-            <TeamName name={m.home.name} logo={m.home.logo_url} size={20} />
+      <div className="surface-pitch relative overflow-hidden rounded-feature p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 space-y-2.5">
+            <p className="text-caption text-muted-foreground">{head}</p>
+            {[m.home, m.away].map((side) => (
+              <div
+                key={side.id}
+                className={cn("text-base", side.id === teamId ? "font-semibold" : "font-medium")}
+              >
+                <TeamName name={side.name} logo={side.logo_url} size={24} />
+              </div>
+            ))}
+            {home && stadium ? (
+              <p className="text-caption text-muted-foreground">
+                {tt("teamtable.atStadium", { name: stadium })}
+              </p>
+            ) : null}
           </div>
-          <div className={cn("text-sm", m.away.id === teamId && "font-semibold")}>
-            <TeamName name={m.away.name} logo={m.away.logo_url} size={20} />
+          <div className="flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border border-primary/30 text-center sm:h-32 sm:w-32">
+            <span className="text-label text-muted-foreground">{day}</span>
+            <span className="numeric font-display text-3xl font-extrabold leading-none sm:text-4xl">
+              {formatTime(m.kickoff_at)}
+            </span>
+            {started ? null : (
+              <span
+                className="mt-1 rounded-full bg-primary-soft px-2 py-0.5 text-micro font-semibold text-primary"
+                data-testid="profile-next-in"
+              >
+                {formatRelative(m.kickoff_at)}
+              </span>
+            )}
           </div>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="numeric text-heading">{formatKickoff(m.kickoff_at)}</p>
-          {started ? null : (
-            <p className="text-caption text-muted-foreground" data-testid="profile-next-in">
-              {formatRelative(m.kickoff_at)}
-            </p>
-          )}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -157,7 +220,7 @@ function NextMatch({ m, teamId }: { m: MatchSummary; teamId: number }) {
           params={{ fixtureId: String(m.id) }}
           hash="analysis"
           data-testid="profile-next-analysis"
-          className="inline-flex h-10 flex-1 basis-auto items-center justify-center rounded-field bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-11 flex-1 basis-40 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("profiles.readAnalysis")}
         </Link>
@@ -165,7 +228,7 @@ function NextMatch({ m, teamId }: { m: MatchSummary; teamId: number }) {
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.id) }}
           data-testid="profile-next-match"
-          className="inline-flex h-10 flex-1 basis-auto items-center justify-center rounded-field bg-elevated/60 px-4 text-sm font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-11 flex-1 basis-40 items-center justify-center rounded-xl border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("profiles.goToMatch")}
         </Link>
@@ -191,7 +254,7 @@ function FormRows({ items }: { items: FormItem[] }) {
               <span
                 aria-hidden
                 className={cn(
-                  "numeric inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  "numeric inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-micro font-bold",
                   RESULT_TONE[f.result],
                 )}
               >
@@ -246,7 +309,7 @@ function StandingLine({ detail }: { detail: TeamDetail }) {
   const name = matches.find((m) => m.competition.id === competition)?.competition.name;
   if (!own || !stage || !name) return null;
   return (
-    <p className="-mt-2 text-sm text-muted-foreground" data-testid="profile-standing">
+    <p className="mt-0.5 text-sm text-muted-foreground" data-testid="profile-standing">
       {tt(phase.grouped ? "teamtable.standingGroup" : "teamtable.standing", {
         competition: name,
         rank: own.rank,
@@ -273,12 +336,18 @@ function TableExcerpt({
   const phase = data ? phaseTable(data, teamId, matches) : null;
   if (phase?.unresolved)
     return (
-      <p className="text-sm text-muted-foreground" data-testid="profile-table-unresolved">
-        {tt("teamtable.unresolved", { team: teamName })}
-      </p>
+      <Section title={tt("teamtable.tableTitle")}>
+        <Card className="p-4 text-sm text-muted-foreground" data-testid="profile-table-unresolved">
+          {tt("teamtable.unresolved", { team: teamName })}
+        </Card>
+      </Section>
     );
   if (!phase || phase.rows.length === 0)
-    return <p className="text-sm text-muted-foreground">{t("profiles.tableNone")}</p>;
+    return (
+      <Section title={tt("teamtable.tableTitle")}>
+        <Card className="p-4 text-sm text-muted-foreground">{t("profiles.tableNone")}</Card>
+      </Section>
+    );
   const own = phase.rows.find((r) => r.team_id === teamId);
   const zones = phase.rows.some((r) => r.description);
   const stage = phase.table?.stage ?? phase.table?.phase ?? null;
@@ -288,97 +357,104 @@ function TableExcerpt({
   ].filter(Boolean);
   const all = phase.table !== null && phase.rows.length === phase.table.rows.length;
   return (
-    <div className="space-y-2" data-testid="profile-table-block">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        {sub.length ? (
-          <p className="text-sm font-semibold" data-testid="profile-table-phase">
-            {sub.join(" · ")}
-          </p>
-        ) : null}
-        {own ? (
+    <Section
+      title={
+        sub.length
+          ? tt("teamtable.tableOf", { phase: sub.join(" · ") })
+          : tt("teamtable.tableTitle")
+      }
+      right={
+        own ? (
           <span className="text-caption text-muted-foreground">
             {tt("teamtable.after", { count: own.played })}
           </span>
-        ) : null}
-      </div>
-      <table className="w-full text-sm" data-testid="profile-table">
-        {!all && !phase.grouped ? (
-          <caption className="sr-only">{tt("teamtable.excerpt", { team: teamName })}</caption>
-        ) : null}
-        <thead>
-          <tr className="text-left text-label text-subtle-foreground">
-            <th scope="col" className="w-8 py-1 font-medium">
-              #
-            </th>
-            <th scope="col" className="py-1 font-medium">
-              {t("profiles.team")}
-            </th>
-            <th scope="col" className="py-1 text-right font-medium">
-              {t("profiles.played")}
-            </th>
-            <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
-              {tt("teamtable.won")}
-            </th>
-            <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
-              {tt("teamtable.drawn")}
-            </th>
-            <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
-              {tt("teamtable.lost")}
-            </th>
-            <th scope="col" className="py-1 text-right font-medium">
-              {tt("teamtable.diff")}
-            </th>
-            <th scope="col" className="py-1 text-right font-medium">
-              {t("profiles.points")}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="numeric">
-          {phase.rows.map((r) => {
-            const diff = r.goals_diff ?? r.goals_for - r.goals_against;
-            return (
-              <tr
-                key={r.team_id}
-                className={cn(
-                  "border-t border-border",
-                  r.team_id === teamId && "bg-primary-soft/40 font-semibold",
-                )}
-                data-own={r.team_id === teamId || undefined}
-              >
-                <td className="py-1.5 text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      title={r.description ?? undefined}
-                      className={cn(
-                        "h-3.5 w-1 rounded-full",
-                        r.description ? "bg-primary" : "bg-transparent",
-                      )}
-                    />
-                    {r.rank}
-                  </span>
-                </td>
-                <th scope="row" className="py-1.5 text-left font-[inherit]">
-                  <TeamName name={r.team} logo={r.team_logo} size={16} />
-                </th>
-                <td className="py-1.5 text-right">{r.played}</td>
-                <td className="hidden py-1.5 text-right sm:table-cell">{r.wins}</td>
-                <td className="hidden py-1.5 text-right sm:table-cell">{r.draws}</td>
-                <td className="hidden py-1.5 text-right sm:table-cell">{r.losses}</td>
-                <td className="py-1.5 text-right">{diff > 0 ? `+${diff}` : diff}</td>
-                <td className="py-1.5 text-right font-semibold">{r.points}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+        ) : null
+      }
+      testId="profile-table-block"
+    >
+      <span className="sr-only" data-testid="profile-table-phase">
+        {sub.join(" · ")}
+      </span>
+      <Card className="px-4 py-3 sm:px-5">
+        <table className="w-full text-sm" data-testid="profile-table">
+          {!all && !phase.grouped ? (
+            <caption className="sr-only">{tt("teamtable.excerpt", { team: teamName })}</caption>
+          ) : null}
+          <thead>
+            <tr className="text-left text-label text-subtle-foreground">
+              <th scope="col" className="w-8 py-1 font-medium">
+                #
+              </th>
+              <th scope="col" className="py-1 font-medium">
+                {t("profiles.team")}
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                {t("profiles.played")}
+              </th>
+              <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+                {tt("teamtable.won")}
+              </th>
+              <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+                {tt("teamtable.drawn")}
+              </th>
+              <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+                {tt("teamtable.lost")}
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                {tt("teamtable.diff")}
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                {t("profiles.points")}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="numeric">
+            {phase.rows.map((r) => {
+              const diff = r.goals_diff ?? r.goals_for - r.goals_against;
+              return (
+                <tr
+                  key={r.team_id}
+                  className={cn(
+                    "border-t border-border",
+                    r.team_id === teamId && "bg-primary-soft/40 font-semibold",
+                  )}
+                  data-own={r.team_id === teamId || undefined}
+                >
+                  <td className="py-1.5 text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden
+                        title={r.description ?? undefined}
+                        className={cn(
+                          "h-3.5 w-1 rounded-full",
+                          r.description ? "bg-primary" : "bg-transparent",
+                        )}
+                      />
+                      {r.rank}
+                    </span>
+                  </td>
+                  <th scope="row" className="py-1.5 text-left font-[inherit]">
+                    <TeamName name={r.team} logo={r.team_logo} size={16} />
+                  </th>
+                  <td className="py-1.5 text-right">{r.played}</td>
+                  <td className="hidden py-1.5 text-right sm:table-cell">{r.wins}</td>
+                  <td className="hidden py-1.5 text-right sm:table-cell">{r.draws}</td>
+                  <td className="hidden py-1.5 text-right sm:table-cell">{r.losses}</td>
+                  <td className="py-1.5 text-right">{diff > 0 ? `+${diff}` : diff}</td>
+                  <td className="py-1.5 text-right font-semibold">{r.points}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Card>
       {zones ? (
         <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
           <span aria-hidden className="h-3 w-1 rounded-full bg-primary" />
           {tt("teamtable.zone")}
         </p>
       ) : null}
-    </div>
+    </Section>
   );
 }
 
@@ -550,59 +626,132 @@ function Body({
         />
       </Card>
     );
+  // Lámina 11: the next match, the form and the season on the left; the table and the calendar on the right. Each section's
+  // title above its card. What contract C-09 brings (Qué se juega, novedades, bajas, palmarés) has its place in the order
+  // and is drawn only when it arrives.
+  const stadium = detail.venue?.name ?? null;
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
-      <div className="flex min-w-0 flex-col gap-4">
-        <Block title={t("profiles.next")} testId="profile-next">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
+        <Section title={t("profiles.next")} testId="profile-next">
           {next ? (
-            <NextMatch m={next} teamId={id} />
+            <NextMatch m={next} teamId={id} stadium={stadium} />
           ) : (
-            <p className="text-sm text-muted-foreground">{t("profiles.upcomingNone")}</p>
+            <Card className="p-4 text-sm text-muted-foreground">{t("profiles.upcomingNone")}</Card>
           )}
-        </Block>
-        <Block title={t("profiles.formLast", { count: form.length })}>
-          <FormStrip items={[...form].reverse()} />
-          <FormRows items={form} />
-        </Block>
-        <Block title={t("profiles.stats")} icon={<ListOrdered className="h-4 w-4" />}>
-          <Stats detail={detail} />
-        </Block>
+        </Section>
+        <Section
+          title={t("profiles.formLast", { count: form.length })}
+          right={<FormStrip items={[...form].reverse()} />}
+          testId="profile-form-block"
+        >
+          {form.length === 0 ? (
+            <Card className="p-4 text-sm text-muted-foreground">{t("profiles.formNone")}</Card>
+          ) : (
+            <Card className="px-4 py-1 sm:px-5">
+              <FormRows items={form} />
+            </Card>
+          )}
+        </Section>
+        <Section title={t("profiles.stats")}>
+          <Card className="p-4 sm:p-5">
+            <Stats detail={detail} />
+          </Card>
+        </Section>
       </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <Block title={t("profiles.table")}>
-          {competition ? (
-            <TableExcerpt
-              competitionId={competition}
-              teamId={id}
-              teamName={detail.team.name}
-              matches={[...detail.recent, ...detail.upcoming]}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("profiles.tableNone")}</p>
-          )}
-        </Block>
+      <div className="flex min-w-0 flex-col gap-6">
+        {competition ? (
+          <TableExcerpt
+            competitionId={competition}
+            teamId={id}
+            teamName={detail.team.name}
+            matches={[...detail.recent, ...detail.upcoming]}
+          />
+        ) : (
+          <Section title={tt("teamtable.tableTitle")}>
+            <Card className="p-4 text-sm text-muted-foreground">{t("profiles.tableNone")}</Card>
+          </Section>
+        )}
         {detail.upcoming.length > 1 ? (
-          <Block title={t("profiles.calendar")} testId="profile-calendar">
-            <div className="divide-y divide-border">
+          <Section
+            title={t("profiles.calendar")}
+            testId="profile-calendar"
+            right={
+              <Link
+                to="."
+                search={{ tab: "matches" } as never}
+                replace
+                className="inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
+              >
+                {t("profiles.allMatches")}
+                <ChevronRight aria-hidden className="h-4 w-4" />
+              </Link>
+            }
+          >
+            <Card className="divide-y divide-border px-4 py-1 sm:px-5">
               {detail.upcoming.slice(1, 4).map((m) => (
                 <MatchLine key={m.id} m={m} teamId={id} />
               ))}
-            </div>
-            <Link
-              to="."
-              search={{ tab: "matches" } as never}
-              replace
-              className="inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
-            >
-              {t("profiles.allMatches")}
-              <ChevronRight aria-hidden className="h-4 w-4" />
-            </Link>
-          </Block>
+            </Card>
+          </Section>
         ) : null}
-        <Card className="p-4 text-caption text-muted-foreground" data-testid="profile-coming">
-          {t("profiles.coming")}
-        </Card>
       </div>
+    </div>
+  );
+}
+
+/** Lámina 11: the five tabs as underlined text across the page, like the match's (on a phone they scroll sideways). */
+function ProfileTabs({
+  value,
+  onChange,
+}: {
+  value: ProfileTab;
+  onChange: (v: ProfileTab) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={t("profiles.tabsLabel")}
+      data-testid="profile-tabs"
+      className="scroll-strip -mx-4 flex border-b border-border px-4 sm:mx-0 sm:gap-1 sm:px-0"
+    >
+      {PROFILE_TABS.map((v) => {
+        const selected = v === value;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(v)}
+            onKeyDown={(e) => {
+              const i = PROFILE_TABS.indexOf(v);
+              const to =
+                e.key === "ArrowRight"
+                  ? PROFILE_TABS[(i + 1) % PROFILE_TABS.length]
+                  : e.key === "ArrowLeft"
+                    ? PROFILE_TABS[(i - 1 + PROFILE_TABS.length) % PROFILE_TABS.length]
+                    : undefined;
+              if (!to) return;
+              e.preventDefault();
+              onChange(to);
+            }}
+            className={cn(
+              "relative flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+              selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t(`profiles.tabs.${v}`)}
+            {selected ? (
+              <span
+                aria-hidden
+                className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary"
+              />
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -633,51 +782,76 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
   const detail = q.data.data;
   const kind = nation || isNation(detail.team) ? "nation" : "club";
   const venue = detail.venue;
+  // lámina 11's facts: what the API has today (stadium, country, capacity); coach and foundation come with contract C-09
   const facts = [
-    countryName(detail.team.country),
-    venue ? [venue.name, venue.city].filter(Boolean).join(", ") : null,
-    venue?.capacity ? t("profiles.capacity", { n: venue.capacity.toLocaleString() }) : null,
-  ].filter((x): x is string => Boolean(x));
+    venue?.name
+      ? {
+          label: tt("teamtable.stadium"),
+          value: [venue.name, venue.city].filter(Boolean).join(", "),
+        }
+      : null,
+    countryName(detail.team.country)
+      ? { label: tt("teamtable.country"), value: countryName(detail.team.country) }
+      : null,
+    venue?.capacity
+      ? { label: tt("teamtable.capacity"), value: venue.capacity.toLocaleString() }
+      : null,
+  ].filter((x): x is { label: string; value: string } => Boolean(x));
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-6"
       data-testid="team-page"
       data-kind={kind}
     >
-      <EntityHeader
-        kind={kind}
-        name={teamLabel(detail.team)}
-        logo={detail.team.logo_url}
-        facts={facts}
-        actions={
-          <FollowStar
-            team={{
-              id: detail.team.id,
-              name: detail.team.name,
-              logo_url: detail.team.logo_url ?? null,
-            }}
-          />
+      {/* lámina 11: crest, «Club · país», the name, where it stands now, the follow button across, and the facts */}
+      <header className="space-y-4" data-testid="entity-header" data-kind={kind}>
+        <div className="flex min-w-0 items-center gap-4">
+          <TeamLogo src={detail.team.logo_url} name={detail.team.name} size={64} />
+          <div className="min-w-0 flex-1">
+            <p className="text-label text-muted-foreground">
+              {[
+                tt(kind === "nation" ? "teamtable.nation" : "teamtable.club"),
+                countryName(detail.team.country),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <h1 className="break-words font-display text-[1.75rem] font-medium leading-tight md:text-[2rem]">
+              {teamLabel(detail.team)}
+            </h1>
+            {kind === "club" ? <StandingLine detail={detail} /> : null}
+          </div>
+        </div>
+        <FollowStar
+          wide
+          labels={{ follow: tt("teamtable.follow"), following: tt("teamtable.following") }}
+          team={{
+            id: detail.team.id,
+            name: detail.team.name,
+            logo_url: detail.team.logo_url ?? null,
+          }}
+        />
+        {facts.length > 0 ? (
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3" data-testid="profile-facts">
+            {facts.map((f) => (
+              <div key={f.label} className="min-w-0">
+                <dt className="text-caption text-muted-foreground">{f.label}</dt>
+                <dd className="break-words text-sm font-semibold">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </header>
+      <ProfileTabs
+        value={tab}
+        onChange={(v) =>
+          void navigate({
+            to: ".",
+            search: (v === "summary" ? {} : { tab: v }) as never,
+            replace: true,
+          })
         }
       />
-      {kind === "club" ? <StandingLine detail={detail} /> : null}
-      {/* five tabs: on a narrow phone they scroll sideways rather than squeeze */}
-      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        <Segmented<ProfileTab>
-          full={false}
-          className="min-w-max"
-          value={tab}
-          onChange={(v) =>
-            void navigate({
-              to: ".",
-              search: (v === "summary" ? {} : { tab: v }) as never,
-              replace: true,
-            })
-          }
-          label={t("profiles.tabsLabel")}
-          testId="profile-tabs"
-          options={PROFILE_TABS.map((v) => ({ value: v, label: t(`profiles.tabs.${v}`) }))}
-        />
-      </div>
       <Body detail={detail} tab={tab} kind={kind} />
     </div>
   );

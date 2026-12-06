@@ -11,5 +11,18 @@
   "excerpt": "Positions around {team}",
   "standing": "{competition} · {rank} in {stage}",
   "standingGroup": "{competition} · {rank} in their group of {stage}",
-  "matchday": "matchday {n}"
+  "matchday": "matchday {n}",
+  "follow": "Follow",
+  "following": "Following",
+  "club": "Club",
+  "nation": "National team",
+  "stadium": "Stadium",
+  "country": "Country",
+  "capacity": "Capacity",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "inTime": "In {time}",
+  "tableTitle": "Standings",
+  "tableOf": "Standings · {phase}",
+  "atStadium": "{name} stadium"
 }

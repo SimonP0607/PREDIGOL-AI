@@ -18,7 +18,16 @@ import { usePushMoment } from "@/product/push/moments";
 import { trackChanges } from "./analytics";
 import { beforeOf, bodyOf, changes, choiceOf, hasTeam, limitsOf, toggleTeam } from "./model";
 
-export function FollowStar({ team }: { team: TeamBadge }) {
+export function FollowStar({
+  team,
+  wide = false,
+  labels,
+}: {
+  team: TeamBadge;
+  /** Lámina 11: a full-width button with its word («Seguir» / «Siguiendo») under the club's name. */
+  wide?: boolean;
+  labels?: { follow: string; following: string } | undefined;
+}) {
   const auth = useAuth();
   const qc = useQueryClient();
   const reader = auth.user?.role === "USER";
@@ -61,6 +70,27 @@ export function FollowStar({ team }: { team: TeamBadge }) {
   const label = t(following ? "onboarding.follow.remove" : "onboarding.follow.add", {
     team: team.name,
   });
+  if (wide)
+    return (
+      <button
+        type="button"
+        aria-pressed={following}
+        aria-label={label}
+        disabled={busy}
+        onClick={() => void flip()}
+        data-testid="follow-star"
+        data-team={team.id}
+        className={cn(
+          "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+          following
+            ? "border-border-strong bg-card text-foreground hover:bg-elevated"
+            : "border-primary/60 bg-primary-soft text-primary hover:bg-primary/15",
+        )}
+      >
+        <Star aria-hidden className={cn("h-4 w-4", following && "fill-current text-gold")} />
+        {following ? (labels?.following ?? label) : (labels?.follow ?? label)}
+      </button>
+    );
   return (
     <button
       type="button"

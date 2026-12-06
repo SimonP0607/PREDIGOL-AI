@@ -253,11 +253,15 @@ export function phaseCtx(phase: Phase, opts: FixtureOptions = {}): MatchCtx {
 }
 
 /** Renders a node as a reader would get it: the query client idle (nothing fetched) and the auth provider on. */
-export async function renderPage(node: ReactNode): Promise<string> {
+export async function renderPage(
+  node: ReactNode,
+  seed?: (client: QueryClient) => void,
+): Promise<string> {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, staleTime: Infinity } },
   });
   client.setQueryData(["auth", "me"], { id: 1, role: "USER" });
+  seed?.(client);
   const nav = globalThis.navigator as { language?: string } | undefined;
   const stub = nav !== undefined && typeof nav.language !== "string";
   if (stub) Object.defineProperty(nav, "language", { value: "es-ES", configurable: true });
