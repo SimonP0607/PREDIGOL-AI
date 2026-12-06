@@ -94,6 +94,7 @@ def test_a_slow_reading_is_not_waited_for_when_an_older_one_exists(client: tuple
     finally:
         release.set()
         reader.join()
+    assert len(opened) == 2, "one first reading, one made again by a single thread"
 
 
 def test_zero_turns_the_cache_off(client: tuple[TestClient, list[int]], monkeypatch: pytest.MonkeyPatch) -> None:
