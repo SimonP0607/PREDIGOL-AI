@@ -1,4 +1,5 @@
 /** Cards, section headers and the honest empty / error / loading states of the product. */
+import { PAGE_TITLE, PAGE_TITLE_QUIET } from "./pageTitle";
 import { useEffect, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, Inbox, RefreshCw } from "lucide-react";
@@ -80,7 +81,9 @@ export function SectionHeader({
   return (
     <div className={cn("flex items-end justify-between gap-3", className)}>
       <div className="min-w-0">
-        <h2 className="text-heading">
+        {/* A section's title as the canvas draws it at every width (K01/K08 «Picks de hoy», I06 «Tus favoritos», L01 «Arma
+            el tuyo»): a quiet line, not a second page title. */}
+        <h2 className="text-[0.9375rem] font-semibold leading-snug">
           {titleTo ? (
             <Link
               to={titleTo}
@@ -274,15 +277,18 @@ export function SkeletonCards({
   );
 }
 
-/** Page title for the product: big, simple, no breadcrumb noise. */
+/** Page title for the product: simple, no breadcrumb noise. */
 export function PageTitle({
   title,
   subtitle,
   right,
   guide,
+  quiet = false,
   className,
 }: {
   title: string;
+  /** The quiet line at a desk too (see `pageTitle.ts`): the sheets whose desktop title is not the big display one. */
+  quiet?: boolean;
   /** Text, or text with a glossary term in it (plan UX, A3: «¿Qué es un pick?»). */
   subtitle?: ReactNode;
   right?: ReactNode;
@@ -294,9 +300,17 @@ export function PageTitle({
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       {/* the title gives way to the guide's «?» (lámina K01): a long subtitle no longer pushes it onto a line of its own */}
       <div className="min-w-0 flex-[1_1_15rem]">
-        {/* a long title (a legal document's) on the narrowest phone: a step smaller, so it is three lines and not four */}
-        <h1 className="text-balance text-display max-[359px]:text-[1.625rem]">{title}</h1>
-        {subtitle ? <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p> : null}
+        <h1 className={quiet ? PAGE_TITLE_QUIET : PAGE_TITLE}>{title}</h1>
+        {subtitle ? (
+          <p
+            className={cn(
+              "mt-1 text-[0.8125rem] leading-snug text-muted-foreground",
+              !quiet && "lg:mt-1.5 lg:text-sm",
+            )}
+          >
+            {subtitle}
+          </p>
+        ) : null}
       </div>
       {right || guide ? (
         <div className="flex flex-wrap items-center gap-2">

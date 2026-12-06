@@ -110,7 +110,6 @@ export function PicksPage() {
               <GlossaryTerm term="pick">{t("picks.whatIsPick")}</GlossaryTerm>
             </>
           }
-          right={auth.showAdmin ? <ShadowToggle /> : undefined}
         />
         <DayStrip
           day={day}
@@ -119,6 +118,12 @@ export function PicksPage() {
           className="w-full min-w-0 lg:mt-1 lg:w-[36rem] lg:shrink-0"
         />
       </div>
+      {/* The owner's evaluation switch on a line of its own: beside the title it squeezed the subtitle to three lines. */}
+      {auth.showAdmin ? (
+        <div className="-mt-4 flex justify-end">
+          <ShadowToggle />
+        </div>
+      ) : null}
       {/* At a desk (sheet K08) the picks are the main column and the parlay of the day a side column of 380 px; the
           cards lay out by the column's room. Under 1024 px, one column as always. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-6">

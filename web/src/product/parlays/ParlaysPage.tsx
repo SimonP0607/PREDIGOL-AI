@@ -205,6 +205,7 @@ export function ParlaysPage() {
   return (
     <div className="space-y-6" data-testid="parlays-page">
       <PageTitle
+        quiet
         guide="parlays"
         title={t("nav.parlays")}
         subtitle={
