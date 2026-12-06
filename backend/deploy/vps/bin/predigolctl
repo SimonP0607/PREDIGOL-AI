@@ -180,5 +180,5 @@ case "${1:-}" in
   pgstat) shift; exec "$BIN/pgstat.sh" "$@" ;;
   psql) compose exec -e PGOPTIONS="-c default_transaction_read_only=on" postgres psql -U fbi -d fbi ;;
   create-user) shift; cmd_create_user "$@" ;;
-  *) sed -n '2,33p' "$0"; exit 2 ;;
+  *) awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' "$0"; exit 2 ;;  # the whole header, however long it grows
 esac

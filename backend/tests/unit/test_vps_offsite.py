@@ -107,15 +107,30 @@ def test_the_first_of_the_month_and_a_sunday_make_three_copies(sb: Sandbox) -> N
     assert _manifest(sb, "20261101T041900Z")["offsite"]["tiers"] == ["daily", "weekly", "monthly"]
 
 
-def test_a_deploys_own_dump_goes_to_the_daily_tier_only(sb: Sandbox) -> None:
+def test_a_deploys_own_dump_stays_on_the_server(sb: Sandbox) -> None:
+    """SEG-005: a deploy's dump is for going back after that deploy; the timer's dump is the off-server copy. Several deploys a
+    day would each lock 4 GB more for 14 days in the bucket."""
     result = _backup(sb, SUNDAY, "--label", "pre-deploy-8ba309f4c7e4", RCLONE_STUB_LOCKED=LOCKS)
     assert result.returncode == 0, result.stdout + result.stderr
-    name = "predigol-20261025T041900Z-pre-deploy-8ba309f4c7e4"
+    assert not (sb.bucket / "dumps").exists(), "nothing of a deploy's dump goes to the bucket"
+    offsite = _manifest(sb, "20261025T041900Z-pre-deploy-8ba309f4c7e4")["offsite"]
+    assert "skipped" in offsite and "verified_at" not in offsite
+
+
+def test_a_labelled_dump_the_owner_asks_for_does_go_daily_only(sb: Sandbox) -> None:
+    result = _backup(sb, SUNDAY, "--label", "r2-first", RCLONE_STUB_LOCKED=LOCKS)
+    assert result.returncode == 0, result.stdout + result.stderr
+    name = "predigol-20261025T041900Z-r2-first"
     assert (sb.bucket / "dumps" / "daily" / f"{name}.dump.age").is_file()
-    assert not (sb.bucket / "dumps" / "weekly").exists(), "a deploy does not add a weekly copy"
-    assert _manifest(sb, "20261025T041900Z-pre-deploy-8ba309f4c7e4")["offsite"]["tiers"] == [
-        "daily"
-    ]
+    assert not (sb.bucket / "dumps" / "weekly").exists(), "a labelled dump does not add a weekly copy"
+    assert _manifest(sb, "20261025T041900Z-r2-first")["offsite"]["tiers"] == ["daily"]
+
+
+def test_the_dump_is_roots_alone(sb: Sandbox) -> None:
+    """H-INF-01 (SEG-005): the API container mounts the folder to list it; it must not be able to read a copy of the database."""
+    assert _backup(sb, SUNDAY, RCLONE_STUB_LOCKED=LOCKS).returncode == 0
+    dump = next(sb.backups.glob("predigol-*.dump"))
+    assert dump.stat().st_mode & 0o777 == 0o600
 
 
 def test_the_manifest_is_marked_verified_only_after_every_tier_is_there(sb: Sandbox) -> None:

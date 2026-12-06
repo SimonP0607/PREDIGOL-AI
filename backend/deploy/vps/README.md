@@ -270,7 +270,7 @@ que borran después. Las pone el dueño (quitarlas exige un token de administrac
 
 | Prefijo | Qué | Bloqueo | Caduca |
 |---|---|---|---|
-| `dumps/daily/` | todo volcado: el del temporizador y el previo a cada despliegue | 14 días | día 15 |
+| `dumps/daily/` | el volcado del temporizador (y uno con etiqueta `r2-*`, `manual*` u `offsite*`); el previo a cada despliegue se queda solo en el servidor (SEG-005) | 14 días | día 15 |
 | `dumps/weekly/` | el del temporizador de un domingo | 8 semanas | día 57 |
 | `dumps/monthly/` | el del temporizador del día 1 | 12 meses | día 396 |
 | `raw/` | el RAW, con su misma ruta (`api-football/AAAA/MM/DD/…`) | indefinido | nunca |

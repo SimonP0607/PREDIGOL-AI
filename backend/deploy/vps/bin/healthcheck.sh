@@ -116,6 +116,11 @@ else
 fi
 # Off the server (only once configured, bin/r2-setup.sh): the newest dump whose copy was VERIFIED there is under 26 h old, the
 # RAW store was synced recently, and the bucket's locks held the last time they were proven (bin/r2-lock-check.sh).
+# H-BAK-02 (SEG-005): NOT configured is not "ok" - every copy then lives on this one disk, and the verdict says so.
+if [[ -z "${BACKUP_RCLONE_REMOTE:-}" ]]; then
+  warning "NO off-server copy is configured: every dump lives on this server only (bin/r2-setup.sh)"
+  alert_set backup.offsite SEV2 "no hay ninguna copia de la base fuera del servidor (falta configurar R2)"
+fi
 if [[ -n "${BACKUP_RCLONE_REMOTE:-}" ]]; then
   last_offsite=""
   for f in $(ls -t "$DB_BACKUPS"/predigol-*.json 2> /dev/null | head -n 30); do
@@ -206,7 +211,12 @@ conn_pct="$(psql_q "SELECT count(*) * 100 / current_setting('max_connections')::
 if [[ "$conn_pct" =~ ^[0-9]+$ ]]; then
   if (( conn_pct >= 80 )); then warning "PostgreSQL connections at ${conn_pct}% of the maximum"; alert_set db.connections SEV2 "PostgreSQL usa el ${conn_pct} % de las conexiones"; else say "ok   connections ${conn_pct}%"; fi
 fi
-if [[ -n "${PITR_S3_BUCKET:-}" ]]; then
+if [[ -z "${PITR_S3_BUCKET:-}" ]]; then
+  # H-BAK-02 (SEG-005): archive_command then accepts each WAL segment and lets it be recycled - "archived" in pg_stat_archiver,
+  # kept nowhere. A recovery reaches the last dump, not a minute.
+  warning "PITR is NOT configured: WAL is recycled, a recovery only reaches the last dump (bin/pitr-enable.sh)"
+  alert_set pitr.wal SEV3 "la recuperación a un minuto (PITR) no está configurada: solo se puede volver a la última copia"
+else
   arch="$(psql_q "SELECT coalesce(extract(epoch FROM now() - last_archived_time)::int, -1) || ' ' || (coalesce(last_failed_time, 'epoch') > coalesce(last_archived_time, 'epoch'))::text FROM pg_stat_archiver" 2> /dev/null || echo "? ?")"
   arch_age="${arch%% *}"; arch_failing="${arch##* }"
   if [[ "$arch_failing" == true ]]; then problem "WAL archiving to the PITR repository is FAILING"; alert_set pitr.wal SEV1 "el archivado de WAL hacia el repositorio PITR está fallando"

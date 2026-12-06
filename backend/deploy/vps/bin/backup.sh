@@ -70,6 +70,7 @@ sha="$(sha256sum "$PARTIAL" | cut -d' ' -f1)"
 bytes="$(stat -c %s "$PARTIAL")"
 version="$(compose exec -T postgres pg_dump --version | tr -d '\r')"
 mv "$PARTIAL" "$DB_BACKUPS/$NAME.dump"
+chmod 600 "$DB_BACKUPS/$NAME.dump"
 cat > "$DB_BACKUPS/$NAME.json" <<JSON
 {"name": "$NAME", "file": "$NAME.dump", "created_at": "$(date -u +%FT%TZ)", "seconds": $seconds,
  "bytes": $bytes, "sha256": "$sha", "alembic_revision": "$revision", "pg_dump": "$version",
@@ -82,14 +83,29 @@ log "backup $NAME: $bytes bytes in ${seconds}s, sha256 ${sha:0:16}, revision $re
 #
 # The bucket keeps three tiers, each under its own prefix with its own bucket lock and lifecycle rule (the owner sets
 # them in R2; README, "Copias fuera del servidor"):
-#   dumps/daily/    every dump - the timer's and each deploy's;
+#   dumps/daily/    every dump that goes off the server (the timer's; a deploy's only by label, see below);
 #   dumps/weekly/   the timer's dump of a Sunday;
 #   dumps/monthly/  the timer's dump of the 1st of a month.            (bin/offsite-tiers.sh decides, from the name alone)
 # Nothing in this script ever deletes anything there: the lock would refuse it, and the lifecycle rule ages the copies
 # out by itself. The remote must be the bucket itself (r2:<bucket>): the locks are by prefix from the bucket's root.
+#
+# SEG-005: the dumps a DEPLOY takes (label pre-deploy-*, auto-*, ...) stay on this server: they are there to go back after a
+# bad deploy, the timer's dump of the same day is the off-server copy, and with several deploys a day each copy would be
+# 4 GB more, locked 14 days in the bucket. Labels matching BACKUP_OFFSITE_LABELS (an extended regex on the label without its
+# dash; by default r2-*, manual*, offsite*) and every dump of the timer (no label) do go. A skipped dump is marked, so that
+# the rotation does not keep it waiting for a copy that is not coming.
 offsite=0
+offsite_wanted=0
 if [[ -n "${BACKUP_RCLONE_REMOTE:-}" && -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then
   offsite=1
+  if [[ -z "$LABEL" || "${LABEL#-}" =~ ${BACKUP_OFFSITE_LABELS:-^(r2-|manual|offsite)} ]]; then offsite_wanted=1; fi
+fi
+if (( offsite && ! offsite_wanted )); then
+  jq --arg at "$(date -u +%FT%TZ)" '. + {offsite: {skipped: "deploy dump: stays on the server; the daily timer dump goes off it", at: $at}}' \
+    "$DB_BACKUPS/$NAME.json" > "$DB_BACKUPS/$NAME.json.new"
+  mv "$DB_BACKUPS/$NAME.json.new" "$DB_BACKUPS/$NAME.json"
+  log "off-server copy not made for $NAME (a deploy's dump, label ${LABEL#-}); the timer's daily dump is the one copied"
+elif (( offsite )); then
   mapfile -t tiers < <("$KIT/bin/offsite-tiers.sh" "$NAME")
   age -r "$BACKUP_AGE_RECIPIENT" -o "$AGE_FILE" "$DB_BACKUPS/$NAME.dump"
   age_bytes="$(stat -c %s "$AGE_FILE")"
@@ -131,7 +147,7 @@ while IFS= read -r line; do [[ -n "$line" ]] && log "$line"; done <<< "$rotated"
 # Off the server there is no retention loop any more: the bucket's lifecycle rules age the copies out (daily 15 days,
 # weekly 57, monthly 396) and its locks forbid anything else. What this script CAN do is notice that a rule is missing:
 # a copy far past its tier's keep is a copy R2 would bill for, for ever. A warning only; the backup itself succeeded.
-if (( offsite )); then
+if (( offsite && offsite_wanted )); then
   stale_check() {  # stale_check TIER DAYS
     local n
     n="$(rclone lsf --use-server-modtime --min-age "${2}d" --include 'predigol-*.dump.age' "$BACKUP_RCLONE_REMOTE/dumps/$1/" 2> /dev/null | wc -l || true)"

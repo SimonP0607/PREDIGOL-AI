@@ -75,9 +75,9 @@ def test_the_dispatcher_and_the_usage_know_the_command() -> None:
     )
     header = CTL.split("set -Eeuo pipefail", 1)[0]
     assert "predigolctl config-baseline [--status]" in header
-    shown = re.search(r"sed -n '2,(\d+)p' \"\$0\"", CTL)
-    assert shown, "the usage text is the header of the file"
-    assert int(shown.group(1)) >= header.count("\n"), "the usage text must reach the last command"
+    # SEG-005: the usage text is the WHOLE header (every comment line after the shebang), however long it grows - no fixed range
+    # that a new command can fall out of.
+    assert "awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' \"$0\"" in CTL, "the usage text is the header of the file"
 
 
 @pytest.mark.parametrize(
