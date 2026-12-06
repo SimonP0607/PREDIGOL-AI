@@ -121,3 +121,40 @@ def test_a_v4_answer_refused_for_its_shape_is_asked_once_more_ia292(
     assert len(model.asked) == 3 and "Answer with exactly two keys" in model.asked[2].user
     statuses = [r[0] for r in db.execute("SELECT status FROM ai.user_usage WHERE fixture_id = %s ORDER BY id", (fid,)).fetchall()]
     assert statuses == ["ok", "invalid_output", "ok"], "the refused answer is recorded as refused"
+
+
+def test_a_refused_shape_does_not_spend_the_second_chance_at_the_content_ia298(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-298: the shape's retry (IA-292) is a call more, not the content's second chance: a wrapped answer, then one refused for its
+    content (a literal quote in the closing), then a good one - the good one is kept. Before, the content's refusal was the last call."""
+    from dataclasses import replace
+
+    from fbi.ai import user_budget
+    from fbi.ai.usage import shared
+    from fbi.narrative import job as un
+    from tests.integration.test_user_narrative import MODEL, RUN_AT, SETTINGS
+
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(v4.SWITCH, "shadow")
+    quoted = chronicle(ids)
+    for lang in ("es", "en"):
+        quoted[lang]["closing"] = [S("El técnico dijo: «vamos a ganar».", "P:absences.home.1")]
+    model = Model(answer(ids), {"en": chronicle(ids)}, quoted, chronicle(ids))
+    report = un.run(db, replace(SETTINGS, output_guard="enforce"), at=RUN_AT, monthly=Decimal("30"), mode="on",
+                    ledger=user_budget.UserUsageLedger(shared(db)), provider=(model, MODEL))
+    assert report.counts["ok"] == 1 and report.counts["v4_ok"] == 1, report.counts
+    assert len(model.asked) == 4, "v3, then the v4's three calls: shape, content, content"
+    assert "quotation" in model.asked[3].user or "REFUSED" in model.asked[3].user
+    row = db.execute("SELECT status, attempts FROM ai.user_narratives WHERE fixture_id = %s AND version = %s", (fid, v4.VERSION)).fetchone()
+    assert row is not None and row[0] == "ok" and row[1] == 3
+
+
+def test_the_paragraphs_say_where_rumours_and_news_may_go_ia298() -> None:
+    """IA-298: press and availability tell only CONFIRMED and PROBABLE items, risks takes the rumours and contradictions, the closing cites
+    no news ref - the v3 rules for news, said where they bite (LAB, 5-dic-2026: those were most of the v4's refusals)."""
+    plan = v4.PLAN_TEXT
+    press = plan[plan.index("- press:"):plan.index("- h2h:")]
+    assert "CONFIRMED or PROBABLE" in press
+    assert "CONFIRMED or PROBABLE" in plan[plan.index("- availability:"):plan.index("- press:")]
+    assert "goes HERE and nowhere else" in plan[plan.index("- risks:"):plan.index("- closing:")]
+    assert "never a news ref" in plan[plan.index("- closing:"):] and "never a news ref" in v4.SYSTEM

@@ -140,3 +140,42 @@ def test_outside_uefa_a_champions_league_is_the_confederations_own_and_a_regiona
     assert ctx.named_place("Promotion - Europa League (League phase)", "AFC") == "continental"
     assert ctx.named_place("Promotion - Champions League (League phase)", "UEFA") == "ucl"
     assert ctx.named_place("Promotion - Champions League (League phase)") == "ucl", "an unknown confederation keeps the words"
+
+
+CHAMP, RELEG = "Promotion - Premiership (Championship Group)", "Premiership (Relegation Group)"
+SCOTLAND: list[tuple[int, int, int, str | None]] = [(r, r, 40 - 3 * r, CHAMP if r <= 6 else RELEG) for r in range(1, 13)]  # the provider's words of 5 Dec 2026
+EREDIVISIE: list[tuple[int, int, int, str | None]] = [  # rank, team, points, description - 5 Dec 2026
+    (1, 1, 35, "Promotion - Champions League (League phase)"), (2, 2, 30, "Promotion - Champions League (Qualification)"),
+    (3, 3, 28, "Promotion - Europa League (Qualification)"), *[(r, r, 30 - r, "Promotion - Eredivisie (Conference League - Play Offs)")
+                                                              for r in range(4, 8)],
+    *[(r, r, 30 - r, None) for r in range(8, 16)], (16, 16, 12, "Eredivisie (Relegation)"),
+    (17, 17, 10, "Relegation - Eerste Divisie"), (18, 18, 8, "Relegation - Eerste Divisie")]
+CHAMPIONSHIP: list[tuple[int, int, int, str | None]] = [(1, 1, 40, "Promotion - Premier League"), (2, 2, 38, "Promotion - Premier League"),
+                *[(r, r, 40 - r, "Promotion - Championship (Play Offs: Semi-finals)") for r in (3, 4)],
+                *[(r, r, 40 - r, "Promotion - Championship (Play Offs: Quarter-finals)") for r in range(5, 9)],
+                *[(r, r, 40 - r, None) for r in range(9, 22)], *[(r, r, 40 - r, "Relegation - League One") for r in (22, 23, 24)]]
+
+
+def test_a_half_of_a_split_table_is_no_place_and_play_offs_are_not_the_place_they_lead_to_ia297() -> None:
+    """IA-297 (C-04 review of the deployed stakes-v6, 5 Dec 2026): Scotland's 2nd-6th («Championship Group») were told a continental place
+    and its 7th-12th («Relegation Group») relegation; the Eredivisie's and Portugal's 16th («Eredivisie (Relegation)») relegation instead of
+    its play-off; the Championship's 3rd-8th a promotion place instead of the play-offs; the Eredivisie's 4th-7th the Conference League
+    instead of the play-off for it."""
+    leader, second, ninth = (v6(t, SCOTLAND, remaining=20) for t in (1, 2, 9))
+    assert leader.places is not None and leader.places.place == "title", "the top of the championship group still leads the table"
+    assert second.places is not None and second.places.place is None and second.places.pressure == "unknown"
+    assert ninth.places is not None and ninth.places.place is None and ninth.places.pressure == "unknown"
+    assert ninth.places.place_above is None and second.places.pressure_place is None
+    assert ninth.zone is None and ninth.pressure == "unknown" and ninth.gap_down is None and ninth.gap_up is None, (
+        "IA-299: stakes-v5, which the reading reads, no longer tells the 9th «en zona de descenso»")
+    assert second.zone is None and second.pressure == "unknown" and second.zone_below is None
+    assert leader.zone == "title" and leader.pressure == "title" and leader.gap_down is None, "no «20 points above the relegation zone»"
+    ered = {t: v6(t, EREDIVISIE, remaining=20).places for t in (5, 16, 17)}
+    assert ered[5] is not None and ered[5].place == "playoff"
+    assert ered[16] is not None and ered[16].place == "relegation_playoff"
+    assert ered[17] is not None and ered[17].place == "relegation", "«Relegation - Eerste Divisie» goes straight down"
+    champ = {t: v6(t, CHAMPIONSHIP, uefa=False, remaining=20).places for t in (1, 4, 7)}
+    assert champ[1] is not None and champ[1].place == "promotion"
+    assert champ[4] is not None and champ[4].place == "playoff" and champ[7] is not None and champ[7].place == "playoff"
+    assert ctx.split_group("Bundesliga (Championship Round)") and not ctx.split_group("Champions League (Qualifying Round)")
+    assert not ctx.split_group("Promotion - Eredivisie (Conference League Group)")
