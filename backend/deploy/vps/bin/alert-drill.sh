@@ -57,6 +57,7 @@ picks.unsettled|SEV2|3 pick(s) de 2 partido(s) terminados hace más de 3 h sigue
 pitr.backup|SEV2|la copia base PITR tiene más de 26 h
 pitr.test|SEV2|falló la última verificación del repositorio PITR
 pitr.wal|SEV1|el archivado de WAL hacia el repositorio PITR está fallando
+pitr.wal|SEV3|la recuperación a un minuto (PITR) no está configurada: solo se puede volver a la última copia
 provider.quota|SEV2|el presupuesto diario de API-Football va por el 93 %
 provider.subscription|SEV1|la suscripción de API-Football no está activa o ya venció (plan free, fin 2026-11-29 21:45 UTC): la ingesta cae a 100 peticiones al día; renueva el plan en el panel del proveedor
 provider.subscription|SEV2|la suscripción de API-Football vence en 9 días y 23 h (fin 2026-11-29 21:45 UTC): renueva el plan en el panel del proveedor
