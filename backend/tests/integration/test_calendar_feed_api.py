@@ -1,6 +1,7 @@
 """PM-14-06 (BE-084) through the API and a real database: off, every route of the calendar answers 404; on, a reader makes a secret link,
 a calendar reads the fixtures of the teams they follow with it (and nothing else), the database keeps only the secret's hash, a new link
-revokes the old one, revoking stops it, a client that keeps guessing is held back, and anonymising the account deletes the links."""
+revokes the old one, revoking stops it, a client that keeps guessing is held back, disabling the account stops and revokes its link (SEG-010)
+and anonymising the account deletes the links."""
 
 from __future__ import annotations
 
@@ -25,13 +26,14 @@ pytestmark = pytest.mark.integration
 
 READER = "lectora.cal084@example.org"
 OTHER = "otro.cal084@example.org"
+ADMIN = "duena.cal084@example.org"
 PASSWORD = "Quiet-harbour-2026-long"  # gitleaks:allow - the password of the test accounts this module creates
 PROVIDER = range(7784000, 7784100)
 
 
 def _wipe(dsn: str) -> None:
     with psycopg.connect(dsn, autocommit=True) as conn:
-        for email in (READER, OTHER):
+        for email in (READER, OTHER, ADMIN):
             uid = conn.execute("SELECT id FROM auth.users WHERE email = %s", (email,)).fetchone()
             if uid is None:
                 continue
@@ -58,9 +60,9 @@ def database(migrated_database: str) -> Iterator[str]:
     _wipe(migrated_database)
     with psycopg.connect(migrated_database, autocommit=True) as conn:
         forget_memberships(conn)
-        conn.execute("DELETE FROM auth.users WHERE email = ANY(%s)", ([READER, OTHER],))
-    for email in (READER, OTHER):
-        service.create_user_unattended(email=email, display_name=email.split("@")[0], role="USER", password=PASSWORD, language="es",
+        conn.execute("DELETE FROM auth.users WHERE email = ANY(%s)", ([READER, OTHER, ADMIN],))
+    for email, role in ((READER, "USER"), (OTHER, "USER"), (ADMIN, "SUPER_ADMIN")):
+        service.create_user_unattended(email=email, display_name=email.split("@")[0], role=role, password=PASSWORD, language="es",
                                        timezone="America/Bogota")
     yield migrated_database
     _wipe(migrated_database)
@@ -188,3 +190,46 @@ def test_anonymising_the_account_deletes_its_links(database: str, world: dict[st
         feeds.forget(conn, world["user"])
         assert conn.execute("SELECT count(*) FROM customer.calendar_feeds WHERE user_id = %s", (world["user"],)).fetchone() == (0,)
         conn.rollback()
+
+
+def _status(database: str, user_id: int, status: str) -> None:
+    with psycopg.connect(database, autocommit=True) as conn:
+        conn.execute("UPDATE auth.users SET status = %s WHERE id = %s", (status, user_id))
+
+
+def test_seg010_disabling_the_account_revokes_its_link_and_enabling_it_does_not_bring_it_back(
+        database: str, world: dict[str, int], fresh: None) -> None:
+    """H-NEW-03: the owner disables the account from the console - its sessions end AND its secret link stops answering (revoked as
+    ``account``, in the same transaction); enabling the account again does not bring the old link back."""
+    path = client(READER).post("/api/v1/me/calendar-feed").json()["path"]
+    anonymous = TestClient(create_app())
+    assert anonymous.get(path).status_code == 200
+    owner = client(ADMIN)
+    try:
+        assert owner.patch(f"/api/v1/admin/users/{world['user']}", json={"status": "disabled"}).status_code == 200
+        assert anonymous.get(path).status_code == 404, "the same answer as an unknown secret"
+        with psycopg.connect(database) as conn:
+            assert conn.execute("SELECT revoked_why FROM customer.calendar_feeds WHERE user_id = %s",
+                                (world["user"],)).fetchall() == [("account",)]
+        assert owner.patch(f"/api/v1/admin/users/{world['user']}", json={"status": "active"}).status_code == 200
+        assert anonymous.get(path).status_code == 404, "a revoked link stays revoked: the reader makes a new one"
+    finally:
+        _status(database, world["user"], "active")
+        throttle.reset_all()
+        forget_sign_in_failures()
+
+
+def test_seg010_a_link_of_an_account_that_is_not_active_never_opens(database: str, world: dict[str, int], fresh: None) -> None:
+    """H-NEW-03, the reading side: whatever path disabled the account (here a plain UPDATE, not the console), a live link of an account that
+    is not active answers 404 - and answers again once the account is active and the link was never revoked."""
+    path = client(READER).post("/api/v1/me/calendar-feed").json()["path"]
+    anonymous = TestClient(create_app())
+    try:
+        _status(database, world["user"], "disabled")
+        assert anonymous.get(path).status_code == 404
+        token = path.rsplit("/", 1)[1].removesuffix(".ics")
+        with psycopg.connect(database) as conn:
+            assert feeds.resolve(conn, token) is None
+    finally:
+        _status(database, world["user"], "active")
+    assert anonymous.get(path).status_code == 200

@@ -23,9 +23,11 @@ def test_what_backs_no_side_or_is_no_absence_is_context() -> None:
 
 
 def test_the_card_lists_risks_first_with_their_level() -> None:
-    items: list[dict[str, Any]] = [{"id": 1, "side": "away", "kind": "injury", "status": "CONFIRMED", "claim": "baja visitante", "source_name": "Marca"},
-             {"id": 2, "side": "home", "kind": "doubtful", "status": "PROBABLE", "claim": "duda local", "source_name": None},
-             {"id": 3, "side": None, "kind": "coach", "status": "RUMOR", "claim": "el técnico", "source_name": "x"}]
+    # SEG-010: lines of the provider (PrediGol's own wording); a web line goes through ``shown_claim`` (tests/unit/test_seg010_pick_news_text.py)
+    items: list[dict[str, Any]] = [{"id": 1, "side": "away", "kind": "injury", "status": "CONFIRMED", "claim": "baja visitante", "source_name": "Marca",
+              "origin": "provider"},
+             {"id": 2, "side": "home", "kind": "doubtful", "status": "PROBABLE", "claim": "duda local", "source_name": None, "origin": "provider"},
+             {"id": 3, "side": None, "kind": "coach", "status": "RUMOR", "claim": "el técnico", "source_name": "x", "origin": "provider"}]
     got = linked("1X2", "Home", items)
     assert [(n["evidence_id"], n["relation"], n["level"]) for n in got] == [(2, "riesgo", "probable"), (1, "confirma", "confirmada"),
                                                                             (3, "contexto", "rumor")]

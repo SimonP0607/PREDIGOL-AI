@@ -18,12 +18,15 @@ IA-276 (C-21), under the same switch: each card also carries the news of its mat
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from typing import Any, Final, Literal
 
+from fbi.ai import untrusted
 from fbi.ai.gates import typed_visible
 from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.api.services.news import own_summary
 from fbi.picks import news_link
 from fbi.picks.why import CODES, SIN_RESPALDO, why_short_of
 
@@ -45,7 +48,7 @@ SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_i
 """IA-277: the newest explanation kept for the SAME SELECTION (match, market, selection, line) - the card's own pick's first. The board shows
 one card per selection, whose newest pick changes every hour in evaluation; the explanation is about the selection, built before its match."""
 NEWS_SQL: Final = """
-SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin,
+SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e.attributes->>'result_title' AS title,
        coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
   FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
@@ -102,11 +105,32 @@ def news_of(conn: Conn, fixture_ids: Iterable[int], *, at: Any) -> dict[int, lis
     return out
 
 
+BARE_DOMAIN: Final = re.compile(
+    r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|info|bet|io|co|es|me|ly|app|xyz|top|club|site|online|link|vip|biz|tv)\b", re.I)
+"""A web address written without ``http``/``www.`` (``apuestas-ya.com``): ``own_summary`` lets it through; a card never shows it."""
+
+
+def shown_claim(r: Mapping[str, Any]) -> str | None:
+    """SEG-010 (H-NEW-01): the sentence a card may show for a piece of news, or None (the news is not shown). The provider's line is
+    written by PrediGol's own code from the provider's fields (``fbi.ai.collectors.collect_provider``); anything else - the ``claim`` the
+    web extractor wrote reading untrusted web text, whatever its version - goes through the same filter as the match's news card
+    (``news.own_summary``): out when it carries a link, does not read as Spanish or repeats the source's title - and, on the card of a paid pick, also when it
+    names a bare web address (``BARE_DOMAIN``) or reads like an order (``fbi.ai.untrusted.instruction_like``: «apuesta segura», «ignora las
+    instrucciones»). Pure."""
+    if r.get("origin") == "provider":
+        return str(r["claim"])[:300]
+    text = own_summary(None if r.get("claim") is None else str(r["claim"]), r.get("title"))
+    if text is None or BARE_DOMAIN.search(text) or untrusted.instruction_like(text):
+        return None
+    return text[:300]
+
+
 def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """The news of a card's match as the card shows them: what it says to THIS selection (``fbi.picks.news_link``), risks first."""
+    """The news of a card's match as the card shows them: what it says to THIS selection (``fbi.picks.news_link``), risks first. A piece
+    of news whose sentence may not be shown (``shown_claim``) is left out, never shown as the source wrote it."""
     out = [{"evidence_id": int(r["id"]), "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"])),
-            "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": str(r["claim"])[:300],
-            "source": r["source_name"]} for r in items]
+            "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": claim,
+            "source": r["source_name"]} for r in items if (claim := shown_claim(r)) is not None]
     order = {"riesgo": 0, "confirma": 1, "contexto": 2}
     return sorted(out, key=lambda n: order[n["relation"]])
 
