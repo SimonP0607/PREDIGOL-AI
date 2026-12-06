@@ -31,6 +31,7 @@ import {
   levelOf,
   levelWord,
   sourceNames,
+  textLang,
 } from "./stories";
 import {
   LEVELS,
@@ -66,15 +67,18 @@ const filterName = (name: string): string => (FILTER_NAME[name] ? t(FILTER_NAME[
 function Section({
   title,
   testId,
+  hideTitle = false,
   children,
 }: {
   title: string;
   testId: string;
+  /** The section is named for a screen reader only (sheet 08 draws the lead story without a heading over it). */
+  hideTitle?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <section aria-label={title} data-testid={testId} className="space-y-2">
-      <h2 className={SECTION_TITLE}>{title}</h2>
+      <h2 className={hideTitle ? "sr-only" : SECTION_TITLE}>{title}</h2>
       {children}
     </section>
   );
@@ -154,6 +158,31 @@ function ConfirmationLegend() {
   );
 }
 
+/** «Última hora · Gol de Aurelia…», «hace 18 min · Oficial»: the newest breaking story, one tap from its page (sheet 08). */
+function BreakingStrip({ card, now }: { card: StoryCard; now: number }) {
+  const headline = headlineOf(card) ?? t("stories.untitled");
+  return (
+    <Link
+      to="/news/$key"
+      params={{ key: card.id }}
+      data-testid="stories-breaking-strip"
+      data-story={card.id}
+      className="flex items-start gap-2.5 rounded-card border border-primary/40 bg-primary/10 px-4 py-3 transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold leading-snug" lang={textLang()}>
+          <span className="text-primary">{t("stories.front.breaking")}</span> · {headline}
+        </span>
+        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-muted-foreground">
+          {formatRelative(card.latest_at, now)}
+          <LevelChip level={levelOf(card)} />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?: number }) {
   const [tab, setTab] = useState<FrontTab>("all");
   const lead = present(front.lead_story);
@@ -173,6 +202,9 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
   const newest = cards[0]?.latest_at ?? null;
   const clock = now ?? Date.now();
   const showAll = tab === "all";
+  // Sheet 08: on the front, the newest of «Última hora» is one strip above the lead story; the rest stay in their list
+  const strip = showAll ? (front.breaking.items[0] ?? null) : null;
+  const breakingList = strip ? front.breaking.items.slice(1) : front.breaking.items;
   const tabs = [
     { key: "all", label: t("stories.front.tabAll") },
     ...(front.breaking.items.length > 0
@@ -189,19 +221,20 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
         </p>
         <SectionChips options={tabs} value={tab} onChange={(k) => setTab(k as FrontTab)} />
       </div>
+      {strip ? <BreakingStrip card={strip} now={clock} /> : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
         {lead && showAll ? (
-          <Section title={t("stories.front.lead")} testId="stories-lead">
+          <Section title={t("stories.front.lead")} testId="stories-lead" hideTitle>
             <ul>
               <StoryCardView card={lead} size="lead" {...(now ? { now } : {})} />
             </ul>
           </Section>
         ) : null}
         <div className={cn("flex min-w-0 flex-col gap-5", !showAll && "lg:col-span-2")}>
-          {front.breaking.items.length > 0 && tab !== "mine" ? (
+          {breakingList.length > 0 && tab !== "mine" ? (
             <Section title={t("stories.front.breaking")} testId="stories-breaking">
               <ul className="space-y-2">
-                {front.breaking.items.map((c) => (
+                {breakingList.map((c) => (
                   <StoryCardView key={c.id} card={c} {...(now ? { now } : {})} />
                 ))}
               </ul>
