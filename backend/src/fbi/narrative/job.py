@@ -68,6 +68,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from datetime import time as clock_at
 from decimal import Decimal
 from typing import Any, Final
 
@@ -80,6 +81,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from fbi.ai import user_budget
 from fbi.ai.brief import descriptive_factor
+from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
 from fbi.ai.gates import typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
@@ -113,6 +115,11 @@ RECHECK_AFTER: Final = timedelta(hours=2)
 news is told within two hours, and the reader keeps the facts until then."""
 MAX_PER_DAY: Final = 3
 """Chronicles tried for one match in a day (Bogotá) - a changed story may ask for another; never more."""
+EARLY_UNTIL: Final = clock_at(2, 0)
+"""IA-307 (C-11, 6-dic-2026): Intelligence analyses a match only once its Bogotá day has opened (00:05, ``fbi.ai.day``), so a match
+kicking off in the first hours of that day never has a pass before kick-off: in 8 days, 49 matches between 05:00 and 06:00 UTC (J1, J2,
+J3, K League 1) had no pass and no chronicle. A match kicking off before 02:00 in Bogotá is narrated from its packet alone - the facts,
+without the news a pass would have searched; a pass that comes later makes a new input, told at the next recheck."""
 MAX_PER_RUN: Final = 8
 CANDIDATES: Final = 80
 """Matches looked at in one run, best first: the run stops at ``MAX_PER_RUN`` calls, so a match already answered never keeps
@@ -1267,9 +1274,12 @@ WITH due AS (
     SELECT f.id AS fixture_id, f.kickoff_at
       FROM core.fixtures f
      WHERE f.kickoff_at > %(kicked)s AND f.kickoff_at <= %(until)s
-       AND EXISTS (SELECT 1 FROM ai.fixture_passes fp
-                    WHERE fp.fixture_id = f.id AND fp.status IN ('ok', 'partial') AND fp.packet_id IS NOT NULL
-                      AND fp.finished_at <= %(at)s)
+       AND (EXISTS (SELECT 1 FROM ai.fixture_passes fp
+                     WHERE fp.fixture_id = f.id AND fp.status IN ('ok', 'partial') AND fp.packet_id IS NOT NULL
+                       AND fp.finished_at <= %(at)s)
+            -- IA-307: a match of the first hours of the Bogota day never has a pass before it kicks off; its packet is enough
+            OR ((f.kickoff_at AT TIME ZONE %(tz)s)::time < %(early)s
+                AND EXISTS (SELECT 1 FROM ai.match_packets ep WHERE ep.fixture_id = f.id AND ep.as_of <= %(at)s)))
        AND NOT EXISTS (SELECT 1 FROM ai.user_narratives n
                         WHERE n.fixture_id = f.id AND n.created_at > %(recent)s AND n.version = %(version)s
                           AND n.status IN ('ok', 'rejected', 'invalid_output'))
@@ -1380,6 +1390,7 @@ def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, mo
     started = clock()
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         cur.execute(DUE_SQL, {"kicked": at - AFTER_KICKOFF, "until": at + AHEAD, "at": at, "recent": at - RECHECK_AFTER,
+                              "tz": DAY_TZ.key, "early": EARLY_UNTIL,
                               "version": VERSION})
         rows = cur.fetchall()
     due = candidates(rows)
