@@ -7,3 +7,6 @@
 export const PAGE_TITLE_QUIET = "text-balance text-[1.0625rem] font-semibold leading-tight";
 
 export const PAGE_TITLE = `${PAGE_TITLE_QUIET} lg:text-display`;
+
+/** A section's title at every width (K01/K08 «Picks de hoy», I06 «Tus favoritos», L01 «Arma el tuyo», 08 «Tus equipos»). */
+export const SECTION_TITLE = "text-[0.9375rem] font-semibold leading-snug";

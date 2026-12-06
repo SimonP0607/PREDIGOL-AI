@@ -5,6 +5,7 @@
  * and how they are chosen. With too few selections worth combining there is no parlay: never a
  * padded one.
  */
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -261,7 +262,7 @@ export function ParlaysPage() {
         </div>
         <div className="min-w-0 space-y-6">
           <section className="space-y-4" aria-labelledby="parlays-arma" data-testid="parlays-arma">
-            <h2 id="parlays-arma" className="font-display text-lg font-semibold tracking-tight">
+            <h2 id="parlays-arma" className={SECTION_TITLE}>
               {t("parlays.arma.title")}
             </h2>
             <BuilderSheet />
