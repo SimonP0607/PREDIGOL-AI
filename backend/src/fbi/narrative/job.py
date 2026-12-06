@@ -188,8 +188,9 @@ GLOSSARY: Final[dict[str, str]] = {
     "stakes_zone": "the team is in the zone of the table [zone: title, europe = places for a CONTINENTAL club competition of the "
                    "competition's own confederation - write «plazas internacionales» / «international places», never «European» nor the "
                    "name of a continental competition no fact names; relegation, promotion], in position [rank]",
-    "stakes_gap_up": "the team is [gap] points from the zone above it [zone]",
-    "stakes_gap_down": "the team is [gap] points above the zone below it [zone]",
+    "stakes_gap_up": "the team is [gap] points BELOW the zone above it [zone], points it needs to reach it (a [gap] puntos de esa zona; "
+                     "never «por encima»)",
+    "stakes_gap_down": "the team is [gap] points ABOVE the zone below it [zone] (sus [gap] puntos de margen; never «por debajo»)",
     "stakes_pressure": "what the team plays for [pressure: title, europe = international (continental) places - never «European» "
                        "-, relegation, promotion, playoff; settled = nothing left in the table]; with [leader_gap] the team is that many "
                        "points behind the leader (0: it leads, [lead] points clear of the second) and is in the title race. Any stakes_* fact may carry "
@@ -707,6 +708,49 @@ above it, «Getafe y Valencia, ambos en zona de descenso» beside «Getafe está
 BOTH: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\b(?:ambos|los dos)\b"), "en": re.compile(r"\b(?:both|the two)\b")}
 
 
+YEARS_FROM: Final = 24
+"""IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
+said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
+MONTHS_AGO: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bhace (\d+) meses\b"),
+    "en": re.compile(r"\b(\d+) months ago\b"),
+}
+DECIMAL_POINT: Final = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2})(?![\d,]|\.\d)")
+"""IA-301: «2.17 goles» in Spanish is «2,17»; «1.000» (three digits) is a thousand and stays. IA-306: also at the end of a sentence
+(«marcó 2.17.»), and for the v3 too (3 of 354 readers' chronicles of 48 h, 6-dic-2026)."""
+NOT_EITHER: Final = re.compile(r"\b([Tt])ambi[eé]n no\b")
+"""IA-306: «Le Mans también no cuenta con D. Sidibe» is «tampoco cuenta»."""
+
+
+def tidy(text: str, lang: str) -> str:
+    """IA-306: what the model writes and a reader should not read, made right without changing a fact: a meeting of two years or more
+    told in years (the months are its own ``months_ago``, so the check allows ``months_ago // 12``) and, in Spanish, «también no» as
+    «tampoco» and a decimal comma."""
+    def years(m: re.Match[str]) -> str:
+        months = int(m.group(1))
+        if months < YEARS_FROM:
+            return m.group(0)
+        n, exact = months // 12, months % 12 == 0
+        if lang == "es":
+            return f"hace {n} años" if exact else f"hace más de {n} años"
+        return f"{n} years ago" if exact else f"more than {n} years ago"
+
+    text = MONTHS_AGO[lang].sub(years, text)
+    if lang == "es":
+        text = NOT_EITHER.sub(lambda m: "Tampoco" if m.group(1) == "T" else "tampoco", text)
+        text = DECIMAL_POINT.sub(r"\1,\2", text)
+    return text
+
+
+def normalize_v3(out: NarrativeOut) -> NarrativeOut:
+    """IA-306: ``tidy`` on every sentence of the readers' chronicle (v3) before it is checked."""
+    def fix(sentences: list[SentenceOut], lang: str) -> list[SentenceOut]:
+        return [x.model_copy(update={"text": tidy(x.text, lang)}) for x in sentences]
+
+    return out.model_copy(update={lang: getattr(out, lang).model_copy(
+        update={k: fix(getattr(getattr(out, lang), k), lang) for k in SECTIONS}) for lang in ("es", "en")})
+
+
 DIRECTION: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(\d+|[a-z]+) puntos? por (encima|debajo) de\b"),
     "en": re.compile(r"\b(\d+|[a-z]+) points? (above|below)\b"),
@@ -782,6 +826,9 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
                 _param_numbers(value, allowed)
     for n in cited_news:
         _param_numbers(n.claim, allowed)
+    for f in cited:  # IA-306: a meeting of two years or more is told in whole years (see ``tidy``)
+        if f.code == "h2h_meeting" and isinstance(m := f.params.get("months_ago"), int) and m >= YEARS_FROM:
+            allowed.add(float(m // 12))
     stated_here = figures(bare, lang)
     loose = [f.raw for f in stated_here if not stated(f, allowed)]
     if loose:
@@ -1120,7 +1167,8 @@ class Spec:
     trim_over: bool = False
     """IA-291: ``salvage`` keeps a paragraph over its limit up to the limit (the v4 only)."""
     normalize: Callable[[Any], Any] | None = None
-    """IA-301: what a prompt's answer is made into before it is checked - the v4 writes Spanish decimals with a comma; v3 none."""
+    """IA-301: what a prompt's answer is made into before it is checked - the v4 writes Spanish decimals with a comma; IA-306: both make
+    a meeting of two years or more read in years and «también no» read «tampoco» (``tidy``)."""
     retry_invalid: bool = False
     """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
     7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
@@ -1128,7 +1176,7 @@ class Spec:
     its shape still gets the second chance at its content that every other answer gets."""
 
 
-V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS)
+V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, normalize=normalize_v3)
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,

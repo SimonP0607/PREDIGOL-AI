@@ -257,8 +257,10 @@ PLAN_TEXT: Final = (
     "- closing: one or two sentences on what to watch in the match, resting ONLY on facts already told above (cite them): never a "
     "news item, never the head-to-head as a cause, never a prediction. A closing sentence cites ONLY codes of facts, never a news "
     "ref (E:...): what the news say was told in availability, press or risks.\n"
-    "Every sentence tells football, never the data themselves («no aparece en el registro», «según los datos que se muestran»): a "
-    "fact you do not have is left out. In es, decimals take a comma (2,17 goles), never a point.\n\n"
+    "Every sentence tells football, never the data themselves («no aparece en el registro», «según los datos que se muestran») "
+    "nor the text itself («según se ha descrito arriba»): a fact you do not have is left out. Each fact is told ONCE: never a second "
+    "sentence that says again what an earlier one said (the same place, the same distance, what a side plays for). In es, decimals "
+    "take a comma (2,17 goles), never a point.\n\n"
 )
 """IA-298 (LAB, 5-dic-2026, 50 real matches with IA-292's retry: 84 % kept, 0 invalid): of the 8 refused, the press and availability
 paragraphs told RUMOR and CONTRADICTORY items, which only risks may tell, and the closing cited news. The rules that v3 already gives for
@@ -309,22 +311,34 @@ PRESS_SAYS: Final[dict[str, re.Pattern[str]]] = {
 
 META: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:registro|datos?)(?: de \w+)? (?:que se muestran?|disponibles?|que tenemos)\b"
-                     r"|\bno (?:aparecen?|figuran?|constan?) en (?:el|los|la|las) (?:registro|datos|tabla|informacion)\b"),
-    "en": re.compile(r"\b(?:record|data) (?:shown|available|we have)\b|\b(?:is|are) not (?:in|shown in|listed in) the (?:record|data)\b"),
+                     r"|\bno (?:aparecen?|figuran?|constan?) en (?:el|los|la|las) (?:registro|datos|tabla|informacion)\b"
+                     r"|\b(?:como|segun) (?:ya )?(?:se ha |hemos )?(?:descrito|dicho|visto|indicado|senalado|mencionado|comentado|explicado)"
+                     r" (?:mas )?(?:arriba|antes|anteriormente)\b"),
+    "en": re.compile(r"\b(?:record|data) (?:shown|available|we have)\b|\b(?:is|are) not (?:in|shown in|listed in) the (?:record|data)\b"
+                     r"|\bas (?:already )?(?:described|noted|mentioned|said|seen|shown|explained) (?:above|earlier|before)\b"),
 }
 """IA-301 (owner's sample, 6-dic-2026): «sus resultados como visitante no aparecen en el registro de sede que se muestra» - a sentence
-about PrediGol's data, not about the match. Read on the folded text."""
-DECIMAL_POINT: Final = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2})(?![\d.,])")
-"""IA-301: «2.17 goles» in Spanish is «2,17»; «1.000» (three digits) is a thousand and stays."""
+about PrediGol's data, not about the match. IA-306 (second sample): «…son los puntos a seguir, según se ha descrito arriba» - a sentence
+about the text. Read on the folded text."""
+RUMOUR: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\brumor"), "en": re.compile(r"\brumou?r")}
+"""IA-306 (second sample): «Varias bajas… son solo rumor sin confirmar…, entre ellas Stark, Topp y Hojlund», of a Hojlund the provider
+lists OUT: a player the provider gives as out is never told as a rumour."""
+
+
+def _surname(player: object) -> str | None:
+    words = re.findall(r"[a-z]+", job.fold(str(player or "")))
+    return words[-1] if words and len(words[-1]) >= 3 else None
+DECIMAL_POINT: Final = job.DECIMAL_POINT
+"""IA-301, moved to ``job.tidy`` by IA-306 so the readers' v3 gets it too."""
 
 
 def normalize(out: NarrativeOutV4) -> NarrativeOutV4:
-    """IA-301: the Spanish sentences with a decimal comma. Nothing else is touched."""
-    def fix(sentences: list[SentenceOut]) -> list[SentenceOut]:
-        return [x.model_copy(update={"text": DECIMAL_POINT.sub(r"\1,\2", x.text)}) for x in sentences]
+    """IA-301: the Spanish sentences with a decimal comma. IA-306: both languages through ``job.tidy`` (years, «tampoco», the comma)."""
+    def fix(sentences: list[SentenceOut], lang: str) -> list[SentenceOut]:
+        return [x.model_copy(update={"text": job.tidy(x.text, lang)}) for x in sentences]
 
-    es = out.es.model_copy(update={k: fix(getattr(out.es, k)) for k in SECTIONS})
-    return out.model_copy(update={"es": es})
+    return out.model_copy(update={lang: getattr(out, lang).model_copy(
+        update={k: fix(getattr(getattr(out, lang), k), lang) for k in SECTIONS}) for lang in ("es", "en")})
 
 
 def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) -> str | None:
@@ -352,6 +366,12 @@ def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
             return f"the closing rests on {factor}, a DESCRIPTIVE factor"
     if META[lang].search(job.fold(text)) is not None:
         return "a sentence about the data, not about the match"
+    if RUMOUR[lang].search(job.fold(text)) is not None:
+        whole = job.fold(text)
+        for f in inp.facts:
+            if f.code == "absence" and f.params.get("status") == "out" and (name := _surname(f.params.get("player"))) is not None \
+                    and re.search(rf"\b{re.escape(name)}\b", whole) is not None:
+                return f"tells as a rumour a player the provider lists out ({name})"
     return None
 
 

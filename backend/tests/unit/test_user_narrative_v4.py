@@ -175,5 +175,36 @@ def test_what_the_owners_sample_showed_is_checked_or_fixed_ia301() -> None:
     fixed = v4.normalize(out)
     assert fixed.es.form[0].text == "El Bayern marca 2,17 goles y 1.000 aficionados; ganó 2-1."
     assert fixed.en.form[0].text == "Bayern score 2.17 goals a game.", "English keeps its point"
-    assert v4.SPEC.normalize is v4.normalize and job.V3.normalize is None
+    assert v4.SPEC.normalize is v4.normalize and job.V3.normalize is job.normalize_v3, "IA-306: v3 gets years and «tampoco»"
     assert "names the team it is about" in v4.PLAN_TEXT and "decimals take a comma" in v4.PLAN_TEXT and "never «después»" in v4.PLAN_TEXT
+
+
+def test_what_the_second_owners_sample_showed_is_checked_or_fixed_ia306() -> None:
+    """IA-306 (second sample for the owner, 6-dic-2026): «hace 84 meses», «Le Mans también no cuenta con…», «…según se ha descrito arriba»
+    and Hojlund, OUT for the provider, told in risks as «solo rumor sin confirmar»."""
+    inp = _inp(())
+
+    def why(text: str, section: str = "risks", lang: str = "es") -> str | None:
+        return v4.extra_check(SentenceOut(text=text, refs=["E:1"]), lang, section, inp)
+
+    assert why("Varias bajas son solo rumor sin confirmar, entre ellas Stark y Upamecano.") \
+        == "tells as a rumour a player the provider lists out (upamecano)"
+    assert why("Unconfirmed rumours say Upamecano could miss the match.", lang="en") is not None
+    assert why("Varias bajas son solo rumor sin confirmar, entre ellas Stark y Topp.") is None, "players the provider does not list out"
+    assert why("Upamecano está de baja por lesión.") is None, "an absence told as one is no rumour"
+    assert why("La forma de Bayern en casa es el punto a seguir, según se ha descrito arriba.", section="closing") \
+        == "a sentence about the data, not about the match"
+    assert why("As noted above, Bayern are unbeaten at home.", section="closing", lang="en") \
+        == "a sentence about the data, not about the match"
+
+    def s(text: str) -> SentenceOut:
+        return SentenceOut(text=text, refs=["P:h2h.meeting.1"])
+
+    empty: dict[str, list[SentenceOut]] = {k: [] for k in v4.SECTIONS}
+    out = v4.NarrativeOutV4(
+        es=v4.LanguageOutV4(**{**empty, "h2h": [s("El último fue hace 84 meses; Le Mans también no cuenta con Sidibe; marcó 2.17.")]}),
+        en=v4.LanguageOutV4(**{**empty, "h2h": [s("The last one was 84 months ago, and 30 months ago before it.")]}))
+    fixed = v4.normalize(out)
+    assert fixed.es.h2h[0].text == "El último fue hace 7 años; Le Mans tampoco cuenta con Sidibe; marcó 2,17."
+    assert fixed.en.h2h[0].text == "The last one was 7 years ago, and more than 2 years ago before it."
+    assert "Each fact is told ONCE" in v4.PLAN_TEXT and "según se ha descrito arriba" in v4.PLAN_TEXT
