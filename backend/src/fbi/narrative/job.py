@@ -1070,6 +1070,8 @@ class Spec:
     tool: str = "submit_narrative"
     trim_over: bool = False
     """IA-291: ``salvage`` keeps a paragraph over its limit up to the limit (the v4 only)."""
+    normalize: Callable[[Any], Any] | None = None
+    """IA-301: what a prompt's answer is made into before it is checked - the v4 writes Spanish decimals with a comma; v3 none."""
     retry_invalid: bool = False
     """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
     7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
@@ -1120,6 +1122,8 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
             break
         try:
             parsed = spec.model.model_validate(call.result.data)
+            if spec.normalize is not None:
+                parsed = spec.normalize(parsed)
         except ValidationError as exc:
             error = "invalid_output: " + "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
                                                    for e in exc.errors()[:4])

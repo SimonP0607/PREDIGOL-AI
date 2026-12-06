@@ -240,7 +240,10 @@ PLAN_TEXT: Final = (
     "- context: what the match is (the competition, the round, a derby, the second leg of a tie) and what EACH side plays for - its "
     "place in the table, the exact place it fights for when [place] names it, the points to the leader or to the zone.\n"
     "- form: how both sides arrive: their latest results with the score and the opponent, their runs, their goals, the top scorer, "
-    "the record at this venue. Tell the home side first, then the away side, in about half of the limit each.\n"
+    "the record at this venue. Tell the home side first, then the away side, in about half of the limit each. EVERY sentence of form "
+    "names the team it is about, or opens with «su» / «their» right after a sentence that names it (never «Lleva siete partidos sin "
+    "ganar» on its own). Each side's results go from the latest "
+    "backwards («su último resultado fue…; antes…; y antes…»), never «después» for an older one.\n"
     "- availability: who is out or in doubt on each side, with the cause as the provider gives it, and what the news on absences and "
     "line-ups say - only news items whose status is CONFIRMED or PROBABLE (a PROBABLE one attributed).\n"
     "- press: what the press published about the match - a preview, a coach's press conference, a statement - from the news items "
@@ -253,7 +256,9 @@ PLAN_TEXT: Final = (
     "is (rumor sin confirmar / unconfirmed rumour; informaciones contradictorias / conflicting reports).\n"
     "- closing: one or two sentences on what to watch in the match, resting ONLY on facts already told above (cite them): never a "
     "news item, never the head-to-head as a cause, never a prediction. A closing sentence cites ONLY codes of facts, never a news "
-    "ref (E:...): what the news say was told in availability, press or risks.\n\n"
+    "ref (E:...): what the news say was told in availability, press or risks.\n"
+    "Every sentence tells football, never the data themselves («no aparece en el registro», «según los datos que se muestran»): a "
+    "fact you do not have is left out. In es, decimals take a comma (2,17 goles), never a point.\n\n"
 )
 """IA-298 (LAB, 5-dic-2026, 50 real matches with IA-292's retry: 84 % kept, 0 invalid): of the 8 refused, the press and availability
 paragraphs told RUMOR and CONTRADICTORY items, which only risks may tell, and the closing cited news. The rules that v3 already gives for
@@ -302,6 +307,26 @@ PRESS_SAYS: Final[dict[str, re.Pattern[str]]] = {
 }
 
 
+META: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:registro|datos?)(?: de \w+)? (?:que se muestran?|disponibles?|que tenemos)\b"
+                     r"|\bno (?:aparecen?|figuran?|constan?) en (?:el|los|la|las) (?:registro|datos|tabla|informacion)\b"),
+    "en": re.compile(r"\b(?:record|data) (?:shown|available|we have)\b|\b(?:is|are) not (?:in|shown in|listed in) the (?:record|data)\b"),
+}
+"""IA-301 (owner's sample, 6-dic-2026): «sus resultados como visitante no aparecen en el registro de sede que se muestra» - a sentence
+about PrediGol's data, not about the match. Read on the folded text."""
+DECIMAL_POINT: Final = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2})(?![\d.,])")
+"""IA-301: «2.17 goles» in Spanish is «2,17»; «1.000» (three digits) is a thousand and stays."""
+
+
+def normalize(out: NarrativeOutV4) -> NarrativeOutV4:
+    """IA-301: the Spanish sentences with a decimal comma. Nothing else is touched."""
+    def fix(sentences: list[SentenceOut]) -> list[SentenceOut]:
+        return [x.model_copy(update={"text": DECIMAL_POINT.sub(r"\1,\2", x.text)}) for x in sentences]
+
+    es = out.es.model_copy(update={k: fix(getattr(out.es, k)) for k in SECTIONS})
+    return out.model_copy(update={"es": es})
+
+
 def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) -> str | None:
     """What v4 adds to v3's checks of one sentence (``job.check_sentence`` already passed)."""
     text = job._clean(s.text)
@@ -325,10 +350,13 @@ def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
         factor = descriptive_factor(refs, inp.validated)
         if factor is not None:
             return f"the closing rests on {factor}, a DESCRIPTIVE factor"
+    if META[lang].search(job.fold(text)) is not None:
+        return "a sentence about the data, not about the match"
     return None
 
 
 SPEC: Final = job.Spec(VERSION, SYSTEM, SCHEMA, NarrativeOutV4, SECTIONS, extra_check, "submit_chronicle", trim_over=True,
+                       normalize=normalize,
                        retry_invalid=True)
 
 
