@@ -148,3 +148,32 @@ def test_form_is_asked_one_sentence_less_than_it_may_have_ia285() -> None:
 def test_only_the_v4_trims_a_paragraph_over_its_limit_ia291() -> None:
     assert v4.SPEC.trim_over and not job.V3.trim_over, "the readers' chronicle (v3) is left as it was"
     assert v4.SPEC.retry_invalid and not job.V3.retry_invalid, "IA-292: only the v4 asks again after a refused shape"
+
+
+def test_what_the_owners_sample_showed_is_checked_or_fixed_ia301() -> None:
+    """IA-301 (the owner's sample of 6-dic-2026): a sentence about the data («no aparecen en el registro de sede que se muestra») and
+    «2.17 goles» in Spanish. A form sentence without its team («Lleva siete partidos sin ganar») is asked against in the prompt."""
+    inp = _inp(())
+
+    def why(text: str, section: str = "form", lang: str = "es") -> str | None:
+        return v4.extra_check(SentenceOut(text=text, refs=["P:form.home"]), lang, section, inp)
+
+    assert why("Su máximo goleador es Kane, con 14 goles.") is None, (
+        "a check that every form sentence names its team took out right ones on 20 real matches (LAB): the prompt asks it instead")
+    assert why("Sus resultados como visitante no aparecen en el registro de sede que se muestra.", section="risks") \
+        == "a sentence about the data, not about the match"
+    assert why("According to the data available, Paderborn lost.", section="risks", lang="en") \
+        == "a sentence about the data, not about the match"
+    assert why("Paderborn no figura entre los mejores locales.", section="risks") is None, "football, not the data"
+
+    def s(text: str) -> SentenceOut:
+        return SentenceOut(text=text, refs=["P:form.home"])
+
+    empty: dict[str, list[SentenceOut]] = {k: [] for k in v4.SECTIONS}
+    out = v4.NarrativeOutV4(es=v4.LanguageOutV4(**{**empty, "form": [s("El Bayern marca 2.17 goles y 1.000 aficionados; ganó 2-1.")]}),
+                            en=v4.LanguageOutV4(**{**empty, "form": [s("Bayern score 2.17 goals a game.")]}))
+    fixed = v4.normalize(out)
+    assert fixed.es.form[0].text == "El Bayern marca 2,17 goles y 1.000 aficionados; ganó 2-1."
+    assert fixed.en.form[0].text == "Bayern score 2.17 goals a game.", "English keeps its point"
+    assert v4.SPEC.normalize is v4.normalize and job.V3.normalize is None
+    assert "names the team it is about" in v4.PLAN_TEXT and "decimals take a comma" in v4.PLAN_TEXT and "never «después»" in v4.PLAN_TEXT
