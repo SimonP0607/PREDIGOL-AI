@@ -342,9 +342,8 @@ de WAL viaja al cubo y se verifica allí). Si falla cualquiera de esos pasos dej
 recrear PostgreSQL: archivar con errores acumula WAL en `pg_wal`, y una base que no puede archivar es peor que una que no lo
 intenta.
 
-La misma recreación publica el puerto 5432 **solo en 127.0.0.1** (`docker-compose.yml`), para el rol de solo lectura y el túnel
-del operador de las fases de acceso; desde fuera del servidor no llega nada. **Por qué solo aquí:** compose interpola `PITR_*`
-y `ports` en la definición del contenedor, así que cambiarlos hace que el siguiente `predigolctl deploy` recree PostgreSQL sin
+PostgreSQL sigue sin publicar ningún puerto (SEG-005): solo lo alcanzan la red de la pila y `docker exec`. **Por qué solo
+aquí:** compose interpola `PITR_*` en la definición del contenedor, así que cambiarlos hace que el siguiente `predigolctl deploy` recree PostgreSQL sin
 que nadie lo haya previsto. Este script es ese reinicio, previsto.
 
 Después, de uno en uno y fuera de un partido: `predigolctl pitr backup full` (la primera copia completa), `predigolctl pitr verify`

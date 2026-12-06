@@ -475,10 +475,13 @@ def test_a_container_that_keeps_the_old_settings_is_a_failure_not_a_success(sb: 
 # ---- docker-compose.yml ---------------------------------------------------------------------------------------------------
 
 
-def test_postgres_is_published_on_this_machines_loopback_and_only_caddy_faces_the_world() -> None:
+def test_postgres_publishes_no_port_and_only_caddy_faces_the_world() -> None:
+    """SEG-005: the loopback port of the old S2b design is NOT part of this change: merged before the planned restart, the next
+    automatic deploy would recreate PostgreSQL unannounced. It comes back, if the access redesign (S4) needs it, with its own
+    planned restart."""
     services = yaml.safe_load((BIN.parent / "docker-compose.yml").read_text())["services"]
     published = {
         name: [str(p) for p in svc["ports"]] for name, svc in services.items() if svc.get("ports")
     }
-    assert published["postgres"] == ["127.0.0.1:5432:5432"]
-    assert set(published) == {"postgres", "caddy"}
+    assert "postgres" not in published
+    assert set(published) == {"caddy"}

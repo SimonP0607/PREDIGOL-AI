@@ -17,8 +17,8 @@
 #   2. proves the PITR token: writes, reads back byte for byte and deletes an object under pitr/ (--check-only stops here);
 #   3. sets PITR_S3_* in predigol.env (the previous file kept as predigol.env.before-pitr-<stamp>; nothing is printed);
 #   4. recreates the PostgreSQL container, ONCE (about a minute: the API and the worker reconnect by themselves), and waits for
-#      it to be healthy. The same recreation publishes 5432 on 127.0.0.1 only (docker-compose.yml), for the read-only role
-#      and the operator's tunnel of later phases: no port is reachable from outside;
+#      it to be healthy. (No port is published: the database stays reachable only through the stack's network and
+#      `docker exec`, SEG-005);
 #   5. bin/pitr.sh init: the stanza, and `check` - a WAL segment travels to the bucket and is verified there.
 # If step 4 or 5 fails the settings are put back and PostgreSQL recreated again: archiving that fails would pile WAL up in
 # pg_wal, and a database that cannot archive is worse than one that does not try.
