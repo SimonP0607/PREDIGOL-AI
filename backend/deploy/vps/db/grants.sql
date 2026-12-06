@@ -196,10 +196,12 @@ BEGIN
 END
 $period_stats$;
 
--- The API's writes.
-GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA auth TO predigol_api;
+-- The API's writes. In auth, what it writes on each table is the manifest's (SEG-008, H-BD-03: it never deletes an account, a
+-- role or a line of the security trail, nor edits the roles); a table a later migration adds gets INSERT by default and nothing more
+-- until the manifest says so.
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA auth TO predigol_api;
-ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA auth GRANT INSERT, UPDATE, DELETE ON TABLES TO predigol_api;
+ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA auth GRANT INSERT ON TABLES TO predigol_api;
+ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA auth REVOKE UPDATE, DELETE ON TABLES FROM predigol_api;
 ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA auth GRANT USAGE, SELECT ON SEQUENCES TO predigol_api;
 
 DO $api_writes$
@@ -249,8 +251,8 @@ BEGIN
     'customer.push_notices:INSERT, UPDATE, DELETE',
     -- each customer's state of the day (fbi.customer.lifecycle, plan UX, B11): written once a day by the messenger, never edited
     -- (the table's own trigger refuses it); deleted only when the account is anonymised (A7) and, once the owner switches the
-    -- purge on, past its 24 months - both under the maintenance switch
-    'customer.lifecycle_snapshots:INSERT, DELETE',
+    -- purge on, past its 24 months - both through the owner's functions (SEG-008, migration 0193), never by the API itself
+    'customer.lifecycle_snapshots:INSERT',
     -- the owner's communiqués (fbi.customer.announcements, plan UX, 4.3): written and published from the console, hidden again
     -- (never deleted: a trigger refuses it); what was done to each is a line of the record, append-only
     'customer.announcements:INSERT, UPDATE', 'customer.announcement_log:INSERT',
@@ -337,6 +339,19 @@ BEGIN
   EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO predigol_learning', pg_get_serial_sequence('analytics.research_hypotheses', 'id'));
 END
 $learning$;
+
+-- The two deletions of a reader's states of the day (SEG-008, migration 0193): the anonymisation and the 24 months' retention, as
+-- functions of the owner. The API (and the messenger, its role) calls them; nobody else may.
+DO $lifecycle_functions$
+BEGIN
+  IF to_regprocedure('customer.forget_lifecycle(bigint)') IS NULL THEN
+    RAISE NOTICE 'grants: customer.forget_lifecycle does not exist (yet) - skipped';
+  ELSE
+    REVOKE ALL ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) TO predigol_api;
+  END IF;
+END
+$lifecycle_functions$;
 
 -- THE MANIFEST (SEG-008, H-BD-05): every relation of the application, one line each - 'schema.relation  class  worker  api' - sorted
 -- by name. Applied last, on the relation and on its partitions: each role gets exactly the privileges of its column and nothing else
@@ -474,11 +489,11 @@ DECLARE
     'audit.truth_runs                      auditoria   arwd  r',
     'audit.truth_v2_runs                   auditoria   arwd  r',
     'auth.account_tokens                   credencial  -     arwd',
-    'auth.audit_events                     credencial  -     arwd',
+    'auth.audit_events                     credencial  -     ar',
     'auth.recovery_codes                   credencial  -     arwd',
-    'auth.roles                            credencial  -     arwd',
+    'auth.roles                            credencial  -     r',
     'auth.sessions                         credencial  -     arwd',
-    'auth.users                            credencial  -     arwd',
+    'auth.users                            credencial  -     arw',
     'core.calendar_fetches                 futbol      arwd  r',
     'core.calendar_matches                 futbol      arwd  r',
     'core.calendar_matches_latest          futbol      r     r',
@@ -588,7 +603,7 @@ DECLARE
     'customer.favorites                    cliente     -     ard',
     'customer.feedback                     cliente     -     arwd',
     'customer.guide_progress               cliente     -     arwd',
-    'customer.lifecycle_snapshots          cliente     -     ard',
+    'customer.lifecycle_snapshots          cliente     -     ar',
     'customer.live_membership_periods      cliente     -     r',
     'customer.match_alerts                 cliente     -     arwd',
     'customer.membership_events            cliente     -     ar',
@@ -792,3 +807,15 @@ BEGIN
 END
 $manifest$;
 
+-- After the manifest, which takes every UPDATE on the table away: the API masks the address of an anonymised account in the security
+-- trail (fbi.auth.anonymize) and changes nothing else of it - the column alone, and the table's trigger (migration 0193) accepts only
+-- 'deleted-<id>@deleted.invalid' for an address that is still that account's (SEG-008, H-BD-03).
+DO $audit_trail$
+BEGIN
+  IF to_regclass('auth.audit_events') IS NULL THEN
+    RAISE NOTICE 'grants: auth.audit_events does not exist (yet) - skipped';
+  ELSE
+    GRANT UPDATE (email) ON auth.audit_events TO predigol_api;
+  END IF;
+END
+$audit_trail$;

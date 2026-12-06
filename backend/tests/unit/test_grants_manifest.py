@@ -1,6 +1,6 @@
 """SEG-008 (H-BD-05): the table manifest at the end of ``deploy/vps/db/grants.sql`` - its lines are well formed, sorted and unique,
-and the rules no line may break: the worker never reaches ``auth`` or ``customer`` and never deletes the history of picks and
-predictions (H-BD-02). Whether every relation of
+and the rules no line may break: the worker never reaches ``auth`` or ``customer``, never deletes the history of picks and
+predictions (H-BD-02), and the API never deletes or rewrites the security trail nor an account (H-BD-03). Whether every relation of
 the migrated database has its line, and whether the roles can do exactly what it says, is ``tests/integration/test_db_roles.py``."""
 
 from __future__ import annotations
@@ -62,6 +62,23 @@ def test_the_worker_never_deletes_the_history_of_picks_and_predictions() -> None
     for relation in HISTORY:
         assert "d" not in lines[relation].worker, relation
         assert lines[relation].api == "r", relation
+
+
+def test_the_api_never_deletes_an_account_nor_a_line_of_the_security_trail() -> None:
+    """H-BD-03: the API inserts the trail and masks one column of it (a column grant after the manifest, and the trigger of 0193)."""
+    lines = manifest()
+    assert lines["auth.audit_events"].api == "ar"
+    assert lines["auth.users"].api == "arw"
+    assert lines["auth.roles"].api == "r"
+    assert "GRANT UPDATE (email) ON auth.audit_events TO predigol_api;" in GRANTS.read_text(encoding="utf-8")
+    block = GRANTS.read_text(encoding="utf-8").split("DO $manifest$", 1)[1]
+    assert "DO $audit_trail$" in block, "the column grant comes after the manifest, which revokes every UPDATE of the table"
+
+
+def test_the_api_deletes_a_readers_states_only_through_the_owners_functions() -> None:
+    assert manifest()["customer.lifecycle_snapshots"].api == "ar"
+    text = GRANTS.read_text(encoding="utf-8")
+    assert "GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) TO predigol_api;" in text
 
 
 def test_a_new_schema_gives_the_worker_nothing_by_default() -> None:
