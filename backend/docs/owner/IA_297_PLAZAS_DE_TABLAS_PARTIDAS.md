@@ -48,3 +48,18 @@ La revisión de las 25 ligas con más partidos en tres días (164 partidos) enco
 Estas tres ligas nombran las dos mitades de su tabla partida de otra forma: «Play-offs» del 1.º al 6.º y «Relegation Playoffs» del 7.º al 12.º. La lectura del lector no las reconocía como tabla partida. Por eso las crónicas de la Superliga danesa del 6-dic decían «Aarhus (7.º) y Randers (10.º), ambos en zona de descenso» y «Horsens, octavo, en zona de descenso».
 
 Ahora una tabla en la que todos los equipos están en una de esas dos mitades se trata como las de Escocia: solo el líder conserva su título y para los demás no se infiere zona ni distancia. El 6.º de la Serie A («Play-offs») no cambia, porque su tabla tiene otras zonas y equipos sin ninguna.
+
+## IA-312 · Los filiales no suben (6-dic-2026)
+
+La tercera muestra v4 decía «Benfica B juega por el ascenso». Un filial no puede subir a la liga de su primer equipo. Las palabras de la tabla («Promotion - Liga Portugal») hablan del puesto, no del equipo que lo ocupa.
+
+En los paquetes de 3 días, seis filiales leían «ascenso»:
+
+- Sporting CP B, 1.º y «en zona de ascenso»;
+- Benfica B;
+- Jong Ajax, Jong AZ y Jong PSV en la Eerste Divisie;
+- KAA Gent II en Bélgica.
+
+Ahora, a un equipo cuyo nombre lo marca como filial («B», «II», «Jong», «U21», «U23», «Reserves») no se le cuenta la zona de ascenso, ni la distancia a ella, ni la lucha por el ascenso. La lucha por no descender se le cuenta como a cualquiera. «Willem II» es un club, no un filial, y queda fuera de esta regla.
+
+**Límite conocido.** En una tercera división, un filial sí puede subir a segunda si su primer equipo está en primera. Ahí la regla deja de decir algo cierto, pero nunca dice algo falso. Saber en qué liga juega cada primer equipo exigiría un dato que hoy no está en la tabla.
