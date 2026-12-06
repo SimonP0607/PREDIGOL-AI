@@ -70,7 +70,11 @@
     "order": "Order the picks",
     "byBest": "Best first",
     "byTime": "By time",
-    "byValue": "By value"
+    "byValue": "By value",
+    "titleToday": "Today's picks",
+    "titleYesterday": "Yesterday's picks",
+    "titleDay": "Picks for {date}",
+    "orderShort": "Sort"
   },
   "parlay": {
     "pAllLow": "Chance all legs win",

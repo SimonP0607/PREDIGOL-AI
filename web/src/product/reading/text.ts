@@ -184,8 +184,15 @@ function writers(): Record<string, (p: P) => string | null> {
     match_intro: (p) => {
       const competition = str(p, "competition");
       if (!competition) return null;
-      // The provider's own words («Regular Season - 12») read as the header reads them («Jornada 12»).
-      const round = roundLabel(str(p, "round"));
+      // The provider's own words («Regular Season - 12») read as the header reads them («Jornada 12»). IA-294: a matchday
+      // comes as `match_day` (with its `stage` when there is one: «Clausura · Jornada 5»); `round` stays for the rounds that
+      // are not one (a cup's, a playoff's).
+      const day = p["match_day"];
+      const stage = str(p, "stage");
+      const round =
+        typeof day === "number" || (typeof day === "string" && /^\d+$/.test(day))
+          ? roundLabel(stage ? `${stage} - ${day}` : `Regular Season - ${day}`)
+          : roundLabel(str(p, "round"));
       const base = round
         ? t("match.facts.match_intro.round", { competition, round })
         : t("match.facts.match_intro.plain", { competition });

@@ -437,6 +437,14 @@ test.describe("FBI_FEEDBACK on", () => {
     const pick = board.body.data.picks[0];
     expect(pick, "a published pick to explain (seed_b3.py)").toBeTruthy();
     await page.goto("/picks");
+    // lámina K01: «Todas las selecciones» is a compact table; the pick's row opens in place to its card
+    await page
+      .getByTestId("picks-list")
+      .getByTestId("selections-row")
+      .filter({ hasText: pick!.home.name })
+      .first()
+      .getByTestId("selections-toggle")
+      .click();
     await page
       .getByTestId("picks-list")
       .getByTestId("pick-card")
