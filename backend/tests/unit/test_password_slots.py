@@ -130,8 +130,10 @@ def test_a_thread_holding_a_slot_takes_no_second_one(slots: CountingHasher, monk
 
 def test_the_slots_bound_real_argon2_work(monkeypatch: pytest.MonkeyPatch) -> None:
     """With the real hasher: twelve verifications through two slots never overlap more than two at a time (each
-    takes its 64 MiB only while it runs)."""
+    takes its 64 MiB only while it runs). The wait is long: on a busy machine (CI, pytest-xdist) twelve real
+    verifications through two slots can take longer than the default three seconds."""
     monkeypatch.setenv("FBI_AUTH_HASH_CONCURRENCY", "2")
+    monkeypatch.setenv("FBI_AUTH_HASH_WAIT_SECONDS", "30")
     reset_auth_settings()
     stored = passwords.hash_password("Offside-pass-2026")
     real = passwords._HASHER
