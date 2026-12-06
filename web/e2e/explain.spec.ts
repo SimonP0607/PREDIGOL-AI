@@ -138,8 +138,15 @@ function must(cards: Partial<Record<Name, Card>>, name: Name): Card {
   return card!;
 }
 
-function listed(page: Page, name: Name): Locator {
-  return page.getByTestId("picks-list").getByTestId("pick-card").filter({ hasText: HOME_OF[name] });
+/** Lámina K01: «Todas las selecciones» is a compact table; a row opens in place to its whole card. Opens it, returns the card. */
+async function listed(page: Page, name: Name): Promise<Locator> {
+  const list = page.getByTestId("picks-list");
+  const row = list.getByTestId("selections-row").filter({ hasText: HOME_OF[name] });
+  if ((await row.count()) > 0) {
+    const toggle = row.first().getByTestId("selections-toggle");
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  }
+  return list.getByTestId("pick-card").filter({ hasText: HOME_OF[name] });
 }
 
 function recordEvents(page: Page): Array<{ name: string; props: Record<string, unknown> }> {
@@ -166,7 +173,7 @@ test("«Explícame» on a pick at a desk: from the side, its questions answered 
     await page.goto("/picks");
     await settle(page);
 
-    const button = listed(page, "B").getByTestId("explain-pick");
+    const button = (await listed(page, "B")).getByTestId("explain-pick");
     await expect(button).toHaveText(t.explain.button);
     await expect(button).toHaveAttribute("aria-haspopup", "dialog");
     await button.focus();
@@ -211,7 +218,7 @@ test("«Explícame» on a pick at a desk: from the side, its questions answered 
     await expect(button, "the focus goes back to the button").toBeFocused();
 
     // A is not in Cautela and says why not
-    await listed(page, "A").getByTestId("explain-pick").click();
+    await (await listed(page, "A")).getByTestId("explain-pick").click();
     await page.getByTestId("explain-q-caution").click();
     await expect(page.getByTestId("explain-answer")).toContainText(
       t.explain.say.caution_none_approved,
@@ -249,7 +256,7 @@ test("«Explícame» on a 320 px phone: from the bottom, questions with a 44 px 
     await seeded(page.request);
     await page.goto("/picks");
     await settle(page);
-    await listed(page, "A").getByTestId("explain-pick").tap();
+    await (await listed(page, "A")).getByTestId("explain-pick").tap();
     const sheet = page.getByTestId("explain-sheet");
     await expect(sheet).toBeVisible();
     const box = (await sheet.boundingBox())!;

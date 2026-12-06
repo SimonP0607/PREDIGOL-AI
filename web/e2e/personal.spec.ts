@@ -274,7 +274,8 @@ test("two readers with different favourites: Partidos opens on each one's own, w
         await pageB.getByTestId("picks-scope-all").click();
       }
       await expect(pageB.getByTestId("picks-scope")).toHaveAttribute("data-scope", "all");
-      await expect(pageB.getByTestId("pick-card").first()).toBeVisible();
+      // lámina K01: «Todas las selecciones» is a compact table, one row per selection
+      await expect(pageB.getByTestId("selections-row").first()).toBeVisible();
     } else {
       test.info().annotations.push({
         type: "data",

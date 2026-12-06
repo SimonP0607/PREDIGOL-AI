@@ -24,7 +24,6 @@ import { formatRelative, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ShadowBadge } from "@/product/shared/Bits";
 import { DataDelayed } from "@/product/shared/DataDelayed";
-import { PickCard } from "@/product/shared/PickCard";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { StartedMatchGroupCard } from "@/product/shared/StartedMatchGroup";
 import {
@@ -38,6 +37,7 @@ import {
 import { MARKETS, emptyReason, marketShort } from "@/product/shared/markets";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { PicksSide } from "./PicksSide";
+import { SelectionsTable } from "./SelectionsTable";
 import { noPickLoad } from "@/product/records/noPick";
 import type { Pickable } from "@/product/records/pickable";
 import { Pager } from "@/product/shared/Pager";
@@ -456,28 +456,27 @@ function AllPicks({
   } else {
     body = (
       <>
+        {/* lámina K01: the rest of the window as one compact table; each row opens in place to its whole card */}
         <div
           aria-busy={refreshing}
           data-testid="picks-list"
           data-guide="picks-list"
-          className={cn(
-            "grid grid-cols-1 gap-3 transition-opacity sm:grid-cols-2 @5xl:grid-cols-3",
-            refreshing && "opacity-60",
-          )}
+          className={cn("transition-opacity", refreshing && "opacity-60")}
         >
-          {paged.items.map((pick) => {
-            const why = follow ? whyOf(reasonOf(pick, follow), follow.suggested) : null;
-            return (
-              <PickCard
-                key={pick.pick_id}
-                pick={pick}
-                compact
-                shadow={shadow}
-                choosable
-                why={why ? <WhyChip why={why} testId="pick-why" className="text-micro" /> : null}
-              />
-            );
-          })}
+          <SelectionsTable
+            picks={paged.items}
+            shadow={shadow}
+            why={
+              follow
+                ? (pick) => {
+                    const why = whyOf(reasonOf(pick, follow), follow.suggested);
+                    return why ? (
+                      <WhyChip why={why} testId="pick-why" className="text-micro" />
+                    ) : null;
+                  }
+                : undefined
+            }
+          />
         </div>
         {withheldNote}
         <Pager
