@@ -222,19 +222,25 @@ def named_place(description: str | None, confederation: str | None = None) -> st
 
 
 def place_of(description: str | None, kind: str | None, *, named_in_table: frozenset[str], uefa: bool,
-             confederation: str | None = None) -> str | None:
+             confederation: str | None = None, direct_up: frozenset[str] = frozenset()) -> str | None:
     """The concrete place of a zone (stakes-v6): its kind made precise. A continental zone the words do not name is ``continental``.
     IA-293: it was the Conference League in a UEFA table that named the other two; on 5 Dec 2026 Ligue 1's 4th («Qualifying») goes to the
     Champions League qualifiers, and that inference made it «Conference League». A place is named only when the provider names it.
-    ``named_in_table`` and ``uefa`` are kept for the callers."""
+    ``named_in_table`` and ``uefa`` are kept for the callers. IA-303: ``direct_up`` - the leagues the table sends teams to straight away
+    («Promotion - Eredivisie», no phase): beside them «Promotion - Eredivisie (Promotion)» is the promotion play-off."""
+    d = (description or "").lower().strip()
+    if _PLAY_OUT.search(d):
+        return "relegation_playoff"  # IA-303: «Serie B (Play Out)», the 16th and 17th play it to stay up
     if kind is None or kind in ("other",):
         return None
-    d = (description or "").lower().strip()
     if split_group(d):
         return "title" if kind == "title" else None  # IA-297: a half of a split table is no place (see ``split_group``)
     if kind == "relegation":
         return "relegation_playoff" if _knockout(d) or _OWN_RELEGATION.fullmatch(d) else "relegation"
     if kind == "promotion":
+        parsed = _promotion_to(d)
+        if parsed is not None and parsed[1] == "promotion" and parsed[0] in direct_up:
+            return "playoff"  # IA-303: Eerste Divisie 3rd-8th, Liga Portugal 2's 3rd - beside a straight «Promotion - X»
         return "playoff" if _knockout(d) else "promotion"  # IA-297: the promotion play-offs are not a promotion place
     if kind in ("title", "playoff"):
         return kind
@@ -252,6 +258,8 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
 _SPLIT: Final = re.compile(r"\b(?:championship|relegation|title)\s+(?:group|round)\b")
 """IA-297: the provider's words for the two halves of a table that splits («Promotion - Premiership (Championship Group)», «Premiership
 (Relegation Group)», «Bundesliga (Championship Round)»)."""
+_PLAY_OUT: Final = re.compile(r"\bplay[\s-]?outs?\b")
+"""IA-303: Italy's «Play Out» - the relegation play-off between the 16th and the 17th."""
 _GROUP: Final = re.compile(r"\bgroup\b")
 """IA-302: a phase that is a group of the own league («(Conference League Group)»)."""
 _OWN_RELEGATION: Final = re.compile(r"(?!relegation\b)[^()]+\(\s*relegation\s*\)")
@@ -461,9 +469,12 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
     """stakes-v6 on top of v5's reading of the same table (see ``Places``)."""
     conf = confederation if confederation is not None else "UEFA" if uefa else None
     named = frozenset(p for p in (named_place(r.description, conf) for r in rows) if p is not None)
-    place = place_of(me.description, zone, named_in_table=named, uefa=uefa, confederation=conf)
-    p_above = place_of(above[-1].description, zone_above, named_in_table=named, uefa=uefa, confederation=conf) if above else None
-    p_below = place_of(below[0].description, zone_below, named_in_table=named, uefa=uefa, confederation=conf) if below else None
+    direct = frozenset(t for t, phase in (_promotion_to((r.description or "").lower().strip()) or ("", "x") for r in rows) if t and not phase)
+    place = place_of(me.description, zone, named_in_table=named, uefa=uefa, confederation=conf, direct_up=direct)
+    p_above = place_of(above[-1].description, zone_above, named_in_table=named, uefa=uefa, confederation=conf,
+                       direct_up=direct) if above else None
+    p_below = place_of(below[0].description, zone_below, named_in_table=named, uefa=uefa, confederation=conf,
+                       direct_up=direct) if below else None
     first = rows[0] if rows else None
     second = rows[1] if len(rows) > 1 else None
     leader_gap = None if first is None else first.points - me.points

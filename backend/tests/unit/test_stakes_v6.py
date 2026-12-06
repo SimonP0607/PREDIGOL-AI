@@ -222,3 +222,23 @@ def test_the_own_leagues_group_for_a_place_abroad_is_a_play_off_not_the_place_ia
     assert ctx.place_of("Promotion - Europa League (Group Stage)", "europe", named_in_table=frozenset(), uefa=True) == "uel"
     assert ctx.place_of("Promotion - Copa Libertadores (Group Stage)", "europe", named_in_table=frozenset(), uefa=False,
                         confederation="CONMEBOL") == "libertadores"
+
+
+EERSTE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Eerste Divisie, regular season)
+    (1, 1, 40, "Promotion - Eredivisie"), (2, 2, 38, "Promotion - Eredivisie"),
+    *[(r, r, 40 - 2 * r, "Promotion - Eredivisie (Promotion)") for r in range(3, 9)], *[(r, r, 40 - 2 * r, None) for r in range(9, 21)]]
+SERIE_B: list[tuple[int, int, int, str | None]] = [  # Serie B, 6 Dec 2026
+    (1, 1, 40, "Promotion - Serie A"), (2, 2, 38, "Promotion - Serie A"), *[(r, r, 40 - 2 * r, None) for r in range(3, 16)],
+    (16, 16, 8, "Serie B (Play Out)"), (17, 17, 7, "Serie B (Play Out)"), *[(r, r, 26 - r, "Relegation") for r in (18, 19, 20)]]
+
+
+def test_a_promotion_play_off_beside_a_straight_promotion_and_italys_play_out_ia303() -> None:
+    """IA-303 (C-04 audit of 25 leagues, 6 Dec 2026): the Eerste Divisie's 3rd-8th («Promotion - Eredivisie (Promotion)», beside the
+    straight «Promotion - Eredivisie» of the 1st and 2nd) play the promotion play-off and were told «promotion»; Serie B's 16th and 17th
+    («Serie B (Play Out)») play the play-out and had no place."""
+    third, first = v6(3, EERSTE, uefa=False, remaining=20).places, v6(1, EERSTE, uefa=False, remaining=20).places
+    assert third is not None and third.place == "playoff" and first is not None and first.place == "promotion"
+    sixteenth = v6(16, SERIE_B, uefa=False, remaining=20).places
+    assert sixteenth is not None and sixteenth.place == "relegation_playoff"
+    assert ctx.place_of("Promotion - Liga Portugal (Promotion)", "promotion", named_in_table=frozenset(), uefa=True) == "promotion", (
+        "without a straight promotion beside it, «(Promotion)» is not read as a play-off")
