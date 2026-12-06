@@ -562,7 +562,7 @@ export function StoriesPage({ search: raw }: { search: StoriesSearchParams }) {
       className="mx-auto flex w-full max-w-2xl flex-col gap-4 lg:max-w-6xl"
       data-testid="stories-page"
     >
-      <PageTitle title={t("stories.title")} subtitle={t("stories.subtitle")} />
+      <PageTitle quiet title={t("stories.title")} subtitle={t("stories.subtitle")} />
       <SearchBox key={search.q ?? ""} search={search} go={go} />
       {isFront(search) ? (
         front.isPending ? (

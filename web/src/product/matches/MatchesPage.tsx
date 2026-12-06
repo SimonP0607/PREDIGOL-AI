@@ -591,7 +591,12 @@ export function MatchesPage() {
 
   return (
     <div ref={page} className="space-y-4">
-      <PageTitle guide="matches" title={t("nav.matches")} subtitle={dayTitle(view.day, today)} />
+      <PageTitle
+        quiet
+        guide="matches"
+        title={t("nav.matches")}
+        subtitle={dayTitle(view.day, today)}
+      />
 
       {follow ? (
         <ScopeSwitch

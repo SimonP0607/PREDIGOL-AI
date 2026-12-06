@@ -161,7 +161,7 @@ export function TeamsPage() {
   const mine = favorites.data && !favorites.data.suggested ? favorites.data.teams : [];
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
-      <PageTitle title={t("profiles.teams.title")} subtitle={t("profiles.teams.subtitle")} />
+      <PageTitle quiet title={t("profiles.teams.title")} subtitle={t("profiles.teams.subtitle")} />
       <label className="relative block">
         <span className="sr-only">{t("profiles.teams.search")}</span>
         <Search

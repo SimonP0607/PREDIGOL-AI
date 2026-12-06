@@ -14,6 +14,7 @@ import { formatDateLong } from "@/lib/time";
 import { Segmented } from "@/components/ui/segmented";
 import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { MyParlays } from "@/product/records/MyPicksPage";
+import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
 import { EmptyState, SkeletonBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
 
@@ -147,7 +148,7 @@ export function ParlaysHistoryPage() {
         <ChevronLeft aria-hidden className="h-4 w-4" />
         {t("parlayhist.back")}
       </Link>
-      <h1 className="font-display text-3xl font-bold tracking-tight">{t("parlayhist.title")}</h1>
+      <h1 className={PAGE_TITLE_QUIET}>{t("parlayhist.title")}</h1>
       <Segmented
         label={t("parlayhist.title")}
         value={who}
