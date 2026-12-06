@@ -86,3 +86,16 @@ interruptor quitado y el temporizador aún activo no pasa nada: el lanzador se n
 lanzador se niega sin el interruptor y deja su fila; con `ops` corre; `experiments_due` no depende de él), `tests/integration/test_freshness_db.py`
 (la etapa lee la corrida delegada; delegar no es correr; una negativa no es una corrida) y `tests/unit/test_vps_units.py` (cada temporizador tiene
 su servicio, su guion existe y es ejecutable, y `install.sh` lo activa).
+
+## SEG-010 · Los experimentos y la investigación semanal con el rol del trabajador (H-NEW-02, 6-dic-2026)
+
+El contenedor `experiments` se conecta como `predigol_worker` (antes, como el dueño `fbi`), y `bin/research-run.sh` corre en ese contenedor y
+no en `ops` (con `--memory-mb 1536`, por debajo de su tope de 1.792 MB; `predigolctl research --memory-mb N` lo cambia). Lo que hacen es lo que
+el trabajador ya puede hacer: leer los esquemas de datos, escribir sus veredictos (`analytics.experiment_verdicts`), las tablas de la
+investigación (`analytics.experiments`, `research_hypotheses`, `research_memory`, `backtest_*`, `models.model_versions`), su fila del libro
+(`raw.ingestion_runs`) y tablas temporales. Ya no pueden hacer DDL, desactivar disparadores ni leer `auth` o `customer`. `ops` queda para
+migraciones y mantenimiento. Prueba: `tests/integration/test_db_roles.py` (lo hace como el trabajador, y lo que solo podía el dueño falla) y
+`tests/unit/test_experiments_kit_ia233.py`.
+
+Despliegue: cambia `docker-compose.yml`, así que va por el despliegue manual (regla SEG-006). Compose no reinicia nada permanente: `experiments`
+y `ops` son de perfil `ops` y solo existen mientras corre un lanzamiento. Vuelta atrás: revertir el commit (vuelve al DSN del dueño).
