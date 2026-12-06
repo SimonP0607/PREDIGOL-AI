@@ -242,3 +242,22 @@ def test_a_promotion_play_off_beside_a_straight_promotion_and_italys_play_out_ia
     assert sixteenth is not None and sixteenth.place == "relegation_playoff"
     assert ctx.place_of("Promotion - Liga Portugal (Promotion)", "promotion", named_in_table=frozenset(), uefa=True) == "promotion", (
         "without a straight promotion beside it, «(Promotion)» is not read as a play-off")
+
+
+DENMARK: list[tuple[int, int, int, str | None]] = [(r, r, 40 - 2 * r, "Play-offs" if r <= 6 else "Relegation Playoffs")
+                                                   for r in range(1, 13)]  # the provider's words of 6 Dec 2026
+
+
+def test_a_table_split_in_play_offs_and_relegation_playoffs_is_a_split_table_ia309() -> None:
+    """IA-309 (readers' chronicles of 6 Dec 2026): «Aarhus (7th) y Randers (10th), ambos en zona de descenso», «Horsens, octavo, en zona de
+    descenso» - Denmark's two halves read as a relegation zone. Only the leader keeps its title; the rest is not inferred."""
+    leader, sixth, seventh, last = (v6(t, DENMARK, uefa=True, remaining=5) for t in (1, 6, 7, 12))
+    assert leader.zone == "title" and leader.pressure == "title" and leader.places is not None and leader.places.place == "title"
+    for st in (sixth, seventh, last):
+        assert st.zone is None and st.pressure == "unknown" and st.gap_up is None and st.gap_down is None
+        assert st.places is not None and st.places.place is None and st.places.pressure == "unknown"
+    assert ctx.split_table(d for *_, d in DENMARK)
+    assert not ctx.split_table(d for *_, d in EREDIVISIE), "teams without a zone: no split"
+    serie_a = [(r, r, 40 - r, "Play-offs" if r == 6 else "Relegation" if r >= 18 else None) for r in range(1, 21)]
+    assert not ctx.split_table(d for *_, d in serie_a), "Serie A's 6th «Play-offs» is a place, not a half"
+    assert v6(6, serie_a).zone is not None, "not a split: Serie A's 6th keeps its zone"
