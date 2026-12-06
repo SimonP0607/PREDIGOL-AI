@@ -732,3 +732,22 @@ def test_a_paragraph_over_its_limit_is_trimmed_only_when_the_prompt_asks_ia291()
     out2 = un.NarrativeOut.model_validate(broken)
     refused2 = un.validate(out2, inp(caps=caps))
     assert not un.salvage(out2, inp(caps=caps), refused2, trim_over=True).ok, "any other structural fault is still refused"
+
+
+def test_a_team_is_in_the_relegation_zone_only_where_a_cited_fact_puts_it_ia304() -> None:
+    """IA-304 (readers' chronicles of 6-dic-2026): «con ambos equipos en la zona de descenso» of Krasnodar and Rubin, ten and six points
+    above it. The zone is said only of a side a cited ``stakes_zone`` puts there, and «ambos» only when it puts both."""
+    down_home = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=18, zone="relegation"),
+                 F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=6, zone="relegation"))
+    down_both = (*down_home, F("P:stakes.away.z", "away", "stakes_zone", side="away", team=LIV, rank=19, zone="relegation"))
+
+    def why(text: str, facts: tuple[Any, ...], refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away"), lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=facts))
+
+    assert why("Manchester United está en zona de descenso.", down_home) is None
+    assert "no cited fact" in (why("Liverpool está en la zona de descenso.", FACTS) or "")
+    assert why("Partido entre dos equipos, con ambos equipos en la zona de descenso.", down_home) \
+        == "puts both teams in the relegation zone when the facts put one"
+    assert why("Ambos equipos están en zona de descenso.", down_both, refs=("P:stakes.home", "P:stakes.away", "P:stakes.away.z")) is None
+    assert why("Liverpool no está en zona de descenso y le saca seis puntos.", down_home) is None, "a denial is no claim"
+    assert "no cited fact" in (why("Both sides are in the relegation zone.", FACTS, lang="en") or "")
