@@ -1,0 +1,7 @@
+{
+  "selection": "Selection",
+  "odds": "Odds",
+  "ev": "EV",
+  "more": "Show the pick: {selection}",
+  "less": "Close the pick: {selection}"
+}

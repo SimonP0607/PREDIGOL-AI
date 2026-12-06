@@ -2,8 +2,12 @@
  * The day of the picks, clear at a glance (REVIEW PREDIGOL, point 12): which day it is - Hoy, Ayer or its
  * date - with the arrows to the day before and after, the last seven days one tap away, and what the day's
  * set came to once its matches are played.
+ *
+ * Láminas K01 y K08 (auditoría correctiva, 6-dic-2026): the strip of days is the page's, in its header - at the right of
+ * «Picks» at a desk, under it on a phone - with the chosen day always in sight; the day's date and what its set came to go
+ * with the set, under «Picks de hoy».
  */
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useScrollCue } from "@/lib/scrollCue";
@@ -44,28 +48,36 @@ function word(day: string, today: string): string | null {
   return null;
 }
 
-export function DayNav({
+export function DayStrip({
   day,
   today,
   onDay,
-  items,
+  className,
 }: {
   day: string;
   today: string;
   onDay: (day: string) => void;
-  items: readonly DailyItem[];
+  className?: string | undefined;
 }) {
-  const relative = word(day, today);
-  const sum = daySummary(items);
   const strip = useRef<HTMLUListElement>(null);
   useScrollCue(strip);
+  // The chosen day in sight (lámina K01): on a phone the seven tiles do not fit and «Hoy», the last, opened out of view.
+  useEffect(() => {
+    const list = strip.current;
+    const chosen = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!list || !chosen) return;
+    const box = list.getBoundingClientRect();
+    const tile = chosen.getBoundingClientRect();
+    if (tile.right > box.right) list.scrollLeft += tile.right - box.right + 4;
+    else if (tile.left < box.left) list.scrollLeft -= box.left - tile.left + 4;
+  }, [day]);
   const arrow =
     "tap relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border-strong transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30";
   // The last seven days as tiles, oldest first and today at the end (sheets K01 and K08): the word or the weekday over the
-  // day's number. The whole date stays on each tile's name and under the row, never cut.
+  // day's number. The whole date stays on each tile's name and over the set (DayFacts), never cut.
   const days = recentDays(today).slice().reverse();
   return (
-    <nav aria-label={t("records.dayNav.label")} className="space-y-2" data-testid="daily-nav">
+    <nav aria-label={t("records.dayNav.label")} className={className} data-testid="daily-nav">
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -125,7 +137,25 @@ export function DayNav({
           <ChevronRight aria-hidden className="h-5 w-5" />
         </button>
       </div>
-      <p className="text-center text-caption text-muted-foreground" aria-live="polite">
+    </nav>
+  );
+}
+
+/** The chosen day's date (and Bogotá's zone when the reader's clock is elsewhere) and what its set came to. */
+export function DayFacts({
+  day,
+  today,
+  items,
+}: {
+  day: string;
+  today: string;
+  items: readonly DailyItem[];
+}) {
+  const relative = word(day, today);
+  const sum = daySummary(items);
+  return (
+    <div className="space-y-1" data-testid="daily-facts">
+      <p className="text-caption text-muted-foreground" aria-live="polite">
         <span className="font-semibold text-foreground first-letter:uppercase">
           {relative ? `${relative} · ` : ""}
           {formatDateLong(at(day), ZONE)}
@@ -139,7 +169,7 @@ export function DayNav({
       </p>
       {sum.count > 0 ? (
         <p
-          className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground"
           data-testid="daily-summary"
         >
           <span>{summaryText(sum)}</span>
@@ -161,6 +191,6 @@ export function DayNav({
           ) : null}
         </p>
       ) : null}
-    </nav>
+    </div>
   );
 }

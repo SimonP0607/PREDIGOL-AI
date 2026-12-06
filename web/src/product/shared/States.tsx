@@ -292,7 +292,8 @@ export function PageTitle({
 }) {
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
-      <div className="min-w-0">
+      {/* the title gives way to the guide's «?» (lámina K01): a long subtitle no longer pushes it onto a line of its own */}
+      <div className="min-w-0 flex-[1_1_15rem]">
         {/* a long title (a legal document's) on the narrowest phone: a step smaller, so it is three lines and not four */}
         <h1 className="text-balance text-display max-[359px]:text-[1.625rem]">{title}</h1>
         {subtitle ? <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p> : null}

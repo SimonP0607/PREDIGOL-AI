@@ -149,5 +149,6 @@
     "active_other": "{count} filters on",
     "reset": "Clear filters",
     "show": "Show results"
-  }
+  },
+  "whyNoStatistics": "Not enough data to explain this selection."
 }
