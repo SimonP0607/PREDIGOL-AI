@@ -22,6 +22,11 @@
 --
 -- Run as the owner after EVERY migration (bin/predigolctl does: deploy, import). Idempotent. A table a future
 -- migration adds is covered at once by the default privileges below, and re-granted explicitly the next run.
+--
+-- THE MANIFEST (SEG-008, H-BD-05), at the end of this file, is the last word: every table, view and materialized view of the
+-- application is listed there with its class and exactly what the worker and the API may do with it, and that is applied after
+-- everything above. A migration that adds a table adds its line in the same change: tests/integration/test_db_roles.py fails while a
+-- relation of the database is not in the manifest, and while what a role can do is not what its line says.
 -- The roles themselves are created once, by db/initdb/10-predigol-roles.sh, when the data folder is new.
 
 DO $grants$
@@ -47,7 +52,9 @@ BEGIN
       EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA customer REVOKE ALL ON TABLES FROM predigol_worker';
       EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA customer REVOKE ALL ON SEQUENCES FROM predigol_worker';
       EXECUTE 'REVOKE USAGE ON SCHEMA customer FROM predigol_worker';
-    ELSE
+    ELSIF s = ANY (ARRAY['ai', 'analytics', 'audit', 'core', 'features', 'intel', 'market', 'models', 'news', 'picks', 'public', 'raw']) THEN
+      -- The data schemas the worker works in (SEG-008, H-BD-05). A schema that is not in this list - a new one - gives the worker
+      -- nothing by default: its tables reach the worker only through the manifest at the end of this file.
       EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO predigol_worker', s);
       EXECUTE format('GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA %I TO predigol_worker', s);
       EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE fbi IN SCHEMA %I '
@@ -330,3 +337,458 @@ BEGIN
   EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO predigol_learning', pg_get_serial_sequence('analytics.research_hypotheses', 'id'));
 END
 $learning$;
+
+-- THE MANIFEST (SEG-008, H-BD-05): every relation of the application, one line each - 'schema.relation  class  worker  api' - sorted
+-- by name. Applied last, on the relation and on its partitions: each role gets exactly the privileges of its column and nothing else
+-- on the relation (a REVOKE of the rest, then a GRANT), plus the use of the relation's own sequences where it may INSERT.
+--
+--   class   futbol      football data, public or operational (fixtures, prices, statistics, providers' runs)
+--           interno     PrediGol's own work: models, picks, IA and analytics
+--           auditoria   records of what was done (quality, truth, incidents, notices)
+--           usuario     holds an account's id or its own records outside auth and customer (picks.user_*)
+--           cliente     the customer schema: a reader's data; the worker never reads it
+--           credencial  the auth schema: accounts, sessions, links, the security trail; the worker never reads it
+--           sistema     the migration ledger
+--   worker, api  the letters of PostgreSQL's privileges, in this order: a INSERT, r SELECT, w UPDATE, d DELETE; '-' nothing.
+--
+-- How a line is chosen: what the code really does with the relation (who inserts, updates, deletes), never more. A view is read
+-- (r): an automatically updatable view writes its table with the owner's privileges, so the worker writing through one would get past
+-- the line of the table. The history of picks and predictions (picks.picks and what hangs from it, models.predictions, core.fixtures,
+-- which cascades into both) is never deleted by the worker (H-BD-02); only the owner may.
+-- A relation of the database that is not here keeps the defaults above and draws a WARNING; the test fails on it.
+DO $manifest$
+DECLARE
+  manifest constant text[] := ARRAY[
+-- manifest:begin
+    'ai.agent_runs                         interno     arwd  r',
+    'ai.agent_tasks                        interno     arwd  r',
+    'ai.analyses                           interno     arwd  r',
+    'ai.batch_items                        interno     arwd  r',
+    'ai.batches                            interno     arwd  r',
+    'ai.budget_alerts                      interno     arwd  r',
+    'ai.budget_alerts_all                  interno     r     r',
+    'ai.change_applications                interno     arwd  r',
+    'ai.change_proposals                   interno     arwd  r',
+    'ai.change_signatures                  interno     arwd  r',
+    'ai.chronicle_reviews                  interno     arwd  r',
+    'ai.chronicles                         interno     arwd  r',
+    'ai.correlation_estimates              interno     arwd  r',
+    'ai.council_reduced                    interno     arwd  r',
+    'ai.cycles                             interno     arwd  r',
+    'ai.daily_reviews                      interno     arwd  r',
+    'ai.day_plans                          interno     arwd  r',
+    'ai.domain_rules                       interno     arwd  r',
+    'ai.envelope_alerts                    interno     arwd  r',
+    'ai.evidence                           interno     arwd  r',
+    'ai.evidence_translations              interno     arwd  r',
+    'ai.feature_gates                      interno     arwd  r',
+    'ai.fixture_passes                     interno     arwd  r',
+    'ai.learning_notes                     interno     arwd  r',
+    'ai.limit_hits                         interno     arwd  r',
+    'ai.match_analyses                     interno     arwd  r',
+    'ai.match_briefs                       interno     arwd  r',
+    'ai.match_packets                      interno     arwd  r',
+    'ai.match_runs                         interno     arwd  r',
+    'ai.match_state                        interno     r     r',
+    'ai.memory_events                      interno     arwd  r',
+    'ai.parlay_explanations                interno     arwd  r',
+    'ai.parlay_lab_combos                  interno     arwd  r',
+    'ai.parlay_lab_hypotheses              interno     arwd  r',
+    'ai.parlay_lab_legs                    interno     arwd  r',
+    'ai.parlay_lab_reports                 interno     arwd  r',
+    'ai.parlay_lab_settlements             interno     arwd  r',
+    'ai.parlay_lab_waves                   interno     arwd  r',
+    'ai.pick_explanations                  interno     arwd  r',
+    'ai.pick_postmortems                   interno     arwd  r',
+    'ai.pick_reviews                       interno     arwd  r',
+    'ai.postmortem_narratives              interno     arwd  r',
+    'ai.postmortems                        interno     arwd  r',
+    'ai.protocol_signatures                interno     arwd  r',
+    'ai.replay_assessments                 interno     arwd  r',
+    'ai.replay_bank_items                  interno     arwd  r',
+    'ai.replay_results                     interno     arwd  r',
+    'ai.replay_runs                        interno     arwd  r',
+    'ai.research_cache                     interno     arwd  r',
+    'ai.research_coverage                  interno     arwd  r',
+    'ai.run_requests                       interno     arwd  ar',
+    'ai.shadow_assignments                 interno     arwd  r',
+    'ai.shadow_reports                     interno     arwd  r',
+    'ai.source_credibility                 interno     arwd  r',
+    'ai.source_policy_log                  interno     arwd  r',
+    'ai.source_registry                    interno     arwd  r',
+    'ai.source_registry_versions           interno     arwd  r',
+    'ai.source_signoffs                    interno     arwd  r',
+    'ai.source_stats                       interno     arwd  r',
+    'ai.sources                            interno     arwd  r',
+    'ai.usage                              interno     arwd  r',
+    'ai.usage_scoped                       interno     r     r',
+    'ai.user_narratives                    interno     arwd  r',
+    'ai.user_usage                         interno     arwd  r',
+    'analytics.ai_claims                   interno     arwd  arw',
+    'analytics.ai_pick_flags               interno     arwd  arw',
+    'analytics.ai_reports                  interno     arwd  arw',
+    'analytics.ai_runs                     interno     arwd  arw',
+    'analytics.availability_discrepancies  interno     ar    r',
+    'analytics.backtest_comparisons        interno     arwd  r',
+    'analytics.backtest_runs               interno     arwd  r',
+    'analytics.backtest_samples            interno     arwd  r',
+    'analytics.backtest_sessions           interno     arwd  r',
+    'analytics.bankroll_ledger             interno     arwd  r',
+    'analytics.baseline_evaluations        interno     arwd  r',
+    'analytics.competition_data_scores     interno     arwd  r',
+    'analytics.coverage_cells              interno     arw   r',
+    'analytics.coverage_changes            interno     ar    r',
+    'analytics.coverage_fixture_facts      interno     arw   r',
+    'analytics.evaluation_reports          interno     ar    r',
+    'analytics.evaluation_segments         interno     ar    r',
+    'analytics.experiment_verdicts         interno     arwd  r',
+    'analytics.experiment_verdicts_latest  interno     r     r',
+    'analytics.experiments                 interno     arwd  r',
+    'analytics.fixture_validation          interno     arwd  r',
+    'analytics.market_availability         interno     arw   r',
+    'analytics.market_baseline             interno     arwd  r',
+    'analytics.model_ready_fixtures        interno     r     r',
+    'analytics.neutral_rule_promotion      interno     arwd  r',
+    'analytics.neutral_rule_runs           interno     arwd  r',
+    'analytics.promoted_forecast_spec      interno     arwd  r',
+    'analytics.research_hypotheses         interno     arwd  arw',
+    'analytics.research_memory             interno     arwd  arw',
+    'analytics.stat_documents              interno     arwd  r',
+    'analytics.stat_runs                   interno     arwd  r',
+    'audit.data_quality_checks             auditoria   arwd  r',
+    'audit.data_quality_codes              auditoria   arwd  r',
+    'audit.data_quality_issues             auditoria   arwd  r',
+    'audit.data_repairs                    auditoria   arwd  r',
+    'audit.dataset_versions                auditoria   arwd  r',
+    'audit.db_size_history                 auditoria   r     r',
+    'audit.decision_audit                  auditoria   arwd  r',
+    'audit.deprecated_api_use              auditoria   arwd  arw',
+    'audit.evidence_ledger                 auditoria   arwd  rw',
+    'audit.incident_events                 auditoria   -     -',
+    'audit.incidents                       auditoria   -     -',
+    'audit.notifications                   auditoria   arwd  ar',
+    'audit.open_quality_issues             auditoria   r     r',
+    'audit.settled_detail_changes          auditoria   arwd  r',
+    'audit.storage_cleanups                auditoria   arwd  r',
+    'audit.truth_findings                  auditoria   arwd  r',
+    'audit.truth_runs                      auditoria   arwd  r',
+    'audit.truth_v2_runs                   auditoria   arwd  r',
+    'auth.account_tokens                   credencial  -     arwd',
+    'auth.audit_events                     credencial  -     arwd',
+    'auth.recovery_codes                   credencial  -     arwd',
+    'auth.roles                            credencial  -     arwd',
+    'auth.sessions                         credencial  -     arwd',
+    'auth.users                            credencial  -     arwd',
+    'core.calendar_fetches                 futbol      arwd  r',
+    'core.calendar_matches                 futbol      arwd  r',
+    'core.calendar_matches_latest          futbol      r     r',
+    'core.coach_career_corrections         futbol      arwd  r',
+    'core.coach_careers                    futbol      arwd  r',
+    'core.coach_careers_audited            futbol      r     r',
+    'core.coach_careers_latest             futbol      r     r',
+    'core.coach_profiles                   futbol      arwd  r',
+    'core.coach_profiles_latest            futbol      r     r',
+    'core.coach_spells                     futbol      r     r',
+    'core.coaches                          futbol      arwd  r',
+    'core.competition_rules                futbol      arwd  r',
+    'core.competition_seasons              futbol      arwd  r',
+    'core.competition_stages               futbol      arwd  r',
+    'core.competitions                     futbol      arwd  r',
+    'core.context_checks                   futbol      arwd  r',
+    'core.countries                        futbol      arwd  r',
+    'core.countries_latest                 futbol      r     r',
+    'core.detail_asks                      futbol      arwd  r',
+    'core.detail_completeness              futbol      r     r',
+    'core.entity_aliases                   futbol      arwd  r',
+    'core.entity_aliases_live              futbol      r     r',
+    'core.entity_id_loads                  futbol      arwd  r',
+    'core.entity_identity_decisions        futbol      arwd  r',
+    'core.entity_identity_queue            futbol      arwd  r',
+    'core.entity_identity_queue_open       futbol      r     r',
+    'core.entity_identity_queue_seen       futbol      arwd  r',
+    'core.entity_identity_retirements      futbol      arwd  r',
+    'core.entity_ids                       futbol      arwd  r',
+    'core.entity_ids_live                  futbol      r     r',
+    'core.fixture_detail_coverage          futbol      arwd  r',
+    'core.fixture_event_kinds              futbol      arwd  r',
+    'core.fixture_events                   futbol      arwd  r',
+    'core.fixture_facts                    futbol      arwd  r',
+    'core.fixture_facts_latest             futbol      r     r',
+    'core.fixture_kickoff_changes          futbol      arwd  r',
+    'core.fixture_lineup_arrivals          futbol      arwd  r',
+    'core.fixture_lineup_players           futbol      arwd  r',
+    'core.fixture_lineups                  futbol      arwd  r',
+    'core.fixture_live_states              futbol      arwd  r',
+    'core.fixture_officials                futbol      arwd  r',
+    'core.fixture_period_asks              futbol      arw   r',
+    'core.fixture_player_extras            futbol      arwd  r',
+    'core.fixture_player_extras_latest     futbol      r     r',
+    'core.fixture_player_stats             futbol      arwd  r',
+    'core.fixture_referees                 futbol      r     r',
+    'core.fixture_result_revisions         futbol      arwd  r',
+    'core.fixture_results                  futbol      arwd  r',
+    'core.fixture_team_stats               futbol      arwd  r',
+    'core.fixture_team_stats_period        futbol      arw   r',
+    'core.fixture_venue_class              futbol      arwd  r',
+    'core.fixture_venue_links              futbol      arwd  r',
+    'core.fixture_venue_resolved           futbol      r     r',
+    'core.fixtures                         futbol      arw   r',
+    'core.person_sidelined                 futbol      arwd  r',
+    'core.person_sidelined_latest          futbol      r     r',
+    'core.person_trophies                  futbol      arwd  r',
+    'core.person_trophies_latest           futbol      r     r',
+    'core.player_absences                  futbol      arwd  r',
+    'core.player_availability_obs          futbol      arwd  r',
+    'core.player_national_caps             futbol      arwd  r',
+    'core.player_season_stats              futbol      arwd  r',
+    'core.player_season_stats_latest       futbol      r     r',
+    'core.player_spells                    futbol      arwd  r',
+    'core.player_team_seasons              futbol      arwd  r',
+    'core.player_team_seasons_latest       futbol      r     r',
+    'core.player_transfers                 futbol      arwd  r',
+    'core.player_transfers_latest          futbol      r     r',
+    'core.players                          futbol      arwd  r',
+    'core.provider_predictions             futbol      arwd  r',
+    'core.provider_predictions_latest      futbol      r     r',
+    'core.referee_aliases                  futbol      arwd  rw',
+    'core.referee_candidates               futbol      arwd  arwd',
+    'core.referee_events                   futbol      arwd  arw',
+    'core.referees                         futbol      arwd  arw',
+    'core.reference_checks                 futbol      arwd  r',
+    'core.search_entries                   futbol      r     r',
+    'core.season_current_round             futbol      arwd  r',
+    'core.season_leaders                   futbol      arwd  r',
+    'core.season_leaders_latest            futbol      r     r',
+    'core.season_rounds                    futbol      arwd  r',
+    'core.season_rounds_latest             futbol      r     r',
+    'core.squad_members                    futbol      arwd  r',
+    'core.standings                        futbol      arwd  r',
+    'core.team_aliases                     futbol      arwd  r',
+    'core.team_calendar                    futbol      r     r',
+    'core.team_kind                        futbol      arwd  r',
+    'core.team_season_memberships          futbol      arwd  r',
+    'core.team_season_stats                futbol      arwd  r',
+    'core.team_season_stats_latest         futbol      r     r',
+    'core.teams                            futbol      arwd  r',
+    'core.ties                             futbol      arwd  r',
+    'core.venue_geo                        futbol      arwd  r',
+    'core.venue_geo_live                   futbol      r     r',
+    'core.venue_geo_loads                  futbol      arwd  r',
+    'core.venue_review_decisions           futbol      arwd  r',
+    'core.venue_review_open                futbol      r     r',
+    'core.venue_review_queue               futbol      arwd  r',
+    'core.venues                           futbol      arwd  r',
+    'customer.activity_daily               cliente     -     arwd',
+    'customer.announcement_log             cliente     -     ar',
+    'customer.announcements                cliente     -     arw',
+    'customer.calendar_feeds               cliente     -     arwd',
+    'customer.consents                     cliente     -     ar',
+    'customer.coupon_redemptions           cliente     -     ar',
+    'customer.coupons                      cliente     -     arw',
+    'customer.favorites                    cliente     -     ard',
+    'customer.feedback                     cliente     -     arwd',
+    'customer.guide_progress               cliente     -     arwd',
+    'customer.lifecycle_snapshots          cliente     -     ard',
+    'customer.live_membership_periods      cliente     -     r',
+    'customer.match_alerts                 cliente     -     arwd',
+    'customer.membership_events            cliente     -     ar',
+    'customer.membership_periods           cliente     -     ar',
+    'customer.messages_outbox              cliente     -     arw',
+    'customer.payment_requests             cliente     -     arw',
+    'customer.payments                     cliente     -     ar',
+    'customer.preferences                  cliente     -     arwd',
+    'customer.product_events               cliente     -     ard',
+    'customer.push_notices                 cliente     -     arwd',
+    'customer.push_subscriptions           cliente     -     arwd',
+    'customer.support_tickets              cliente     -     arw',
+    'customer.ticket_messages              cliente     -     ar',
+    'customer.wellbeing                    cliente     -     arwd',
+    'features.elo_ratings                  futbol      arwd  r',
+    'features.feature_registry             futbol      arwd  r',
+    'features.feature_sets                 futbol      arwd  r',
+    'features.feature_values               futbol      arwd  r',
+    'features.fixture_features             futbol      arwd  r',
+    'intel.agent_attributions              interno     arwd  r',
+    'intel.audit_checks                    interno     arwd  r',
+    'intel.calibrator_evaluations          interno     arwd  r',
+    'intel.calibrators                     interno     arwd  r',
+    'intel.capabilities                    interno     arwd  r',
+    'intel.capability_transitions          interno     arwd  r',
+    'intel.context_factors                 interno     arwd  r',
+    'intel.context_factors_latest          interno     r     r',
+    'intel.count_calibrator_signatures     interno     arwd  r',
+    'intel.count_calibrators               interno     arwd  r',
+    'intel.daily_reports                   interno     arwd  r',
+    'intel.day_selections                  interno     arwd  r',
+    'intel.decision_outcomes               interno     arwd  r',
+    'intel.decision_real_close             interno     arwd  r',
+    'intel.decision_v2_moments             interno     arwd  r',
+    'intel.decisions                       interno     arwd  r',
+    'intel.decisions_v2                    interno     arwd  r',
+    'intel.entity_memory                   interno     arwd  r',
+    'intel.entity_memory_latest            interno     r     r',
+    'intel.eval_facts                      interno     arwd  r',
+    'intel.eval_runs                       interno     arwd  r',
+    'intel.eval_source_lists               interno     arwd  r',
+    'intel.eval_sources                    interno     arwd  r',
+    'intel.eval_verdicts                   interno     arwd  r',
+    'intel.family_memory                   interno     arwd  r',
+    'intel.family_memory_latest            interno     r     r',
+    'intel.family_postmortems              interno     arwd  r',
+    'intel.ladder_shadow                   interno     arwd  r',
+    'intel.ladder_shadow_matches           interno     arwd  r',
+    'intel.lineup_dependencies             interno     arwd  r',
+    'intel.lineup_estimates                interno     arwd  r',
+    'intel.market_registry                 interno     arwd  r',
+    'intel.match_knowledge                 interno     arwd  r',
+    'intel.match_knowledge_latest          interno     r     r',
+    'intel.match_postmortems               interno     arwd  r',
+    'intel.parlay_v6_legs                  interno     arwd  r',
+    'intel.parlays_v6                      interno     arwd  r',
+    'intel.player_forecasts                interno     arwd  r',
+    'intel.postmortems                     interno     arwd  r',
+    'intel.private_alerts                  interno     arwd  r',
+    'intel.promotions                      interno     arwd  r',
+    'intel.runs                            interno     arwd  r',
+    'intel.scenario_readings               interno     arwd  r',
+    'intel.selection_evaluations           interno     arwd  r',
+    'intel.selection_lifecycle             interno     arwd  r',
+    'intel.selection_postmortems           interno     r     r',
+    'intel.selection_settlements           interno     arwd  r',
+    'market.book_asks                      futbol      arwd  r',
+    'market.book_current                   futbol      arwd  r',
+    'market.bookmakers                     futbol      arwd  r',
+    'market.catalogue_runs                 futbol      arwd  r',
+    'market.final_prematch_checks          futbol      arwd  r',
+    'market.final_prematch_odds            futbol      arwd  r',
+    'market.fixture_outcomes               futbol      r     r',
+    'market.historical_odds                futbol      arwd  r',
+    'market.league_daily_stats             futbol      arw   r',
+    'market.live_fixture_current           futbol      arwd  r',
+    'market.live_odds_current              futbol      arwd  r',
+    'market.market_consensus               futbol      arwd  r',
+    'market.market_definitions             futbol      arwd  r',
+    'market.market_families                futbol      arwd  r',
+    'market.markets                        futbol      arwd  r',
+    'market.near_close_consensus           futbol      arwd  r',
+    'market.near_close_lineage             futbol      r     r',
+    'market.near_close_snapshots           futbol      arwd  r',
+    'market.odds_asks                      futbol      arwd  r',
+    'market.odds_extractions               futbol      arwd  r',
+    'market.odds_mapping_seen              futbol      arwd  r',
+    'market.odds_quotes                    futbol      arwd  r',
+    'market.odds_snapshots                 futbol      arwd  r',
+    'market.provider_catalogue_changes     futbol      arwd  r',
+    'market.provider_markets               futbol      arwd  r',
+    'market.settlement_rules               futbol      arwd  r',
+    'market.v_latest_odds                  futbol      r     r',
+    'models.calibrators                    futbol      arwd  r',
+    'models.match_forecasts                futbol      arwd  r',
+    'models.model_registry                 futbol      arwd  r',
+    'models.model_versions                 futbol      arwd  r',
+    'models.predictions                    futbol      arw   r',
+    'news.feed_reads                       interno     arwd  r',
+    'news.feeds                            interno     arwd  r',
+    'news.item_entities                    interno     arwd  r',
+    'news.item_story                       interno     arwd  r',
+    'news.items                            interno     arwd  r',
+    'news.moderation_log                   usuario     arwd  ar',
+    'news.stories                          interno     arwd  ar',
+    'news.story_texts                      interno     arwd  r',
+    'picks.daily_set_items                 interno     arw   r',
+    'picks.daily_sets                      interno     arw   r',
+    'picks.parlay_legs                     interno     arw   r',
+    'picks.parlays                         interno     arw   r',
+    'picks.pick_candidates                 interno     arw   r',
+    'picks.pick_events                     interno     arw   r',
+    'picks.pick_line_value                 interno     arw   r',
+    'picks.pick_results                    interno     arw   r',
+    'picks.picks                           interno     arw   r',
+    'picks.resettlements                   interno     arw   r',
+    'picks.settlement_latency              interno     arw   r',
+    'picks.user_parlay_legs                usuario     arwd  arwd',
+    'picks.user_parlays                    usuario     arwd  arwd',
+    'picks.user_picks                      usuario     arwd  arwd',
+    'picks.v_pick_record                   interno     r     r',
+    'public.alembic_version                sistema     r     r',
+    'raw.backfill_tasks                    futbol      arwd  r',
+    'raw.ingestion_payloads                futbol      arwd  r',
+    'raw.ingestion_runs                    futbol      arwd  arw',
+    'raw.league_coverage                   futbol      arwd  r',
+    'raw.migration_plans                   futbol      arwd  r',
+    'raw.provider_endpoint_usage           futbol      arw   r',
+    'raw.provider_minute_daily             futbol      arw   r',
+    'raw.provider_minute_usage             futbol      arwd  r',
+    'raw.provider_quota                    futbol      arwd  r',
+    'raw.provider_reported_quota           futbol      arwd  r',
+    'raw.worker_heartbeats                 futbol      arwd  r'
+-- manifest:end
+  ];
+  letters constant text[] := ARRAY['a', 'r', 'w', 'd'];
+  names constant text[] := ARRAY['INSERT', 'SELECT', 'UPDATE', 'DELETE'];
+  roles constant text[] := ARRAY['predigol_worker', 'predigol_api'];
+  entry text;
+  f text[];
+  rel regclass;
+  target regclass;
+  seq regclass;
+  i int;
+  k int;
+  granted text[];
+  refused text[];
+  listed text[] := '{}';
+BEGIN
+  FOREACH entry IN ARRAY manifest LOOP
+    f := regexp_split_to_array(btrim(entry), '\s+');
+    IF array_length(f, 1) <> 4 OR f[2] NOT IN ('futbol', 'interno', 'auditoria', 'usuario', 'cliente', 'credencial', 'sistema')
+       OR f[3] !~ '^(-|a?r?w?d?)$' OR f[4] !~ '^(-|a?r?w?d?)$' THEN
+      RAISE EXCEPTION 'grants: malformed manifest line «%»', entry;
+    END IF;
+    listed := listed || f[1];
+    rel := to_regclass(f[1]);
+    IF rel IS NULL THEN
+      RAISE NOTICE 'grants: % does not exist (yet) - skipped', f[1];
+      CONTINUE;
+    END IF;
+    FOR i IN 1..2 LOOP
+      granted := '{}';
+      refused := ARRAY['TRUNCATE', 'REFERENCES', 'TRIGGER'];
+      FOR k IN 1..4 LOOP
+        IF strpos(f[2 + i], letters[k]) > 0 THEN
+          granted := granted || names[k];
+        ELSE
+          refused := refused || names[k];
+        END IF;
+      END LOOP;
+      FOR target IN
+        WITH RECURSIVE tree(oid) AS (
+          SELECT rel::oid UNION ALL SELECT h.inhrelid FROM pg_inherits h JOIN tree ON h.inhparent = tree.oid
+        )
+        SELECT tree.oid::regclass FROM tree
+      LOOP
+        EXECUTE format('REVOKE %s ON %s FROM %I', array_to_string(refused, ', '), target, roles[i]);
+        IF cardinality(granted) > 0 THEN
+          EXECUTE format('GRANT %s ON %s TO %I', array_to_string(granted, ', '), target, roles[i]);
+        END IF;
+      END LOOP;
+      IF strpos(f[2 + i], 'a') > 0 THEN
+        FOR seq IN
+          SELECT d.objid::regclass FROM pg_depend d JOIN pg_class c ON c.oid = d.objid
+          WHERE d.refobjid = rel AND c.relkind = 'S' AND d.deptype IN ('a', 'i')
+        LOOP
+          EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO %I', seq, roles[i]);
+        END LOOP;
+      END IF;
+    END LOOP;
+  END LOOP;
+  FOR target IN
+    SELECT c.oid::regclass FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname NOT LIKE 'pg\_%' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+      AND NOT c.relispartition AND n.nspname || '.' || c.relname <> ALL (listed)
+      AND NOT EXISTS (SELECT 1 FROM pg_depend e WHERE e.classid = 'pg_class'::regclass AND e.objid = c.oid AND e.deptype = 'e')
+  LOOP
+    RAISE WARNING 'grants: % is not in the manifest - it keeps the default privileges of its schema (add its line)', target;
+  END LOOP;
+END
+$manifest$;
+

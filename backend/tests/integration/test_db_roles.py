@@ -15,6 +15,7 @@ import psycopg
 import pytest
 
 from fbi.odds.partitions import ensure_partitions
+from tests import db_manifest
 
 GRANTS = Path(__file__).resolve().parents[2] / "deploy" / "vps" / "db" / "grants.sql"
 ROLES = ("predigol_worker", "predigol_api")
@@ -285,6 +286,15 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     ("predigol_api", "picks.user_parlays", "DELETE", True),
     ("predigol_api", "auth.sessions", "DELETE", True),
     ("predigol_api", "auth.audit_events", "UPDATE", True),
+    # SEG-008 (H-BD-02): the history of picks and predictions is never deleted by the worker; it still writes and settles it
+    *(("predigol_worker", table, "DELETE", False)
+      for table in ("picks.picks", "picks.pick_results", "picks.pick_events", "picks.pick_line_value", "picks.pick_candidates",
+                    "picks.parlays", "picks.parlay_legs", "picks.daily_sets", "picks.daily_set_items", "picks.resettlements",
+                    "picks.settlement_latency", "models.predictions", "core.fixtures")),
+    ("predigol_worker", "picks.picks", "UPDATE", True),
+    ("predigol_worker", "picks.pick_results", "INSERT", True),
+    ("predigol_worker", "models.predictions", "INSERT", True),
+    ("predigol_worker", "core.fixtures", "UPDATE", True),
     # A8: the membership - recorded by the owner's console and the messenger, never edited or deleted; the worker reads
     # none of it
     ("predigol_api", "customer.payments", "INSERT", True),
@@ -492,3 +502,135 @@ def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted
             conn.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'messenger_cycle'")
             conn.execute("DELETE FROM auth.users WHERE email = 'roles.messenger@example.org'")
             conn.commit()
+
+
+# ── SEG-008 (audit of 18-nov-2026, A4) ────────────────────────────────────────────────────────────────────────────────
+
+RELATIONS = r"""
+    SELECT n.nspname || '.' || c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname NOT LIKE 'pg\_%' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+       AND NOT c.relispartition
+       AND NOT EXISTS (SELECT 1 FROM pg_depend e WHERE e.classid = 'pg_class'::regclass AND e.objid = c.oid AND e.deptype = 'e')
+"""
+
+
+def relations(conn: psycopg.Connection) -> dict[str, str]:
+    """Every table, view and materialized view of the application (partitions go with their parent; an extension's own are not ours)."""
+    return {str(name): str(kind) for name, kind in conn.execute(RELATIONS).fetchall()}
+
+
+def unclassified(conn: psycopg.Connection) -> list[str]:
+    return sorted(set(relations(conn)) - set(db_manifest.by_relation()))
+
+
+def effective(conn: psycopg.Connection, role: str, relation: str) -> str:
+    """What the role can do with the relation, in the manifest's letters (TRUNCATE, REFERENCES and TRIGGER as upper-case: never)."""
+    row = conn.execute("""
+        SELECT concat(CASE WHEN has_table_privilege(%(r)s, %(t)s, 'INSERT') THEN 'a' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'SELECT') THEN 'r' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'UPDATE') THEN 'w' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'DELETE') THEN 'd' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'TRUNCATE') THEN 'T' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'REFERENCES') THEN 'R' END,
+                      CASE WHEN has_table_privilege(%(r)s, %(t)s, 'TRIGGER') THEN 'X' END)
+    """, {"r": role, "t": relation}).fetchone()
+    assert row is not None
+    return str(row[0]) or "-"
+
+
+def test_every_relation_of_the_database_is_in_the_manifest(granted: str) -> None:
+    """H-BD-05: a migration that adds a table, a view or a schema adds its line to the manifest of grants.sql in the same change - what
+    the worker and the API may do with it is decided, not inherited. This is the check that turns CI red when it does not."""
+    with psycopg.connect(granted) as conn:
+        found = relations(conn)
+        missing = unclassified(conn)
+        suggestions = [f"'{name}  <class>  {effective(conn, 'predigol_worker', name)}  {effective(conn, 'predigol_api', name)}',"
+                       for name in missing]
+    assert not missing, ("relations without a line in the manifest of deploy/vps/db/grants.sql (SEG-008); add one each, with the "
+                         "class and what the code really does with it - today they have:\n" + "\n".join(suggestions))
+    stale = sorted(set(db_manifest.by_relation()) - set(found))
+    assert not stale, f"lines of the manifest for relations the migrations no longer make: {stale}"
+
+
+def test_each_role_can_do_exactly_what_its_line_says(granted: str) -> None:
+    """H-BD-05: the manifest is applied last, on each relation and its partitions; nothing else gives a role more."""
+    wrong: list[str] = []
+    with psycopg.connect(granted) as conn:
+        for line in db_manifest.lines():
+            targets = [row[0] for row in conn.execute("""
+                WITH RECURSIVE tree(oid) AS (SELECT %s::regclass::oid
+                                             UNION ALL SELECT h.inhrelid FROM pg_inherits h JOIN tree ON h.inhparent = tree.oid)
+                SELECT oid::regclass::text FROM tree
+            """, (line.relation,)).fetchall()]
+            for target in targets:
+                for role in db_manifest.ROLES:
+                    if (got := effective(conn, role, target)) != line.letters(role):
+                        wrong.append(f"{target} {role}: {got}, the manifest says {line.letters(role)}")
+    assert not wrong, "\n".join(wrong)
+
+
+def test_a_relation_with_personal_data_is_classed_as_such(granted: str) -> None:
+    """H-BD-05: a table with an account's id, an address, a phone or an IP is classed usuario, cliente or credencial - never futbol or
+    interno, where the worker reads and deletes by default."""
+    lines = db_manifest.by_relation()
+    wrong: list[str] = []
+    with psycopg.connect(granted) as conn:
+        rows = conn.execute("""
+            SELECT n.nspname || '.' || c.relname, a.attname FROM pg_attribute a
+              JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE a.attnum > 0 AND NOT a.attisdropped AND c.relkind IN ('r', 'p', 'v', 'm', 'f') AND NOT c.relispartition
+               AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+        """).fetchall()
+    for relation, column in rows:
+        line = lines.get(str(relation))
+        if line is not None and db_manifest.PERSONAL.match(str(column)) and line.klass not in db_manifest.PERSONAL_CLASSES:
+            wrong.append(f"{relation}.{column} is personal data and the relation is classed {line.klass}")
+    assert not wrong, "\n".join(sorted(set(wrong)))
+
+
+def test_the_worker_only_reads_a_view(granted: str) -> None:
+    """An automatically updatable view writes its table with the OWNER's privileges: written through, it would get past the table's
+    line (a view over picks.picks would delete picks)."""
+    lines = db_manifest.by_relation()
+    with psycopg.connect(granted) as conn:
+        views = [name for name, kind in relations(conn).items() if kind in ("v", "m")]
+        assert views
+        for name in views:
+            assert lines[name].worker in ("-", "r"), name
+        conn.execute("SET ROLE predigol_worker")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("DELETE FROM core.coach_spells WHERE false")  # automatically updatable
+        conn.rollback()
+
+
+def test_an_unclassified_table_turns_the_check_red_and_draws_a_warning(granted: str) -> None:
+    """What CI does with a migration that forgets its line: the table is found, and grants.sql says so when it runs."""
+    warnings: list[str] = []
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.add_notice_handler(lambda d: warnings.append(f"{d.severity}: {d.message_primary}"))
+        conn.execute("CREATE TABLE core.zz_unclassified (id bigserial PRIMARY KEY, user_id bigint)")
+        try:
+            assert unclassified(conn) == ["core.zz_unclassified"]
+            conn.execute(GRANTS.read_text())
+            assert any(w.startswith("WARNING") and "core.zz_unclassified is not in the manifest" in w for w in warnings), warnings
+        finally:
+            conn.execute("DROP TABLE core.zz_unclassified")
+        assert unclassified(conn) == []
+
+
+def test_a_new_schema_gives_the_worker_nothing(granted: str) -> None:
+    """H-BD-05: the worker gets the schemas it works in, by name; a schema a later migration makes reaches it only through the
+    manifest (the audit's example: a «billing» schema readable and deletable by the worker)."""
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.execute("CREATE SCHEMA zz_billing")
+        try:
+            conn.execute("CREATE TABLE zz_billing.payouts (id bigserial PRIMARY KEY, v int)")
+            conn.execute(GRANTS.read_text())
+            assert can(conn, "predigol_api", "zz_billing.payouts", "SELECT")
+            for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+                assert not can(conn, "predigol_worker", "zz_billing.payouts", privilege), privilege
+            assert conn.execute("SELECT has_sequence_privilege('predigol_worker', 'zz_billing.payouts_id_seq', 'USAGE')"
+                                ).fetchone() == (False,)
+        finally:
+            conn.execute("DROP SCHEMA zz_billing CASCADE")
+
