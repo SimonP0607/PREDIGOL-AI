@@ -195,7 +195,10 @@ function Kpis({ r }: { r: RecapData }) {
           {/* The sample on a line of its own: in parentheses beside the ROI, a long sentence broke on a phone into «(», the
               sentence and «)» on three lines (Mis picks at 390, 6-dic). */}
           {r.staked > 0 ? (
-            <span data-testid="recap-roi-sample" className="w-full text-subtle-foreground">
+            <span
+              data-testid="recap-roi-sample"
+              className="w-full text-subtle-foreground [&_button]:text-left"
+            >
               <GlossaryTerm term="sample">
                 {sampleLine({ n: r.staked, margin: shown ? marginOf(r.staked) : null })}
               </GlossaryTerm>
@@ -209,6 +212,38 @@ function Kpis({ r }: { r: RecapData }) {
           </b>
         </span>
       </div>
+      {shown ? null : <SampleProgress staked={r.staked} />}
+    </div>
+  );
+}
+
+/**
+ * Lámina K06: under the figures, how far the sample is from the charts - «Las gráficas aparecen con 25 liquidados · 16 de
+ * 25», a bar and why (plan UX, B5: with fewer, only the counts).
+ */
+function SampleProgress({ staked }: { staked: number }) {
+  const share = Math.max(0, Math.min(1, staked / MIN_SAMPLE));
+  return (
+    <div className="mt-4 border-t border-border pt-3" data-testid="recap-sample-note">
+      <p className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+        <span className="font-semibold">
+          {t("records.recap.chartsFrom", { min: fmtInt(MIN_SAMPLE) })}
+        </span>
+        <span className="numeric shrink-0 text-muted-foreground">
+          {t("records.recap.ofMin", { n: fmtInt(staked), min: fmtInt(MIN_SAMPLE) })}
+        </span>
+      </p>
+      <div
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={MIN_SAMPLE}
+        aria-valuenow={Math.min(staked, MIN_SAMPLE)}
+        aria-label={t("records.recap.chartsFrom", { min: fmtInt(MIN_SAMPLE) })}
+      >
+        <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
+      </div>
+      <p className="mt-2 text-caption text-muted-foreground">{t("records.recap.whySample")}</p>
     </div>
   );
 }
@@ -412,18 +447,7 @@ export function Recap() {
             <Cumulative r={r} animate={animate} />
             <PerDay r={r} animate={animate} />
           </div>
-        ) : (
-          <p
-            className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
-            data-testid="recap-sample-note"
-          >
-            {t("records.recap.sampleNote", {
-              count: r.staked,
-              n: fmtInt(r.staked),
-              min: fmtInt(MIN_SAMPLE),
-            })}
-          </p>
-        )}
+        ) : null}
         <p className="text-caption text-subtle-foreground">
           {t("records.recap.note")}{" "}
           <GlossaryTerm term="units">{t("records.unitsLink")}</GlossaryTerm>
