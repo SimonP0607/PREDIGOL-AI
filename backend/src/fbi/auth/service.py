@@ -36,6 +36,7 @@ from fbi.auth import account_mail, crypto, passwords, store, throttle, tokens, t
 from fbi.auth.db import write_connection
 from fbi.auth.roles import Permission, Role, is_role, permissions_for
 from fbi.auth.settings import auth_settings, session_settings
+from fbi.customer import calendar_feed
 
 log = structlog.get_logger("auth")
 
@@ -908,6 +909,7 @@ def update_user(actor: Principal, user_id: int, *, role: str | None = None, stat
                                ip=ip, detail={"from": target["status"], "to": fields["status"]})
             if fields["status"] == "disabled":
                 store.revoke_user_sessions(conn, user_id, "account_disabled")
+                calendar_feed.revoke_account(conn, user_id, at=datetime.now(UTC))  # SEG-010: its secret calendar link too
         if "mfa_required" in fields:
             store.record_event(conn, "user.mfa_requirement_changed", actor_user_id=actor.user_id,
                                target_user_id=user_id, ip=ip, detail={"required": fields["mfa_required"]})
