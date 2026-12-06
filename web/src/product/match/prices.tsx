@@ -246,11 +246,11 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
   const current = currentQuotes(quotes, "prematch");
   const boards = marketBoards(current, "prematch");
   const one = boards.find((b) => b.market === "1X2")?.rows[0];
-  const ou = boards.find((b) => b.market === "OU")?.rows.find((r) => r.line === 2.5);
-  const btts = boards.find((b) => b.market === "BTTS")?.rows[0];
+  // D1 del dueño (5-dic-2026, lámina P13): the Resumen shows the 1X2 alone; every other market is one tap away in Mercados.
+  const others = boards.some((b) => b.market !== "1X2" && b.rows.length > 0);
   const updated = latestCapture(current, "prematch");
   const books = new Set(current.map((q) => q.bookmaker_id)).size;
-  const nothing = !one && !ou && !btts;
+  const nothing = !one && !others;
 
   return (
     <Block
@@ -279,31 +279,11 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
                 />
               ))}
             </RowList>
-          ) : null}
-          {ou ? (
-            <RowList title={t("match.prices.ou25", { line: fmtLine(2.5) })}>
-              {ou.cells.map((c, i) => (
-                <PriceRow
-                  key={i}
-                  label={tileLabel("OU", i === 0 ? "Over" : "Under", 2.5, sides)}
-                  price={c}
-                  choose={choose}
-                />
-              ))}
-            </RowList>
-          ) : null}
-          {btts ? (
-            <RowList title={marketName("BTTS")}>
-              {btts.cells.map((c, i) => (
-                <PriceRow
-                  key={i}
-                  label={tileLabel("BTTS", i === 0 ? "Yes" : "No", null, sides)}
-                  price={c}
-                  choose={choose}
-                />
-              ))}
-            </RowList>
-          ) : null}
+          ) : (
+            <p className="text-caption text-muted-foreground" data-testid="prices-no-1x2">
+              {t("match.prices.no1x2")}
+            </p>
+          )}
           <PriceStatusNotes ctx={ctx} />
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/70 pt-2">
             <span className="text-caption text-subtle-foreground">
@@ -322,8 +302,8 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
 
 /**
  * Once the match is over (UX-275): the last PRE-MATCH odds the capture kept, as history - labelled with the day and hour
- * they were seen, read-only (no «Mi parlay» button: they can no longer be bet on). 1X2, over/under 2.5 and both teams to
- * score at their best price of that last capture, exactly as `QuickPricesBlock` reads them before kick-off.
+ * they were seen, read-only (no «Mi parlay» button: they can no longer be bet on). The 1X2 at its best price of that last
+ * capture (lámina P15, D1 del dueño), exactly as `QuickPricesBlock` reads it before kick-off; the rest in Mercados.
  */
 export function HistoricPricesBlock({ ctx }: { ctx: MatchCtx }) {
   const { markets, match: m } = ctx;
@@ -332,10 +312,9 @@ export function HistoricPricesBlock({ ctx }: { ctx: MatchCtx }) {
   const current = currentQuotes(quotes, "prematch");
   const boards = marketBoards(current, "prematch");
   const one = boards.find((b) => b.market === "1X2")?.rows[0];
-  const ou = boards.find((b) => b.market === "OU")?.rows.find((r) => r.line === 2.5);
-  const btts = boards.find((b) => b.market === "BTTS")?.rows[0];
   const seen = latestCapture(current, "prematch");
-  const nothing = !one && !ou && !btts;
+  // D1 del dueño (lámina P15): the 1X2 alone; the other markets stay in Mercados
+  const nothing = !one;
   return (
     <Block title={t("match.historicPrices.title")} icon={<TrendingUp />}>
       {nothing ? (
@@ -355,33 +334,18 @@ export function HistoricPricesBlock({ ctx }: { ctx: MatchCtx }) {
               ))}
             </RowList>
           ) : null}
-          {ou ? (
-            <RowList title={t("match.prices.ou25", { line: fmtLine(2.5) })}>
-              {ou.cells.map((c, i) => (
-                <PriceRow
-                  key={i}
-                  label={tileLabel("OU", i === 0 ? "Over" : "Under", 2.5, sides)}
-                  price={c}
-                />
-              ))}
-            </RowList>
-          ) : null}
-          {btts ? (
-            <RowList title={marketName("BTTS")}>
-              {btts.cells.map((c, i) => (
-                <PriceRow
-                  key={i}
-                  label={tileLabel("BTTS", i === 0 ? "Yes" : "No", null, sides)}
-                  price={c}
-                />
-              ))}
-            </RowList>
-          ) : null}
-          {seen ? (
-            <p className="border-t border-border/70 pt-2 text-caption text-subtle-foreground">
-              {t("match.historicPrices.note", { when: formatDateTime(seen) })}
-            </p>
-          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/70 pt-2">
+            {seen ? (
+              <p className="text-caption text-subtle-foreground">
+                {t("match.historicPrices.note", { when: formatDateTime(seen) })}
+              </p>
+            ) : (
+              <span />
+            )}
+            <MoreButton onClick={() => ctx.goTo("markets")}>
+              {t("match.prices.allMarkets")}
+            </MoreButton>
+          </div>
         </div>
       )}
     </Block>

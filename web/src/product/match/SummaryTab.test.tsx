@@ -210,6 +210,31 @@ describe("the odds in each moment (UX-275)", () => {
   });
 });
 
+describe("decisiones D1 y D2 del dueño (5-dic-2026)", () => {
+  test("D1: before kick-off and once over, the Resumen shows the 1X2 alone and keeps the way to every market", async () => {
+    for (const phase of ["scheduled", "finished"] as const) {
+      const html = await render(
+        <SummaryTab ctx={phaseCtx(phase, { withQuotes: true, withOtherMarkets: true })} />,
+      );
+      expect(html).toContain("Resultado final");
+      expect(html).not.toContain("Más/Menos 2,5 goles");
+      expect(html).not.toContain("Ambos marcan");
+      expect(html).toContain("Todos los mercados");
+    }
+  });
+
+  test("D2: the events are one list, the newest first, with the final whistle and the kick-off as rows", async () => {
+    const html = await render(<SummaryTab ctx={phaseCtx("finished")} />);
+    expect(html).toContain("Cómo fue el partido");
+    expect(html).toContain('data-testid="events-list"');
+    const ft = html.indexOf("Final ·");
+    const kickoff = html.indexOf('data-testid="events-kickoff"');
+    expect(ft).toBeGreaterThan(-1);
+    expect(kickoff).toBeGreaterThan(ft);
+    expect(html).not.toContain("left-1/2 top-3 w-px");
+  });
+});
+
 describe("the context below is what was known before the kick-off (UX-275)", () => {
   test("the meeting being played and the ones after it are not in the head to head", async () => {
     const html = await render(<PreMatchContext ctx={phaseCtx("finished")} />);
