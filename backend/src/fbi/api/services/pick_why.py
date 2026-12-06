@@ -112,9 +112,9 @@ BARE_DOMAIN: Final = re.compile(
 
 def shown_claim(r: Mapping[str, Any]) -> str | None:
     """SEG-010 (H-NEW-01): the sentence a card may show for a piece of news, or None (the news is not shown). The provider's line is
-    written by PrediGol's own code from the provider's fields (``fbi.ai.collectors.collect_provider``); anything else - the ``claim``
-    ``extract-v1`` wrote reading untrusted web text - goes through the same filter as the match's news card (``news.own_summary``):
-    out when it carries a link, does not read as Spanish or repeats the source's title - and, on the card of a paid pick, also when it
+    written by PrediGol's own code from the provider's fields (``fbi.ai.collectors.collect_provider``); anything else - the ``claim`` the
+    web extractor wrote reading untrusted web text, whatever its version - goes through the same filter as the match's news card
+    (``news.own_summary``): out when it carries a link, does not read as Spanish or repeats the source's title - and, on the card of a paid pick, also when it
     names a bare web address (``BARE_DOMAIN``) or reads like an order (``fbi.ai.untrusted.instruction_like``: «apuesta segura», «ignora las
     instrucciones»). Pure."""
     if r.get("origin") == "provider":

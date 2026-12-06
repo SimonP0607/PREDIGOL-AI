@@ -1,4 +1,4 @@
-"""SEG-010 (H-NEW-01): the news on a pick's card (IA-276, ``FBI_PICK_WHY``) never shows a source's text as it came. What ``extract-v1`` wrote
+"""SEG-010 (H-NEW-01): the news on a pick's card (IA-276, ``FBI_PICK_WHY``) never shows a source's text as it came. What the web extractor wrote
 reading untrusted web text goes through the same filter as the match's news card (``news.own_summary``) and, on the card of a paid pick,
 through the door's reading of orders and a check for bare web addresses; what does not pass is left out of the card. Pure: no database."""
 
