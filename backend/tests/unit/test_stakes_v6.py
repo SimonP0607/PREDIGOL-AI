@@ -179,3 +179,28 @@ def test_a_half_of_a_split_table_is_no_place_and_play_offs_are_not_the_place_the
     assert champ[4] is not None and champ[4].place == "playoff" and champ[7] is not None and champ[7].place == "playoff"
     assert ctx.split_group("Bundesliga (Championship Round)") and not ctx.split_group("Champions League (Qualifying Round)")
     assert not ctx.split_group("Promotion - Eredivisie (Conference League Group)")
+
+
+def test_a_distance_to_a_zone_of_the_same_kind_is_not_told_unless_the_places_tell_them_apart_ia300(monkeypatch: Any) -> None:
+    """IA-300: a team in a relegation play-off zone, five points above direct relegation, was told «en zona de descenso» and «a cinco
+    puntos por encima de la zona de descenso» in one chronicle (readers, 4-5 Dec 2026). The distance to a zone of the same kind is told
+    only when stakes-v6 names two different places."""
+    off = _facts(monkeypatch, "off", PLACES)
+    assert "stakes_gap_down" not in off and off["stakes_zone"]["zone"] == "europe", "Champions League above Europa League: v5 cannot tell"
+    on = _facts(monkeypatch, "on", PLACES)
+    assert on["stakes_gap_down"]["place"] == "uel" and on["stakes_gap_down"]["gap"] == 1, "v6 tells them apart"
+    same = dict(PLACES, place="relegation", place_below="relegation")
+    assert "stakes_gap_down" not in _facts(monkeypatch, "on", same), "two equal places are no difference"
+
+    from fbi.api.services import reading
+
+    monkeypatch.setenv("FBI_CONTEXT_PLACES", "off")
+    r = reading.Reading()
+    content = _content(None)
+    content["stakes"]["home"] = {"rank": 13, "zone": "relegation", "gap_down": 5, "zone_below": "relegation", "gap_up": 2,
+                                 "zone_above": None, "pressure": "relegation"}
+    content["stakes"]["away"] = {"rank": 8, "zone": None, "gap_down": 4, "zone_below": "relegation", "pressure": "mid_table"}
+    reading.context(r, content)
+    facts = [(f.code, f.params.get("side")) for f in r.sections["context"]]
+    assert ("stakes_gap_down", "home") not in facts and ("stakes_zone", "home") in facts
+    assert ("stakes_gap_down", "away") in facts, "a team outside any zone keeps its distance to the relegation zone"

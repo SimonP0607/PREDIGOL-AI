@@ -213,6 +213,17 @@ def summary(r: Reading, content: Mapping[str, Any], markets: Sequence[ForecastMa
         r.add("summary", "forecast_missing", "forecast", reason=forecast_code)
 
 
+def _same_zone(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
+    """IA-300: the zone next to the team's is of the SAME kind as its own (a relegation play-off above direct relegation, the Europa
+    League below the Champions League) and nothing tells them apart - stakes-v5 alone, or two equal places. Its distance is not a fact a
+    reader can be told: the readers' chronicles of 4-5 Dec 2026 said «Dinamo Makhachkala es 13.º, en zona de descenso» and «a cinco
+    puntos por encima de la zona de descenso» of the same team. With stakes-v6 on and two different places it stays («a 1 punto por
+    encima de la Europa League»)."""
+    if zone is None or zone != other:
+        return False
+    return not (place in PLACE_CODES and other_place in PLACE_CODES and place != other_place)
+
+
 def context(r: Reading, content: Mapping[str, Any]) -> None:
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
@@ -224,10 +235,12 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
         extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
         if s.get("zone") in ZONES:
             r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
-        if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES:
+        if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
+                and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
             above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
             r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
-        if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES:
+        if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
+                and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
             below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
             r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
         pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
