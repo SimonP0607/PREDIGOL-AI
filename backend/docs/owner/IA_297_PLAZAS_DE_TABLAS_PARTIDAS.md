@@ -42,3 +42,9 @@ La revisión de las 25 ligas con más partidos en tres días (164 partidos) enco
 
 - En la Eerste Divisie, del 3.º al 8.º, y en el 3.º de Liga Portugal 2 aparece «Promotion - X (Promotion)», junto al «Promotion - X» directo del 1.º y el 2.º. Juegan el playoff de ascenso, no suben directamente: ahora es `playoff`. Si en la tabla no hay un ascenso directo al lado, la lectura no cambia.
 - El 16.º y el 17.º de la Serie B («Serie B (Play Out)») no tenían plaza. Ahora es `relegation_playoff`.
+
+## IA-309 · Dinamarca, Suiza y Finlandia (6-dic-2026)
+
+Estas tres ligas nombran las dos mitades de su tabla partida de otra forma: «Play-offs» del 1.º al 6.º y «Relegation Playoffs» del 7.º al 12.º. La lectura del lector no las reconocía como tabla partida. Por eso las crónicas de la Superliga danesa del 6-dic decían «Aarhus (7.º) y Randers (10.º), ambos en zona de descenso» y «Horsens, octavo, en zona de descenso».
+
+Ahora una tabla en la que todos los equipos están en una de esas dos mitades se trata como las de Escocia: solo el líder conserva su título y para los demás no se infiere zona ni distancia. El 6.º de la Serie A («Play-offs») no cambia, porque su tabla tiene otras zonas y equipos sin ninguna.

@@ -278,6 +278,22 @@ def split_group(description: str | None) -> bool:
     return bool(_SPLIT.search((description or "").lower()))
 
 
+_HALVES: Final = (re.compile(r"play[\s-]?offs?"), re.compile(r"relegation play[\s-]?offs?"))
+
+
+def split_table(descriptions: Iterable[str | None]) -> bool:
+    """IA-309 (readers' chronicles of 6 Dec 2026): Denmark's Superliga words the two halves it splits into at the end of the regular season
+    «Play-offs» (1st-6th) and «Relegation Playoffs» (7th-12th); stakes-v5 read «Aarhus (7th) y Randers (10th), ambos en zona de descenso» and
+    «Horsens, octavo, en zona de descenso». A table every team of which is in one of exactly these two halves is a split table: as
+    ``split_group``, only the leader keeps its title and the rest is not inferred. Serie A's 6th («Play-offs») is no such table - it has
+    other zones and teams without any."""
+    words = [(d or "").lower().strip() for d in descriptions]
+    if len(words) < 8 or not all(words):
+        return False
+    kinds = set(words)
+    return len(kinds) == 2 and any(_HALVES[0].fullmatch(k) for k in kinds) and any(_HALVES[1].fullmatch(k) for k in kinds)
+
+
 STAKES_RULE = "stakes-v5"
 NEAR_POINTS = 6
 """stakes-v2 (13 Oct 2026): a zone boundary presses a team outside the zones when it is within two wins and still
@@ -518,10 +534,13 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
         settled = up_closed and down_closed
     zone_above = zone_kind(above[-1].description, above[-1].rank, table=zones) if above else None
     zone_below = zone_kind(below[0].description, below[0].rank, table=zones) if below else None
-    if split_group(me.description):
+    halves = split_table(r.description for r in rows)
+    if split_group(me.description) or halves:
         # IA-299: a half of a split table says which group the team plays after the split, not the places it reaches; the distances
         # to the other half are no distance to a zone. Only the leader keeps its title; the rest of the table is not inferred.
-        title = zone == "title"
+        # IA-309: the same for a table split in «Play-offs» and «Relegation Playoffs» (Denmark), whose leader reads «playoff»
+        title = zone == "title" or (halves and me.rank == 1)
+        zone = "title" if title else zone
         out = Stakes(team_id, me.rank, zone if title else None, None, None, remaining, max_gain, None,
                      "title" if title else "unknown")
         extra = places(rows, me, zones, zone=out.zone, zone_above=None, zone_below=None, above=above, below=below, max_gain=max_gain,
