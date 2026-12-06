@@ -75,6 +75,8 @@ export interface PickWhy {
   facts?: string[];
   /** Whether a contrary fact is told. */
   against?: boolean;
+  /** IA-296: no usable statistics behind it (the pick stays; its why says so). */
+  no_statistics?: boolean;
 }
 
 /** IA-276 (C-21): one piece of news of the pick's match and what it says to the selection (PrediGol's own sentence, never a source's text). */

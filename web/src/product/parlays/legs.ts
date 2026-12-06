@@ -9,6 +9,7 @@ import type { ReadingFact } from "@/lib/api/v1/types_reading";
 import type { MarketKey, ParlayRecordLeg } from "@/lib/api/v1/types_records";
 import type { Pickable } from "@/product/records/pickable";
 import { selectionLabel } from "@/product/shared/markets";
+import { serverWhy } from "@/product/shared/serverWhy";
 import type { WhyNumbers } from "./LegWhy";
 
 export interface LegView {
@@ -29,6 +30,8 @@ export interface LegView {
   why: WhyNumbers;
   /** A fact of the match's reading that stands behind the leg (a recorded parlay's, plan de Inicio 2.4b); none: no line. */
   fact?: ReadingFact | null | undefined;
+  /** IA-295: Intelligence's short why of the leg, in the reader's language; it replaces the reading's fact when present. */
+  serverWhy?: string | null | undefined;
   /** PrediGol's recorded parlay: the price it was taken at. */
   frozen: boolean;
 }
@@ -91,6 +94,7 @@ export function viewOfRecord(leg: ParlayRecordLeg): LegView {
       ai: leg.ai ?? null,
     },
     fact: leg.why ?? null,
+    serverWhy: serverWhy(leg.why_short),
     frozen: true,
   };
 }

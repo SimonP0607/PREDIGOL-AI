@@ -4,7 +4,13 @@
  * Mirrors fbi.api.contracts.records.
  */
 import type { Dec, Iso, MatchPhase } from "./types";
-import type { CompetitionBadge, StatusReason, TeamBadge, UserStatus } from "./types_product";
+import type {
+  CompetitionBadge,
+  PickWhy,
+  StatusReason,
+  TeamBadge,
+  UserStatus,
+} from "./types_product";
 import type { ReadingFact } from "./types_reading";
 
 export type ResultStatus = "PENDING" | "WIN" | "LOSS" | "PUSH" | "VOID" | "HALF_WIN" | "HALF_LOSS";
@@ -120,6 +126,11 @@ export interface DailyItem {
   settled_at: Iso | null;
   ai?: ItemAi | null;
   ai_latest?: AiLatest | null;
+  /**
+   * IA-295: the pick's short why, the same sentence as its card in Picks (`PickCard.why`), with FBI_PICK_WHY: null while
+   * off; the owner's preview only in shadow; readers with on. Absent from an older API.
+   */
+  why?: PickWhy | null;
   /** Settled again after the provider corrected the match; oldest first. Empty: never. */
   corrections?: ResultCorrection[];
   /**
@@ -164,6 +175,8 @@ export interface ParlayRecordLeg {
    * it. Null when the match has none (nothing is made up). Absent from an API older than 2.4b.
    */
   why?: ReadingFact | null;
+  /** IA-295: the leg's short why, the same sentence as its pick's card and as its leg in «Por qué estas dos». */
+  why_short?: PickWhy | null;
 }
 
 export type RecordKind = "daily" | "multiday";

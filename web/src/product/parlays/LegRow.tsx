@@ -82,7 +82,17 @@ export function LegRow({
           {state}
         </div>
       </div>
-      <LegFact fact={leg.fact} pick={leg} className="ml-9 mt-2" />
+      {leg.serverWhy ? (
+        // IA-295: the leg's why as Intelligence wrote it - the same sentence as its pick's card
+        <p
+          className="ml-9 mt-2 text-caption leading-snug text-muted-foreground"
+          data-testid="leg-server-why"
+        >
+          {leg.serverWhy}
+        </p>
+      ) : (
+        <LegFact fact={leg.fact} pick={leg} className="ml-9 mt-2" />
+      )}
       <details className="group ml-9 mt-1.5">
         <summary className="cursor-pointer list-none text-xs font-semibold text-primary hover:underline">
           {t("parlays.why.title")}
