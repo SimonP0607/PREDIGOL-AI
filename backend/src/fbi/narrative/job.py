@@ -386,8 +386,26 @@ class NarrativeInput:
         for f in self.facts:
             for key in NAME_KEYS:
                 out.update(_names(f.params.get(key)))
-        out.update(n.source for n in self.news if n.source)
+        for n in self.news:
+            if n.source:
+                out.update(outlet_names(n.source))
         return tuple(sorted(n for n in out if n))
+
+
+OUTLET_HOST: Final = re.compile(r"^(?:https?://)?(?:www\.)?([^/\s]+)", re.IGNORECASE)
+
+
+def outlet_names(source: str) -> list[str]:
+    """IA-321. An outlet as a sentence may name it: as recorded («www.365scores.com») and, for a web address with digits in it, without
+    «www.» («365scores.com») and without its domain ending («365scores»). Since 4-dic-2026, 6 sentences of readers' chronicles that named
+    «365scores» were refused for a «365» that no fact states: a name is never a number. Only an address with digits: a short name like
+    «goal» or «marca» is also a word, and a name is taken out of a sentence before its words are read."""
+    out = [source]
+    m = OUTLET_HOST.match(source.strip())
+    if m is not None and "." in m.group(1) and any(c.isdigit() for c in m.group(1)):
+        host = m.group(1)
+        out += [host, host.split(".")[0]]
+    return [x for x in dict.fromkeys(out) if len(x) >= 3]
 
 
 def _obj(x: Any) -> Mapping[str, Any]:
