@@ -110,6 +110,19 @@ jobs:
           sudo apt-get install -y -qq postgresql-client-16
           echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
           /usr/lib/postgresql/16/bin/pg_dump --version
+      - name: Migraciones con un dueño que no es superusuario, como en producción (SEG-011)
+        # En el servicio de arriba `fbi` es superusuario (lo crea la imagen de postgres); en producción el dueño de la base NO lo es.
+        # La 0193 pasó aquí y falló en producción el 6-dic-2026 («permission denied to set parameter»): esta base aparte lo habría visto.
+        env:
+          FBI_DATABASE_URL: postgresql+psycopg://fbi_nosuperuser@localhost:5432/fbi_nosuperuser
+        run: |
+          psql -h localhost -U fbi -d postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE fbi_nosuperuser LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION" \
+            -c "CREATE DATABASE fbi_nosuperuser OWNER fbi_nosuperuser"
+          psql -h localhost -U fbi -d fbi_nosuperuser -v ON_ERROR_STOP=1 -c "ALTER SCHEMA public OWNER TO fbi_nosuperuser"
+          alembic upgrade head
+          alembic downgrade -1
+          alembic upgrade head
       - name: Migrations apply (up, down one, up)
         run: |
           alembic upgrade head
