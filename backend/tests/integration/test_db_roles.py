@@ -509,6 +509,55 @@ def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted
             conn.commit()
 
 
+def test_seg010_the_experiments_and_the_weekly_research_do_their_work_as_the_worker_and_nothing_more(granted: str) -> None:
+    """SEG-010 (H-NEW-02): the experiments' container and the weekly research connect as ``predigol_worker``, not as the owner. What they
+    do works as the worker - the launcher's lock and its row of the book, the survey of every experiment of the plan, a verdict, the tables
+    the weekly research writes, a temporary table - and what only the owner could do does not: DDL, switching off the append-only trigger
+    of the verdicts, reading the accounts."""
+    from fbi.ingestion.ledger import RunCounters, RunLedger
+    from fbi.research import exp_conditions, exp_protocol, launcher, verdicts
+    from fbi.research.protocol import fingerprint
+
+    at = datetime(2026, 12, 6, 12, tzinfo=UTC)
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.execute("SET ROLE predigol_worker")
+        assert launcher.try_lock(conn) is True
+        assert launcher.match_hours(conn, at=at) >= 0
+    with psycopg.connect(granted) as conn:
+        conn.execute("SET ROLE predigol_worker")
+        ledger = RunLedger(conn)
+        run_id = ledger.open(launcher.JOB_TYPE, params={"job": "seg010"})
+        ledger.close(run_id, RunCounters(), notes="seg010")
+        before = set(exp_conditions.registered())
+        exp_conditions.load_plugins()
+        try:
+            assert [d.experiment for d in exp_conditions.survey(conn, at=at)] == list(exp_protocol.EXPERIMENTS), "every experiment is read"
+        finally:
+            for key in set(exp_conditions.registered()) - before:  # leave the registry of counters as the next test expects it
+                exp_conditions.unregister(key)
+        conn.rollback()
+        judgement = exp_protocol.Judgement("exito", "prueba de SEG-010 con el rol del worker, se deshace al final", -0.002, -0.005, 0.0, 1200, 0.01)
+        stored = verdicts.record(conn, "EXP-E1", judgement, claimed_fingerprint=fingerprint(exp_protocol.EXPERIMENTS["EXP-E1"]), computed_at=at)
+        assert stored.verdict == "exito"
+        conn.execute("CREATE TEMP TABLE _seg010 (LIKE models.predictions INCLUDING DEFAULTS) ON COMMIT DROP")  # backtesting.persist
+        conn.rollback()
+        for statement in ("CREATE TABLE analytics.zz_seg010 (id int)",
+                          "ALTER TABLE analytics.experiment_verdicts DISABLE TRIGGER USER",
+                          "DROP TABLE analytics.experiment_verdicts",
+                          "SELECT 1 FROM auth.users LIMIT 1",
+                          "SELECT 1 FROM customer.consents LIMIT 1"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(statement)
+            conn.rollback()
+    with psycopg.connect(granted, autocommit=True) as owner:
+        owner.execute("DELETE FROM raw.ingestion_runs WHERE id = %s", (run_id,))
+        for table, privilege in (("analytics.experiments", "INSERT"), ("analytics.experiments", "UPDATE"),
+                                 ("analytics.research_hypotheses", "INSERT"), ("analytics.research_memory", "UPDATE"),
+                                 ("analytics.backtest_sessions", "INSERT"), ("models.model_versions", "INSERT"),
+                                 ("raw.ingestion_runs", "UPDATE")):
+            assert can(owner, "predigol_worker", table, privilege), (table, privilege)
+
+
 # ── SEG-008 (audit of 18-nov-2026, A4) ────────────────────────────────────────────────────────────────────────────────
 
 RELATIONS = r"""

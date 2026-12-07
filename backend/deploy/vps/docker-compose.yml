@@ -259,6 +259,9 @@ services:
   # with ceilings (27-nov-2026): the launcher kills the experiment at 1536 MB and at one hour and leaves its row in the book; these are
   # the hard limits of the container around it (memory a little above the launcher's, so that the launcher is the one that ends it and
   # says why; one CPU, so that the API, the worker and the database keep theirs during a match). One at a time: the database lock.
+  # SEG-010 (H-NEW-02): it connects as the WORKER's role, never as the owner: the experiments and the weekly research (bin/research-run.sh
+  # runs here too) read the data schemas and write their verdicts, their rows of the book and their research tables - all of it the
+  # worker's own privileges (db/grants.sql); no DDL, nothing of auth or customer. `ops` stays the owner's, for migrations and maintenance.
   experiments:
     <<: *backend
     container_name: predigol-experiments
@@ -267,7 +270,7 @@ services:
     command: ["python", "-c", "print('run it with: predigolctl experiments')"]
     environment:
       <<: *backend-env
-      FBI_DATABASE_URL: postgresql+psycopg://fbi:${POSTGRES_PASSWORD}@postgres:5432/fbi
+      FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
     mem_limit: ${EXPERIMENTS_MEM_LIMIT:-1792m}
     cpus: ${EXPERIMENTS_CPUS:-1}
 
