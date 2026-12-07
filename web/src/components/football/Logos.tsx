@@ -8,6 +8,7 @@
  * Licensing: redistribution rights for API-Sports media must be confirmed before a
  * public deployment (docs/RUNNING.md, "Before going public").
  */
+import { crestCode } from "./crestCode";
 import { GoalDigit } from "@/product/shared/GoalDigit";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,8 @@ function Fallback({
       <span
         aria-hidden
         data-logo-fallback
-        data-initials={initials(name)}
+        // the canvas's three-letter code where it can be read (from 32 px); two initials on the small crests of a row
+        data-initials={size >= 32 ? crestCode(name) : initials(name)}
         className={cn(
           INITIALS,
           "inline-flex shrink-0 select-none items-center justify-center font-display font-extrabold leading-none text-white",
@@ -62,7 +64,8 @@ function Fallback({
         style={{
           width: size,
           height: size,
-          fontSize: Math.max(7.5, Math.round(size * 0.34 * 2) / 2),
+          // three letters fit the shield at 28 % of its side, two at 34 %
+          fontSize: Math.max(7.5, Math.round(size * (size >= 32 ? 0.28 : 0.34) * 2) / 2),
           // a crest's outline: square shoulders, a round base
           borderRadius: `${Math.round(size * 0.29)}px ${Math.round(size * 0.29)}px ${Math.round(size * 0.5)}px ${Math.round(size * 0.5)}px`,
           // the team's own colour is not in the data: one drawn from its name, always the same for the same team

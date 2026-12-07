@@ -544,12 +544,20 @@ function SearchBox({ search, go }: { search: StoriesSearchParams; go: Go }) {
           maxLength={120}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("stories.search.placeholder")}
+          enterKeyHint="search"
           className="h-11 w-full rounded-field border border-border bg-card pl-9 pr-3 text-sm"
         />
       </label>
-      <button type="submit" className={buttonVariants({ variant: "primary" })}>
-        {t("stories.search.submit")}
-      </button>
+      {/* Lámina 08 draws the box alone: «Buscar» appears once there is something to look for (Enter works always). */}
+      {text.trim() ? (
+        <button
+          type="submit"
+          className={buttonVariants({ variant: "secondary" })}
+          data-testid="stories-search-submit"
+        >
+          {t("stories.search.submit")}
+        </button>
+      ) : null}
       {search.q ? (
         <button
           type="button"
