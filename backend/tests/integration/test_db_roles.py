@@ -646,8 +646,11 @@ def test_no_guard_reads_the_maintenance_switch_itself(granted: str) -> None:
     with psycopg.connect(granted) as conn:
         readers = [str(r[0]) for r in conn.execute(r"""
             SELECT p.oid::regprocedure FROM pg_proc p
-             WHERE p.prosrc ~* 'current_setting\s*\(\s*''fbi\.[a-z_]+_maintenance'''
+             WHERE p.prorettype = 'trigger'::regtype
+               AND p.prosrc ~* 'current_setting\s*\(\s*''fbi\.[a-z_]+_maintenance'''
         """).fetchall()]
+    # Only the guards (trigger functions) count: customer.forget_lifecycle and purge_lifecycle read the switch to put its previous
+    # value back after setting it themselves (SEG-011); they are the owner's functions, not a guard that a reader could talk past.
         askers = conn.execute("SELECT count(*) FROM pg_proc WHERE prosrc LIKE '%public.maintenance_switch_on(%'").fetchone()
     assert readers == [], f"use public.maintenance_switch_on('fbi.<x>_maintenance', TG_RELID) in: {readers}"
     assert askers is not None and askers[0] >= 15
