@@ -516,8 +516,9 @@
       "count_other": "{count} picks"
     },
     "loading": "Reading your records: {loaded} of {total}…",
-    "sampleNote_one": "With {n} settled only the counts show: the charts of units appear from {min}.",
-    "sampleNote_other": "With {n} settled only the counts show: the charts of units appear from {min}."
+    "chartsFrom": "The charts appear with {min} settled",
+    "ofMin": "{n} of {min}",
+    "whySample": "With fewer picks, a few lucky days would look like a trend."
   },
   "funnel": {
     "label": "How a pick of the day gets here",
@@ -602,5 +603,11 @@
       "chosen": "Chosen team:",
       "rival": "Opponent:"
     }
+  },
+  "row": {
+    "model": "PrediGol {pct}",
+    "market": "Market {pct}",
+    "ev": "EV {ev}",
+    "hint": "Tap a price to add it to your parlay; the bookmark keeps it in My picks."
   }
 }

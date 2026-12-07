@@ -8,10 +8,10 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { Segmented } from "@/components/ui/segmented";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ArrowRight, Target, Trophy } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Target, Trophy } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { currentLocaleTag, formatDateLong, formatTime, shiftDay } from "@/lib/time";
+import { cn } from "@/lib/utils";
+import { currentLocaleTag, shiftDay } from "@/lib/time";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { RelatedPick } from "@/lib/api/v1/types_me_today";
 import type { DailyBoard } from "@/lib/api/v1/types_records";
@@ -27,6 +27,7 @@ import {
 } from "@/product/shared/States";
 import { EvaluationBadge } from "./Badges";
 import { DailyItemCard } from "./DailyItemCard";
+import { DailyItemRow } from "./DailyItemRow";
 import { DayFacts } from "./DayNav";
 import { DEFAULT_DAILY_ORDER, orderDaily, type DailyOrder } from "./dailyOrder";
 import { noPickView, type NoPickLoad } from "./noPick";
@@ -35,11 +36,6 @@ import { NoPickState } from "./NoPickState";
 import { TransparencyLink } from "@/product/transparency/TransparencyLink";
 
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
-
-/** The product day is a calendar day in the board's own zone (America/Bogota). */
-function dayLabel(day: string, zone: string): string {
-  return formatDateLong(`${day}T12:00:00Z`, zone);
-}
 
 /** «Picks de hoy», «Picks de ayer», «Picks del 4 de diciembre» (lámina K08): the set's title says its day. */
 function dayTitle(day: string, today: string): string {
@@ -161,39 +157,39 @@ function DailySetBlockBody({
       </Card>
     );
   } else if (variant === "home") {
+    // Lámina I01/I06 (auditoría correctiva, 6-dic): the best pick on its full card, the others as compact cards under it
+    // (beside it at a desk), and how a price reaches Mi parlay under the list.
     body = (
-      <ul
-        aria-label={t("records.daily.list")}
-        data-testid="daily-list"
-        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0 @5xl:grid-cols-3 [&::-webkit-scrollbar]:hidden"
-      >
-        {items.map((item) => {
-          const own = mine?.get(item.rank);
-          const ours = own && own.fixture_id === item.match.fixture_id ? own : undefined;
-          return (
-            <li
-              key={item.rank}
-              id={ours ? pickAnchor(item.rank) : undefined}
-              data-mine={ours ? "true" : undefined}
-              className="w-[88%] max-w-[23rem] shrink-0 snap-start rounded-xl text-caption transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-primary md:w-auto md:max-w-none"
-            >
-              {ours ? <MineChips related={ours} /> : null}
-              <DailyItemCard item={item} compact evaluation={evaluation} />
-            </li>
-          );
-        })}
-        <li className="w-40 shrink-0 snap-start md:w-auto">
-          <Link
-            to="/picks"
-            className="flex h-full min-h-[9rem] flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border-strong p-5 text-center text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-elevated text-primary">
-              <ArrowRight aria-hidden className="h-5 w-5" />
-            </span>
-            {t("home.picks.allTile")}
-          </Link>
-        </li>
-      </ul>
+      <>
+        <ul
+          aria-label={t("records.daily.list")}
+          data-testid="daily-list"
+          className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start"
+        >
+          {items.map((item, i) => {
+            const own = mine?.get(item.rank);
+            const ours = own && own.fixture_id === item.match.fixture_id ? own : undefined;
+            return (
+              <li
+                key={item.rank}
+                id={ours ? pickAnchor(item.rank) : undefined}
+                data-mine={ours ? "true" : undefined}
+                className="min-w-0 rounded-xl text-caption transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-primary"
+              >
+                {ours ? <MineChips related={ours} /> : null}
+                {i === 0 ? (
+                  <DailyItemCard item={item} compact evaluation={evaluation} />
+                ) : (
+                  <DailyItemRow item={item} evaluation={evaluation} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-caption text-muted-foreground" data-testid="daily-hint">
+          {t("records.row.hint")}
+        </p>
+      </>
     );
   } else {
     body = (
@@ -223,17 +219,9 @@ function DailySetBlockBody({
     >
       <div className="flex flex-wrap items-end justify-between gap-2">
         <SectionHeader
-          className="min-w-0"
+          className={cn("min-w-0", variant === "home" && "flex-1")}
           title={title ?? (nav ? dayTitle(nav.day, nav.today) : t("records.daily.title"))}
-          subtitle={
-            board && variant === "home"
-              ? t("records.daily.subtitle", { date: dayLabel(board.day, board.timezone) }) +
-                // Inicio: every block says when it was read (plan UX, A9; section 24)
-                (variant === "home" && query.dataUpdatedAt
-                  ? ` · ${t("home.today.updated", { time: formatTime(query.dataUpdatedAt) })}`
-                  : "")
-              : undefined
-          }
+          // lámina I01: «Picks del día» and «Ver los N»; when it was read is said once, on «El día en PrediGol» (plan UX, A9)
           icon={
             // lámina K08: «Picks de hoy» on its own on the page; Inicio keeps its mark
             variant === "home" ? (
@@ -242,7 +230,17 @@ function DailySetBlockBody({
               <Trophy aria-hidden className="h-4 w-4 text-gold" />
             )
           }
-          action={variant === "home" ? { label: t("home.picks.seeAll"), to: "/picks" } : undefined}
+          action={
+            variant === "home"
+              ? {
+                  label:
+                    items.length > 0
+                      ? t("home.picks.seeCount", { count: items.length })
+                      : t("home.picks.seeAll"),
+                  to: "/picks",
+                }
+              : undefined
+          }
         />
         <div className="flex items-center gap-2">
           {variant === "page" && items.length > 1 ? (
@@ -262,14 +260,6 @@ function DailySetBlockBody({
                 { value: "value", label: t("records.daily.byValue") },
               ]}
             />
-          ) : null}
-          {items.length > 0 && variant !== "page" ? (
-            <span
-              className="numeric mb-0.5 text-caption text-muted-foreground"
-              data-testid="daily-count"
-            >
-              {t("records.daily.count", { count: items.length })}
-            </span>
           ) : null}
         </div>
       </div>

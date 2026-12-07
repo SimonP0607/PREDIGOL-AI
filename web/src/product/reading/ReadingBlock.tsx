@@ -317,13 +317,15 @@ function Frame({
       data-testid="match-reading"
       className="min-w-0 rounded-xl border border-border bg-card"
     >
-      <header className="flex items-start justify-between gap-3 px-4 pt-3.5">
+      {/* Lámina P04: «ANÁLISIS PREDIGOL» as the section's overline, and when it was written under it on a phone (beside it
+          the title broke into two lines and the hour into three). */}
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 pt-3.5 [&>*:last-child:not(:first-child)]:max-sm:basis-full [&>*:last-child:not(:first-child)]:max-sm:text-left">
         <div className="min-w-0">
           <h2
             id={titleId}
-            className="flex items-center gap-2 font-display text-[0.95rem] font-bold uppercase tracking-[0.08em]"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-primary"
           >
-            <BookOpenText aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+            <BookOpenText aria-hidden className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 break-words">{t("match.readingBlock.title")}</span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground" data-testid="reading-label">
