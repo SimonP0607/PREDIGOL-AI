@@ -608,6 +608,38 @@ two languages are compared. «eleven matches», «the first eleven minutes» and
 checked."""
 
 
+TENS: Final[dict[str, dict[str, int]]] = {
+    "en": dict(zip(("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"), range(20, 100, 10), strict=True)),
+    "es": dict(zip(("treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"), range(30, 100, 10), strict=True)),
+}
+UNITS: Final[dict[str, dict[str, int]]] = {
+    "en": {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9},
+    "es": {"un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9},
+}
+COMPOUND: Final[dict[str, re.Pattern[str]]] = {
+    "en": re.compile(rf"\b({'|'.join(TENS['en'])})[- ]({'|'.join(UNITS['en'])})\b"),
+    "es": re.compile(rf"\bveinti({'|'.join(UNITS['es'])})\b|\b({'|'.join(TENS['es'])}) y ({'|'.join(UNITS['es'])})\b"),
+}
+"""IA-320. A number from 21 to 99 in words is one number: «veintidós meses» is «twenty-two months», never a twenty and a two. Comparing the
+two languages, the English read «twenty» and «two» and the Spanish nothing, so «hace veintidós meses» refused its «twenty-two months ago»;
+checking a sentence against its facts, «twenty-three months ago» was a «three» that no meeting has (readers' chronicles since 4-dic-2026)."""
+
+
+def _compounds(words: str, lang: str) -> tuple[str, list[tuple[str, float]]]:
+    """IA-320. ``words`` (folded) without its numbers from 21 to 99 written in words, and each one as written with its value."""
+    values: list[tuple[str, float]] = []
+
+    def take(m: re.Match[str]) -> str:
+        parts = [g for g in m.groups() if g]
+        if lang == "es" and len(parts) == 1:  # «veintidós»
+            values.append((m.group(0), 20.0 + UNITS["es"][parts[0]]))
+        else:
+            values.append((m.group(0), float(TENS[lang][parts[0]] + UNITS[lang][parts[1]])))
+        return " "
+
+    return COMPOUND[lang].sub(take, words), values
+
+
 @dataclass(frozen=True)
 class Figure:
     raw: str
@@ -625,7 +657,9 @@ def figures(text: str, lang: str) -> list[Figure]:
         except ValueError:
             continue
         out.append(Figure(raw, abs(value), len(n.split(".", 1)[1]) if "." in n else 0))
-    for word in re.findall(r"[a-z]+", LINEUP[lang].sub(" ", fold(text))):
+    words, spelled = _compounds(LINEUP[lang].sub(" ", fold(text)), lang)  # IA-320: «twenty-three» is 23, never a three
+    out += [Figure(raw, value, 0) for raw, value in spelled]
+    for word in re.findall(r"[a-z]+", words):
         if word in SPELLED[lang]:
             out.append(Figure(word, float(SPELLED[lang][word]), 0))
     return out
@@ -917,6 +951,7 @@ NOT_A_QUANTITY: Final[dict[str, re.Pattern[str]]] = {
 and «el once» or «el once inicial» is the starting XI, never eleven of something («repetir el once» / «keep the side»); IA-048, the English
 «starting eleven» too (``LINEUP``)."""
 
+
 BOTH_SIDES: Final[dict[str, re.Pattern[str]]] = {
     "en": re.compile(r"\b(?:the )?two (?:[a-z-]+ )?(?:sides|teams|clubs|rivals)\b|\bbetween the two\b(?=\s*[.,;:)]|\s*$)"
                      r"|\bthe two (?=(?:drew|met|meet|have|had|played|play|shared|share|are|were|went|go|will|faced|face|clashed|clash)\b)"),
@@ -930,35 +965,6 @@ before comparing, as «ambos» and «both» already are (IA-032). Measured on 7-
 «the English says other numbers than the Spanish», 4 of the 15 refused pairs were only this; replayed over the 9.146 sentence pairs of 666
 accepted v3 chronicles that main finds equal, it makes none unequal. «los dos partidos», «the two meetings», «los dos primeros» and «the two
 leaders» are still two of something: still compared."""
-TENS: Final[dict[str, dict[str, int]]] = {
-    "en": dict(zip(("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"), range(20, 100, 10), strict=True)),
-    "es": dict(zip(("treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"), range(30, 100, 10), strict=True)),
-}
-UNITS: Final[dict[str, dict[str, int]]] = {
-    "en": {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9},
-    "es": {"un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9},
-}
-COMPOUND: Final[dict[str, re.Pattern[str]]] = {
-    "en": re.compile(rf"\b({'|'.join(TENS['en'])})[- ]({'|'.join(UNITS['en'])})\b"),
-    "es": re.compile(rf"\bveinti({'|'.join(UNITS['es'])})\b|\b({'|'.join(TENS['es'])}) y ({'|'.join(UNITS['es'])})\b"),
-}
-"""IA-320. A number from 21 to 99 in words is one number: «veintidós meses» is «twenty-two months», never a twenty and a two (the English
-read «twenty» and «two» and the Spanish nothing, so «hace veintidós meses» refused its «twenty-two months ago»). Comparing only."""
-
-
-def _compounds(words: str, lang: str) -> tuple[str, list[float]]:
-    """IA-320. ``words`` (folded) without its numbers from 21 to 99 written in words, and their values."""
-    values: list[float] = []
-
-    def take(m: re.Match[str]) -> str:
-        parts = [g for g in m.groups() if g]
-        if lang == "es" and len(parts) == 1:  # «veintidós»
-            values.append(20.0 + UNITS["es"][parts[0]])
-        else:
-            values.append(float(TENS[lang][parts[0]] + UNITS[lang][parts[1]]))
-        return " "
-
-    return COMPOUND[lang].sub(take, words), values
 
 
 def _numbers_key(text: str, lang: str, names: Iterable[str] = ()) -> Counter[float]:
@@ -973,7 +979,7 @@ def _numbers_key(text: str, lang: str, names: Iterable[str] = ()) -> Counter[flo
     found = [f.value for f in figures(text, lang) if f.raw[:1].isdigit() or f.raw[:1] in "-+\u2212"]
     words = BOTH_SIDES[lang].sub(" ", NOT_A_QUANTITY[lang].sub(" ", fold(_strip_names(text, names))))
     words, spelled = _compounds(words, lang)
-    found += spelled
+    found += [value for _, value in spelled]
     found += [float(CROSS_WORDS[lang].get(w) or CROSS_PAIRS[lang][w]) for w in re.findall(r"[a-z]+", words)
               if w in CROSS_WORDS[lang] or w in CROSS_PAIRS[lang]]
     return Counter(round(v, 3) for v in found if v >= 2 or v != int(v))

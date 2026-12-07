@@ -2,7 +2,7 @@
 
 **Qué pasaba.** La crónica de lectores se escribe en español y en inglés, y cada frase debe decir las mismas cifras en los dos idiomas. Si el inglés dice otras cifras que el español, la frase se quita. Si quitarla deja un párrafo vacío o se pierde más de un tercio de la crónica, la crónica entera se rechaza.
 
-**Medido (solo lectura, crónicas v3 de lectores desde el 4-dic, cuando empezó el rescate de frases de IA-264, hasta el 7-dic a las 05:20 UTC).**
+**Medido (solo lectura, crónicas v3 de lectores desde el 4-dic, cuando empezó el rescate de frases de IA-264, hasta el 7-dic a las 05:05 UTC).**
 
 - 100 de las 538 crónicas aceptadas (19 %) perdieron al menos una frase por este motivo: 111 frases. En 23, la frase perdida era la primera del resumen, la que presenta el partido.
 - Hubo 34 partidos sin crónica antes del pitido. En 7, este motivo estaba entre los fallos de la última crónica intentada, y en 2 era el único.
@@ -21,6 +21,7 @@
 
 1. «the two sides / teams / clubs», «between the two» (al final de la frase), «the two drew / met / have…» y «los dos equipos / clubes», «entre los dos» se leen como «ambos» y «both»: los dos equipos del partido, no una cantidad. «Ambos» y «both» ya no se contaban (IA-032).
 2. Un número del 21 al 99 escrito en palabras es un solo número: «veintidós» = «twenty-two» = 22. Antes el inglés contaba un 20 y un 2, y el español nada.
+3. Lo mismo al comprobar cada idioma contra sus datos. «twenty-three months ago» se leía como un «three» que ningún dato tiene y la frase se quitaba («numbers not in what it cites: three»); ahora es un 23, que se comprueba contra el partido citado. En 7 días no hay ninguna frase aceptada con un número así en palabras, así que esto no puede quitar ninguna que hoy pase.
 
 **Comprobado.**
 

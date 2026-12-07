@@ -496,6 +496,17 @@ def test_the_two_sides_and_a_number_over_twenty_in_words_compare_as_they_mean_ia
     assert key("El HSV está a seis puntos de las plazas internacionales.", "es") != key(
         "HSV are playing to stay clear of the drop.", "en"), "a figure said in one language only is still refused"
     assert key("Dos equipos por encima.", "es") != key("Three teams above them.", "en"), "three teams are still three"
+    meeting = (*[f for f in FACTS if f.ref != "P:h2h.meeting.1"],
+               F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=3, goals_away=0, winner="home", months_ago=23,
+                 competition="Premier League"))
+
+    def why(text: str, lang: str = "en") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:h2h.meeting.1"]), lang=lang, section="h2h", inp=inp(facts=meeting))
+
+    assert why("Manchester United won 3-0 twenty-three months ago in the Premier League.") is None, "not a «three» of nothing"
+    assert why("Manchester United ganó 3-0 hace veintitrés meses en la Premier League.", "es") is None
+    assert why("Manchester United won 3-0 twenty-five months ago.") == "numbers not in what it cites: twenty-five"
+    assert why("Manchester United ganó 3-0 hace treinta y cinco meses.", "es") == "numbers not in what it cites: treinta y cinco"
 
 
 def _risk(text: str, lang: str = "es", section: str = "risks", refs: tuple[str, ...] = ("E:103",)) -> str | None:
