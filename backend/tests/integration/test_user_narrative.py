@@ -405,6 +405,36 @@ def test_a_refused_chronicle_leaves_the_facts_with_its_reasons_and_is_never_paid
     assert again.counts["already_answered"] == 1 and again.counts["errors"] == 0
 
 
+def test_a_chronicle_lost_to_its_shape_is_tried_once_more_at_its_next_turn_ia322(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-322: an answer with a wrong shape is the provider's fault, not a verdict: the same input is tried once more at the match's next
+    turn, and a chronicle that then passes is written."""
+    fid, _, ids = match(db, world, seed, ko=AT + timedelta(hours=20))
+    good = answer(ids)
+    wrong = copy.deepcopy(good)
+    wrong["en"]["es"] = copy.deepcopy(wrong["es"])
+    first = run(db, Model(wrong, wrong, wrong))
+    assert first.counts["invalid_output"] == 1, first.counts
+    assert run(db, Model()).counts["due"] == 0, "not before its next turn"
+    later = run(db, Model(good), later=un.RECHECK_AFTER + timedelta(minutes=1))
+    assert later.counts["ok"] == 1, later.counts
+    rows = db.execute("SELECT status FROM ai.user_narratives WHERE fixture_id = %s AND version = %s ORDER BY id",
+                      (fid, un.VERSION)).fetchall()
+    assert [r[0] for r in rows] == ["invalid_output", "ok"]
+
+
+def test_an_input_lost_to_its_shape_twice_is_not_paid_for_again_ia322(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-322: once more, never a loop: an input whose two tries came back with a wrong shape is answered, like a refused one."""
+    _, _, ids = match(db, world, seed, ko=AT + timedelta(hours=20))
+    wrong = answer(ids)
+    wrong["en"]["es"] = copy.deepcopy(wrong["es"])
+    assert run(db, Model(wrong, wrong, wrong)).counts["invalid_output"] == 1
+    turn = un.RECHECK_AFTER + timedelta(minutes=1)
+    assert run(db, Model(wrong, wrong, wrong), later=turn).counts["invalid_output"] == 1
+    third = run(db, Model(), later=2 * turn)  # a model with no answer: asking it would fail the match
+    assert third.counts["already_answered"] == 1 and third.counts["errors"] == 0, third.counts
+
 def test_a_chronicle_that_says_more_than_the_facts_allow_keeps_the_first_sentences_or_is_refused_ia310(
         db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
     """IA-310: a paragraph over its limit keeps its first sentences up to the limit (6 of the readers' 40 refusals of 48 h had no other
