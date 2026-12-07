@@ -244,8 +244,9 @@ describe("the parts", async () => {
     expect(html).toContain('data-testid="news-lead-graphic"');
     expect(html).not.toContain("<img");
     expect(html).toContain('data-has-logo="false"');
-    expect(html).toContain('data-initials="AC"');
-    expect(html).toContain('data-initials="RA"');
+    // the lead's 64 px crests carry the canvas's three-letter code
+    expect(html).toContain('data-initials="ACO"');
+    expect(html).toContain('data-initials="RAL"');
     expect(html).toContain("Titular p1");
     expect(html).toContain("Resumen de p1");
     expect(html).toContain('rel="noopener noreferrer"');
@@ -265,7 +266,7 @@ describe("the parts", async () => {
     const lead = await wrap(<LeadCard entry={withCrests} now={NOW} />);
     expect(lead).toContain('src="https://crests.example/cordillera.png"');
     expect(lead).toContain('src="https://crests.example/altiplano.png"');
-    expect(lead).not.toContain('data-initials="AC"');
+    expect(lead).not.toContain('data-initials="ACO"');
     // the lead shows each crest twice: on its graphic and on the link to the match, home first
     expect(lead.split('src="https://crests.example/cordillera.png"').length - 1).toBe(2);
     // the row of a team that hosts shows the home crest; one that visits, the away one
