@@ -471,6 +471,33 @@ def test_twice_and_what_only_looks_like_a_number_compare_as_they_mean_ia032() ->
     assert key("Ganó los dos partidos.", "es") != key("It won all three matches.", "en"), "a different quantity is still refused"
 
 
+def test_the_two_sides_and_a_number_over_twenty_in_words_compare_as_they_mean_ia320() -> None:
+    """IA-320 (LAB, 7-dic-2026): pairs the readers' chronicle refused for «other numbers» that say the same thing. «the two sides», «between
+    the two», «the two drew» and «los dos equipos» are both sides of the match, never a count; «veintidós» is «twenty-two». Two of something
+    is still two, and a different quantity, a missing figure or a different number over twenty is still refused."""
+    key = un._numbers_key
+    assert key("Ambos equipos se enfrentaron hace más de 2 años en la FA Cup, con un empate 3-3 tras la prórroga.", "es") == key(
+        "The two sides met more than 2 years ago in the FA Cup, drawing 3-3 after extra time.", "en")
+    assert key("Es el único precedente registrado entre ambos, por lo que el historial no permite extraer una tendencia.", "es") == key(
+        "It is the only meeting on record between the two, so the head-to-head offers no clear trend.", "en")
+    assert key("Los dos equipos luchan por el ascenso y se encuentran a 13 puntos de la zona de descenso.", "es") == key(
+        "Both teams are fighting for promotion and sit 13 points above the relegation zone.", "en")
+    assert key("Hace 15 meses el Hertha ganó 3-0 en Hannover, y hace 19 meses ambos empataron 1-1.", "es") == key(
+        "15 months ago Hertha won 3-0 at Hannover, and 19 months ago the two drew 1-1.", "en")
+    assert key("Es un derbi entre dos clubes de Dubái.", "es") == key("It is a derby between two Dubai-area clubs.", "en")
+    assert key("Hace veintidós meses cayó 1-4 en casa ante el Zwolle.", "es") == key("Twenty-two months ago Sittard lost 1-4 at home to Zwolle.", "en")
+    assert key("Hace 22 meses cayó 1-4 en casa.", "es") == key("Twenty-two months ago they lost 1-4 at home.", "en")
+    assert key("Hace treinta y un días.", "es") == key("Thirty-one days ago.", "en")
+    assert key("Empató 1-1 y 0-0 en las dos citas siguientes.", "es") == key("It drew 1-1 and 0-0 in the two meetings that followed.", "en")
+    assert key("Es un duelo entre los dos primeros de la tabla.", "es") == key("It is a meeting between the two leaders of the table.", "en")
+    assert key("Empató 1-1 y 0-0 en las dos citas siguientes.", "es") != key("It drew 1-1 and 0-0 in the three meetings that followed.", "en")
+    assert key("Notts County ganó los dos partidos.", "es") != key("Notts County have won both matches.", "en"), "two matches are still two"
+    assert key("Hace veintidós meses cayó 1-4.", "es") != key("Twenty-three months ago they lost 1-4.", "en"), "a different number is refused"
+    assert key("El HSV está a seis puntos de las plazas internacionales.", "es") != key(
+        "HSV are playing to stay clear of the drop.", "en"), "a figure said in one language only is still refused"
+    assert key("Dos equipos por encima.", "es") != key("Three teams above them.", "en"), "three teams are still three"
+
+
 def _risk(text: str, lang: str = "es", section: str = "risks", refs: tuple[str, ...] = ("E:103",)) -> str | None:
     return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section=section, inp=inp())
 
