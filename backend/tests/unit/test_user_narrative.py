@@ -14,6 +14,7 @@ import ast
 import copy
 import datetime as dt
 import json
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -812,3 +813,31 @@ def test_a_parameter_name_is_never_told_to_a_reader_ia311() -> None:
     assert "only the system says" in (why("Manchester United llega con 3 victorias, con un ppg de 2,0.") or "")
     assert "only the system says" in (why("Manchester United arrive with a PPG of 2.0.", lang="en") or "")
     assert why("Manchester United suma 2,0 puntos por partido en sus últimos 5.") is None
+
+
+def test_a_chronicle_whose_only_risk_is_a_run_already_told_keeps_without_risks_ia319() -> None:
+    """IA-319 (7 days to 7-dic-2026): 19 v3 chronicles refused only for an empty risks paragraph, all of them with a winless run as the
+    story's only risk, told in its side's paragraph. Kept without the risks paragraph; refused as before when there is anything else to
+    tell among the risks, or when the run is told nowhere."""
+    run = F("P:streak.home", "home", "streak_winless", side="home", team=MU, n=5)
+    facts = (*[f for f in FACTS if f.code not in ("absence", "key_absences")], run)
+    story_in = inp(facts=facts, news=(), caps={"summary": 2, "home": 4, "away": 4, "h2h": 2, "risks": 3})
+    data = good()
+    data["news"] = []
+    for lang, text in (("es", "Manchester United lleva 5 partidos sin ganar."), ("en", "Manchester United are 5 matches without a win.")):
+        data[lang]["home"] = [data[lang]["home"][0], S(text, "P:streak.home")]
+        data[lang]["away"] = data[lang]["away"][:1]
+        data[lang]["risks"] = []
+    out = un.NarrativeOut.model_validate(data)
+    refused = un.validate(out, story_in)
+    assert {p.where for p in refused.problems} == {"es.risks", "en.risks"}, [p.as_json() for p in refused.problems]
+    kept = un.salvage(out, story_in, refused)
+    assert kept.ok and kept.content is not None, [p.as_json() for p in kept.problems]
+    assert [s["key"] for s in kept.content["es"]] == ["summary", "home", "away", "h2h"], "the chronicle without its risks paragraph"
+    assert any("taken out (IA-264): empty" in p.why for p in kept.dropped)
+    untold = un.NarrativeOut.model_validate({**data, "es": {**data["es"], "home": data["es"]["home"][:1]},
+                                             "en": {**data["en"], "home": data["en"]["home"][:1]}})
+    assert not un.salvage(untold, story_in, un.validate(untold, story_in)).ok, "the run told nowhere: still refused"
+    rumour = replace(story_in, news=(news(103, "RUMOR", RUMOUR),))
+    assert not un.salvage(out, rumour, un.validate(out, rumour)).ok, "a rumour to tell among the risks: still refused"
+

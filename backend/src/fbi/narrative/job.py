@@ -66,7 +66,7 @@ import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from datetime import time as clock_at
 from decimal import Decimal
@@ -1042,6 +1042,31 @@ _OVER: Final = re.compile(r"^\d+ sentences \(at most \d+\)$")
 _PARAGRAPH: Final = re.compile(r"^(?P<lang>es|en)\.(?P<section>[a-z0-9]+)$")
 
 
+RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
+"""The news that make a story «risky» (``fbi.api.services.story._risky``), with an absence or a winless run."""
+
+
+def risks_told_elsewhere(out: Any, inp: NarrativeInput, sections: Sequence[str]) -> bool:
+    """IA-319 (readers' chronicles of 7 days to 7-dic-2026): 19 v3 chronicles were refused ONLY for an empty «risks» paragraph - 15 matches
+    had no chronicle at all - and in all 19 the only thing that made the story «risky» was a side's winless run, which the side's own
+    paragraph had already told («lleva cinco partidos sin ganar»); the prompt says never to repeat a fact nor invent a risk. Such a
+    chronicle is kept without its risks paragraph when: the story has no absence and no rumour, contradictory or probable news, it has a
+    winless run, and that run is cited, in both languages, by a sentence of another paragraph. Pure."""
+    if "risks" not in inp.sections or any(f.code == "absence" for f in inp.facts) or any(n.status in RISKY_NEWS for n in inp.news):
+        return False
+    runs = {f.ref for f in inp.facts if f.code == "streak_winless"}
+    if not runs:
+        return False
+    for lang in ("es", "en"):
+        body = getattr(out, lang)
+        if getattr(body, "risks", None):
+            return False
+        cited = {r.strip() for s in sections if s != "risks" and s in inp.sections for x in getattr(body, s) for r in x.refs}
+        if not any(_covered(c, runs) for c in cited):
+            return False
+    return True
+
+
 def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequence[str] = SECTIONS,
             extra: ExtraCheck | None = None, trim_over: bool = False) -> Verdict:
     """IA-264. The chronicle of ``out`` without the sentences ``refused`` names (each taken out in BOTH languages), when the refusal is
@@ -1058,8 +1083,15 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     form - and for 5 of them it was the only kind of fault. IA-310: the readers' v3 too - of its 40 refusals of 48 h (6-dic-2026), 17
     named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all."""
     drop: dict[str, set[int]] = {}
+    no_risks = any(p.why == "empty" and p.where in ("es.risks", "en.risks") for p in refused.problems) and risks_told_elsewhere(
+        out, inp, sections)
+    if no_risks:  # IA-319: judged as the same chronicle without a risks paragraph (its run is told where its side is told)
+        inp = replace(inp, caps={k: v for k, v in inp.caps.items() if k != "risks"},
+                      asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k != "risks"})
     for p in refused.problems:
         m = _INDEXED.match(p.where)
+        if no_risks and p.why == "empty" and p.where in ("es.risks", "en.risks"):
+            continue
         if m is None:
             over = _PARAGRAPH.match(p.where) if trim_over and _OVER.match(p.why) else None
             if over is not None and over.group("section") in inp.sections:
