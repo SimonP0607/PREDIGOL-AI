@@ -79,6 +79,8 @@ jobs:
         run: bash backend/deploy/release/ci_ssh_setup.sh
       - name: Qué hay que lanzar (y si producción sigue siendo de GitHub)
         id: what
+        env:
+          AUTO_INFRA_REVIEW: ${{ vars.AUTO_DEPLOY_INFRA_REVIEW }}
         run: |
           set -euo pipefail
           out="$(bash backend/deploy/release/ci_auto_plan.sh predigol-gh "$GITHUB_SHA")"
@@ -128,7 +130,14 @@ jobs:
               state="$(head -n 1 <<< "$out")"
               echo "[$i] $state"
               case "$state" in
-                "STATE: deployed"*) echo "$out" | tail -n 8; { echo "### Desplegado"; echo "\`$state\`"; } >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+                "STATE: deployed"*)
+                  echo "$out" | tail -n 8
+                  # SEG-006 (H-CI-03): smoke, roles, verification and reads must all be 0; otherwise it is deployed but NOT good.
+                  if [[ "$state" != *"smoke=0 roles=0 verify=0 verify_not_ok=0 post_reads=0"* ]]; then
+                    { echo "### Desplegado CON FALLOS"; echo "\`$state\`"; echo "Producción ejecuta la versión nueva, pero alguna comprobación posterior falló: leer chain.log, smoke.log y verify.log en el servidor."; } >> "$GITHUB_STEP_SUMMARY"
+                    exit 1
+                  fi
+                  { echo "### Desplegado"; echo "\`$state\`"; } >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
                 "STATE: stopped"*) echo "$out"; { echo "### La cadena SE DETUVO"; echo '```'; echo "$out"; echo '```'; echo "Nada se revierte solo: leer chain.log en el servidor y decidir."; } >> "$GITHUB_STEP_SUMMARY"; exit 1 ;;
               esac
             else
