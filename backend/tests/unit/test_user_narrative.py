@@ -992,6 +992,32 @@ def test_a_position_beside_the_name_and_the_code_of_a_place_ia326() -> None:
     assert why("Liverpool está a 8 puntos de la plaza de la Conference League.") is None
 
 
+def test_the_true_places_are_checked_in_shadow_too_and_a_distance_to_the_right_place_ia327() -> None:
+    """IA-327 (readers' chronicles of 8-dic-2026, 14:09 UTC, FBI_CONTEXT_PLACES in shadow): «VVV Venlo ocupa la tercera plaza de ascenso
+    directo» of a 3rd in the play-off places and «West Ham está a 1 punto de la zona de ascenso directo» of a side one point below the
+    PLAY-OFF. The facts carry no place in shadow; the checks read the places the packet carries (never sent to the model)."""
+    v5 = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=3, zone="promotion"),
+          F("P:stakes.home.u", "home", "stakes_gap_up", side="home", team=MU, gap=2, zone="promotion"),
+          F("P:stakes.away", "away", "stakes_gap_up", side="away", team=LIV, gap=1, zone="promotion"))
+    truth = {"home": {"place": "playoff", "place_above": "promotion"}, "away": {"place_above": "playoff"}}
+    shadow, blind = inp(facts=v5, places=truth), inp(facts=v5)
+
+    def why(text: str, lang: str = "es", i: Any = shadow, refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=i)
+
+    assert shadow.hash == blind.hash, "the true places are not part of the input's hash"
+    assert "places" not in json.dumps(shadow.body())
+    assert "a direct promotion place" in (why("Manchester United ocupa la tercera plaza, en zona de ascenso directo.") or "")
+    assert why("Manchester United ocupa la tercera plaza, en zona de ascenso directo.", i=blind) is None, "unknown places: not judged"
+    assert "a direct promotion place" in (why("Manchester United ocupa la tercera plaza de ascenso directo.") or "")
+    assert why("Manchester United es tercero, en zona de playoff, a 2 puntos del ascenso directo.") is None
+    assert "a distance to direct promotion" in (why("Liverpool está a 1 punto de la zona de ascenso directo.") or "")
+    assert "a distance to direct promotion" in (why("Liverpool are 1 point off automatic promotion.", "en") or "")
+    assert why("Liverpool está a 1 punto de la zona de playoff.") is None
+    assert "a distance to the play-off" in (why("Manchester United está a 2 puntos de los playoffs.", refs=("P:stakes.home",)) or "")
+    assert why("Liverpool está a 1 punto de la zona de ascenso directo.", i=blind) is None
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
