@@ -196,16 +196,21 @@ GLOSSARY: Final[dict[str, str]] = {
                    "competition's own confederation - write «plazas internacionales» / «international places», never «European» nor the "
                    "name of a continental competition no fact names; relegation, promotion], in position [rank]",
     "stakes_gap_up": "the team is [gap] points BELOW the zone above it [zone], points it needs to reach it (a [gap] puntos de esa zona; "
-                     "never «por encima»)",
-    "stakes_gap_down": "the team is [gap] points ABOVE the zone below it [zone] (sus [gap] puntos de margen; never «por debajo»)",
+                     "never «por encima»): it is NOT in that zone, and its [place] is the place of THAT zone, never the team's own (a "
+                     "[gap] puntos de la plaza de playoff; never «ocupa» nor «está en» that place)",
+    "stakes_gap_down": "the team is [gap] points ABOVE the zone below it [zone] (sus [gap] puntos de margen; never «por debajo»): it is NOT "
+                       "in that zone - never «salir de ella» -, and its [place] is the place of THAT zone, never the team's own",
     "stakes_pressure": "what the team plays for [pressure: title, europe = international (continental) places - never «European» "
                        "-, relegation, promotion, playoff; settled = nothing left in the table]; with [leader_gap] the team is that many "
                        "points behind the leader (0: it leads, [lead] points clear of the second) and is in the title race. Any stakes_* fact may carry "
                        "[place], the EXACT place: ucl = UEFA Champions League, uel = UEFA Europa League, uecl = UEFA Conference League, "
                        "libertadores = Copa Libertadores, sudamericana = Copa Sudamericana, concacaf_cl = Copa de Campeones de la Concacaf, "
                        "leagues_cup = Leagues Cup, afc_cl = AFC Champions League, caf_cl = CAF Champions League, continental = a continental "
-                       "place the table does not name («plaza internacional»), relegation_playoff = the relegation play-off; name a "
-                       "competition only when [place] names it",
+                       "place the table does not name («plaza internacional»), promotion = a DIRECT promotion place («ascenso directo»), "
+                       "playoff = a place in the play-offs (for promotion, or the league's own play-off for a place abroad; never «ascenso "
+                       "directo»), relegation = direct relegation, relegation_playoff = the relegation play-off; name a competition only when "
+                       "[place] names it. Only stakes_zone puts a team IN a zone or a place, and only its [rank] gives a team's position "
+                       "(sexto, 6.º): a team with no stakes_zone has no position to tell",
     "first_leg": "the first leg's score: [home_goals] of today's home side, [away_goals] of today's away side",
     "tie_outlook": "the aggregate after 90 minutes: the home side [home] is ahead if it wins today by [ahead_from] goals or "
                    "more (0: a draw is enough; negative: it may lose by that many), level if its margin is [level_at]",
@@ -799,6 +804,196 @@ BOTH_BEFORE: Final = 30
 true of a side six points above it, and «Ninguno de los dos...» far before is about something else (readers' chronicles of 72 h)."""
 
 
+IN_PLACE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"(?<!\bno )(?<!\bno esta )(?<!entrar )(?<!meterse )(?<!colarse )(?<!terminar )(?<!acabar )(?<!quedar )(?<!estar )"
+                     r"(?<!volver )(?<!regresar )(?<!situarse )(?<!instalarse )(?<!plaza )(?<!puesto )(?<!lugar )"
+                     r"\b(?:en|dentro de|ocupa|ocupan|ocupando)(?: (?:la|las|los|el|un|una))? "
+                     r"(?:zona|plazas?|puestos?|posicion(?:es)?|lugar(?:es)?) de\b(?P<what>[^,.;:()]{0,40})"),
+    "en": re.compile(r"(?<!\bnot )(?<!finish )(?<!finishing )(?<!end )(?<!ending )(?<!\bbe )(?<!\bstay )(?<!\bget )(?<!break )(?<!\bplace )(?<!\bspot )"
+                     r"\b(?:in|inside|occup(?:y|ies|ying)|hold(?:s|ing)?)(?: (?:a|an|the|one of the))? "
+                     r"(?P<what>(?:(?!(?:for|to|of|from|near|outside|behind|below|above|off|towards|reach)\b)[a-z-]+ ){0,3}?)"
+                     r"(?:zone|places?|spots?|positions?|berths?)\b(?!'s)"),
+}
+"""IA-323 (readers' chronicles of 8-dic-2026, the hour ``FBI_CONTEXT_PLACES`` was on): the words that put a team IN a play-off or a
+direct promotion place. «El Benevento ocupa una plaza de playoff por el ascenso a 3 puntos de distancia» and «Blackburn ocupa la plaza de
+playoff de ascenso con un punto menos que la zona de ascenso directo» of sides one and three points BELOW the play-off places - their
+``stakes_gap_up`` carried the place of the zone above, and it was read as their own; «Mantova está en la zona de promoción por el ascenso
+directo» of a 3rd in the play-off places. ``what`` - the words after the zone, up to the first comma - says which place: read by
+``PLACE_DIRECT`` and ``PLACE_PLAYOFF``. Not read: a distance («a 3 puntos de la plaza de playoff»), a wish («pelea por una plaza de
+playoff», «busca entrar en zona de playoff», «playing for a place in the playoff zone»), a denial («no está en»)."""
+PLACE_DIRECT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bascenso directo\b|\bpromocion directa\b"),
+    "en": re.compile(r"\b(?:automatic|direct)(?: promotion)?\b"),
+}
+PLACE_PLAYOFF: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bplay-?offs?\b|\bplay offs?\b|\bliguilla\b"),
+    "en": re.compile(r"\bplay-?offs?\b|\bplay offs?\b"),
+}
+PLACE_UP: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bascenso\b|\bpromocion\b"),
+    "en": re.compile(r"\bpromotion\b"),
+}
+"""«zona de ascenso», «plaza de promoción», «promotion places»: a place up, direct or through the play-off - in Spanish football «promoción» is
+the play-off, elsewhere the promotion zone, so it names no one of them."""
+PLACE_DOWN: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:permanencia|descenso|salvacion)\b"),
+    "en": re.compile(r"\b(?:relegation|drop|survival)\b"),
+}
+"""A place down: the zone itself is ``IN_RELEGATION``'s (IA-304); its play-off («plaza de playoff de descenso») is judged here with
+stakes-v6, which names it (``relegation_playoff``) - with stakes-v5 any relegation play-off is ``RELEGATION_PLAYOFF``'s (IA-315)."""
+SIDE_WORDS: Final[dict[str, dict[str, re.Pattern[str]]]] = {
+    "es": {"home": re.compile(r"\b(?:el|los) (?:(?:equipo|conjunto|cuadro) )?local(?:es)?\b"),
+           "away": re.compile(r"\b(?:el|los) (?:(?:equipo|conjunto|cuadro) )?visitantes?\b")},
+    "en": {"home": re.compile(r"\bthe home (?:side|team)\b|\bthe hosts\b"),
+           "away": re.compile(r"\bthe (?:away (?:side|team)|visitors|guests)\b")},
+}
+NAME_STOP: Final = frozenset({"real", "union", "city", "united", "club", "town", "sport", "sports", "athletic", "atletico", "deportivo",
+                              "racing", "nacional", "calcio", "football", "futbol", "county", "rovers", "wanderers", "albion", "jong"})
+"""IA-323. Who a claim is about: the last team named before it - by its whole name, or by a word of its name of four letters or more that
+the other team's name does not have and that is not a common word («Sporting» of Sporting Gijón, «Ceuta» of AD Ceuta FC) - or «el local»,
+«los visitantes». «Amarante ocupa el 16.º puesto, en la plaza de playoff de permanencia, y AVS también está en la plaza de playoff de
+permanencia» is about AVS, four points above it (LAB of 8-dic-2026). Nobody named before it: the claim is about the cited sides together."""
+OUT_OF_IT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:zona|puestos) de descenso\b[^.;]{0,80}?\b(?:(?:salir|escapar|huir) de (?:ella|ellos|alli)|abandonarla)\b"),
+    "en": re.compile(r"\b(?:relegation|drop) (?:zone|places)\b[^.;]{0,80}?\b(?:get|gets|getting|climb|climbs|climbing|escape|escapes|"
+                     r"escaping|move|moves|moving|pull|pulls|pulling)(?: \w+)? out of (?:it|them)\b"),
+}
+"""IA-323: «Watford está a un punto de la zona de descenso y lucha por salir de ella» of a side one point ABOVE it - IA-304 / IA-315 in
+other words: «salir de ella» puts the side in the zone. «lucha por no caer en ella», «alejarse de ella» do not."""
+
+ORDINALS: Final[dict[str, dict[str, int]]] = {
+    "es": {
+        **{w: n for n, forms in enumerate((
+            ("primero", "primer", "primera"), ("segundo", "segunda"), ("tercero", "tercer", "tercera"), ("cuarto", "cuarta"),
+            ("quinto", "quinta"), ("sexto", "sexta"), ("septimo", "septima", "setimo", "setima"), ("octavo", "octava"),
+            ("noveno", "novena"), ("decimo", "decima"), ("undecimo", "undecima", "decimoprimero", "decimoprimera"),
+            ("duodecimo", "duodecima", "decimosegundo", "decimosegunda"), ("decimotercero", "decimotercer", "decimotercera"),
+            ("decimocuarto", "decimocuarta"), ("decimoquinto", "decimoquinta"), ("decimosexto", "decimosexta"),
+            ("decimoseptimo", "decimoseptima"), ("decimoctavo", "decimoctava", "decimooctavo", "decimooctava"),
+            ("decimonoveno", "decimonovena", "decimonono", "decimonona"), ("vigesimo", "vigesima")), start=1) for w in forms},
+        **{f"vigesimo{u}": 20 + n for n, u in enumerate(("primero", "segundo", "tercero", "cuarto"), start=1)},
+        **{f"vigesima{u}": 20 + n for n, u in enumerate(("primera", "segunda", "tercera", "cuarta"), start=1)},
+    },
+    "en": {
+        **{w: n for n, w in enumerate(("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+                                       "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth",
+                                       "eighteenth", "nineteenth", "twentieth"), start=1)},
+        **{f"twenty-{u}": 20 + n for n, u in enumerate(("first", "second", "third", "fourth"), start=1)},
+    },
+}
+_ORD = {lang: "|".join(sorted(words, key=len, reverse=True)) for lang, words in ORDINALS.items()}
+RANK_WORDS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:ocupa|ocupan|ocupando|en|desde) (?:la|el) (?P<o>{_ORD['es']}) (?:posicion|puesto|lugar)\b"
+                     rf"|\b(?P<v>{_ORD['es']}) clasificad[oa]s?\b"
+                     rf"|\b(?:es|son|marcha|marchan|llega|llegan|va|van|sigue|siguen|figura|figuran|esta|estan|termino|acabo) "
+                     rf"(?P<b>{_ORD['es']})\b(?=\s*(?:[,.;:)]|$|(?:y|e|con|a|en la tabla|de la tabla|de la clasificacion|tras|mientras"
+                     rf"|pero|aunque|frente|ante|por detras|por delante)\b))"),
+    "en": re.compile(rf"\b(?:in|occup(?:y|ies|ying)|from) (?:the )?(?P<o>{_ORD['en']}) (?:place|position|spot)\b"
+                     rf"|\b(?:is|are|sits?|sitting|lies|lie|lying|stands?|standing|in|was|were|remain|remains) (?:the )?"
+                     rf"(?P<b>{_ORD['en']})\b(?=\s*(?:[,.;:)]|$|(?:and|with|on|in the table|in the standings|of the table|after|while"
+                     rf"|but|ahead|behind|place|position)\b))"),
+}
+"""IA-323: a position in the table written in words is checked like the digits of «13.º» (``figures``): against the [rank] of a cited
+``stakes_zone``. «Bolton ocupa la sexta posición» / «Bolton are sixth» of a side five points below the play-off places, with no
+``stakes_zone`` and so no position among its facts (8-dic-2026); in 7 days of readers' chronicles, «el quinto clasificado de la zona de
+ascenso» and «el visitante es tercero» of sides below that zone. Only the words that put a team in a position: «la segunda vez», «Segunda
+División», «the first time», «pelea por la sexta plaza», «a dos puntos de la sexta posición», «sixth place is six points away» are not
+read."""
+SELF_CORRECTION: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"(?:\.\.\.|…)\s*(?:no|perdon|mejor dicho|corrijo)\b"),
+    "en": re.compile(r"(?:\.\.\.|…)\s*(?:no|wait|sorry|i mean|or rather)\b"),
+}
+"""IA-323: «mientras Bolton es quinto... no, Bolton está a 5 puntos de la zona de playoff» (8-dic-2026) - a sentence that corrects itself
+is never shown."""
+
+
+def _sides_named(whole: str, lang: str, cited: Sequence[Fact]) -> list[tuple[int, str]]:
+    """IA-323: where each cited side is named in the folded sentence, in order: (position, side) - see ``NAME_STOP``."""
+    names: dict[str, str] = {}
+    for f in cited:
+        side, team = f.params.get("side"), f.params.get("team")
+        if side in ("home", "away") and isinstance(team, str) and team.strip():
+            names.setdefault(side, fold(team).strip())
+    words = {side: {w for w in re.findall(r"[^\W_]+", name) if len(w) >= 4 and w not in NAME_STOP} for side, name in names.items()}
+    marks: list[tuple[int, str]] = []
+    for side, name in names.items():
+        other = set().union(*(w for o, w in words.items() if o != side))
+        for key in (name, *sorted(words[side] - other)):
+            marks += [(m.start(), side) for m in re.finditer(rf"(?<![^\W_]){re.escape(key)}(?![^\W_])", whole)]
+    for side, rx in SIDE_WORDS[lang].items():
+        marks += [(m.start(), side) for m in rx.finditer(whole)]
+    return sorted(marks)
+
+
+def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-323 (readers' chronicles of 8-dic-2026 with ``FBI_CONTEXT_PLACES=on``, and a LAB of 30 matches): a team put IN a place - a
+    play-off, a direct promotion, a place up of either kind, the relegation play-off - that no cited ``stakes_zone`` gives it, when a cited
+    fact shows it outside: a ``stakes_gap_up`` to that place (its [place] with stakes-v6; its promotion zone with stakes-v5, where the
+    promotion zone holds the play-off places too - QPR 8th), a distance to the relegation play-off, or a ``stakes_zone`` of another place
+    (stakes-v6). The claim is about the last side named before it (``_sides_named``), or about the cited sides together. With stakes-v5 a
+    promotion zone may be a play-off place or a direct one, so a ``stakes_zone`` of it allows both. A play-off told of sides with no zone
+    and no distance (the Champions League's own play-off, the A-League's: a ``stakes_pressure`` only) is not judged: the reading has no
+    fact of that zone (``ZONES``), and 21 sentences of 7 days of readers' chronicles tell it. «ambos» right before needs two. ``whole``
+    is the folded sentence WITH its names."""
+    zones = [f for f in cited if f.code == "stakes_zone"]
+    ups = ("playoff", "promotion")
+
+    def holds(f: Fact, kind: str) -> bool:
+        place, zone = f.params.get("place"), f.params.get("zone")
+        if place is not None:
+            return place in ups if kind == "up" else bool(place == kind)
+        if kind == "relegation_playoff":
+            return False
+        return zone == "promotion" if kind == "promotion" else zone in ("promotion", "playoff", "europe")
+
+    def outside(f: Fact, kind: str) -> bool:
+        place, zone = f.params.get("place"), f.params.get("zone")
+        if kind == "relegation_playoff":
+            return (f.code in ("stakes_gap_up", "stakes_gap_down") and place == "relegation_playoff") or (
+                f.code == "stakes_zone" and place is not None and place != "relegation_playoff")
+        if f.code == "stakes_gap_up":
+            return place in ups if place is not None else zone == "promotion"
+        if f.code == "stakes_zone" and place is not None:
+            return place not in ups if kind == "up" else place != kind and (place in ups or place.startswith("relegation"))
+        return False
+
+    marks = _sides_named(whole, lang, cited)
+
+    def about(at: int) -> str | None:
+        before = [side for pos, side in marks if pos < at]
+        return before[-1] if before else None
+
+    for m in IN_PLACE[lang].finditer(whole):
+        what = m.group("what")
+        down, playoff = PLACE_DOWN[lang].search(what) is not None, PLACE_PLAYOFF[lang].search(what) is not None
+        if down:
+            kind = "relegation_playoff" if playoff else None
+        else:
+            kind = ("promotion" if PLACE_DIRECT[lang].search(what) else "playoff" if playoff
+                    else "up" if PLACE_UP[lang].search(what) else None)
+        if kind is None:
+            continue
+        side = about(m.start())
+        mine = [f for f in cited if side is None or f.params.get("side") == side]
+        if not any(outside(f, kind) for f in mine):
+            continue
+        there = {f.params.get("side") for f in zones if holds(f, kind)}
+        told = {"promotion": "a direct promotion place", "playoff": "a play-off place", "up": "a promotion place",
+                "relegation_playoff": "the relegation play-off"}[kind]
+        if not there or (side is not None and side not in there):
+            return f"puts a team in {told} that no cited fact puts there ({m.group(0).strip()!r})"
+        if BOTH[lang].search(whole[max(0, m.start() - BOTH_BEFORE):m.start()]) is not None and len(there) < 2:
+            return f"puts both teams in {told} when the facts put one"
+    if (out := OUT_OF_IT[lang].search(whole)) is not None and not any(f.params.get("zone") == "relegation" for f in zones):
+        return f"puts a team in the relegation zone that no cited fact puts there ({out.group(0)!r})"
+    for m in RANK_WORDS[lang].finditer(whole):
+        side = about(m.start())
+        ranks = {f.params.get("rank") for f in zones if side is None or f.params.get("side") == side}
+        word = next(g for g in m.groups() if g)
+        if ORDINALS[lang][word] not in ranks:
+            return f"tells a position no cited fact gives ({m.group(0).strip()!r})"
+    return None
+
 YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
@@ -899,6 +1094,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     folded = fold(bare)
     if (m := FORBIDDEN[lang].search(folded)) is not None:
         return f"forbidden phrase: {m.group(0)!r}"
+    if (m := SELF_CORRECTION[lang].search(folded)) is not None:
+        return f"corrects itself: {m.group(0)!r}"  # IA-323
     conf = confederation(inp.country)
     if conf is not None and conf != "UEFA" and (m := EUROPEAN.search(folded)) is not None:
         return f"names Europe ({m.group(0)!r}) in a {conf} competition"
@@ -935,6 +1132,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
             "relegation_playoff" in f.params.values() for f in cited):
         return f"tells a relegation play-off that no cited fact names ({m.group(0)!r})"  # IA-315
     if (why := _direction_problem(folded, lang, cited)) is not None:
+        return why
+    if (why := _place_problem(fold(text), lang, cited)) is not None:
         return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
