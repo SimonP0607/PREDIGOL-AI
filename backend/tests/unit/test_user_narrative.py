@@ -954,6 +954,27 @@ def test_a_place_and_a_position_are_told_only_where_a_cited_stakes_zone_puts_the
     assert "a position no cited fact gives" in (why("Liverpool es tercero y Manchester United es tercero, a 3 puntos.", facts=mixed) or "")
 
 
+def test_the_second_position_of_a_pair_is_checked_too_ia324() -> None:
+    """IA-324 (a readers' chronicle rewritten on 8-dic-2026, 09:59 UTC): «Swansea ocupa la quinta posición, en zona de ascenso, y Bolton
+    la sexta, a cinco puntos…» of a Bolton with no position among its facts. A position told once for two sides is checked for both."""
+    facts = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=5, zone="promotion"),
+             F("P:stakes.away", "away", "stakes_gap_up", side="away", team=LIV, gap=5, zone="promotion"))
+    both = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=7, zone="promotion"),
+            F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=6, zone="promotion"))
+
+    def why(text: str, lang: str = "es", f: tuple[Any, ...] = facts) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
+                                 inp=inp(facts=f))
+
+    assert "a position no cited fact gives" in (why("Manchester United ocupa la quinta posición, en zona de ascenso, y Liverpool la "
+                                                     "sexta, a 5 puntos de la zona de ascenso.") or "")
+    assert "a position no cited fact gives" in (why("Manchester United are fifth, in the promotion zone, and Liverpool sixth, 5 points "
+                                                     "behind it.", "en") or "")
+    assert why("Manchester United ocupa la séptima posición y Liverpool la sexta, ambos en zona de ascenso.", f=both) is None
+    assert why("Manchester United are seventh and Liverpool sixth.", "en", f=both) is None
+    assert why("Se han enfrentado dos veces: la primera, con victoria de Manchester United.") is None, "no position before it"
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
