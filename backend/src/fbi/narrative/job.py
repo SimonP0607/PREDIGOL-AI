@@ -1096,6 +1096,76 @@ def _distance_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | Non
     return None
 
 
+COUNT_WORDS: Final[dict[str, dict[str, int]]] = {lang: {**UNITS[lang], **SPELLED[lang]} for lang in ("es", "en")}
+_N: Final = {lang: r"(?:\d+|" + "|".join(sorted(COUNT_WORDS[lang], key=len, reverse=True)) + ")" for lang in ("es", "en")}
+RECORD: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:(?P<verb>gan|venc|perd|empat)\w* (?:solo |apenas |unicamente )?(?P<k>{_N['es']})"
+                     rf"|(?P<k2>{_N['es']}) (?P<noun>victorias?|triunfos?|derrotas?|empates?)) (?:de|en) (?:sus|los)"
+                     rf"(?: (?P<m>{_N['es']}))? ultimos(?: (?P<m2>{_N['es']}))?\b"),
+    "en": re.compile(rf"\b(?:(?P<verb>won|beat|lost|drew|drawn) (?:only |just )?(?P<k>{_N['en']})"
+                     rf"|(?P<k2>{_N['en']}) (?P<noun>wins?|victories|defeats?|losses|loss|draws?)) (?:of|in|from) (?:their|its|the)"
+                     rf"(?: (?P<m>{_N['en']}))? last(?: (?P<m2>{_N['en']}))?\b"),
+}
+"""IA-330 (fifth v4 sample of 8-dic-2026): «ha ganado cuatro de sus últimos seis» of a side whose cited form is five results with
+three wins. A count of wins, defeats or draws in the last N matches is checked against the cited results of that side: its ``form``
+(the sequence, oldest first) or its ``result`` facts one by one. The numbers check only asks that 4 and 6 appear somewhere in what
+the sentence cites, never that they go together."""
+RECORD_ELSEWHERE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^\W*(?:\w+ ){0,2}(?:en casa|como local|fuera|a domicilio|como visitante|lejos|de visita|en (?:la )?liga|en (?:la )?copa"
+                     r"|en (?:el )?campeonato|ligueros?|de liga|de copa|oficiales|enfrentamientos?|duelos?|cruces|choques|derbis|visitas"
+                     r"|desplazamientos|salidas|ante|contra|frente a|cara a cara)\b"),
+    "en": re.compile(r"^\W*(?:\w+ ){0,2}(?:at home|home|away|on the road|on their travels|on its travels|in the league|league|in the cup|cup"
+                     r"|meetings?|encounters?|head-to-heads?|derbies|visits|trips|against|versus|vs)\b"),
+}
+"""A count of the last matches at home, away, in one competition or against today's rival is a record the form does not give: not
+judged. Nor is any count in a sentence that cites the head-to-head or the record at this venue."""
+OUTCOME_OF: Final = {"gan": "W", "venc": "W", "perd": "L", "empat": "D", "won": "W", "beat": "W", "lost": "L", "drew": "D", "drawn": "D",
+                     "victoria": "W", "triunfo": "W", "derrota": "L", "empate": "D", "win": "W", "victorie": "W", "defeat": "L",
+                     "losse": "L", "loss": "L", "draw": "D"}
+
+
+def _record_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-330: «K de sus últimos M» / «K wins in their last M» against the cited results of the side named last before it (or of the only
+    side whose results are cited). Unknown when no cited fact gives that side's last M results: then it is a record no fact gives."""
+    if any(f.code.startswith("h2h") or f.code == "venue_record" for f in cited):
+        return None
+    marks = _sides_named(whole, lang, cited)
+    for m in RECORD[lang].finditer(whole):
+        if RECORD_ELSEWHERE[lang].search(whole[m.end():m.end() + 40]) is not None:
+            continue
+        k_raw, m_raw = m.group("k") or m.group("k2"), m.group("m") or m.group("m2")
+        if m_raw is None:
+            continue
+        k, last = (int(x) if x.isdigit() else COUNT_WORDS[lang][x] for x in (k_raw, m_raw))
+        word = (m.group("verb") or m.group("noun")).rstrip("s")
+        outcome = OUTCOME_OF.get(word)
+        if outcome is None or k > last:
+            continue
+        before = [side for pos, side in marks if pos < m.start()]
+        sides = {f.params.get("side") for f in cited if f.code in ("form", "result")}
+        side = before[-1] if before else (next(iter(sides)) if len(sides) == 1 else None)
+        if side is None:
+            continue
+        known = {s: _last_results(cited, s, last) for s in sides | {side}}
+        if any(sq.count(outcome) == k for seqs in known.values() for sq in seqs):
+            continue  # true of a cited side: a name between the side and its record («X, que recibe a Y, ganó…») is no lie
+        if not known[side]:
+            return f"tells a record of the last {last} that no cited result gives ({m.group(0)!r})"
+        return f"tells a record of the last {last} that the cited results contradict ({m.group(0)!r})"
+    return None
+
+
+def _last_results(cited: Sequence[Fact], side: Any, last: int) -> list[str]:
+    """IA-330: the side's last ``last`` outcomes («WDL»), from each cited ``form`` long enough, or from its cited ``result`` facts 1 to
+    ``last``."""
+    seqs = [str(f.params.get("sequence") or "") for f in cited if f.code == "form" and f.params.get("side") == side]
+    out = [sq[-last:] for sq in seqs if len(sq) >= last]
+    results = {f.params.get("order"): f.params.get("outcome") for f in cited if f.code == "result" and f.params.get("side") == side}
+    if not out and all(results.get(i) in ("W", "D", "L") for i in range(1, last + 1)):
+        out = ["".join(str(results[i]) for i in range(last, 0, -1))]
+    return out
+
+
 YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
@@ -1243,6 +1313,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     if (why := _place_problem(fold(text), lang, placed)) is not None:
         return why
     if (why := _distance_problem(fold(text), lang, placed)) is not None:
+        return why
+    if (why := _record_problem(fold(text), lang, cited)) is not None:
         return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
