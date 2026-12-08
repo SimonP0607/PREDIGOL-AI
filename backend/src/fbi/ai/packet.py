@@ -152,8 +152,8 @@ SELECT observed_at, before_kickoff, after_kickoff FROM core.fixture_kickoff_chan
 STANDINGS_SQL = """
 SELECT st.team_id, st.group_key, st.rank, st.points, st.played, st.goals_diff, st.form, st.description,
        st.snapshot_at, st.home_played, st.home_wins, st.home_draws, st.home_losses, st.away_played, st.away_wins,
-       st.away_draws, st.away_losses
-  FROM core.standings st
+       st.away_draws, st.away_losses, t.name AS team_name
+  FROM core.standings st LEFT JOIN core.teams t ON t.id = st.team_id
  WHERE st.competition_season_id = %(season)s AND st.snapshot_at = %(snapshot)s AND st.group_key = ANY(%(keys)s)
 """
 """The rows of the tables ``fbi.competitions.tables.match_tables`` chose for the match, in the one snapshot it chose (taken by the
@@ -632,8 +632,10 @@ class PacketBuilder:
                 left = [x["round"] for x in _rows(self.conn, REMAINING_SQL, {
                     "season": f["season_id"], "team": team, "kickoff": f["kickoff_at"]})]
                 conf = confederation(f.get("competition_country"))
+                # IA-316: a reserve side of the table takes no promotion place; it goes to the next side that can go up
+                ineligible = frozenset(int(x["team_id"]) for x in rows if x["group_key"] == group and ctx.reserve_team(x.get("team_name")))
                 st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage), with_places=places_on,
-                                uefa=conf == "UEFA", confederation=conf)
+                                uefa=conf == "UEFA", confederation=conf, ineligible=ineligible)
                 if st is not None and ctx.reserve_team(f.get(f"{side}_name")):
                     st = ctx.without_promotion(st)  # IA-312: a reserve side cannot go up to its first team's league
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
