@@ -303,6 +303,13 @@ SYSTEM: Final = (
 RETRY_NOTE: Final = ("\n\nYOUR PREVIOUS ANSWER WAS REFUSED for these reasons - write the whole answer again, fixing every one of "
                      "them:\n{problems}")
 
+SHAPE_HINT_V3: Final = ("Answer with exactly three keys at the top - es, en and news -; es and en are objects with only the paragraph keys, "
+                        "never a string; news is the list of translations, an empty list when there is nothing to translate.")
+"""IA-314: what the readers' chronicle (v3) is told when its answer came back with a wrong shape - in 48 h of 6-dic-2026, 139 of its 840
+calls did (the news list inside es and en, the Spanish inside «en» or written as a string), and 8 chronicles of 24 h were lost to it. Only
+the retry carries it: a LAB run of 50 paired matches with the same words at the end of the prompt had as many wrong shapes (14 % against
+11 %), of another kind, and no chronicle lost against two; so the v3 prompt itself does not change."""
+
 
 # ── the input of one call ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -1209,10 +1216,14 @@ class Spec:
     """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
     7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
     guard is never loosened for them. IA-298: the shape's call is one more than ``ATTEMPTS`` (at most three calls), so an answer refused for
-    its shape still gets the second chance at its content that every other answer gets."""
+    its shape still gets the second chance at its content that every other answer gets. IA-314: the v3 too, and an answer its own model
+    refuses for its shape (the guard in shadow lets it through: «es.news: Extra inputs are not permitted») counts as a refused shape."""
+    shape_hint: str = "Answer with exactly two keys at the top, es and en, each with only the paragraph keys."
+    """IA-314: what the shape's retry asks for - the v4's two keys (``SHAPE_HINT_V3``: the v3's three)."""
 
 
-V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3)
+V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3,
+                 retry_invalid=True, shape_hint=SHAPE_HINT_V3)
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,
@@ -1250,7 +1261,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
                 # IA-298: that call is one MORE, never the content's own second chance (a refused shape used to spend it)
                 shape_retry = 1
                 note = RETRY_NOTE.format(problems="- the answer does not follow the schema: " + "; ".join(call.rejected[:8])
-                                         + ". Answer with exactly two keys at the top, es and en, each with only the paragraph keys.")
+                                         + ". " + spec.shape_hint)
                 continue
             break
         try:
@@ -1260,9 +1271,14 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
         except ValidationError as exc:
             error = "invalid_output: " + "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
                                                    for e in exc.errors()[:4])
-            if call.result.extra.get("stop_reason") == "max_tokens":
+            cut = call.result.extra.get("stop_reason") == "max_tokens"
+            if cut:
                 error = f"cut at max_tokens ({error})"
             note = RETRY_NOTE.format(problems=f"- the answer does not follow the schema: {error[:400]}")
+            if spec.retry_invalid and shape_retry == 0 and not cut:
+                # IA-314: a shape its own model refuses (the guard in shadow let it through) is the same refused shape: one call more
+                shape_retry = 1
+                note += ". " + spec.shape_hint
             continue
         verdict = validate(parsed, inp, sections=spec.sections, extra=spec.extra)
         if best is None or len(verdict.problems) < len(best.problems) or verdict.ok:
