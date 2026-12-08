@@ -80,6 +80,10 @@ export function isSettled(status: string): boolean {
 }
 
 const STAT_LABEL = "text-label leading-tight text-subtle-foreground";
+/** Under 26 rem a figure is a row - its name on the left in plain words, its value on the right (lámina L01, 390). */
+const NARROW_ROW =
+  "flex items-center justify-between gap-x-3 gap-y-1 border-t border-gold/15 pt-3 @[26rem]:block @[26rem]:border-0 @[26rem]:pt-0";
+const NARROW_LABEL = `${STAT_LABEL} @max-[26rem]:font-sans @max-[26rem]:text-caption @max-[26rem]:font-normal @max-[26rem]:normal-case @max-[26rem]:tracking-normal @max-[26rem]:text-muted-foreground`;
 
 function Summary({
   parlay,
@@ -120,23 +124,24 @@ function Summary({
             {formatOdds(parlay.combined_odds)}
           </dd>
         </div>
-        <div>
-          <dt className={STAT_LABEL} title={t("records.parlay.pAllLowHelp")}>
+        {/* Lámina L01 at 390: under 26 rem the big price has its cell and the other two are label-and-value rows. */}
+        <div className={NARROW_ROW}>
+          <dt className={NARROW_LABEL} title={t("records.parlay.pAllLowHelp")}>
             {t("records.parlay.pAllLow")}
           </dt>
-          <dd className="numeric mt-1.5 text-lg font-semibold leading-none">
+          <dd className="numeric text-lg font-semibold leading-none @[26rem]:mt-1.5">
             {fmtPct(p, p !== null && p < 0.01 ? 2 : 1)}
           </dd>
         </div>
-        <div>
-          <dt className={STAT_LABEL}>{t("records.labels.result")}</dt>
-          <dd className="mt-1.5 flex flex-wrap items-center gap-2">
+        <div className={cn(NARROW_ROW, "flex-wrap")}>
+          <dt className={NARROW_LABEL}>{t("records.labels.result")}</dt>
+          <dd className="flex flex-wrap items-center gap-2 @[26rem]:mt-1.5">
             <ParlayOutcomeBadge status={parlay.status} progress={parlay.progress} />
             {settled ? <Units value={parlay.profit_units} className="text-sm" /> : null}
           </dd>
           {legs.pending < legs.total ? (
             <dd
-              className="mt-1 text-caption text-muted-foreground"
+              className="basis-full text-caption text-muted-foreground @[26rem]:mt-1"
               data-testid="parlay-legs-standing"
             >
               {standing.join(" · ")}

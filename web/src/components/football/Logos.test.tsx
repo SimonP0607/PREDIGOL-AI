@@ -110,3 +110,21 @@ describe("a team without a crest («Noche de partido», the system's sheet 4)", 
     expect(html).not.toContain("border-radius");
   });
 });
+
+describe("the canvas's three-letter code on a crest without a picture (E01, I01, P01)", () => {
+  test("one word: its first three letters; several: the first letter of the first and two of the last", async () => {
+    const { crestCode } = await import("./crestCode");
+    expect(crestCode("Colombia")).toBe("COL");
+    expect(crestCode("Países Bajos")).toBe("PBA");
+    expect(crestCode("Unión Caribe")).toBe("UCA");
+    expect(crestCode("Deportivo Laguna")).toBe("DLA");
+    expect(crestCode("FC Barcelona")).toBe("BAR");
+  });
+
+  test("from 32 px the shield carries the code; a row's small crest keeps two initials", () => {
+    const big = renderToStaticMarkup(<TeamLogo src={null} name="Unión Caribe" size={40} />);
+    expect(big).toContain('data-initials="UCA"');
+    const small = renderToStaticMarkup(<TeamLogo src={null} name="Unión Caribe" size={24} />);
+    expect(small).toContain('data-initials="UC"');
+  });
+});
