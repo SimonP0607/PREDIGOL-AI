@@ -50,8 +50,12 @@ def confederation(country: str | None) -> Confederation | None:
     return None
 
 
-EUROPEAN: Final = re.compile(r"\beurop\w*|\buefa\b|\bchampions league\b|\bconference league\b|\bliga de campeones\b|\bliga europa\b")
-"""Europe and its club competitions, on folded text (no accents, lower case), in Spanish or English."""
+EUROPEAN: Final = re.compile(r"\beurop\w*|\buefa\b|(?<!afc )(?<!caf )(?<!ofc )(?<!concacaf )\bchampions league\b|\bconference league\b"
+                             r"|\bliga de campeones\b(?! de la (?:afc|caf|concacaf|ofc)\b)|\bliga europa\b")
+"""Europe and its club competitions, on folded text (no accents, lower case), in Spanish or English. IA-318: a confederation's own Champions
+League is not Europe's - «AFC Champions League Elite / Two», «CAF Champions League», «Liga de Campeones de la AFC». The reading hid 18 of
+the 77 readers' chronicles of Asian leagues of 7 days (6-dic-2026) for a result told «en la AFC Champions League Two»: the guard took
+out only the match's own competition, not the one of a past result."""
 
 
 def fold(text: str) -> str:
