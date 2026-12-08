@@ -1042,6 +1042,30 @@ def test_out_of_relegation_marking_a_zone_and_the_first_place_outside_ia328() ->
     assert "a position no cited fact gives" in (why("Manchester United sit in the first place outside the play-off places.", "en") or "")
 
 
+def test_direct_relegation_told_apart_from_its_play_off_ia329() -> None:
+    """IA-329 (fourth places LAB of 8-dic-2026): «El Amarante llega en zona de descenso directo» of the 16th in the relegation play-off,
+    «el AVS está 4 puntos por encima de la zona de descenso directo» of a side four points over the play-off, «Marine … a 10 puntos de
+    margen sobre la promoción al descenso» of a side ten points over direct relegation."""
+    facts = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=16, zone="relegation", place="relegation_playoff"),
+             F("P:stakes.home.d", "home", "stakes_gap_down", side="home", team=MU, gap=1, zone="relegation", place="relegation"),
+             F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=4, zone="relegation", place="relegation_playoff"))
+    direct = (F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=10, zone="relegation", place="relegation"),)
+
+    def why(text: str, lang: str = "es", f: tuple[Any, ...] = facts, refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=f, news=()))
+
+    assert "direct relegation that no cited fact" in (why("Manchester United llega en zona de descenso directo, en el puesto 16.") or "")
+    assert why("Manchester United ocupa el puesto 16, en zona de promoción por el descenso, a 1 punto del descenso directo.") is None
+    assert "a distance to direct relegation" in (why("Liverpool está 4 puntos por encima de la zona de descenso directo.",
+                                                     refs=("P:stakes.away",)) or "")
+    assert "a distance to direct relegation" in (why("Liverpool are 4 points clear of automatic relegation.", "en",
+                                                     refs=("P:stakes.away",)) or "")
+    assert why("Liverpool tiene 4 puntos de margen sobre la promoción al descenso.", refs=("P:stakes.away",)) is None
+    assert "the relegation play-off" in (why("Liverpool tiene 10 puntos de margen sobre la promoción al descenso.", f=direct,
+                                              refs=("P:stakes.away",)) or "")
+    assert why("Liverpool tiene 10 puntos de margen sobre el descenso directo.", f=direct, refs=("P:stakes.away",)) is None
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
