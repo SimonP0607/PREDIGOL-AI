@@ -66,7 +66,7 @@ import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from datetime import time as clock_at
 from decimal import Decimal
@@ -302,6 +302,13 @@ SYSTEM: Final = (
 
 RETRY_NOTE: Final = ("\n\nYOUR PREVIOUS ANSWER WAS REFUSED for these reasons - write the whole answer again, fixing every one of "
                      "them:\n{problems}")
+
+SHAPE_HINT_V3: Final = ("Answer with exactly three keys at the top - es, en and news -; es and en are objects with only the paragraph keys, "
+                        "never a string; news is the list of translations, an empty list when there is nothing to translate.")
+"""IA-314: what the readers' chronicle (v3) is told when its answer came back with a wrong shape - in 48 h of 6-dic-2026, 139 of its 840
+calls did (the news list inside es and en, the Spanish inside «en» or written as a string), and 8 chronicles of 24 h were lost to it. Only
+the retry carries it: a LAB run of 50 paired matches with the same words at the end of the prompt had as many wrong shapes (14 % against
+11 %), of another kind, and no chronicle lost against two; so the v3 prompt itself does not change."""
 
 
 # ── the input of one call ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -743,12 +750,35 @@ def _covered(ref: str, given: set[str]) -> bool:
 
 
 IN_RELEGATION: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"(?<!no esta )(?<!no )\ben (?:la |los )?(?:zona|puestos) de descenso\b"),
-    "en": re.compile(r"(?<!not )\bin the (?:relegation|drop) (?:zone|places)\b"),
+    "es": re.compile(r"(?<!no esta )(?<!no )\b(?:en (?:la |los )?(?:zona|puestos) de descenso"
+                     r"|(?:salir|escapar|huir|abandonar)(?: de)? (?:la |los )?(?:zona|puestos) de descenso"
+                     r"|dentro de (?:la )?zona de descenso"
+                     r"|ocupa (?:la |los |el |un |una )?(?:zona|puestos?|plaza|lugar|posicion) de descenso)\b"),
+    "en": re.compile(r"(?<!not )\b(?:in the (?:relegation|drop) (?:zone|places)(?!'s)"
+                     r"|(?:get|gets|getting|climb|climbs|climbing|escape|escapes|escaping|move|moves|moving|lift|lifts|lifting|pull|pulls"
+                     r"|pulling)(?: \w+)? out of the (?:relegation|drop) (?:zone|places)"
+                     r"|inside the (?:relegation|drop) zone"
+                     r"|occup(?:y|ies|ying) (?:a |the )?(?:relegation|drop) (?:zone|place|spot|position)s?)\b"),
 }
 """IA-304 (readers' chronicles of 6-dic-2026): «Krasnodar y Rubin, con ambos equipos en la zona de descenso» of two teams six and ten points
-above it, «Getafe y Valencia, ambos en zona de descenso» beside «Getafe está a un punto por encima». Read on the folded text."""
+above it, «Getafe y Valencia, ambos en zona de descenso» beside «Getafe está a un punto por encima». Read on the folded text. IA-315 (the
+fourth v4 sample, 6-dic-2026): the same claim in other words - «Mumbai City ... juega para salir de la zona de descenso» of a side one
+point ABOVE it, «Epitsentr juega para salir de la zona de descenso, a dos puntos por encima de ella» - «salir de», «dentro de», «ocupa».
+Only the words that put a side IN the zone: «para no caer en la zona», «alejarse del descenso» are not read."""
+RELEGATION_PLAYOFF: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:play-?offs?|play offs?|promocion|repesca|liguilla) (?:de|por la|por el|para la|para evitar el) "
+                     r"(?:permanencia|descenso|salvacion)\b"),
+    "en": re.compile(r"\brelegation play-?offs?\b|\bplay-?offs? (?:to avoid|against) relegation\b"),
+}
+"""IA-315 (the fourth v4 sample, 6-dic-2026): «Goa ocupa una posición de playoff de permanencia» of a side whose fact says it plays for the
+PLAYOFF (the title play-off of the Indian Super League); readers' chronicles of 72 h said «playoff de descenso» and «play-off de
+permanencia» of sides whose facts name no such play-off. A relegation play-off is told only when a cited fact names it
+(``relegation_playoff``, the places of stakes-v6)."""
 BOTH: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\b(?:ambos|los dos)\b"), "en": re.compile(r"\b(?:both|the two)\b")}
+BOTH_BEFORE: Final = 30
+"""IA-315: «ambos» puts both in the zone only when it comes right before the words that do («con ambos equipos en la zona de descenso»,
+«ambos en zona de descenso»): «Feirense ocupa el puesto 18, dentro de la zona de descenso, por lo que ambos juegan por la permanencia» is
+true of a side six points above it, and «Ninguno de los dos...» far before is about something else (readers' chronicles of 72 h)."""
 
 
 YEARS_FROM: Final = 24
@@ -881,8 +911,11 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         down = {f.params.get("side") for f in cited if f.code == "stakes_zone" and f.params.get("zone") == "relegation"}
         if not down:
             return f"puts a team in the relegation zone that no cited fact puts there ({m.group(0)!r})"
-        if BOTH[lang].search(folded) is not None and len(down) < 2:
+        if BOTH[lang].search(folded[max(0, m.start() - BOTH_BEFORE):m.start()]) is not None and len(down) < 2:
             return "puts both teams in the relegation zone when the facts put one"
+    if (m := RELEGATION_PLAYOFF[lang].search(folded)) is not None and not any(
+            "relegation_playoff" in f.params.values() for f in cited):
+        return f"tells a relegation play-off that no cited fact names ({m.group(0)!r})"  # IA-315
     if (why := _direction_problem(folded, lang, cited)) is not None:
         return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
@@ -1094,6 +1127,31 @@ _OVER: Final = re.compile(r"^\d+ sentences \(at most \d+\)$")
 _PARAGRAPH: Final = re.compile(r"^(?P<lang>es|en)\.(?P<section>[a-z0-9]+)$")
 
 
+RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
+"""The news that make a story «risky» (``fbi.api.services.story._risky``), with an absence or a winless run."""
+
+
+def risks_told_elsewhere(out: Any, inp: NarrativeInput, sections: Sequence[str]) -> bool:
+    """IA-319 (readers' chronicles of 7 days to 7-dic-2026): 19 v3 chronicles were refused ONLY for an empty «risks» paragraph - 15 matches
+    had no chronicle at all - and in all 19 the only thing that made the story «risky» was a side's winless run, which the side's own
+    paragraph had already told («lleva cinco partidos sin ganar»); the prompt says never to repeat a fact nor invent a risk. Such a
+    chronicle is kept without its risks paragraph when: the story has no absence and no rumour, contradictory or probable news, it has a
+    winless run, and that run is cited, in both languages, by a sentence of another paragraph. Pure."""
+    if "risks" not in inp.sections or any(f.code == "absence" for f in inp.facts) or any(n.status in RISKY_NEWS for n in inp.news):
+        return False
+    runs = {f.ref for f in inp.facts if f.code == "streak_winless"}
+    if not runs:
+        return False
+    for lang in ("es", "en"):
+        body = getattr(out, lang)
+        if getattr(body, "risks", None):
+            return False
+        cited = {r.strip() for s in sections if s != "risks" and s in inp.sections for x in getattr(body, s) for r in x.refs}
+        if not any(_covered(c, runs) for c in cited):
+            return False
+    return True
+
+
 def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequence[str] = SECTIONS,
             extra: ExtraCheck | None = None, trim_over: bool = False) -> Verdict:
     """IA-264. The chronicle of ``out`` without the sentences ``refused`` names (each taken out in BOTH languages), when the refusal is
@@ -1110,8 +1168,15 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     form - and for 5 of them it was the only kind of fault. IA-310: the readers' v3 too - of its 40 refusals of 48 h (6-dic-2026), 17
     named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all."""
     drop: dict[str, set[int]] = {}
+    no_risks = any(p.why == "empty" and p.where in ("es.risks", "en.risks") for p in refused.problems) and risks_told_elsewhere(
+        out, inp, sections)
+    if no_risks:  # IA-319: judged as the same chronicle without a risks paragraph (its run is told where its side is told)
+        inp = replace(inp, caps={k: v for k, v in inp.caps.items() if k != "risks"},
+                      asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k != "risks"})
     for p in refused.problems:
         m = _INDEXED.match(p.where)
+        if no_risks and p.why == "empty" and p.where in ("es.risks", "en.risks"):
+            continue
         if m is None:
             over = _PARAGRAPH.match(p.where) if trim_over and _OVER.match(p.why) else None
             if over is not None and over.group("section") in inp.sections:
@@ -1235,10 +1300,14 @@ class Spec:
     """IA-292: an answer the output guard refuses for its shape is asked once more with the reasons (the v4 only). Measured on 5-dic-2026:
     7 of 50 v4 answers were refused for their shape - the whole answer wrapped inside «en», or a ``form_placeholder`` left in - and the
     guard is never loosened for them. IA-298: the shape's call is one more than ``ATTEMPTS`` (at most three calls), so an answer refused for
-    its shape still gets the second chance at its content that every other answer gets."""
+    its shape still gets the second chance at its content that every other answer gets. IA-314: the v3 too, and an answer its own model
+    refuses for its shape (the guard in shadow lets it through: «es.news: Extra inputs are not permitted») counts as a refused shape."""
+    shape_hint: str = "Answer with exactly two keys at the top, es and en, each with only the paragraph keys."
+    """IA-314: what the shape's retry asks for - the v4's two keys (``SHAPE_HINT_V3``: the v3's three)."""
 
 
-V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3)
+V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3,
+                 retry_invalid=True, shape_hint=SHAPE_HINT_V3)
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,
@@ -1276,7 +1345,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
                 # IA-298: that call is one MORE, never the content's own second chance (a refused shape used to spend it)
                 shape_retry = 1
                 note = RETRY_NOTE.format(problems="- the answer does not follow the schema: " + "; ".join(call.rejected[:8])
-                                         + ". Answer with exactly two keys at the top, es and en, each with only the paragraph keys.")
+                                         + ". " + spec.shape_hint)
                 continue
             break
         try:
@@ -1286,9 +1355,14 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
         except ValidationError as exc:
             error = "invalid_output: " + "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
                                                    for e in exc.errors()[:4])
-            if call.result.extra.get("stop_reason") == "max_tokens":
+            cut = call.result.extra.get("stop_reason") == "max_tokens"
+            if cut:
                 error = f"cut at max_tokens ({error})"
             note = RETRY_NOTE.format(problems=f"- the answer does not follow the schema: {error[:400]}")
+            if spec.retry_invalid and shape_retry == 0 and not cut:
+                # IA-314: a shape its own model refuses (the guard in shadow let it through) is the same refused shape: one call more
+                shape_retry = 1
+                note += ". " + spec.shape_hint
             continue
         verdict = validate(parsed, inp, sections=spec.sections, extra=spec.extra)
         if best is None or len(verdict.problems) < len(best.problems) or verdict.ok:

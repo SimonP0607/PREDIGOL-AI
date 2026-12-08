@@ -14,6 +14,7 @@ import ast
 import copy
 import datetime as dt
 import json
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -793,6 +794,41 @@ def test_a_team_is_in_the_relegation_zone_only_where_a_cited_fact_puts_it_ia304(
     assert "no cited fact" in (why("Both sides are in the relegation zone.", FACTS, lang="en") or "")
 
 
+def test_the_relegation_zone_said_in_other_words_and_a_relegation_play_off_need_a_cited_fact_ia315() -> None:
+    """IA-315 (fourth v4 sample and readers' chronicles of 72 h, 6-dic-2026): «Mumbai City juega para salir de la zona de descenso» of a
+    side one point ABOVE it, «Mainz, que ocupa un puesto de descenso» six above it, «playing for a place in the relegation play-off» of
+    sides whose fact says the play-off (the title one). The words that put a side IN the zone need a cited stakes_zone; a relegation
+    play-off needs a cited fact naming it. «ambos» counts only right before the zone."""
+    above = (F("P:stakes.home", "home", "stakes_gap_down", side="home", team=MU, gap=1, zone="relegation"),
+             F("P:stakes.home.p", "home", "stakes_pressure", side="home", team=MU, pressure="playoff"),
+             F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=18, zone="relegation"))
+    refs = ("P:stakes.home", "P:stakes.home.p")
+
+    def why(text: str, lang: str = "es", r: tuple[str, ...] = refs, facts: tuple[Any, ...] = above) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(r)), lang=lang, section="summary", inp=inp(facts=facts))
+
+    for text in ("Manchester United juega para salir de la zona de descenso.", "Manchester United ocupa un puesto de descenso.",
+                 "Manchester United, dentro de la zona de descenso, recibe al Liverpool.",
+                 "Manchester United ocupa la posición de descenso a un punto de salir de la zona."):
+        assert "no cited fact puts there" in (why(text) or ""), text
+    for text in ("Manchester United are fighting to climb out of the relegation zone.", "Manchester United occupy a relegation place."):
+        assert "no cited fact puts there" in (why(text, "en") or ""), text
+    assert why("Manchester United está a 1 punto de la zona de descenso y lucha por no caer en ella.") is None
+    assert why("Manchester United, a 1 punto por encima de la zona de descenso, quiere alejarse del descenso.") is None
+    assert why("Manchester United are within the relegation zone's reach.", "en") is None, "the zone's reach is not the zone"
+    assert why("El Liverpool juega para salir de la zona de descenso.", r=("P:stakes.away",)) is None, "a side the fact puts there"
+    assert "relegation play-off" in (why("Manchester United juega por una plaza en el playoff de permanencia.") or "")
+    assert "relegation play-off" in (why("Manchester United play for a place in the relegation play-off.", "en") or "")
+    assert why("Manchester United pelea por una plaza de playoff.") is None
+    named = (*above, F("P:stakes.home.v6", "home", "stakes_pressure", side="home", team=MU, pressure="relegation", place="relegation_playoff"))
+    assert why("Manchester United juega por evitar el playoff de descenso.", r=(*refs, "P:stakes.home.v6"), facts=named) is None
+    both = ("P:stakes.home", "P:stakes.away")
+    assert why("El Liverpool ocupa el puesto 18, dentro de la zona de descenso, por lo que ambos juegan por la permanencia.", r=both) is None
+    assert why("Ninguno de los dos tiene nada en juego: el Liverpool ocupa el puesto 18, dentro de la zona de descenso.", r=both) is None
+    assert why("Partido con ambos equipos dentro de la zona de descenso.", r=both) \
+        == "puts both teams in the relegation zone when the facts put one"
+
+
 def test_a_distance_to_a_zone_is_told_in_its_own_direction_ia305() -> None:
     """IA-305 (v4 sample for the owner, 6-dic-2026): «Frankfurt está 3 puntos por encima de las plazas internacionales» of a 7th three
     points below them; «Zbrojovka Brno está 4 puntos por debajo de la zona de descenso» of a 10th four points above it."""
@@ -850,3 +886,31 @@ def test_a_parameter_name_is_never_told_to_a_reader_ia311() -> None:
     assert "only the system says" in (why("Manchester United llega con 3 victorias, con un ppg de 2,0.") or "")
     assert "only the system says" in (why("Manchester United arrive with a PPG of 2.0.", lang="en") or "")
     assert why("Manchester United suma 2,0 puntos por partido en sus últimos 5.") is None
+
+
+def test_a_chronicle_whose_only_risk_is_a_run_already_told_keeps_without_risks_ia319() -> None:
+    """IA-319 (7 days to 7-dic-2026): 19 v3 chronicles refused only for an empty risks paragraph, all of them with a winless run as the
+    story's only risk, told in its side's paragraph. Kept without the risks paragraph; refused as before when there is anything else to
+    tell among the risks, or when the run is told nowhere."""
+    run = F("P:streak.home", "home", "streak_winless", side="home", team=MU, n=5)
+    facts = (*[f for f in FACTS if f.code not in ("absence", "key_absences")], run)
+    story_in = inp(facts=facts, news=(), caps={"summary": 2, "home": 4, "away": 4, "h2h": 2, "risks": 3})
+    data = good()
+    data["news"] = []
+    for lang, text in (("es", "Manchester United lleva 5 partidos sin ganar."), ("en", "Manchester United are 5 matches without a win.")):
+        data[lang]["home"] = [data[lang]["home"][0], S(text, "P:streak.home")]
+        data[lang]["away"] = data[lang]["away"][:1]
+        data[lang]["risks"] = []
+    out = un.NarrativeOut.model_validate(data)
+    refused = un.validate(out, story_in)
+    assert {p.where for p in refused.problems} == {"es.risks", "en.risks"}, [p.as_json() for p in refused.problems]
+    kept = un.salvage(out, story_in, refused)
+    assert kept.ok and kept.content is not None, [p.as_json() for p in kept.problems]
+    assert [s["key"] for s in kept.content["es"]] == ["summary", "home", "away", "h2h"], "the chronicle without its risks paragraph"
+    assert any("taken out (IA-264): empty" in p.why for p in kept.dropped)
+    untold = un.NarrativeOut.model_validate({**data, "es": {**data["es"], "home": data["es"]["home"][:1]},
+                                             "en": {**data["en"], "home": data["en"]["home"][:1]}})
+    assert not un.salvage(untold, story_in, un.validate(untold, story_in)).ok, "the run told nowhere: still refused"
+    rumour = replace(story_in, news=(news(103, "RUMOR", RUMOUR),))
+    assert not un.salvage(out, rumour, un.validate(out, rumour)).ok, "a rumour to tell among the risks: still refused"
+
