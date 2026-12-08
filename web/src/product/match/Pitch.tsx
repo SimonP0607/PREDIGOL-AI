@@ -104,7 +104,10 @@ function Marker({
       <span
         className={cn(
           "max-w-full truncate rounded bg-background/70 px-1 font-medium leading-4 text-foreground",
-          layered ? "text-caption" : "text-[0.62rem] sm:text-[0.68rem]",
+          // five across a 390 pitch leave ~66 px a name: «D. Larrubia» fits at 11 px, not at 12
+          layered
+            ? "text-[0.6875rem] tracking-tight sm:text-caption sm:tracking-normal"
+            : "text-[0.62rem] sm:text-[0.68rem]",
         )}
       >
         {name}

@@ -141,6 +141,15 @@ describe("the view", () => {
       <ByMatchView data={fakeExplorerData({ boardError: "empty" })} guide={false} now={FAKE_NOW} />,
     );
     expect(page).not.toContain('data-testid="by-match-row"');
+    // the subtitle never counts «0 casas»
+    expect(page).not.toContain("entre 0 casas");
+    expect(page).toContain("La mejor cuota de cada selección y su casa.");
+  });
+
+  test("with prices the subtitle counts the bookmakers and the order sits at the right of the count", async () => {
+    const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
+    expect(page).toMatch(/La mejor cuota de cada selección, (entre \d+ casas|en 1 casa)\./);
+    expect(page).toContain('class="ml-auto lg:hidden"');
   });
 
   test("loading: skeletons, not an empty state", async () => {
