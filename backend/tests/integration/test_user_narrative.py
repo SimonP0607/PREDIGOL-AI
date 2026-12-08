@@ -571,3 +571,35 @@ def test_a_chronicle_refused_on_one_sentence_twice_is_kept_without_it_and_paid_o
     assert any("taken out (IA-264)" in p["why"] for p in row[2]), "what was taken out stays on record"
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and len(shown["es"][1]["sentences"]) == 4
+
+
+def test_a_v3_answer_with_the_news_inside_es_and_en_is_asked_once_more_ia314(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-314: the most common wrong shape of 6-dic-2026 - the news list inside es and en - is refused by the chronicle's own model (the
+    output guard is in shadow for the readers' chronicle). It is asked once more with the shape it must have, and that call is one more:
+    two such answers in a row no longer lose the chronicle."""
+    fid, _, ids = match(db, world, seed)
+    good = answer(ids)
+    wrong = copy.deepcopy(good)
+    for lang in ("es", "en"):
+        wrong[lang]["news"] = copy.deepcopy(good["news"])
+    model = Model(wrong, wrong, good)
+    report = run(db, model)
+    assert report.counts["ok"] == 1, report.counts
+    assert len(model.asked) == 3
+    assert "Extra inputs" in model.asked[1].user and "three keys at the top" in model.asked[1].user
+    assert model.asked[0].system == un.SYSTEM, "the prompt is the readers' own; only the retry tells the shape"
+    row = db.execute("SELECT status, attempts FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
+                     (fid, un.VERSION)).fetchone()
+    assert row is not None and row[0] == "ok" and row[1] == 3
+
+
+def test_a_v3_shape_refused_three_times_is_invalid_after_three_calls_ia314(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-314: the shape's retry is ONE call more, never a loop: three wrong shapes end as invalid_output after three calls."""
+    _, _, ids = match(db, world, seed)
+    wrong = answer(ids)
+    wrong["en"]["es"] = copy.deepcopy(wrong["es"])
+    model = Model(wrong, wrong, wrong)
+    report = run(db, model)
+    assert report.counts["invalid_output"] == 1 and len(model.asked) == 3, report.counts
