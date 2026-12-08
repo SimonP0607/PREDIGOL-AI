@@ -785,7 +785,9 @@ IN_RELEGATION: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?<!no esta )(?<!no )\b(?:en (?:la |los )?(?:zona|puestos) de descenso"
                      r"|(?:salir|escapar|huir|abandonar)(?: de)? (?:la |los )?(?:zona|puestos) de descenso"
                      r"|dentro de (?:la )?zona de descenso"
-                     r"|ocupa (?:la |los |el |un |una )?(?:zona|puestos?|plaza|lugar|posicion) de descenso)\b"),
+                     r"|ocupa (?:la |los |el |un |una )?(?:zona|puestos?|plaza|lugar|posicion) de descenso"
+                     r"|(?:salir|escapar|huir) del descenso"
+                     r"|marcan? (?:la |el )?(?:zona|puestos?|plaza|linea|limite) de descenso)\b"),
     "en": re.compile(r"(?<!not )\b(?:in the (?:relegation|drop) (?:zone|places)(?!'s)"
                      r"|(?:get|gets|getting|climb|climbs|climbing|escape|escapes|escaping|move|moves|moving|lift|lifts|lifting|pull|pulls"
                      r"|pulling)(?: \w+)? out of the (?:relegation|drop) (?:zone|places)"
@@ -796,7 +798,9 @@ IN_RELEGATION: Final[dict[str, re.Pattern[str]]] = {
 above it, «Getafe y Valencia, ambos en zona de descenso» beside «Getafe está a un punto por encima». Read on the folded text. IA-315 (the
 fourth v4 sample, 6-dic-2026): the same claim in other words - «Mumbai City ... juega para salir de la zona de descenso» of a side one
 point ABOVE it, «Epitsentr juega para salir de la zona de descenso, a dos puntos por encima de ella» - «salir de», «dentro de», «ocupa».
-Only the words that put a side IN the zone: «para no caer en la zona», «alejarse del descenso» are not read."""
+Only the words that put a side IN the zone: «para no caer en la zona», «alejarse del descenso» are not read. IA-328 (LAB of 8-dic-2026 with
+the deployed code): «juega para salir del descenso» of a side six points above it, «marca la zona de descenso a 8 puntos de distancia por
+arriba» of one eight points above it - and «Mumbai City marca la zona de descenso» of the fourth v4 sample."""
 RELEGATION_PLAYOFF: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:play-?offs?|play offs?|promocion|repesca|liguilla) (?:de|por la|por el|para la|para evitar el) "
                      r"(?:permanencia|descenso|salvacion)\b"),
@@ -816,7 +820,7 @@ true of a side six points above it, and «Ninguno de los dos...» far before is 
 IN_PLACE: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?<!\bno )(?<!\bno esta )(?<!entrar )(?<!meterse )(?<!colarse )(?<!terminar )(?<!acabar )(?<!quedar )(?<!estar )"
                      r"(?<!volver )(?<!regresar )(?<!situarse )(?<!instalarse )(?<!plaza )(?<!puesto )(?<!lugar )"
-                     r"\b(?:en|dentro de|ocupa|ocupan|ocupando)(?: (?:la|las|los|el|un|una))?(?: [a-z]+)? "
+                     r"\b(?:en|dentro de|ocupa|ocupan|ocupando|marca|marcan)(?: (?:la|las|los|el|un|una))?(?: [a-z]+)? "
                      r"(?:zona|plazas?|puestos?|posicion(?:es)?|lugar(?:es)?) de\b(?P<what>[^,.;:()]{0,40})"),
     "en": re.compile(r"(?<!\bnot )(?<!finish )(?<!finishing )(?<!end )(?<!ending )(?<!\bbe )(?<!\bstay )(?<!\bget )(?<!break )(?<!\bplace )(?<!\bspot )"
                      r"\b(?:in|inside|occup(?:y|ies|ying)|hold(?:s|ing)?)(?: (?:a|an|the|one of the))? "
@@ -922,6 +926,14 @@ Pisa la sexta» stays when Pisa is 6th. Alone, «la primera, en 2019» is no pos
 """IA-326 (``RANK_WORDS``): a position given beside the name - «El Cardiff, octavo en la tabla y a 8 puntos de los playoffs» of a Cardiff
 with no position among its facts (LAB of 8-dic-2026 with the deployed code) - is read like «es octavo»: «octavo en la tabla», «eighth in the
 table»."""
+FIRST_OUTSIDE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:primera|primer|ultima|ultimo) (?:plaza|posicion|puesto|lugar) (?:fuera|por debajo|por encima)\b"
+                     r"|\b(?:el|la) (?:puesto|posicion|plaza|lugar) que (?:deja|queda) fuera\b"),
+    "en": re.compile(r"\b(?:first|last) (?:place|position|spot) (?:outside|below|above)\b"),
+}
+"""IA-328 (LAB of 8-dic-2026 with the deployed code): «West Ham ocupa la primera plaza fuera de la zona de playoff, a 1 punto», «Buxton está
+en el puesto que deja fuera de la zona de promoción, a 5 puntos» - the first place outside a zone is a position, and no fact gives it: a
+side a point or five below a zone may have others between. Read like a position no fact gives (``RANK_WORDS``)."""
 SELF_CORRECTION: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?:\.\.\.|…)\s*(?:no|perdon|mejor dicho|corrijo)\b"),
     "en": re.compile(r"(?:\.\.\.|…)\s*(?:no|wait|sorry|i mean|or rather)\b"),
@@ -1009,6 +1021,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
             return f"puts both teams in {told} when the facts put one"
     if (out := OUT_OF_IT[lang].search(whole)) is not None and not any(f.params.get("zone") == "relegation" for f in zones):
         return f"puts a team in the relegation zone that no cited fact puts there ({out.group(0)!r})"
+    if (first := FIRST_OUTSIDE[lang].search(whole)) is not None:
+        return f"tells a position no cited fact gives ({first.group(0)!r})"  # IA-328
     ranked = list(RANK_WORDS[lang].finditer(whole))
     if ranked:  # IA-324: «… ocupa la quinta posición, y Bolton la sexta»
         ranked += list(RANK_ELLIPSIS[lang].finditer(whole, ranked[0].end()))
