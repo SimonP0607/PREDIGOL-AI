@@ -864,6 +864,96 @@ def test_a_distance_to_a_zone_is_told_in_its_own_direction_ia305() -> None:
     assert "UP to the zone above" in (why("Manchester United are 3 points above the European places.", lang="en") or "")
 
 
+def test_a_place_and_a_position_are_told_only_where_a_cited_stakes_zone_puts_the_team_ia323() -> None:
+    """IA-323 (readers' chronicles of 8-dic-2026, the hour FBI_CONTEXT_PLACES was on): «El Benevento ocupa una plaza de playoff por el
+    ascenso a 3 puntos de distancia» of a side three points BELOW the play-off places - the place of its stakes_gap_up read as its own -,
+    «Mantova está en la zona de promoción por el ascenso directo» of a 3rd in the play-off places, «Bolton ocupa la sexta posición» of a
+    side with no position among its facts, «Watford ... lucha por salir de ella» of a side above the relegation zone, and «Bolton es
+    quinto... no, Bolton está...»."""
+    below = (F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=3, zone="promotion", place="playoff"),
+             F("P:stakes.home.d", "home", "stakes_gap_down", side="home", team=MU, gap=11, zone="relegation", place="relegation"),
+             F("P:stakes.home.p", "home", "stakes_pressure", side="home", team=MU, pressure="promotion"))
+    third = (F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=3, zone="promotion", place="playoff"),
+             F("P:stakes.away.u", "away", "stakes_gap_up", side="away", team=LIV, gap=7, zone="promotion", place="promotion"))
+    v5 = (F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=8, zone="promotion"),
+          F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=3, zone="promotion"))
+
+    def why(text: str, lang: str = "es", facts: tuple[Any, ...] = below + third,
+            refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=facts))
+
+    home, away = ("P:stakes.home",), ("P:stakes.away",)
+    for text, lang in (("Manchester United ocupa una plaza de playoff por el ascenso a 3 puntos de distancia.", "es"),
+                       ("Manchester United ocupa la plaza de playoff de ascenso con 3 puntos menos que la zona de ascenso directo.", "es"),
+                       ("Manchester United occupy a promotion playoff place, 3 points below the zone above it.", "en"),
+                       ("Manchester United sit in the play-off places, 3 points behind.", "en")):
+        assert "a play-off place that no cited fact puts there" in (why(text, lang, refs=home) or ""), text
+    for text, lang in (("Manchester United está a 3 puntos de la plaza de playoff de ascenso y lucha por el ascenso.", "es"),
+                       ("Manchester United busca entrar en la zona de playoff, a 3 puntos.", "es"),
+                       ("Manchester United pelea por una plaza de playoff.", "es"),
+                       ("Manchester United are 3 points short of the play-off places, in the hunt for play-off places.", "en")):
+        assert why(text, lang, refs=home) is None, text
+    assert why("Liverpool es tercero y ocupa la plaza de playoff de ascenso, a 7 puntos del ascenso directo.", refs=away) is None
+    assert "a direct promotion place" in (why("Liverpool está en la zona de promoción por el ascenso directo, a 7 puntos.", refs=away) or "")
+    assert "a direct promotion place" in (why("Liverpool are in the automatic promotion places.", "en", refs=away) or "")
+    assert why("Manchester United y Liverpool, ambos dentro de la zona de playoff por el ascenso.") \
+        == "puts both teams in a play-off place when the facts put one"
+    # a play-off with no zone and no distance among the facts (the Champions League's own, a stakes_pressure only) is not judged
+    pressure = (F("P:stakes.home", "home", "stakes_pressure", side="home", team=MU, pressure="playoff"),
+                F("P:stakes.away", "away", "stakes_pressure", side="away", team=LIV, pressure="playoff"))
+    assert why("Manchester United y Liverpool, ambos en la zona de playoff de la tabla.", facts=pressure) is None
+    assert why("Manchester United is playing for a place in the playoff zone.", "en", facts=pressure) is None
+    assert why("Manchester United is playing for a place in the playoff zone.", "en", refs=home) is None, "a wish, not a place"
+    # stakes-v5 alone (FBI_CONTEXT_PLACES off or shadow): a promotion zone may be a play-off place or a direct one - not judged
+    assert why("Liverpool, octavo clasificado, está en zona de playoff de ascenso.", facts=v5, refs=away) is None
+    assert why("Liverpool está en puestos de ascenso directo.", facts=v5, refs=away) is None
+    assert "a play-off place that no cited fact" in (why("Manchester United ocupa una plaza de playoff, a 3 puntos.", facts=v5, refs=home) or "")
+    assert "quinto clasificado" in (why("Manchester United es el quinto clasificado de la zona de ascenso.", facts=v5, refs=home) or "")
+    # a position in words is checked against a cited stakes_zone's rank, as «13.º» is
+    assert "a position no cited fact gives" in (why("Manchester United ocupa la sexta posición, a 3 puntos de la zona de playoff.", refs=home) or "")
+    assert "a position no cited fact gives" in (why("Manchester United are sixth, 3 points below the play-off zone.", "en", refs=home) or "")
+    assert "a position no cited fact gives" in (why("Liverpool es quinto, en zona de playoff.", refs=away) or "")
+    assert why("Manchester United pelea por la sexta plaza y está a 3 puntos de la sexta posición.", refs=home) is None
+    assert why("Manchester United busca el ascenso desde 3 puntos... y la sexta posición a 3 puntos.", refs=home) is None
+    assert why("Manchester United chase promotion, and sixth place is 3 points away.", "en", refs=home) is None
+    assert why("Es la segunda vez que Manchester United juega en Segunda División.", refs=home) is None
+    assert why("Liverpool are third, in the promotion play-off places.", "en", refs=away) is None
+    # «salir de ella» puts the side in the relegation zone, as «salir de la zona de descenso» does (IA-315)
+    assert "relegation zone" in (why("Manchester United está a 11 puntos de la zona de descenso y lucha por salir de ella.", refs=home) or "")
+    assert "relegation zone" in (why("Manchester United are 11 points above the relegation zone and fight to climb out of it.", "en",
+                                     refs=home) or "")
+    assert why("Manchester United está a 11 puntos de la zona de descenso y lucha por no caer en ella.", refs=home) is None
+    assert why("Manchester United are 11 points above the relegation zone and fight to avoid it.", "en", refs=home) is None
+    assert (why("Liverpool es tercero... no, Manchester United está a 3 puntos de la zona de playoff.") or "").startswith("corrects itself")
+    # a place up of either kind («zona de ascenso», «plaza de promoción») of a side below it, with stakes-v5 too (7 days of readers'
+    # chronicles: «Valladolid ocupa una posición de ascenso a cinco puntos de distancia»)
+    assert "a promotion place that no cited fact" in (why("Manchester United ocupa una posición de plaza de ascenso, a 3 puntos.", refs=home) or "")
+    assert "a promotion place that no cited fact" in (why("Manchester United ocupa una plaza de ascenso a 3 puntos.", facts=v5, refs=home) or "")
+    assert "a promotion place that no cited fact" in (why("The home side sit in a promotion place, 3 points behind.", "en", refs=home) or "")
+    assert why("Liverpool está en la zona de promoción, a 7 puntos del ascenso directo.", refs=away) is None
+    assert why("Liverpool, en zona de ascenso.", facts=v5, refs=away) is None
+    # the claim is about the side named last before it: «y AVS también está en la plaza de playoff de permanencia» of a side above it
+    # (LAB of 8-dic-2026), «Waalwijk está también a 2 puntos..., en plaza de playoff» beside a third in the play-off places
+    stay = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=16, zone="relegation", place="relegation_playoff"),
+            F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=4, zone="relegation", place="relegation_playoff"))
+    assert why("Manchester United ocupa el puesto 16, en la plaza de playoff de permanencia.", facts=stay, refs=home) is None
+    assert "the relegation play-off that no cited fact" in (why(
+        "Manchester United, en la plaza de playoff de permanencia, y Liverpool también está en la plaza de playoff de permanencia.",
+        facts=stay) or "")
+    assert "the relegation play-off that no cited fact" in (why("Liverpool is in the relegation play-off place, 4 points above it.", "en",
+                                                                facts=stay, refs=away) or "")
+    assert why("Liverpool tiene 4 puntos de margen sobre la plaza de playoff de permanencia.", facts=stay, refs=away) is None
+    mixed = (*third, *below)
+    assert "a play-off place that no cited fact" in (why(
+        "Liverpool es tercero, en el playoff, y Manchester United está también a 3 puntos del ascenso directo, en plaza de playoff.",
+        facts=mixed) or "")
+    assert why("Manchester United está a 3 puntos y el visitante, Liverpool, es tercero, en plaza de playoff.", facts=mixed) is None
+    assert why("Manchester United recibe a Liverpool, y el visitante es tercero, en plaza de playoff.", facts=mixed) is None
+    assert "a play-off place that no cited fact" in (why("Liverpool visita a Manchester United; el local, a 3 puntos, en plaza de playoff.",
+                                                         facts=mixed) or "")
+    assert "a position no cited fact gives" in (why("Liverpool es tercero y Manchester United es tercero, a 3 puntos.", facts=mixed) or "")
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
