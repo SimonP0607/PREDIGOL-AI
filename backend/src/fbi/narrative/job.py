@@ -529,10 +529,11 @@ FORBIDDEN: Final[dict[str, re.Pattern[str]]] = {
 
 SYSTEM_TOKENS: Final = re.compile(
     r"\b(?:1X2|BTTS|OU|AH|DC|CONFIRMED|PROBABLE|RUMOR|CONTRADICTORY|OUTDATED|DESCRIPTIVE|VALIDATED|UNCALIBRATED|CALIBRATED|"
-    r"NOT_FIT|PRODUCT_ONLY|INSUFFICIENT)\b|\b\w+_\w+\b|\b[PE]:\S*|https?://|www\.|@|\*\*|`|(?i:\bppg\b)")
+    r"NOT_FIT|PRODUCT_ONLY|INSUFFICIENT|UCL|UEL|UECL)\b|\b\w+_\w+\b|\b[PE]:\S*|https?://|www\.|@|\*\*|`|(?i:\bppg\b)")
 """What only the system says: codes in capitals, names with underscores, references, links, markdown. IA-311: «ppg», the name of a
 parameter («con un ppg de 2,5»: third v4 sample for the owner, 6-dic-2026; 2 of 658 readers' chronicles of 7 days) - a reader reads
-«puntos por partido»."""
+«puntos por partido». IA-326: «UCL», «UEL», «UECL», the codes of the
+places of stakes-v6 («El Rayo está a 4 puntos de la plaza de la UECL», LAB of 8-dic-2026) - a reader reads «Conference League»."""
 
 CAUSAL: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bporque\b", r"\bpor (?:eso|ello|lo que|lo tanto|esa razon)\b", r"\basi que\b", r"\bde (?:modo|manera) que\b",
@@ -884,11 +885,13 @@ ORDINALS: Final[dict[str, dict[str, int]]] = {
 _ORD = {lang: "|".join(sorted(words, key=len, reverse=True)) for lang, words in ORDINALS.items()}
 RANK_WORDS: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(rf"\b(?:ocupa|ocupan|ocupando|en|desde) (?:la|el) (?P<o>{_ORD['es']}) (?:posicion|puesto|lugar)\b"
+                     rf"|\b(?P<t>{_ORD['es']}) (?:en|de) la (?:tabla|clasificacion)\b"
                      rf"|\b(?P<v>{_ORD['es']}) clasificad[oa]s?\b"
                      rf"|\b(?:es|son|marcha|marchan|llega|llegan|va|van|sigue|siguen|figura|figuran|esta|estan|termino|acabo) "
                      rf"(?P<b>{_ORD['es']})\b(?=\s*(?:[,.;:)]|$|(?:y|e|con|a|en la tabla|de la tabla|de la clasificacion|tras|mientras"
                      rf"|pero|aunque|frente|ante|por detras|por delante)\b))"),
     "en": re.compile(rf"\b(?:in|occup(?:y|ies|ying)|from) (?:the )?(?P<o>{_ORD['en']}) (?:place|position|spot)\b"
+                     rf"|\b(?P<t>{_ORD['en']}) in the (?:table|standings)\b"
                      rf"|\b(?:is|are|sits?|sitting|lies|lie|lying|stands?|standing|in|was|were|remain|remains) (?:the )?"
                      rf"(?P<b>{_ORD['en']})\b(?=\s*(?:[,.;:)]|$|(?:and|with|on|in the table|in the standings|of the table|after|while"
                      rf"|but|ahead|behind|place|position)\b))"),
@@ -907,6 +910,9 @@ RANK_ELLIPSIS: Final[dict[str, re.Pattern[str]]] = {
 puntos…» of a Bolton five points below the zone and with no position among its facts (readers' chronicle rewritten on 8-dic-2026, 09:59
 UTC) - is read only after a ``RANK_WORDS`` position in the same sentence, and checked the same way: «Carrarese ocupa la séptima posición y
 Pisa la sexta» stays when Pisa is 6th. Alone, «la primera, en 2019» is no position."""
+"""IA-326 (``RANK_WORDS``): a position given beside the name - «El Cardiff, octavo en la tabla y a 8 puntos de los playoffs» of a Cardiff
+with no position among its facts (LAB of 8-dic-2026 with the deployed code) - is read like «es octavo»: «octavo en la tabla», «eighth in the
+table»."""
 SELF_CORRECTION: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?:\.\.\.|…)\s*(?:no|perdon|mejor dicho|corrijo)\b"),
     "en": re.compile(r"(?:\.\.\.|…)\s*(?:no|wait|sorry|i mean|or rather)\b"),

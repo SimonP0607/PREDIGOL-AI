@@ -975,6 +975,23 @@ def test_the_second_position_of_a_pair_is_checked_too_ia324() -> None:
     assert why("Se han enfrentado dos veces: la primera, con victoria de Manchester United.") is None, "no position before it"
 
 
+def test_a_position_beside_the_name_and_the_code_of_a_place_ia326() -> None:
+    """IA-326 (LAB of 8-dic-2026 with the deployed code and FBI_CONTEXT_PLACES on): «El Cardiff, octavo en la tabla y a 8 puntos de los
+    playoffs» of a Cardiff with no position among its facts, and «El Rayo está a 4 puntos de la plaza de la UECL»."""
+    facts = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=2, zone="promotion", place="promotion"),
+             F("P:stakes.away", "away", "stakes_gap_up", side="away", team=LIV, gap=8, zone="promotion", place="playoff"))
+
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
+                                 inp=inp(facts=facts))
+
+    assert "a position no cited fact gives" in (why("El Liverpool, octavo en la tabla y a 8 puntos de los playoffs, visita al líder.") or "")
+    assert "a position no cited fact gives" in (why("Liverpool, eighth in the table, are 8 points off the play-offs.", "en") or "")
+    assert why("Manchester United, segundo en la tabla, recibe al Liverpool, a 8 puntos de los playoffs.") is None
+    assert "only the system says" in (why("Liverpool está a 8 puntos de la plaza de la UECL.") or "")
+    assert why("Liverpool está a 8 puntos de la plaza de la Conference League.") is None
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
