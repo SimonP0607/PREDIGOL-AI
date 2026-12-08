@@ -1066,6 +1066,34 @@ def test_direct_relegation_told_apart_from_its_play_off_ia329() -> None:
     assert why("Liverpool tiene 10 puntos de margen sobre el descenso directo.", f=direct, refs=("P:stakes.away",)) is None
 
 
+def test_a_record_of_the_last_matches_is_checked_against_the_cited_results_ia330() -> None:
+    """IA-330 (fifth v4 sample of 8-dic-2026): «ha ganado cuatro de sus últimos seis» of a side whose cited form is five results with
+    three wins. The numbers check let it pass: a 4 and a 6 were somewhere in what it cited."""
+    form = (F("P:form.home", "home", "form", side="home", team=MU, sequence="LWWWL", n=5, wins=3, draws=0, losses=2, ppg=1.8,
+              goals_for=1.4, goals_against=1.0),
+            F("P:xg.home", "home", "xg", side="home", team=MU, xg_for=1.4, xg_against=1.0, n=6),
+            F("P:form.away", "away", "form", side="away", team=LIV, sequence="DWLLW", n=5, wins=2, draws=1, losses=2, ppg=1.4,
+              goals_for=1.2, goals_against=1.2))
+    results = tuple(F(f"P:result.away.{i}", "away", "result", side="away", team=LIV, order=i, opponent="Everton", venue="home",
+                      competition="Premier League", goals_for=g, goals_against=a, outcome=o)
+                    for i, (g, a, o) in enumerate(((2, 0, "W"), (0, 1, "L"), (1, 1, "D")), start=1))
+    mu = ("P:form.home", "P:xg.home", "P:stakes.home")  # 5, 3, 2, 6 and the 4th place: every number is somewhere
+
+    def why(text: str, lang: str = "es", refs: tuple[str, ...] = mu) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="home",
+                                 inp=inp(facts=FACTS + form + results, news=()))
+
+    assert "no cited result gives" in (why("Manchester United ha ganado cuatro de sus últimos seis partidos.") or "")
+    assert "the cited results contradict" in (why("Manchester United ha ganado cuatro de sus últimos cinco partidos.") or "")
+    assert why("Manchester United ha ganado tres de sus últimos cinco partidos.") is None
+    assert why("Manchester United ha ganado tres de sus últimos cuatro partidos.") is None  # WWWL: the last four, oldest first
+    assert "the cited results contradict" in (why("Manchester United have won four of their last five.", "en") or "")
+    assert why("Manchester United have lost two of their last five.", "en") is None
+    assert why("Manchester United ha ganado cuatro de sus últimos seis partidos en casa.") is None  # at home: not judged
+    away = tuple(f"P:result.away.{i}" for i in (1, 2, 3))
+    assert why("Liverpool suma una victoria en sus últimos tres partidos.", refs=away) is None
+    assert "the cited results contradict" in (why("Liverpool suma dos victorias en sus últimos tres partidos.", refs=away) or "")
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
