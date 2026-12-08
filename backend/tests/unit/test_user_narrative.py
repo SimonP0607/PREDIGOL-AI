@@ -985,6 +985,11 @@ def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
         == "Tampoco juega Sidibe, y Le Mans tampoco cuenta con él."
     assert un.tidy("Also not Sidibe, también no, 1.67 goals.", "en") == "Also not Sidibe, también no, 1.67 goals.", "only Spanish"
     assert un.tidy("Media de 1.67 goles a favor y 2.00.", "es") == "Media de 1,67 goles a favor y 2,00."
+    # IA-325: a meeting of this month, and the months at the start of a sentence
+    assert un.tidy("El último duelo, hace 0 meses, terminó 2-1.", "es") == "El último duelo, hace menos de un mes, terminó 2-1."
+    assert un.tidy("The last meeting, 0 months ago, ended 2-1.", "en") == "The last meeting, less than a month ago, ended 2-1."
+    assert un.tidy("Hace 30 meses empataron; hace 10 meses ganó.", "es") == "Hace más de 2 años empataron; hace 10 meses ganó."
+    assert un.tidy("It ended 1-1 10 months ago.", "en") == "It ended 1-1 10 months ago."
     old = (*[f for f in FACTS if f.ref != "P:h2h.meeting.1"],
            F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=3, goals_away=0, winner="home", months_ago=84,
              competition="Premier League"))

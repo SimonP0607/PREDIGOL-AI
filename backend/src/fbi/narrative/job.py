@@ -1009,9 +1009,10 @@ YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
 MONTHS_AGO: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\bhace (\d+) meses\b"),
-    "en": re.compile(r"\b(\d+) months ago\b"),
+    "es": re.compile(r"\b([Hh]ace) (\d+) meses\b"),
+    "en": re.compile(r"\b()(\d+) months ago\b"),
 }
+"""IA-325: also «Hace 30 meses» at the start of a sentence, which IA-306 missed."""
 DECIMAL_POINT: Final = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2})(?![\d,]|\.\d)")
 """IA-301: «2.17 goles» in Spanish is «2,17»; «1.000» (three digits) is a thousand and stays. IA-306: also at the end of a sentence
 («marcó 2.17.»), and for the v3 too (3 of 354 readers' chronicles of 48 h, 6-dic-2026)."""
@@ -1022,14 +1023,17 @@ NOT_EITHER: Final = re.compile(r"\b([Tt])ambi[eé]n no\b")
 def tidy(text: str, lang: str) -> str:
     """IA-306: what the model writes and a reader should not read, made right without changing a fact: a meeting of two years or more
     told in years (the months are its own ``months_ago``, so the check allows ``months_ago // 12``) and, in Spanish, «también no» as
-    «tampoco» and a decimal comma."""
+    «tampoco» and a decimal comma. IA-325: a meeting of this month, «hace 0 meses» / «0 months ago», told «hace menos de un mes» / «less
+    than a month ago» (the first leg of a tie: «El último duelo, hace 0 meses, terminó 2-1»)."""
     def years(m: re.Match[str]) -> str:
-        months = int(m.group(1))
+        word, months = m.group(1), int(m.group(2))
+        if months == 0:  # IA-325: a meeting of this month («hace 0 meses», 16 readers' chronicles of 7 days)
+            return f"{word} menos de un mes" if lang == "es" else "less than a month ago"
         if months < YEARS_FROM:
             return m.group(0)
         n, exact = months // 12, months % 12 == 0
         if lang == "es":
-            return f"hace {n} años" if exact else f"hace más de {n} años"
+            return f"{word} {n} años" if exact else f"{word} más de {n} años"
         return f"{n} years ago" if exact else f"more than {n} years ago"
 
     text = MONTHS_AGO[lang].sub(years, text)
