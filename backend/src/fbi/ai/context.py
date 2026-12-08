@@ -227,7 +227,8 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
     IA-293: it was the Conference League in a UEFA table that named the other two; on 5 Dec 2026 Ligue 1's 4th («Qualifying») goes to the
     Champions League qualifiers, and that inference made it «Conference League». A place is named only when the provider names it.
     ``named_in_table`` and ``uefa`` are kept for the callers. IA-303: ``direct_up`` - the leagues the table sends teams to straight away
-    («Promotion - Eredivisie», no phase): beside them «Promotion - Eredivisie (Promotion)» is the promotion play-off."""
+    («Promotion - Eredivisie», no phase): beside them «Promotion - Eredivisie (Promotion)» is the promotion play-off. IA-316: so is any
+    «Promotion - X (Promotion)» beside a straight promotion, whatever X names."""
     d = (description or "").lower().strip()
     if _PLAY_OUT.search(d):
         return "relegation_playoff"  # IA-303: «Serie B (Play Out)», the 16th and 17th play it to stay up
@@ -239,8 +240,11 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
         return "relegation_playoff" if _knockout(d) or _OWN_RELEGATION.fullmatch(d) else "relegation"
     if kind == "promotion":
         parsed = _promotion_to(d)
-        if parsed is not None and parsed[1] == "promotion" and parsed[0] in direct_up:
-            return "playoff"  # IA-303: Eerste Divisie 3rd-8th, Liga Portugal 2's 3rd - beside a straight «Promotion - X»
+        if parsed is not None and parsed[1] == "promotion" and direct_up:
+            # IA-303: Eerste Divisie 3rd-8th, Liga Portugal 2's 3rd - beside a straight «Promotion - X». IA-316: also when the play-off is
+            # worded with the own league («Promotion - Challenger Pro League (Promotion)», Belgium 2nd-5th beside «Promotion - Jupiler Pro
+            # League»): four teams cannot all go up straight where the table sends one
+            return "playoff"
         return "playoff" if _knockout(d) else "promotion"  # IA-297: the promotion play-offs are not a promotion place
     if kind in ("title", "playoff"):
         return kind
@@ -278,7 +282,7 @@ def split_group(description: str | None) -> bool:
     return bool(_SPLIT.search((description or "").lower()))
 
 
-_HALVES: Final = (re.compile(r"play[\s-]?offs?"), re.compile(r"relegation play[\s-]?offs?"))
+_HALVES: Final = (re.compile(r"(?:promotion\s+)?play[\s-]?offs?"), re.compile(r"relegation play[\s-]?offs?"))
 
 
 def split_table(descriptions: Iterable[str | None]) -> bool:
@@ -286,7 +290,8 @@ def split_table(descriptions: Iterable[str | None]) -> bool:
     «Play-offs» (1st-6th) and «Relegation Playoffs» (7th-12th); stakes-v5 read «Aarhus (7th) y Randers (10th), ambos en zona de descenso» and
     «Horsens, octavo, en zona de descenso». A table every team of which is in one of exactly these two halves is a split table: as
     ``split_group``, only the leader keeps its title and the rest is not inferred. Serie A's 6th («Play-offs») is no such table - it has
-    other zones and teams without any."""
+    other zones and teams without any. IA-316 (C-04 audit, 6 Dec 2026): Denmark's 1. Division words its halves «Promotion Play-offs» and
+    «Relegation Playoffs»; v5 read the 1st-6th «promotion» and the 7th-12th «en zona de descenso», v6 «playoff» and «relegation_playoff»."""
     words = [(d or "").lower().strip() for d in descriptions]
     if len(words) < 8 or not all(words):
         return False
@@ -378,8 +383,10 @@ INTERNATIONAL = re.compile(r"\b(?:champions|europa|conference|libertadores|sudam
                            r"club world cup|confederation cup)\b")
 """stakes-v5: the competitions abroad a table can send a team to, as whole words - «Championship» is not «Champions»."""
 TITLE_WORDS = re.compile(r"\b(?:champions|libertadores|title|winners?)\b")
-KNOCKOUT_WORDS = ("play-off", "playoff", "play off", "post season", "knockout", "round of", "finals")
-"""A phase played after the table: play-offs, a post season, a knock-out round («1/8-finals», «Round of 32»)."""
+KNOCKOUT_WORDS = ("play-off", "playoff", "play off", "post season", "knockout", "round of", "final")
+"""A phase played after the table: play-offs, a post season, a knock-out round («1/8-finals», «Round of 32»). IA-316: a final too -
+Argentina's Primera Nacional sends each group's winner to the «Super final» for the first promotion (its loser goes on to the play-offs),
+read as a straight promotion before."""
 
 
 def _promotion_to(description: str) -> tuple[str, str] | None:
@@ -540,12 +547,43 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
     return Places(place, p_above, p_below, leader_gap, lead, race, new_pressure, target)
 
 
+def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:
+    """IA-316 (C-04 audit, 6 Dec 2026): a side that cannot go up (a reserve side, ``reserve_team``) does not take a promotion place - the
+    place goes to the next side that can. The provider words the table by RANK: with Sporting CP B 1st and Benfica B 4th of Liga Portugal 2,
+    its «Promotion - Liga Portugal» of the 1st and 2nd and «(Promotion)» of the 3rd belong to the 2nd and the 3rd (straight up) and to the
+    5th (the play-off). The promotion words, best first, are given in order to the sides that can go up, from the top; a side that cannot
+    keeps none. Nothing else moves: relegation reads the rank, and a table already worded for its eligible sides (none of its promotion words
+    on a reserve side, or words with a gap) reads as it is. Pure; ``rows`` sorted by rank."""
+    if not ineligible:
+        return list(rows)
+    zones = table_zones(r.description for r in rows)
+    up = [r for r in rows if r.description and zone_kind(r.description, r.rank, table=zones) == "promotion"]
+    if not up or any(r.rank != up[0].rank + i for i, r in enumerate(up)) or not any(r.team_id in ineligible for r in up):
+        return list(rows)  # no promotion words on a side that cannot go up, or words with gaps: read as they are
+    words = [r.description for r in up]
+    ups = {r.rank for r in up}
+    out: list[TableRow] = []
+    for r in rows:
+        if r.rank < up[0].rank:
+            out.append(r)
+        elif r.team_id in ineligible:
+            out.append(replace(r, description=None) if r.rank in ups else r)
+        elif words and (r.rank in ups or r.description is None):
+            out.append(replace(r, description=words.pop(0)))
+        elif words:
+            return list(rows)  # a side with another zone before every promotion word found its side: not read this way
+        else:
+            out.append(r)
+    return out
+
+
 def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, with_places: bool = False,
-           uefa: bool = False, confederation: str | None = None) -> Stakes | None:
+           uefa: bool = False, confederation: str | None = None, ineligible: frozenset[int] = frozenset()) -> Stakes | None:
     """The team's position against the zones of its table. A zone is a run of ranks sharing the
     provider's description; the boundary above is the last rank of the nearest better zone, the
-    boundary below the first rank of the nearest worse one."""
-    rows = sorted(table, key=lambda r: r.rank)
+    boundary below the first rank of the nearest worse one. ``ineligible``: the sides of the table that cannot go up (IA-316,
+    ``promotion_for_the_eligible``)."""
+    rows = promotion_for_the_eligible(sorted(table, key=lambda r: r.rank), ineligible)
     me = next((r for r in rows if r.team_id == team_id), None)
     if me is None:
         return None
@@ -571,7 +609,8 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
         # IA-299: a half of a split table says which group the team plays after the split, not the places it reaches; the distances
         # to the other half are no distance to a zone. Only the leader keeps its title; the rest of the table is not inferred.
         # IA-309: the same for a table split in «Play-offs» and «Relegation Playoffs» (Denmark), whose leader reads «playoff»
-        title = zone == "title" or (halves and me.rank == 1)
+        # IA-316: a second division's halves («Promotion Play-offs», Denmark's 1. Division) leave even the leader without a zone
+        title = zone == "title" or (halves and me.rank == 1 and not (rows[0].description or "").lower().startswith("promotion"))
         zone = "title" if title else zone
         out = Stakes(team_id, me.rank, zone if title else None, None, None, remaining, max_gain, None,
                      "title" if title else "unknown")

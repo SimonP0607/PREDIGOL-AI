@@ -227,3 +227,23 @@ def test_a_reserve_side_is_never_given_a_promotion_in_the_packet_ia312(db: psyco
     stakes = got.content["stakes"][reserve]
     assert got.content["standings"][reserve]["rank"] == 1
     assert stakes["zone"] is None and stakes["pressure"] != "promotion", stakes
+
+
+def test_a_reserve_sides_promotion_place_goes_to_the_next_side_ia316(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """IA-316 (C-04 audit, 6-dic-2026): with Sporting CP B 1st of Liga Portugal 2, the table's «Promotion - Liga Portugal» of the 1st and
+    2nd belong to the 2nd and the 3rd - the place of the side that cannot go up goes to the next one that can."""
+    s = Season(db, 99958)
+    db.execute("UPDATE core.teams SET name = 'Sporting CP B' WHERE id = %s", (s.team[1],))
+    played = s.rounds("Regular Season", START, 4, 3)
+    s.snapshot(START + 3 * WEEK - timedelta(days=1), {"Regular Season": played})
+    db.execute("UPDATE core.standings SET description = 'Promotion - Liga Portugal' WHERE competition_season_id = %s AND rank <= 2",
+               (s.cs,))
+    third = s.team[3]  # the snapshot ranks team n n-th: the reserve side (1) leads, the 3rd had no promotion words
+    match, home = next((int(fid), int(h)) for fid, h in db.execute(
+        "SELECT id, home_team_id FROM core.fixtures WHERE competition_season_id = %s AND round = 'Regular Season - 4' "
+        "AND %s IN (home_team_id, away_team_id) ORDER BY id", (s.cs, third)).fetchall())
+    got = packet(db, match, START + 3 * WEEK)
+    side = "home" if home == third else "away"
+    assert got.content["standings"][side]["rank"] == 3
+    assert got.content["stakes"][side]["zone"] == "promotion", got.content["stakes"][side]
+
