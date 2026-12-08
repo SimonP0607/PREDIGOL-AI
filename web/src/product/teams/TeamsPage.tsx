@@ -5,10 +5,11 @@
  * click of this page leads to Partidos). No maqueta of its own: it is the door to the profiles (maquetas 11-13). Shown only
  * while FBI_PROFILES is on.
  */
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Globe, Search, Star } from "lucide-react";
+import { ChevronRight, Globe, Search } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
@@ -216,8 +217,8 @@ export function TeamsPage() {
       ) : null}
       <section aria-labelledby="teams-mine" className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="teams-mine" className="flex items-center gap-2 text-title">
-            <Star aria-hidden className="h-4 w-4 text-gold" />
+          {/* lámina E01: «Tus equipos» a quiet line like every section's title, no star */}
+          <h2 id="teams-mine" className={SECTION_TITLE}>
             {t("profiles.teams.mine")}
           </h2>
           {mine.length > 0 ? (
@@ -279,7 +280,7 @@ export function TeamsPage() {
         )}
       </section>
       <section aria-labelledby="teams-nations" className="space-y-2" data-testid="teams-nations">
-        <h2 id="teams-nations" className="text-title">
+        <h2 id="teams-nations" className={SECTION_TITLE}>
           {t("profiles.teams.nations")}
         </h2>
         <ul className="grid grid-cols-3 gap-2" data-testid="teams-nations-grid">
@@ -298,7 +299,7 @@ export function TeamsPage() {
                     data-testid="teams-nation"
                     className={card}
                   >
-                    <TeamLogo src={team.logo_url} name={label} size={36} />
+                    <TeamLogo src={team.logo_url} name={label} size={44} />
                     <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
                       {label}
                     </span>
@@ -310,7 +311,7 @@ export function TeamsPage() {
                     data-testid="teams-nation"
                     className={cn(card, "w-full")}
                   >
-                    <TeamLogo src={null} name={label} size={36} />
+                    <TeamLogo src={null} name={label} size={44} />
                     <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
                       {label}
                     </span>
@@ -333,10 +334,9 @@ export function TeamsPage() {
             className={cn("h-3.5 w-3.5 transition-transform", allNations && "-rotate-90")}
           />
         </button>
-        <p className="text-caption text-muted-foreground">{t("profiles.teams.nationsHelp")}</p>
       </section>
       <section aria-labelledby="teams-comps" className="space-y-2">
-        <h2 id="teams-comps" className="text-title">
+        <h2 id="teams-comps" className={SECTION_TITLE}>
           {t("profiles.teams.competitions")}
         </h2>
         {comps.isPending ? (
