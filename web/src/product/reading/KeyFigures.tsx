@@ -33,13 +33,14 @@ const CHIP: Record<FormLetter, string> = {
 };
 
 function FormChips({ letters }: { letters: FormLetter[] }) {
+  // lámina P04: the form in one line of small marks per side, never wrapped into two rows
   return (
-    <span className="inline-flex flex-wrap justify-center gap-1">
+    <span className="inline-flex flex-nowrap justify-center gap-0.5">
       {letters.map((l, i) => (
         <span
           key={i}
           className={cn(
-            "inline-flex h-6 min-w-6 items-center justify-center rounded-md border px-1 text-caption font-semibold",
+            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.625rem] font-semibold leading-none",
             CHIP[l],
           )}
         >
@@ -181,7 +182,13 @@ export function KeyFiguresView({
                 <div
                   key={r.key}
                   data-testid={`key-figure-${r.key}`}
-                  className="grid min-h-11 grid-cols-[1fr_minmax(0,1.1fr)_1fr] items-center gap-x-2 border-t border-border/60 py-1.5"
+                  className={cn(
+                    "grid min-h-11 items-center gap-x-2 border-t border-border/60 py-1.5",
+                    // the form's marks take what they need on each side; its name, the middle
+                    r.key === "form"
+                      ? "grid-cols-[auto_minmax(0,1fr)_auto]"
+                      : "grid-cols-[1fr_minmax(0,1.1fr)_1fr]",
+                  )}
                 >
                   <dd className="numeric min-w-0 break-words text-sm font-semibold">{r.home}</dd>
                   <dt className="min-w-0 break-words text-center text-caption text-subtle-foreground">
@@ -205,7 +212,7 @@ export function KeyFiguresView({
             {t("match.keyFigures.tableTitle")}
           </h3>
           <div className="overflow-x-auto rounded-lg border border-border/70 bg-elevated/40">
-            <table className="w-full min-w-[20rem] text-left text-sm">
+            <table className="w-full min-w-[20rem] text-left text-[0.8125rem] leading-snug">
               <thead>
                 <tr className="text-caption text-subtle-foreground">
                   <th scope="col" className="px-3 py-1.5 font-medium">
@@ -222,7 +229,7 @@ export function KeyFiguresView({
               <tbody>
                 {figures.table.map((s) => (
                   <tr key={s.result} data-result={s.result} className="border-t border-border/60">
-                    <th scope="row" className="min-h-11 px-3 py-2 text-sm font-semibold">
+                    <th scope="row" className="min-h-11 px-3 py-2 font-semibold">
                       {scenarioLabel(s, figures)}
                     </th>
                     <td className="numeric px-2 py-2">
