@@ -1,5 +1,5 @@
 /** Cards, section headers and the honest empty / error / loading states of the product. */
-import { PAGE_TITLE, PAGE_TITLE_QUIET } from "./pageTitle";
+import { PAGE_TITLE, PAGE_TITLE_QUIET, SECTION_TITLE } from "./pageTitle";
 import { useEffect, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, Inbox, RefreshCw } from "lucide-react";
@@ -83,7 +83,7 @@ export function SectionHeader({
       <div className="min-w-0">
         {/* A section's title as the canvas draws it at every width (K01/K08 «Picks de hoy», I06 «Tus favoritos», L01 «Arma
             el tuyo»): a quiet line, not a second page title. */}
-        <h2 className="text-[0.9375rem] font-semibold leading-snug">
+        <h2 className={SECTION_TITLE}>
           {titleTo ? (
             <Link
               to={titleTo}
@@ -299,7 +299,7 @@ export function PageTitle({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       {/* the title gives way to the guide's «?» (lámina K01): a long subtitle no longer pushes it onto a line of its own */}
-      <div className="min-w-0 flex-[1_1_15rem]">
+      <div className="min-w-0 flex-[1_1_10rem]">
         <h1 className={quiet ? PAGE_TITLE_QUIET : PAGE_TITLE}>{title}</h1>
         {subtitle ? (
           <p

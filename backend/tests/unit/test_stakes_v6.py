@@ -284,3 +284,59 @@ def test_a_reserve_side_is_never_told_a_promotion_ia312() -> None:
     assert sixteenth.zone == "relegation" and sixteenth.pressure == "relegation" and sixteenth.gap_down == 2, "relegation reads as any other"
     assert sixteenth.gap_up is None and sixteenth.zone_above is None, "no «18 points from the promotion zone» for a reserve side"
     assert sixteenth.places is not None and sixteenth.places.place == "relegation_playoff"
+
+
+DENMARK_1D: list[tuple[int, int, int, str | None]] = [(r, r, 40 - 2 * r, "Promotion Play-offs" if r <= 6 else "Relegation Playoffs")
+                                                      for r in range(1, 13)]  # Denmark's 1. Division, the provider's words of 6 Dec 2026
+BELGIUM_2: list[tuple[int, int, int, str | None]] = [
+    (1, 1, 30, "Promotion - Jupiler Pro League"), *[(r, r, 30 - r, "Promotion - Challenger Pro League (Promotion)") for r in range(2, 6)],
+    *[(r, r, 30 - r, None) for r in range(6, 14)], (14, 14, 5, "Relegation"), (15, 15, 4, "Relegation")]
+
+
+def test_the_places_the_audit_of_25_leagues_found_wrong_ia316() -> None:
+    """IA-316 (C-04 audit with main's code, 6 Dec 2026). Denmark's 1. Division is split in «Promotion Play-offs» and «Relegation
+    Playoffs»: v5 read the 7th-12th «en zona de descenso» and v6 «relegation_playoff», and nobody keeps a zone, not even the leader of a
+    second division. Belgium's 2nd-5th («Promotion - Challenger Pro League (Promotion)» beside one straight promotion) were «promotion»:
+    four teams cannot all go up straight - it is the play-off."""
+    assert ctx.split_table(d for *_, d in DENMARK_1D)
+    for t in (1, 6, 7, 12):
+        st = v6(t, DENMARK_1D, uefa=True, remaining=5)
+        assert st.zone is None and st.pressure == "unknown" and st.gap_up is None and st.gap_down is None, (t, st)
+        assert st.places is not None and st.places.place is None
+    assert v6(1, DENMARK, uefa=True, remaining=5).zone == "title", "the Superliga's leader keeps its title (IA-309)"
+    first, second, fifth = (v6(t, BELGIUM_2, uefa=True, remaining=20).places for t in (1, 2, 5))
+    assert first is not None and first.place == "promotion"
+    assert second is not None and second.place == "playoff" and fifth is not None and fifth.place == "playoff"
+    assert ctx.place_of("Promotion - Liga Portugal (Promotion)", "promotion", named_in_table=frozenset(), uefa=True) == "promotion", (
+        "without a straight promotion beside it, «(Promotion)» is still not read as a play-off")
+    nacional = [(1, 1, 40, "Promotion - Primera Nacional (Super final)"),
+                *[(r, r, 40 - r, "Promotion - Primera Nacional (Promotion - Play Offs)") for r in range(2, 9)],
+                *[(r, r, 30 - r, None) for r in range(9, 17)], (17, 17, 5, "Relegation"), (18, 18, 4, "Relegation")]
+    winner = v6(1, nacional, uefa=False, remaining=6)
+    assert winner.zone == "promotion" and winner.places is not None and winner.places.place == "playoff", (
+        "Argentina's Primera Nacional: the group winner plays the «Super final», not a straight promotion")
+
+
+def test_a_reserve_sides_promotion_place_goes_to_the_next_side_that_can_go_up_ia316() -> None:
+    """IA-316: Liga Portugal 2 of 6 Dec 2026 - Sporting CP B 1st and Benfica B 4th cannot go up, so the 2nd and the 3rd go up straight and
+    the 5th plays the play-off. A table already worded for its eligible sides (a gap where the reserve side is) reads as it is; relegation
+    reads the rank."""
+    reserves = frozenset({1, 4})
+    rows = ctx.promotion_for_the_eligible(table(LIGA2), reserves)
+    words = {r.rank: r.description for r in rows}
+    assert words[1] is None and words[4] is None
+    assert words[2] == words[3] == "Promotion - Liga Portugal" and words[5] == "Promotion - Liga Portugal (Promotion)"
+    assert words[16] == "Liga Portugal 2 (Relegation)", "relegation reads the rank"
+
+    def place(team: int) -> str | None:
+        st = ctx.stakes(table(LIGA2), team, 20, with_places=True, uefa=True, ineligible=reserves)
+        assert st is not None and st.places is not None
+        return st.places.place
+
+    assert [place(t) for t in (2, 3, 5, 6)] == ["promotion", "promotion", "playoff", None]
+    assert place(3) != v6(3, LIGA2, uefa=True, remaining=20).places.place, "without the reserve sides it was the play-off"  # type: ignore[union-attr]
+    worded = [(1, 1, 30, None), (2, 2, 28, "Promotion - Liga Portugal"), (3, 3, 26, "Promotion - Liga Portugal"),
+              (4, 4, 25, "Promotion - Liga Portugal (Promotion)"), *[(r, r, 25 - r, None) for r in range(5, 19)]]
+    assert ctx.promotion_for_the_eligible(table(worded), frozenset({1})) == table(worded), "already worded for the eligible sides"
+    assert ctx.promotion_for_the_eligible(table(LIGA2), frozenset({9})) == table(LIGA2), "a reserve side far from the places moves nothing"
+

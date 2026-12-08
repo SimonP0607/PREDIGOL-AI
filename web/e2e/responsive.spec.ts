@@ -1000,7 +1000,7 @@ test("the filters come up from the bottom on a 320 px phone: «Filtros» says ho
   await assertClean(page, w);
 });
 
-test("from 1024 px the desk's top bar has the same groups and the filters sit in the page; under it, the phone's bar", async ({
+test("from 1024 px the desk's top bar has the same groups and «Filtros» beside the title; under it, the phone's bar", async ({
   page,
 }) => {
   const w = watch(page);
@@ -1015,8 +1015,9 @@ test("from 1024 px the desk's top bar has the same groups and the filters sit in
     await expect(top.getByTestId(id)).toBeVisible();
   }
   await expect(page.getByTestId("tab-home")).toBeHidden();
-  await expect(page.getByTestId("matches-facets")).toBeVisible();
-  await expect(page.getByTestId("matches-filters-open")).toBeHidden();
+  // lámina P01 escritorio: «Filtros» beside the title at a desk too; the pickers live in its sheet (P02)
+  await expect(page.getByTestId("matches-facets")).toHaveCount(0);
+  await expect(page.getByTestId("matches-filters-open")).toBeVisible();
   await top.getByTestId("nav-more").click();
   const menu = page.getByTestId("nav-more-menu");
   await expect(menu.getByTestId("nav-more-odds")).toBeVisible();
