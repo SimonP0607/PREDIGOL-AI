@@ -1018,6 +1018,30 @@ def test_the_true_places_are_checked_in_shadow_too_and_a_distance_to_the_right_p
     assert why("Liverpool está a 1 punto de la zona de ascenso directo.", i=blind) is None
 
 
+def test_out_of_relegation_marking_a_zone_and_the_first_place_outside_ia328() -> None:
+    """IA-328 (LAB of 8-dic-2026 with the deployed code IA-323 to IA-327): «El local está a 6 puntos de la zona de descenso, por lo que
+    juega para salir del descenso», «el Folkestone Invicta marca la zona de descenso a 8 puntos de distancia por arriba», «West Ham ocupa
+    la primera plaza fuera de la zona de playoff» and «Buxton está en el puesto que deja fuera de la zona de promoción»."""
+    above = (F("P:stakes.home", "home", "stakes_gap_down", side="home", team=MU, gap=6, zone="relegation", place="relegation"),
+             F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=4, zone="promotion", place="playoff"))
+
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
+                                 inp=inp(facts=above, news=()))  # no outlet «Marca» among the names: «marca» is a verb here
+
+    assert "relegation zone" in (why("Manchester United está a 6 puntos de la zona de descenso y juega para salir del descenso.") or "")
+    assert "relegation zone" in (why("Manchester United marca la zona de descenso a 6 puntos de distancia.") or "")
+    assert why("Manchester United está a 6 puntos de la zona de descenso y juega para alejarse del descenso.") is None
+    assert why("Liverpool marca un puesto de playoff de ascenso.") is None
+    below = (F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=3, zone="promotion", place="playoff"),)
+    assert "a play-off place" in (un.check_sentence(un.SentenceOut(text="Manchester United marca un puesto de playoff, a 3 puntos.",
+                                                                   refs=["P:stakes.home"]), lang="es", section="summary",
+                                                    inp=inp(facts=below, news=())) or "")
+    assert "a position no cited fact gives" in (why("Manchester United ocupa la primera plaza fuera de la zona de playoff.") or "")
+    assert "a position no cited fact gives" in (why("Manchester United está en el puesto que deja fuera de la zona de promoción.") or "")
+    assert "a position no cited fact gives" in (why("Manchester United sit in the first place outside the play-off places.", "en") or "")
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
