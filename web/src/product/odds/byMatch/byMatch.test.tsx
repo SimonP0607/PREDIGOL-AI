@@ -128,6 +128,14 @@ describe("the view", () => {
     expect(page).toContain("Ordenar");
   });
 
+  test("lámina C01: «Filtros» beside the title and the state of the prices on its own line under 1024 px", async () => {
+    const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
+    expect(page).toContain('data-testid="by-match-filters-open"');
+    expect(page).toContain('data-testid="by-match-status-row"');
+    // the competitions sit in the desk's row only from 1024 px; on a phone they are in the sheet
+    expect(page).toMatch(/hidden min-w-0 lg:block[\s\S]*?by-match-competition/);
+  });
+
   test("nothing priced: an honest empty state, never invented rows", async () => {
     const page = await html(
       <ByMatchView data={fakeExplorerData({ boardError: "empty" })} guide={false} now={FAKE_NOW} />,

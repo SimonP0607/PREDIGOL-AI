@@ -665,3 +665,14 @@ describe("labels", () => {
     expect(rows.find((r) => r.key === "passAccuracy")?.home).toBe(75);
   });
 });
+
+describe("a player's name on the pitch (lámina P07)", () => {
+  test("«J. Viáfara»: a full name abbreviated, an abbreviated one kept", async () => {
+    const { pitchName } = await import("./model");
+    expect(pitchName("D. Larrubia")).toBe("D. Larrubia");
+    expect(pitchName("David Larrubia")).toBe("D. Larrubia");
+    expect(pitchName("Ángel Recio")).toBe("Á. Recio");
+    expect(pitchName("Chupe")).toBe("Chupe");
+    expect(pitchName(null)).toBe("");
+  });
+});
