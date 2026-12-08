@@ -147,7 +147,15 @@ def test_form_is_asked_one_sentence_less_than_it_may_have_ia285() -> None:
 
 def test_both_chronicles_trim_a_paragraph_over_its_limit_ia291_ia310() -> None:
     assert v4.SPEC.trim_over and job.V3.trim_over, "IA-310: the readers' chronicle (v3) too - 6 of its 40 refusals of 48 h had no other fault"
-    assert v4.SPEC.retry_invalid and not job.V3.retry_invalid, "IA-292: only the v4 asks again after a refused shape"
+    assert v4.SPEC.retry_invalid and job.V3.retry_invalid, "IA-292: the v4 asks again after a refused shape; IA-314: the v3 too"
+
+
+def test_the_v3_asks_again_after_a_wrong_shape_and_keeps_its_prompt_ia314() -> None:
+    """IA-314: 139 of 840 readers' calls of 48 h (6-dic-2026) came back with a wrong shape. The v3 asks once more with its own three keys;
+    its prompt does not change (the same words at its end did not lower the wrong shapes in the LAB). The v4 keeps its own words."""
+    assert job.V3.system == job.SYSTEM, "the readers' prompt is untouched"
+    assert "three keys at the top" in job.V3.shape_hint and "never a string" in job.V3.shape_hint
+    assert "two keys" in v4.SPEC.shape_hint and v4.SYSTEM.rstrip().endswith(v4.OUTPUT_TEXT)
 
 
 def test_what_the_owners_sample_showed_is_checked_or_fixed_ia301() -> None:

@@ -196,7 +196,12 @@ export function ByMatchView({
       <PageTitle
         {...(guide ? { guide: "odds" as const } : {})}
         title={t("nav.odds")}
-        subtitle={t("odds.byMatch.subtitle", { count: board.bookmakers.size })}
+        subtitle={
+          // a day with no prices yet read «entre 0 casas»: the count only when there is one
+          board.bookmakers.size > 0
+            ? t("odds.byMatch.subtitle", { count: board.bookmakers.size })
+            : t("odds.byMatch.subtitleNone")
+        }
         right={
           <>
             <FilterSheet
@@ -271,7 +276,8 @@ export function ByMatchView({
         <p className="text-caption text-muted-foreground" data-testid="by-match-summary">
           {priced > 0 ? t("odds.byMatch.summary", { count: lines.length, total: priced }) : null}
         </p>
-        <div className="lg:hidden">{sortSwitch}</div>
+        {/* C01 keeps the order at the right of the count, even before there is a count */}
+        <div className="ml-auto lg:hidden">{sortSwitch}</div>
       </div>
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-6">
