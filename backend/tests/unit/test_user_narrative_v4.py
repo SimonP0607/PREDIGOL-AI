@@ -216,3 +216,26 @@ def test_what_the_second_owners_sample_showed_is_checked_or_fixed_ia306() -> Non
     assert fixed.es.h2h[0].text == "El último fue hace 7 años; Le Mans tampoco cuenta con Sidibe; marcó 2,17."
     assert fixed.en.h2h[0].text == "The last one was 7 years ago, and more than 2 years ago before it."
     assert "Each fact is told ONCE" in v4.PLAN_TEXT and "según se ha descrito arriba" in v4.PLAN_TEXT
+
+
+def test_a_news_item_about_who_plays_is_availability_whatever_its_kind_ia313() -> None:
+    """IA-313 (third v4 sample, 6-dic-2026): 4 of 8 refusals were an empty press paragraph - the only «press» items were ``news`` about the
+    squad («salvo Amaury García, toda su plantilla disponible», «se quedan fuera de la lista»), which the model told in availability."""
+    def item(kind: str, claim: str, status: str = "PROBABLE") -> NewsItem:
+        return NewsItem(9, "E:9", kind, status, "home", claim, "media", "h" * 8, None, True, "Marca")
+
+    squad = item("news", "Manu González y Morante se quedan fuera de la lista y reforzarán al filial, según Marca.")
+    whole = item("news", "La nota indica que, salvo Amaury García, Cruz Azul tendría prácticamente toda su plantilla disponible.")
+    penalties = item("news", "Welinton Júnior cobrou dois penáltis na vitória por 2-1 em casa do Feirense.")
+    coach = item("coach", "El técnico dijo que el equipo está preparado.")
+    rumour = item("news", "Se quedan fuera de la lista dos juveniles.", status="RUMOR")
+    assert [v4.is_press(n) for n in (squad, whole, penalties, coach, rumour)] == [False, False, True, True, False]
+    assert [v4.reads_as_availability(n) for n in (squad, whole, penalties, coach)] == [True, True, False, False]
+    _, caps, edition = v4.plan(FACTS, (squad, whole), {"summary": 2})
+    assert "press" not in caps and edition == "basic" and caps["availability"] >= 3, "no press paragraph to leave empty"
+    _, caps, edition = v4.plan(FACTS, (squad, penalties), {"summary": 2})
+    assert caps["press"] == 1 and edition == "advanced"
+    inp = _inp((squad,))
+    assert v4.extra_check(SentenceOut(text="Según Marca, Manu González se queda fuera de la lista.", refs=["E:9"]), "es", "availability",
+                          inp) is None, "told where it belongs"
+    assert "whatever their kind" in v4.PLAN_TEXT and "do not say who will or will not play" in v4.PLAN_TEXT
