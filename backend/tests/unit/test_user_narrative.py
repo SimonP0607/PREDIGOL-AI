@@ -622,6 +622,24 @@ def test_the_starting_eleven_is_no_number_but_eleven_of_something_still_is_ia048
     assert kept is not None and kept.claim_en is not None and not refused, "a translation that names the XI is kept"
 
 
+def test_an_outlet_with_digits_in_its_address_is_no_number_ia321() -> None:
+    """IA-321 (readers' chronicles since 4-dic-2026): «Un informe de 365scores…» was refused for a «365» no fact states; the outlet was
+    recorded as «www.365scores.com». A number the sentence states beside it is still checked, and a short name without digits («goal»,
+    «marca») is never taken out of a sentence as a name."""
+    assert un.outlet_names("www.365scores.com") == ["www.365scores.com", "365scores.com", "365scores"]
+    assert un.outlet_names("https://www.goal.com/en") == ["https://www.goal.com/en"]
+    assert un.outlet_names("marca.com") == ["marca.com"]
+    assert un.outlet_names("Sports Mole") == ["Sports Mole"]
+    scores = inp(news=(news(102, "PROBABLE", DOUBT, source="www.365scores.com"),))
+
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["E:102"]), lang=lang, section="risks", inp=scores)
+
+    assert why("Según un informe de 365scores, Mohamed Salah está en duda por unas molestias en el tobillo.") is None
+    assert why("According to a 365scores report, Mohamed Salah is a doubt with an ankle problem.", "en") is None
+    assert why("Según 365scores, Mohamed Salah está en duda por 3 molestias en el tobillo.") == "numbers not in what it cites: 3"
+    assert "365scores" in scores.names and "goal" not in inp(news=(news(102, "PROBABLE", DOUBT, source="www.goal.com"),)).names
+
 def test_a_name_is_no_number_when_the_two_languages_are_compared_ia048() -> None:
     """IA-048: «League Two» and «Once Caldas» are names in both languages, as each language's own check already reads them; a different score in
     the same competition is still refused."""
