@@ -83,6 +83,7 @@ from fbi.ai import user_budget
 from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
+from fbi.ai.context import PLACE_CODES
 from fbi.ai.gates import typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
@@ -362,6 +363,10 @@ class NarrativeInput:
     asked: Mapping[str, int] | None = None
     """IA-285: the limits the model is TOLD when they differ from the ones checked (``caps``): v4 asks one sentence less in its form
     paragraph than it accepts. None (v3): the model is told ``caps``."""
+    places: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    """IA-327: the concrete places of stakes-v6 the packet carries for each side (``place``, ``place_above``, ``place_below``), also while
+    ``FBI_CONTEXT_PLACES`` is in shadow and the facts carry none. Read only by the checks (``_with_places``): never sent to the model, never
+    part of the hash."""
 
     @property
     def sections(self) -> tuple[str, ...]:
@@ -493,10 +498,13 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
     home = str(_obj(fx.get("home")).get("name") or basis.fixture["home_name"])
     away = str(_obj(fx.get("away")).get("name") or basis.fixture["away_name"])
     news, validated = news_of(conn, basis.packet_id)
+    stakes = _obj(basis.content.get("stakes"))
+    places = {side: {k: str(v) for k in ("place", "place_above", "place_below")
+                     if (v := _obj(_obj(stakes.get(side)).get("places")).get(k)) in PLACE_CODES} for side in ("home", "away")}
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
                           facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
-                          country=(str(fx["competition_country"]) if fx.get("competition_country") else None))
+                          country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places)
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -808,7 +816,7 @@ true of a side six points above it, and «Ninguno de los dos...» far before is 
 IN_PLACE: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?<!\bno )(?<!\bno esta )(?<!entrar )(?<!meterse )(?<!colarse )(?<!terminar )(?<!acabar )(?<!quedar )(?<!estar )"
                      r"(?<!volver )(?<!regresar )(?<!situarse )(?<!instalarse )(?<!plaza )(?<!puesto )(?<!lugar )"
-                     r"\b(?:en|dentro de|ocupa|ocupan|ocupando)(?: (?:la|las|los|el|un|una))? "
+                     r"\b(?:en|dentro de|ocupa|ocupan|ocupando)(?: (?:la|las|los|el|un|una))?(?: [a-z]+)? "
                      r"(?:zona|plazas?|puestos?|posicion(?:es)?|lugar(?:es)?) de\b(?P<what>[^,.;:()]{0,40})"),
     "en": re.compile(r"(?<!\bnot )(?<!finish )(?<!finishing )(?<!end )(?<!ending )(?<!\bbe )(?<!\bstay )(?<!\bget )(?<!break )(?<!\bplace )(?<!\bspot )"
                      r"\b(?:in|inside|occup(?:y|ies|ying)|hold(?:s|ing)?)(?: (?:a|an|the|one of the))? "
@@ -821,7 +829,8 @@ playoff de ascenso con un punto menos que la zona de ascenso directo» of sides 
 ``stakes_gap_up`` carried the place of the zone above, and it was read as their own; «Mantova está en la zona de promoción por el ascenso
 directo» of a 3rd in the play-off places. ``what`` - the words after the zone, up to the first comma - says which place: read by
 ``PLACE_DIRECT`` and ``PLACE_PLAYOFF``. Not read: a distance («a 3 puntos de la plaza de playoff»), a wish («pelea por una plaza de
-playoff», «busca entrar en zona de playoff», «playing for a place in the playoff zone»), a denial («no está en»)."""
+playoff», «busca entrar en zona de playoff», «playing for a place in the playoff zone»), a denial («no está en»). IA-327: also with a
+word before the place, «ocupa la tercera plaza de ascenso directo» (readers' chronicle of 8-dic-2026, 14:09 UTC)."""
 PLACE_DIRECT: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bascenso directo\b|\bpromocion directa\b"),
     "en": re.compile(r"\b(?:automatic|direct)(?: promotion)?\b"),
@@ -1011,6 +1020,49 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
             return f"tells a position no cited fact gives ({m.group(0).strip()!r})"
     return None
 
+PLACE_DISTANCE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\ba (?:\d+|[a-z]+) puntos? (?:por debajo )?(?:de|del)(?: (?:la|las|los|el))?(?: (?:zona|plazas?|puestos?|posicion(?:es)?) "
+                     r"de(?: (?:la|las|los|el))?)? (?P<what>ascenso directo|promocion directa|play-?offs?|play offs?)\b"
+                     r"(?! de (?:permanencia|descenso|salvacion))"),
+    "en": re.compile(r"\b(?:\d+|[a-z]+) points? (?:off|from|behind|short of|below|away from|adrift of) (?:the )?"
+                     r"(?P<what>(?:automatic|direct) promotion|play-?offs?|play offs?)\b"),
+}
+"""IA-327 (a readers' chronicle of 8-dic-2026, 14:09 UTC, with ``FBI_CONTEXT_PLACES`` in shadow): «West Ham está a 1 punto de la zona de
+ascenso directo» of a West Ham one point below the PLAY-OFF places. A distance to direct promotion is told only of a side whose cited
+distance is to direct promotion (its ``place_above`` / ``place_below`` ``promotion``), a distance to the play-off only of one whose is to
+the play-off. A side whose places are not known is not judged."""
+PLACE_OF: Final = {"stakes_zone": "place", "stakes_gap_up": "place_above", "stakes_gap_down": "place_below"}
+
+
+def _with_places(cited: Sequence[Fact], inp: NarrativeInput) -> list[Fact]:
+    """IA-327: the cited stakes facts with their concrete place - their own [place] with ``FBI_CONTEXT_PLACES=on``; while it is in shadow,
+    the place the packet carries for that side (``NarrativeInput.places``), which the model is never told. So the checks of IA-323
+    know a play-off place from a direct promotion one in both modes: «VVV Venlo ocupa la tercera plaza de ascenso directo» of a 3rd in
+    the play-off places (readers' chronicle of 8-dic-2026, 14:09 UTC)."""
+    out = []
+    for f in cited:
+        key, side = PLACE_OF.get(f.code), f.params.get("side")
+        place = inp.places.get(side, {}).get(key) if key is not None and isinstance(side, str) else None
+        out.append(replace(f, params={**f.params, "place": place}) if place is not None and "place" not in f.params else f)
+    return out
+
+
+def _distance_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-327: a distance to direct promotion or to the play-off (``PLACE_DISTANCE``) of a side whose cited distances are to other places.
+    The side is the last one named before it (``_sides_named``), or the cited sides together."""
+    marks = _sides_named(whole, lang, cited)
+    for m in PLACE_DISTANCE[lang].finditer(whole):
+        kind = "promotion" if re.search(r"direct|automatic", m.group("what")) else "playoff"
+        before = [side for pos, side in marks if pos < m.start()]
+        side = before[-1] if before else None
+        places = {f.params.get("place") for f in cited if f.code in ("stakes_gap_up", "stakes_gap_down")
+                  and (side is None or f.params.get("side") == side) and f.params.get("place") in PLACE_CODES}
+        if places and kind not in places:
+            told = "direct promotion" if kind == "promotion" else "the play-off"
+            return f"tells a distance to {told} that no cited distance is to ({m.group(0).strip()!r})"
+    return None
+
+
 YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
@@ -1154,7 +1206,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return f"tells a relegation play-off that no cited fact names ({m.group(0)!r})"  # IA-315
     if (why := _direction_problem(folded, lang, cited)) is not None:
         return why
-    if (why := _place_problem(fold(text), lang, cited)) is not None:
+    placed = _with_places(cited, inp)  # IA-327: the true places, also in shadow
+    if (why := _place_problem(fold(text), lang, placed)) is not None:
+        return why
+    if (why := _distance_problem(fold(text), lang, placed)) is not None:
         return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
