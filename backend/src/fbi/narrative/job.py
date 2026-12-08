@@ -977,12 +977,17 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
         place, zone = f.params.get("place"), f.params.get("zone")
         if place is not None:
             return place in ups if kind == "up" else bool(place == kind)
+        if kind == "relegation":
+            return zone == "relegation"  # stakes-v5 alone: direct or play-off, not told apart
         if kind == "relegation_playoff":
             return False
         return zone == "promotion" if kind == "promotion" else zone in ("promotion", "playoff", "europe")
 
     def outside(f: Fact, kind: str) -> bool:
         place, zone = f.params.get("place"), f.params.get("zone")
+        if kind == "relegation":
+            return (f.code in ("stakes_gap_up", "stakes_gap_down") and place == "relegation") or (
+                f.code == "stakes_zone" and place is not None and place != "relegation")
         if kind == "relegation_playoff":
             return (f.code in ("stakes_gap_up", "stakes_gap_down") and place == "relegation_playoff") or (
                 f.code == "stakes_zone" and place is not None and place != "relegation_playoff")
@@ -1001,8 +1006,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
     for m in IN_PLACE[lang].finditer(whole):
         what = m.group("what")
         down, playoff = PLACE_DOWN[lang].search(what) is not None, PLACE_PLAYOFF[lang].search(what) is not None
-        if down:
-            kind = "relegation_playoff" if playoff else None
+        if down:  # IA-329: direct relegation told apart from its play-off («en zona de descenso directo» of the 16th in the play-out)
+            kind = "relegation_playoff" if playoff else "relegation" if re.search(r"direct|automatic", what) else None
         else:
             kind = ("promotion" if PLACE_DIRECT[lang].search(what) else "playoff" if playoff
                     else "up" if PLACE_UP[lang].search(what) else None)
@@ -1014,7 +1019,7 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
             continue
         there = {f.params.get("side") for f in zones if holds(f, kind)}
         told = {"promotion": "a direct promotion place", "playoff": "a play-off place", "up": "a promotion place",
-                "relegation_playoff": "the relegation play-off"}[kind]
+                "relegation_playoff": "the relegation play-off", "relegation": "direct relegation"}[kind]
         if not there or (side is not None and side not in there):
             return f"puts a team in {told} that no cited fact puts there ({m.group(0).strip()!r})"
         if BOTH[lang].search(whole[max(0, m.start() - BOTH_BEFORE):m.start()]) is not None and len(there) < 2:
@@ -1045,6 +1050,17 @@ PLACE_DISTANCE: Final[dict[str, re.Pattern[str]]] = {
 ascenso directo» of a West Ham one point below the PLAY-OFF places. A distance to direct promotion is told only of a side whose cited
 distance is to direct promotion (its ``place_above`` / ``place_below`` ``promotion``), a distance to the play-off only of one whose is to
 the play-off. A side whose places are not known is not judged."""
+DOWN_DISTANCE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:\d+|[a-z]+) puntos? (?:por encima |de margen |de ventaja )?(?:de|sobre|del)(?: (?:la|las|los|el))?"
+                     r"(?: (?:zona|plazas?|puestos?|posicion(?:es)?) de)? (?P<what>descenso directo|promocion (?:al|de|por el) descenso"
+                     r"|play-?offs? de (?:descenso|permanencia))\b"),
+    "en": re.compile(r"\b(?:\d+|[a-z]+) points? (?:above|clear of|ahead of|from|off) (?:the )?"
+                     r"(?P<what>(?:automatic|direct) relegation|relegation play-?offs?)\b"),
+}
+"""IA-329 (fourth places LAB of 8-dic-2026, with IA-323 to IA-328 deployed): «el AVS está 4 puntos por encima de la zona de descenso
+directo» and «Kolos Kovalivka … con cuatro puntos de ventaja sobre el descenso directo» of sides four points over the relegation PLAY-OFF,
+«Marine … a 10 puntos de margen sobre la promoción al descenso» of a side ten points over DIRECT relegation. A distance to one of the
+two places down is told only of a side whose cited distance is to that place."""
 PLACE_OF: Final = {"stakes_zone": "place", "stakes_gap_up": "place_above", "stakes_gap_down": "place_below"}
 
 
@@ -1065,14 +1081,17 @@ def _distance_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | Non
     """IA-327: a distance to direct promotion or to the play-off (``PLACE_DISTANCE``) of a side whose cited distances are to other places.
     The side is the last one named before it (``_sides_named``), or the cited sides together."""
     marks = _sides_named(whole, lang, cited)
-    for m in PLACE_DISTANCE[lang].finditer(whole):
-        kind = "promotion" if re.search(r"direct|automatic", m.group("what")) else "playoff"
+    found = [(m, "promotion" if re.search(r"direct|automatic", m.group("what")) else "playoff") for m in PLACE_DISTANCE[lang].finditer(whole)]
+    found += [(m, "relegation" if re.search(r"direct|automatic", m.group("what")) else "relegation_playoff")
+              for m in DOWN_DISTANCE[lang].finditer(whole)]  # IA-329
+    for m, kind in found:
         before = [side for pos, side in marks if pos < m.start()]
         side = before[-1] if before else None
         places = {f.params.get("place") for f in cited if f.code in ("stakes_gap_up", "stakes_gap_down")
                   and (side is None or f.params.get("side") == side) and f.params.get("place") in PLACE_CODES}
         if places and kind not in places:
-            told = "direct promotion" if kind == "promotion" else "the play-off"
+            told = {"promotion": "direct promotion", "playoff": "the play-off", "relegation": "direct relegation",
+                    "relegation_playoff": "the relegation play-off"}[kind]
             return f"tells a distance to {told} that no cited distance is to ({m.group(0).strip()!r})"
     return None
 
