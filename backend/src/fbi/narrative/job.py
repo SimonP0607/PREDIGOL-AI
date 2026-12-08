@@ -899,6 +899,14 @@ RANK_WORDS: Final[dict[str, re.Pattern[str]]] = {
 ascenso» and «el visitante es tercero» of sides below that zone. Only the words that put a team in a position: «la segunda vez», «Segunda
 División», «the first time», «pelea por la sexta plaza», «a dos puntos de la sexta posición», «sixth place is six points away» are not
 read."""
+RANK_ELLIPSIS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:la|el) (?P<e>{_ORD['es']})\b(?=\s*(?:[,.;:)]|$|(?:y|e)\b))"),
+    "en": re.compile(rf"(?<![\w-])(?P<e>{_ORD['en']})\b(?=\s*(?:[,.;:)]|$))"),
+}
+"""IA-324: the second position of a pair told once - «Swansea ocupa la quinta posición, en zona de ascenso, y Bolton la sexta, a cinco
+puntos…» of a Bolton five points below the zone and with no position among its facts (readers' chronicle rewritten on 8-dic-2026, 09:59
+UTC) - is read only after a ``RANK_WORDS`` position in the same sentence, and checked the same way: «Carrarese ocupa la séptima posición y
+Pisa la sexta» stays when Pisa is 6th. Alone, «la primera, en 2019» is no position."""
 SELF_CORRECTION: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?:\.\.\.|…)\s*(?:no|perdon|mejor dicho|corrijo)\b"),
     "en": re.compile(r"(?:\.\.\.|…)\s*(?:no|wait|sorry|i mean|or rather)\b"),
@@ -986,7 +994,10 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
             return f"puts both teams in {told} when the facts put one"
     if (out := OUT_OF_IT[lang].search(whole)) is not None and not any(f.params.get("zone") == "relegation" for f in zones):
         return f"puts a team in the relegation zone that no cited fact puts there ({out.group(0)!r})"
-    for m in RANK_WORDS[lang].finditer(whole):
+    ranked = list(RANK_WORDS[lang].finditer(whole))
+    if ranked:  # IA-324: «… ocupa la quinta posición, y Bolton la sexta»
+        ranked += list(RANK_ELLIPSIS[lang].finditer(whole, ranked[0].end()))
+    for m in ranked:
         side = about(m.start())
         ranks = {f.params.get("rank") for f in zones if side is None or f.params.get("side") == side}
         word = next(g for g in m.groups() if g)
