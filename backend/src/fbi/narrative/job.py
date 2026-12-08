@@ -1268,9 +1268,18 @@ ON CONFLICT (evidence_id, content_hash, lang, version) DO NOTHING
 """
 
 ANSWERED_SQL: Final = """
-SELECT status FROM ai.user_narratives WHERE fixture_id = %(fixture)s AND input_hash = %(input)s
+SELECT status,
+       (SELECT count(*) FROM ai.user_narratives i
+         WHERE i.fixture_id = %(fixture)s AND i.input_hash = %(input)s AND i.status = 'invalid_output') AS invalid
+  FROM ai.user_narratives WHERE fixture_id = %(fixture)s AND input_hash = %(input)s
  ORDER BY created_at DESC, id DESC LIMIT 1
 """
+"""The last answer to this very input, and how many of its answers had a shape the chronicle's model refused (IA-322)."""
+INVALID_TRIES: Final = 2
+"""IA-322 (readers' chronicles of 7 days to 7-dic-2026): an input whose answers all came back with a wrong shape is tried at most this
+many times - once more, at its next turn (``RECHECK_AFTER`` later at the soonest), within ``MAX_PER_DAY``. A wrong shape is the
+provider's fault, not a verdict on the facts: 5 matches lost their chronicle with only invalid answers before kick-off, 4 of them after a
+single try and all with at least 90 minutes left. A validated or a refused answer is still never paid for again."""
 
 
 def _store(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime, status: str, verdict: Verdict | None,
@@ -1511,8 +1520,9 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         answered = cur.fetchone()
         cur.execute(TRIED_TODAY_SQL, {"fixture": fixture_id, "since": today, "version": VERSION})
         tried = int((cur.fetchone() or (0,))[0])
-    if answered is not None and answered[0] in ("ok", "rejected", "invalid_output"):
-        return "already_answered"  # a validated or a refused answer to this very input is never paid for again
+    if answered is not None and (answered[0] in ("ok", "rejected")
+                                 or (answered[0] == "invalid_output" and int(answered[1]) >= INVALID_TRIES)):
+        return "already_answered"  # a validated or a refused answer to this very input is never paid for again (IA-322)
     if tried >= MAX_PER_DAY:
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
