@@ -214,6 +214,9 @@ describe("the front page", () => {
       expect(html).toContain(`data-testid="${id}"`);
     }
     expect(html).toContain("Titular st-lead");
+    // sheet 08: the newest of «Última hora» as a strip above the lead, which carries no visible heading
+    expect(html).toContain('data-testid="stories-breaking-strip"');
+    expect(html).toMatch(/<h2 class="sr-only">Historia principal<\/h2>/);
     expect(html).toContain("Historias de las últimas 48 horas");
     expect(html).toMatch(/stories-topic-colombia[\s\S]*?Fútbol colombiano[\s\S]*?>5</);
     expect(html).toContain("Sigue equipos y jugadores");

@@ -516,8 +516,9 @@
       "count_other": "{count} picks"
     },
     "loading": "Leyendo tus registros: {loaded} de {total}…",
-    "sampleNote_one": "Con {n} liquidado solo se ven los conteos: las gráficas de unidades aparecen desde {min}.",
-    "sampleNote_other": "Con {n} liquidados solo se ven los conteos: las gráficas de unidades aparecen desde {min}."
+    "chartsFrom": "Las gráficas aparecen con {min} liquidados",
+    "ofMin": "{n} de {min}",
+    "whySample": "Con menos picks, la suerte de unos pocos días parecería una tendencia."
   },
   "funnel": {
     "label": "Cómo llega un pick del día",
@@ -602,5 +603,11 @@
       "chosen": "Equipo elegido:",
       "rival": "Rival:"
     }
+  },
+  "row": {
+    "model": "PrediGol {pct}",
+    "market": "Mercado {pct}",
+    "ev": "VE {ev}",
+    "hint": "Toca una cuota para agregarla a tu parlay; el marcador la guarda en Mis picks."
   }
 }

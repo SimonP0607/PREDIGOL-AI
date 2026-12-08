@@ -336,7 +336,13 @@ export function HomePage() {
             data-testid="home-columns"
           >
             <div className={COLUMN} data-testid="home-main">
-              {hero ? <HomeHero facts={hero} className="order-0" /> : null}
+              {hero ? (
+                <HomeHero
+                  facts={hero}
+                  updatedAt={board.dataUpdatedAt || undefined}
+                  className="order-0"
+                />
+              ) : null}
               {openYesterday ? (
                 <div className="order-1 min-w-0">
                   <DailySetBlock
