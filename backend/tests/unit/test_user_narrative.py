@@ -1094,6 +1094,34 @@ def test_a_record_of_the_last_matches_is_checked_against_the_cited_results_ia330
     assert why("Liverpool suma una victoria en sus últimos tres partidos.", refs=away) is None
     assert "the cited results contradict" in (why("Liverpool suma dos victorias en sus últimos tres partidos.", refs=away) or "")
 
+def test_the_last_place_leading_and_level_with_the_top_ia331() -> None:
+    """IA-331 (fifth places LAB of 9-dic-2026): «El local ocupa la última posición de la tabla» of a 21st of 24, «Hednesford Town lidera su
+    zona de playoff de ascenso en la cuarta posición», «Polessya llega igualado en puntos con la cabeza de la tabla» of a leader one
+    point clear."""
+    facts = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=4, zone="promotion", place="playoff"),
+             F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=1, zone="title"),
+             F("P:stakes.away.d", "away", "stakes_gap_down", side="away", team=LIV, gap=1, zone="europe"))
+    level = (F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=0, zone="europe"),)
+
+    def why(text: str, lang: str = "es", f: tuple[Any, ...] = facts, refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=f, news=()))
+
+    assert "a position no cited fact gives" in (why("Manchester United ocupa la última posición de la tabla.") or "")
+    assert "a position no cited fact gives" in (why("Manchester United sit bottom of the table.", "en") or "")
+    assert why("En último lugar, Manchester United es cuarto.") is None  # «lastly»
+    assert "puts a team first" in (why("Manchester United lidera su zona de playoff de ascenso en la cuarta posición.",
+                                       refs=("P:stakes.home",)) or "")
+    assert why("Liverpool lidera la tabla y Manchester United es cuarto.") is None
+    assert why("Liverpool lead the table.", "en") is None
+    assert "puts a team first" in (why("Manchester United lead the table.", "en", refs=("P:stakes.home",)) or "")
+    assert why("Manchester United recibe al Liverpool, en un duelo entre el líder de la tabla y el cuarto.") is None  # Liverpool leads
+    assert why("El delantero de Manchester United lidera la tabla de goleadores.") is None  # a player: not judged
+    assert "level on points with the top" in (why("Liverpool llega igualado en puntos con la cabeza de la tabla.",
+                                                  refs=("P:stakes.away", "P:stakes.away.d")) or "")
+    assert why("Liverpool llega igualado en puntos con la cabeza de la tabla.", f=facts[:2] + level,
+               refs=("P:stakes.away",)) is None
+
+
 def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses». Both chronicles tell it in whole years
     («hace 7 años», «hace más de 2 años»); the check allows the years of a cited meeting and nothing else."""
