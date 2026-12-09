@@ -1166,6 +1166,63 @@ def _last_results(cited: Sequence[Fact], side: Any, last: int) -> list[str]:
     return out
 
 
+LAST_PLACE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"(?<!^en )(?<! y en )(?<!^y en )\b(?:ultim[oa] (?:posicion|lugar|puesto|plaza|clasificado)|colistas?|farolillo rojo"
+                     r"|cierran? la (?:tabla|clasificacion)|(?:en el|hundido en el) fondo de la (?:tabla|clasificacion)|sotano de la (?:tabla|clasificacion))\b"),
+    "en": re.compile(r"(?<!from the )(?<!off the )(?<!above the )(?<!of the )(?<!near the )(?<!towards the )(?<!toward the )"
+                     r"\b(?:bottom of the (?:table|standings|league|pile)|(?:are|is|sit|sits|sitting|lie|lies|lying|remain|remains|rock|stuck)"
+                     r" (?:at the )?bottom\b|last place|foot of the (?:table|standings|league)|propping up the (?:table|standings|league)"
+                     r"|bottom (?:club|side|team)|basement)\b"),
+}
+"""IA-331 (fifth places LAB of 9-dic-2026, IA-329 deployed): «El local ocupa la última posición de la tabla» / «sit bottom of the table»
+of Chesham United, 21st of a league of 24. No fact gives the size of the table, so the last place is a position no fact gives, like
+«la primera plaza fuera» (IA-328). «En último lugar, …» («lastly») is not a position, nor is «move away from the bottom of the table»."""
+LEADS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:lider(?:a|an|ando)?|encabeza(?:n|ndo)?|comanda(?:n)?) (?:de |en )?(?:la |su |el )?(?:tabla|clasificacion|liga"
+                     r"|competicion|categoria|zona|plazas?|puestos?|grupo|carrera)\b(?! (?:en|de) (?:goleadores|asistencias|goles|tarjetas)\b)"
+                     r"(?! en )|\bes (?:el )?lider\b(?! (?:en|de) (?!la (?:tabla|clasificacion|liga)\b))"),
+    "en": re.compile(r"\b(?:lead|leads|leading|top|tops|topping|head|heads|heading) (?:the |their |its )?(?:table|standings|league|division"
+                     r"|zone|places|race|group|pack)\b(?! in )|\btop of the (?:table|standings|league)\b|\b(?:league|table) leaders?\b"
+                     r"|\btable-toppers?\b|\b(?:are|is) (?:the )?leaders?\b(?! (?:in|of) )"),
+}
+"""IA-331: «Hednesford Town lidera su zona de playoff de ascenso en la cuarta posición» (a 4th: the play-off places are the 2nd to the 7th).
+Leading the table, a zone or a race is told only when a cited ``stakes_zone`` puts a side first: «el líder de la tabla» is often not the
+side named last («Lazio recibe a Atalanta, en un partido entre el líder de la tabla y…»), so any cited side first will do. A player
+leading the scorers is not judged."""
+LEVEL_TOP: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:igualad|empatad)[oa]s? (?:a |en )?puntos con (?:el |la |los )?(?:lider|lideres|cabeza|primero|primer clasificado"
+                     r"|cima)\b|\bcolider\w*"),
+    "en": re.compile(r"\blevel on points with (?:the )?(?:leaders?|top|top spot|first place|summit|table-toppers?)\b|\bjoint (?:leaders|top)\b"
+                     r"|\bco-leaders?\b"),
+}
+"""IA-331: «Polessya llega igualado en puntos con la cabeza de la tabla» of the leader, one point clear. Level on points with the top is
+told only of a side whose cited distance to the next zone (or to the leader) is 0."""
+
+
+def _standing_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-331: the last place, leading the table (or a zone) and being level on points with the top; the level one about the side named
+    last before the words (``_sides_named``), or the cited sides together."""
+    marks = _sides_named(whole, lang, cited)
+
+    def about(at: int) -> str | None:
+        before = [side for pos, side in marks if pos < at]
+        return before[-1] if before else None
+
+    if (m := LAST_PLACE[lang].search(whole)) is not None:
+        return f"tells a position no cited fact gives ({m.group(0).strip()!r})"
+    if (m := LEADS[lang].search(whole)) is not None and not any(f.code == "stakes_zone" and f.params.get("rank") == 1 for f in cited):
+        # any cited side first will do: «… recibe al Emmen, en un duelo entre el líder de la tabla y el séptimo» (Heracles leads)
+        return f"puts a team first that no cited fact puts first ({m.group(0).strip()!r})"
+    for m in LEVEL_TOP[lang].finditer(whole):
+        side = about(m.start())
+        mine = [f for f in cited if side is None or f.params.get("side") == side]
+        level = any(f.code in ("stakes_gap_up", "stakes_gap_down") and f.params.get("gap") == 0 for f in mine) or any(
+            f.params.get("leader_gap") == 0 and f.params.get("lead") in (None, 0) for f in mine)
+        if not level:
+            return f"tells a team level on points with the top that no cited fact gives ({m.group(0).strip()!r})"
+    return None
+
+
 YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
@@ -1315,6 +1372,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     if (why := _distance_problem(fold(text), lang, placed)) is not None:
         return why
     if (why := _record_problem(fold(text), lang, cited)) is not None:
+        return why
+    if (why := _standing_problem(fold(text), lang, cited)) is not None:
         return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
