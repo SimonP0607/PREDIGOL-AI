@@ -212,6 +212,9 @@ MAY_NAME_USER_AI = {
     "fbi.narrative.v4": "IA-268: the paragraph chronicle written beside v3 in shadow by the same job; reads which matches v3 told and what it "
                         "answered already",
     "fbi.ai.user_budget": "the readers' budget: writes ai.user_usage and sums it",
+    "fbi.api.services.chronicle_coverage": "IA-341: the read-only count of the matches told before kick-off and of what the readers' AI spent on them "
+                              "(C-11), for the Admin Console's view of the readers' AI; it decides nothing and nothing of Intelligence "
+                              "imports it",
     "fbi.api.services.reading": "shows a reader the narrative of the reading beside it",
     "fbi.api.services.news": "shows a reader an item's headline and English summary",
     "fbi.api.services.ai_layer": "the Admin Console's view of the readers' AI beside Intelligence's",

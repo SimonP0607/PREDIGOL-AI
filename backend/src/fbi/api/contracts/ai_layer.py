@@ -143,8 +143,12 @@ class AiOverview(Contract):
     day: dict[str, Any] | None = None
     user_ai: dict[str, Any] = Field(default_factory=dict, description=(
         "The readers' AI (plan UX, A11), apart from the budget above: the switch (FBI_USER_NARRATIVE: off, shadow or on), its "
-        "own budget (FBI_AI_USER_MONTHLY_BUDGET_USD: state, cap, spent today and this month) and today's narratives by "
-        "outcome, translations and calls."))
+        "own budget (FBI_AI_USER_MONTHLY_BUDGET_USD: state, cap, spent today and this month), today's narratives by "
+        "outcome, translations and calls, and ``coverage`` (IA-341, chronicle-coverage-v1): for each of the last seven Bogotá days "
+        "and for all of them, the matches of tracked competitions played (eligible), those with a packet before kick-off "
+        "(with_facts), those with a chronicle accepted before kick-off (told, share), the rest by cause (not_told: no_packet, "
+        "taken_back, refused, invalid, no_story, never_tried), the readers' spend on them (cost_usd, cost_per_told) and the "
+        "competitions with most matches not told (worst)."))
     envelopes: dict[str, Any] = Field(default_factory=dict, description="Phase 0 of the AI master plan: the production, LAB and Exa "
                                       "envelopes against their budgets, what the cache and the Batch saved, the switches. "
                                       "Empty when it could not be built.")

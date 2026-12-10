@@ -603,3 +603,162 @@ def test_a_v3_shape_refused_three_times_is_invalid_after_three_calls_ia314(
     model = Model(wrong, wrong, wrong)
     report = run(db, model)
     assert report.counts["invalid_output"] == 1 and len(model.asked) == 3, report.counts
+
+
+def test_a_match_no_pass_has_analysed_is_narrated_four_hours_before_kick_off_ia335(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-335 (C-11): a match without a market is prepared but never analysed, so it never had a pass: four hours before kick-off its
+    packet is enough. Further away it still waits for a pass."""
+    near, _, ids = match(db, world, seed, kind=None, ko=RUN_AT + un.LATE - timedelta(minutes=30))
+    match(db, world, seed, past=False, kind=None, ko=RUN_AT + un.LATE + timedelta(hours=5))
+    report = run(db, Model(answer(ids)))
+    assert report.counts["due"] == 1 and report.counts["ok"] == 1, report.counts
+    assert db.execute("SELECT fixture_id FROM ai.user_narratives").fetchall() == [(near,)]
+
+
+def wrong_meeting(ids: dict[str, int]) -> dict[str, Any]:
+    """``answer`` with the 0-1 of twelve months ago told «como visitante» - it was played at Liverpool's ground (``MEETINGS``)."""
+    out = answer(ids)
+    out["es"]["h2h"][0] = S("Los últimos cruces fueron un 2-2 hace 6 meses y una victoria del Liverpool por 0-1 como visitante hace 12 "
+                            "meses.", "P:h2h.meeting.1", "P:h2h.meeting.2")
+    out["en"]["h2h"][0] = S("The last meetings were a 2-2 draw 6 months ago and a Liverpool win by 0-1 away 12 months ago.",
+                            "P:h2h.meeting.1", "P:h2h.meeting.2")
+    return out
+
+
+def test_a_chronicle_shown_is_checked_again_and_kept_without_what_no_longer_stands_ia340(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-340: a chronicle written before a check existed is judged again at the job's next run: the same chronicle without the sentence
+    that no longer stands, stored as a new row - no model is called, nothing is paid - and that is what the reader sees. The new row
+    keeps the moment its chronicle was written and says which row it was made from. Judged once more, nothing changes."""
+    fid, _, ids = match(db, world, seed)
+    with monkeypatch.context() as before:  # as the checks were before IA-336
+        before.setattr(un, "_meeting_problem", lambda *a, **k: None)
+        assert run(db, Model(wrong_meeting(ids))).counts["ok"] == 1
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and "como visitante hace 12" in shown["es"][3]["sentences"][0]["text"]
+    written_at = shown["written_at"]
+    spent = count(db, "ai.user_usage")
+    turn = timedelta(minutes=10)
+    again = run(db, Model(), later=turn)  # a model with no answer: asking it would fail the match
+    assert again.counts["rechecked"] == 1 and again.counts["errors"] == 0 and again.cost_usd == 0, again.counts
+    rows = db.execute("SELECT status, model, cost_usd, array_length(usage_ids, 1), rejected, content, created_at, id, input_hash, "
+                      "packet_id, data_at FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id", (fid,)).fetchall()
+    assert [(r[0], r[1]) for r in rows] == [("ok", MODEL), ("ok", "recheck")] and rows[1][2] == 0 and rows[1][3] is None
+    assert any("tells a meeting away for Liverpool" in p["why"] for p in rows[1][4]), rows[1][4]
+    assert rows[1][6] == rows[0][6] and rows[1][8:] == rows[0][8:], "the moment, the input, the packet and the data of the chronicle it is"
+    assert rows[1][5]["rechecked"] == {"of": rows[0][7], "at": (RUN_AT + turn).isoformat()}, "and the trace of what it was made from"
+    assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and [len(s["sentences"]) for s in shown["es"]] == [1, 5, 4, 1, 2], "the same chronicle without it"
+    assert shown["es"][3]["sentences"][0]["text"].startswith("En el balance de 8 cruces")
+    assert [len(s["sentences"]) for s in shown["en"]] == [1, 5, 4, 1, 2]
+    assert shown["written_at"] == written_at, "written when it was written"
+    third = run(db, Model(), later=2 * turn)
+    assert third.counts == {"due": 0}, "nothing more to change, and the two-hour wait of the next call is still the chronicle's own"
+    late = run(db, Model(), later=un.RECHECK_AFTER + turn)
+    assert late.counts == {"due": 1, "already_answered": 1}, late.counts
+    assert count(db, "ai.user_narratives") == 2
+
+
+def test_every_chronicle_shown_is_checked_again_once_for_each_packet_ia340(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-340: the pass over the shown chronicles looks at every match of the window with one, whatever the run would write; a match found
+    standing is noted and not built again until its packet or its chronicle changes; one that raises is counted and stops nothing; and
+    the chronicle kept for the reader once the match starts (IA-261) is the one made right."""
+    fid, _, ids = match(db, world, seed)
+    other, _, other_ids = match(db, world, seed, past=False)
+    with monkeypatch.context() as before:
+        before.setattr(un, "_meeting_problem", lambda *a, **k: None)
+        assert run(db, Model(wrong_meeting(ids), answer(other_ids))).counts["ok"] == 2
+    memo: dict[int, tuple[int, int]] = {}
+    at = RUN_AT + timedelta(minutes=10)
+    assert un.recheck_shown(db, at=at, memo=memo) == {"rechecked": 1} and set(memo) == {other}, "the one made right is looked at once more"
+    assert un.recheck_shown(db, at=at, memo=memo) == {} and set(memo) == {fid, other}
+    built: list[int] = []
+
+    def build(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> Any:
+        built.append(fixture_id)
+        raise RuntimeError("boom")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(un, "build_input", build)
+        assert un.recheck_shown(db, at=at, memo=memo) == {} and built == [], "found standing: not built again"
+        assert un.recheck_shown(db, at=at) == {"errors": 2} and sorted(built) == sorted([fid, other]), "without the note, every one"
+        newer_packet(db, fid, 5)
+        built.clear()
+        assert un.recheck_shown(db, at=at, memo=memo) == {"errors": 1} and built == [fid], "a new packet: looked at again"
+    assert count(db, "ai.user_narratives") == 3
+    three = {"home": {"players": [*STORY["absences"]["home"]["players"], {"name": "Harry Maguire", "key": True,
+                                                                         "type": "Missing Fixture", "reason": "Calf Injury"}]},
+             "away": {"players": []}}
+    newer_packet(db, fid, 8, absences=three)  # another story before kick-off, never written: once the match starts, IA-261 keeps…
+    db.execute("UPDATE core.fixtures SET status_group = 'live' WHERE id = %s", (fid,))
+    kept = narrative(db, monkeypatch, fid, mode="on")
+    assert kept is not None and kept["kept_from_before_kickoff"] is True, "… the chronicle of before kick-off"
+    assert [len(s["sentences"]) for s in kept["es"]] == [1, 5, 4, 1, 2], "the one made right, not the one first written"
+    ko = scalar(db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (fid,)))
+    assert un.recheck_shown(db, at=ko + un.AFTER_KICKOFF + timedelta(minutes=1), memo=memo) == {} and memo == {}, "out of the window"
+
+
+def test_a_chronicle_that_cannot_be_kept_is_taken_back_and_the_match_written_again_ia340(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-340: when too much of a shown chronicle no longer stands, a row with no text takes its place - the reader keeps the facts - and
+    the match may be written again: a refused answer leaves the facts, a good one is shown."""
+    fid, _, ids = match(db, world, seed)
+    bad = wrong_meeting(ids)
+    told = {"es": {"home": "El Manchester United ganó 2-1 al Mainz en casa y después empató 0-0 con el Brighton.",
+                   "away": "El Liverpool ganó 3-0 en el campo del Chelsea y después empató 2-2 con el Everton."},
+            "en": {"home": "Manchester United beat Mainz 2-1 at home and then drew 0-0 at Brighton.",
+                   "away": "Liverpool won 3-0 at Chelsea and then drew 2-2 with Everton."}}
+    for lang in ("es", "en"):  # five sentences, three of them told wrong: the order of two results twice, the ground of a meeting
+        bad[lang]["home"] = [S(told[lang]["home"], "P:results.home.1", "P:results.home.2")]
+        bad[lang]["away"] = [S(told[lang]["away"], "P:results.away.1", "P:results.away.2")]
+        bad[lang]["h2h"], bad[lang]["risks"] = bad[lang]["h2h"][:1], bad[lang]["risks"][:1]
+    with monkeypatch.context() as before:  # as the checks were before IA-336 and IA-337
+        before.setattr(un, "_order_problem", lambda *a, **k: None)
+        before.setattr(un, "_meeting_problem", lambda *a, **k: None)
+        assert run(db, Model(bad)).counts["ok"] == 1
+    assert narrative(db, monkeypatch, fid, mode="on") is not None
+    turn = un.RECHECK_AFTER + timedelta(minutes=1)
+    refused = copy.deepcopy(bad)
+    model = Model(refused, refused)
+    report = run(db, model, later=turn)
+    assert report.counts["withdrawn"] == 1 and report.counts["rejected"] == 1 and len(model.asked) == 2, report.counts
+    rows = db.execute("SELECT status, model, content FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id", (fid,)).fetchall()
+    assert [(r[0], r[1]) for r in rows] == [("ok", MODEL), ("ok", "recheck"), ("rejected", MODEL)]
+    assert rows[1][2]["withdrawn"] is True and rows[1][2]["es"] == [] and rows[1][2]["en"] == []
+    assert narrative(db, monkeypatch, fid, mode="on") is None, "the reader keeps the facts"
+    later = run(db, Model(), later=2 * turn)
+    assert later.counts["already_answered"] == 1 and later.counts["rechecked"] == 0, "a refused answer is not paid for again"
+
+
+def test_the_coverage_of_the_day_counts_who_was_told_and_why_the_rest_was_not_ia341(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-341 (C-11): the matches of a Bogotá day that had a chronicle accepted before kick-off, and for the rest one cause each -
+    counted by code from stored rows, read by the Admin Console's view of the readers' AI."""
+    from fbi.api.services import chronicle_coverage as coverage
+
+    db.execute("UPDATE core.competitions SET is_tracked = true")
+    ko = RUN_AT + timedelta(hours=3)
+    told, _, ids = match(db, world, seed, ko=ko)
+    refused, _, ids_refused = match(db, world, seed, past=False, ko=ko)
+    never, _, _ = match(db, world, seed, past=False, kind=None, ko=ko + timedelta(hours=6))
+    bare = world.fixture(ko)  # no packet at all
+    bad = answer(ids_refused)
+    bad["es"]["summary"][0]["text"] = "Partido de la Premier League, jornada 9: el resultado es seguro para el Manchester United."
+    report = run(db, Model(answer(ids), bad, bad))
+    assert report.counts["ok"] == 1 and report.counts["rejected"] == 1, report.counts
+    out = coverage.of_days(db, at=ko + timedelta(hours=7))
+    day = next(d for d in out["days"] if d["eligible"])
+    assert out["version"] == "chronicle-coverage-v1" and len(out["days"]) == coverage.DAYS
+    assert (day["eligible"], day["with_facts"], day["told"], day["share"]) == (4, 3, 1, 0.25), day
+    assert day["not_told"] == {"no_packet": 1, "taken_back": 0, "refused": 1, "invalid": 0, "no_story": 0, "never_tried": 1}, day
+    assert day["cost_usd"] > 0 and day["cost_per_told"] == day["cost_usd"] and out["total"]["told"] == 1
+    assert day["worst"][0]["not_told"] == 3
+    assert "1 de 4 partidos con crónica aceptada antes del pitido (25%)" in coverage.line(day)
+    assert coverage.of_days(db, at=RUN_AT)["total"]["eligible"] == 0, "a match not yet kicked off is not counted"
+    assert {told, refused, never, bare} == {r[0] for r in db.execute("SELECT id FROM core.fixtures WHERE kickoff_at >= %s", (ko,))}
+    shown = client(db, monkeypatch, mode="on", role="SUPER_ADMIN").get("/api/v1/admin/ai/overview")
+    assert shown.status_code == 200, shown.text
+    assert shown.json()["data"]["user_ai"]["coverage"]["version"] == "chronicle-coverage-v1"
