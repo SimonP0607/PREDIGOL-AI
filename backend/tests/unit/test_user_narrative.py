@@ -472,6 +472,21 @@ def test_twice_and_what_only_looks_like_a_number_compare_as_they_mean_ia032() ->
     assert key("Ganó los dos partidos.", "es") != key("It won all three matches.", "en"), "a different quantity is still refused"
 
 
+def test_a_knockout_round_named_with_its_number_is_no_quantity_ia332() -> None:
+    """IA-332: «the Round of 16» is «los octavos de final», with no number in the Spanish. 90 English sentences of 14 days were refused as
+    «other numbers» for it. A different quantity next to it is still refused."""
+    key = un._numbers_key
+    assert key("Columbus Crew recibe a Inter Miami en la vuelta de los octavos de final de la MLS, tras ganar la ida 3-0.", "es") == key(
+        "Columbus Crew host Inter Miami in the second leg of the Round of 16 of Major League Soccer, after Columbus won the first leg 3-0.",
+        "en")
+    assert key("Chambly recibe a Avranches en los treintaidosavos de final de la Copa de Francia.", "es") == key(
+        "Chambly Thelle FC hosts Avranches in the Round of 128 of the Coupe de France.", "en")
+    assert key("Se enfrentan en los dieciseisavos de final (Round of 128) de la Coupe de France.", "es") == key(
+        "They meet in the Coupe de France Round of 128.", "en"), "the competition's own name inside the Spanish too"
+    assert key("Juegan la ronda de 16 de la copa.", "es") == key("They play the round of sixteen of the cup.", "en")
+    assert key("Ganó la ida de los octavos 3-0.", "es") != key("They won the first leg of the Round of 16 2-0.", "en"), "a score still counts"
+
+
 def test_the_two_sides_and_a_number_over_twenty_in_words_compare_as_they_mean_ia320() -> None:
     """IA-320 (LAB, 7-dic-2026): pairs the readers' chronicle refused for «other numbers» that say the same thing. «the two sides», «between
     the two», «the two drew» and «los dos equipos» are both sides of the match, never a count; «veintidós» is «twenty-two». Two of something
