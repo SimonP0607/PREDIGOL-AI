@@ -1223,6 +1223,52 @@ def _standing_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | Non
     return None
 
 
+AVOID_ZONE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:no caer|no descender|no bajar|evitar caer|evitar entrar|no entrar|mantenerse fuera|seguir fuera|quedarse fuera)"
+                     r" (?:a|en|de)(?: la)? (?:zona|puestos?|plazas?) de descenso\b|\bevitar la zona de descenso\b"),
+    "en": re.compile(r"\b(?:avoid|avoiding|stay out of|staying out of|keep out of|keeping out of|stay clear of|staying clear of|"
+                     r"avoid (?:dropping|falling|slipping|sliding) into|not (?:drop|fall|slip) into) (?:the )?(?:relegation|drop) zone\b"),
+}
+"""IA-333 (sixth places LAB of 10-dic-2026, IA-331 deployed): «Abha recibe a Al Riyadh, en un duelo entre dos equipos de la mitad baja de
+la tabla que juegan para no caer a la zona de descenso» of an Abha 18th, IN the relegation zone. Keeping out of the zone is told only of
+sides no cited fact puts in it; «los dos equipos» / «ambos» / «both» anywhere before make it about every cited side."""
+EVERY_SIDE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:ambos|los dos|dos equipos|dos conjuntos|dos clubes|dos rivales)\b"),
+    "en": re.compile(r"\b(?:both|the two|two teams|two sides|two clubs)\b"),
+}
+SELF_REFERENCE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bno se detallan? aqui\b|\bposicion (?:de la tabla )?que se le asocie\b"
+                     r"|\blos datos(?: disponibles)? no (?:dan|indican|precisan|detallan|recogen|muestran) (?:la |su |una |el |que )?"
+                     r"(?:posicion|puesto|situacion|clasificacion|tabla|se juega)"
+                     r"|\b(?:posicion|situacion|puesto)(?: en| de)? (?:la )?tabla(?: descrita)? en los datos disponibles\b"
+                     r"|\ben los datos disponibles una (?:posicion|situacion)\b"),
+    "en": re.compile(r"\bthe (?:available )?(?:data|facts)(?: available)? (?:do not|don't|does not|doesn't) (?:give|show|say|detail)"
+                     r" (?:a |their |its |any |the )?(?:table )?(?:position|place|standing|stakes)"
+                     r"|\bthe data available give\s+(?:\w+\s+){0,2}no (?:position|place)\b|\bnot (?:given|detailed|stated) here\b"
+                     r"|\ba position the facts do not give\b"),
+}
+"""IA-333: a sentence about what the data do not say: «Petrojet no tiene una posición de la tabla que se le asocie en los datos
+disponibles», «Marine busca la misma plaza desde una posición de la tabla que no se detalla aquí» (fifth and sixth places LAB). A reader
+is told the match, never what PrediGol's data lack about the table. «una molestia que no se precisa», what a news item leaves out, and
+«no hay bajas informadas en los datos disponibles», an honest hedge on absences, are not judged (13 of 23 such sentences of 7 days)."""
+
+
+def _avoid_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-333: keeping out of the relegation zone, said of a side a cited ``stakes_zone`` puts in it."""
+    if (m := AVOID_ZONE[lang].search(whole)) is None:
+        return None
+    down = {f.params.get("side") for f in cited if f.code == "stakes_zone" and f.params.get("zone") == "relegation"}
+    if not down:
+        return None
+    if EVERY_SIDE[lang].search(whole[:m.start()]) is not None:
+        return f"tells a team in the relegation zone to keep out of it ({m.group(0)!r})"
+    before = [side for pos, side in _sides_named(whole, lang, cited) if pos < m.start()]
+    side = before[-1] if before else None
+    if side is None or side in down:
+        return f"tells a team in the relegation zone to keep out of it ({m.group(0)!r})"
+    return None
+
+
 YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
@@ -1375,6 +1421,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why
     if (why := _standing_problem(fold(text), lang, cited)) is not None:
         return why
+    if (why := _avoid_problem(fold(text), lang, cited)) is not None:
+        return why
+    if (m := SELF_REFERENCE[lang].search(folded)) is not None:
+        return f"tells what the data do not say ({m.group(0)!r})"  # IA-333
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
         if section == "conclusion":
