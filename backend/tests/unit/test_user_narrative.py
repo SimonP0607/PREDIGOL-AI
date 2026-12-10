@@ -493,6 +493,29 @@ def test_keeping_out_of_the_zone_and_what_the_data_do_not_say_ia333() -> None:
                                               refs=("P:stakes.away",)) or "")
 
 
+def test_the_relegation_zone_of_the_side_named_ia334() -> None:
+    """IA-334 (seventh places LAB of 10-dic-2026): «Mega Sport está en zona de descenso, en puesto 19, mientras Proxy ocupa una posición de
+    descenso con una ventaja de margen de 1 punto sobre esa zona» of a Proxy one point above it."""
+    facts = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=19, zone="relegation", place="relegation"),
+             F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=1, zone="relegation", place="relegation"))
+
+    def why(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
+                                 inp=inp(facts=facts, news=()))
+
+    assert "the relegation zone" in (why("Manchester United está en zona de descenso, en puesto 19, mientras Liverpool ocupa una "
+                                         "posición de descenso con 1 punto de margen sobre esa zona.") or "")
+    assert "the relegation zone" in (why("Manchester United are 19th, in the relegation zone, while Liverpool sit in a relegation "
+                                         "place, 1 point above that zone.", "en") or "")
+    assert why("Manchester United está en zona de descenso, en puesto 19, mientras Liverpool tiene 1 punto de margen sobre ella.") is None
+    assert why("Liverpool tiene 1 punto de margen, mientras Manchester United está en zona de descenso, en puesto 19.") is None
+    assert why("Liverpool está en zona de permanencia, a 1 punto, y Manchester United es 19.º.") is None
+    assert why("Liverpool recibe a Manchester United, en un duelo entre un equipo en zona de descenso y otro a 1 punto de ella.") is None
+    assert why("Liverpool host Manchester United, a meeting between a side in the relegation zone and one 1 point above it.", "en") is None
+    assert "the relegation zone" in (why("Manchester United are 19th, while the visitor sits in the relegation zone.", "en") or ""), \
+        "«the visitor» is the away side (Liverpool, one point above), not Manchester United named before"
+
+
 def test_a_knockout_round_named_with_its_number_is_no_quantity_ia332() -> None:
     """IA-332: «the Round of 16» is «los octavos de final», with no number in the Spanish. 90 English sentences of 14 days were refused as
     «other numbers» for it. A different quantity next to it is still refused."""

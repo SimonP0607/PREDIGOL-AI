@@ -859,8 +859,16 @@ SIDE_WORDS: Final[dict[str, dict[str, re.Pattern[str]]]] = {
     "es": {"home": re.compile(r"\b(?:el|los) (?:(?:equipo|conjunto|cuadro) )?local(?:es)?\b"),
            "away": re.compile(r"\b(?:el|los) (?:(?:equipo|conjunto|cuadro) )?visitantes?\b")},
     "en": {"home": re.compile(r"\bthe home (?:side|team)\b|\bthe hosts\b"),
-           "away": re.compile(r"\bthe (?:away (?:side|team)|visitors|guests)\b")},
+           "away": re.compile(r"\bthe (?:away (?:side|team)|visitors?|visiting (?:side|team)|guests)\b")},
 }
+"""IA-334: also «the visitor» and «the visiting side» («… while the visitor sits 21st, in the relegation zone»)."""
+SOME_SIDE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:un|otro|uno|el otro) (?:(?:equipo|conjunto|club|cuadro|rival)(?: que \w+)?\s*)?$"),
+    "en": re.compile(r"\b(?:a|one|another|the other) (?:(?:side|team|club)(?: (?:that|which|who) \w+)?\s*)?$"),
+}
+"""IA-334 (seven days of readers' chronicles): «un duelo entre un equipo en zona de descenso y otro a dos puntos de ella», «a meeting
+between a side in the relegation zone and one two points above it» - the words are about SOME side, not the one named last (Veres Rivne
+is in it, Livyi Bereh named last is not): judged against all the cited sides together."""
 NAME_STOP: Final = frozenset({"real", "union", "city", "united", "club", "town", "sport", "sports", "athletic", "atletico", "deportivo",
                               "racing", "nacional", "calcio", "football", "futbol", "county", "rovers", "wanderers", "albion", "jong"})
 """IA-323. Who a claim is about: the last team named before it - by its whole name, or by a word of its name of four letters or more that
@@ -961,7 +969,11 @@ def _sides_named(whole: str, lang: str, cited: Sequence[Fact]) -> list[tuple[int
 
 
 def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
-    """IA-323 (readers' chronicles of 8-dic-2026 with ``FBI_CONTEXT_PLACES=on``, and a LAB of 30 matches): a team put IN a place - a
+    """IA-334 (seventh places LAB of 10-dic-2026): «Mega Sport está en zona de descenso, en puesto 19, mientras Proxy ocupa una posición de
+    descenso con una ventaja de margen de 1 punto sobre esa zona» of a Proxy one point ABOVE it. IA-304 asked only that a cited fact put SOME
+    team in the zone (Mega Sport); the zone is now also judged for the side the words are about, like the places of IA-323.
+
+    IA-323 (readers' chronicles of 8-dic-2026 with ``FBI_CONTEXT_PLACES=on``, and a LAB of 30 matches): a team put IN a place - a
     play-off, a direct promotion, a place up of either kind, the relegation play-off - that no cited ``stakes_zone`` gives it, when a cited
     fact shows it outside: a ``stakes_gap_up`` to that place (its [place] with stakes-v6; its promotion zone with stakes-v5, where the
     promotion zone holds the play-off places too - QPR 8th), a distance to the relegation play-off, or a ``stakes_zone`` of another place
@@ -975,6 +987,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
 
     def holds(f: Fact, kind: str) -> bool:
         place, zone = f.params.get("place"), f.params.get("zone")
+        if kind == "relegation_zone":
+            return zone == "relegation"
         if place is not None:
             return place in ups if kind == "up" else bool(place == kind)
         if kind == "relegation":
@@ -985,6 +999,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
 
     def outside(f: Fact, kind: str) -> bool:
         place, zone = f.params.get("place"), f.params.get("zone")
+        if kind == "relegation_zone":  # IA-334: above the zone, or in another zone
+            return (f.code == "stakes_gap_down" and zone == "relegation") or (f.code == "stakes_zone" and zone not in (None, "relegation"))
         if kind == "relegation":
             return (f.code in ("stakes_gap_up", "stakes_gap_down") and place == "relegation") or (
                 f.code == "stakes_zone" and place is not None and place != "relegation")
@@ -1000,6 +1016,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
     marks = _sides_named(whole, lang, cited)
 
     def about(at: int) -> str | None:
+        if SOME_SIDE[lang].search(whole[max(0, at - 30):at]) is not None:  # IA-334: «un equipo en zona de descenso y otro…»
+            return None
         before = [side for pos, side in marks if pos < at]
         return before[-1] if before else None
 
@@ -1007,7 +1025,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
         what = m.group("what")
         down, playoff = PLACE_DOWN[lang].search(what) is not None, PLACE_PLAYOFF[lang].search(what) is not None
         if down:  # IA-329: direct relegation told apart from its play-off («en zona de descenso directo» of the 16th in the play-out)
-            kind = "relegation_playoff" if playoff else "relegation" if re.search(r"direct|automatic", what) else None
+            kind = ("relegation_playoff" if playoff else "relegation" if re.search(r"direct|automatic", what)
+                    else "relegation_zone" if re.search(r"\b(?:descenso|relegation|drop)\b", what) else None)  # IA-334
         else:
             kind = ("promotion" if PLACE_DIRECT[lang].search(what) else "playoff" if playoff
                     else "up" if PLACE_UP[lang].search(what) else None)
@@ -1019,7 +1038,8 @@ def _place_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
             continue
         there = {f.params.get("side") for f in zones if holds(f, kind)}
         told = {"promotion": "a direct promotion place", "playoff": "a play-off place", "up": "a promotion place",
-                "relegation_playoff": "the relegation play-off", "relegation": "direct relegation"}[kind]
+                "relegation_playoff": "the relegation play-off", "relegation": "direct relegation",
+                "relegation_zone": "the relegation zone"}[kind]
         if not there or (side is not None and side not in there):
             return f"puts a team in {told} that no cited fact puts there ({m.group(0).strip()!r})"
         if BOTH[lang].search(whole[max(0, m.start() - BOTH_BEFORE):m.start()]) is not None and len(there) < 2:
