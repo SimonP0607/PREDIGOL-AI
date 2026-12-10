@@ -664,9 +664,9 @@ def test_where_a_past_meeting_was_played_ia336() -> None:
 
     unknown = (F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=2, winner="away", home_was=None,
                  months_ago=7, competition="FA Cup"),)
-    told = un.check_sentence(un.SentenceOut(text="El Liverpool ganó 2-1 como visitante hace 7 meses.", refs=["P:h2h.meeting.1"]),
-                             lang="es", section="h2h", inp=inp(facts=unknown, news=()))
-    assert "does not give" in (told or ""), "a meeting whose fact has no ground has none to tell"
+    no_ground = un.check_sentence(un.SentenceOut(text="El Liverpool ganó 2-1 como visitante hace 7 meses.", refs=["P:h2h.meeting.1"]),
+                                  lang="es", section="h2h", inp=inp(facts=unknown, news=()))
+    assert "does not give" in (no_ground or ""), "a meeting whose fact has no ground has none to tell"
 
 
 def test_the_order_of_the_last_results_ia337() -> None:
@@ -841,8 +841,8 @@ def test_a_stored_chronicle_is_judged_again_as_the_answer_it_was_ia340() -> None
                    "Manchester United arrive after losing 1-2 away in the first leg.",
                    "Liverpool won the first leg 2-1."]}
     refs = (["P:fixture"], ["P:dossier.context.second_leg"], ["P:dossier.context.second_leg"])
-    out = {lang: {"summary": [S(text, *r) for text, r in zip(told[lang], refs, strict=True)], "home": [], "away": [], "h2h": [], "risks": []}
-           for lang in ("es", "en")} | {"news": []}
+    out: dict[str, Any] = {lang: {"summary": [S(text, *r) for text, r in zip(told[lang], refs, strict=True)], "home": [], "away": [],
+                                  "h2h": [], "risks": []} for lang in ("es", "en")} | {"news": []}
     first = un.validate(un.NarrativeOut.model_validate(out), story_)
     assert first.ok and first.content is not None, first.problems
     stored = first.content
