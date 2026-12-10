@@ -1433,13 +1433,23 @@ CROSS_PAIRS: Final[dict[str, dict[str, int]]] = {"es": {}, "en": {"twice": 2}}
 """IA-032. «twice» is «dos veces», whose «dos» the Spanish side already counts. Comparing only; never a figure a sentence may state. «both» and
 «ambos» are NOT here: replayed over the 309 approved chronicles (4.264 sentence pairs, 10 Nov 2026, read-only), counting them refused 11
 chronicles that say the same thing («entre ambos» / «between them»), and this table refuses none."""
+ROUND_OF: Final[dict[str, str]] = {
+    "es": r"\bronda de (?:los )?(?:8|16|32|64|128|256|ocho|dieciseis)\b|(?<![\d/])\b1/(?:2|4|8|16|32|64)\b(?: de final)?",
+    "en": r"\bround[- ]of[- ](?:8|16|32|64|128|256|eight|sixteen|thirty-two)\b|(?<![\d/])\b1/(?:2|4|8|16|32|64)\b(?:[- ]finals?)?",
+}
+ROUND_OF_DIGITS: Final = re.compile(ROUND_OF["es"] + "|" + ROUND_OF["en"], re.IGNORECASE)
+"""Both languages' forms, taken out of both: a Spanish sentence may also name «(Round of 128)» as the competition calls it."""
+"""IA-332. A knockout round named with its number is no quantity: «the Round of 16» is «los octavos de final», «the Round of 128 of the
+Coupe de France» is «los treintaidosavos», with no number in the Spanish. In 14 days to 10-dic-2026, 90 English sentences refused as
+«the English says other numbers than the Spanish» named a «Round of N» (67 matches), 71 of them in chronicles that were refused whole (54
+matches): of the 162 readers' chronicles written for a «Round of N» match, 64 were accepted (40 %; 60 % for a league matchday)."""
 NOT_A_QUANTITY: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\bningun[oa]s? de (?:los|las) dos\b|" + LINEUP["es"].pattern),
-    "en": re.compile(r"\b(?:neither|either|none) of the two\b|" + LINEUP["en"].pattern),
+    "es": re.compile(r"\bningun[oa]s? de (?:los|las) dos\b|" + ROUND_OF["es"] + "|" + ROUND_OF["en"] + "|" + LINEUP["es"].pattern),
+    "en": re.compile(r"\b(?:neither|either|none) of the two\b|" + ROUND_OF["en"] + "|" + ROUND_OF["es"] + "|" + LINEUP["en"].pattern),
 }
 """IA-032. What reads as a number and is not one, taken out before comparing: «ninguno de los dos» is «neither side» (no two in the English),
 and «el once» or «el once inicial» is the starting XI, never eleven of something («repetir el once» / «keep the side»); IA-048, the English
-«starting eleven» too (``LINEUP``)."""
+«starting eleven» too (``LINEUP``); IA-332, a knockout round named with its number (``ROUND_OF``)."""
 
 
 BOTH_SIDES: Final[dict[str, re.Pattern[str]]] = {
@@ -1466,7 +1476,8 @@ def _numbers_key(text: str, lang: str, names: Iterable[str] = ()) -> Counter[flo
     them. Digits are read as written: they look the same in both languages, and a name written whole in one («FC Schalke 04») and short in
     the other («Schalke 04») must not leave its «04» on one side only. IA-320: the two sides of the match are no quantity (``BOTH_SIDES``)
     and a number from 21 to 99 in words is one number (``COMPOUND``)."""
-    found = [f.value for f in figures(text, lang) if f.raw[:1].isdigit() or f.raw[:1] in "-+\u2212"]
+    digits = ROUND_OF_DIGITS.sub(" ", text)  # IA-332: «the Round of 16» is «los octavos de final»
+    found = [f.value for f in figures(digits, lang) if f.raw[:1].isdigit() or f.raw[:1] in "-+\u2212"]
     words = BOTH_SIDES[lang].sub(" ", NOT_A_QUANTITY[lang].sub(" ", fold(_strip_names(text, names))))
     words, spelled = _compounds(words, lang)
     found += [value for _, value in spelled]
