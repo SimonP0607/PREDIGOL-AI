@@ -61,7 +61,7 @@ Al modelo ya no se le envía ese dato, y se rechaza cualquier frase suya que dig
 
 ## Comprobado
 
-**Repetición de solo lectura de 7 días** (635 crónicas, 17.168 frases, ningún modelo). Los controles nuevos rechazan 780 frases más que el código desplegado (cada idioma cuenta aparte): sede de un enfrentamiento 349, «el local» / «el visitante» a secas 11, orden de los resultados 349, eliminatorias 47, registro 24.
+**Repetición de solo lectura de 7 días** (635 crónicas, 17.168 frases, ningún modelo). Los controles nuevos rechazan 782 frases más que el código desplegado (cada idioma cuenta aparte): sede de un enfrentamiento 351, «el local» / «el visitante» a secas 11, orden de los resultados 349, eliminatorias 47, registro 24.
 
 **Leí a mano todas las frases rechazadas, no una muestra.** La primera versión rechazaba 777; **31 eran frases ciertas**. Una muestra de 95 que había leído antes no había encontrado ninguna, y por eso las leí todas.
 
@@ -73,15 +73,17 @@ Están corregidas y cada una quedó como prueba. Tras la corrección aparecieron
 
 **Lo que salió de leer el LAB A/B.** Una frase del LAB («terminó 1-2 a favor del visitante», de un partido que ganó el anfitrión) me llevó a la regla de «el local» / «el visitante». Su primera versión rechazaba 36 frases en los 7 días y, leídas todas, **23 eran ciertas o decían ellas mismas dónde jugó cada uno** («Union, who were the away side»). La regla final rechaza 11, las que se leen de dos maneras. Entre las 36 había además cuatro frases falsas que ningún control juzgaba; de ahí salieron tres formas nuevas de decir la sede («jugaba fuera», «X era visitante», el campo por el nombre de su dueño), que rechazan 16 frases más, todas leídas y todas falsas («0-3 en Getafe hace 15 y 19 meses» de dos partidos jugados en Valencia; «13 months ago Torino won 2-1 in Genoa» de un partido en Turín). Dos rechazos más eran falsas alarmas —«el Rio Ave ganó 3-1 en casa» se tomaba por «en Casa Pia»— y quedaron corregidos: una palabra de un nombre solo cuenta como nombre si está escrita con mayúscula.
 
+Del segundo LAB A/B, hecho ya con la rama final, leí las 108 frases de cara a cara: 106 ciertas y 2 falsas, la misma en los dos idiomas («City ganó los dos últimos enfrentamientos con Palace: 5-2 como visitante», de un 5-2 en su campo). No se juzgaba porque «City» a secas no se daba por el Manchester City. Ahora una palabra común de un nombre («City», «United», «Atlético») cuenta como ese equipo cuando solo uno de los dos la lleva, está escrita con mayúscula y no tiene otra mayúscula al lado («Real Madrid» no es la Real Sociedad). En los 7 días eso añade 2 rechazos, los dos falsos («el Athletic ganó 0-1 como visitante» de un partido en San Mamés).
+
 **El inglés.** Unas sesenta frases inglesas decían «its latest result was a 2-1 win over A, before a 0-0 draw with B» de un resultado B más antiguo, donde el español decía «antes». En inglés eso pone B después de A. Se rechazan (cae la pareja en los dos idiomas) y la instrucción al modelo ya lo prohíbe.
 
 **Las 25 crónicas de vuelta de 21 días** (82 frases): se rechazan las 58 que dicen qué vale un resultado o cuentan mal la ida; pasan las 24 que solo cuentan el marcador de la ida. La frase del código, revisada en los cinco casos (ida perdida, empatada, ganada por uno, por dos, por tres).
 
-**Ensayo de solo lectura de IA-340** sobre las mismas 635 crónicas: 262 quedan igual; 366 quedan sin alguna frase (una pareja 223, dos 103, tres 20, cuatro 2; 18 solo cambian «hace 70 meses» por años o un punto decimal por coma); 49 ganan la frase del código; **7 se retirarían** (1,1 %), todas porque el párrafo de un equipo o la entradilla se queda sin frases. En un ensayo anterior del mismo día había tres crónicas a la vista: las dos semifinales de la Copa Chile quedaban limpias y con la frase del código, y una de cinco frases se retiraba para escribirse otra vez.
+**Ensayo de solo lectura de IA-340** sobre las mismas 635 crónicas: 262 quedan igual; 366 quedan sin alguna frase (una pareja 222, dos 104, tres 20, cuatro 2; 18 solo cambian «hace 70 meses» por años o un punto decimal por coma); 49 ganan la frase del código; **7 se retirarían** (1,1 %), todas porque el párrafo de un equipo o la entradilla se queda sin frases. En un ensayo anterior del mismo día había tres crónicas a la vista: las dos semifinales de la Copa Chile quedaban limpias y con la frase del código, y una de cinco frases se retiraba para escribirse otra vez.
 
 **Datos de origen.** Comprobé contra la base que el orden de los datos es el correcto (el último del Sunderland era el 1-2 en Liverpool) y que la ida de cada eliminatoria se jugó en casa del visitante de hoy (19 de 19). Varias sedes las contrasté con lo que se sabe de esos partidos (Sparta 3-0 Salzburgo en Praga, Leipzig 3-2 United en Leipzig, Sunderland 1-0 Newcastle en Sunderland).
 
-**LAB A/B con presupuesto de investigación** (código desplegado contra esta rama, mismos partidos): ver «Resultado del LAB A/B» al final.
+**Dos LAB A/B con presupuesto de laboratorio** (código desplegado contra esta rama, los mismos 30 partidos por jugar cada vez): ver «Resultado de los LAB A/B» al final.
 
 **Pruebas.** 8 unitarias nuevas y 5 de integración (narrar sin pasada; crónica revisada y guardada sin la frase; repaso de todas las crónicas a la vista; crónica retirada y vuelta a escribir; cobertura). La «crónica buena» de las pruebas tenía ella misma el error de la sede (decía «como visitante» de un partido jugado en casa): corregida.
 
@@ -95,6 +97,7 @@ Están corregidas y cada una quedó como prueba. Tras la corrección aparecieron
 
 - No toca las crónicas de partidos empezados hace más de dos horas (el archivo queda como se escribió).
 - Una crónica conservada tras el pitido que venía de una historia anterior a la última (IA-261) no se vuelve a juzgar: solo se juzga contra la historia de la que salió.
+- No corrige cómo se escribe un marcador cuando el partido se jugó en el otro campo («St. Pölten ganó 0-1 en su casa»: el dato es cierto y el orden del marcador es el de hoy). Anotado.
 - Un control solo rechaza lo que puede demostrar falso con los datos citados. Quedan sin control, anotados para el siguiente lote: la sede dicha de un equipo al que no se nombra («with the Czech side as the visitor», «it won as the away side» cuando no se sabe quién es «it»), las cuentas de partidos («los dos partidos de esta eliminatoria» cuando se ha jugado uno), «ninguno ha ganado de local» contra un registro que tiene victorias, posiciones sin dato («a un puesto de…»), un marcador con la palabra equivocada («un empate 4-1») y lo que pasa con un global igualado.
 - Dos equipos de una misma ciudad dejan una falsa alarma conocida: «en Sevilla», de un derbi jugado en el otro campo, se lee como el campo del Sevilla y la frase se quita. Cuesta esa frase.
 
@@ -104,3 +107,20 @@ Están corregidas y cada una quedó como prueba. Tras la corrección aparecieron
 - IA-340 escribe filas nuevas (nunca modifica ni borra las anteriores). Una fila «retirada» es una crónica sin texto: la API devuelve «sin crónica» y el lector ve los datos, como hoy cuando una crónica se rechaza.
 - No cambia ningún interruptor, ningún modelo, ninguna regla de picks ni el diseño. El campo `user_ai.coverage` es aditivo.
 - Vuelta atrás: revertir el commit. Las filas que IA-340 haya escrito se quedan (son crónicas válidas, más cortas).
+
+## Resultado de los LAB A/B
+
+Los dos brazos escriben la crónica de los mismos partidos reales por jugar; nada se guarda para lectores y el gasto va al sobre de laboratorio (US$ 0,17 y US$ 0,13).
+
+| | Primer LAB (rama antes de la regla de «el local») | Segundo LAB (rama final) |
+| --- | --- | --- |
+| Código desplegado: aceptadas | 29 de 30 (15 enteras, 14 con alguna frase quitada) | 28 de 30 (19 enteras, 9 con alguna frase quitada) |
+| Esta rama: aceptadas | 30 de 30 (14 enteras, 16 con alguna frase quitada) | 29 de 30 (20 enteras, 9 con alguna frase quitada) |
+| Llamadas (desplegado / rama) | 58 / 54 | 47 / 44 |
+| Frases que el código desplegado aceptó y esta rama rechaza | 31 | 40 (28 de sede, 11 de orden, 1 de registro) |
+| Frases de sede u orden que la rama tuvo que quitar de lo que escribió el modelo | 18 | 4 de sede, ninguna de orden |
+
+- La rama no acepta menos crónicas ni hace más llamadas. Con los datos dichos con palabras, el modelo escribe muchas menos frases falsas: es la parte del cambio que evita el error en vez de quitarlo.
+- Del primer LAB leí las 250 frases en español de la rama sobre partidos pasados: ninguna con la sede o el orden mal. Quedaron tres que ningún control juzgaba; una dio lugar a la regla de «el local» / «el visitante» y las otras dos están anotadas arriba.
+- Del segundo leí las 108 frases de cara a cara de la rama en los dos idiomas: 106 ciertas y la pareja de «City», corregida antes del PR.
+

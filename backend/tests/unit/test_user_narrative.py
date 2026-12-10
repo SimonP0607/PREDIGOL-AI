@@ -637,6 +637,17 @@ def test_where_a_past_meeting_was_played_ia336() -> None:
                                              *kosice) or "")
     assert told("The meeting 3 months ago ended 2-2, in Košice's favour on away goals.", "en", "FK Košice", "Podbrezová",
                 *kosice) is None, "«in Košice's favour» is no ground"
+    palace = ((19, 2, 5, "away", "away"), (25, 0, 3, "away", "home"))
+    city = ("Crystal Palace W", "Manchester City W")
+    assert "away for Manchester City W" in (told("City ganó los dos últimos enfrentamientos con Palace: 5-2 como visitante hace 19 meses "
+                                                 "y 3-0 en Palace hace más de 2 años.", "es", *city, *palace) or ""), \
+        "«City» against Crystal Palace is Manchester City: the 5-2 was at its own ground (LAB A/B of 10-dic-2026)"
+    assert told("City ganó los dos últimos enfrentamientos con Palace: 5-2 en casa hace 19 meses y 3-0 en Palace hace más de 2 años.",
+                "es", *city, *palace) is None
+    assert told("Como contra el Real Madrid, la Real Sociedad ganó 2-0 en casa hace 3 meses.", "es", "Real Sociedad", "Getafe",
+                (3, 2, 0, "home", "home")) is None
+    assert told("Como el Real Madrid, ganó 2-0 como visitante hace 3 meses.", "es", "Real Sociedad", "Getafe",
+                (3, 2, 0, "home", "home")) is None, "«Real Madrid» is not Real Sociedad: nobody's for sure, not judged"
     casa = ((7, 1, 1, "draw", "away"), (11, 3, 1, "home", "home"))
     assert told("El último duelo, hace siete meses en la Primeira Liga, terminó 1-1 con el Rio Ave como visitante; el anterior, hace once "
                 "meses, fue una victoria 3-1 del Rio Ave en casa.", "es", "Rio Ave", "Casa Pia", *casa, league="Primeira Liga") is None, \
@@ -1594,6 +1605,10 @@ def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     assert un.tidy("The last meeting, 0 months ago, ended 2-1.", "en") == "The last meeting, less than a month ago, ended 2-1."
     assert un.tidy("Hace 30 meses empataron; hace 10 meses ganó.", "es") == "Hace más de 2 años empataron; hace 10 meses ganó."
     assert un.tidy("It ended 1-1 10 months ago.", "en") == "It ended 1-1 10 months ago."
+    assert un.tidy("El último duelo, hace cero meses, terminó 2-1; el anterior, hace 1 meses, 0-0.", "es") == \
+        "El último duelo, hace menos de un mes, terminó 2-1; el anterior, hace 1 mes, 0-0."
+    assert un.tidy("The last meeting, zero months ago, ended 2-1; the one before, 1 months ago, 0-0.", "en") == \
+        "The last meeting, less than a month ago, ended 2-1; the one before, 1 month ago, 0-0."
     old = (*[f for f in FACTS if f.ref != "P:h2h.meeting.1"],
            F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=3, goals_away=0, winner="home", months_ago=84,
              competition="Premier League"))

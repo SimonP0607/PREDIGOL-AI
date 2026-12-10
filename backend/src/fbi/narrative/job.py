@@ -1533,9 +1533,12 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     other name has, is not a common word (``NAME_STOP``) and is not a word of ``apart`` (the names of others who may be written too).
     With ``raw`` - the sentence as it is written - a word of a name only where it is written with a capital («el Rio Ave ganó 3-1 en
     casa» does not name Casa Pia: both sentences of the replay of 10-dic-2026 that said it were refused for it); also a side's own
-    initials («VVV» of VVV Venlo, «PSV») where they are written in capitals, and every other word written with a capital as ``OTHER``: a
-    name nobody can be sure of (``_capitals``; not a word of ``competitions``, not a place, not a short word of either name - «Fe» of
-    Santa Fe). A capital right after a side's name is part of that name («Exeter City» of Exeter)."""
+    initials («VVV» of VVV Venlo, «PSV») where they are written in capitals; a common word of its name that the other name does not have
+    («City» of Manchester City W against Crystal Palace W: «City ganó… 5-2 como visitante» of a 5-2 at home passed the LAB A/B of
+    10-dic-2026 unjudged) unless another capital stands next to it («Real Madrid» is not Real Sociedad, «the City Ground» is nobody);
+    and every other word written with a capital as ``OTHER``: a name nobody can be sure of (``_capitals``; not a word of
+    ``competitions``, not a place, not a short word of either name - «Fe» of Santa Fe). A capital right after a side's name is part of
+    that name («Exeter City» of Exeter)."""
     folded = {key: fold(name).strip() for key, name in names.items() if isinstance(name, str) and name.strip()}
     taken: list[tuple[int, int]] = []
     marks: list[tuple[int, int, Any]] = []
@@ -1570,6 +1573,17 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
         elsewhere = set().union(*(w for o, w in every.items() if o != key)) | other
         for word in sorted((initials & acronyms) - elsewhere - lower):
             find(key, word)
+        if index is None:
+            continue
+        for word in sorted((every[key] & NAME_STOP) - elsewhere - league):
+            for m in re.finditer(rf"(?<![^\W_]){re.escape(word)}(?![^\W_])", whole):
+                before = re.search(r"([^\W\d_]+)\s+$", whole[:m.start()])
+                after = re.match(r"\s+([^\W\d_]+)", whole[m.end():])
+                beside = ((before is not None and before.group(1) in capital and before.group(1) not in every[key])
+                          or (after is not None and raw[index[m.end() + after.start(1)]].isupper() and after.group(1) not in every[key]))
+                if raw[index[m.start()]].isupper() and not beside and free(m.start(), m.end()):
+                    taken.append((m.start(), m.end()))
+                    marks.append((m.start(), m.end(), key))
     short = {w for name in every.values() for w in name if len(w) < 4}
     unsure = capital - placed - lower - short - league - NOT_A_NAME
     for a, b in sorted((m.start(), m.end()) for word in unsure
@@ -2091,10 +2105,11 @@ YEARS_FROM: Final = 24
 """IA-306 (v4 sample for the owner, 6-dic-2026): «el último enfrentamiento fue hace 84 meses»; 63 of 354 readers' v3 chronicles of 48 h
 said a meeting of two years or more in months. From two years on, it is told in whole years: «hace 7 años», «hace más de 2 años» (30 months)."""
 MONTHS_AGO: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\b([Hh]ace) (\d+) meses\b"),
-    "en": re.compile(r"\b()(\d+) months ago\b"),
+    "es": re.compile(r"\b([Hh]ace) (\d+|cero) meses\b"),
+    "en": re.compile(r"\b()(\d+|zero) months ago\b"),
 }
-"""IA-325: also «Hace 30 meses» at the start of a sentence, which IA-306 missed."""
+"""IA-325: also «Hace 30 meses» at the start of a sentence, which IA-306 missed. IA-336: «hace cero meses» and «hace 1 meses», read in the
+LAB A/B of 10-dic-2026."""
 DECIMAL_POINT: Final = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2})(?![\d,]|\.\d)")
 """IA-301: «2.17 goles» in Spanish is «2,17»; «1.000» (three digits) is a thousand and stays. IA-306: also at the end of a sentence
 («marcó 2.17.»), and for the v3 too (3 of 354 readers' chronicles of 48 h, 6-dic-2026)."""
@@ -2108,9 +2123,11 @@ def tidy(text: str, lang: str) -> str:
     «tampoco» and a decimal comma. IA-325: a meeting of this month, «hace 0 meses» / «0 months ago», told «hace menos de un mes» / «less
     than a month ago» (the first leg of a tie: «El último duelo, hace 0 meses, terminó 2-1»)."""
     def years(m: re.Match[str]) -> str:
-        word, months = m.group(1), int(m.group(2))
+        word, months = m.group(1), int(m.group(2)) if m.group(2).isdigit() else 0
         if months == 0:  # IA-325: a meeting of this month («hace 0 meses», 16 readers' chronicles of 7 days)
             return f"{word} menos de un mes" if lang == "es" else "less than a month ago"
+        if months == 1:
+            return f"{word} 1 mes" if lang == "es" else "1 month ago"
         if months < YEARS_FROM:
             return m.group(0)
         n, exact = months // 12, months % 12 == 0
