@@ -472,6 +472,27 @@ def test_twice_and_what_only_looks_like_a_number_compare_as_they_mean_ia032() ->
     assert key("Ganó los dos partidos.", "es") != key("It won all three matches.", "en"), "a different quantity is still refused"
 
 
+def test_keeping_out_of_the_zone_and_what_the_data_do_not_say_ia333() -> None:
+    """IA-333 (sixth places LAB of 10-dic-2026): «dos equipos … que juegan para no caer a la zona de descenso» of a side in it, and
+    «Petrojet no tiene una posición de la tabla que se le asocie en los datos disponibles»."""
+    facts = (F("P:stakes.home", "home", "stakes_zone", side="home", team=MU, rank=18, zone="relegation"),
+             F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=3, zone="relegation"))
+
+    def why(text: str, lang: str = "es", refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=facts, news=()))
+
+    assert "keep out of it" in (why("Manchester United recibe a Liverpool, en un duelo entre dos equipos que juegan para no caer a la "
+                                    "zona de descenso.") or "")
+    assert "keep out of it" in (why("Manchester United, 18.º, juega para no caer a la zona de descenso.") or "")
+    assert "keep out of it" in (why("Manchester United are 18th and playing to stay out of the relegation zone.", "en") or "")
+    assert why("Liverpool, a 3 puntos, juega para no caer a la zona de descenso.") is None
+    assert why("Manchester United, 18.º, juega para salir de la zona de descenso.") is None
+    assert "what the data do not say" in (why("Liverpool no tiene una posición de la tabla que se le asocie en los datos disponibles.",
+                                              refs=("P:stakes.away",)) or "")
+    assert "what the data do not say" in (why("The data available give Liverpool no position in the table.", "en",
+                                              refs=("P:stakes.away",)) or "")
+
+
 def test_a_knockout_round_named_with_its_number_is_no_quantity_ia332() -> None:
     """IA-332: «the Round of 16» is «los octavos de final», with no number in the Spanish. 90 English sentences of 14 days were refused as
     «other numbers» for it. A different quantity next to it is still refused."""
