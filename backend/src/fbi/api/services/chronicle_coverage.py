@@ -34,7 +34,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fbi.ai.calendar import DAY_TZ, day_bounds, local_day
-from fbi.api.services.reading import NARRATIVE_VERSION
+from fbi.api.services.reading import BASIC_NARRATIVE_VERSION, NARRATIVE_VERSION
 from fbi.api.services.story import MIN_RESULTS
 
 VERSION: Final = "chronicle-coverage-v1"
@@ -74,19 +74,22 @@ WITH m AS (
            EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(version)s
                     AND x.status = 'rejected' AND x.created_at <= m.kickoff_at) AS refused,
            EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(version)s
-                    AND x.status IN ('invalid_output', 'failed') AND x.created_at <= m.kickoff_at) AS invalid
+                    AND x.status IN ('invalid_output', 'failed') AND x.created_at <= m.kickoff_at) AS invalid,
+           EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(basic)s
+                    AND x.status = 'ok' AND x.created_at <= m.kickoff_at) AS basic
       FROM m
 )
 SELECT m.id, m.day, m.competition, m.country,
        EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = m.id AND p.as_of <= m.kickoff_at) AS packet,
-       n.told, n.refused, n.invalid,
+       n.told, n.refused, n.invalid, n.basic,
        CASE WHEN n.told IS NULL AND NOT n.refused AND NOT n.invalid
             THEN least({RESULTS.format(team="m.home_team_id")}, {RESULTS.format(team="m.away_team_id")}) END AS results,
        coalesce(s.cost_usd, 0) AS cost_usd
   FROM m JOIN n ON n.id = m.id LEFT JOIN spent s ON s.fixture_id = m.id
  ORDER BY m.day, m.id
 """
-"""One row per match. A side's results are counted only for a match never tried (what tells «no story» from «never tried»)."""
+"""One row per match. A side's results are counted only for a match never tried (what tells «no story» from «never tried»).
+``basic`` (IA-343): the match had the chronicle the code writes from its facts (``fbi.narrative.basic``) before kick-off."""
 
 
 def cause(row: dict[str, Any]) -> str | None:
@@ -118,9 +121,11 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         seen[0] += 1
         seen[1] += 0 if c is None else 1
     worst = sorted(((name, n, missing) for name, (n, missing) in by_competition.items() if missing), key=lambda x: (-x[2], -x[1], x[0]))
+    basic = sum(1 for r, c in zip(rows, causes, strict=True) if c is not None and r.get("basic"))
     return {
         "eligible": len(rows), "with_facts": sum(1 for r in rows if r["packet"]), "told": told,
         "share": round(told / len(rows), 4) if rows else None,
+        "told_basic": basic, "share_with_basic": round((told + basic) / len(rows), 4) if rows else None,
         "not_told": {name: sum(1 for c in causes if c == name) for name in CAUSES},
         "cost_usd": cost, "cost_per_told": round(cost / told, 4) if told else None,
         "worst": [{"competition": name, "eligible": n, "not_told": missing} for name, n, missing in worst[:WORST]],
@@ -136,7 +141,7 @@ def of_days(conn: psycopg.Connection[Any], *, at: datetime, days: int = DAYS) ->
     _, end = day_bounds(today)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(MATCHES_SQL, {"start": start, "end": end, "at": at, "tz": DAY_TZ.key, "version": NARRATIVE_VERSION,
-                                  "min_results": MIN_RESULTS})
+                                  "basic": BASIC_NARRATIVE_VERSION, "min_results": MIN_RESULTS})
         rows = [dict(r) for r in cur.fetchall()]
     by_day: dict[date, list[dict[str, Any]]] = {first + timedelta(days=i): [] for i in range(days)}
     for r in rows:
@@ -156,8 +161,9 @@ def line(c: dict[str, Any]) -> str:
         return "ningún partido de competiciones seguidas jugado todavía"
     missing = ", ".join(f"{LABELS[name]} {n}" for name, n in c["not_told"].items() if n) or "ninguno"
     cost = "" if c["cost_per_told"] is None else f" Coste US${c['cost_usd']:.2f} (US${c['cost_per_told']:.4f} por partido con crónica)."
+    basic = f" De ellos, {c['told_basic']} con la crónica básica ({c['share_with_basic']:.0%} con una u otra)." if c.get("told_basic") else ""
     return (f"{c['told']} de {c['eligible']} partidos con crónica aceptada antes del pitido ({c['share']:.0%}); con la lectura de datos "
-            f"{c['with_facts']}. Sin crónica: {missing}.{cost}")
+            f"{c['with_facts']}. Sin crónica: {missing}.{basic}{cost}")
 
 
 def main(argv: list[str]) -> int:

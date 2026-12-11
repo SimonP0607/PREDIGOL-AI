@@ -203,7 +203,7 @@ def test_the_api_never_loads_the_providers_client() -> None:
 USER_AI_TABLES = re.compile(r"\bai\.(?:user_narratives|evidence_translations|user_usage)\b")
 """The readers' AI (plan UX, A11): its narratives, its translations of the news and its own spend."""
 
-USER_AI_MODULES = frozenset({"fbi.narrative.job", "fbi.narrative.v4", "fbi.ai.user_budget"})
+USER_AI_MODULES = frozenset({"fbi.narrative.job", "fbi.narrative.v4", "fbi.narrative.basic", "fbi.ai.user_budget"})
 """The readers' AI: its job (``fbi.narrative``, outside Intelligence) and its budget, which lives beside Intelligence's in ``fbi.ai``
 and is not part of it."""
 
@@ -211,6 +211,8 @@ MAY_NAME_USER_AI = {
     "fbi.narrative.job": "writes the narrative and the translations, reads what it answered already",
     "fbi.narrative.v4": "IA-268: the paragraph chronicle written beside v3 in shadow by the same job; reads which matches v3 told and what it "
                         "answered already",
+    "fbi.narrative.basic": "IA-343: the basic chronicle the code writes from the story's facts, stored beside the model's by the same job "
+                           "(no model, no cost); reads whether a story already has its row",
     "fbi.ai.user_budget": "the readers' budget: writes ai.user_usage and sums it",
     "fbi.api.services.chronicle_coverage": "IA-341: the read-only count of the matches told before kick-off and of what the readers' AI spent on them "
                               "(C-11), for the Admin Console's view of the readers' AI; it decides nothing and nothing of Intelligence "

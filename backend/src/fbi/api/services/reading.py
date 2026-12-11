@@ -75,6 +75,11 @@ the chronicle - the lead, a paragraph for each side, the head-to-head and the ri
 (``fbi.api.services.story``), not to the newest packet."""
 NARRATIVE_SWITCH: Final = "FBI_USER_NARRATIVE"
 NarrativeMode = Literal["off", "shadow", "on"]
+BASIC_NARRATIVE_VERSION: Final = "user-narrative-v0"
+"""IA-343: the version the BASIC chronicle is stored under - written by the code from the story's facts, no model
+(``fbi.narrative.basic``). A reader is shown it only when the match has no chronicle of ``NARRATIVE_VERSION`` to show and
+``BASIC_SWITCH`` is ``on``; its ``level`` says ``basic``."""
+BASIC_SWITCH: Final = "FBI_USER_NARRATIVE_BASIC"
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
@@ -779,6 +784,16 @@ def narrative_mode() -> NarrativeMode:
     return "on" if raw in ON else "off"
 
 
+def basic_mode() -> NarrativeMode:
+    """``FBI_USER_NARRATIVE_BASIC`` (IA-343): ``shadow`` - the readers' job also writes the basic chronicle of each match and only the
+    Admin Console's preview shows it; ``on`` - a reader whose match has no chronicle is shown its basic one; anything else, the line
+    absent included - off: nothing is written. It only counts while ``FBI_USER_NARRATIVE`` lets the job run."""
+    raw = (environment().get(BASIC_SWITCH) or "").strip().lower()
+    if raw == "shadow":
+        return "shadow"
+    return "on" if raw in ON else "off"
+
+
 NARRATIVE_SQL = """
 SELECT id, created_at, data_at, version, content FROM ai.user_narratives
  WHERE fixture_id = %(f)s AND status = 'ok' AND version = %(version)s AND reading_hash = %(hash)s
@@ -823,13 +838,18 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     if basis.packet_id is None or not (preview or narrative_mode() == "on"):
         return None
     told = story_hash(conn, basis)
-    row = None if told is None else fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION,
-                                                                    "hash": told})
-    kept = False
-    if row is None and started(basis.fixture):
-        row = fetch_one(conn, KEPT_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION,
-                                         "kickoff": basis.fixture["kickoff_at"]})
-        kept = row is not None
+    row, kept = None, False
+    basic = preview or basic_mode() == "on"  # IA-343: the chronicle the code writes, when there is none of the model's to show
+    for version in (NARRATIVE_VERSION, BASIC_NARRATIVE_VERSION) if basic else (NARRATIVE_VERSION,):
+        if told is not None:
+            row = fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": version, "hash": told})
+        if row is None and started(basis.fixture):
+            row = fetch_one(conn, KEPT_SQL, {"f": int(basis.fixture["id"]), "version": version,
+                                             "kickoff": basis.fixture["kickoff_at"]})
+            kept = row is not None
+        if row is not None and not (isinstance(row["content"], Mapping) and row["content"].get("withdrawn")):
+            break
+        row, kept = None, False  # nothing of this version, or a chronicle the checks took back (IA-340): the next level
     if row is None:
         return None
     content = row["content"] if isinstance(row["content"], Mapping) else {}
@@ -838,7 +858,8 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
             es=[NarrativeSection.model_validate(x) for x in content.get("es") or []],
             en=[NarrativeSection.model_validate(x) for x in content.get("en") or []],
-            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept)
+            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept,
+            level="basic" if row["version"] == BASIC_NARRATIVE_VERSION else "full")
     except ValidationError as exc:
         log.error("reading.narrative_unreadable", narrative_id=row["id"], errors=len(exc.errors()))
         return None

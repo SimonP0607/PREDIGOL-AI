@@ -733,6 +733,102 @@ def test_a_chronicle_that_cannot_be_kept_is_taken_back_and_the_match_written_aga
     assert later.counts["already_answered"] == 1 and later.counts["rechecked"] == 0, "a refused answer is not paid for again"
 
 
+def test_a_match_whose_chronicle_is_refused_is_told_by_the_code_ia343(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, packet, ids = match(db, world, seed)
+    bad = answer(ids)
+    bad["es"]["summary"][0]["text"] = "Partido de la Premier League, jornada 9: el resultado es seguro para el Manchester United."
+    off = run(db, Model(bad, copy.deepcopy(bad)))
+    assert off.counts["rejected"] == 1 and off.counts["basic"] == 0, "off: nothing of the basic chronicle is written"
+    assert count(db, "ai.user_narratives") == 1
+
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "shadow")
+    spent = count(db, "ai.user_usage")
+    report = run(db, Model(), later=timedelta(minutes=10))
+    assert report.counts["basic"] == 1 and report.counts["errors"] == 0, report.counts
+    row = db.execute("SELECT status, model, cost_usd, content, packet_id, reading_hash, attempts FROM ai.user_narratives "
+                     "WHERE fixture_id = %s AND version = %s", (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchall()
+    assert len(row) == 1 and row[0][:3] == ("ok", "template", Decimal("0")) and row[0][4] == packet and row[0][6] == 1
+    content = row[0][3]
+    assert content["level"] == "basic" and [s["key"] for s in content["es"]] == ["summary", "home", "away", "h2h"]
+    assert all(s["refs"] for sec in content["es"] for s in sec["sentences"]) and content["sources"] == []
+    assert row[0][5] == reading_service.story_hash(db, reading_service.reading_basis(db, fid, at=RUN_AT)), "tied to the story"
+    assert count(db, "ai.user_usage") == spent, "no call, no cost"
+    assert narrative(db, monkeypatch, fid, mode="on") is None, "in shadow a reader keeps the facts"
+    preview = narrative(db, monkeypatch, fid, mode="on", role="SUPER_ADMIN", preview=True)
+    assert preview is not None and preview["level"] == "basic" and preview["version"] == "user-narrative-v0"
+
+    again = run(db, Model(), later=timedelta(minutes=20))
+    assert again.counts["basic"] == 0 and count(db, "ai.user_narratives") == 2, "once for each story"
+
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["level"] == "basic" and shown["kept_from_before_kickoff"] is False
+    assert shown["es"][0]["sentences"][0]["text"].startswith("Manchester United recibe a Liverpool")
+    assert [s["key"] for s in shown["en"]] == ["summary", "home", "away", "h2h"]
+    assert narrative(db, monkeypatch, fid, mode="off") is None, "the chronicle's own switch still decides"
+
+
+def test_the_chronicle_of_the_model_comes_before_the_basic_one_ia343(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    report = run(db, Model(answer(ids)))
+    assert report.counts["ok"] == 1 and report.counts["basic"] == 1, report.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["level"] == "full" and shown["version"] == "user-narrative-v3"
+    newer_packet(db, fid, 5, absences={"home": {"players": []}, "away": {"players": []}})  # another story: nothing of the model yet
+    assert narrative(db, monkeypatch, fid, mode="on") is None, "the new story has no chronicle of either level yet"
+    later = run(db, Model(), later=timedelta(minutes=10))
+    assert later.counts["basic"] == 1, "the new story gets its basic chronicle at the next run"
+    told = narrative(db, monkeypatch, fid, mode="on")
+    assert told is not None and told["level"] == "basic", "… and the reader is shown it until the model's is written"
+
+
+def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-344: the packet's phase knows the match is the first leg of a semi-final; the model is told so in words, and an answer that
+    calls it a single match is refused and asked again."""
+    content = {**STORY, "fixture": {**STORY["fixture"], "round": "Semi-finals"},
+               "phase": {"tie": {"format": "two_legged", "leg": 1, "legs": 2, "outlook": {"kind": "first_leg"}}}}
+    fid, _, ids = match(db, world, seed, content=content)
+    db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE id = %s", (fid,))
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str) and inp.tie == {"kind": "first_leg", "round_size": 1}
+    intro = next(f for f in inp.body()["facts"] if f["code"] == "match_intro")["params"]
+    assert (intro["tie_es"], intro["tie_en"]) == un.TIE_SAID["first_leg"]
+    assert (intro["round_es"], intro["round_en"]) == ("las semifinales", "the semi-finals")
+    with db.transaction(force_rollback=True):  # five matches filed under «Semi-finals»: more than the round can hold
+        db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE competition_season_id = %s AND id IN "
+                   "(SELECT id FROM core.fixtures WHERE competition_season_id = %s AND id <> %s ORDER BY id LIMIT 4)",
+                   (seed.season_id, seed.season_id, fid))
+        crowded = un.build_input(db, fid, at=RUN_AT)
+        assert not isinstance(crowded, str) and crowded.tie == {"kind": "first_leg", "round_size": 5}
+        named = next(f for f in crowded.body()["facts"] if f["code"] == "match_intro")["params"]
+        assert named["round_es"] == un.ROUND_NOT_KNOWN.format(n=5), "a label that cannot be the round's name names no round"
+    wrong, right = answer(ids), answer(ids)
+    wrong["es"]["summary"][0] = S("Semifinal de la Premier League, una eliminatoria a partido único entre el Manchester United y el "
+                                  "Liverpool.", "P:fixture")
+    wrong["en"]["summary"][0] = S("Premier League semi-final, a single-match tie between Manchester United and Liverpool.", "P:fixture")
+    right["es"]["summary"][0] = S("El Manchester United recibe al Liverpool en la ida de las semifinales de la Premier League.", "P:fixture")
+    right["en"]["summary"][0] = S("Manchester United host Liverpool in the first leg of the Premier League semi-finals.", "P:fixture")
+    model = Model(wrong, right)
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
+    assert "settled in one match" in model.asked[1].user and "it is the first leg of two" in model.asked[1].user
+    assert f'"tie_es": "{un.TIE_SAID["first_leg"][0]}"' in model.asked[0].user, "the model was told before it wrote"
+    assert "partido único" not in model.asked[0].user and "partido único" not in model.asked[0].system, \
+        "the words of a single match are handed only to a single match"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["es"][0]["sentences"][0]["text"].startswith("El Manchester United recibe al Liverpool en la ida")
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "shadow")
+    assert run(db, Model(), later=timedelta(minutes=10)).counts["basic"] == 1
+    basic_row = db.execute("SELECT content FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
+                           (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchone()
+    assert basic_row is not None and basic_row[0]["es"][0]["sentences"][0]["text"] == \
+        "Manchester United recibe a Liverpool en la ida de las semifinales de Premier League."
+
+
 def test_the_coverage_of_the_day_counts_who_was_told_and_why_the_rest_was_not_ia341(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
     """IA-341 (C-11): the matches of a Bogotá day that had a chronicle accepted before kick-off, and for the rest one cause each -

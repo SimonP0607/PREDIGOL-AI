@@ -52,9 +52,19 @@ A PAST MATCH TOLD (IA-336 to IA-339). Where a past meeting was played, the order
 venue and, in the second leg of a tie, who won the first leg and where, are checked against the cited facts. What each result of a
 second leg is worth is arithmetic: the code writes that sentence (``tie_told``), never the model.
 
+THE ROUND AND HOW IT IS SETTLED (IA-344). The packet's phase knows whether a knockout match is a single match, the first leg or the
+second (``NarrativeInput.tie``): the model is told it in words, with the round's name in both languages (``round_named``), and a
+sentence may say «a partido único», «ida», «vuelta», «el ganador avanza» only when the phase says so, and name no other round than
+the match's own or the next one. And who hosts today is the story's home side (IA-346, ``_host_problem``): telling the first leg at
+its ground, a model carries that ground over to the second.
+
 WHAT IS SHOWN IS CHECKED AGAIN (IA-340). Before a run writes anything, every chronicle a reader can be shown is judged again with
 today's checks (``recheck_shown``): the same chronicle without what no longer stands, or none at all - never a call, never a
 rewrite, and the row a reader was shown is kept.
+
+THE BASIC CHRONICLE (IA-343, ``fbi.narrative.basic``). While ``FBI_USER_NARRATIVE_BASIC`` is ``shadow`` or ``on``, each run also
+writes, for every match about to be played, what its facts say in fixed words - no model, no cost, the same checks - as a row of
+its own version: what a reader is shown when the story has no chronicle of the model.
 
 MONEY. The readers' own budget (``FBI_AI_USER_MONTHLY_BUDGET_USD``, 0 by default) and Intelligence's must both allow the call:
 this job asks the readers' first, ``fbi.ai.usage.call_json`` still asks Intelligence's. The readers' day is the month's budget
@@ -207,8 +217,16 @@ every length and every count itself."""
 
 GLOSSARY: Final[dict[str, str]] = {
     "match_intro": ("the competition [competition], its match day [match_day] of the stage [stage] (a group stage when [group_stage]) "
-                    "or its round [round], and whether it is played on neutral ground [neutral]"),
-    "match_kind": "a final, the second leg of a tie, a knockout, a derby or a friendly [kind]",
+                    "or its round [round], and whether it is played on neutral ground [neutral]. A round is named ONLY as [round_es] / "
+                    "[round_en] give it («4th Round» is «la cuarta ronda» / «the fourth round», never a semi-final; with no [round_es], "
+                    "as [round] names it); the only other round a sentence may name is the NEXT one, where the winner goes. How the "
+                    "round is settled is told ONLY as [tie_es] / [tie_en] give it and never as anything [tie_never] lists: nothing "
+                    "else tells it, and when they say it is not known no sentence says how the round is settled. A round's name "
+                    "does not tell what it decides: never write that it decides the title, a promotion or a relegation unless a "
+                    "stakes fact says so"),
+    "match_kind": ("a final, the second leg of a tie, a knockout (the loser of the TIE goes out - «eliminatoria»; the word does not "
+                   "say that one match settles it: only the lead's [tie_es] / [tie_en] say how it is settled), a derby or a friendly "
+                   "[kind]"),
     "stakes_zone": "the team is in the zone of the table [zone: title, europe = places for a CONTINENTAL club competition of the "
                    "competition's own confederation - write «plazas internacionales» / «international places», never «European» nor the "
                    "name of a continental competition no fact names; relegation, promotion], in position [rank]",
@@ -230,8 +248,8 @@ GLOSSARY: Final[dict[str, str]] = {
                        "(sexto, 6.º): a team with no stakes_zone has no position to tell",
     "first_leg": "the first leg's score: [home_goals] of today's home side, [away_goals] of today's away side; [won_by] is who won it and "
                  "[played_at] where it was played - always today's AWAY side's ground (today's home side was the visitor). Tell its score "
-                 "and who won it; NEVER what a side needs today, what a draw or a win is worth, extra time or penalties: PrediGol adds "
-                 "that sentence itself",
+                 "as [score_that_day] gives it (its host's goals first) and who won it; NEVER what a side needs today, what a draw or "
+                 "a win is worth, extra time or penalties: PrediGol adds that sentence itself",
     "tie_outlook": "(not sent) what each result of a second leg does to the aggregate: PrediGol writes that sentence itself",
     "form": "the team's last [n] results [sequence: W win, D draw, L loss, oldest first] - [wins], [draws] and [losses] - "
             "points per match [ppg], goals for [goals_for] and against [goals_against] per match",
@@ -255,7 +273,9 @@ GLOSSARY: Final[dict[str, str]] = {
                    "means [away] won it, NOT that it was won away) and [played_at] whose ground it was played at ([home_was]: where "
                    "[home] played it): say «en casa» / «como visitante» / at home / away only as [played_at] gives it, and nothing of the "
                    "ground when it is not known. NAME the team that won it ([won_by]): never «el local», «el visitante», «the hosts», "
-                   "«the visitors» of a past meeting - today's visitor may have been at home then",
+                   "«the visitors» of a past meeting - today's visitor may have been at home then. Write its score as "
+                   "[score_that_day] gives it, the goals of the side that hosted it first, or after the name of the team that won "
+                   "(«X ganó 2-1»): «terminó 1-2 en el campo de X» of a match X won 2-1 reads as X's defeat",
 }
 """Every code of the story, for the model (``tests/unit/test_user_narrative.py`` checks none is missing)."""
 
@@ -323,7 +343,9 @@ SYSTEM: Final = (
     "- News: a CONFIRMED item may be told as a fact, naming its outlet when it helps (según Marca); a PROBABLE one is "
     "attributed (según..., according to...); a RUMOR or a CONTRADICTORY item goes only in risks, called a rumour (rumor sin "
     "confirmar / unconfirmed rumour) or a contradiction (informaciones contradictorias / conflicting reports). Quote someone "
-    "only if the claim itself quotes him; never invent a statement, a quote or a curiosity.\n"
+    "only if the claim itself quotes him; never invent a statement, a quote or a curiosity. A claim may carry a label of "
+    "PrediGol's own notes («Según R1», «R3 indica que»): that is not an outlet - never copy it; name the outlet of [source] "
+    "or tell the item with no outlet («según una información»).\n"
     "- es and en say exactly the same: the same number of sentences in every section and, sentence by sentence, the same refs "
     "and the same numbers.\n\n"
     "TRANSLATE. For each item of translate return {\"id\", \"headline_es\", \"headline_en\", \"claim_en\"}: an own headline "
@@ -394,6 +416,12 @@ class NarrativeInput:
     """IA-327: the concrete places of stakes-v6 the packet carries for each side (``place``, ``place_above``, ``place_below``), also while
     ``FBI_CONTEXT_PLACES`` is in shadow and the facts carry none. Read only by the checks (``_with_places``): never sent to the model, never
     part of the hash."""
+    tie: Mapping[str, Any] = field(default_factory=dict)
+    """IA-344: how the round of the match is settled, as the packet's ``phase.tie`` saw it before the match (``kind``: one of
+    ``TIE_KINDS``; absent when the packet does not know), and how many matches the competition's season files under the round's label
+    (``round_size``: a label with more than its round can hold is not the round's name). The model is told both in words
+    (``spelled_out``) and the checks read them (``_legs_problem``, ``_round_problem``); they are not facts of the story nor part of
+    the hash."""
 
     @property
     def sections(self) -> tuple[str, ...]:
@@ -412,7 +440,8 @@ class NarrativeInput:
             "match": {"home": self.home, "away": self.away, "competition": self.competition},
             "limits": dict(self.caps if self.asked is None else self.asked),
             "facts": [{"ref": f.ref, "section": f.section, "code": f.code,
-                       "params": {**dict(f.params), **(spelled_out(f, self.home, self.away) if spelled else {})}} for f in facts],
+                       "params": {**dict(f.params), **(spelled_out(f, self.home, self.away, self.tie) if spelled else {})}}
+                      for f in facts],
             "news": [{"ref": n.ref, "kind": n.kind, "status": n.status, "side": n.side, "source": n.source,
                       "claim": n.claim, "source_standing": n.tier} for n in self.news],
             "translate": [{"id": n.id, "claim": n.claim} for n in self.to_translate] if self.translate else [],
@@ -446,30 +475,157 @@ RESULT_WHEN: Final = ("the latest match", "one match before the latest", "two ma
                       "three matches before the latest", "four matches before the latest")
 
 
-def spelled_out(f: Fact, home: str, away: str) -> dict[str, Any]:
+TIE_KINDS: Final = ("single_match", "first_leg", "second_leg", "replay", "series")
+"""IA-344: what the packet says a match is to its tie (``fbi.competitions.context.tie_as_of``, ``phase.tie.outlook.kind``). Measured
+against the calendar over 30 days to 10-dic-2026 (tracked competitions, read-only): 359 single matches, none with another match of the
+pair in its round; 49 first legs, every one with a later match; 50 second legs, every one with an earlier one."""
+TIE_SAID: Final[dict[str, tuple[str, str]]] = {
+    "single_match": ("a partido único", "single-match tie"),
+    "first_leg": ("partido de ida; la vuelta está por jugarse", "first leg; the return leg is still to be played"),
+    "second_leg": ("partido de vuelta", "second leg"),
+    "replay": ("partido de desempate", "replay"),
+    "series": ("un partido de una serie", "one game of a series"),
+}
+"""How the round is settled, in the words a sentence is to tell it with, in Spanish and in English - handed to the model beside the
+round's name (``spelled_out``: [tie_es] / [tie_en]), as the round's own name is; and what it must never be told as (``TIE_NEVER``).
+
+Six LABs (11-dic-2026, 40 knockout matches each, the deployed code against this one) taught it:
+  1-2  told in whole English sentences («ONE match settles the round today: there is no return leg»), 6 of 13 leads of single matches
+       repeated them («un partido único que decide la ronda hoy sin partido de vuelta»); a first leg told «never a single match» was
+       never called one (0 of 20);
+  3    told in a few English words, with the Spanish wording of every case in the glossary and no «never», 5 of 20 first legs were
+       called «una eliminatoria a partido único» again;
+  4    told in its own words in each language, the glossary naming no other case: the words were used as given («…en el partido de
+       ida de la final; la vuelta está por jugarse») and 8 of 20 first legs added «una eliminatoria a partido único por ronda» all
+       the same;
+  5    with ``TIE_NEVER`` and the glossary saying what «knockout» does not say: 2 of 20, both taken out by the check;
+  6    the same, with what a final is never told as in its own data (``FINAL_NEVER``): 1 of 20, taken out, and all 40 chronicles
+       accepted (39 by the deployed code, which told 10 of the 20 first legs as settled that day).
+«A partido único» is how the model writes the story's ``match_kind`` «knockout», whatever the tie: the deployed code, told nothing,
+told 52 of its 120 first legs of the six LABs as settled in one match or that day. And whatever the glossary states as a fact, the
+model may repeat to the reader («hoy nadie pasa de ronda», 6 leads of the fourth LAB; «En una final no pasa nadie», the fifth): what
+not to write is listed with the match's own data, as words to avoid, never as a sentence it could tell."""
+TIE_NEVER: Final[dict[str, str]] = {
+    "first_leg": "a single match; that today's winner goes through or that today's loser is out",
+    "second_leg": "a single match",
+    "replay": "a single match",
+    "series": "a single match; that today's winner goes through or that today's loser is out",
+}
+TIE_NEVER_UNKNOWN: Final = "a single match, a first leg or a second leg; that anything is decided today or that anybody goes through"
+FINAL_NEVER: Final = "that anybody goes through, advances or reaches another round (this is the final)"
+"""Said in the glossary as a fact («In a final nobody goes through: its winner wins it»), the fifth LAB repeated it to the reader in two
+of three second legs of a final («En una final no pasa nadie: gana el que se lleva el partido»). What a model is not to write is listed
+with the match's own data, never stated as something it could tell."""
+ROUND_NOT_KNOWN: Final = ("not known: the provider files {n} matches under [round], which cannot be that round - NEVER name the round "
+                          "(no final, semi-final, quarter-final nor any other) nor say that it is not known: write only that it is a "
+                          "knockout match")
+TIE_NOT_KNOWN: Final = "not known: say nothing of how the round is settled"
+ROUND_NAMES: Final[dict[str, tuple[str, str, str]]] = {
+    "final": ("final", "la final", "the final"),
+    "semi-finals": ("semi", "las semifinales", "the semi-finals"),
+    "semi-final": ("semi", "la semifinal", "the semi-final"),
+    "quarter-finals": ("quarter", "los cuartos de final", "the quarter-finals"),
+    "quarter-final": ("quarter", "los cuartos de final", "the quarter-finals"),
+    "round of 16": ("r16", "los octavos de final", "the round of 16"),
+    "round of 32": ("r32", "los dieciseisavos de final", "the round of 32"),
+    "round of 64": ("r64", "los treintaidosavos de final", "the round of 64"),
+    "round of 128": ("r128", "la ronda de 128", "the round of 128"),
+}
+"""IA-344: the provider's name of a knockout round (its last part: «Clausura - Final» is a final) -> the round's class, and how it is
+called in Spanish and in English. The labels are the ones tracked competitions carry (read-only, 90 days each way to 11-dic-2026); the
+FIFA Intercontinental Cup files its «Semi-final» in the singular. «Play-in Final», «Super Final» and «3rd Place Final» are other
+labels, with no name here."""
+ROUND_ORDER: Final = ("r128", "r64", "r32", "r16", "quarter", "semi", "final")
+"""Each round's winner plays the next one: a chronicle may name the round of the match and the one after it, no other."""
+ROUND_HOLDS: Final[dict[str, int]] = {"final": 2, "semi": 4, "quarter": 8, "r16": 16, "r32": 32, "r64": 64, "r128": 128}
+"""The most matches a round can hold when every tie has two legs. A label with more matches than its round can hold is not the round's
+name: the 27 matches of the Turkish cup's fourth round were filed as «Semi-finals» until after they were played (every packet of 28-nov
+to 3-dic-2026 said so, and 15 readers' chronicles called them «semifinal»); Brazil's Serie B files its two promotion ties as «Final»."""
+_NTH: Final = re.compile(r"^([1-9])(?:st|nd|rd|th) (preliminary |qualifying )?round$")
+_NTH_ES: Final = ("primera", "segunda", "tercera", "cuarta", "quinta", "sexta", "séptima", "octava", "novena")
+_NTH_EN: Final = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
+_NTH_KIND: Final[dict[str, tuple[str, str, str]]] = {"": ("n", "ronda", "round"),
+                                                     "preliminary ": ("p", "ronda preliminar", "preliminary round"),
+                                                     "qualifying ": ("q", "ronda de clasificación", "qualifying round")}
+
+
+def round_class(label: Any) -> str | None:
+    """The class of the knockout round a provider's label names («Clausura - Final» is a final), whatever its matches."""
+    last = label.rsplit(" - ", 1)[-1].strip().lower() if isinstance(label, str) else ""
+    return ROUND_NAMES[last][0] if last in ROUND_NAMES else None
+
+
+def round_holds(label: Any, size: Any) -> bool:
+    """Whether the matches the season files under a label (``size``; unknown: yes) can be the round it names: at least the match
+    itself - none means the provider has since filed it under another round - and no more than the round can hold."""
+    cls = round_class(label)
+    return cls is None or not isinstance(size, int) or isinstance(size, bool) or 1 <= size <= ROUND_HOLDS[cls]
+
+
+def round_named(label: Any, size: Any = None) -> tuple[str, str, str] | None:
+    """IA-344: the class of a round and its name in Spanish and in English, from the provider's label; None for a label with no name of
+    its own here («Play Offs», «3rd Place Final», a match day) and for one that holds more matches than its round can (``round_holds``):
+    that label is not the round's name, and nobody is told it is."""
+    if not isinstance(label, str) or not label.strip() or not round_holds(label, size):
+        return None
+    last = label.rsplit(" - ", 1)[-1].strip().lower()
+    if last in ROUND_NAMES:
+        return ROUND_NAMES[last]
+    if (m := _NTH.match(last)) is not None:
+        n, (letter, es, en) = int(m.group(1)), _NTH_KIND[m.group(2) or ""]
+        return f"{letter}{n}", f"la {_NTH_ES[n - 1]} {es}", f"the {_NTH_EN[n - 1]} {en}"
+    return None
+
+
+def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """IA-336 to IA-339: what a fact of a past match says, in words nobody reads backwards, added to its params in what the model is
     sent - never part of the story, of its hash or of what a sentence is checked against. In seven days of readers' chronicles (to
     10-dic-2026) one in two told a past match wrong: a result's ``order`` read from the oldest («su último partido» of the fifth), a
     meeting's ``winner: away`` read as «won away», the away side's ``venue_record`` told «en casa».
 
     result        when        «the latest match», «one match before the latest»…
-    h2h_meeting   played_at   whose ground it was played at;  won_by  the team that won it (or nobody)
+    h2h_meeting   played_at   whose ground it was played at;  won_by  the team that won it (or nobody);
+                  score_that_day  the score with its host first, as a reader expects it (IA-342)
     venue_record  where       «at home» for the home side, «away» for the away side
-    first_leg     played_at   today's away side's ground;     won_by  as above"""
+    first_leg     played_at   today's away side's ground;     won_by, score_that_day  as above
+    match_intro   round_es, round_en  the name of its round (IA-344: ``round_named``);  tie_es, tie_en  how the round is settled, as
+                  the packet's phase knows it and in the words to tell it with (``TIE_SAID``), or that it is not known;  tie_never
+                  what it must not be told as (``TIE_NEVER``) - for a round with a name or a tie the phase knows, never for a
+                  match day"""
     p = f.params
+    if f.code == "match_intro":
+        size = (tie or {}).get("round_size")
+        kind = str((tie or {}).get("kind"))
+        named, said = round_named(p.get("round"), size), TIE_SAID.get(kind)
+        intro: dict[str, Any] = {}
+        if said is not None or named is not None:  # a round with a name, or a tie the phase knows: never a match day
+            intro["tie_es"], intro["tie_en"] = said or (TIE_NOT_KNOWN, TIE_NOT_KNOWN)
+            never = [TIE_NEVER.get(kind) if said is not None else TIE_NEVER_UNKNOWN, FINAL_NEVER if named and named[0] == "final" else None]
+            if any(never):
+                intro["tie_never"] = "; ".join(n for n in never if n)
+        if named is not None:
+            intro["round_es"], intro["round_en"] = named[1], named[2]
+        elif not round_holds(p.get("round"), size):
+            intro["round_es"] = intro["round_en"] = ROUND_NOT_KNOWN.format(n=size)
+        return intro
     if f.code == "result":
         order = p.get("order")
         return {"when": RESULT_WHEN[order - 1]} if isinstance(order, int) and 1 <= order <= len(RESULT_WHEN) else {}
     if f.code == "h2h_meeting":
         at = {"home": home, "away": away}.get(str(p.get("home_was")))
-        return {"played_at": f"the ground of {at}" if at else "not known",
-                "won_by": {"home": home, "away": away}.get(str(p.get("winner")), "nobody (a draw)")}
+        out = {"played_at": f"the ground of {at}" if at else "not known",
+               "won_by": {"home": home, "away": away}.get(str(p.get("winner")), "nobody (a draw)")}
+        gh, ga = p.get("goals_home"), p.get("goals_away")
+        if at and isinstance(gh, int) and isinstance(ga, int):
+            out["score_that_day"] = f"{home} {gh}-{ga} {away}" if at == home else f"{away} {ga}-{gh} {home}"
+        return out
     if f.code == "venue_record" and p.get("side") in ("home", "away"):
         return {"where": "at home" if p["side"] == "home" else "away"}
     if f.code == "first_leg":
         hg, ag = p.get("home_goals"), p.get("away_goals")
         if isinstance(hg, int) and isinstance(ag, int):
-            return {"played_at": f"the ground of {away}", "won_by": home if hg > ag else away if ag > hg else "nobody (a draw)"}
+            return {"played_at": f"the ground of {away}", "won_by": home if hg > ag else away if ag > hg else "nobody (a draw)",
+                    "score_that_day": f"{away} {ag}-{hg} {home}"}
     return {}
 
 
@@ -545,6 +701,13 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     return tuple(out), validated
 
 
+ROUND_SIZE_SQL: Final = """
+SELECT count(*) FROM core.fixtures g JOIN core.fixtures f ON f.id = %(fixture)s
+ WHERE g.competition_season_id = f.competition_season_id AND g.round = %(round)s AND coalesce(g.status_short, '') NOT IN ('PST', 'CANC', 'ABD')
+"""
+"""IA-344: the matches the competition's season files under the round label the packet gave (the match itself among them)."""
+
+
 def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> NarrativeInput | str:
     """The call's input for a match at ``at``, or why there is none (a code for the run's counts): the readers do not see the
     reading, the match has no packet yet or no story to tell (a side without its last results)."""
@@ -565,17 +728,31 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
     stakes = _obj(basis.content.get("stakes"))
     places = {side: {k: str(v) for k in ("place", "place_above", "place_below")
                      if (v := _obj(_obj(stakes.get(side)).get("places")).get(k)) in PLACE_CODES} for side in ("home", "away")}
+    kind = _obj(_obj(_obj(basis.content.get("phase")).get("tie")).get("outlook")).get("kind")
+    tie: dict[str, Any] = {"kind": kind} if kind in TIE_KINDS else {}
+    if round_class(fx.get("round")) is not None:
+        with conn.cursor(row_factory=tuple_row) as cur:
+            cur.execute(ROUND_SIZE_SQL, {"fixture": fixture_id, "round": str(fx["round"])})
+            tie["round_size"] = int((cur.fetchone() or (0,))[0])
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
                           facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
-                          country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places)
+                          country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
+                          tie=tie)
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+_PLAIN: Final = str.maketrans("øØłŁđĐðÐ\u0131", "oOlLdDdDi")
+"""Letters that are no accent to Unicode and that a writer puts back where the provider left them out: the provider's «Brondby» is
+written «Brøndby», its «Slask Wroclaw» «Śląsk Wrocław». Read as written, the name was nobody's and no check of a side read the
+sentence: «Brøndby visita a Nykobing FC en el partido de vuelta», of a second leg Brøndby hosts, passed the LAB A/B of 11-dic-2026.
+One letter for one letter, so a place in the folded text is still a place in the written one (``_raw_index``)."""
+
+
 def fold(text: str) -> str:
-    """Lower case without accents: «Está GARANTIZADO» -> «esta garantizado»."""
-    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
+    """Lower case without accents: «Está GARANTIZADO» -> «esta garantizado», «Brøndby» -> «brondby»."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.translate(_PLAIN)) if not unicodedata.combining(c)).lower()
 
 
 def _words(patterns: Iterable[str]) -> re.Pattern[str]:
@@ -606,6 +783,11 @@ SYSTEM_TOKENS: Final = re.compile(
 parameter («con un ppg de 2,5»: third v4 sample for the owner, 6-dic-2026; 2 of 658 readers' chronicles of 7 days) - a reader reads
 «puntos por partido». IA-326: «UCL», «UEL», «UECL», the codes of the
 places of stakes-v6 («El Rayo está a 4 puntos de la plaza de la UECL», LAB of 8-dic-2026) - a reader reads «Conference League»."""
+PAGE_LABEL: Final = re.compile(r"\bR[1-9]\d?\b")
+"""IA-345: «R1», «R2»…, the labels the research gives the pages it reads. 769 of the 9.633 web claims of seven days (to 11-dic-2026, 96
+matches) carried one as if it were an outlet («Según R2, Bartosz Mazurek puede jugar…», «R3 indica que…») and 12 sentences of the readers'
+chronicles of those days repeated it («Según R1, Odobert y Simons son bajas de larga duración»). Only the system says it - unless a news
+item of the match really comes from an outlet so called (r7.com)."""
 
 CAUSAL: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bporque\b", r"\bpor (?:eso|ello|lo que|lo tanto|esa razon)\b", r"\basi que\b", r"\bde (?:modo|manera) que\b",
@@ -1377,10 +1559,12 @@ venue - but «X, who were the away side» says where X played; «fuera» alone i
 «away from home for Beşiktaş» and «a 2-1 away win for Volendam» are whole, so the name that follows them is who they are about
 (``VENUE_FOR``)."""
 HOSTED_BY: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\ben (?:la )?casa del?\s+$|\ben (?:el )?(?:campo|estadio|feudo) del?\s+$"),
-    "en": re.compile(r"\bat the (?:home|ground) of\s+$"),
+    "es": re.compile(r"\ben (?:la )?casa del?\s+$|\ben (?:el |la )?(?:campo|estadio|feudo|cancha|terreno) del?\s+$"),
+    "en": re.compile(r"\b(?:at|in|on) the (?:home|ground|stadium|venue|pitch) of\s+$"),
 }
 """What comes right before a team's name and makes it the host: «perdió 0-2 en casa del Al-Hilal»."""
+GROUND_OF: Final = re.compile(r"^(?:'s|\u2019s|'|\u2019) (?:own )?(?:home )?(?:ground|stadium|venue|pitch|turf|patch)\b")
+"""IA-342: what comes right after a team's name and makes it the host, in English: «at Banbury's ground», «on St. Pölten's ground»."""
 AT_A_GROUND: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\ben\s+$"),
     "en": re.compile(r"\b(?:in|at)\s+$"),
@@ -1532,7 +1716,9 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     a place taken once («Sydney» inside «Western Sydney Wanderers» is not Sydney); then a word of the name of four letters or more that no
     other name has, is not a common word (``NAME_STOP``) and is not a word of ``apart`` (the names of others who may be written too).
     With ``raw`` - the sentence as it is written - a word of a name only where it is written with a capital («el Rio Ave ganó 3-1 en
-    casa» does not name Casa Pia: both sentences of the replay of 10-dic-2026 that said it were refused for it); also a side's own
+    casa» does not name Casa Pia: both sentences of the replay of 10-dic-2026 that said it were refused for it), and with the words of
+    the same name written with a capital right before it («St. Pölten» of SKN ST. Polten, so «en el campo de St. Pölten» is its
+    ground); also a side's own
     initials («VVV» of VVV Venlo, «PSV») where they are written in capitals; a common word of its name that the other name does not have
     («City» of Manchester City W against Crystal Palace W: «City ganó… 5-2 como visitante» of a 5-2 at home passed the LAB A/B of
     10-dic-2026 unjudged) unless another capital stands next to it («Real Madrid» is not Real Sociedad, «the City Ground» is nobody);
@@ -1547,13 +1733,21 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     def free(a: int, b: int) -> bool:
         return all(b <= x or a >= y for x, y in taken)
 
-    def find(key: Any, word: str, *, written: bool = False) -> None:
+    def find(key: Any, word: str, *, written: bool = False, own: frozenset[str] = frozenset()) -> None:
         for m in re.finditer(rf"(?<![^\W_]){re.escape(word)}(?![^\W_])", whole):
             if written and raw is not None and index is not None and not raw[index[m.start()]].isupper():
                 continue
-            if free(m.start(), m.end()):
-                taken.append((m.start(), m.end()))
-                marks.append((m.start(), m.end(), key))
+            a = m.start()
+            if raw is not None and index is not None:
+                for _ in range(3):  # IA-342: «St. Pölten» of SKN ST. Polten, «Al-Hilal» - the words of its own name written before it
+                    back = re.search(r"([^\W\d_]+)(?:\. ?|[ \-\u2013])$", whole[:a])
+                    if (back is None or back.group(1) not in own or not raw[index[back.start(1)]].isupper()
+                            or not free(back.start(1), a)):
+                        break
+                    a = back.start(1)
+            if free(a, m.end()):
+                taken.append((a, m.end()))
+                marks.append((a, m.end(), key))
 
     for key, name in sorted(folded.items(), key=lambda kv: -len(kv[1])):
         find(key, name)
@@ -1564,7 +1758,7 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     for key in folded:
         shared = set().union(*(w for o, w in words.items() if o != key)) | other | league
         for word in sorted(words[key] - shared, key=len, reverse=True):
-            find(key, word, written=True)
+            find(key, word, written=True, own=frozenset(every[key]))
     if raw is None:
         return sorted(marks)
     capital, acronyms, placed, lower = _capitals(raw)
@@ -1676,7 +1870,8 @@ def _venue_claims(whole: str, lang: str, marks: Sequence[tuple[int, int, Any]],
     for venue, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang])):
         claims += [(m.start(), m.end(), venue, None) for m in rx.finditer(whole)]
     for pos, end, key in marks:
-        if key != OTHER and HOSTED_BY[lang].search(whole[max(0, pos - 30):pos]) is not None:
+        if key != OTHER and (HOSTED_BY[lang].search(whole[max(0, pos - 30):pos]) is not None
+                             or (lang == "en" and GROUND_OF.match(whole[end:]) is not None)):
             claims.append((pos, end, "home", key))
     for pos, end, key in names:
         if (key == OTHER or AT_A_GROUND[lang].search(whole[max(0, pos - 4):pos]) is None or whole[end:end + 2] in ("'s", "\u2019s")
@@ -1701,11 +1896,18 @@ then the nearest «hace N meses» of its clause, then who won it), and whether t
 meetings it can be was played where the sentence says. A meeting whose fact has no ``home_was`` has no venue to tell."""
 
 
+def _score_told(part: str, lo: int, at: int, end: int) -> re.Match[str] | None:
+    """The score a place [at, end) of a clause (``part``, starting at ``lo``) goes with: the one told right before it, or the first
+    after it when none is before."""
+    told = [m for m in SCORE.finditer(part) if m.end() + lo <= at][-1:] or [m for m in SCORE.finditer(part) if m.start() + lo >= end][:1]
+    return told[0] if told else None
+
+
 def _meetings_told(part: str, lo: int, at: int, end: int, meetings: Sequence[Fact], lang: str) -> list[Fact]:
     """Which of the cited meetings a place [at, end) of a clause (``part``, starting at ``lo``) tells: the one of the score told right
     before it (after it when none is before), then of the nearest «hace N meses». Every meeting it can be when neither tells."""
     chosen = list(meetings)
-    told = [m for m in SCORE.finditer(part) if m.end() + lo <= at][-1:] or [m for m in SCORE.finditer(part) if m.start() + lo >= end][:1]
+    told = [m for m in (_score_told(part, lo, at, end),) if m is not None]
     if told:
         pair, total = {int(told[0].group(1)), int(told[0].group(2))}, int(told[0].group(1)) + int(told[0].group(2))
         chosen = [f for f in chosen if {f.params.get("goals_home"), f.params.get("goals_away")} == pair
@@ -1737,6 +1939,38 @@ OF_TODAY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"^\s+(?:de hoy|actual(?:es)?|de este partido|de esta noche)\b"),
     "en": re.compile(r"^\s+(?:today|of today|tonight|in this match)\b"),
 }
+
+
+WINNER_SAID: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:a favor|en favor|favorable|para|victoria|triunfo|derrota|goleada|gan\w+|venc\w+|perd\w+|cay\w+|impus\w+"
+                     r"|gole\w+|llevo|supero|derroto|batio)\b"),
+    "en": re.compile(r"\b(?:for|to|favou?r|win|wins|won|winning|victory|defeat|defeated|lost|lose|losing|loss|beat|beaten|beating|edged"
+                     r"|thrashed|prevailed)\b"),
+}
+SCORE_ORDER: Final = "IA-342"
+"""IA-342 (second LAB A/B of 10-dic-2026, the branch's own sentences read by hand): «El último duelo, hace un mes en 2. Liga, terminó
+1-2 en el campo de St. Pölten» - St. Pölten won it 2-1; the fact's goals stand in TODAY's order (Wels 1, St. Pölten 2) and a score told
+bare at a ground reads with its host first: the reader takes it for the visitor's win. 2 of the 54 Spanish sentences of meetings of
+that LAB said it. Where a clause tells the ground by its owner, one meeting and a score, names nobody before the score and says no
+winner, the score must have the host's goals first. A draw reads the same both ways."""
+
+
+def _bare_score_problem(whole: str, lang: str, lo: int, hi: int, at: int, end: int, f: Fact, host: Any,
+                        marks: Sequence[tuple[int, int, Any]]) -> str | None:
+    told = _score_told(whole[lo:hi], lo, at, end)
+    gh, ga = f.params.get("goals_home"), f.params.get("goals_away")
+    if told is None or not isinstance(gh, int) or not isinstance(ga, int) or gh == ga:
+        return None
+    a, b = int(told.group(1)), int(told.group(2))
+    start = lo + told.start()
+    if ({a, b} != {gh, ga} or WINNER_SAID[lang].search(whole[lo:hi]) is not None or any(lo <= pos < start for pos, _, _ in marks)
+            or GOES_ON[lang].match(whole[lo:hi]) is not None):
+        return None  # another score; «terminó 1-2 a favor de X», «X ganó 1-2 en…», «…y 3-0 en X»: who won is said, or it is that side's score
+    there = (gh, ga) if host == "home" else (ga, gh)
+    if (a, b) != there:
+        return (f"writes the score of a meeting at a ground with its host's goals second and no winner, so it reads as the visitor's "
+                f"win: write {there[0]}-{there[1]}, or name who won ({whole[max(lo, start - 30):end].strip()!r})")
+    return None
 
 
 def _meeting_problem(whole: str, lang: str, cited: Sequence[Fact], home: str, away: str, raw: str | None = None) -> str | None:
@@ -1776,6 +2010,9 @@ def _meeting_problem(whole: str, lang: str, cited: Sequence[Fact], home: str, aw
             team = home if side == "home" else away
             return (f"tells a meeting {'at home' if venue == 'home' else 'away'} for {team} that its fact shows "
                     f"{'away' if venue == 'home' else 'at home'} ({whole[max(lo, at - 40):end].strip()!r})")
+        if named is not None and len(known) == 1 and (
+                why := _bare_score_problem(whole, lang, lo, hi, at, end, known[0], named, marks)) is not None:
+            return why  # IA-342
     for at, end, _ in roles:
         lo, hi = _clause(whole, lang, at)
         part = whole[lo:hi]
@@ -1926,6 +2163,13 @@ TODAY_LEG: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bvuelta\b|\bhoy\b|\besta noche\b|\beste partido\b"),
     "en": re.compile(r"\bsecond[- ]leg\b|\breturn (?:leg|match|game)\b|\btoday\b|\btonight\b|\bthis match\b"),
 }
+AFTER_IT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:tras|despues de|luego de)\b"),
+    "en": re.compile(r"\b(?:after|following|having)\b"),
+}
+"""What comes after these is told as earlier than what stands before them: «…with Atenas hosting Colón at home after Colón won the first
+leg 2-0 on its own ground» tells today's ground and then the first leg's (the fifth knockout LAB, 11-dic-2026, refused it as «the first
+leg at home for Atenas»)."""
 TIE_WORTH: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(
         r"\b(?:necesit\w+|deben?|debera\w*|tienen? que|obligad\w+|l[eo]s? (?:basta|alcanza|sirve|vale)\w*|bastaria\w*|bastara\w*)\b"
@@ -1937,7 +2181,8 @@ TIE_WORTH: Final[dict[str, re.Pattern[str]]] = {
         r"|\b(?:prorroga|penales|penaltis|tanda de|tiempo extra|tiempo suplementario|alargue)\b"
         r"|\bpueden? perder\b|\bno perder por\b|\bpor (?:mas|menos) de \w+ goles?\b|\bpor \w+ goles? (?:o mas|o menos|de diferencia|de ventaja)\b"
         r"|\bgoles? de diferencia\b|\bpor al menos \w+ goles?\b"
-        r"|\b(?:remontar|remontada|dar(?:le)? (?:la )?vuelta a|voltear|revertir)\b"),
+        r"|\b(?:remontar|remontada|dar(?:le)? (?:la )?vuelta a|voltear|revertir)\b"
+        r"|\b(?:el ganador|el vencedor|quien gane|el que gane) (?:de (?:este|el) (?:partido|encuentro|duelo|choque)|de hoy|hoy|de esta noche)\b"),
     "en": re.compile(
         r"\b(?:need|needs|needing|needed|must|has to|have to|requires?|required)\b[^.;]{0,90}\b(?:win|draw|lose|score|goals?|overturn"
         r"|victory|defeat|result)\b|\b(?:enough|suffices?|sufficient)\b"
@@ -1947,10 +2192,13 @@ TIE_WORTH: Final[dict[str, re.Pattern[str]]] = {
         r"|puts?|would|is enough|levels?|forces?|holds?)\b"
         r"|\b(?:extra time|penalties|penalty shoot-?out|shoot-?out)\b"
         r"|\bcan (?:afford to )?lose\b|\bnot losing by\b|\bby (?:more|fewer|less) than \w+ goals?\b|\bby \w+ goals? or (?:more|fewer|less)\b"
-        r"|\bby at least \w+ goals?\b|\b(?:overturn\w*|turn (?:the tie|it|things) around|comeback)\b"),
+        r"|\bby at least \w+ goals?\b|\b(?:overturn\w*|turn (?:the tie|it|things) around|comeback)\b"
+        r"|\bthe winner of (?:this|today's|tonight's) (?:match|game|leg|second leg|return leg)\b"
+        r"|\bwhoever wins (?:today|tonight|this (?:match|game|leg))\b"),
 }
 """IA-339: the words that say what a result of TODAY does to a two-legged tie - what a side needs, what is enough, what a draw or a win by
-so many goals leaves, extra time and penalties (no fact says what follows a level aggregate)."""
+so many goals leaves, extra time and penalties (no fact says what follows a level aggregate). And «el ganador de este partido se queda
+con el título», of the second leg of a final whose first leg had a winner (LAB A/B of 11-dic-2026): the tie's winner does, not today's."""
 LED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bpor delante\b|\b(?:con|en|lleva|tiene|llega con|parte con)(?: la| una)? ventaja\b|\bla ventaja\b|\bventaja de\b"),
     "en": re.compile(r"\bahead\b|\blead\b|\bleads\b|\bleading\b|\bled\b|\badvantage\b|\bcushion\b|\bin front\b"),
@@ -1961,13 +2209,16 @@ TRAILED: Final[dict[str, re.Pattern[str]]] = {
 }
 WON_BY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"(?:\ba favor del?|\bganad[oa](?: \d+\s*-\s*\d+)?(?: [^,;.]{0,20})? por|\b(?:victoria|triunfo|ventaja)(?: \d+\s*-\s*\d+)? del?"
-                     r"|\d+\s*-\s*\d+ para|\bque logro|\bque consiguio|\bque obtuvo)(?: el| la| los| las)?\s+$"),
+                     r"|\d+\s*-\s*\d+ para|\bque logro|\bque consiguio|\bque obtuvo|\b(?:la|lo) (?:gano|vencio|llevo))"
+                     r"(?: el| la| los| las)?\s+$"),
     "en": re.compile(r"(?:\bin favou?r of|\bwon(?: \d+\s*-\s*\d+)?(?: [^,;.]{0,20})? by|\d+\s*-\s*\d+ (?:to|for)|\b(?:win|victory|lead) for)(?: the)?\s+$"),
 }
 """What stands right before the name of the side that WON (or leads): «el 2-0 a favor del local», «ganado 2-1 por el conjunto visitante»,
-«the first leg ended 2-0 to the home side»."""
+«the first leg ended 2-0 to the home side». IA-343: «la ida la ganó San Luis» - the winner after the verb; the basic chronicle's own
+sentence, «La ida, en el campo de Recoleta, la ganó San Luis 3-2», was refused as telling Recoleta ahead (replay of 11-dic-2026)."""
 LOST_BY: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"(?:\bperdid[oa](?: \d+\s*-\s*\d+)?(?: [^,;.]{0,20})? por|\bderrota(?: \d+\s*-\s*\d+)? del?)(?: el| la| los| las)?\s+$"),
+    "es": re.compile(r"(?:\bperdid[oa](?: \d+\s*-\s*\d+)?(?: [^,;.]{0,20})? por|\bderrota(?: \d+\s*-\s*\d+)? del?|\b(?:la|lo) perdio)"
+                     r"(?: el| la| los| las)?\s+$"),
     "en": re.compile(r"(?:\blost(?: \d+\s*-\s*\d+)?(?: [^,;.]{0,20})? by|\bdefeat for)(?: the)?\s+$"),
 }
 """… and before the name of the side that LOST it: «con la ida perdida 0-1 por el local»."""
@@ -2050,18 +2301,22 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
     names = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
     marks = sorted(names + [(m.start(), m.end(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)])
 
-    def of_first_leg(at: int, end: int) -> bool:  # told of the first leg: its words in the same clause, nothing of today's match between
+    def of_first_leg(at: int, end: int, *, ground: bool = False) -> bool:
+        """Told of the first leg: its words in the same clause, nothing of today's match between. A ground told before «after» is
+        today's (``AFTER_IT``); a score or a lead told before it is the first leg's («igualada tras la ida»)."""
         lo, hi = _clause(whole, lang, at)
         for leg in legs:
             if not lo <= leg.start() < hi:
                 continue  # «…la victoria 2-1 de Toluca en la ida, y hace dos meses los equipos empataron 3-3» is another match
             between = whole[end:leg.start()] if leg.start() >= end else whole[leg.end():at]
+            if ground and leg.start() >= end and AFTER_IT[lang].search(between) is not None:
+                continue
             if len(between) <= 60 and TODAY_LEG[lang].search(between) is None:
                 return True
         return False
 
     for at, end, venue, named in _venue_claims(whole, lang, marks, names):
-        if not of_first_leg(at, end):
+        if not of_first_leg(at, end, ground=True):
             continue
         lo, _ = _clause(whole, lang, at)
         side = named if named is not None else _told_of(whole, lang, marks, lo, at, end)
@@ -2069,6 +2324,11 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
             team = inp.home if side == "home" else inp.away
             return (f"tells the first leg {'at home' if venue == 'home' else 'away'} for {team}, and it was played at "
                     f"{inp.away}'s ground ({whole[max(lo, at - 40):end].strip()!r})")
+        if named is not None:  # IA-342: «la ida terminó 1-2 en Madryn» of a first leg Madryn won 2-1
+            hi = _clause(whole, lang, at)[1]
+            leg = Fact(first.ref, first.section, first.code, {"goals_home": hg, "goals_away": ag})
+            if (why := _bare_score_problem(whole, lang, lo, hi, at, end, leg, "away", marks)) is not None:
+                return why
     def judged(kind: str, side: Any, told: str) -> str | None:
         if leader is None:
             return f"tells a winner of the first leg, and it ended {hg}-{ag} ({told!r})"
@@ -2098,6 +2358,307 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
             side = _told_of(whole, lang, marks, lo, m.start(), m.end())
             if side is not None and (why := judged(kind, side, told)) is not None:
                 return why
+    return None
+
+
+_SC: Final = r"(\d{1,2})\s*[-\u2013]\s*(\d{1,2})(?!\s*[-\u2013]\s*\d|[\d,]|\.\d)"
+DRAW_SCORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:empate|empato|empataron|igualada|igualaron|tablas)(?: (?:a|de|por|en|con))?(?: un)? {_SC}"),
+    "en": re.compile(rf"\b(?:drew|draw|drawn|stalemate)(?: of| at| by)? {_SC}|(?<![\d.,]){_SC} (?:draw|stalemate)\b"),
+}
+WIN_SCORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:gano|ganaron|vencio|vencieron|victoria|triunfo|derrota|perdio|perdieron|cayo|cayeron)"
+                     rf"(?: (?:por|de|con))?(?: un)? {_SC}"),
+    "en": re.compile(rf"\b(?:won|lost|win|victory|defeat|loss)(?: by| of)? {_SC}|(?<![\d.,]){_SC} (?:win|victory|defeat|loss)\b"),
+}
+NOT_IN_NINETY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:penal\w*|tanda|prorroga|tiempo extra|global|sorteo|goles? de visitante)\b"),
+    "en": re.compile(r"\b(?:penalt\w+|shoot-?out|extra time|aggregate|away goals?|coin toss)\b"),
+}
+SCORE_WORD: Final = "IA-342"
+"""IA-342 (the fifth v4 sample and the LAB of 10-dic-2026): «un empate 4-1», «ganó 1-1» - a draw told with a score that is not level,
+or a win or a defeat with a level one. The two figures are in the fact cited, so the check of numbers lets them through; the word and
+the score contradict each other whatever the facts say. Only when the score stands right after the word (or right before «draw» /
+«win»); not a sentence that speaks of penalties, extra time or the aggregate, where a level score has a winner."""
+
+
+def _score_word_problem(whole: str, lang: str) -> str | None:
+    if NOT_IN_NINETY[lang].search(whole) is not None:
+        return None
+    for level, rx in ((True, DRAW_SCORE[lang]), (False, WIN_SCORE[lang])):
+        for m in rx.finditer(whole):
+            a, b = (int(g) for g in m.groups() if g is not None)
+            if (a == b) != level:
+                return (f"tells {'a draw with a score that is not level' if level else 'a win or a defeat with a level score'} "
+                        f"({m.group(0)!r})")
+    return None
+
+
+# ── IA-346: who hosts today's match ────────────────────────────────────────────────────────────────────────────────────
+
+HOST_TODAY: Final = "IA-346"
+"""The fourth knockout LAB (11-dic-2026) wrote, of two second legs in seven, the story's away side as today's host: «Partido de vuelta
+de la final de la Segunda División, en el que Colón recibe a Atenas tras ganar la ida 2-0 en su campo» (Atenas hosts the second leg; the
+first was Colón's) and «Gwangju FC visita a Seoul E-Land FC tras el 1-1 de la ida» (Gwangju hosts). Telling the first leg at its ground,
+the model carries that ground over to today. Who hosts today is the story's own home side, and no check read it."""
+HOSTS_NOW: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:recibe|recibira|acoge|acogera)(?: hoy)? (?:a |al |a la |a los |a las )?(?:el |la |los |las )?$"),
+    "en": re.compile(r"\b(?:hosts|host|will host|welcomes|welcome|will welcome|entertains|entertain|(?:is|are|will be) at home to)"
+                     r"(?: today)? (?:the )?$"),
+}
+VISITS_NOW: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:visita|visitara)(?: hoy)? (?:a |al |a la |a los |a las )?(?:el |la |los |las )?$"),
+    "en": re.compile(r"\b(?:visits|visit|will visit|travels to|travel to|will travel to|(?:is|are|will be) away (?:to|at))"
+                     r"(?: today)? (?:the )?$"),
+}
+"""The verbs that say who is at home today, in the present or the future, right before the other side's name. «Recibió», «hosted»,
+«visitó» tell a past match and are another check's (``_meeting_problem``, ``_order_problem``); so do «at home to» and «away to» with no
+verb («a 0-1 defeat for New England away to Philadelphia», read in 21 days of readers' chronicles) - except after «with» («with Colón at
+home to Atenas», of today)."""
+WITH_AT_HOME: Final = re.compile(r"^ at home to (?:the )?$")
+SUBJECT_GAP: Final = re.compile(r"^(?:,? (?:que|quien|which|who|hoy|today|ya|tambien|also))? $")
+BEFORE_TODAY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:hace|ida|ultim[oa]s?|anterior(?:es)?|pasad[oa]s?|recientes?|entonces|aquel|aquella|precedentes?"
+                     r"|antecedentes?)\b"),
+    "en": re.compile(r"\b(?:ago|first leg|last|latest|recent|previous|earlier|then|back in|that day|meetings?)\b"),
+}
+"""What makes the present tense tell another match («En la ida, Colón recibe a Atenas y gana 2-0»): said before the verb, in its clause."""
+RETURN_LEG: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bvuelta\b|\brevancha\b"),
+    "en": re.compile(r"\b(?:return|second|reverse) (?:leg|match|game|fixture)\b"),
+}
+"""The return leg, which today's away side hosts: «en la vuelta, Colón recibirá a Atenas» is true of a first leg at Atenas's ground.
+Anywhere in the verb's clause, and only while today's match is not that return leg."""
+
+
+def _host_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-346: a sentence that says the story's away side hosts today's match, or its home side visits. Only a verb of today («recibe
+    a», «visita a», «hosts», «travels to») that stands between the two sides' names; not on neutral ground."""
+    if any(f.code == "match_intro" and f.params.get("neutral") is True for f in inp.facts):
+        return None
+    marks = [m for m in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+             if m[2] in ("home", "away")]
+    return_leg = inp.tie.get("kind") == "second_leg" or any(f.code == "first_leg" for f in inp.facts)
+    for (at, end, first), (start, _, second) in pairwise(marks):
+        if first == second or not 0 < start - end <= 40:
+            continue
+        between = whole[end:start]
+        with_at_home = lang == "en" and WITH_AT_HOME.match(between) is not None and whole[:at].endswith("with ")
+        for hosts, rx in ((True, HOSTS_NOW[lang]), (False, VISITS_NOW[lang])):
+            m = rx.search(between)
+            if not (hosts and with_at_home) and (m is None or SUBJECT_GAP.match(between[:m.start()]) is None):
+                continue
+            lo, hi = _clause(whole, lang, end)
+            if BEFORE_TODAY[lang].search(whole[lo:end]) is not None:
+                continue
+            if not return_leg and RETURN_LEG[lang].search(whole[lo:hi]) is not None:
+                continue
+            if (first == "away") == hosts:  # the away side «recibe», or the home side «visita»
+                leg = " (the first leg was played at the other ground)" if any(f.code == "first_leg" for f in inp.facts) else ""
+                return (f"tells {inp.away} as today's host ({whole[max(0, end - 25):start + 25].strip()!r}): {inp.home} is at home "
+                        f"today{leg}")
+    return None
+
+
+# ── IA-344: the round of the match and how it is settled ─────────────────────────────────────────────────────────────────
+
+ROUND_TOLD: Final = "IA-344"
+"""In 21 days of readers' chronicles of rounds with a name (133 matches, 3.230 sentences, to 10-dic-2026, read-only): 55 leads in Spanish
+said the round was settled in ONE match - 46 where the packet's phase knew it was, 8 where it knew the match was the first leg of two
+(«Es una final a partido único», of the first leg of a final) and 1 where it did not know; the nine were false. Six more first legs were
+told as «un partido de eliminatoria en el que el ganador avanza». The story did not tell how a round is settled, and the model guessed.
+And 18 matches were told as another round than the one played: 15 of the Turkish cup's fourth round as «semifinal» - the provider itself
+filed its 27 matches as «Semi-finals» until after they were played (``ROUND_HOLDS``) - and three by the model alone («dieciseisavos de
+final» of a round of 128, «16 avos de final» of a round of 16, «la primera ronda» of a round of 128). Now the model is told the round's
+name and how it is settled in words (``spelled_out``), a label that cannot be the round's name names no round, and a sentence may say
+only what it was told.
+
+The first LAB of these checks (11-dic-2026, 40 knockout matches, the code of #823 against this one) showed both sides of it: the code
+of #823 wrote a false «partido único» or «el ganador avanza» in 12 of 20 first legs; and the model, once told «nothing is settled
+today», said so in its own words - which the first version of ``SETTLED_TODAY`` refused (``NOT_TODAY``)."""
+_TIE_NOUN: Final = {"es": r"(?:partido|encuentro|duelo|choque|cruce|juego)", "en": r"(?:match|game|meeting|leg|tie)"}
+ONE_MATCH_SURE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(
+        r"\b(?:partido|encuentro|duelo|choque|cruce|juego|final|eliminatoria) unic[oa]\b"
+        r"|\b(?:sin|ni|no hay|no habra|no tiene) (?:(?:partido|encuentro|duelo|choque) )?(?:de )?(?:segunda )?"
+        r"(?:ida ni (?:de )?vuelta|ida y vuelta|vuelta|revancha)\b"),
+    "en": re.compile(r"\bsingle-(?:match|game|leg|legged)\b(?! (?:head-to-head|sample|record|history|precedent|span|window))"
+                     r"|\bone[- ]off\b|\bone[- ]legged\b|\bwinner[- ]takes?[- ]all\b"
+                     r"|\b(?:no|without a|with no|not a|without) (?:first (?:or|nor|and) )?(?:second|return) (?:leg|match|game)\b"),
+}
+"""Words that say a round is settled in one match and say nothing else («a partido único», «sin partido de vuelta», a one-off)."""
+ONE_MATCH_LEAD: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(
+        r"\b(?:a|en) un (?:solo|unico) " + _TIE_NOUN["es"] + r"\b"
+        r"|\b(?:un|este) (?:solo|unico) " + _TIE_NOUN["es"] + r" (?:de eliminatoria|eliminatorio|en el que|que decid\w+|que defin\w+"
+        r"|decid\w+|defin\w+|resolvera|avanza)"
+        r"|\b(?:a|de|en) una sola (?:final|cuenta|jornada|cita|noche|vuelta)\b"),
+    "en": re.compile(
+        r"\b(?:in|over|as|is|being|on) (?:a|the|this) single (?:knockout |final |decisive |elimination )?" + _TIE_NOUN["en"] + r"\b"
+        r"|\ba single (?:knockout |final |decisive |elimination )?(?:match|game|meeting) (?:decid\w+|that decides|in which|where"
+        r"|with no|for the title|to decide)"
+        r"|\bthis single (?:match|game)\b|\bin (?:this )?one (?:game|match)\b"),
+}
+"""The same, in words that elsewhere count matches («su único partido en casa», «a single meeting on record»): read only in the lead or
+in a sentence that cites the lead's facts."""
+SETTLED_TODAY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bse (?:define|decide|resuelve)n? (?:todo )?(?:en este " + _TIE_NOUN["es"] + r"|hoy|esta noche|en esta fecha)\b"
+                     r"|\b(?:definid|decidid|resuelt)[oa]s? (?:hoy|en est[ea] (?:" + _TIE_NOUN["es"] + r"|fecha|noche))\b"
+                     r"|\b(?:el|este) " + _TIE_NOUN["es"] + r" (?:decide|define|resuelve) (?:hoy )?(?:la ronda|la eliminatoria|la serie"
+                     r"|la llave|el pase|el titulo|quien)\b"),
+    "en": re.compile(r"\b(?:decided|settled) (?:in|on) this (?:match|game|encounter|meeting|date|night|day)\b"
+                     r"|\b(?:decided|settled) (?:tonight|today)\b"
+                     r"|\b(?:the|this) (?:match|game) (?:decides|settles) (?:the round|the tie|the title|who)\b"),
+}
+NOT_TODAY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bnada\b|\bno se (?:define|decide|resuelve)n?\b|\bno queda\w* (?:definid|decidid|resuelt)\w+|\bla vuelta\b"
+                     r"|\b" + _TIE_NOUN["es"] + r" de vuelta\b|\btodavia\b|\baun no\b|\bninguno\b"
+                     r"|\bno (?:decide|define|resuelve|determina|decidira|definira)\b"),
+    "en": re.compile(r"\bnothing\b|\b(?:not|n't|never) (?:be |yet )?(?:decided|settled)\b|\b(?:return|second) leg\b|\bnot yet\b|\byet to\b"
+                     r"|\bstill to\b|\bneither\b|\b(?:not|n't) (?:decide|settle|determine)\b"),
+}
+"""What turns those words around, or sends them to the return leg: «nada queda definido hoy», «el perdedor queda eliminado solo tras la
+vuelta», «nothing is settled today». The first LAB of this check (11-dic-2026) refused 12 such sentences of 20 first legs - every one
+true, the model saying in its own words what it had just been told; the sixth, «…así que no decide quién pasa de ronda»."""
+TODAY_DECIDES: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(
+        r"\bel ganador (?:de este " + _TIE_NOUN["es"] + r" )?(?:avanza|pasa|sigue|clasifica|accede)\b"
+        r"|\bel perdedor (?:queda|quedara) (?:eliminado|fuera)\b|\bel que pierda queda (?:eliminado|fuera)\b"
+        r"|\bsolo (?:avanza|pasa|sigue|seguira) (?:el ganador|uno)\b|\bsolo (?:uno|un equipo) (?:avanza|pasa|sigue|seguira)\b"
+        r"|\bquien gane (?:avanza|pasa|clasifica|sigue)\b|\b(?:una|la) victoria clasifica\b"
+        r"|\b(?:decide|define|decidira|definira) (?:quien|que equipo) (?:avanza|pasa|sigue|clasifica)\b|\bse define quien (?:avanza|pasa)\b"),
+    "en": re.compile(
+        r"\bthe winner (?:advances|goes through|moves on|progresses|goes on)\b"
+        r"|\bthe loser (?:(?:is|goes|will be) (?:out|eliminated|knocked out)|leaves|exits)\b"
+        r"|\bonly one (?:side |team |of them )?(?:advances|goes through|moves on)\b|\bwhoever wins (?:advances|goes through|moves on)\b"
+        r"|\bdecides (?:who|which side|which team) (?:advances|goes through|moves on)\b|\ba win sends\b"),
+}
+"""What a knockout match is said to do when the writer has nothing else to say («un partido de eliminatoria en el que el ganador
+avanza»): true of a single match and of a return leg, false of a first leg - whoever wins it, nobody goes through that day."""
+NOT_SETTLED_TODAY: Final = frozenset({"first_leg", "series"})
+A_LEG: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b" + _TIE_NOUN["es"] + r" de (?:ida|vuelta)\b|\b(?:la|en la|a la) ida\b|\bida y vuelta\b"
+                     r"|\b(?:la|en la|a la) vuelta (?:de (?:la |las |los )?(?:eliminatoria|serie|llave|semifinal\w*|final|cuartos|octavos"
+                     r"|dieciseisavos|treintaidosavos|ronda)|se (?:juega|jugara|disputa|disputara))"),
+    "en": re.compile(r"\b(?:first|second|return|opening)[- ]leg\b|\bover two legs\b|\btwo-legged\b"),
+}
+"""A leg of a tie of two. «La vuelta» alone is also a player's return («la vuelta de Salah»): only with the tie it is the return of."""
+SETTLES_TODAY: Final = frozenset({"single_match", "second_leg", "replay"})
+LEAD_CODES: Final = frozenset({"match_intro", "match_kind", "first_leg", "tie_outlook"})
+_TIE_IS: Final = {"single_match": "one match settles it", "first_leg": "it is the first leg of two", "second_leg": "it is the second leg of two",
+                  "replay": "it is a replay", "series": "it is one game of a series"}
+
+
+def _legs_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, section: str) -> str | None:
+    """IA-344: a sentence that says how the round is settled - in one match, over two legs, today - when the packet's phase says
+    otherwise or does not say. Nothing is read in a sentence that cites news (a claim tells what its source tells)."""
+    kind = inp.tie.get("kind")
+    known = _TIE_IS.get(str(kind), "no fact tells how the round is settled")
+    lead = section == "summary" or any(f.code in LEAD_CODES for f in cited)
+    if section == "h2h" and not lead:
+        return None  # the head-to-head counts matches («a single-match head-to-head», «el único precedente»): it tells no round
+    m = ONE_MATCH_SURE[lang].search(whole) or (ONE_MATCH_LEAD[lang].search(whole) if lead else None)
+    if m is not None and kind != "single_match":
+        return f"says the round is settled in one match ({m.group(0)!r}) when {known}"
+    if not lead:
+        return None
+    if kind not in SETTLES_TODAY and NOT_TODAY[lang].search(whole) is None:
+        if (m := SETTLED_TODAY[lang].search(whole)) is not None:
+            return f"says the tie is settled today ({m.group(0)!r}) when {known}"
+        if kind in NOT_SETTLED_TODAY and (m := TODAY_DECIDES[lang].search(whole)) is not None:
+            return f"says today's result settles who goes through ({m.group(0)!r}) when {known}"
+    intro = next((f for f in inp.facts if f.code == "match_intro"), None)
+    if intro is None or not intro.params.get("round") or kind in ("first_leg", "second_leg") \
+            or any(f.code == "first_leg" for f in inp.facts):
+        return None
+    rest = ONE_MATCH_SURE[lang].sub(" ", whole)  # «sin partido de vuelta» tells no leg
+    if (m := A_LEG[lang].search(rest)) is not None:
+        return f"tells a leg of a two-legged tie ({m.group(0)!r}) when {known}"
+    return None
+
+
+_NTH_WORDS: Final = {"es": [fold(w) for w in _NTH_ES], "en": list(_NTH_EN)}
+ROUND_SAID: Final[dict[str, tuple[tuple[str, re.Pattern[str]], ...]]] = {
+    "es": (
+        ("final", re.compile(r"\b(?:a|en|de|para|por|hasta) la (?:gran )?final\b(?! de(?:l| la)? (?:partido|encuentro|temporada|ano|mes"
+                             r"|curso|torneo regular|fase regular|campeonato regular))"
+                             r"|\buna final\b|\bla (?:gran )?final (?:del?|entre|ante|contra)\b(?! (?:la )?(?:temporada|partido|encuentro))"
+                             r"|\bfinalistas?\b")),
+        ("semi", re.compile(r"\bsemifinal\w*|\bsemis\b")),
+        ("quarter", re.compile(r"\bcuartos de final\b|\b(?:los|en|a|de) cuartos\b")),
+        ("r16", re.compile(r"\boctavos\b|\bronda de (?:los )?(?:16|dieciseis)\b(?! ?avos)")),
+        ("r32", re.compile(r"\bdieciseisavos\b|\b16 ?avos\b|\bronda de (?:los )?(?:32|treinta y dos)\b(?! ?avos)")),
+        ("r64", re.compile(r"\btreintaidosavos\b|\b32 ?avos\b|\bronda de (?:los )?(?:64|sesenta y cuatro)\b(?! ?avos)")),
+        ("r128", re.compile(r"\bsesentaicuatroavos\b|\b64 ?avos\b|\bronda de (?:los )?128\b")),
+    ),
+    "en": (
+        ("final", re.compile(r"(?<![-\w])finals?\b(?=\s+(?:of|between|against)\b)|\b(?:the|a|this) final(?=\s*[.,;:]|\s*$)"
+                             r"|\bfinalists?\b|\b(?:in|to|reach|reaches|reaching|make|makes|for) the final\b"
+                             r"(?! (?:third|whistle|stretch|stages?|minutes?|round|day|week|game|match|table|say|leg|time|analysis"
+                             r"|standings|position|place|phase|part|seconds|moments|period))")),
+        ("semi", re.compile(r"\bsemi-?finals?\b|\bsemis\b")),
+        ("quarter", re.compile(r"\bquarter-?finals?\b")),
+        ("r16", re.compile(r"\bround of (?:16|sixteen)\b")),
+        ("r32", re.compile(r"\bround of (?:32|thirty-two)\b")),
+        ("r64", re.compile(r"\bround of (?:64|sixty-four)\b")),
+        ("r128", re.compile(r"\bround of 128\b")),
+    ),
+}
+"""The words that name a knockout round, by its class (``ROUND_NAMES``). «16 avos de final» is the round of 32, not of 16. Never «the
+last four» or «the last eight»: in the 21 days read they were always matches («unbeaten in its last four», 62 sentences)."""
+NTH_ROUND_SAID: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(" + "|".join(_NTH_WORDS["es"]) + r") (?:ronda|eliminatoria)( preliminar| previa| clasificatoria| de clasificacion)?\b"),
+    "en": re.compile(r"\b(" + "|".join(_NTH_WORDS["en"]) + r") (preliminary |qualifying )?round\b"),
+}
+_NTH_LETTER: Final = {"": "n", "preliminar": "p", "previa": "p", "preliminary": "p", "clasificatoria": "q", "de clasificacion": "q",
+                      "qualifying": "q"}
+
+
+AFTER_THE_FINAL: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:el ganador|el vencedor|quien gane) (?:de est[ea] \w+ )?(?:avanza|pasa|sigue|accede|clasifica)\w*"
+                     r"|\b(?:siguiente|proxima) (?:ronda|fase|instancia)\b|\bavanzar? (?:de ronda|a la siguiente)\b"),
+    "en": re.compile(r"\bthe winner (?:advances|goes through|moves on|progresses|goes on)\b|\bnext (?:round|stage)\b"
+                     r"|(?<!\bnobody )(?<!\bno one )(?<!\bneither )(?<!\bnot )(?<!\bnever )\b(?:go|goes|going) through\b"
+                     r"(?! (?:a|an|the|its|their|his|one|some|another|this|that|such)\b)"),
+}
+"""«Es una final a partido único: el ganador avanza y el perdedor queda eliminado» (LAB of 11-dic-2026): there is no round after it.
+«Goes through» with what is gone through after it is a spell of form («goes through a poor run»), not a round; and «nobody goes through
+today», of the first leg of a final, tells no round (the fourth LAB refused two)."""
+
+
+def _rounds_said(whole: str, lang: str) -> list[tuple[str, str]]:
+    """Every round the sentence names: its class and the words that name it."""
+    said = [(cls, m.group(0)) for cls, rx in ROUND_SAID[lang] for m in rx.finditer(whole)]
+    for m in NTH_ROUND_SAID[lang].finditer(whole):
+        suffix = (m.group(2) or "").strip()
+        said.append((f"{_NTH_LETTER.get(suffix, 'n')}{_NTH_WORDS[lang].index(m.group(1)) + 1}", m.group(0)))
+    return said
+
+
+def _round_problem(whole: str, lang: str, inp: NarrativeInput) -> str | None:
+    """IA-344: a sentence that names another round than the one the match is (its own, or the next one, where its winner goes). Only
+    for a round with a name here (``round_named``): a match day, or a label nobody has given a name, is not judged."""
+    intro = next((f for f in inp.facts if f.code == "match_intro"), None)
+    label, size = (intro.params.get("round") if intro is not None else None), inp.tie.get("round_size")
+    bare = whole.replace(fold(inp.competition), " ") if inp.competition else whole
+    if not round_holds(label, size):
+        said = _rounds_said(bare, lang)
+        return (f"names a round ({said[0][1]!r}) when the provider files {size} matches under «{label}»: that is not the round's name"
+                if said else None)
+    named = round_named(label)
+    if named is None:
+        return None
+    own = named[0]
+    if own == "final" and (m := AFTER_THE_FINAL[lang].search(bare)) is not None:
+        return f"tells a round after the final ({m.group(0)!r}): its winner wins it, nobody goes through"
+    allowed = {own}
+    if own in ROUND_ORDER and own != "final":
+        allowed.add(ROUND_ORDER[ROUND_ORDER.index(own) + 1])
+    elif own[:1] in "npq" and own[1:].isdigit():
+        allowed.add(f"{own[0]}{int(own[1:]) + 1}")
+    for cls, words in _rounds_said(bare, lang):
+        if cls not in allowed:
+            return f"names a round ({words!r}) that is not the match's own, {named[2]!r}, nor the next one"
     return None
 
 
@@ -2205,6 +2766,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     bare = _strip_names(text, inp.names)  # a name is never a code, a forbidden word or a number («DC United», «Ligue 1»)
     if (m := SYSTEM_TOKENS.search(bare)) is not None:
         return f"says something only the system says: {m.group(0)!r}"
+    if (m := PAGE_LABEL.search(bare)) is not None and m.group(0).lower() not in {
+            (h.group(1) if (h := OUTLET_HOST.match(n.source.strip())) is not None else n.source).split(".")[0].lower()
+            for n in inp.news if n.source}:
+        return f"says something only the system says: the research's page label {m.group(0)!r} told as an outlet"  # IA-345
     folded = fold(bare)
     if (m := FORBIDDEN[lang].search(folded)) is not None:
         return f"forbidden phrase: {m.group(0)!r}"
@@ -2269,6 +2834,15 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-338
     if (why := _tie_problem(fold(text), lang, cited, inp, text)) is not None:
         return why  # IA-339
+    if (why := _score_word_problem(fold(text), lang)) is not None:
+        return why  # IA-342
+    if (why := _host_problem(fold(text), lang, inp, text)) is not None:
+        return why  # IA-346
+    if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
+        if (why := _legs_problem(fold(text), lang, cited, inp, section)) is not None:
+            return why
+        if (why := _round_problem(fold(text), lang, inp)) is not None:
+            return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
         if section == "conclusion":
@@ -2333,10 +2907,19 @@ ROUND_OF: Final[dict[str, str]] = {
 }
 ROUND_OF_DIGITS: Final = re.compile(ROUND_OF["es"] + "|" + ROUND_OF["en"], re.IGNORECASE)
 """Both languages' forms, taken out of both: a Spanish sentence may also name «(Round of 128)» as the competition calls it."""
-"""IA-332. A knockout round named with its number is no quantity: «the Round of 16» is «los octavos de final», «the Round of 128 of the
+"""IA-332. A knockout round named with its number is no quantity: «the Round of 16» is «los octavos de final», «the Round of 64 of the
 Coupe de France» is «los treintaidosavos», with no number in the Spanish. In 14 days to 10-dic-2026, 90 English sentences refused as
 «the English says other numbers than the Spanish» named a «Round of N» (67 matches), 71 of them in chronicles that were refused whole (54
 matches): of the 162 readers' chronicles written for a «Round of N» match, 64 were accepted (40 %; 60 % for a league matchday)."""
+TWO_LEGS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bdos (?:partidos|encuentros|juegos|duelos|choques)\b"
+                     r"|\b(?:ida|vuelta|primero|segundo|primer partido|segundo partido) de (?:los |las )?dos\b"),
+    "en": re.compile(r"\btwo[- ]legged\b|\btwo[- ]leg\b|\btwo-match\b|\btwo (?:legs|matches|games|meetings)\b"
+                     r"|\b(?:leg|first|second) of two\b"),
+}
+"""IA-344: the words that say a tie has two legs with a two in them. A tie of two legs is «a doble partido» or «de ida y vuelta» in
+Spanish and «two-legged» in English, «partido de ida» and «the first leg of two» - a two in one language and none in the other, and no
+quantity (``_same_numbers``)."""
 NOT_A_QUANTITY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bningun[oa]s? de (?:los|las) dos\b|" + ROUND_OF["es"] + "|" + ROUND_OF["en"] + "|" + LINEUP["es"].pattern),
     "en": re.compile(r"\b(?:neither|either|none) of the two\b|" + ROUND_OF["en"] + "|" + ROUND_OF["es"] + "|" + LINEUP["en"].pattern),
@@ -2378,6 +2961,24 @@ def _numbers_key(text: str, lang: str, names: Iterable[str] = ()) -> Counter[flo
     found += [float(CROSS_WORDS[lang].get(w) or CROSS_PAIRS[lang][w]) for w in re.findall(r"[a-z]+", words)
               if w in CROSS_WORDS[lang] or w in CROSS_PAIRS[lang]]
     return Counter(round(v, 3) for v in found if v >= 2 or v != int(v))
+
+
+def _same_numbers(es: str, en: str, inp: NarrativeInput) -> bool:
+    """Whether the Spanish and the English of a sentence state the same numbers (``_numbers_key``). IA-344: in a match that is a leg of a
+    two-legged tie, the two of how the tie is settled is no quantity - «a doble partido» is «two-legged», «partido de ida» is «the first
+    leg of two» - so a two that one language says in those words (``TWO_LEGS``) may be missing in the other; nothing else may.
+
+    The first version took those words out of each language before comparing. The third LAB (11-dic-2026) showed why that cannot work:
+    «se juega en dos partidos» / «played over two matches» lost its two in English only, and the pair was refused for saying the same
+    thing. Words of one language have no fixed counterpart in the other; only the pair can be judged."""
+    a, b = _numbers_key(es, "es", inp.names), _numbers_key(en, "en", inp.names)
+    if a == b:
+        return True
+    if inp.tie.get("kind") not in ("first_leg", "second_leg") and not any(f.code == "first_leg" for f in inp.facts):
+        return False
+    more_es, more_en = a - b, b - a
+    return (set(more_es) | set(more_en) == {2.0}
+            and more_es[2.0] <= len(TWO_LEGS["es"].findall(fold(es))) and more_en[2.0] <= len(TWO_LEGS["en"].findall(fold(en))))
 
 
 def check_translation(item: NewsOut, source: NewsItem) -> tuple[Translation | None, list[Problem]]:
@@ -2454,7 +3055,7 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
         for i, (a, b) in enumerate(zip(es, en, strict=True)):
             if {r.strip() for r in a.refs} != {r.strip() for r in b.refs}:
                 problems.append(Problem(f"{section}[{i}]", b.text, "the English cites other references than the Spanish"))
-            elif _numbers_key(a.text, "es", inp.names) != _numbers_key(b.text, "en", inp.names):
+            elif not _same_numbers(a.text, b.text, inp):
                 problems.append(Problem(f"{section}[{i}]", b.text, "the English says other numbers than the Spanish"))
     translations: list[Translation] = []
     dropped: list[Problem] = []
@@ -3096,6 +3697,10 @@ def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, mo
     cap = user_budget.monthly_budget() if monthly is None else monthly
     report = RunReport("ok")
     report.counts.update(recheck_shown(conn, at=at, memo=memo, clock=clock))
+    if reading_service.basic_mode() != "off":  # IA-343: what each match's facts say, written by the code (``fbi.narrative.basic``)
+        from fbi.narrative import basic  # it reads this module: imported where it is used
+
+        report.counts.update(basic.sweep(conn, at=at, memo=basic._DONE if memo is _STANDING else None, clock=clock))
     started = clock()
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         cur.execute(DUE_SQL, {"kicked": at - AFTER_KICKOFF, "until": at + AHEAD, "at": at, "recent": at - RECHECK_AFTER,
@@ -3164,8 +3769,8 @@ def run_job(conn: psycopg.Connection[Any], *, at: datetime | None = None, settin
     report = RunReport("failed")
     try:
         report = run(conn, settings or AiSettings.from_env(), at=at or now(), memo=_STANDING)
-        counters.rows_inserted = sum(report.counts[k] for k in ("ok", "rejected", "invalid_output", "failed", "rechecked", "withdrawn")) \
-            + report.counts["translations"]
+        counters.rows_inserted = sum(report.counts[k] for k in ("ok", "rejected", "invalid_output", "failed", "rechecked", "withdrawn",
+                                                                "basic", "basic_refused")) + report.counts["translations"]
         counters.errors.extend(["a match raised (see the log: user_narrative.match_failed)"] * report.counts["errors"])
     finally:
         notes = ", ".join(f"{k} {v}" for k, v in sorted(report.counts.items()))

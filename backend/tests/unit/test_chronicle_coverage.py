@@ -39,6 +39,11 @@ def test_a_days_figures_and_its_line() -> None:
     assert coverage.line(day) == ("2 de 6 partidos con crónica aceptada antes del pitido (33%); con la lectura de datos 5. Sin crónica: "
                                   "sin preparar 1, rechazada por los controles 1, sin datos mínimos (información insuficiente) 1, nunca "
                                   "intentada 1. Coste US$0.02 (US$0.0090 por partido con crónica).")
+    assert (day["told_basic"], day["share_with_basic"]) == (0, 0.3333)
+    with_basic = coverage.summary([row(told=True), row(refused=True, basic=True), row(basic=True), row(told=True, basic=True)])
+    assert (with_basic["told"], with_basic["told_basic"], with_basic["share_with_basic"]) == (2, 2, 1.0), \
+        "IA-343: the basic chronicle counts for the matches the model's did not tell"
+    assert "De ellos, 2 con la crónica básica (100% con una u otra)." in coverage.line(with_basic)
     empty = coverage.summary([])
     assert empty["eligible"] == 0 and empty["share"] is None and empty["cost_per_told"] is None
     assert coverage.line(empty) == "ningún partido de competiciones seguidas jugado todavía"

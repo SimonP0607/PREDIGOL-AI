@@ -1,0 +1,154 @@
+"""The basic chronicle (IA-343, ``basic-narrative-v1``): what a match's facts say, written by the code and checked like a model's answer.
+Pure - the pass that stores it and what the API shows are ``tests/integration/test_user_narrative.py``."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+from fbi.narrative import basic
+from fbi.narrative import job as un
+
+from .test_user_narrative import CAPS, FACTS, LIV, MU, F, inp, tie
+
+
+def story(**changes: Any) -> un.NarrativeInput:
+    return inp(**{"news": (), "caps": {k: v for k, v in CAPS.items() if k != "risks"}, **changes})
+
+
+def text(content: dict[str, Any], lang: str, section: str) -> list[str]:
+    return [s["text"] for sec in content[lang] if sec["key"] == section for s in sec["sentences"]]
+
+
+def test_what_the_facts_say_in_both_languages_ia343() -> None:
+    verdict = basic.told(story())
+    assert verdict.ok and verdict.content is not None and not verdict.dropped, verdict.problems
+    c = verdict.content
+    assert c["level"] == "basic" and c["basic"] == {"v": "basic-narrative-v1"} and c["sources"] == []
+    assert [sec["key"] for sec in c["es"]] == ["summary", "home", "away", "h2h"] == [sec["key"] for sec in c["en"]]
+    assert text(c, "es", "summary") == [f"{MU} recibe a {LIV} en Premier League."]
+    assert text(c, "en", "summary") == [f"{MU} hosts {LIV} in Premier League."]
+    assert text(c, "es", "home") == [
+        f"{MU} es 4.º, en plazas internacionales.",
+        f"{MU} suma 3 victorias, 1 empate y 1 derrota en sus últimos 5 partidos.",
+        "Su último partido fue una victoria 2-1 en casa ante Fulham.",
+        f"{MU} no cuenta con Lisandro Martínez."]
+    assert text(c, "en", "home") == [
+        f"{MU} is 4th, in the international places.",
+        f"{MU} has 3 wins, 1 draw and 1 defeat in its last 5 matches.",
+        "Its latest match was a 2-1 win at home against Fulham.",
+        f"{MU} is without Lisandro Martínez."]
+    assert text(c, "es", "away") == [
+        f"{LIV} juega por el título.",
+        f"{LIV} suma 4 victorias y 1 empate en sus últimos 5 partidos.",
+        "Su último partido fue una victoria 3-0 como visitante ante Everton.",
+        f"{LIV} no cuenta con Trent Alexander-Arnold."], "a doubt is not told: only who the provider gives as out"
+    assert text(c, "es", "h2h") == [
+        f"En sus últimos 8 enfrentamientos hubo 2 victorias de {MU}, 3 empates y 3 victorias de {LIV}.",
+        f"El más reciente, hace 8 meses en el campo de {MU}, lo ganó {LIV} 2-1."]
+    assert text(c, "en", "h2h") == [
+        f"Their last 8 meetings brought 2 wins for {MU}, 3 draws and 3 wins for {LIV}.",
+        f"The latest, 8 months ago at the ground of {MU}, was won 2-1 by {LIV}."]
+    assert all(s["refs"] for lang in ("es", "en") for sec in c[lang] for s in sec["sentences"]), "every sentence stands on a fact"
+    assert basic.told(story()).content == c, "the same story, the same chronicle"
+
+
+def test_it_is_checked_like_an_answer_and_a_refused_sentence_goes_ia343(monkeypatch: Any) -> None:
+    real = basic._latest
+
+    def wrong(facts: Any) -> basic.Pair | None:
+        pair = real(facts)
+        return None if pair is None else (pair[0].replace("Su último partido", "Su último partido, el más antiguo,").replace("2-1", "2-2"),
+                                          pair[1].replace("2-1", "2-2"), pair[2])
+
+    monkeypatch.setattr(basic, "_latest", wrong)
+    verdict = basic.told(story())
+    assert verdict.ok and verdict.content is not None
+    assert not any("2-2" in t for lang in ("es", "en") for t in text(verdict.content, lang, "home")), "the wrong sentence is not shown"
+    assert any(p.where.endswith("home[2]") for p in verdict.dropped), "… and what the checks said of it is kept"
+    assert len(text(verdict.content, "es", "home")) == len(text(verdict.content, "en", "home")) == 3
+
+
+def test_limits_sections_and_what_is_not_told_ia343() -> None:
+    short = basic.told(story(caps={"summary": 1, "home": 2, "away": 1}))
+    assert short.ok and short.content is not None
+    assert [sec["key"] for sec in short.content["es"]] == ["summary", "home", "away"], "no head-to-head in the story, none written"
+    assert len(text(short.content, "es", "home")) == 2 and len(text(short.content, "es", "away")) == 1
+    with_risks = basic.told(inp())  # the story has news and a risks paragraph: the basic chronicle tells neither
+    assert with_risks.ok and with_risks.content is not None
+    assert "risks" not in [sec["key"] for sec in with_risks.content["es"]] and with_risks.content["sources"] == []
+    no_side = basic.told(story(facts=tuple(f for f in FACTS if f.section != "away")))
+    assert not no_side.ok and any(p.why == "empty" for p in no_side.problems), "a side with nothing to tell: no basic chronicle"
+    placed = tuple(replace(f, params={**f.params, "place": "ucl"}) if f.code == "stakes_zone" else f for f in FACTS)
+    assert not any("4.º" in t for t in text(basic.told(story(facts=placed)).content or {"es": []}, "es", "home")), \
+        "a concrete place of stakes-v6 is not worded here"
+    far = tuple(F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=14, zone="europe") if f.code == "stakes_zone"
+                else f for f in FACTS)
+    assert not any("puntos de las plazas" in t for t in text(basic.told(story(facts=far)).content or {"es": []}, "es", "home"))
+    sunk = (*(f for f in FACTS if f.code != "stakes_pressure"),
+            F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=18, zone="relegation"),
+            F("P:stakes.away", "away", "stakes_gap_up", side="away", team=LIV, gap=5, zone="europe"))
+    assert text(basic.told(story(facts=sunk)).content or {"es": []}, "es", "away")[0] == f"{LIV} es 18.º, en zona de descenso.", \
+        "a side in the relegation zone is not told its distance to the places above"
+    near = tuple(F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=1, zone="europe") if f.code == "stakes_zone"
+                 else f for f in FACTS)
+    assert f"{MU} está a 1 punto de las plazas internacionales." in text(basic.told(story(facts=near)).content or {"es": []}, "es", "home")
+
+
+def test_the_lead_names_the_round_and_how_it_is_settled_ia343() -> None:
+    """The round by its name (``job.round_named``) and, when the packet's phase knows it, how it is settled (IA-344). The story marks a
+    neutral ground only when the catalogue knows it (true or absent): a final or a semi-final that is not a leg of two may be at a
+    ground that is neither side's, so its lead says the two sides meet; a leg of a tie, or any other round, has its host."""
+    def lead(lang: str = "es", tie: str | None = None, size: int | None = None, **intro: Any) -> str:
+        facts = tuple(F("P:fixture", "summary", "match_intro", **{"competition": "Copa Uruguay", **intro}) if f.code == "match_intro"
+                      else f for f in FACTS)
+        seen = {**({"kind": tie} if tie else {}), **({"round_size": size} if size else {})}
+        verdict = basic.told(story(facts=facts, competition="Copa Uruguay", tie=seen))
+        assert verdict.ok and verdict.content is not None, verdict.problems
+        assert not verdict.dropped, verdict.dropped
+        return text(verdict.content, lang, "summary")[0]
+
+    assert lead(round="Final") == f"{MU} y {LIV} se enfrentan en la final de Copa Uruguay."
+    assert lead("en", round="Final") == f"{MU} and {LIV} meet in the final of Copa Uruguay."
+    assert lead(round="Final", tie="single_match") == f"{MU} y {LIV} se enfrentan en la final de Copa Uruguay, a partido único."
+    assert lead("en", round="Final", tie="single_match") == f"{MU} and {LIV} meet in the final of Copa Uruguay, a single-match tie."
+    assert lead(round="Final", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de la final de Copa Uruguay."
+    assert lead("en", round="Final", tie="first_leg") == f"{MU} hosts {LIV} in the first leg of the final of Copa Uruguay."
+    assert lead(round="Clausura - Semi-finals") == f"{MU} y {LIV} se enfrentan en las semifinales de Copa Uruguay."
+    assert lead(round="Final", neutral=True) == f"{MU} y {LIV} se enfrentan en campo neutral en la final de Copa Uruguay."
+    assert lead(round="Quarter-finals") == f"{MU} recibe a {LIV} en los cuartos de final de Copa Uruguay."
+    assert lead(round="4th Round", tie="single_match") == f"{MU} recibe a {LIV} en la cuarta ronda de Copa Uruguay, a partido único."
+    assert lead("en", round="Round of 128", tie="single_match") == f"{MU} hosts {LIV} in the round of 128 of Copa Uruguay, a single-match tie."
+    assert lead(round="Round of 32") == f"{MU} recibe a {LIV} en los dieciseisavos de final de Copa Uruguay."
+    assert lead(round="Semi-finals", tie="single_match", size=27) == f"{MU} recibe a {LIV} en Copa Uruguay, a partido único.", \
+        "27 matches filed as «Semi-finals» are not the semi-finals: the round is not named"
+    assert lead(round="Semi-finals", tie="single_match", size=2) == f"{MU} y {LIV} se enfrentan en las semifinales de Copa Uruguay, a partido único."
+    assert lead(round="Apertura - Play Offs") == f"{MU} recibe a {LIV} en Copa Uruguay.", "a round with no name here is not named"
+    assert lead(round="Apertura - Play Offs", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de una eliminatoria de Copa Uruguay."
+    assert lead("en", round="Apertura - Play Offs", tie="single_match") == f"{MU} hosts {LIV} in Copa Uruguay, a single-match tie."
+    friendly = basic.told(story(facts=(*FACTS, F("P:dossier.context", "summary", "match_kind", kind="friendly"))))
+    assert friendly.ok and friendly.content is not None and not friendly.dropped, friendly.problems
+    assert text(friendly.content, "es", "summary") == [f"{MU} y {LIV} juegan un amistoso."]
+    assert text(friendly.content, "en", "summary") == [f"{MU} and {LIV} play a friendly."]
+    assert lead(match_day=22, round=None) == f"{MU} recibe a {LIV} en la jornada 22 de Copa Uruguay."
+    assert lead("en", match_day=22, round=None) == f"{MU} hosts {LIV} on matchday 22 of Copa Uruguay."
+
+
+def test_a_second_leg_keeps_the_sentence_of_the_code_ia343() -> None:
+    second = tie(1, 2)
+    facts = second.facts + tuple(f for f in FACTS if f.section in ("home", "away"))
+    verdict = basic.told(replace(second, facts=facts, caps={"summary": 2, "home": 3, "away": 3}))
+    assert verdict.ok and verdict.content is not None, verdict.problems
+    lead = [s for sec in verdict.content["es"] if sec["key"] == "summary" for s in sec["sentences"]]
+    assert [s["text"] for s in lead[:2]] == [f"{MU} recibe a {LIV} en las semifinales de Liga MX.",
+                                            f"La ida, en el campo de {LIV}, la ganó {LIV} 2-1."]
+    assert lead[-1].get("by") == "code" and "En el global" in lead[-1]["text"] and len(lead) == 3
+    assert text(verdict.content, "en", "summary")[1] == f"The first leg, at the ground of {LIV}, was won 2-1 by {LIV}."
+    known = basic.told(replace(second, facts=facts, caps={"summary": 2, "home": 3, "away": 3}, tie={"kind": "second_leg"}))
+    assert known.ok and known.content is not None and not known.dropped, known.problems
+    assert text(known.content, "es", "summary")[0] == f"{MU} recibe a {LIV} en la vuelta de las semifinales de Liga MX."
+    assert text(known.content, "en", "summary")[0] == f"{MU} hosts {LIV} in the second leg of the semi-finals of Liga MX."
+    level = basic.told(replace(tie(1, 1), facts=tie(1, 1).facts + tuple(f for f in FACTS if f.section in ("home", "away")),
+                               caps={"summary": 2, "home": 3, "away": 3}))
+    assert level.ok and level.content is not None, level.problems
+    assert text(level.content, "es", "summary")[1] == f"La ida, en el campo de {LIV}, terminó en empate 1-1."
