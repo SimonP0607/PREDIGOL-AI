@@ -172,8 +172,9 @@ def test_the_scorer_of_a_story_is_the_one_with_most_goals_in_the_latest_matches_
         return (reading.recent_scorer(players) or {}).get("name")
 
     assert who(listed[:3]) == "K. Ajer" and who(None) is None and who([]) is None
-    assert who([{"name": "A", "goals": 1, "apps": 9}, {"name": "B", "goals": 1, "apps": 1}]) == "A", (
-        "level on goals: the one the dossier lists first - a goal in his only match is not preferred to a regular's")
+    assert who([{"name": "A", "goals": 2, "apps": 9}, {"name": "B", "goals": 2, "apps": 1}]) == "A", (
+        "level on goals: the one the dossier lists first - two goals in his only match are not preferred to a regular's")
+    assert who([{"name": "A", "goals": 1, "apps": 9}, {"name": "B", "goals": 1, "apps": 1}]) is None, "one goal is no scorer to tell"
     assert who([{"goals": 4}, "x", {"name": "C", "goals": "2"}]) == "C", "a shape is never trusted"
 
 

@@ -149,18 +149,24 @@ def spelled(name: Any) -> str:
     return html.unescape(str(name)).strip()
 
 
+SCORER_GOALS: Final = 2
+"""IA-349: a player's goals in his side's latest matches are a fact worth telling from two on. With one, a laboratory of 11-dic-2026
+read «Paola Fadda marcó el único gol de su equipo en su partido reciente» (1 goal in 1 match: nothing says it was her side's only one)
+and «Lee Joo-hyuk marcó 1 gol en su único partido reciente»."""
+
+
 def recent_scorer(listed: Any) -> Mapping[str, Any] | None:
     """IA-349: the player a ``top_scorer`` fact tells - of the dossier's list (``fbi.intel.dossier.players_profile``: the six who
     weighed most in the side's last ten matches, by minutes above all), the one with the MOST goals in those matches; level on goals,
     the one the list has first (the one who played most: a goal in his only match is not preferred to a regular's). ``goals``,
     ``minutes`` and ``matches`` are his in those matches and nothing else: not a season's, and a player outside the list may have
-    more - the fact names a scorer of the latest matches, never «the top scorer».
+    more - the fact names a scorer of the latest matches, never «the top scorer». Nobody with fewer than ``SCORER_GOALS``.
 
     Until 11-dic-2026 it was the FIRST of the list with a goal - the one with most minutes - and the chronicle was told «the team's top
     scorer»: 938 sentences of seven days of readers' chronicles (498 of 620 matches) called a player «máximo goleador», 301 of them a
     player with fewer goals than another of the same list («Yamal es el máximo goleador del equipo con 6 goles» beside Raphinha's 11;
     Brentford's K. Ajer with 2 beside Igor Thiago's 3) and all of them the goals of ten matches as if they were a season's."""
-    scorers = [p for p in listed or [] if isinstance(p, Mapping) and p.get("name") and (_int(p.get("goals")) or 0) > 0]
+    scorers = [p for p in listed or [] if isinstance(p, Mapping) and p.get("name") and (_int(p.get("goals")) or 0) >= SCORER_GOALS]
     return max(scorers, key=lambda p: _int(p.get("goals")) or 0, default=None)
 
 
