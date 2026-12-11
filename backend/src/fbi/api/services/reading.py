@@ -259,27 +259,38 @@ def _same_zone(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
 
 
 def context(r: Reading, content: Mapping[str, Any]) -> None:
+    """What the match is worth to each side, the tie it belongs to, what each result does to the table and the calendar.
+
+    IA-352 (11-dic-2026): every fact of a side's table carries its position (``rank``). Only ``stakes_zone`` did, so a side in no zone
+    - most of a table - had no position among its facts, and the sentence the code writes of its table (``fbi.narrative.job.side_table``,
+    IA-351) could tell its distances and not where it stands. And a side with no match and no point in its table yet has no fact of it:
+    before the first match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won
+    (a phase that starts with the points of the one before it - a championship group's - has a table from its first day)."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
         s = _obj(stakes.get(side))
         team, ref = _team(content, side), f"packet:stakes.{side}"
         rank = _int(s.get("rank"))
+        row = _obj(_obj(content.get("standings")).get(side))
+        if _int(row.get("played")) == 0 and not _int(row.get("points")):
+            continue  # IA-352: a side with no match and no point in its table yet has no place in it to tell
         p = _obj(s.get("places")) if v6 else {}
         extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
+        at = {"rank": rank} if rank is not None and rank >= 1 else {}  # IA-352: the side's position, on every fact of its table
         if s.get("zone") in ZONES:
             r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
         if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
             above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
+            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above, **at)
         if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
             below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
+            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below, **at)
         pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
         if pressure in PRESSURES:
-            more: dict[str, Any] = {}
+            more: dict[str, Any] = dict(at)
             if p:
                 if p.get("pressure_place") in PLACE_CODES:
                     more["place"] = p["pressure_place"]

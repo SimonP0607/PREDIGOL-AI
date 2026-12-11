@@ -17,6 +17,7 @@ import random
 from pathlib import Path
 from typing import Any
 
+from fbi.ai import context
 from fbi.ai.context import PLACE_CODES
 from fbi.api.services import story
 from fbi.narrative import job as un
@@ -41,17 +42,20 @@ T = "Nacional"
 
 
 def table(side: str = "home", team: str = T, *, z: tuple[Any, ...] | None = None, u: tuple[Any, ...] | None = None,
-          d: tuple[Any, ...] | None = None, p: dict[str, Any] | None = None) -> list[story.Fact]:
-    """The facts of the table of one side: ``z`` (rank, zone[, place]), ``u`` and ``d`` (gap, zone[, place]), ``p`` the pressure's params."""
+          d: tuple[Any, ...] | None = None, p: dict[str, Any] | None = None, rank: int | None = None) -> list[story.Fact]:
+    """The facts of the table of one side: ``z`` (rank, zone[, place]), ``u`` and ``d`` (gap, zone[, place]), ``p`` the pressure's params;
+    ``rank`` (IA-352) the position the facts that are not its zone carry, as the reading gives them (a side in a zone: its zone's)."""
     ref = f"P:stakes.{side}"
+    at = {"rank": rank if z is None else z[0]} if rank is not None else {}
 
     def of(code: str, x: tuple[Any, ...], first: str) -> story.Fact:
-        return F(ref, side, code, side=side, team=team, **{first: x[0], "zone": x[1], **({"place": x[2]} if len(x) > 2 else {})})
+        more = {} if code == "stakes_zone" else at
+        return F(ref, side, code, side=side, team=team, **{first: x[0], "zone": x[1], **({"place": x[2]} if len(x) > 2 else {}), **more})
 
     out = [of("stakes_zone", z, "rank")] if z is not None else []
     out += [of("stakes_gap_up", u, "gap")] if u is not None else []
     out += [of("stakes_gap_down", d, "gap")] if d is not None else []
-    return out + ([F(ref, side, "stakes_pressure", side=side, team=team, **p)] if p is not None else [])
+    return out + ([F(ref, side, "stakes_pressure", side=side, team=team, **{**p, **at})] if p is not None else [])
 
 
 def said(**kw: Any) -> tuple[str, str] | None:
@@ -123,18 +127,43 @@ def test_the_points_to_the_zones_next_to_it() -> None:
         "puestos de Conference League.",
         f"{T} is 3rd, in the Europa League places, 2 points off the Champions League places and 1 point clear of the Conference League "
         "places.")
+    # stakes-v6 words «continental» an international place whose competition the provider does not name («Qualifying», «Play-offs»:
+    # Ligue 1's 4th and 6th, 6-dic-2026). Of a side that holds an international place, a distance to «las plazas internacionales»
+    # would tell them as if its own were none: «es 2.º, en puestos de Champions League, con 4 puntos de margen sobre las plazas
+    # internacionales». Not told; the other way round it is («en plazas internacionales, a 2 puntos de los puestos de Champions League»)
+    assert es(z=(2, "europe", "ucl"), d=(4, "europe", "continental")) == f"{T} es 2.º, en puestos de Champions League."
+    assert es(z=(5, "europe", "uel"), u=(2, "europe", "continental"), d=(2, "europe", "continental")) == (
+        f"{T} es 5.º, en puestos de Europa League.")
+    assert es(z=(4, "europe", "continental"), u=(2, "europe", "ucl"), d=(2, "europe", "uel")) == (
+        f"{T} es 4.º, en plazas internacionales, a 2 puntos de los puestos de Champions League y con 2 puntos de margen sobre los puestos "
+        "de Europa League.")
+    assert es(z=(7, "europe", "playoff"), u=(3, "europe", "continental")) == (
+        f"{T} es 7.º, en puestos de playoff por una plaza internacional, a 3 puntos de las plazas internacionales.")
+    assert es(u=(2, "europe", "continental")) == f"{T} está a 2 puntos de las plazas internacionales."
     # never across the table: a side in the relegation zone and the places above, a side at the top and the relegation zone
     assert es(z=(18, "relegation"), u=(5, "europe")) == f"{T} es 18.º, en zona de descenso."
     assert es(z=(5, "promotion", "playoff"), d=(6, "relegation", "relegation")) == f"{T} es 5.º, en puestos de playoff de ascenso."
     assert es(z=(1, "title"), d=(1, "europe")) == f"{T} es líder de la tabla.", "the first place abroad may be the 5th: not the leader's margin"
     # up to MAX_GAP points, and no further
     assert es(u=(9, "promotion")) == f"{T} está a 9 puntos de la zona de ascenso." and said(u=(10, "promotion")) is None
-    assert es(u=(15, "promotion"), d=(9, "relegation")) == f"{T} tiene 9 puntos de margen sobre la zona de descenso."
+    assert es(z=(3, "promotion", "playoff"), u=(9, "promotion", "promotion")) == (
+        f"{T} es 3.º, en puestos de playoff de ascenso, a 9 puntos de los puestos de ascenso directo.")
+    assert es(z=(3, "promotion", "playoff"), u=(10, "promotion", "promotion")) == f"{T} es 3.º, en puestos de playoff de ascenso."
+    # IA-352: the margin of a side in no zone over the relegation zone, up to NEAR_MARGIN - the two wins within which the context reads
+    # a side as pressed by a zone. «Arsenal W tiene 9 puntos de margen sobre los puestos de playoff de permanencia» (FA WSL, whose first
+    # places the provider words in no way) was true and no news of one of the first of the table
+    assert un.NEAR_MARGIN == context.NEAR_POINTS < un.MAX_GAP
+    assert es(u=(15, "promotion"), d=(6, "relegation")) == f"{T} tiene 6 puntos de margen sobre la zona de descenso."
+    assert said(u=(15, "promotion"), d=(7, "relegation")) is None and said(d=(9, "relegation", "relegation_playoff")) is None
+    assert es(u=(5, "promotion", "playoff"), d=(9, "relegation", "relegation")) == f"{T} está a 5 puntos de los puestos de playoff de ascenso."
+    assert es(z=(16, "relegation", "relegation_playoff"), d=(9, "relegation", "relegation")) == (
+        f"{T} es 16.º, en puestos de playoff de permanencia, con 9 puntos de margen sobre los puestos de descenso directo."), \
+        "between the places of its own zone, up to MAX_GAP as before"
     assert said(u=(15, "promotion"), d=(12, "relegation")) is None, "nothing within reach: nothing to tell"
     # level on points, and a distance that is no distance
-    assert said(u=(0, "promotion", "playoff"), d=(8, "relegation", "relegation")) == (
-        f"{T} está igualado a puntos con los puestos de playoff de ascenso y tiene 8 puntos de margen sobre los puestos de descenso directo.",
-        f"{T} is level on points with the promotion play-off places and 8 points clear of the automatic relegation places.")
+    assert said(u=(0, "promotion", "playoff"), d=(6, "relegation", "relegation")) == (
+        f"{T} está igualado a puntos con los puestos de playoff de ascenso y tiene 6 puntos de margen sobre los puestos de descenso directo.",
+        f"{T} is level on points with the promotion play-off places and 6 points clear of the automatic relegation places.")
     assert es(u=(8, "promotion"), d=(0, "relegation")) == (
         f"{T} está a 8 puntos de la zona de ascenso e igualado a puntos con la zona de descenso."), "«e igualado», never «y igualado»"
     assert said(u=(-1, "promotion"), d=(-2, "relegation")) is None
@@ -200,6 +229,53 @@ def test_nothing_left_and_a_place_in_the_next_phase() -> None:
         assert said(u=(5, "promotion"), d=(5, "relegation"), p={"pressure": pressure}) == said(u=(5, "promotion"), d=(5, "relegation"))
 
 
+def test_the_position_of_a_side_in_no_zone_ia352() -> None:
+    """IA-352: most of a table is in no zone, and of those sides the sentence told a distance or nothing. Their facts now carry their
+    position (``fbi.api.services.reading.context``) and the sentence starts with it."""
+    assert said(u=(15, "promotion"), d=(11, "relegation"), rank=9) == (f"{T} es 9.º en la tabla.", f"{T} is 9th in the table.")
+    assert said(u=(2, "promotion"), d=(11, "relegation"), p={"pressure": "promotion"}, rank=4) == (
+        f"{T} es 4.º en la tabla, a 2 puntos de la zona de ascenso.", f"{T} is 4th in the table, 2 points off the promotion zone.")
+    assert said(u=(6, "europe", "uecl"), d=(6, "relegation", "relegation_playoff"), rank=9) == (
+        f"{T} es 9.º en la tabla, a 6 puntos de los puestos de Conference League y con 6 puntos de margen sobre los puestos de playoff de "
+        "permanencia.",
+        f"{T} is 9th in the table, 6 points off the Conference League places and 6 points clear of the relegation play-off places.")
+    assert said(d=(9, "relegation", "relegation_playoff"), rank=2) == (f"{T} es 2.º en la tabla.", f"{T} is 2nd in the table."), \
+        "Arsenal W, FA WSL: its position, and no margin of nine points over a relegation play-off"
+    assert es(d=(0, "relegation"), p={"pressure": "relegation"}, rank=15) == f"{T} es 15.º en la tabla, igualado a puntos con la zona de descenso."
+    # the leader and the points to it (stakes-v6), of a side whose zone the table does not word
+    assert said(d=(20, "relegation"), p={"pressure": "title", "leader_gap": 0, "lead": 2}, rank=1) == (
+        f"{T} es 1.º en la tabla, con 2 puntos de ventaja sobre el segundo.", f"{T} is 1st in the table, 2 points clear of second place.")
+    assert es(u=(2, "title", "title"), p={"pressure": "title", "leader_gap": 2}, rank=3) == f"{T} es 3.º en la tabla, a 2 puntos del líder."
+    assert es(u=(3, "title"), rank=2) == f"{T} es 2.º en la tabla, a 3 puntos del líder.", "the 2nd: the zone above is the leader's"
+    assert es(u=(3, "title"), rank=3) == f"{T} es 3.º en la tabla.", "… of the 3rd, the distance to a «title» zone is not the leader's for certain"
+    assert es(p={"pressure": "title", "leader_gap": 0, "lead": 2}, rank=2) == f"{T} es 2.º en la tabla.", "a 2nd with a lead: not told"
+    # nothing left, and the next phase
+    settled = {"pressure": "settled"}
+    assert said(d=(20, "relegation"), p=settled, rank=8) == (
+        f"{T} es 8.º en la tabla y ya no se juega nada en ella.", f"{T} is 8th in the table and has nothing left to play for in it.")
+    assert said(p=settled, rank=1) == (
+        f"{T} es 1.º en la tabla y ya no puede ser alcanzado.", f"{T} is 1st in the table and can no longer be caught.")
+    assert said(p={"pressure": "playoff"}, rank=7) == (
+        f"{T} es 7.º en la tabla y pelea por un puesto en la siguiente fase del torneo.",
+        f"{T} is 7th in the table and is playing for a place in the next phase of the competition.")
+    assert said(d=(4, "relegation"), p={"pressure": "playoff"}, rank=7) == (
+        f"{T} es 7.º en la tabla, pelea por un puesto en la siguiente fase del torneo y tiene 4 puntos de margen sobre la zona de descenso.",
+        f"{T} is 7th in the table, is playing for a place in the next phase of the competition and is 4 points clear of the relegation zone.")
+    # a side in a zone is told as before: its position is its zone's
+    for kw in ({"z": (3, "promotion", "playoff"), "u": (2, "promotion", "promotion"), "p": {"pressure": "promotion"}},
+               {"z": (17, "relegation"), "u": (12, "europe")}, {"z": (1, "title"), "p": {"pressure": "title"}},
+               {"z": (2, "title")}, {"z": (1, "promotion"), "p": settled}):
+        assert said(**kw, rank=99) == said(**kw)
+    # positions that disagree, or none, are not told; nor is anything of a side below a relegation zone
+    two = [*table(u=(2, "promotion"), rank=4), *table(d=(5, "relegation"), rank=5)]
+    assert un.side_table(T, two) == un.side_table(T, table(u=(2, "promotion"), d=(5, "relegation")))
+    assert es(u=(2, "promotion"), rank=0) == f"{T} está a 2 puntos de la zona de ascenso."
+    assert said(u=(8, "relegation"), d=(4, "relegation"), p={"pressure": "relegation"}, rank=12) is None
+    # the sentence stands on the side's facts, whichever carries the position
+    told = un.side_table(T, table(d=(20, "relegation"), rank=9))
+    assert told is not None and told[2] == ["P:stakes.home"]
+
+
 def _as_a_models(team: str, facts: list[story.Fact]) -> list[str]:
     """What the checks of a table told by a MODEL say of the sentence the code writes for these facts."""
     told = un.side_table(team, facts)
@@ -227,13 +303,13 @@ def test_what_the_code_writes_passes_every_check_of_a_table_told_by_a_model() ->
         {"pressure": "title", "leader_gap": 0, "lead": 0}, {"pressure": "title", "leader_gap": 2}, {"pressure": "title", "leader_gap": 0},
         {"pressure": "europe", "place": "uel"}, {"pressure": "relegation"}]
     told = 0
-    for _ in range(700):
+    for _ in range(1000):
         z = rng.choice(zones)
         facts = table(z=None if z is None else (rng.choice((1, 2, 5, 17)), *z), u=rng.choice([None, None, *gaps]),
-                      d=rng.choice([None, None, *gaps]), p=rng.choice(pressures))
+                      d=rng.choice([None, None, *gaps]), p=rng.choice(pressures), rank=rng.choice((None, 1, 2, 3, 9, 14)))  # IA-352
         assert _as_a_models(T, facts) == [], [(f.code, dict(f.params)) for f in facts]
         told += un.side_table(T, facts) is not None
-    assert told > 400
+    assert told > 600
 
 
 def test_the_readers_chronicle_is_not_sent_the_table_and_its_identity_does_not_move() -> None:
@@ -245,6 +321,16 @@ def test_the_readers_chronicle_is_not_sent_the_table_and_its_identity_does_not_m
     assert inp().hash == hashlib.sha256(json.dumps({"v": un.VERSION, "story": "b" * 64, "body": body}, sort_keys=True, ensure_ascii=False,
                                                    default=str).encode()).hexdigest(), "an input answered before IA-351 is the same input"
     assert {un.VERSION, "user-narrative-v0"} == un.TABLE_VERSIONS and not inp(version=BY_MODEL).table_by_code
+    # IA-352: the position the reading now gives every fact of the table is the code's to tell; a model that still tells the table (the
+    # v4) is sent its facts as before, and the identity of the input has it
+    ranked = (*[f for f in FACTS if f.code not in un.TABLE_CODES], *table(u=(2, "promotion"), d=(5, "relegation"),
+                                                                          p={"pressure": "promotion"}, rank=4))
+    by_model = {f["code"]: f["params"] for f in inp(version=BY_MODEL, facts=ranked).body()["facts"]}
+    assert by_model["stakes_gap_up"] == {"side": "home", "team": T, "gap": 2, "zone": "promotion"} and "rank" not in by_model["stakes_pressure"]
+    identity = {f["code"]: f["params"] for f in inp(version=BY_MODEL, facts=ranked).body(spelled=False)["facts"]}
+    assert identity["stakes_gap_up"]["rank"] == identity["stakes_gap_down"]["rank"] == identity["stakes_pressure"]["rank"] == 4
+    zone = {f["code"]: f["params"] for f in inp(version=BY_MODEL).body()["facts"]}["stakes_zone"]
+    assert "rank" in zone, "a zone's position was always sent"
     # the instruction: the readers' chronicle is told to tell nothing of the table; the v4's is word for word what it was
     assert "what each side plays for" not in un.SYSTEM and "PrediGol writes it itself" in un.SYSTEM
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in un.SYSTEM

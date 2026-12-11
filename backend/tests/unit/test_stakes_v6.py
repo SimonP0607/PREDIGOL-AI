@@ -112,7 +112,7 @@ def test_the_reading_reads_v6_only_when_on(monkeypatch: Any) -> None:
     assert on["stakes_zone"]["place"] == "ucl" and on["stakes_gap_down"]["place"] == "uel"
     for word in ("off", "shadow"):
         same = _facts(monkeypatch, word, PLACES)
-        assert same["stakes_pressure"] == {"side": "home", "team": "Bayern München", "pressure": "europe"}, word
+        assert same["stakes_pressure"] == {"side": "home", "team": "Bayern München", "pressure": "europe", "rank": 2}, word  # IA-352
         assert "place" not in same["stakes_zone"]
 
 
@@ -204,6 +204,55 @@ def test_a_distance_to_a_zone_of_the_same_kind_is_not_told_unless_the_places_tel
     facts = [(f.code, f.params.get("side")) for f in r.sections["context"]]
     assert ("stakes_gap_down", "home") not in facts and ("stakes_zone", "home") in facts
     assert ("stakes_gap_down", "away") in facts, "a team outside any zone keeps its distance to the relegation zone"
+
+
+def test_every_fact_of_a_sides_table_carries_its_position_and_a_side_that_has_not_played_has_none_ia352(monkeypatch: Any) -> None:
+    """IA-352: only ``stakes_zone`` told a side's position, so most of a table - every side in no zone - had none among its facts and
+    the sentence the code writes of its table (IA-351) could tell its distances and not where it stands. And before a side's first match
+    of its table, its row comes from no result: nothing of the table is told of it."""
+    from fbi.api.services import reading, story
+    from fbi.narrative import job
+
+    def facts(content: dict[str, Any], word: str = "off") -> list[tuple[str, str, dict[str, Any]]]:
+        monkeypatch.setenv("FBI_CONTEXT_PLACES", word)
+        r = reading.Reading()
+        reading.context(r, content)
+        return [(f.code, str(f.params.get("side")), dict(f.params)) for f in r.sections["context"] if f.code.startswith("stakes_")]
+
+    content = _content(None)
+    content["stakes"]["home"] = {"rank": 2, "zone": "europe", "gap_up": 3, "zone_above": "title", "gap_down": 20,
+                                 "zone_below": "relegation", "pressure": "europe"}
+    content["stakes"]["away"] = {"rank": 9, "zone": None, "gap_up": 6, "zone_above": "europe", "gap_down": 4, "zone_below": "relegation",
+                                 "pressure": "relegation"}
+    told = facts(content)
+    assert [(code, side) for code, side, _ in told] == [
+        ("stakes_zone", "home"), ("stakes_gap_up", "home"), ("stakes_gap_down", "home"), ("stakes_pressure", "home"),
+        ("stakes_gap_up", "away"), ("stakes_gap_down", "away"), ("stakes_pressure", "away")]
+    assert all(params["rank"] == (2 if side == "home" else 9) for _, side, params in told), "the position, on every fact of the table"
+    assert told[4][2] == {"side": "away", "team": "SC Paderborn 07", "gap": 6, "zone": "europe", "rank": 9}
+    away = [story.Fact("P:stakes.away", "away", code, params) for code, side, params in told if side == "away"]
+    assert job.side_table("SC Paderborn 07", away) == (
+        "SC Paderborn 07 es 9.º en la tabla, a 6 puntos de las plazas internacionales y con 4 puntos de margen sobre la zona de descenso.",
+        "SC Paderborn 07 is 9th in the table, 6 points off the international places and 4 points clear of the relegation zone.",
+        ["P:stakes.away"])
+    # a packet without the position leaves the facts as they were
+    content["stakes"]["away"]["rank"] = None
+    assert all("rank" not in params for _, side, params in facts(content) if side == "away")
+    content["stakes"]["away"]["rank"] = 9
+    # the table before a side's first match of it: the 2nd of a table nobody has played in
+    content["standings"] = {"home": {"rank": 2, "points": 0, "played": 0}, "away": {"rank": 9, "points": 12, "played": 8}}
+    assert {side for _, side, _ in facts(content)} == {"away"}, "«es 2.º, en plazas internacionales» before the first match is not told"
+    content["standings"]["home"]["played"] = 1
+    assert {side for _, side, _ in facts(content)} == {"home", "away"}
+    content["standings"]["home"] = {"rank": 2, "points": 21, "played": 0}
+    assert {side for _, side, _ in facts(content)} == {"home", "away"}, "a phase that starts with the points of the one before it has a table"
+    content["standings"]["home"]["played"] = None
+    assert {side for _, side, _ in facts(content)} == {"home", "away"}, "a packet that does not say how many: as before"
+    # with the places of stakes-v6, the same
+    content["stakes"]["home"]["places"] = dict(PLACES, place_above="title")
+    on = facts(content, "on")
+    assert {code: params.get("rank") for code, side, params in on if side == "home"} == {
+        "stakes_zone": 2, "stakes_gap_up": 2, "stakes_gap_down": 2, "stakes_pressure": 2}
 
 
 GREECE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Super League 1)

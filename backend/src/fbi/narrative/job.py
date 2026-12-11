@@ -503,14 +503,16 @@ class NarrativeInput:
     def body(self, *, spelled: bool = True) -> dict[str, Any]:
         """What the model is sent: the facts and the news, nothing else. IA-336 to IA-339 (``spelled``): a fact of a past match also says
         in words what its codes mean (``spelled_out``), and the outlook of a tie is not sent - the code writes that sentence
-        (``tie_told``). IA-351: nor are the facts of the table, in the versions whose table the code writes (``not_sent``).
-        ``spelled=False`` is the story's own facts, the identity of the input (``hash``)."""
+        (``tie_told``). IA-351: nor are the facts of the table, in the versions whose table the code writes (``not_sent``). IA-352: a
+        model that still tells the table (the v4) is sent its facts as before, without the position the reading now gives them all
+        (``RANK_ADDED``). ``spelled=False`` is the story's own facts, the identity of the input (``hash``)."""
         facts = [f for f in self.facts if not (spelled and f.code in self.not_sent)]
         return {
             "match": {"home": self.home, "away": self.away, "competition": self.competition},
             "limits": dict(self.caps if self.asked is None else self.asked),
             "facts": [{"ref": f.ref, "section": f.section, "code": f.code,
-                       "params": {**dict(f.params), **(spelled_out(f, self.home, self.away, self.tie) if spelled else {})}}
+                       "params": {**{k: v for k, v in f.params.items() if not (spelled and k == "rank" and f.code in RANK_ADDED)},
+                                  **(spelled_out(f, self.home, self.away, self.tie) if spelled else {})}}
                       for f in facts],
             "news": [{"ref": n.ref, "kind": n.kind, "status": n.status, "side": n.side, "source": n.source,
                       "claim": n.claim, "source_standing": n.tier} for n in self.news],
@@ -546,6 +548,8 @@ TABLE_CODES: Final = frozenset({"stakes_zone", "stakes_gap_up", "stakes_gap_down
 TABLE_VERSIONS: Final = frozenset({VERSION, reading_service.BASIC_NARRATIVE_VERSION})
 """IA-351: the versions whose table the code writes (``table_told``): the readers' chronicle and the basic one. Not the v4, which stays
 in shadow as its sample was reviewed."""
+RANK_ADDED: Final = TABLE_CODES - {"stakes_zone"}
+"""IA-352: the facts of the table that carry the side's position since then (``fbi.api.services.reading.context``); a zone's always did."""
 RESULT_WHEN: Final = ("the latest match", "one match before the latest", "two matches before the latest",
                       "three matches before the latest", "four matches before the latest")
 
@@ -1664,6 +1668,11 @@ model is not sent the facts of the table (``TABLE_CODES``) and a sentence of its
 (``TABLE_TOLD``, ``PLAYS_FOR``). The v4 keeps telling its own (``TABLE_VERSIONS``)."""
 MAX_GAP: Final = 9
 """A distance to a zone is told up to this many points (three wins): further away it is no news of the side."""
+NEAR_MARGIN: Final = 6
+"""IA-352: … and the margin of a side in no zone over the relegation zone up to this many (two wins, the ``NEAR_POINTS`` within which
+``fbi.ai.context.stakes`` reads a side as pressed by a zone): «Arsenal W tiene 9 puntos de margen sobre los puestos de playoff de
+permanencia», of one of the first sides of a table whose first places the provider words in no way (FA WSL, 11-dic-2026), was true and
+no news of it. Its position is (``side_table``)."""
 
 
 @dataclass(frozen=True)
@@ -1766,12 +1775,15 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
       its position and its zone   a ``stakes_zone``: «es 17.º, en zona de descenso»; with the exact place of stakes-v6, «en puestos de
                                   descenso directo». The first of a title zone «es líder de la tabla»; any other side of a «title»
                                   zone only its position (a table with no relegation words reads «title» wherever it reads «Champions»).
+                                  IA-352: a side in no zone, its position alone - «es 9.º en la tabla» - from the ``rank`` its other
+                                  facts of the table carry (``fbi.api.services.reading.context``).
       the points to the zone above  a ``stakes_gap_up`` of at most ``MAX_GAP``: «a 3 puntos de los puestos de ascenso directo». Told
                                   of a side in no zone (to a promotion or an international zone) or of a side in a zone of the SAME
                                   kind (the play-off places to direct promotion, direct relegation to its play-off) - never across
                                   the table (a side in the relegation zone and the promotion zone). To a «title» zone only when it
                                   is the leader's distance for certain: the side is 2nd, or stakes-v6 gives the same ``leader_gap``.
-      its margin over the zone below  a ``stakes_gap_down``, the same way: «con 4 puntos de margen sobre la zona de descenso».
+      its margin over the zone below  a ``stakes_gap_down``, the same way: «con 4 puntos de margen sobre la zona de descenso» - of a
+                                  side in no zone, up to ``NEAR_MARGIN`` points (IA-352).
       the leader's lead, the points to the leader   the ``leader_gap`` and ``lead`` of stakes-v6 (a title race). A side is called
                                   the leader only by its own position (a ``stakes_zone`` of rank 1).
       that nothing can change     ``pressure: settled`` (``fbi.ai.context.nothing_left``): «ya no puede salir de ella», «ya no puede
@@ -1787,6 +1799,9 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
     rank = _whole(z.params.get("rank")) if z is not None else None
     if z is not None and (rank is None or rank < 1):
         return None  # a zone with no position: facts that do not read as a table's
+    if z is None:  # IA-352: the position of a side in no zone, on its other facts of the table
+        told = {r for f in (u, d, p) if f is not None and (r := _whole(f.params.get("rank"))) is not None and r >= 1}
+        rank = told.pop() if len(told) == 1 else None  # facts that disagree are not told
     if z is None and u is not None and u.params.get("zone") == "relegation":
         return None  # in no zone and BELOW a relegation zone (K League 1's last rounds, 10-dic-2026): a table that does not read
     zone = str(z.params.get("zone")) if z is not None else None
@@ -1804,6 +1819,16 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
     def tell(f: Fact, clause: _Clause) -> None:
         clauses.append(clause)
         used.append(f)
+
+    def other_place(there: TableZone | None) -> bool:
+        """Whether the zone next to the side's is another place to tell. Not «las plazas internacionales» of a side that holds an
+        international place itself: stakes-v6 words so (``continental``) the places whose competition the provider does not name
+        («Qualifying», «Play-offs»: Ligue 1's 4th and 6th, 6-dic-2026), and «es 2.º, en puestos de Champions League, con 4 puntos de
+        margen sobre las plazas internacionales» tells them as if its own were none."""
+        if there is None or there == own:
+            return False
+        abroad = zone == "europe" and z is not None and z.params.get("place") != "playoff"
+        return not (abroad and there == TABLE_ZONES[("europe", "continental")])
 
     def level(with_es: str, with_en: str) -> _Clause:
         return _Clause(f"igualado a puntos con {with_es}", "está", f"igualado a puntos con {with_es}", f"level on points with {with_en}")
@@ -1829,7 +1854,7 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
                     told_leader = True
             elif (z is None and above in ("promotion", "europe")) or (own is not None and above == zone):
                 there = TABLE_ZONES.get((above, u.params.get("place")))
-                if there is not None and there != own:
+                if there is not None and other_place(there):
                     es, en = _points(gap)
                     where = f"{there.the} {there.es}"
                     tell(u, level(where, there.en) if gap == 0 else
@@ -1839,9 +1864,9 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
         gap = _whole(d.params.get("gap")) if d is not None else None
         if d is not None and gap is not None and 0 <= gap <= MAX_GAP and zone != "title":
             below = str(d.params.get("zone"))
-            if (z is None and below == "relegation") or (own is not None and below == zone):
+            if (z is None and below == "relegation" and gap <= NEAR_MARGIN) or (own is not None and below == zone):
                 there = TABLE_ZONES.get((below, d.params.get("place")))
-                if there is not None and there != own:
+                if there is not None and other_place(there):
                     es, en = _points(gap)
                     where = f"{there.the} {there.es}"
                     tell(d, level(where, there.en) if gap == 0 else
@@ -1857,9 +1882,9 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
     elif z is not None and rank is not None and own is not None:
         head_es, head_en = f"{team} es {rank}.º, en {own.es}", f"{team} is {ordinal_en(rank)}, in {own.en}"
         used.insert(0, z)
-    elif z is not None and rank is not None:
+    elif rank is not None:  # a side of a «title» zone that is not the first, a pair ``TABLE_ZONES`` does not have, a side in no zone
         head_es, head_en = f"{team} es {rank}.º en la tabla", f"{team} is {ordinal_en(rank)} in the table"
-        used.insert(0, z)
+        used.insert(0, z if z is not None else next(f for f in (u, d, p) if f is not None and _whole(f.params.get("rank")) == rank))
     else:
         head_es = head_en = ""
     if settled and p is not None:
@@ -1867,12 +1892,15 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
         if not head_es:
             es, en = f"{team} ya no se juega nada en la tabla", f"{team} has nothing left to play for in the table"
         elif first:
-            comma = "" if leads else ","
+            comma = "," if own is not None and not leads else ""
             es, en = f"{head_es}{comma} y ya no puede ser alcanzado", f"{head_en}{comma} and can no longer be caught"
         elif own is not None:
             es, en = f"{head_es}, y ya no puede salir de {own.it}", f"{head_en}, and can no longer leave {own.it_en}"
         else:
             es, en = f"{head_es} y ya no se juega nada en ella", f"{head_en} and has nothing left to play for in it"
+    elif head_es and any(not c.es for c in clauses):  # «es 7.º en la tabla y pelea por un puesto en la siguiente fase del torneo»
+        link_es, link_en = (" y ", " and ") if len(clauses) == 1 else (", ", ", ")
+        es, en = f"{head_es}{link_es}{_with_verbs(clauses, 'es')}", f"{head_en}{link_en}{_with_verbs(clauses, 'en')}"
     elif head_es:
         es = f"{head_es}, {_joined([c.es for c in clauses], 'y')}" if clauses else head_es
         en = f"{head_en}, {_joined([c.en for c in clauses], 'and')}" if clauses else head_en

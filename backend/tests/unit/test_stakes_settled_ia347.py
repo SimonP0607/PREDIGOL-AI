@@ -134,6 +134,42 @@ def test_the_qualifying_places_of_a_group_are_open_after_one_match() -> None:
         "first and second, whatever the last match brings")
 
 
+def test_in_the_places_of_the_next_phase_a_side_still_plays_for_its_position_ia352() -> None:
+    """IA-352: a liguilla's places, the cuadrangulares', a play-off's. A side that can no longer leave them still plays for its position
+    in them - who it meets, the second leg at home, the tie-break on the table, the head of a group: that is not «nothing left», and it
+    is no fight for a place it already has. Nothing is told of it until its position is final."""
+    nxt = "Promotion - Liga MX (Clausura - Play Offs: Quarter-finals)"
+    #          1   2   3   4   5   6   7   8   9  10  11  12
+    points = [38, 31, 30, 29, 28, 27, 26, 25, 15, 14, 12, 10]
+    rows = table(points, dict.fromkeys(range(1, 9), nxt), played=16)
+
+    def read(rank: int) -> tuple[bool | None, str]:
+        st = ctx.stakes(rows, rows[rank - 1].team_id, 1, whole=True)
+        assert st is not None and st.zone == ("playoff" if rank <= 8 else None)
+        return st.settled, st.pressure
+
+    assert ctx.nothing_left(rows, rows[2], 1, whole=True) is True, "the 3rd cannot leave the places nor reach the first"
+    assert read(3) == (False, "unknown"), "… and can still be 2nd or 4th: not settled, and it fights for no place it already has"
+    assert read(8) == (False, "unknown") and read(2) == (False, "unknown")
+    assert read(1) == (True, "settled"), "seven clear with three to play for: its position is final"
+    assert read(9) == (True, "settled"), "ten from the 8th: out, whatever happens"
+    assert ctx.position_final(rows, rows[0], 1) and not ctx.position_final(rows, rows[2], 1)
+    over = table([38, 34, 30, 26, 22, 18, 14, 10, 6, 5, 4, 1], dict.fromkeys(range(1, 9), nxt), played=16)
+    assert all(ctx.stakes(over, over[rank - 1].team_id, 1, whole=True).settled for rank in range(1, 9)), "every position final"  # type: ignore[union-attr]
+    # the reading tells nothing of the 3rd: no fact of the table says what it plays for
+    from fbi.api.services import reading
+
+    st = ctx.stakes(rows, rows[2].team_id, 1, whole=True)
+    assert st is not None
+    r = reading.Reading()
+    reading.context(r, {"fixture": {"home": {"name": "A"}, "away": {"name": "B"}}, "stakes": {"home": st.as_json(), "away": {}}})
+    assert [f.code for f in r.sections["context"] if f.code.startswith("stakes_")] == []
+    # a zone that is no next phase of the competition is as before: a side that cannot leave its continental places is settled in them
+    europe = table([80, 70, 69, 68, 50, 49, 48, 47, 30, 29, 28, 27], dict.fromkeys(range(1, 5), UCL) | {11: DOWN, 12: DOWN}, played=37)
+    st = ctx.stakes(europe, europe[2].team_id, 1, whole=True)
+    assert st is not None and (st.zone, st.settled, st.pressure) == ("europe", True, "settled"), "the 3rd may end 2nd or 4th: the same place"
+
+
 def test_the_own_group_of_a_table_that_holds_two_under_one_name() -> None:
     final = "Promotion - Primera A (Clausura - Play Offs: Final)"
     # Colombia, Clausura 2026 quadrangulars as the provider filed them on 10-dic-2026: two groups of four, every rank twice

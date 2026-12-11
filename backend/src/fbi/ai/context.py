@@ -686,6 +686,16 @@ def nothing_left(rows: Sequence[TableRow], me: TableRow, remaining: int | None, 
     return rows[0].points - me.points > max_gain
 
 
+def position_final(rows: Sequence[TableRow], me: TableRow, remaining: int) -> bool:
+    """IA-352: whether the side's own POSITION can no longer change - it cannot reach the points of the side above it and no side below
+    can reach its own (each with the matches it has left). ``rows`` sorted by rank."""
+    total, max_gain = me.played + remaining, 3 * remaining
+    at = next(i for i, r in enumerate(rows) if r.team_id == me.team_id)
+    if at > 0 and rows[at - 1].points - me.points <= max_gain:
+        return False
+    return not any(r.points + 3 * max(0, total - r.played) >= me.points for r in rows[at + 1:])
+
+
 def own_group(table: Sequence[TableRow], team_id: int, pairs: Iterable[tuple[int, int]]) -> list[TableRow]:
     """IA-348: the rows of the team's OWN group, in a table that holds several groups under one name; a table whose ranks do not repeat
     is returned as it is. The provider files the two groups of a «Quadrangular» (Colombia's Primera A and B, Venezuela), the two series
@@ -759,7 +769,12 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
         extra = places(rows, me, zones, zone=own if abroad and not title else out.zone, zone_above=None, zone_below=None, above=above,
                        below=below, max_gain=max_gain, pressure=out.pressure, uefa=uefa, confederation=confederation) if with_places else None
         return replace(out, places=extra)
-    if settled:
+    if settled and zone == "playoff" and remaining is not None and not position_final(rows, me, remaining):
+        # IA-352: in the places of the competition's own next phase (a liguilla's, the cuadrangulares', a play-off's) a side that can no
+        # longer leave them still plays for its position in them - who it meets, the second leg at home, the tie-break on the table
+        # (Liga MX), the head of a group (Colombia). That is not «nothing left», and no fight for a place it already has: not told.
+        settled, pressure = False, "unknown"
+    elif settled:
         pressure = "settled"
     elif zone in ("title", "europe", "relegation", "promotion", "playoff"):
         pressure = zone
