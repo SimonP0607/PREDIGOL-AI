@@ -796,7 +796,8 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     inp = un.build_input(db, fid, at=RUN_AT)
     assert not isinstance(inp, str) and inp.tie == {"kind": "first_leg", "round_size": 1}
     intro = next(f for f in inp.body()["facts"] if f["code"] == "match_intro")["params"]
-    assert intro["tie"] == un.TIE_SAID["first_leg"] and (intro["round_es"], intro["round_en"]) == ("las semifinales", "the semi-finals")
+    assert (intro["tie_es"], intro["tie_en"]) == un.TIE_SAID["first_leg"]
+    assert (intro["round_es"], intro["round_en"]) == ("las semifinales", "the semi-finals")
     with db.transaction(force_rollback=True):  # five matches filed under «Semi-finals»: more than the round can hold
         db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE competition_season_id = %s AND id IN "
                    "(SELECT id FROM core.fixtures WHERE competition_season_id = %s AND id <> %s ORDER BY id LIMIT 4)",
@@ -815,7 +816,9 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     report = run(db, model)
     assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
     assert "settled in one match" in model.asked[1].user and "it is the first leg of two" in model.asked[1].user
-    assert f'"tie": "{un.TIE_SAID["first_leg"]}"' in model.asked[0].user, "the model was told before it wrote"
+    assert f'"tie_es": "{un.TIE_SAID["first_leg"][0]}"' in model.asked[0].user, "the model was told before it wrote"
+    assert "partido único" not in model.asked[0].user and "partido único" not in model.asked[0].system, \
+        "the words of a single match are handed only to a single match"
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and shown["es"][0]["sentences"][0]["text"].startswith("El Manchester United recibe al Liverpool en la ida")
     monkeypatch.setenv(reading_service.BASIC_SWITCH, "shadow")

@@ -1,4 +1,4 @@
-# IA-342 a IA-345 · Las frases leídas quedan como prueba, la ronda y la eliminatoria se cuentan como son, y la crónica básica (11-dic-2026)
+# IA-342 a IA-346 · Las frases leídas quedan como prueba, la ronda y la eliminatoria se cuentan como son, quién recibe hoy, y la crónica básica (11-dic-2026)
 
 Segundo lote del frente 3 del plan maestro integrado (crónicas). Sale de seguir leyendo a mano lo que el lote anterior (IA-335 a IA-341) dejó anotado y de una cosa nueva que encontré al leer las crónicas de finales y semifinales.
 
@@ -22,23 +22,33 @@ Antes de usar ese dato lo medí contra el calendario (30 días, competiciones se
 
 **4. «Según R1».** Al leer la primera crónica que escribió el lote anterior ya desplegado (Cruz Azul–Chivas, 11-dic) encontré «Según R1 de Mundo Deportivo, Richard Ledezma está prácticamente descartado». «R1» no es un medio: es la etiqueta que la investigación pone a cada página que lee. En 7 días, **769 de las 9.633 afirmaciones de noticias de la web (8 %, de 96 partidos)** la llevan escrita como si fuera la fuente («Según R2, Bartosz Mazurek puede jugar…», «R3 indica que…»), y **12 frases de crónicas de lectores** la repitieron («Según R1, Odobert y Simons son bajas de larga duración», del Tottenham).
 
-**5. Lo que había quedado anotado del lote anterior:** el marcador contado con los goles del anfitrión en segundo lugar («St. Pölten ganó 0-1 en su casa») y el marcador con la palabra equivocada («un empate 4-1»).
+**5. En las vueltas, el visitante puesto de anfitrión.** No lo encontré en las crónicas publicadas, sino al leer las de un laboratorio de este mismo lote: en 2 de 7 vueltas el modelo escribió «Partido de vuelta de la final de la Segunda División, en el que Colón recibe a Atenas tras ganar la ida 2-0 en su campo» (la vuelta la recibía Atenas) y «Gwangju FC visita a Seoul E-Land FC tras el 1-1 de la ida» (recibía Gwangju). Al contar la ida en su campo, arrastra ese campo al partido de hoy. Ningún control leía quién recibe hoy.
+
+**6. Lo que había quedado anotado del lote anterior:** el marcador contado con los goles del anfitrión en segundo lugar («St. Pölten ganó 0-1 en su casa») y el marcador con la palabra equivocada («un empate 4-1»).
 
 ## Qué cambia
 
 ### IA-342 · Las frases leídas a mano quedan como prueba
 
-- **El corpus.** 817 frases reales, cada una con los datos que citaba y lo que encontré al leerla: 532 sobre partidos pasados (`past_matches.jsonl`: 262 falsas, 267 ciertas, 3 abiertas) y 285 sobre la ronda (`rounds.jsonl`, de IA-344: 69 falsas, 212 ciertas, 4 abiertas). Es una prueba del CI: ningún cambio en un control puede volver a enseñar una frase leída falsa, ni quitar una leída cierta, sin que la prueba diga cuál. Las «abiertas» son frases falsas que todavía no juzga ningún control; el día que uno las rechace, la prueba obliga a pasarlas a «falsas».
+- **El corpus.** 819 frases reales, cada una con los datos que citaba y lo que encontré al leerla: 532 sobre partidos pasados (`past_matches.jsonl`: 262 falsas, 267 ciertas, 3 abiertas) y 287 sobre la ronda (`rounds.jsonl`, de IA-344: 69 falsas, 212 ciertas, 6 abiertas). Es una prueba del CI: ningún cambio en un control puede volver a enseñar una frase leída falsa, ni quitar una leída cierta, sin que la prueba diga cuál. Las «abiertas» son frases falsas que todavía no juzga ningún control; el día que uno las rechace, la prueba obliga a pasarlas a «falsas».
 - **El marcador, con el anfitrión primero.** A cada enfrentamiento y a la ida se les añade, en lo que recibe el modelo, el marcador tal como se leyó ese día («Sturm Graz 0-1 St. Pölten»). Y un marcador suelto contado en el campo de un equipo, sin decir quién ganó, tiene que llevar primero los goles del anfitrión.
 - **Un empate es un marcador igualado.** Se rechaza «un empate 4-1», «ganó 1-1», «perdió 0-0» (salvo penales o prórroga dichos en la frase).
 - **«La ida la ganó San Luis»**: el control de la ida ya lee el sujeto detrás del verbo (antes daba por ganador al equipo nombrado antes).
 
 ### IA-344 · La ronda por su nombre y cómo se decide
 
-- **Al modelo se le dice.** Junto al dato de la ronda recibe su nombre en español y en inglés escrito por el código («Round of 32» → «los dieciseisavos de final»; «Round of 128» → «la ronda de 128»; «4th Round» → «la cuarta ronda») y cómo se decide según el paquete: partido único, ida de una eliminatoria a dos partidos, vuelta, desempate o serie. Cuando el paquete no lo sabe, se le dice que no lo sabe y que no lo cuente. No cambia la historia ni la huella de entrada: ningún partido se vuelve a pagar por esto.
-- **Una etiqueta que no puede ser la ronda no se repite.** Se cuentan los partidos que la temporada tiene archivados con esa etiqueta: una final admite 2 (ida y vuelta), unas semifinales 4, unos cuartos 8, y así. Con más, ese no es el nombre de la ronda: no se nombra ninguna y la crónica dice solo que es una eliminatoria. Así habrían salido los 27 «Semi-finals» de Turquía, y así salen las dos eliminatorias de ascenso que la Serie B de Brasil archiva como «Final» (4 partidos).
-- **Y se comprueba.** Una frase solo puede decir «a partido único», «sin partido de vuelta», «se decide hoy», «ida» o «vuelta» cuando el paquete lo dice. «El ganador avanza» y «el perdedor queda eliminado» se rechazan en una ida, salvo que la frase lo niegue o lo deje para la vuelta («nada se decide hoy», «el perdedor queda eliminado tras la vuelta»). Una frase solo puede nombrar la ronda del partido o la siguiente («se juegan el pase a la final», en una semifinal); cualquier otra se rechaza.
-- **No se juzga** lo que cuenta una noticia citada (lo dice su fuente), ni el cara a cara cuando cuenta partidos («el único precedente»), ni una ronda a la que el código no le ha puesto nombre («Play Offs»).
+- **Al modelo se le dice, con las palabras con que contarlo.** Junto al dato de la ronda recibe su nombre en español y en inglés escrito por el código («Round of 32» → «los dieciseisavos de final»; «Round of 128» → «la ronda de 128»; «4th Round» → «la cuarta ronda») y cómo se decide según el paquete, también en los dos idiomas: «a partido único», «partido de ida; la vuelta está por jugarse», «partido de vuelta», desempate o serie. A todo partido que no es único se le dice además lo que no puede escribir: que es a partido único, y en una ida, que el ganador de hoy avanza o que el perdedor queda fuera. Cuando el paquete no lo sabe, se le dice que no cuente cómo se decide. No cambia la historia ni la huella de entrada: ningún partido se vuelve a pagar por esto.
+- **«Eliminatoria» no quiere decir «a partido único».** Es lo que enseñaron los laboratorios (abajo): el modelo escribe «una eliminatoria a partido único» cada vez que la historia marca el partido como de eliminación, sea ida, vuelta o único. El glosario ahora lo dice.
+- **Una etiqueta que no puede ser la ronda no se repite.** Se cuentan los partidos que la temporada tiene archivados con esa etiqueta: una final admite 2 (ida y vuelta), unas semifinales 4, unos cuartos 8, y así. Con más, o si ya ningún partido la lleva, ese no es el nombre de la ronda: no se nombra ninguna y la crónica dice solo que es una eliminatoria. Así habrían salido los 27 «Semi-finals» de Turquía, y así salen las dos eliminatorias de ascenso que la Serie B de Brasil archiva como «Final» (4 partidos).
+- **Y se comprueba.** Una frase solo puede decir «a partido único», «sin partido de vuelta», «se decide hoy», «ida» o «vuelta» cuando el paquete lo dice. «El ganador avanza» y «el perdedor queda eliminado» se rechazan en una ida, salvo que la frase lo niegue o lo deje para la vuelta («nada se decide hoy», «el perdedor queda eliminado tras la vuelta»). Una frase solo puede nombrar la ronda del partido o la siguiente («se juegan el pase a la final», en una semifinal); cualquier otra se rechaza. De una final no avanza nadie: «el ganador avanza» se rechaza ahí.
+- **Cómo se decide una eliminatoria no es una cantidad.** «A doble partido» es «two-legged» y «partido de ida» es «the first leg of two»: un «dos» en un idioma y ninguno en el otro. En un partido de una eliminatoria a dos partidos, ese «dos» puede faltar en uno de los idiomas; cualquier otra diferencia de números entre el español y el inglés se sigue rechazando.
+- **No se juzga** lo que cuenta una noticia citada (lo dice su fuente), ni el cara a cara cuando cuenta partidos («el único precedente»), ni una ronda a la que el código no le ha puesto nombre («Play Offs», «Play-in Final»).
+
+### IA-346 · Quién recibe hoy
+
+- Una frase con un verbo de hoy entre los nombres de los dos equipos («recibe a», «visita a», «hosts», «visits», «is at home to») se compara con el local del partido. Si pone de anfitrión al visitante, se rechaza y el modelo recibe el motivo: quién juega hoy en casa y, en una vuelta, que la ida se jugó en el otro campo.
+- No se juzga en campo neutral, ni cuando la frase cuenta otro partido («en la ida, Colón recibe a Atenas», «recibió», «hosted»).
+- Y un arreglo del control de la ida (IA-339): «Atenas recibe a Colón en casa tras ganar Colón la ida en su campo» ya no se rechaza. Lo que va antes de «tras» o «after» es el campo de hoy, no el de la ida.
 
 ### IA-345 · «R1» no es un medio
 
@@ -70,19 +80,23 @@ Es el tercer nivel que pide el plan: cuando un partido no tiene crónica del mod
 
 **Lo que rechazan los controles de la ronda (IA-344), leído entero.** Sobre las 3.230 frases de los 133 partidos de eliminatoria de 21 días: 35 frases en español y 34 en inglés, de 33 partidos. Las leí todas y todas son falsas. De las 55 entradillas en español que decían «partido único», se rechazan las 9 falsas y pasan las 46 ciertas.
 
+**Repetición de solo lectura de 7 días, frente al código desplegado (#823).** 636 crónicas con la misma huella, 17.168 frases, ningún modelo. La rama rechaza **33 frases más, de 14 crónicas**: 18 de «R1», 6 de «partido único», 3 de nombre de ronda, 2 de marcador invertido y 4 de sede. Leídas las 33: todas falsas o con la etiqueta interna. **Y no deja de rechazar ninguna** de las que el código desplegado rechaza. El control de quién recibe (IA-346) no rechaza ninguna frase de esos 7 días ni de los 21 días de eliminatorias: en lo publicado no he encontrado ese error; sí en el laboratorio. La ventana de 7 días no alcanza a la Copa de Turquía, jugada el 1 y 2-dic; esas crónicas están en la lectura de 21 días.
+
 **Falsas alarmas encontradas y corregidas antes del PR.**
 - «The last four» y «the last eight» los tomaba por semifinales y cuartos: en los 21 días eran siempre partidos («unbeaten in its last four», 62 frases). Quitados.
-- En la repetición de 7 días sobre todas las crónicas (no solo las de eliminatoria) apareció una: «a single-match head-to-head», de un cara a cara con un solo partido. El cara a cara cuenta partidos, no rondas: ya no se juzga ahí.
-
-**Repetición de solo lectura de 7 días** (635 crónicas con la misma huella, 17.168 frases, ningún modelo). Frente al código desplegado ese día: 788 rechazos con IA-342 (6 más que el lote anterior: 4 de sede por formas nuevas de decir el campo, 2 de marcador invertido; leídos, los 6 falsos) y 797 con IA-344 (9 más, de 5 partidos, todos de la ronda; leídos y falsos). Ninguno de los rechazos anteriores desaparece. La ventana de 7 días no alcanza a la Copa de Turquía, jugada el 1 y 2-dic; esas crónicas están en la lectura de 21 días.
+- «A single-match head-to-head», de un cara a cara con un solo partido: el cara a cara cuenta partidos, no rondas, y ya no se juzga ahí.
+- «Nada se decide hoy», «el perdedor queda eliminado solo tras la vuelta»: 12 frases ciertas que el primer laboratorio rechazó por contener «se decide hoy».
+- «Nobody goes through today», de la ida de una final: 4 frases ciertas rechazadas como «una ronda después de la final».
+- «Se juega en dos partidos» / «played over two matches»: la primera versión quitaba el «dos» en un idioma y no en el otro, y rechazaba el par por decir lo mismo. Ahora se juzga el par.
+- «A 0-1 defeat for New England away to Philadelphia», de un partido pasado, lo tomaba el control de quién recibe por el partido de hoy.
 
 **La crónica básica sobre partidos reales** (solo lectura, sin modelo): los 792 partidos jugados en 7 días. **792 de 792 tienen crónica básica y ninguna frase fue rechazada por los controles.** De los 200 partidos sin crónica del modelo, los 200 la tendrían. Leí contra sus datos las plantillas de todas las formas distintas (3.083 frases en español agrupadas por forma), una muestra de crónicas enteras de partidos sin crónica y todas las entradillas de rondas con nombre en los dos idiomas.
 - La primera pasada tenía una falsa alarma de un control, no de la plantilla: «La ida, en el campo de Recoleta, la ganó San Luis 3-2» se rechazaba porque el control leía «Recoleta» como ganador. Corregido el control (IA-342).
 - Al leer encontré que «X recibe a Y en la final» no se puede afirmar; de ahí la regla de las finales.
 
-**LAB A/B con presupuesto de laboratorio.** LAB_PENDIENTE
+**Laboratorios con presupuesto de laboratorio.** LAB_PENDIENTE
 
-**Pruebas.** Unitarias: el corpus (4), la ronda y la eliminatoria (1 con 60 casos), el marcador (2), la crónica básica (5). Integración: la crónica básica se escribe para el partido cuya crónica se rechaza, la del modelo va antes que la básica, y el dato de la eliminatoria llega al modelo y a los controles (3).
+**Pruebas.** PRUEBAS_PENDIENTE
 
 ## Qué verá el lector
 

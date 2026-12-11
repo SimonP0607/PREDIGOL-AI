@@ -14,7 +14,6 @@ import ast
 import copy
 import datetime as dt
 import json
-from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -511,8 +510,8 @@ def test_the_relegation_zone_of_the_side_named_ia334() -> None:
     assert why("Manchester United está en zona de descenso, en puesto 19, mientras Liverpool tiene 1 punto de margen sobre ella.") is None
     assert why("Liverpool tiene 1 punto de margen, mientras Manchester United está en zona de descenso, en puesto 19.") is None
     assert why("Liverpool está en zona de permanencia, a 1 punto, y Manchester United es 19.º.") is None
-    assert why("Liverpool recibe a Manchester United, en un duelo entre un equipo en zona de descenso y otro a 1 punto de ella.") is None
-    assert why("Liverpool host Manchester United, a meeting between a side in the relegation zone and one 1 point above it.", "en") is None
+    assert why("Manchester United recibe a Liverpool, en un duelo entre un equipo en zona de descenso y otro a 1 punto de ella.") is None
+    assert why("Manchester United host Liverpool, a meeting between a side in the relegation zone and one 1 point above it.", "en") is None
     assert "the relegation zone" in (why("Manchester United are 19th, while the visitor sits in the relegation zone.", "en") or ""), \
         "«the visitor» is the away side (Liverpool, one point above), not Manchester United named before"
 
@@ -723,6 +722,64 @@ def test_a_page_label_of_the_research_is_not_an_outlet_ia345() -> None:
     assert "«Según R1»" in un.SYSTEM
 
 
+def test_the_ground_told_before_after_is_todays_ia339() -> None:
+    """The fifth knockout LAB (11-dic-2026): «…with Atenas hosting Colón at home after Colón won the first leg 2-0 on its own ground» was
+    refused as «the first leg at home for Atenas». What stands before «after» / «tras» is today's match; the first leg comes after it."""
+    leg = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=0, away_goals=2)
+    of = inp(news=(), home="Atenas", away="Colón", competition="Segunda División",
+             facts=(F("P:fixture", "summary", "match_intro", competition="Segunda División", round="Final"), leg))
+
+    def said(text: str, lang: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture", leg.ref]), lang=lang, section="summary", inp=of) or ""
+
+    assert said("The second leg of the Segunda División final, with Atenas hosting Colón at home after Colón won the first leg 2-0 on its "
+                "own ground.", "en") == ""
+    assert said("Atenas recibe a Colón en casa tras la victoria 2-0 de Colón en la ida, jugada en su propio campo.", "es") == ""
+    assert "the first leg at home for Atenas" in said("Atenas won nothing at home in the first leg, which Colón took 2-0.", "en")
+    assert "the first leg at home for Atenas" in said("Atenas jugó en casa la ida, que Colón ganó 2-0.", "es")
+
+
+def test_who_hosts_today_ia346() -> None:
+    """IA-346: the fourth knockout LAB (11-dic-2026) wrote the story's away side as today's host in two second legs of seven - «…en el
+    que Colón recibe a Atenas tras ganar la ida 2-0 en su campo» of a second leg Atenas hosts: the first leg's ground carried over to
+    today. Only a verb of today between the two sides' names is read; a past match is another check's."""
+    won = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=0, away_goals=2)  # today's away side won it at its ground
+    drawn = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=1, away_goals=1)
+
+    def said(text: str, lang: str, home: str, away: str, *more: story.Fact, **intro: Any) -> str:
+        of = inp(news=(), home=home, away=away, competition="Segunda División",
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Segunda División", round="Final", **intro), *more))
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture"]), lang=lang, section="summary", inp=of) or ""
+
+    for lang, home, away, leg, text in (
+            ("es", "Atenas", "Colón", won, "Partido de vuelta de la final de la Segunda División, en el que Colón recibe a Atenas tras ganar la ida en su campo."),
+            ("en", "Atenas", "Colón", won, "The second leg of the Segunda División final, with Colón at home to Atenas after winning the first leg at its own ground."),
+            ("es", "Gwangju FC", "Seoul E-Land FC", drawn, "La final se juega en partido de vuelta: Gwangju FC visita a Seoul E-Land FC tras el empate de la ida."),
+            ("en", "Gwangju FC", "Seoul E-Land FC", drawn, "The final is a second leg: Gwangju FC visits Seoul E-Land FC after a draw in the first leg."),
+            ("es", "Atenas", "Colón", won, "Colón, que recibe a Atenas, llega invicto a la final."),
+            ("en", "Atenas", "Colón", won, "Colón are at home to Atenas in the final.")):
+        why = said(text, lang, home, away, leg)
+        assert f"tells {away} as today's host" in why and f"{home} is at home today" in why and "first leg was played at the other ground" in why, text
+        assert "today's host" not in said(text, lang, home, away, leg, neutral=True), "on neutral ground nobody hosts"
+        assert "today's host" not in said(text, lang, away, home, leg), f"true the other way round: {text}"
+    assert "first leg" not in said("Colón recibe a Atenas en la final.", "es", "Atenas", "Colón"), "no first leg to tell of"
+    for lang, text in (("es", "Atenas juega la ida en casa; en la vuelta, Colón recibirá a Atenas."),
+                       ("en", "Atenas play the first leg at home, and Colón will host Atenas in the return leg.")):
+        assert "today's host" not in said(text, lang, "Atenas", "Colón"), f"the return leg of a first leg is the away side's: {text}"
+    for lang, text in (("es", "En la vuelta de la final, Colón recibirá a Atenas."), ("en", "Colón will host Atenas in the return leg of the final.")):
+        assert "today's host" not in said(text, lang, "Atenas", "Colón")
+        assert "today's host" in said(text, lang, "Atenas", "Colón", won), f"in the return leg itself it is today's match: {text}"
+    assert "today's host" in said("Colón recibe a Atenas en la final.", "es", "Atenas", "Colón")
+    for lang, text in (("es", "Atenas recibe a Colón en el partido de vuelta de la final."),
+                       ("es", "En la ida, Colón recibe a Atenas y deja la final abierta."),  # the present tense of another match
+                       ("es", "Colón recibió a Atenas en la ida de la final."),
+                       ("en", "Colón hosted Atenas in the first leg of the final."),
+                       ("en", "Colón visits Atenas for the second leg of the final."),
+                       ("en", "The most recent meeting, a defeat for Atenas away to Colón, was the first leg of the final."),
+                       ("en", "A defeat for Colón at home to Atenas would be its first of the final.")):
+        assert "today's host" not in said(text, lang, "Atenas", "Colón", won), text
+
+
 def test_the_round_and_how_it_is_settled_ia344() -> None:
     """IA-344: in 21 days, 33 of the 133 readers' chronicles of a knockout round said something false of the round: «Es una final a
     partido único» of the first leg of a final (the packet's phase knew it was a first leg; the story did not tell it and the model
@@ -738,14 +795,40 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
     # what the model is told: the round by its name, the tie as the packet's phase knows it
     fourth = F("P:fixture", "summary", "match_intro", competition="Copa", round="4th Round")
     assert un.spelled_out(fourth, MU, LIV, {"kind": "single_match"}) == {
-        "tie": un.TIE_SAID["single_match"], "round_es": "la cuarta ronda", "round_en": "the fourth round"}
-    assert un.spelled_out(fourth, MU, LIV) == {"tie": un.TIE_NOT_KNOWN, "round_es": "la cuarta ronda", "round_en": "the fourth round"}
+        "tie_es": "a partido único", "tie_en": "single-match tie", "round_es": "la cuarta ronda", "round_en": "the fourth round"}
+    assert un.spelled_out(fourth, MU, LIV) == {"tie_es": un.TIE_NOT_KNOWN, "tie_en": un.TIE_NOT_KNOWN, "tie_never": un.TIE_NEVER_UNKNOWN,
+                                               "round_es": "la cuarta ronda", "round_en": "the fourth round"}
     assert un.spelled_out(F("P:fixture", "summary", "match_intro", competition="Liga", round="Apertura - Play Offs"), MU, LIV,
-                          {"kind": "first_leg"}) == {"tie": un.TIE_SAID["first_leg"]}, "a round with no name here, a tie that is known"
+                          {"kind": "first_leg"}) == {**dict(zip(("tie_es", "tie_en"), un.TIE_SAID["first_leg"], strict=True)),
+                                                     "tie_never": un.TIE_NEVER["first_leg"]}, "a round with no name here, a tie that is known"
     assert un.spelled_out(F("P:fixture", "summary", "match_intro", competition="Liga", round=None, match_day=9), MU, LIV) == {}
-    assert cup("Semi-finals", "first_leg").body()["facts"][0]["params"]["tie"] == un.TIE_SAID["first_leg"]
-    assert "tie" not in cup("Semi-finals", "first_leg").body(spelled=False)["facts"][0]["params"], "never part of the story nor of the hash"
+    told_leg = cup("Semi-finals", "first_leg").body()["facts"][0]["params"]
+    assert (told_leg["tie_es"], told_leg["tie_en"]) == un.TIE_SAID["first_leg"] == (
+        "partido de ida; la vuelta está por jugarse", "first leg; the return leg is still to be played")
+    assert told_leg["tie_never"] == un.TIE_NEVER["first_leg"], "the LABs: a first leg not told so is called «a partido único»"
+    final = F("P:fixture", "summary", "match_intro", competition="Copa", round="Final")
+    assert un.spelled_out(final, MU, LIV, {"kind": "single_match"})["tie_never"] == un.FINAL_NEVER
+    assert un.spelled_out(final, MU, LIV, {"kind": "first_leg"})["tie_never"] == f"{un.TIE_NEVER['first_leg']}; {un.FINAL_NEVER}"
+    assert "nobody goes through" not in " ".join(un.GLOSSARY.values()), \
+        "stated as a fact, the fifth LAB told it to the reader («En una final no pasa nadie»): it is listed with the match's data"
+    assert set(un.TIE_NEVER) == set(un.TIE_KINDS) - {"single_match"} and all(v.startswith("a single match") for v in un.TIE_NEVER.values())
+    assert not {"tie_es", "tie_en", "tie_never"} & set(cup("Semi-finals", "first_leg").body(spelled=False)["facts"][0]["params"]), \
+        "never part of the story nor of the hash"
+    # each match is handed only its own words, and the glossary says that «knockout» does not mean one match (the LABs: «una
+    # eliminatoria a partido único» is how the model writes the story's ``match_kind``, whatever the tie)
+    assert "partido único" not in un.GLOSSARY["match_intro"] and "single-match" not in un.GLOSSARY["match_intro"]
+    assert "does not say that one match settles it" in un.GLOSSARY["match_kind"]
+    assert all(un.ONE_MATCH_SURE[lang].search(un.fold(words)) is None
+               for tie_kind, said_as in un.TIE_SAID.items() if tie_kind != "single_match"
+               for lang, words in zip(("es", "en"), said_as, strict=True))
+    for tie_kind, said_as in un.TIE_SAID.items():  # … and its own words pass the checks of its own kind, in both languages
+        for lang, words in zip(("es", "en"), said_as, strict=True):
+            lead = f"Los dos se enfrentan en la Copa: {words}." if lang == "es" else f"The two meet in the Copa: {words}."
+            assert said(lead, lang, cup("Quarter-finals", tie_kind)) == "", (tie_kind, lead)
     assert cup("Final", "first_leg").hash == cup("Final", "single_match").hash == cup("Final").hash
+    assert un.round_named("Semi-final") == ("semi", "la semifinal", "the semi-final"), "the FIFA Intercontinental Cup files one, in the singular"
+    assert un.round_named("Quarter-final") == un.round_named("Quarter-finals")
+    assert [un.round_named(x) for x in ("Play-in Final", "Super Final", "3rd Place Final", "1/128-finals")] == [None] * 4
     assert [un.round_named(x) for x in ("Final", "Clausura - Semi-finals", "Round of 32", "2nd Preliminary Round", "Play Offs", None)] == [
         ("final", "la final", "the final"), ("semi", "las semifinales", "the semi-finals"),
         ("r32", "los dieciseisavos de final", "the round of 32"), ("p2", "la segunda ronda preliminar", "the second preliminary round"),
@@ -796,11 +879,24 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
                        ("en", "It is a knockout tie played as one match, with no first or second leg.")):
         assert said(text, lang, cup("Final", "single_match")) == "", text
         assert "settled in one match" in said(text, lang, cup("Final", "first_leg")), text
-    es_two = "Partido de ida de los cuartos de final de la Copa, una eliminatoria de ida y vuelta que se decidirá en la vuelta."
-    en_two = "First leg of the Copa quarter-finals, a two-legged knockout tie that will be decided in the second leg."
-    assert un._numbers_key(es_two, "es") == un._numbers_key(en_two, "en") == Counter(), "how a tie is settled is no quantity"
-    assert un._numbers_key("Una eliminatoria a dos partidos.", "es") == un._numbers_key("A tie over two legs.", "en") == Counter()
-    assert un._numbers_key("Ganó dos partidos seguidos.", "es") == un._numbers_key("It won two matches in a row.", "en") == Counter({2.0: 1})
+    # how a tie of two legs is settled is no quantity: its two may be said in one language and not in the other (the first and third LABs)
+    leg, single = cup("Quarter-finals", "first_leg"), cup("Quarter-finals", "single_match")
+    for es_two, en_two in (
+            ("Partido de ida de los cuartos de final de la Copa, una eliminatoria de ida y vuelta que se decidirá en la vuelta.",
+             "First leg of the Copa quarter-finals, a two-legged knockout tie that will be decided in the second leg."),
+            ("Los dos se enfrentan en el partido de ida de la final de la Copa.",
+             "The final of the Copa, played as the first leg of two, so the return leg is still to be played."),
+            ("Se juega en dos partidos y la vuelta está pendiente.", "A tie played over two matches with the return still to be played."),
+            ("Una eliminatoria a dos partidos.", "A two-legged tie."),
+            ("Una eliminatoria a doble partido.", "A tie over two legs.")):
+        assert un._same_numbers(es_two, en_two, leg), (es_two, en_two)
+    assert not un._same_numbers("Una eliminatoria de ida y vuelta.", "A two-legged tie.", single), "only in a tie of two legs"
+    assert not un._same_numbers("Ganó tres partidos seguidos antes de la ida.", "It won two matches in a row before the first leg.", leg)
+    assert not un._same_numbers("Ganó la ida de la eliminatoria a doble partido.", "It won the first leg of the two-legged tie by two goals.", leg), \
+        "one two for each time the words say it, no more"
+    assert not un._same_numbers("Marcó goles en la ida.", "It scored two goals in the first leg.", leg), "a two of something else is a quantity"
+    assert un._numbers_key("Ganó tres goles en dos partidos.", "es") == un._numbers_key("It scored three goals in two matches.", "en"), \
+        "«in two matches» is a quantity like any other when both languages say it"
 
     # a leg, when one match settles it or nobody knows; never a doubt in a tie of two
     first = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=1, away_goals=2)
@@ -849,6 +945,12 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
         assert "a round after the final" not in said(text.replace("final", "semifinal").replace("semifinal:", "semifinal,"), lang,
                                                      cup("Semi-finals", "single_match")), text
     assert said("Los dos se enfrentan en la final de la Copa, a partido único.", "es", cup("Final", "single_match")) == ""
+    assert "a round after the final" in said("Whoever wins the final goes through.", "en", cup("Final", "single_match"))
+    for text in ("Nobody goes through today: the tie is decided only after the second leg, and the winner of the final wins it.",
+                 "Nobody goes through or is eliminated today, and the title is decided only with the return leg."):
+        assert said(text, "en", cup("Final", "first_leg")) == "", text  # the fourth LAB refused both: they tell no round after the final
+    assert said("Liverpool goes through a poor spell before the final of the Copa.", "en", cup("Final", "single_match")) == "", \
+        "what is gone through is a spell of form, not a round"
 
     # a label with more matches than its round can hold is not the round's name: the Turkish cup's 27 «Semi-finals»
     filed = cup("Semi-finals", "single_match", size=27)
@@ -856,7 +958,8 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
     assert un.round_named("Semi-finals", 4) == un.round_named("Semi-finals") and un.round_named("4th Round", 27) is not None
     assert un.round_named("Semi-finals", 0) is None, "no match of the season is filed under the label any more: the provider renamed it"
     told_filed = un.spelled_out(filed.facts[0], MU, LIV, filed.tie)
-    assert told_filed["round_es"] == told_filed["round_en"] == un.ROUND_NOT_KNOWN.format(n=27) and told_filed["tie"] == un.TIE_SAID["single_match"]
+    assert told_filed["round_es"] == told_filed["round_en"] == un.ROUND_NOT_KNOWN.format(n=27)
+    assert (told_filed["tie_es"], told_filed["tie_en"]) == un.TIE_SAID["single_match"]
     for lang, text in (("es", "Semifinal de la Copa, eliminatoria a partido único entre los dos equipos."),
                        ("es", "El ganador avanza a la final y el perdedor queda eliminado."),
                        ("en", "Semi-final of the Copa, a single-match knockout tie between the two.")):
