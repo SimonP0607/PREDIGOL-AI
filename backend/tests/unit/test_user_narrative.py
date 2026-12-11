@@ -661,12 +661,48 @@ def test_where_a_past_meeting_was_played_ia336() -> None:
     assert "away for Colón" in (told("0 months ago Colón beat Atenas 2-0 as Atenas's host, and 1 month ago it won 1-0 as the away side; "
                                      "4 months ago Atenas won 4-1 at home.", "en", "Atenas", "Colón", *colon) or ""), \
         "«as Atenas's host» is not who «it» is"
+    # IA-342 (second LAB A/B of 10-dic-2026, the branch's own sentences): a bare score at a ground told, its host's goals second
+    wels = ("WSPG Wels", "SKN ST. Polten", (1, 1, 2, "away", "away"), (7, 0, 1, "away", "away"))
+    assert "host's goals second" in (told("El último duelo, hace un mes en 2. Liga, terminó 1-2 en el campo de St. Pölten.", "es",
+                                          *wels) or ""), "St. Pölten won it 2-1 at home: «1-2» there reads as the visitor's win"
+    assert "host's goals second" in (told("The latest meeting, one month ago in the 2. Liga, ended 1-2 on St. Pölten's ground.", "en",
+                                          *wels) or "")
+    assert told("El último duelo, hace un mes en 2. Liga, terminó 2-1 en el campo de St. Pölten.", "es", *wels) is None
+    assert told("El último duelo, hace un mes, terminó 1-2 a favor de St. Pölten en el campo de St. Pölten.", "es", *wels) is None, \
+        "who won is said"
+    assert told("El Wels terminó 1-2 en el campo de St. Pölten hace un mes.", "es", *wels) is None, "the score is the side's named before it"
+    assert told("El duelo de hace un mes terminó 1-2 en el campo de St. Pölten y el de hace siete meses 0-1 también allí.", "es",
+                *wels) is not None
+    assert "at home for WSPG Wels" in (told("El último duelo, hace un mes, terminó 1-2 en el campo de Wels.", "es", *wels) or ""), \
+        "the ground itself is still judged first"
+    legia = ("Legia Warszawa", "Pogon Szczecin", (5, 1, 0, "home", "away"), (8, 2, 0, "home", "away"), (14, 1, 0, "home", "home"))
+    assert told("Legia won 1-0 away at Pogon 5 months ago and 2-0 away at Pogon 8 months ago; 14 months ago Legia won 1-0 at home.", "en",
+                *legia) is None, "«…and 2-0 away at Pogon» goes on telling Legia's wins: its own score"
+    assert "at home for Pogon Szczecin" in (told("Legia won 1-0 at Pogon's ground 14 months ago.", "en", *legia) or ""), \
+        "«at Pogon's ground» is a ground"
 
     unknown = (F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=2, winner="away", home_was=None,
                  months_ago=7, competition="FA Cup"),)
     no_ground = un.check_sentence(un.SentenceOut(text="El Liverpool ganó 2-1 como visitante hace 7 meses.", refs=["P:h2h.meeting.1"]),
                                   lang="es", section="h2h", inp=inp(facts=unknown, news=()))
     assert "does not give" in (no_ground or ""), "a meeting whose fact has no ground has none to tell"
+
+
+def test_a_draw_is_level_and_a_win_is_not_ia342() -> None:
+    for lang, text in (("es", "El último duelo fue un empate 4-1 en la liga."), ("es", "Ganó 1-1 al Chelsea."), ("es", "Perdió 0-0 en casa."),
+                       ("en", "It was a 2-1 draw."), ("en", "The latest meeting was a 1-1 win for Leeds."), ("en", "They lost 2-2 at home.")):
+        assert "level" in (un._score_word_problem(un.fold(text), lang) or ""), text
+    for lang, text in (("es", "Empataron 1-1 y luego ganó 2-0."), ("es", "Tras el empate, 2-1 ganó el local."),
+                       ("es", "Ganó 1-1 en la tanda de penales."), ("es", "Su registro es 2-1-2 y viene de un empate 2-2."),
+                       ("es", "Viene de una victoria 2-1 y de un empate 0-0."), ("en", "They drew 2-2 and then won 3-1."),
+                       ("en", "A 1-1 win on penalties."), ("en", "A 3-2 away win and a 1-1 draw."),
+                       ("en", "They won 2-2 on aggregate after extra time.")):
+        assert un._score_word_problem(un.fold(text), lang) is None, text
+    bad = un.check_sentence(un.SentenceOut(text="El Liverpool ganó 1-1 al Manchester United hace 7 meses.", refs=["P:h2h.meeting.1"]),
+                            lang="es", section="h2h", inp=inp(facts=(F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV,
+                                                                    goals_home=1, goals_away=1, winner="draw", home_was="home",
+                                                                    months_ago=7, competition="FA Cup"),), news=()))
+    assert "level score" in (bad or "")
 
 
 def test_the_order_of_the_last_results_ia337() -> None:
@@ -812,6 +848,11 @@ def test_what_each_result_is_worth_in_a_tie_is_written_by_the_code_ia339() -> No
     assert "a draw" in (why("Manchester United recibe al Liverpool, con la eliminatoria igualada tras la ida.") or "")
     assert "a draw" in (why("Manchester United host Liverpool with the tie level after the first leg.", "en") or "")
     assert why("Manchester United y Liverpool llegan a la vuelta tras empatar 0-0 en la ida.", first=(0, 0)) is None
+    # IA-342: the first leg's score told bare at its ground, with the host's goals second (Liverpool won it 2-1 at home)
+    assert "host's goals second" in (why("La ida terminó 1-2 en Liverpool.") or "")
+    assert "host's goals second" in (why("The first leg ended 1-2 at Liverpool's ground.", "en") or "")
+    assert why("La ida terminó 2-1 en Liverpool.") is None
+    assert why("La ida terminó 1-2 en Liverpool a favor del Liverpool.") is None, "who won is said"
     assert "a winner of the first leg" in (why("El Liverpool ganó la ida.", first=(1, 1)) or "")
 
     out = good()
@@ -914,7 +955,8 @@ def test_a_fact_of_a_past_match_is_spelled_out_for_the_model_and_the_input_is_th
     record = F("P:dossier.teams.away", "away", "venue_record", side="away", team=LIV, n=5, wins=1, draws=1, losses=3)
     assert un.spelled_out(record, MU, LIV) == {"where": "away"}
     meeting = F("P:h2h.meeting.2", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=1, winner="draw", home_was="away")
-    assert un.spelled_out(meeting, MU, LIV) == {"played_at": "the ground of Liverpool", "won_by": "nobody (a draw)"}
+    assert un.spelled_out(meeting, MU, LIV) == {"played_at": "the ground of Liverpool", "won_by": "nobody (a draw)",
+                                                "score_that_day": "Liverpool 1-1 Manchester United"}
     assert un.spelled_out(F("P:form.home", "home", "form", side="home"), MU, LIV) == {}
     # the hash is the story's own facts: «b» * 64 and FACTS give what they gave before the facts were spelled out
     import hashlib

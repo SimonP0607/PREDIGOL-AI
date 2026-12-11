@@ -230,8 +230,8 @@ GLOSSARY: Final[dict[str, str]] = {
                        "(sexto, 6.º): a team with no stakes_zone has no position to tell",
     "first_leg": "the first leg's score: [home_goals] of today's home side, [away_goals] of today's away side; [won_by] is who won it and "
                  "[played_at] where it was played - always today's AWAY side's ground (today's home side was the visitor). Tell its score "
-                 "and who won it; NEVER what a side needs today, what a draw or a win is worth, extra time or penalties: PrediGol adds "
-                 "that sentence itself",
+                 "as [score_that_day] gives it (its host's goals first) and who won it; NEVER what a side needs today, what a draw or "
+                 "a win is worth, extra time or penalties: PrediGol adds that sentence itself",
     "tie_outlook": "(not sent) what each result of a second leg does to the aggregate: PrediGol writes that sentence itself",
     "form": "the team's last [n] results [sequence: W win, D draw, L loss, oldest first] - [wins], [draws] and [losses] - "
             "points per match [ppg], goals for [goals_for] and against [goals_against] per match",
@@ -255,7 +255,9 @@ GLOSSARY: Final[dict[str, str]] = {
                    "means [away] won it, NOT that it was won away) and [played_at] whose ground it was played at ([home_was]: where "
                    "[home] played it): say «en casa» / «como visitante» / at home / away only as [played_at] gives it, and nothing of the "
                    "ground when it is not known. NAME the team that won it ([won_by]): never «el local», «el visitante», «the hosts», "
-                   "«the visitors» of a past meeting - today's visitor may have been at home then",
+                   "«the visitors» of a past meeting - today's visitor may have been at home then. Write its score as "
+                   "[score_that_day] gives it, the goals of the side that hosted it first, or after the name of the team that won "
+                   "(«X ganó 2-1»): «terminó 1-2 en el campo de X» of a match X won 2-1 reads as X's defeat",
 }
 """Every code of the story, for the model (``tests/unit/test_user_narrative.py`` checks none is missing)."""
 
@@ -453,23 +455,29 @@ def spelled_out(f: Fact, home: str, away: str) -> dict[str, Any]:
     meeting's ``winner: away`` read as «won away», the away side's ``venue_record`` told «en casa».
 
     result        when        «the latest match», «one match before the latest»…
-    h2h_meeting   played_at   whose ground it was played at;  won_by  the team that won it (or nobody)
+    h2h_meeting   played_at   whose ground it was played at;  won_by  the team that won it (or nobody);
+                  score_that_day  the score with its host first, as a reader expects it (IA-342)
     venue_record  where       «at home» for the home side, «away» for the away side
-    first_leg     played_at   today's away side's ground;     won_by  as above"""
+    first_leg     played_at   today's away side's ground;     won_by, score_that_day  as above"""
     p = f.params
     if f.code == "result":
         order = p.get("order")
         return {"when": RESULT_WHEN[order - 1]} if isinstance(order, int) and 1 <= order <= len(RESULT_WHEN) else {}
     if f.code == "h2h_meeting":
         at = {"home": home, "away": away}.get(str(p.get("home_was")))
-        return {"played_at": f"the ground of {at}" if at else "not known",
-                "won_by": {"home": home, "away": away}.get(str(p.get("winner")), "nobody (a draw)")}
+        out = {"played_at": f"the ground of {at}" if at else "not known",
+               "won_by": {"home": home, "away": away}.get(str(p.get("winner")), "nobody (a draw)")}
+        gh, ga = p.get("goals_home"), p.get("goals_away")
+        if at and isinstance(gh, int) and isinstance(ga, int):
+            out["score_that_day"] = f"{home} {gh}-{ga} {away}" if at == home else f"{away} {ga}-{gh} {home}"
+        return out
     if f.code == "venue_record" and p.get("side") in ("home", "away"):
         return {"where": "at home" if p["side"] == "home" else "away"}
     if f.code == "first_leg":
         hg, ag = p.get("home_goals"), p.get("away_goals")
         if isinstance(hg, int) and isinstance(ag, int):
-            return {"played_at": f"the ground of {away}", "won_by": home if hg > ag else away if ag > hg else "nobody (a draw)"}
+            return {"played_at": f"the ground of {away}", "won_by": home if hg > ag else away if ag > hg else "nobody (a draw)",
+                    "score_that_day": f"{away} {ag}-{hg} {home}"}
     return {}
 
 
@@ -1377,10 +1385,12 @@ venue - but «X, who were the away side» says where X played; «fuera» alone i
 «away from home for Beşiktaş» and «a 2-1 away win for Volendam» are whole, so the name that follows them is who they are about
 (``VENUE_FOR``)."""
 HOSTED_BY: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\ben (?:la )?casa del?\s+$|\ben (?:el )?(?:campo|estadio|feudo) del?\s+$"),
-    "en": re.compile(r"\bat the (?:home|ground) of\s+$"),
+    "es": re.compile(r"\ben (?:la )?casa del?\s+$|\ben (?:el |la )?(?:campo|estadio|feudo|cancha|terreno) del?\s+$"),
+    "en": re.compile(r"\b(?:at|in|on) the (?:home|ground|stadium|venue|pitch) of\s+$"),
 }
 """What comes right before a team's name and makes it the host: «perdió 0-2 en casa del Al-Hilal»."""
+GROUND_OF: Final = re.compile(r"^(?:'s|\u2019s|'|\u2019) (?:own )?(?:home )?(?:ground|stadium|venue|pitch|turf|patch)\b")
+"""IA-342: what comes right after a team's name and makes it the host, in English: «at Banbury's ground», «on St. Pölten's ground»."""
 AT_A_GROUND: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\ben\s+$"),
     "en": re.compile(r"\b(?:in|at)\s+$"),
@@ -1532,7 +1542,9 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     a place taken once («Sydney» inside «Western Sydney Wanderers» is not Sydney); then a word of the name of four letters or more that no
     other name has, is not a common word (``NAME_STOP``) and is not a word of ``apart`` (the names of others who may be written too).
     With ``raw`` - the sentence as it is written - a word of a name only where it is written with a capital («el Rio Ave ganó 3-1 en
-    casa» does not name Casa Pia: both sentences of the replay of 10-dic-2026 that said it were refused for it); also a side's own
+    casa» does not name Casa Pia: both sentences of the replay of 10-dic-2026 that said it were refused for it), and with the words of
+    the same name written with a capital right before it («St. Pölten» of SKN ST. Polten, so «en el campo de St. Pölten» is its
+    ground); also a side's own
     initials («VVV» of VVV Venlo, «PSV») where they are written in capitals; a common word of its name that the other name does not have
     («City» of Manchester City W against Crystal Palace W: «City ganó… 5-2 como visitante» of a 5-2 at home passed the LAB A/B of
     10-dic-2026 unjudged) unless another capital stands next to it («Real Madrid» is not Real Sociedad, «the City Ground» is nobody);
@@ -1547,13 +1559,21 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     def free(a: int, b: int) -> bool:
         return all(b <= x or a >= y for x, y in taken)
 
-    def find(key: Any, word: str, *, written: bool = False) -> None:
+    def find(key: Any, word: str, *, written: bool = False, own: frozenset[str] = frozenset()) -> None:
         for m in re.finditer(rf"(?<![^\W_]){re.escape(word)}(?![^\W_])", whole):
             if written and raw is not None and index is not None and not raw[index[m.start()]].isupper():
                 continue
-            if free(m.start(), m.end()):
-                taken.append((m.start(), m.end()))
-                marks.append((m.start(), m.end(), key))
+            a = m.start()
+            if raw is not None and index is not None:
+                for _ in range(3):  # IA-342: «St. Pölten» of SKN ST. Polten, «Al-Hilal» - the words of its own name written before it
+                    back = re.search(r"([^\W\d_]+)(?:\. ?|[ \-\u2013])$", whole[:a])
+                    if (back is None or back.group(1) not in own or not raw[index[back.start(1)]].isupper()
+                            or not free(back.start(1), a)):
+                        break
+                    a = back.start(1)
+            if free(a, m.end()):
+                taken.append((a, m.end()))
+                marks.append((a, m.end(), key))
 
     for key, name in sorted(folded.items(), key=lambda kv: -len(kv[1])):
         find(key, name)
@@ -1564,7 +1584,7 @@ def _name_marks(whole: str, names: Mapping[Any, str], *, apart: Iterable[str] = 
     for key in folded:
         shared = set().union(*(w for o, w in words.items() if o != key)) | other | league
         for word in sorted(words[key] - shared, key=len, reverse=True):
-            find(key, word, written=True)
+            find(key, word, written=True, own=frozenset(every[key]))
     if raw is None:
         return sorted(marks)
     capital, acronyms, placed, lower = _capitals(raw)
@@ -1676,7 +1696,8 @@ def _venue_claims(whole: str, lang: str, marks: Sequence[tuple[int, int, Any]],
     for venue, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang])):
         claims += [(m.start(), m.end(), venue, None) for m in rx.finditer(whole)]
     for pos, end, key in marks:
-        if key != OTHER and HOSTED_BY[lang].search(whole[max(0, pos - 30):pos]) is not None:
+        if key != OTHER and (HOSTED_BY[lang].search(whole[max(0, pos - 30):pos]) is not None
+                             or (lang == "en" and GROUND_OF.match(whole[end:]) is not None)):
             claims.append((pos, end, "home", key))
     for pos, end, key in names:
         if (key == OTHER or AT_A_GROUND[lang].search(whole[max(0, pos - 4):pos]) is None or whole[end:end + 2] in ("'s", "\u2019s")
@@ -1701,11 +1722,18 @@ then the nearest «hace N meses» of its clause, then who won it), and whether t
 meetings it can be was played where the sentence says. A meeting whose fact has no ``home_was`` has no venue to tell."""
 
 
+def _score_told(part: str, lo: int, at: int, end: int) -> re.Match[str] | None:
+    """The score a place [at, end) of a clause (``part``, starting at ``lo``) goes with: the one told right before it, or the first
+    after it when none is before."""
+    told = [m for m in SCORE.finditer(part) if m.end() + lo <= at][-1:] or [m for m in SCORE.finditer(part) if m.start() + lo >= end][:1]
+    return told[0] if told else None
+
+
 def _meetings_told(part: str, lo: int, at: int, end: int, meetings: Sequence[Fact], lang: str) -> list[Fact]:
     """Which of the cited meetings a place [at, end) of a clause (``part``, starting at ``lo``) tells: the one of the score told right
     before it (after it when none is before), then of the nearest «hace N meses». Every meeting it can be when neither tells."""
     chosen = list(meetings)
-    told = [m for m in SCORE.finditer(part) if m.end() + lo <= at][-1:] or [m for m in SCORE.finditer(part) if m.start() + lo >= end][:1]
+    told = [m for m in (_score_told(part, lo, at, end),) if m is not None]
     if told:
         pair, total = {int(told[0].group(1)), int(told[0].group(2))}, int(told[0].group(1)) + int(told[0].group(2))
         chosen = [f for f in chosen if {f.params.get("goals_home"), f.params.get("goals_away")} == pair
@@ -1737,6 +1765,38 @@ OF_TODAY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"^\s+(?:de hoy|actual(?:es)?|de este partido|de esta noche)\b"),
     "en": re.compile(r"^\s+(?:today|of today|tonight|in this match)\b"),
 }
+
+
+WINNER_SAID: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:a favor|en favor|favorable|para|victoria|triunfo|derrota|goleada|gan\w+|venc\w+|perd\w+|cay\w+|impus\w+"
+                     r"|gole\w+|llevo|supero|derroto|batio)\b"),
+    "en": re.compile(r"\b(?:for|to|favou?r|win|wins|won|winning|victory|defeat|defeated|lost|lose|losing|loss|beat|beaten|beating|edged"
+                     r"|thrashed|prevailed)\b"),
+}
+SCORE_ORDER: Final = "IA-342"
+"""IA-342 (second LAB A/B of 10-dic-2026, the branch's own sentences read by hand): «El último duelo, hace un mes en 2. Liga, terminó
+1-2 en el campo de St. Pölten» - St. Pölten won it 2-1; the fact's goals stand in TODAY's order (Wels 1, St. Pölten 2) and a score told
+bare at a ground reads with its host first: the reader takes it for the visitor's win. 2 of the 54 Spanish sentences of meetings of
+that LAB said it. Where a clause tells the ground by its owner, one meeting and a score, names nobody before the score and says no
+winner, the score must have the host's goals first. A draw reads the same both ways."""
+
+
+def _bare_score_problem(whole: str, lang: str, lo: int, hi: int, at: int, end: int, f: Fact, host: Any,
+                        marks: Sequence[tuple[int, int, Any]]) -> str | None:
+    told = _score_told(whole[lo:hi], lo, at, end)
+    gh, ga = f.params.get("goals_home"), f.params.get("goals_away")
+    if told is None or not isinstance(gh, int) or not isinstance(ga, int) or gh == ga:
+        return None
+    a, b = int(told.group(1)), int(told.group(2))
+    start = lo + told.start()
+    if ({a, b} != {gh, ga} or WINNER_SAID[lang].search(whole[lo:hi]) is not None or any(lo <= pos < start for pos, _, _ in marks)
+            or GOES_ON[lang].match(whole[lo:hi]) is not None):
+        return None  # another score; «terminó 1-2 a favor de X», «X ganó 1-2 en…», «…y 3-0 en X»: who won is said, or it is that side's score
+    there = (gh, ga) if host == "home" else (ga, gh)
+    if (a, b) != there:
+        return (f"writes the score of a meeting at a ground with its host's goals second and no winner, so it reads as the visitor's "
+                f"win: write {there[0]}-{there[1]}, or name who won ({whole[max(lo, start - 30):end].strip()!r})")
+    return None
 
 
 def _meeting_problem(whole: str, lang: str, cited: Sequence[Fact], home: str, away: str, raw: str | None = None) -> str | None:
@@ -1776,6 +1836,9 @@ def _meeting_problem(whole: str, lang: str, cited: Sequence[Fact], home: str, aw
             team = home if side == "home" else away
             return (f"tells a meeting {'at home' if venue == 'home' else 'away'} for {team} that its fact shows "
                     f"{'away' if venue == 'home' else 'at home'} ({whole[max(lo, at - 40):end].strip()!r})")
+        if named is not None and len(known) == 1 and (
+                why := _bare_score_problem(whole, lang, lo, hi, at, end, known[0], named, marks)) is not None:
+            return why  # IA-342
     for at, end, _ in roles:
         lo, hi = _clause(whole, lang, at)
         part = whole[lo:hi]
@@ -2069,6 +2132,11 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
             team = inp.home if side == "home" else inp.away
             return (f"tells the first leg {'at home' if venue == 'home' else 'away'} for {team}, and it was played at "
                     f"{inp.away}'s ground ({whole[max(lo, at - 40):end].strip()!r})")
+        if named is not None:  # IA-342: «la ida terminó 1-2 en Madryn» of a first leg Madryn won 2-1
+            hi = _clause(whole, lang, at)[1]
+            leg = Fact(first.ref, first.section, first.code, {"goals_home": hg, "goals_away": ag})
+            if (why := _bare_score_problem(whole, lang, lo, hi, at, end, leg, "away", marks)) is not None:
+                return why
     def judged(kind: str, side: Any, told: str) -> str | None:
         if leader is None:
             return f"tells a winner of the first leg, and it ended {hg}-{ag} ({told!r})"
@@ -2098,6 +2166,39 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
             side = _told_of(whole, lang, marks, lo, m.start(), m.end())
             if side is not None and (why := judged(kind, side, told)) is not None:
                 return why
+    return None
+
+
+_SC: Final = r"(\d{1,2})\s*[-\u2013]\s*(\d{1,2})(?!\s*[-\u2013]\s*\d|[\d,]|\.\d)"
+DRAW_SCORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:empate|empato|empataron|igualada|igualaron|tablas)(?: (?:a|de|por|en|con))?(?: un)? {_SC}"),
+    "en": re.compile(rf"\b(?:drew|draw|drawn|stalemate)(?: of| at| by)? {_SC}|(?<![\d.,]){_SC} (?:draw|stalemate)\b"),
+}
+WIN_SCORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:gano|ganaron|vencio|vencieron|victoria|triunfo|derrota|perdio|perdieron|cayo|cayeron)"
+                     rf"(?: (?:por|de|con))?(?: un)? {_SC}"),
+    "en": re.compile(rf"\b(?:won|lost|win|victory|defeat|loss)(?: by| of)? {_SC}|(?<![\d.,]){_SC} (?:win|victory|defeat|loss)\b"),
+}
+NOT_IN_NINETY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:penal\w*|tanda|prorroga|tiempo extra|global|sorteo|goles? de visitante)\b"),
+    "en": re.compile(r"\b(?:penalt\w+|shoot-?out|extra time|aggregate|away goals?|coin toss)\b"),
+}
+SCORE_WORD: Final = "IA-342"
+"""IA-342 (the fifth v4 sample and the LAB of 10-dic-2026): «un empate 4-1», «ganó 1-1» - a draw told with a score that is not level,
+or a win or a defeat with a level one. The two figures are in the fact cited, so the check of numbers lets them through; the word and
+the score contradict each other whatever the facts say. Only when the score stands right after the word (or right before «draw» /
+«win»); not a sentence that speaks of penalties, extra time or the aggregate, where a level score has a winner."""
+
+
+def _score_word_problem(whole: str, lang: str) -> str | None:
+    if NOT_IN_NINETY[lang].search(whole) is not None:
+        return None
+    for level, rx in ((True, DRAW_SCORE[lang]), (False, WIN_SCORE[lang])):
+        for m in rx.finditer(whole):
+            a, b = (int(g) for g in m.groups() if g is not None)
+            if (a == b) != level:
+                return (f"tells {'a draw with a score that is not level' if level else 'a win or a defeat with a level score'} "
+                        f"({m.group(0)!r})")
     return None
 
 
@@ -2269,6 +2370,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-338
     if (why := _tie_problem(fold(text), lang, cited, inp, text)) is not None:
         return why  # IA-339
+    if (why := _score_word_problem(fold(text), lang)) is not None:
+        return why  # IA-342
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
         if section == "conclusion":

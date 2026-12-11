@@ -63,7 +63,7 @@ Al modelo ya no se le envía ese dato, y se rechaza cualquier frase suya que dig
 
 **Repetición de solo lectura de 7 días** (635 crónicas, 17.168 frases, ningún modelo). Los controles nuevos rechazan 782 frases más que el código desplegado (cada idioma cuenta aparte): sede de un enfrentamiento 351, «el local» / «el visitante» a secas 11, orden de los resultados 349, eliminatorias 47, registro 24.
 
-**Leí a mano todas las frases rechazadas, no una muestra.** La primera versión rechazaba 777; **31 eran frases ciertas**. Una muestra de 95 que había leído antes no había encontrado ninguna, y por eso las leí todas.
+**Leí a mano todas las frases rechazadas, no una muestra.** La primera versión rechazaba 777; **31 las di por ciertas** (corrección del 11-dic, al guardarlas como prueba en IA-342: 30 son ciertas y una se lee de dos maneras —«the visitor won 3-2 against Nacional Potosí at home»—, y la regla final de «el visitante» la vuelve a rechazar). Una muestra de 95 que había leído antes no había encontrado ninguna, y por eso las leí todas.
 
 - 18 de sede: «Swansea ganó los dos últimos enfrentamientos con Bolton: 2-0 en casa…» se le atribuía a Bolton; «hace 12 meses VVV ganó 2-1 como visitante», a Waalwijk, porque «VVV» no se leía como VVV Venlo; «Chile» de «Copa Chile», a la Universidad de Chile.
 - 12 de «su último partido»: «perdió ante el Alverca en su último partido, cayó ante el Nacional…» (se ataba al resultado siguiente); «su quinto resultado más reciente»; «su último resultado local».
