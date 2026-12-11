@@ -34,7 +34,6 @@ import hashlib
 import html
 import json
 import os
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -267,30 +266,8 @@ def not_started(content: Mapping[str, Any], side: str) -> bool:
     return _int(row.get("played")) == 0 and not _int(row.get("points"))
 
 
-_LOWER_PART: Final = re.compile(r"\b(?:relegr?ation|descenso|placement)\b")
-_LOWER_STAGE: Final = re.compile(r"\b(?:europe(?:an)?|europa league|conference league)\b.*\b(?:group|round|play[\s-]?offs?)\b"
-                                 r"|\bplay[\s-]?o(?:ff|ut)s?\b")
-_FIRST_PART: Final = re.compile(r"\b(?:championship|title|campeonato)\b")
-"""IA-352: the words of a table that is a lower part of a league that has split. ``_LOWER_PART``: in the table's name or its stage's
-(«Liga Pro: Relegation Group», «Relegration Group» - the provider's own spelling of Finland's -, «Liga Pro: Placement Group»).
-``_LOWER_STAGE``: in the stage's own name alone, without the competition's, which may itself say «Europa» or «Conference» («Jupiler
-Pro League: Europe Play-offs», a «Conference League Group»), unless it is the first part (``_FIRST_PART``: «Championship Play-offs»)."""
-
-
-def part_ranked_anew(row: Mapping[str, Any], rank: int) -> bool:
-    """IA-352: whether the side's table is a lower part of a league that has split and its positions may start again at 1. The
-    provider files such parts both ways: Ecuador's «Liga Pro: Relegation Group» keeps the league's own positions (11 to 16) and its
-    «Placement Group» too (7 to 10); Finland's «Relegration Group» counts its six sides from 1 (both read from the provider's tables,
-    6 and 11-dic-2026) - there the 7th of the league is filed 1st, and «es 1.º en la tabla» would be told of it. The packet's row
-    says the table's name (``group``), its stage's (``stage``) and how many sides it has (``teams``): in a lower part by its name, a
-    position within the number of its sides may be the part's own count, and is not told - the zone and the distances, which are the
-    part's own too, are. (A «Championship Group» is the top of its league: its positions are the league's.)"""
-    group, stage = str(row.get("group") or "").lower(), str(row.get("stage") or "").lower()
-    own = f"{group.rsplit(':', 1)[1] if ':' in group else ''} {stage}"
-    if not (_LOWER_PART.search(f"{group} {stage}") or (_LOWER_STAGE.search(own) and not _FIRST_PART.search(own))):
-        return False
-    teams = _int(row.get("teams"))
-    return teams is None or rank <= teams
+part_ranked_anew = ctx.part_ranked_anew
+"""IA-352: whether a side's table is a lower part of a split league whose positions may be the part's own (``fbi.ai.context``)."""
 
 
 def context(r: Reading, content: Mapping[str, Any]) -> None:
@@ -298,7 +275,9 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
 
     IA-352 (11-dic-2026): a side with no match and no point in its table yet has no fact of it (``not_started``): before the first
     match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won. And in a lower
-    part of a split league whose positions may be the part's own, a zone is told without its position (``part_ranked_anew``)."""
+    part of a split league whose positions may be the part's own, a zone is told without its position (``part_ranked_anew``) and the
+    places each result of the match would leave the sides in (``table_after``) are not told: «queda entre el 1.º y el 2.º» would be
+    read of the 7th and the 8th of a league."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
@@ -344,7 +323,9 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
               home=_team(content, "home"), away=_team(content, "away"))
     table = _obj(_obj(content.get("scenarios")).get("table"))
     after = _obj(table.get("after"))
-    if after and not table.get("unavailable"):
+    anew = any(part_ranked_anew(_obj(_obj(content.get("standings")).get(side)), rank) for side in SIDES
+               if (rank := _int(_obj(stakes.get(side)).get("rank"))) is not None)  # IA-352: places of a part counted from 1
+    if after and not table.get("unavailable") and not anew:
         for result in ("home_win", "draw", "away_win"):
             entry = _obj(after.get(result))
             h, a = _obj(entry.get("home")), _obj(entry.get("away"))

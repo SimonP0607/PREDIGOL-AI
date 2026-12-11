@@ -329,6 +329,13 @@ def test_a_lower_part_of_a_split_league_is_told_no_position_that_may_be_the_part
     assert job.side_table("SC Paderborn 07", away) == (
         "SC Paderborn 07 tiene 4 puntos de margen sobre la zona de descenso.",
         "SC Paderborn 07 is 4 points clear of the relegation zone.", ["P:stakes.away"])
+    # … nor are the places each result would leave the two sides in: they are the part's own count too
+    assert reading.part_ranked_anew is ctx.part_ranked_anew, "one rule, the packet's own reading of a table"
+    side = {"points": 20, "rank_best": 1, "rank_worst": 2}
+    content["scenarios"] = {"table": {"after": {result: {"home": side, "away": side} for result in ("home_win", "draw", "away_win")}}}
+    r = reading.Reading()
+    reading.context(r, content)
+    assert not [f for f in r.sections["context"] if f.code == "table_after"], "«queda entre el 1.º y el 2.º» of the 7th and 8th of a league"
     # Ecuador's own positions are told, by both
     content["stakes"]["home"]["rank"], content["stakes"]["away"]["rank"] = 15, 12
     content["standings"] = {"home": ecuador, "away": ecuador}
@@ -336,6 +343,7 @@ def test_a_lower_part_of_a_split_league_is_told_no_position_that_may_be_the_part
     r = reading.Reading()
     reading.context(r, content)
     assert next(f.params["rank"] for f in r.sections["context"] if f.code == "stakes_zone") == 15
+    assert len([f for f in r.sections["context"] if f.code == "table_after"]) == 3, "a table that is whole, or keeps the league's positions"
 
 
 GREECE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Super League 1)

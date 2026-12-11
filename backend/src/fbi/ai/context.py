@@ -332,6 +332,33 @@ def split_table(descriptions: Iterable[str | None]) -> bool:
     return len(top) == 1 and len(low) == 1 and len(middle) <= 1 and all(_MIDDLE.fullmatch(k) for k in middle)
 
 
+_LOWER_PART: Final = re.compile(r"\b(?:relegr?ation|descenso|placement)\b")
+_LOWER_STAGE: Final = re.compile(r"\b(?:europe(?:an)?|europa league|conference league)\b.*\b(?:group|round|play[\s-]?offs?)\b"
+                                 r"|\bplay[\s-]?o(?:ff|ut)s?\b")
+_FIRST_PART: Final = re.compile(r"\b(?:championship|title|campeonato)\b")
+"""IA-352: the words of a table that is a lower part of a league that has split. ``_LOWER_PART``: in the table's name or its stage's
+(«Liga Pro: Relegation Group», «Relegration Group» - the provider's own spelling of Finland's -, «Liga Pro: Placement Group»).
+``_LOWER_STAGE``: in the stage's own name alone, without the competition's, which may itself say «Europa» or «Conference» («Jupiler
+Pro League: Europe Play-offs», a «Conference League Group»), unless it is the first part (``_FIRST_PART``: «Championship Play-offs»)."""
+
+
+def part_ranked_anew(row: Mapping[str, Any], rank: int) -> bool:
+    """IA-352: whether the side's table is a lower part of a league that has split and its positions may start again at 1. The
+    provider files such parts both ways: Ecuador's «Liga Pro: Relegation Group» keeps the league's own positions (11 to 16) and its
+    «Placement Group» too (7 to 10); Finland's «Relegration Group» counts its six sides from 1 (both read from the provider's tables,
+    6 and 11-dic-2026) - there the 7th of the league is filed 1st, and «es 1.º en la tabla» would be told of it. ``row`` is the
+    side's row of the packet's ``standings``: the table's name (``group``), its stage's (``stage``) and how many sides it has
+    (``teams``). In a lower part by its name, a position within the number of its sides may be the part's own count, and is not
+    told - the zone and the distances, which are the part's own too, are. (A «Championship Group» is the top of its league: its
+    positions are the league's.)"""
+    group, stage = str(row.get("group") or "").lower(), str(row.get("stage") or "").lower()
+    own = f"{group.rsplit(':', 1)[1] if ':' in group else ''} {stage}"
+    if not (_LOWER_PART.search(f"{group} {stage}") or (_LOWER_STAGE.search(own) and not _FIRST_PART.search(own))):
+        return False
+    teams = row.get("teams")
+    return not isinstance(teams, int) or isinstance(teams, bool) or rank <= teams
+
+
 _RESERVE: Final = re.compile(r"^jong\s+\S|\s(?:b|ii|u19|u21|u23|reserves?)$")
 NOT_RESERVES: Final = frozenset({"willem ii"})
 """Club names that only look like a reserve side («Willem II» is a club of its own)."""
