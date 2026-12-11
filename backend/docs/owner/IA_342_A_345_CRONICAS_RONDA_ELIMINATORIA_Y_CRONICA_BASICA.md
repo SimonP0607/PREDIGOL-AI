@@ -1,4 +1,4 @@
-# IA-342 a IA-344 · Las frases leídas quedan como prueba, la ronda y la eliminatoria se cuentan como son, y la crónica básica (11-dic-2026)
+# IA-342 a IA-345 · Las frases leídas quedan como prueba, la ronda y la eliminatoria se cuentan como son, y la crónica básica (11-dic-2026)
 
 Segundo lote del frente 3 del plan maestro integrado (crónicas). Sale de seguir leyendo a mano lo que el lote anterior (IA-335 a IA-341) dejó anotado y de una cosa nueva que encontré al leer las crónicas de finales y semifinales.
 
@@ -8,15 +8,21 @@ Segundo lote del frente 3 del plan maestro integrado (crónicas). Sale de seguir
 
 - **«A partido único», de una ida.** 9 partidos. «Es una final a partido único» (ida de la final de la Primera B de Colombia, Envigado–Real Cartagena, 4-dic; la vuelta se jugó el 8); «un partido de una sola jornada decisiva» (ida de la final de Perú, Universitario–Alianza Lima); «un partido único sin eliminatoria que decidir» (ida de la promoción de la Allsvenskan); «un partido a un único encuentro que define el campeonato» (ida de la final de la liguilla de la Primera B de Chile).
 - **«El ganador avanza», de una ida.** 6 partidos más. «Un partido de eliminatoria en el que el perdedor queda eliminado» (Copenhague–Midtjylland, ida de cuartos de la copa danesa); «un partido de eliminación directa en el que el ganador avanza» (Toluca–Atlas, ida de cuartos de la Liga MX). Ese día no avanza nadie.
-- **Otra ronda que la que se jugaba.** 18 partidos. Los **15 partidos de la «4th Round» de la Copa de Turquía** salieron como «semifinal de la Türkiye Kupası», y dos de ellos añadían «se juegan el pase a la final». Además: «dieciseisavos de final» de una ronda de 128 (Coupe de France), «la ronda de 16 avos de final» de unos octavos (copa belga) y «la primera ronda de la FA Cup» de la ronda que el proveedor llama de 128.
+- **Otra ronda que la que se jugaba.** 18 partidos. **15 partidos de la cuarta ronda de la Copa de Turquía** salieron como «semifinal de la Türkiye Kupası», y dos de ellos añadían «se juegan el pase a la final». Los otros tres: «dieciseisavos de final» de una ronda de 128 (Coupe de France), «la ronda de 16 avos de final» de unos octavos (copa belga) y «la primera ronda de la FA Cup» de la ronda que el proveedor llama de 128.
 
-**2. La causa.** El paquete de cada partido **ya sabía** cómo se decide su ronda: partido único, ida o vuelta (`phase.tie`, de la estructura de la temporada). Pero la historia que se le entrega al modelo solo lo contaba en las vueltas. En una ida o en un partido único el modelo recibía «ronda: Final» y adivinaba; acertaba cuando era partido único (46 de las 55 entradillas en español que lo decían) y fallaba en las idas. Y «4th Round», en inglés y con número, lo leía como una ronda de cuatro.
+**2. Las causas.**
+
+- *Cómo se decide la ronda.* El paquete de cada partido **ya sabía** si era partido único, ida o vuelta (`phase.tie`, de la estructura de la temporada). Pero la historia que se le entrega al modelo solo lo contaba en las vueltas. En una ida o en un partido único el modelo recibía «ronda: Final» y adivinaba: acertaba cuando era partido único (46 de las 55 entradillas en español que lo decían) y fallaba en las idas.
+- *La Copa de Turquía.* Aquí el modelo no se equivocó: **el proveedor tenía archivados esos 27 partidos como «Semi-finals»** y los renombró «4th Round» después de jugarse. Los 740 paquetes de esos partidos, del 28-nov al 3-dic, decían «Semi-finals». Lo vi al hacer el laboratorio, no al leer las crónicas: al principio lo di por un error del modelo. Una semifinal no puede tener 27 partidos, y eso sí se puede comprobar.
+- *Los otros tres* sí son del modelo, que tradujo mal «Round of 128» y «Round of 16».
 
 Antes de usar ese dato lo medí contra el calendario (30 días, competiciones seguidas, solo lectura): **359 partidos que el paquete da por únicos, ninguno con otro partido de la misma pareja en su ronda; 49 idas, todas con un partido posterior; 50 vueltas, todas con uno anterior.** Ninguna discrepancia en 458 eliminatorias.
 
-**3. Un partido de cada cuatro no tiene crónica antes del pitido.** De los 792 partidos jugados en 7 días (3 a 10-dic) con paquete media hora antes, 200 no tenían crónica aceptada del modelo. El plan maestro pide que ningún partido elegible quede sin una lectura útil.
+**3. Un partido de cada cuatro no tiene crónica antes del pitido, y casi siempre es por el presupuesto de un sábado.** La cobertura que ya cuenta el sistema (IA-341, en producción desde el 11-dic) da, para los 7 días del 4 al 10-dic, **592 de 790 partidos con crónica (75 %)**. De los 198 sin crónica, 148 nunca se intentaron, y **133 de esos son del sábado 5-dic** (143 de 288, el 50 %). Ese día, 68 de las 143 vueltas del trabajo anotaron «presupuesto de lectores agotado» con unos 260 partidos esperando: el tope diario del sobre de lectores (US$ 30 al mes) paga unas 145 crónicas. Los demás días la cobertura fue del 84 al 95 %. El plan maestro pide que ningún partido elegible quede sin una lectura útil.
 
-**4. Lo que había quedado anotado del lote anterior:** el marcador contado con los goles del anfitrión en segundo lugar («St. Pölten ganó 0-1 en su casa») y el marcador con la palabra equivocada («un empate 4-1»).
+**4. «Según R1».** Al leer la primera crónica que escribió el lote anterior ya desplegado (Cruz Azul–Chivas, 11-dic) encontré «Según R1 de Mundo Deportivo, Richard Ledezma está prácticamente descartado». «R1» no es un medio: es la etiqueta que la investigación pone a cada página que lee. En 7 días, **769 de las 9.633 afirmaciones de noticias de la web (8 %, de 96 partidos)** la llevan escrita como si fuera la fuente («Según R2, Bartosz Mazurek puede jugar…», «R3 indica que…»), y **12 frases de crónicas de lectores** la repitieron («Según R1, Odobert y Simons son bajas de larga duración», del Tottenham).
+
+**5. Lo que había quedado anotado del lote anterior:** el marcador contado con los goles del anfitrión en segundo lugar («St. Pölten ganó 0-1 en su casa») y el marcador con la palabra equivocada («un empate 4-1»).
 
 ## Qué cambia
 
@@ -29,22 +35,33 @@ Antes de usar ese dato lo medí contra el calendario (30 días, competiciones se
 
 ### IA-344 · La ronda por su nombre y cómo se decide
 
-- **Al modelo se le dice.** Junto al dato de la ronda recibe su nombre en español y en inglés escrito por el código («4th Round» → «la cuarta ronda»; «Round of 32» → «los dieciseisavos de final»; «Round of 128» → «la ronda de 128») y cómo se decide según el paquete: partido único, ida de una eliminatoria a dos partidos, vuelta, desempate o serie. Cuando el paquete no lo sabe, se le dice que no lo sabe y que no lo cuente. No cambia la historia ni la huella de entrada: ningún partido se vuelve a pagar por esto.
-- **Y se comprueba.** Una frase solo puede decir «a partido único», «sin partido de vuelta», «se decide hoy», «ida» o «vuelta» cuando el paquete lo dice. «El ganador avanza» y «el perdedor queda eliminado» se rechazan en una ida. Una frase solo puede nombrar la ronda del partido o la siguiente («se juegan el pase a la final», en una semifinal); cualquier otra se rechaza.
+- **Al modelo se le dice.** Junto al dato de la ronda recibe su nombre en español y en inglés escrito por el código («Round of 32» → «los dieciseisavos de final»; «Round of 128» → «la ronda de 128»; «4th Round» → «la cuarta ronda») y cómo se decide según el paquete: partido único, ida de una eliminatoria a dos partidos, vuelta, desempate o serie. Cuando el paquete no lo sabe, se le dice que no lo sabe y que no lo cuente. No cambia la historia ni la huella de entrada: ningún partido se vuelve a pagar por esto.
+- **Una etiqueta que no puede ser la ronda no se repite.** Se cuentan los partidos que la temporada tiene archivados con esa etiqueta: una final admite 2 (ida y vuelta), unas semifinales 4, unos cuartos 8, y así. Con más, ese no es el nombre de la ronda: no se nombra ninguna y la crónica dice solo que es una eliminatoria. Así habrían salido los 27 «Semi-finals» de Turquía, y así salen las dos eliminatorias de ascenso que la Serie B de Brasil archiva como «Final» (4 partidos).
+- **Y se comprueba.** Una frase solo puede decir «a partido único», «sin partido de vuelta», «se decide hoy», «ida» o «vuelta» cuando el paquete lo dice. «El ganador avanza» y «el perdedor queda eliminado» se rechazan en una ida, salvo que la frase lo niegue o lo deje para la vuelta («nada se decide hoy», «el perdedor queda eliminado tras la vuelta»). Una frase solo puede nombrar la ronda del partido o la siguiente («se juegan el pase a la final», en una semifinal); cualquier otra se rechaza.
 - **No se juzga** lo que cuenta una noticia citada (lo dice su fuente), ni el cara a cara cuando cuenta partidos («el único precedente»), ni una ronda a la que el código no le ha puesto nombre («Play Offs»).
+
+### IA-345 · «R1» no es un medio
+
+- Una frase que nombra «R1», «R2»… se rechaza, salvo que una noticia del partido venga de verdad de un medio que se llame así (r7.com).
+- Al modelo se le dice que esa etiqueta es una nota interna: que nombre el medio de la noticia o la cuente sin medio.
+- **Queda pendiente el origen:** que la investigación no escriba la etiqueta en la afirmación. Es del extractor de noticias y va en su propio cambio; mientras tanto, ninguna llega al lector por la crónica.
 
 ### IA-343 · La crónica básica, escrita por el código
 
 Es el tercer nivel que pide el plan: cuando un partido no tiene crónica del modelo, lo que dicen sus datos, dicho en claro. La escribe el código con una frase fija por dato, en español y en inglés, sin modelo y sin coste:
 
 > «Seoul E-Land FC recibe a Gwangju FC en la ida de la final de K League 1.»
+>
 > «Club Nacional y Juventud se enfrentan en la final de Copa Uruguay, a partido único.»
+>
 > «Leicester está a 1 punto de la zona de ascenso y juega por el ascenso. Leicester suma 4 victorias, 1 empate y 1 derrota en sus últimos 6 partidos. Su último partido fue una victoria 5-0 como visitante ante Dover. En casa, Leicester tiene 3 victorias y 1 empate en 4 partidos.»
+>
 > «En sus últimos 4 enfrentamientos hubo 2 victorias de Leicester y 2 empates. El más reciente, hace 8 meses en el campo de Sheffield Wednesday, terminó en empate 1-1.»
 
 - **Qué cuenta:** quién juega, en qué competición y ronda y cómo se decide; de cada equipo, qué se juega en la tabla (solo zonas y distancias de hasta 9 puntos), sus últimos resultados, su último partido, su registro en el campo de hoy, una racha de tres o más, quién es baja (solo las bajas seguras, hasta tres nombres) y su goleador; el cara a cara y el último enfrentamiento con su anfitrión. En una vuelta, la ida y la frase del código sobre lo que vale cada resultado.
 - **Qué no cuenta:** noticias, causas, pronósticos ni adjetivos. Un dato sin nada claro que decir se deja fuera.
 - **Pasa los mismos controles que el modelo.** Cada frase se comprueba como una respuesta del modelo; la que no pasa se quita en los dos idiomas, y si un equipo se queda sin frases no hay crónica básica. Así una plantilla que algún día diga lo que el dato no dice la paran las mismas pruebas.
+- **Un amistoso se cuenta como amistoso** («X y Y juegan un amistoso»), sin competición ni anfitrión.
 - **En una final o una semifinal que no es ida ni vuelta no dice quién recibe** («se enfrentan»): pueden jugarse en un campo que no es de ninguno, y la historia solo marca campo neutral cuando el catálogo lo sabe. La final de la Copa Uruguay (Nacional–Juventud) se jugó en el Centenario y no llevaba la marca.
 - **Apagada.** Interruptor `FBI_USER_NARRATIVE_BASIC`: `off` (como queda), `shadow` (se escribe y solo se ve en la vista previa de la consola) u `on` (el lector la ve cuando no hay crónica del modelo para la historia actual; en cuanto la hay, se muestra la del modelo). El contenido dice `level: basic` para que la web pueda distinguirla; el contrato solo gana ese campo.
 - **La cobertura (IA-341) la cuenta aparte:** «con crónica» sigue siendo la del modelo; la básica se suma en su propia cifra.

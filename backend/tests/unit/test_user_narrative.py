@@ -14,6 +14,7 @@ import ast
 import copy
 import datetime as dt
 import json
+from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -705,13 +706,30 @@ def test_a_draw_is_level_and_a_win_is_not_ia342() -> None:
     assert "level score" in (bad or "")
 
 
+def test_a_page_label_of_the_research_is_not_an_outlet_ia345() -> None:
+    """IA-345: «Según R1, …» - the label the research gives a page it read, copied from a claim as if it were its source."""
+    probable = inp(news=(news(102, "PROBABLE", "Según R1, Mohamed Salah está en duda por unas molestias en el tobillo.", source="marca.com"),))
+    for lang, text in (("es", "Según R1, Mohamed Salah está en duda por unas molestias en el tobillo."),
+                       ("es", "Según la lista de bajas de R2, Mohamed Salah está en duda, una información sin confirmar."),
+                       ("en", "According to R1, Mohamed Salah is a doubt with discomfort in his ankle.")):
+        why = un.check_sentence(un.SentenceOut(text=text, refs=["E:102"]), lang=lang, section="away", inp=probable)
+        assert why is not None and "only the system says" in why, text
+    named = un.check_sentence(un.SentenceOut(text="Según marca.com, Mohamed Salah está en duda por unas molestias en el tobillo.",
+                                             refs=["E:102"]), lang="es", section="away", inp=probable)
+    assert named is None, named
+    outlet = inp(news=(news(102, "PROBABLE", "Según R7, Mohamed Salah está en duda por unas molestias en el tobillo.", source="R7"),))
+    assert un.check_sentence(un.SentenceOut(text="Según R7, Mohamed Salah está en duda por unas molestias en el tobillo.", refs=["E:102"]),
+                             lang="es", section="away", inp=outlet) is None, "an outlet called R7 is a name"
+    assert "«Según R1»" in un.SYSTEM
+
+
 def test_the_round_and_how_it_is_settled_ia344() -> None:
     """IA-344: in 21 days, 33 of the 133 readers' chronicles of a knockout round said something false of the round: «Es una final a
     partido único» of the first leg of a final (the packet's phase knew it was a first leg; the story did not tell it and the model
     guessed), «un partido de eliminatoria en el que el ganador avanza» of a first leg, «semifinal» of every match of a «4th Round». The
     model is now told the round's name and how it is settled, and a sentence may say only that."""
-    def cup(label: str, kind: str | None = None, *more: story.Fact) -> un.NarrativeInput:
-        return inp(news=(), competition="Copa", tie={"kind": kind} if kind else {},
+    def cup(label: str, kind: str | None = None, *more: story.Fact, size: int | None = None) -> un.NarrativeInput:
+        return inp(news=(), competition="Copa", tie={**({"kind": kind} if kind else {}), **({"round_size": size} if size else {})},
                    facts=(F("P:fixture", "summary", "match_intro", competition="Copa", round=label), *more))
 
     def said(text: str, lang: str, of: un.NarrativeInput, section: str = "summary", ref: str = "P:fixture") -> str:
@@ -735,19 +753,20 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
 
     # one match, when it is the first leg of two - or when nobody knows
     for kind in ("first_leg", "second_leg", None):
-        for lang, text in (("es", "Es una final a partido único, con el pase en juego para ambos equipos."),
+        for lang, text in (("es", "Es una eliminatoria a partido único, con el pase en juego para ambos equipos."),
                            ("es", "El partido es un único encuentro eliminatorio en el que ambos equipos juegan para avanzar."),
-                           ("es", "Es un partido a una sola final, sin repechaje ni segunda vuelta que lo condicione."),
-                           ("es", "La final enfrenta a los dos equipos en un partido de una sola jornada decisiva."),
-                           ("es", "La final es un partido a un solo juego en el que cada equipo juega por el pase."),
-                           ("en", "It is a single-match final in which each side plays to go through."),
+                           ("es", "Es un partido a una sola cuenta, sin repechaje ni segunda vuelta que lo condicione."),
+                           ("es", "El cruce enfrenta a los dos equipos en un partido de una sola jornada decisiva."),
+                           ("es", "El cruce es un partido a un solo juego en el que cada equipo juega por el pase."),
+                           ("en", "It is a single-match tie in which each side plays to go through."),
                            ("en", "The match is a single knockout meeting in which both sides play to go through."),
-                           ("en", "It is a single final match, with no second leg or playoff attached to it."),
+                           ("en", "It is a single knockout match, with no second leg or playoff attached to it."),
                            ("en", "Both teams play to advance in the tie, and the match decides it in one game.")):
-            assert "settled in one match" in said(text, lang, cup("Final", kind)), (kind, text)
-            assert said(text, lang, cup("Final", "single_match")) == "", text
+            assert "settled in one match" in said(text, lang, cup("Semi-finals", kind)), (kind, text)
+            assert said(text, lang, cup("Semi-finals", "single_match")) == "", text
     assert "it is the first leg of two" in said("Es una final a partido único.", "es", cup("Final", "first_leg"))
     assert "no fact tells how the round is settled" in said("Es una final a partido único.", "es", cup("Final"))
+    assert said("Es una final a partido único.", "es", cup("Final", "single_match")) == ""
 
     # «el ganador avanza» is true of a single match and of a return leg, false of a first leg
     for lang, text in (("es", "Los dos se enfrentan en los cuartos de final, un partido de eliminación directa en el que el ganador avanza."),
@@ -760,6 +779,28 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
             assert said(text, lang, cup("Quarter-finals", kind)) == "", (kind, text)
     assert "settled today" in said("El pase a la final se define en este encuentro.", "es", cup("Semi-finals", "first_leg"))
     assert said("El pase a la final se define en este encuentro.", "es", cup("Semi-finals", "single_match")) == ""
+
+    assert "settled today" in said("Es una final, así que el partido decide la ronda en sí misma.", "es", cup("Final", "first_leg"))
+    assert "settled in one match" in said("Es un partido de una sola vuelta entre los dos equipos.", "es", cup("Final", "first_leg"))
+
+    # … and the same words turned around, or said of the return leg, are true of a first leg (the first LAB refused 12 of them)
+    for lang, text in (
+            ("en", "The two play the first leg of the Copa final; the return leg has not been played yet, so nothing is settled today."),
+            ("en", "It is a knockout tie, and nothing is decided today: the winner of the tie will be known after the return leg."),
+            ("es", "Nada queda definido en este encuentro: el ganador de la llave avanzará y el perdedor quedará eliminado tras la vuelta."),
+            ("es", "Nada está decidido hoy: el ganador de la llave avanza y el perdedor queda eliminado solo tras el partido de vuelta."),
+            ("es", "Es una final a dos partidos, y el ganador de la serie avanza en la definición del torneo."),
+            ("es", "Los dos se enfrentan en la ida de la final de la Copa, una eliminatoria que se decidirá en la vuelta.")):
+        assert said(text, lang, cup("Final", "first_leg")) == "", text
+    for lang, text in (("es", "Es una eliminatoria de copa a partido único, sin partido de ida ni de vuelta."),
+                       ("en", "It is a knockout tie played as one match, with no first or second leg.")):
+        assert said(text, lang, cup("Final", "single_match")) == "", text
+        assert "settled in one match" in said(text, lang, cup("Final", "first_leg")), text
+    es_two = "Partido de ida de los cuartos de final de la Copa, una eliminatoria de ida y vuelta que se decidirá en la vuelta."
+    en_two = "First leg of the Copa quarter-finals, a two-legged knockout tie that will be decided in the second leg."
+    assert un._numbers_key(es_two, "es") == un._numbers_key(en_two, "en") == Counter(), "how a tie is settled is no quantity"
+    assert un._numbers_key("Una eliminatoria a dos partidos.", "es") == un._numbers_key("A tie over two legs.", "en") == Counter()
+    assert un._numbers_key("Ganó dos partidos seguidos.", "es") == un._numbers_key("It won two matches in a row.", "en") == Counter({2.0: 1})
 
     # a leg, when one match settles it or nobody knows; never a doubt in a tie of two
     first = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=1, away_goals=2)
@@ -800,6 +841,28 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
         "«the last four» are matches, never the semi-finals"
     assert said("Semifinal de la Copa.", "es", cup("Apertura - Play Offs")) == "" == said("Semifinal de la liga.", "es", league), \
         "a round with no name here, or a match day, is not judged"
+    # nobody goes through from a final (the second LAB: «Es una final a partido único: el ganador avanza y el perdedor queda eliminado»)
+    for lang, text in (("es", "Es una final a partido único: el ganador avanza y el perdedor queda eliminado."),
+                       ("en", "It is a single-match final: the winner advances and the loser is eliminated."),
+                       ("es", "Los dos buscan en la final el pase a la siguiente ronda.")):
+        assert "a round after the final" in said(text, lang, cup("Final", "single_match")), text
+        assert "a round after the final" not in said(text.replace("final", "semifinal").replace("semifinal:", "semifinal,"), lang,
+                                                     cup("Semi-finals", "single_match")), text
+    assert said("Los dos se enfrentan en la final de la Copa, a partido único.", "es", cup("Final", "single_match")) == ""
+
+    # a label with more matches than its round can hold is not the round's name: the Turkish cup's 27 «Semi-finals»
+    filed = cup("Semi-finals", "single_match", size=27)
+    assert un.round_named("Semi-finals", 27) is None and un.round_named("Final", 4) is None, "Brazil's Serie B files two ties as «Final»"
+    assert un.round_named("Semi-finals", 4) == un.round_named("Semi-finals") and un.round_named("4th Round", 27) is not None
+    assert un.round_named("Semi-finals", 0) is None, "no match of the season is filed under the label any more: the provider renamed it"
+    told_filed = un.spelled_out(filed.facts[0], MU, LIV, filed.tie)
+    assert told_filed["round_es"] == told_filed["round_en"] == un.ROUND_NOT_KNOWN.format(n=27) and told_filed["tie"] == un.TIE_SAID["single_match"]
+    for lang, text in (("es", "Semifinal de la Copa, eliminatoria a partido único entre los dos equipos."),
+                       ("es", "El ganador avanza a la final y el perdedor queda eliminado."),
+                       ("en", "Semi-final of the Copa, a single-match knockout tie between the two.")):
+        assert "that is not the round's name" in said(text, lang, filed), text
+        assert said(text, lang, cup("Semi-finals", "single_match", size=2)) == "", text
+    assert said("Los dos se enfrentan en la Copa, en una eliminatoria a partido único.", "es", filed) == ""
     quoted = inp(competition="Copa", facts=(F("P:fixture", "summary", "match_intro", competition="Copa", round="4th Round"),),
                  news=(news(101, "CONFIRMED", "El club prioriza la semifinal de la Libertadores."),), tie={"kind": "single_match"})
     assert "names a round" not in (un.check_sentence(un.SentenceOut(text="Según Marca, el club prioriza la semifinal de la Libertadores.",

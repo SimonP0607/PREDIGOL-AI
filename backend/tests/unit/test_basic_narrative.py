@@ -99,10 +99,11 @@ def test_the_lead_names_the_round_and_how_it_is_settled_ia343() -> None:
     """The round by its name (``job.round_named``) and, when the packet's phase knows it, how it is settled (IA-344). The story marks a
     neutral ground only when the catalogue knows it (true or absent): a final or a semi-final that is not a leg of two may be at a
     ground that is neither side's, so its lead says the two sides meet; a leg of a tie, or any other round, has its host."""
-    def lead(lang: str = "es", tie: str | None = None, **intro: Any) -> str:
+    def lead(lang: str = "es", tie: str | None = None, size: int | None = None, **intro: Any) -> str:
         facts = tuple(F("P:fixture", "summary", "match_intro", **{"competition": "Copa Uruguay", **intro}) if f.code == "match_intro"
                       else f for f in FACTS)
-        verdict = basic.told(story(facts=facts, competition="Copa Uruguay", tie={"kind": tie} if tie else {}))
+        seen = {**({"kind": tie} if tie else {}), **({"round_size": size} if size else {})}
+        verdict = basic.told(story(facts=facts, competition="Copa Uruguay", tie=seen))
         assert verdict.ok and verdict.content is not None, verdict.problems
         assert not verdict.dropped, verdict.dropped
         return text(verdict.content, lang, "summary")[0]
@@ -119,6 +120,9 @@ def test_the_lead_names_the_round_and_how_it_is_settled_ia343() -> None:
     assert lead(round="4th Round", tie="single_match") == f"{MU} recibe a {LIV} en la cuarta ronda de Copa Uruguay, a partido único."
     assert lead("en", round="Round of 128", tie="single_match") == f"{MU} hosts {LIV} in the round of 128 of Copa Uruguay, a single-match tie."
     assert lead(round="Round of 32") == f"{MU} recibe a {LIV} en los dieciseisavos de final de Copa Uruguay."
+    assert lead(round="Semi-finals", tie="single_match", size=27) == f"{MU} recibe a {LIV} en Copa Uruguay, a partido único.", \
+        "27 matches filed as «Semi-finals» are not the semi-finals: the round is not named"
+    assert lead(round="Semi-finals", tie="single_match", size=2) == f"{MU} y {LIV} se enfrentan en las semifinales de Copa Uruguay, a partido único."
     assert lead(round="Apertura - Play Offs") == f"{MU} recibe a {LIV} en Copa Uruguay.", "a round with no name here is not named"
     assert lead(round="Apertura - Play Offs", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de una eliminatoria de Copa Uruguay."
     assert lead("en", round="Apertura - Play Offs", tie="single_match") == f"{MU} hosts {LIV} in Copa Uruguay, a single-match tie."

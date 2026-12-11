@@ -19,8 +19,9 @@ saying which sentence. The corpus grows with every LAB that is read by hand.
 IA-344: ``rounds.jsonl`` holds what the readers' chronicles of 21 days said of the ROUND of a knockout match and of how it is settled (133
 matches, read on 11-dic-2026 against the calendar): each sentence with the provider's round, what the packet's phase knew of the tie
 (``tie``: a single match, the first or the second leg, or nothing) and the section it was written in. ``refuse``: «Es una final a partido
-único» of the first leg of a final, «un partido de eliminatoria en el que el ganador avanza» of a first leg, «semifinal» of a fourth
-round. ``pass``: the same words where they are true, and a round called by its name."""
+único» of the first leg of a final, «un partido de eliminatoria en el que el ganador avanza» of a first leg, «semifinal» of the 27
+matches the provider filed as «Semi-finals» (``round_size``; it was the fourth round), «16 avos de final» of a round of 16. ``pass``:
+the same words where they are true, and a round called by its name."""
 
 from __future__ import annotations
 
@@ -73,7 +74,8 @@ def judged_round(row: dict[str, Any]) -> dict[str, str | None]:
         lead.append(story.Fact("P:dossier.context.second_leg", "summary", "first_leg", {"home_goals": 0, "away_goals": 0}))
     inp = un.NarrativeInput(fixture_id=0, packet_id=0, data_at=dt.datetime(2026, 12, 11, tzinfo=dt.UTC), story_hash="corpus",
                             home=str(row["home"]), away=str(row["away"]), competition=str(row["competition"]), facts=tuple(lead),
-                            news=(), caps={}, tie={"kind": row["tie"]} if row["tie"] else {})
+                            news=(), caps={}, tie={**({"kind": row["tie"]} if row["tie"] else {}),
+                                                   **({"round_size": row["round_size"]} if row.get("round_size") else {})})
     whole, lang, section = un.fold(str(row["text"])), str(row["lang"]), str(row["section"])
     return {"legs": un._legs_problem(whole, lang, lead if section == "summary" else [], inp, section),
             "round": un._round_problem(whole, lang, inp)}

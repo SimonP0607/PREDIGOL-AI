@@ -792,10 +792,19 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     content = {**STORY, "fixture": {**STORY["fixture"], "round": "Semi-finals"},
                "phase": {"tie": {"format": "two_legged", "leg": 1, "legs": 2, "outlook": {"kind": "first_leg"}}}}
     fid, _, ids = match(db, world, seed, content=content)
+    db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE id = %s", (fid,))
     inp = un.build_input(db, fid, at=RUN_AT)
-    assert not isinstance(inp, str) and inp.tie == {"kind": "first_leg"}
+    assert not isinstance(inp, str) and inp.tie == {"kind": "first_leg", "round_size": 1}
     intro = next(f for f in inp.body()["facts"] if f["code"] == "match_intro")["params"]
     assert intro["tie"] == un.TIE_SAID["first_leg"] and (intro["round_es"], intro["round_en"]) == ("las semifinales", "the semi-finals")
+    with db.transaction(force_rollback=True):  # five matches filed under «Semi-finals»: more than the round can hold
+        db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE competition_season_id = %s AND id IN "
+                   "(SELECT id FROM core.fixtures WHERE competition_season_id = %s AND id <> %s ORDER BY id LIMIT 4)",
+                   (seed.season_id, seed.season_id, fid))
+        crowded = un.build_input(db, fid, at=RUN_AT)
+        assert not isinstance(crowded, str) and crowded.tie == {"kind": "first_leg", "round_size": 5}
+        named = next(f for f in crowded.body()["facts"] if f["code"] == "match_intro")["params"]
+        assert named["round_es"] == un.ROUND_NOT_KNOWN.format(n=5), "a label that cannot be the round's name names no round"
     wrong, right = answer(ids), answer(ids)
     wrong["es"]["summary"][0] = S("Semifinal de la Premier League, una eliminatoria a partido único entre el Manchester United y el "
                                   "Liverpool.", "P:fixture")
@@ -806,7 +815,7 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     report = run(db, model)
     assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
     assert "settled in one match" in model.asked[1].user and "it is the first leg of two" in model.asked[1].user
-    assert '"tie": "the FIRST leg of a tie of two matches' in model.asked[0].user, "the model was told before it wrote"
+    assert f'"tie": "{un.TIE_SAID["first_leg"]}"' in model.asked[0].user, "the model was told before it wrote"
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and shown["es"][0]["sentences"][0]["text"].startswith("El Manchester United recibe al Liverpool en la ida")
     monkeypatch.setenv(reading_service.BASIC_SWITCH, "shadow")

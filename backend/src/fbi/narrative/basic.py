@@ -119,7 +119,8 @@ def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
     if friendly is not None:  # no competition to name («Friendlies») and, often, no host
         return f"{inp.home} y {inp.away} juegan un amistoso.", f"{inp.home} and {inp.away} play a friendly.", [f.ref, friendly.ref]
     comp = str(f.params.get("competition") or inp.competition)
-    day, named, kind = f.params.get("match_day"), job.round_named(f.params.get("round")), inp.tie.get("kind")
+    named = job.round_named(f.params.get("round"), inp.tie.get("round_size"))  # None too when the label cannot be the round's name
+    day, kind = f.params.get("match_day"), inp.tie.get("kind")
     two_legs = kind in TIE_WORDS or any(x.code == "first_leg" for x in facts)
     es, en = f"{inp.home} recibe a {inp.away}", f"{inp.home} hosts {inp.away}"
     if f.params.get("neutral") is True:
