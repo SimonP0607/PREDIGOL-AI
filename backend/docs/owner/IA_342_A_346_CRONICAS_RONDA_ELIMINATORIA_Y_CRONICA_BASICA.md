@@ -22,7 +22,7 @@ Antes de usar ese dato lo medí contra el calendario (30 días, competiciones se
 
 **4. «Según R1».** Al leer la primera crónica que escribió el lote anterior ya desplegado (Cruz Azul–Chivas, 11-dic) encontré «Según R1 de Mundo Deportivo, Richard Ledezma está prácticamente descartado». «R1» no es un medio: es la etiqueta que la investigación pone a cada página que lee. En 7 días, **769 de las 9.633 afirmaciones de noticias de la web (8 %, de 96 partidos)** la llevan escrita como si fuera la fuente («Según R2, Bartosz Mazurek puede jugar…», «R3 indica que…»), y **12 frases de crónicas de lectores** la repitieron («Según R1, Odobert y Simons son bajas de larga duración», del Tottenham).
 
-**5. En las vueltas, el visitante puesto de anfitrión.** No lo encontré en las crónicas publicadas, sino al leer las de un laboratorio de este mismo lote: en 2 de 7 vueltas el modelo escribió «Partido de vuelta de la final de la Segunda División, en el que Colón recibe a Atenas tras ganar la ida 2-0 en su campo» (la vuelta la recibía Atenas) y «Gwangju FC visita a Seoul E-Land FC tras el 1-1 de la ida» (recibía Gwangju). Al contar la ida en su campo, arrastra ese campo al partido de hoy. Ningún control leía quién recibe hoy.
+**5. En las vueltas, el visitante puesto de anfitrión.** No lo encontré en las crónicas publicadas, sino al leer las de los laboratorios de este mismo lote: en 3 de 10 vueltas (2 de 7 en uno, 1 de 3 en otro) el modelo escribió «Partido de vuelta de la final de la Segunda División, en el que Colón recibe a Atenas tras ganar la ida 2-0 en su campo» (la vuelta la recibía Atenas), «Gwangju FC visita a Seoul E-Land FC tras el 1-1 de la ida» (recibía Gwangju) y «Brøndby visita a Nykobing FC en el partido de vuelta» (recibía el Brøndby). Al contar la ida en su campo, arrastra ese campo al partido de hoy. Ningún control leía quién recibe hoy.
 
 **6. Lo que había quedado anotado del lote anterior:** el marcador contado con los goles del anfitrión en segundo lugar («St. Pölten ganó 0-1 en su casa») y el marcador con la palabra equivocada («un empate 4-1»).
 
@@ -30,7 +30,7 @@ Antes de usar ese dato lo medí contra el calendario (30 días, competiciones se
 
 ### IA-342 · Las frases leídas a mano quedan como prueba
 
-- **El corpus.** 819 frases reales, cada una con los datos que citaba y lo que encontré al leerla: 532 sobre partidos pasados (`past_matches.jsonl`: 262 falsas, 267 ciertas, 3 abiertas) y 287 sobre la ronda (`rounds.jsonl`, de IA-344: 69 falsas, 212 ciertas, 6 abiertas). Es una prueba del CI: ningún cambio en un control puede volver a enseñar una frase leída falsa, ni quitar una leída cierta, sin que la prueba diga cuál. Las «abiertas» son frases falsas que todavía no juzga ningún control; el día que uno las rechace, la prueba obliga a pasarlas a «falsas».
+- **El corpus.** 823 frases reales, cada una con los datos que citaba y lo que encontré al leerla: 536 sobre partidos pasados (`past_matches.jsonl`: 264 falsas, 267 ciertas, 5 abiertas) y 287 sobre la ronda (`rounds.jsonl`, de IA-344: 69 falsas, 212 ciertas, 6 abiertas). Es una prueba del CI: ningún cambio en un control puede volver a enseñar una frase leída falsa, ni quitar una leída cierta, sin que la prueba diga cuál. Las «abiertas» son frases falsas que todavía no juzga ningún control; el día que uno las rechace, la prueba obliga a pasarlas a «falsas».
 - **El marcador, con el anfitrión primero.** A cada enfrentamiento y a la ida se les añade, en lo que recibe el modelo, el marcador tal como se leyó ese día («Sturm Graz 0-1 St. Pölten»). Y un marcador suelto contado en el campo de un equipo, sin decir quién ganó, tiene que llevar primero los goles del anfitrión.
 - **Un empate es un marcador igualado.** Se rechaza «un empate 4-1», «ganó 1-1», «perdió 0-0» (salvo penales o prórroga dichos en la frase).
 - **«La ida la ganó San Luis»**: el control de la ida ya lee el sujeto detrás del verbo (antes daba por ganador al equipo nombrado antes).
@@ -48,6 +48,8 @@ Antes de usar ese dato lo medí contra el calendario (30 días, competiciones se
 
 - Una frase con un verbo de hoy entre los nombres de los dos equipos («recibe a», «visita a», «hosts», «visits», «is at home to») se compara con el local del partido. Si pone de anfitrión al visitante, se rechaza y el modelo recibe el motivo: quién juega hoy en casa y, en una vuelta, que la ida se jugó en el otro campo.
 - No se juzga en campo neutral, ni cuando la frase cuenta otro partido («en la ida, Colón recibe a Atenas», «recibió», «hosted»).
+- **Los nombres, como los escribe el modelo.** El proveedor escribe «Brondby» y el modelo «Brøndby»; «Slask Wroclaw» y «Śląsk Wrocław». Con la ø o la ł, el nombre no era de nadie y ningún control de equipo leía la frase: así pasó «Brøndby visita a Nykobing FC». Ahora esas letras se leen como las del proveedor, en todos los controles.
+- **En una vuelta, «el ganador de este partido se queda con el título» se rechaza.** Lo escribió un laboratorio de la vuelta de una final cuya ida tuvo ganador: el título es del ganador de la eliminatoria, no del de hoy. Lo que vale cada resultado de la vuelta lo escribe el código (IA-339).
 - Y un arreglo del control de la ida (IA-339): «Atenas recibe a Colón en casa tras ganar Colón la ida en su campo» ya no se rechaza. Lo que va antes de «tras» o «after» es el campo de hoy, no el de la ida.
 
 ### IA-345 · «R1» no es un medio
@@ -94,27 +96,49 @@ Es el tercer nivel que pide el plan: cuando un partido no tiene crónica del mod
 - La primera pasada tenía una falsa alarma de un control, no de la plantilla: «La ida, en el campo de Recoleta, la ganó San Luis 3-2» se rechazaba porque el control leía «Recoleta» como ganador. Corregido el control (IA-342).
 - Al leer encontré que «X recibe a Y en la final» no se puede afirmar; de ahí la regla de las finales.
 
-**Laboratorios con presupuesto de laboratorio.** LAB_PENDIENTE
+**Laboratorios con presupuesto de laboratorio** (US$ 1,39 en total; el sobre de lectores no se tocó). Cada crónica se escribió dos veces, con los mismos datos: por el código desplegado y por esta rama.
 
-**Pruebas.** PRUEBAS_PENDIENTE
+*Seis pasadas sobre los mismos 40 partidos de eliminatoria* (20 idas, 13 a partido único, 7 vueltas):
+
+| Pasada | Desplegado: crónicas aceptadas · llamadas | Rama: aceptadas · llamadas | Idas que el desplegado contó como decididas ese día | Lo que enseñó |
+| --- | --- | --- | --- | --- |
+| 1 | 39 de 40 · 70 | 36 de 40 · 74 | 11 de 20 | El control rechazaba 12 frases ciertas («nada se decide hoy») |
+| 2 | 40 de 40 · 75 | 39 de 40 · 77 | 8 de 20 | El modelo repetía la instrucción al lector en 6 de 13 partidos únicos |
+| 3 | 40 de 40 · 63 | 37 de 40 · 71 | 9 de 20 | Sin un «nunca», 5 idas volvieron a salir «a partido único» (rechazadas) |
+| 4 | 40 de 40 · 65 | 38 de 40 · 80 | 7 de 20 | 8 idas «a partido único» (rechazadas); el visitante de anfitrión en 2 de 7 vueltas |
+| 5 | 40 de 40 · 64 | 39 de 40 · 69 | 7 de 20 | «En una final no pasa nadie», dicho al lector en 2 vueltas |
+| 6 | 39 de 40 · 64 | **40 de 40 · 68** | 10 de 20 | Una frase cierta rechazada («no decide quién pasa»), ya corregida |
+
+- **El código desplegado, sin que nadie le diga cómo se decide la ronda, se equivoca en 4 de cada 10 idas:** 52 de las 120 crónicas de ida que escribió en las seis pasadas decían «partido único», «se decide hoy» o «el ganador avanza». Y llamó «semifinal» a los tres partidos de la cuarta ronda de la Copa de Turquía en las cuatro pasadas en que el control ya lo medía.
+- **La rama, en la última pasada:** las 40 aceptadas, 4 llamadas más que el desplegado (68 frente a 64). Leí a mano todas las entradillas en español: ninguna ida contada como partido único, ninguna vuelta con el anfitrión cambiado, ninguna ronda mal nombrada, ninguna frase del glosario repetida al lector. De las 20 idas, 1 escribió «partido único» en algún intento y el control lo quitó.
+- **Por qué seis:** cada pasada enseñó algo que la repetición de solo lectura no puede enseñar, porque depende de cómo escribe el modelo cuando se le dice algo nuevo. La conclusión está en el código, junto a `TIE_SAID`: el modelo llama «a partido único» a toda eliminatoria, y lo que el glosario enuncia como un hecho, lo repite al lector; por eso a cada partido se le dan sus propias palabras y la lista de lo que no puede escribir.
+- Después de la sexta pasada cambié tres controles que no tocan lo que lee el modelo (los nombres con ø o ł, «el ganador de este partido se queda con el título» en una vuelta y «no decide quién pasa»). Aplicados a las 147 frases que la rama aceptó en esa pasada, no rechazan ninguna; y la repetición de 7 días con el código final da los mismos 33 rechazos.
+
+*Una pasada general* (30 partidos por jugar, 27 de liga y 3 vueltas): el código desplegado, 28 aceptadas de 30 con 55 llamadas; la rama, **30 de 30 con 53**. La huella de entrada es la misma en los 30: ningún partido se vuelve a pagar. Leí las frases en español de la rama sobre partidos pasados, cada una con sus datos. Encontré cuatro cosas, todas en este documento: «Brøndby visita a Nykobing FC» y «el ganador de este partido se queda con el título» (ya se rechazan), el orden de dos enfrentamientos del mismo mes (abierta) y «sin victorias locales» dicho de quien juega hoy en casa (ambigua; anotada).
+
+**Pruebas.** Unitarias nuevas: el corpus (4), la ronda y la eliminatoria (1, con más de 100 casos), quién recibe hoy (1), los nombres con sus letras (1), el campo dicho antes de «tras» (1), el marcador (2), «R1» (1) y la crónica básica (5). Integración: la crónica básica se escribe para el partido cuya crónica se rechaza, la del modelo va antes que la básica, y el dato de la eliminatoria llega al modelo y a los controles (3). En local, con el código final: 2.109 unitarias, 186 de integración y 1.029 de documentación aprobadas; `ruff` y `mypy` limpios.
 
 ## Qué verá el lector
 
 - **Nada nuevo todavía de la crónica básica:** queda apagada. Encenderla es un paso aparte, con muestra para el propietario, aviso a UX/UI y ensayo del kit.
-- En las eliminatorias, crónicas que dicen «ida», «vuelta» o «a partido único» solo cuando es así, y que llaman a la ronda por su nombre.
+- En las eliminatorias, crónicas que dicen «ida», «vuelta» o «a partido único» solo cuando es así, que llaman a la ronda por su nombre y que no cambian quién juega hoy en casa.
 - Las crónicas ya publicadas de partidos por jugar se revisan solas en la primera vuelta del trabajo tras el despliegue (IA-340): la frase que ya no pasa se quita.
 
 ## Lo que no hace
 
-- **El nombre que el proveedor da a la ronda se repite tal cual.** En algunas ligas llama «Final» a la eliminatoria de ascenso o de permanencia (Allsvenskan, K League 1, Serie B de Brasil): la crónica dice «la final de K League 1». Para decir qué decide hace falta el reglamento de cada competición (frente 1 del plan). Al modelo se le prohíbe decir que una ronda decide el título, un ascenso o un descenso si un dato de la tabla no lo dice; todavía no hay control que lo compruebe (una frase falsa leída: «define el campeonato», de la liguilla de ascenso de Chile, que cae por decir «a un único encuentro»).
+- **Qué decide una «Final» de liga.** El nombre que el proveedor da a la ronda se repite tal cual, y en algunas ligas llama «Final» a la eliminatoria de ascenso o de permanencia (Allsvenskan, K League 1 y 2, Serie B de Brasil): la crónica dice «la final de K League 1». Al modelo se le prohíbe decir que una ronda decide el título, un ascenso o un descenso si un dato de la tabla no lo dice, pero todavía no hay control que lo compruebe. En los laboratorios encontré una frase falsa que pasa: «la final, que decide el campeón de la competición», de la final de la promoción de la K League 2 (su ganador jugó después la eliminatoria de ascenso). Queda en el corpus como abierta, en los dos idiomas. En una copa la final da el título; en una liga hace falta el reglamento de cada competición (frente 1 del plan). Es el siguiente control que voy a hacer.
 - **Los nombres de las competiciones son los del catálogo:** «de Cup» (copa belga), «de FA Cup» sin artículo en la crónica básica.
-- **Quién recibe en una final a partido único** no se comprueba en la crónica del modelo (la básica no lo afirma). En los 21 días leídos no encontré ninguna que lo dijera mal.
+- **Un campo neutral que el catálogo no conoce.** El control de quién recibe se fía del local de la historia. La final de la Copa Uruguay se jugó en el Centenario sin esa marca: «Nacional recibe a Juventud» habría pasado. La crónica básica no lo afirma en finales ni semifinales a partido único.
+- **El orden de dos enfrentamientos del mismo mes.** «El último duelo, hace 8 meses, fue una victoria 3-2 de Kawasaki…; en el anterior, también hace 8 meses, Urawa ganó 2-0»: el último fue el de Urawa. Dos frases abiertas en el corpus.
+- **Frases que hablan de los datos** («no figuran bajas en los datos disponibles», «según la ficha»): 16 frases en 13 de los 133 partidos de eliminatoria de 21 días. No son falsas; son del sistema y no del partido. Anotado.
 - Siguen anotados del lote anterior: la sede de un equipo al que no se nombra, las cuentas de partidos («los dos partidos de esta eliminatoria»), «ninguno ha ganado de local» y lo que pasa con un global igualado. Nuevo: una causa que ningún dato da («llegan con marcadores cercanos, por lo que el cruce se disputa a un único partido»), 4 frases en el corpus como abiertas.
 - La marca de campo neutral del catálogo (`fixture_venue_class`) no llega a los modelos ni a la crónica mientras su regla no esté promovida; eso tiene su propia puerta y no lo toco.
+- **El origen de «R1»** en el extractor de noticias sigue pendiente (IA-345 solo impide que llegue al lector por la crónica).
 
 ## Riesgo y vuelta atrás
 
-- Más frases rechazadas puede dejar alguna crónica más sin aceptar. Lo mide el LAB A/B y lo sigue midiendo IA-341 cada día.
+- Más frases rechazadas pueden dejar alguna crónica más corta o costar una llamada más. En la última pasada de eliminatorias la rama aceptó 40 de 40 con 68 llamadas (el desplegado, 39 con 64); en la general, 30 de 30 con 53 (28 con 55). La cobertura (IA-341) lo sigue midiendo cada día.
+- El glosario que lee el modelo cambia para todos los partidos (la entradilla y el tipo de partido). La huella de entrada no cambia: ningún partido se vuelve a pagar.
 - La crónica básica no escribe nada mientras su interruptor esté en `off`. En `shadow` escribe filas de su propia versión (`user-narrative-v0`) que ningún lector ve.
 - No cambia ningún modelo, ninguna regla de picks, ningún interruptor encendido ni el diseño. `narrative.level` es un campo nuevo con valor por defecto.
 - Vuelta atrás: revertir el commit; con la básica encendida, volver su interruptor a `off`.

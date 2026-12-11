@@ -40,9 +40,9 @@ CHECK_OF = {"meeting": "meeting", "role": "meeting", "score order": "meeting", "
             "record": "record", "tie worth": "tie", "first leg": "tie", "tie format": "legs", "round name": "round"}
 """Which check refuses each kind of false sentence."""
 WHOLE_ROUNDS = {"open/round name": 2, "open/tie format": 4, "pass/round name": 95, "pass/tie format": 117, "refuse/round name": 38, "refuse/tie format": 31}
-WHOLE = {"open/meeting": 1, "open/results": 1, "open/role": 1, "pass/later": 1, "pass/latest": 12, "pass/meeting": 174,
+WHOLE = {"open/meeting": 3, "open/results": 1, "open/role": 1, "pass/later": 1, "pass/latest": 12, "pass/meeting": 174,
          "pass/results": 59, "pass/role": 21, "refuse/earlier": 30, "refuse/first leg": 6, "refuse/later": 36, "refuse/latest": 24,
-         "refuse/meeting": 112, "refuse/record": 18, "refuse/role": 12, "refuse/score order": 4, "refuse/tie worth": 20}
+         "refuse/meeting": 112, "refuse/record": 18, "refuse/role": 12, "refuse/score order": 4, "refuse/tie worth": 22}
 """How many rows of each verdict and kind the corpus has: a row lost or relabelled is seen here."""
 
 

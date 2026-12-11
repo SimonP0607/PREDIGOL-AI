@@ -489,7 +489,7 @@ TIE_SAID: Final[dict[str, tuple[str, str]]] = {
 """How the round is settled, in the words a sentence is to tell it with, in Spanish and in English - handed to the model beside the
 round's name (``spelled_out``: [tie_es] / [tie_en]), as the round's own name is; and what it must never be told as (``TIE_NEVER``).
 
-Five LABs (11-dic-2026, 40 knockout matches each, the deployed code against this one) taught it:
+Six LABs (11-dic-2026, 40 knockout matches each, the deployed code against this one) taught it:
   1-2  told in whole English sentences («ONE match settles the round today: there is no return leg»), 6 of 13 leads of single matches
        repeated them («un partido único que decide la ronda hoy sin partido de vuelta»); a first leg told «never a single match» was
        never called one (0 of 20);
@@ -498,11 +498,13 @@ Five LABs (11-dic-2026, 40 knockout matches each, the deployed code against this
   4    told in its own words in each language, the glossary naming no other case: the words were used as given («…en el partido de
        ida de la final; la vuelta está por jugarse») and 8 of 20 first legs added «una eliminatoria a partido único por ronda» all
        the same;
-  5    with ``TIE_NEVER`` and the glossary saying what «knockout» does not say: 2 of 20, both taken out by the check.
+  5    with ``TIE_NEVER`` and the glossary saying what «knockout» does not say: 2 of 20, both taken out by the check;
+  6    the same, with what a final is never told as in its own data (``FINAL_NEVER``): 1 of 20, taken out, and all 40 chronicles
+       accepted (39 by the deployed code, which told 10 of the 20 first legs as settled that day).
 «A partido único» is how the model writes the story's ``match_kind`` «knockout», whatever the tie: the deployed code, told nothing,
-writes it of 8 first legs in 20. And whatever the glossary states as a fact, the model may repeat to the reader («hoy nadie pasa de
-ronda», 6 leads of the fourth LAB; «En una final no pasa nadie», the fifth): what not to write is listed with the match's own data,
-as words to avoid, never as a sentence it could tell."""
+told 52 of its 120 first legs of the six LABs as settled in one match or that day. And whatever the glossary states as a fact, the
+model may repeat to the reader («hoy nadie pasa de ronda», 6 leads of the fourth LAB; «En una final no pasa nadie», the fifth): what
+not to write is listed with the match's own data, as words to avoid, never as a sentence it could tell."""
 TIE_NEVER: Final[dict[str, str]] = {
     "first_leg": "a single match; that today's winner goes through or that today's loser is out",
     "second_leg": "a single match",
@@ -741,9 +743,16 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+_PLAIN: Final = str.maketrans("øØłŁđĐðÐ\u0131", "oOlLdDdDi")
+"""Letters that are no accent to Unicode and that a writer puts back where the provider left them out: the provider's «Brondby» is
+written «Brøndby», its «Slask Wroclaw» «Śląsk Wrocław». Read as written, the name was nobody's and no check of a side read the
+sentence: «Brøndby visita a Nykobing FC en el partido de vuelta», of a second leg Brøndby hosts, passed the LAB A/B of 11-dic-2026.
+One letter for one letter, so a place in the folded text is still a place in the written one (``_raw_index``)."""
+
+
 def fold(text: str) -> str:
-    """Lower case without accents: «Está GARANTIZADO» -> «esta garantizado»."""
-    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
+    """Lower case without accents: «Está GARANTIZADO» -> «esta garantizado», «Brøndby» -> «brondby»."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.translate(_PLAIN)) if not unicodedata.combining(c)).lower()
 
 
 def _words(patterns: Iterable[str]) -> re.Pattern[str]:
@@ -2172,7 +2181,8 @@ TIE_WORTH: Final[dict[str, re.Pattern[str]]] = {
         r"|\b(?:prorroga|penales|penaltis|tanda de|tiempo extra|tiempo suplementario|alargue)\b"
         r"|\bpueden? perder\b|\bno perder por\b|\bpor (?:mas|menos) de \w+ goles?\b|\bpor \w+ goles? (?:o mas|o menos|de diferencia|de ventaja)\b"
         r"|\bgoles? de diferencia\b|\bpor al menos \w+ goles?\b"
-        r"|\b(?:remontar|remontada|dar(?:le)? (?:la )?vuelta a|voltear|revertir)\b"),
+        r"|\b(?:remontar|remontada|dar(?:le)? (?:la )?vuelta a|voltear|revertir)\b"
+        r"|\b(?:el ganador|el vencedor|quien gane|el que gane) (?:de (?:este|el) (?:partido|encuentro|duelo|choque)|de hoy|hoy|de esta noche)\b"),
     "en": re.compile(
         r"\b(?:need|needs|needing|needed|must|has to|have to|requires?|required)\b[^.;]{0,90}\b(?:win|draw|lose|score|goals?|overturn"
         r"|victory|defeat|result)\b|\b(?:enough|suffices?|sufficient)\b"
@@ -2182,10 +2192,13 @@ TIE_WORTH: Final[dict[str, re.Pattern[str]]] = {
         r"|puts?|would|is enough|levels?|forces?|holds?)\b"
         r"|\b(?:extra time|penalties|penalty shoot-?out|shoot-?out)\b"
         r"|\bcan (?:afford to )?lose\b|\bnot losing by\b|\bby (?:more|fewer|less) than \w+ goals?\b|\bby \w+ goals? or (?:more|fewer|less)\b"
-        r"|\bby at least \w+ goals?\b|\b(?:overturn\w*|turn (?:the tie|it|things) around|comeback)\b"),
+        r"|\bby at least \w+ goals?\b|\b(?:overturn\w*|turn (?:the tie|it|things) around|comeback)\b"
+        r"|\bthe winner of (?:this|today's|tonight's) (?:match|game|leg|second leg|return leg)\b"
+        r"|\bwhoever wins (?:today|tonight|this (?:match|game|leg))\b"),
 }
 """IA-339: the words that say what a result of TODAY does to a two-legged tie - what a side needs, what is enough, what a draw or a win by
-so many goals leaves, extra time and penalties (no fact says what follows a level aggregate)."""
+so many goals leaves, extra time and penalties (no fact says what follows a level aggregate). And «el ganador de este partido se queda
+con el título», of the second leg of a final whose first leg had a winner (LAB A/B of 11-dic-2026): the tie's winner does, not today's."""
 LED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bpor delante\b|\b(?:con|en|lleva|tiene|llega con|parte con)(?: la| una)? ventaja\b|\bla ventaja\b|\bventaja de\b"),
     "en": re.compile(r"\bahead\b|\blead\b|\bleads\b|\bleading\b|\bled\b|\badvantage\b|\bcushion\b|\bin front\b"),
@@ -2499,13 +2512,14 @@ SETTLED_TODAY: Final[dict[str, re.Pattern[str]]] = {
 }
 NOT_TODAY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bnada\b|\bno se (?:define|decide|resuelve)n?\b|\bno queda\w* (?:definid|decidid|resuelt)\w+|\bla vuelta\b"
-                     r"|\b" + _TIE_NOUN["es"] + r" de vuelta\b|\btodavia\b|\baun no\b|\bninguno\b"),
+                     r"|\b" + _TIE_NOUN["es"] + r" de vuelta\b|\btodavia\b|\baun no\b|\bninguno\b"
+                     r"|\bno (?:decide|define|resuelve|determina|decidira|definira)\b"),
     "en": re.compile(r"\bnothing\b|\b(?:not|n't|never) (?:be |yet )?(?:decided|settled)\b|\b(?:return|second) leg\b|\bnot yet\b|\byet to\b"
-                     r"|\bstill to\b|\bneither\b"),
+                     r"|\bstill to\b|\bneither\b|\b(?:not|n't) (?:decide|settle|determine)\b"),
 }
 """What turns those words around, or sends them to the return leg: «nada queda definido hoy», «el perdedor queda eliminado solo tras la
 vuelta», «nothing is settled today». The first LAB of this check (11-dic-2026) refused 12 such sentences of 20 first legs - every one
-true, the model saying in its own words what it had just been told."""
+true, the model saying in its own words what it had just been told; the sixth, «…así que no decide quién pasa de ronda»."""
 TODAY_DECIDES: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(
         r"\bel ganador (?:de este " + _TIE_NOUN["es"] + r" )?(?:avanza|pasa|sigue|clasifica|accede)\b"

@@ -722,6 +722,28 @@ def test_a_page_label_of_the_research_is_not_an_outlet_ia345() -> None:
     assert "«Según R1»" in un.SYSTEM
 
 
+def test_a_name_written_with_its_own_letters_is_the_sides_name_ia346() -> None:
+    """The LAB A/B of 11-dic-2026: «Brøndby visita a Nykobing FC en el partido de vuelta», of a second leg Brøndby hosts, passed every
+    check - the provider's «Brondby» written with its ø was nobody's name, and no check of a side read the sentence."""
+    assert (un.fold("Brøndby"), un.fold("Śląsk Wrocław"), un.fold("Đorđe"), un.fold("Bal\u0131kesirspor")) == (
+        "brondby", "slask wroclaw", "dorde", "balikesirspor")
+    assert un._raw_index("Brøndby ganó") is not None and len(un.fold("Brøndby ganó")) == len("Brøndby ganó")
+    leg = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=6, away_goals=1)
+    of = inp(news=(), home="Brondby", away="Nykobing FC", competition="DBU Pokalen",
+             facts=(F("P:fixture", "summary", "match_intro", competition="DBU Pokalen", round="Quarter-finals"), leg))
+
+    def said(text: str, lang: str = "es") -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture", leg.ref]), lang=lang, section="summary", inp=of) or ""
+
+    assert "tells Nykobing FC as today's host" in said("Brøndby visita a Nykobing FC en el partido de vuelta de los cuartos de final de la "
+                                                       "DBU Pokalen, tras ganar 6-1 en la ida.")
+    assert said("Brøndby recibe a Nykobing FC en el partido de vuelta de los cuartos de final de la DBU Pokalen, tras ganar 6-1 en la ida.") == ""
+    # … and what today's winner takes, in a second leg, is the tie's to say (the same LAB: «el ganador de este partido se queda con el título»)
+    assert "PrediGol writes itself" in said("En esta vuelta, el ganador de este partido se queda con la eliminatoria.")
+    assert "PrediGol writes itself" in said("Whoever wins today takes the tie.", "en")
+    assert said("El ganador de la eliminatoria se medirá al vencedor de la otra llave.") == ""
+
+
 def test_the_ground_told_before_after_is_todays_ia339() -> None:
     """The fifth knockout LAB (11-dic-2026): «…with Atenas hosting Colón at home after Colón won the first leg 2-0 on its own ground» was
     refused as «the first leg at home for Atenas». What stands before «after» / «tras» is today's match; the first leg comes after it."""
@@ -875,6 +897,11 @@ def test_the_round_and_how_it_is_settled_ia344() -> None:
             ("es", "Es una final a dos partidos, y el ganador de la serie avanza en la definición del torneo."),
             ("es", "Los dos se enfrentan en la ida de la final de la Copa, una eliminatoria que se decidirá en la vuelta.")):
         assert said(text, lang, cup("Final", "first_leg")) == "", text
+    for lang, text in (("es", "Es la ida de las semifinales de la Copa, así que este partido no decide quién pasa."),  # the sixth LAB
+                       ("en", "It is the first leg of the Copa semi-finals, so this match does not decide who goes through.")):
+        assert said(text, lang, cup("Semi-finals", "first_leg")) == "", text
+        told_so = said(text.replace("no decide", "decide").replace("does not decide", "decides"), lang, cup("Semi-finals", "first_leg"))
+        assert "settled today" in told_so or "settles who goes through" in told_so, text
     for lang, text in (("es", "Es una eliminatoria de copa a partido único, sin partido de ida ni de vuelta."),
                        ("en", "It is a knockout tie played as one match, with no first or second leg.")):
         assert said(text, lang, cup("Final", "single_match")) == "", text
