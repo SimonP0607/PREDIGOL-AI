@@ -176,11 +176,11 @@ def answer(ids: dict[str, int]) -> dict[str, Any]:
                      S("Lisandro Martínez, titular habitual, es baja por una lesión en el isquiotibial y Tom Heaton es duda por "
                        "un golpe.", "P:absences.home.1", "P:absences.home.2"),
                      S("Según sport.es, la baja de Lisandro Martínez está confirmada.", inj),
-                     S("Bruno Fernandes es su máximo goleador, con 4 goles en 810 minutos.", "P:dossier.players.home"),
+                     S("Bruno Fernandes lleva 4 goles en 9 partidos recientes.", "P:dossier.players.home"),
                      S("En casa suma 3 victorias y 1 empate en 4 partidos.", "P:dossier.teams.home")],
             "away": [S("El Liverpool llega tras ganar 3-0 en el campo del Chelsea, empatar 2-2 con el Everton y vencer 1-0 al "
                        "Newcastle.", "P:results.away.1", "P:results.away.2", "P:results.away.3"),
-                     S("Mohamed Salah, su máximo goleador, suma 7 goles en 900 minutos.", "P:dossier.players.away"),
+                     S("Mohamed Salah suma 7 goles en 10 partidos recientes.", "P:dossier.players.away"),
                      S("Según marca.com, Mohamed Salah es duda por unas molestias en el tobillo.", doubt),
                      S("Fuera de casa suma 2 victorias, 1 empate y 1 derrota en 4 partidos.", "P:dossier.teams.away")],
             "h2h": [S("Los últimos cruces fueron un 2-2 hace 6 meses y una victoria del Liverpool por 0-1 hace 12 meses.",
@@ -198,11 +198,11 @@ def answer(ids: dict[str, int]) -> dict[str, Any]:
                      S("Lisandro Martínez, a regular starter, is out with a hamstring injury and Tom Heaton is a doubt after a "
                        "knock.", "P:absences.home.1", "P:absences.home.2"),
                      S("According to sport.es, Lisandro Martínez's absence is confirmed.", inj),
-                     S("Bruno Fernandes is its top scorer, with 4 goals in 810 minutes.", "P:dossier.players.home"),
+                     S("Bruno Fernandes has 4 goals in 9 recent matches.", "P:dossier.players.home"),
                      S("At home it has 3 wins and 1 draw in 4 matches.", "P:dossier.teams.home")],
             "away": [S("Liverpool arrive after a 3-0 win at Chelsea, a 2-2 draw with Everton and a 1-0 win at Newcastle.",
                        "P:results.away.1", "P:results.away.2", "P:results.away.3"),
-                     S("Mohamed Salah, its top scorer, has 7 goals in 900 minutes.", "P:dossier.players.away"),
+                     S("Mohamed Salah has 7 goals in 10 recent matches.", "P:dossier.players.away"),
                      S("According to marca.com, Mohamed Salah is a doubt with discomfort in his ankle.", doubt),
                      S("Away from home it has 2 wins, 1 draw and 1 defeat in 4 matches.", "P:dossier.teams.away")],
             "h2h": [S("The last meetings were a 2-2 draw 6 months ago and a Liverpool win by 0-1 12 months ago.",

@@ -141,6 +141,21 @@ def _int(x: Any) -> int | None:
         return None
 
 
+def recent_scorer(listed: Any) -> Mapping[str, Any] | None:
+    """IA-349: the player a ``top_scorer`` fact tells - of the dossier's list (``fbi.intel.dossier.players_profile``: the six who
+    weighed most in the side's last ten matches, by minutes above all), the one with the MOST goals in those matches; level on goals,
+    the one the list has first (the one who played most: a goal in his only match is not preferred to a regular's). ``goals``,
+    ``minutes`` and ``matches`` are his in those matches and nothing else: not a season's, and a player outside the list may have
+    more - the fact names a scorer of the latest matches, never «the top scorer».
+
+    Until 11-dic-2026 it was the FIRST of the list with a goal - the one with most minutes - and the chronicle was told «the team's top
+    scorer»: 938 sentences of seven days of readers' chronicles (498 of 620 matches) called a player «máximo goleador», 301 of them a
+    player with fewer goals than another of the same list («Yamal es el máximo goleador del equipo con 6 goles» beside Raphinha's 11;
+    Brentford's K. Ajer with 2 beside Igor Thiago's 3) and all of them the goals of ten matches as if they were a season's."""
+    scorers = [p for p in listed or [] if isinstance(p, Mapping) and p.get("name") and (_int(p.get("goals")) or 0) > 0]
+    return max(scorers, key=lambda p: _int(p.get("goals")) or 0, default=None)
+
+
 def _team(content: Mapping[str, Any], side: str) -> str | None:
     name = _obj(_obj(content.get("fixture")).get(side)).get("name")
     return str(name) if name else None
@@ -365,11 +380,10 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
     absences = _obj(content.get("absences"))
     for side in SIDES:
         team = _team(content, side)
-        top = next((p for p in players.get(side) or [] if isinstance(p, Mapping) and (_int(p.get("goals")) or 0) > 0),
-                   None)
-        if top is not None and top.get("name"):
+        top = recent_scorer(players.get(side))
+        if top is not None:
             r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=str(top["name"]),
-                  goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")))
+                  goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")), matches=_int(top.get("apps")))
         listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
         if marks is not None:
             marked = _marked(listed, marks.get(side) or {})

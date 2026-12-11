@@ -761,6 +761,52 @@ def test_the_ground_told_before_after_is_todays_ia339() -> None:
     assert "the first leg at home for Atenas" in said("Atenas jugó en casa la ida, que Colón ganó 2-0.", "es")
 
 
+def test_the_goals_of_the_latest_matches_are_not_a_top_scorer_ia349() -> None:
+    """IA-349 (seven days of readers' chronicles to 11-dic-2026): 938 sentences of 498 matches called the story's ``top_scorer`` «su
+    máximo goleador» - a player picked for his minutes, with his goals in ten matches at most. The fact is told as what it is, in the
+    words handed with it, and no sentence calls a player the top scorer unless a piece of news it cites does."""
+    scorer = F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=3, minutes=895, matches=9)
+    facts = (*FACTS, scorer)
+    said = un.spelled_out(scorer, MU, LIV)
+    assert said == {"said_es": "3 goles en 9 partidos recientes", "said_en": "3 goals in 9 recent matches", "never": un.SCORER_NEVER}
+    one = F("P:dossier.players.home", "home", "top_scorer", side="home", team=MU, player="Kobbie Mainoo", goals=1, minutes=90, matches=1)
+    assert un.spelled_out(one, MU, LIV)["said_es"] == "1 gol en 1 partido reciente" and un.spelled_out(one, MU, LIV)["said_en"] == "1 goal in 1 recent match"
+    old = F("P:dossier.players.home", "home", "top_scorer", side="home", team=MU, player="Kobbie Mainoo", goals=2, minutes=400)
+    assert un.spelled_out(old, MU, LIV) == {"never": un.SCORER_NEVER}, "a story read before IA-349 has no matches: only what not to say"
+    assert "top scorer" not in un.GLOSSARY["top_scorer"] and "[said_es]" in un.GLOSSARY["top_scorer"] and "[never]" in un.GLOSSARY["top_scorer"]
+    assert "its top scorer" not in un.SYSTEM and "máximo goleador" not in un.SYSTEM, "what the prompt states, the model repeats"
+
+    def why(text: str, lang: str = "es", refs: tuple[str, ...] = ("P:dossier.players.away",), news: tuple[Any, ...] = ()) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="away", inp=inp(facts=facts, news=news))
+
+    for text in ("Su máximo goleador es Mohamed Salah, con 3 goles en 895 minutos.",
+                 "Mohamed Salah es el máximo goleador del equipo con 3 goles en 895 minutos.",
+                 "El máximo goleador, Mohamed Salah, tiene 3 goles en 895 minutos.",
+                 "Mohamed Salah encabeza su anotación con 3 goles en 895 minutos.",
+                 "Mohamed Salah, goleador del equipo, suma 3 goles.", "Su goleador es Mohamed Salah, con 3 goles.",
+                 "Mohamed Salah es el pichichi del Liverpool con 3 goles.", "La referencia goleadora es Mohamed Salah, con 3 goles.",
+                 "Mohamed Salah es el principal anotador, con 3 goles."):
+        assert "top scorer" in (why(text) or ""), text
+    for text in ("Their top scorer is Mohamed Salah, with 3 goals in 895 minutes.", "Mohamed Salah is the top scorer with 3 goals.",
+                 "Mohamed Salah, Liverpool's leading scorer, has 3 goals.", "Mohamed Salah leads their scoring with 3 goals.",
+                 "Mohamed Salah is their top goalscorer with 3 goals.", "Mohamed Salah tops the scoring charts with 3 goals."):
+        assert "top scorer" in (why(text, "en") or ""), text
+    # told as the fact gives it
+    assert why("Mohamed Salah lleva 3 goles en 9 partidos recientes.") is None
+    assert why("Mohamed Salah ha marcado 3 goles en 9 partidos recientes, en 895 minutos.") is None
+    assert why("Mohamed Salah has 3 goals in 9 recent matches.", "en") is None
+    assert why("Mohamed Salah, a forward who has scored 3 goals in 9 recent matches, travels with the squad.", "en") is None
+    assert "numbers not in what it cites" in (why("Mohamed Salah lleva 12 goles en 9 partidos recientes.") or "")
+    # a word that is not the claim
+    assert why("El Liverpool es el equipo más goleador ante este rival: 3 victorias en 8 enfrentamientos.", refs=("P:h2h",)) is None
+    assert why("Mohamed Salah, a scorer in 9 recent matches with 3 goals, is in the squad.", "en") is None
+    # the outlet's own claim: told with its source, as any news
+    claim = news(105, "CONFIRMED", "Mohamed Salah, máximo goleador del Liverpool, entra en la convocatoria.")
+    assert why("Según Marca, Mohamed Salah, máximo goleador del Liverpool, entra en la convocatoria.", refs=("E:105",), news=(claim,)) is None
+    assert "top scorer" in (why("Según Marca, Mohamed Salah, máximo goleador del Liverpool, es duda.", refs=("E:102",),
+                                news=(news(102, "PROBABLE", DOUBT),)) or ""), "a piece of news that does not say it"
+
+
 def test_who_hosts_today_ia346() -> None:
     """IA-346: the fourth knockout LAB (11-dic-2026) wrote the story's away side as today's host in two second legs of seven - «…en el
     que Colón recibe a Atenas tras ganar la ida 2-0 en su campo» of a second leg Atenas hosts: the first leg's ground carried over to
@@ -1068,14 +1114,14 @@ def test_the_record_at_the_venue_of_today_ia338() -> None:
     """IA-338: ``venue_record`` is the home side's record at home and the away side's record away - never the other."""
     facts = (F("P:dossier.teams.home", "home", "venue_record", side="home", team=MU, n=5, wins=3, draws=1, losses=1),
              F("P:dossier.teams.away", "away", "venue_record", side="away", team=LIV, n=5, wins=1, draws=1, losses=3),
-             F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=3, minutes=895),
+             F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=3, minutes=895, matches=10),
              F("P:results.away.1", "away", "result", side="away", team=LIV, opponent="Everton", venue="home", goals_for=2, goals_against=1,
                outcome="W", competition="Premier League", order=1))
 
     def why(text: str, lang: str = "es", refs: tuple[str, ...] = ("P:dossier.teams.away",), section: str = "away") -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section=section, inp=inp(facts=facts, news=()))
 
-    assert "home record of the away side" in (why("Su máximo goleador es Mohamed Salah, con 3 goles en 895 minutos, y en su casa tiene 1 "
+    assert "home record of the away side" in (why("Mohamed Salah lleva 3 goles en 10 partidos recientes, y en su casa el equipo tiene 1 "
                                                   "victoria, 1 empate y 3 derrotas en 5 partidos.",
                                                   refs=("P:dossier.players.away", "P:dossier.teams.away")) or "")
     assert "home record of the away side" in (why("At home they have 1 win, 1 draw and 3 defeats in 5 matches.", "en") or "")
@@ -1924,7 +1970,9 @@ def test_the_last_place_leading_and_level_with_the_top_ia331() -> None:
     assert why("Liverpool lead the table.", "en") is None
     assert "puts a team first" in (why("Manchester United lead the table.", "en", refs=("P:stakes.home",)) or "")
     assert why("Manchester United recibe al Liverpool, en un duelo entre el líder de la tabla y el cuarto.") is None  # Liverpool leads
-    assert why("El delantero de Manchester United lidera la tabla de goleadores.") is None  # a player: not judged
+    # a player: not judged as a team's place - and no fact tells who leads a scorers' list (IA-349)
+    assert "top scorer" in (why("El delantero de Manchester United lidera la tabla de goleadores.") or "")
+    assert why("El delantero de Manchester United lidera la tabla de asistencias.") is None
     assert "level on points with the top" in (why("Liverpool llega igualado en puntos con la cabeza de la tabla.",
                                                   refs=("P:stakes.away", "P:stakes.away.d")) or "")
     assert why("Liverpool llega igualado en puntos con la cabeza de la tabla.", f=facts[:2] + level,
