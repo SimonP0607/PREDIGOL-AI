@@ -270,11 +270,13 @@ def test_the_position_of_a_side_in_no_zone_ia352() -> None:
     assert es(u=(2, "promotion"), rank=0) == f"{T} está a 2 puntos de la zona de ascenso." and said(rank=0) is None
     assert said(u=(8, "relegation"), d=(4, "relegation"), p={"pressure": "relegation"}, rank=12) is None
     # the sentence stands on the facts it tells: the position's own, and the others' when it tells them
-    for kw, refs in (({"d": (20, "relegation"), "rank": 9}, ["P:stakes.home.rank"]),
-                     ({"u": (2, "promotion"), "rank": 4}, ["P:stakes.home.rank", "P:stakes.home"]),
-                     ({"z": (17, "relegation"), "rank": 17}, ["P:stakes.home"]), ({"u": (2, "promotion")}, ["P:stakes.home"])):
-        told = un.side_table(T, table(**kw))
-        assert told is not None and told[2] == refs, kw
+    cases: list[tuple[dict[str, Any], list[str]]] = [
+        ({"d": (20, "relegation"), "rank": 9}, ["P:stakes.home.rank"]),
+        ({"u": (2, "promotion"), "rank": 4}, ["P:stakes.home.rank", "P:stakes.home"]),
+        ({"z": (17, "relegation"), "rank": 17}, ["P:stakes.home"]), ({"u": (2, "promotion")}, ["P:stakes.home"])]
+    for facts, refs in cases:
+        told = un.side_table(T, table(**facts))
+        assert told is not None and told[2] == refs, facts
 
 
 def _as_a_models(team: str, facts: list[story.Fact]) -> list[str]:
