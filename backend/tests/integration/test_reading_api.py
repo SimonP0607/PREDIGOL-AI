@@ -172,6 +172,32 @@ def test_a_match_without_a_packet_has_a_shorter_reading_that_says_so(
     assert [f["params"]["market"] for f in got["conclusion"] if f["code"] == "likely"] == ["1X2", "OU", "BTTS"]
 
 
+def test_every_fact_of_the_table_carries_the_sides_position_and_a_side_that_has_not_played_has_none_ia352(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-352: the position of a side on every fact of its table (a side in no zone had none); and nothing of the table of a side with
+    no match and no point in it - before its first match the order comes from no result. The reading reads the side's own row of the
+    packet's ``standings`` for it."""
+    fid = match_with_forecast(world)
+    content = {**CONTENT, "stakes": {
+        "home": {"rank": 9, "zone": None, "gap_up": 4, "zone_above": "europe", "gap_down": 5, "zone_below": "relegation",
+                 "pressure": "europe"},
+        "away": {"rank": 1, "zone": "title", "gap_up": None, "gap_down": 2, "zone_below": "europe", "pressure": "title"}},
+        "standings": {"home": {"rank": 9, "points": 12, "played": 9}, "away": {"rank": 1, "points": 22, "played": 9}}}
+    store_packet(db, fid, content, [])
+    got = sections(client(db, "USER", monkeypatch).get(url(fid)).json())
+    table = [f for f in got["context"] if f["code"].startswith("stakes_")]
+    assert [(f["code"], f["params"]["side"], f["params"]["rank"]) for f in table] == [
+        ("stakes_gap_up", "home", 9), ("stakes_gap_down", "home", 9), ("stakes_pressure", "home", 9),
+        ("stakes_zone", "away", 1), ("stakes_gap_down", "away", 1), ("stakes_pressure", "away", 1)]
+    # the first matchday: the provider's table lists the sides before any has played
+    other = world.fixture()
+    first_day = {**content, "standings": {"home": {"rank": 9, "points": 0, "played": 0}, "away": {"rank": 1, "points": 0, "played": 0}}}
+    store_packet(db, other, first_day, [])
+    got = sections(client(db, "USER", monkeypatch).get(url(other)).json())
+    assert [f["code"] for f in got["context"] if f["code"].startswith("stakes_")] == []
+    assert "stakes_pressure" not in codes(got["key_points"]), "nor among the key points"
+
+
 def test_risks_are_never_empty_and_a_match_without_a_forecast_says_why(
         db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     fid = world.fixture()

@@ -569,8 +569,10 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
  WHERE f.id = %(f)s
 """
 
-PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "scenarios", "form", "schedule", "h2h", "absences", "lineups", "market",
-                        "quality")
+PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "form", "schedule", "h2h", "absences", "lineups",
+                        "market", "quality")
+"""The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``context`` reads its
+matches played and its points)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
