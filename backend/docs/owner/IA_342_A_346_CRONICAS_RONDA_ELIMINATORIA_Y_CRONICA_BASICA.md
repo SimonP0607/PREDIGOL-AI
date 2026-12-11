@@ -91,6 +91,8 @@ Es el tercer nivel que pide el plan: cuando un partido no tiene crónica del mod
 - «Nobody goes through today», de la ida de una final: 4 frases ciertas rechazadas como «una ronda después de la final».
 - «Se juega en dos partidos» / «played over two matches»: la primera versión quitaba el «dos» en un idioma y no en el otro, y rechazaba el par por decir lo mismo. Ahora se juzga el par.
 - «A 0-1 defeat for New England away to Philadelphia», de un partido pasado, lo tomaba el control de quién recibe por el partido de hoy.
+- «Así que no decide quién pasa de ronda», de una ida: se rechazaba por contener «decide quién pasa».
+- «Atenas recibe a Colón en casa tras ganar Colón la ida en su campo»: el control de la ida, ya desplegado, leía «en casa» como el campo de la ida.
 
 **La crónica básica sobre partidos reales** (solo lectura, sin modelo): los 792 partidos jugados en 7 días. **792 de 792 tienen crónica básica y ninguna frase fue rechazada por los controles.** De los 200 partidos sin crónica del modelo, los 200 la tendrían. Leí contra sus datos las plantillas de todas las formas distintas (3.083 frases en español agrupadas por forma), una muestra de crónicas enteras de partidos sin crónica y todas las entradillas de rondas con nombre en los dos idiomas.
 - La primera pasada tenía una falsa alarma de un control, no de la plantilla: «La ida, en el campo de Recoleta, la ganó San Luis 3-2» se rechazaba porque el control leía «Recoleta» como ganador. Corregido el control (IA-342).
@@ -116,7 +118,7 @@ Es el tercer nivel que pide el plan: cuando un partido no tiene crónica del mod
 
 *Una pasada general* (30 partidos por jugar, 27 de liga y 3 vueltas): el código desplegado, 28 aceptadas de 30 con 55 llamadas; la rama, **30 de 30 con 53**. La huella de entrada es la misma en los 30: ningún partido se vuelve a pagar. Leí las frases en español de la rama sobre partidos pasados, cada una con sus datos. Encontré cuatro cosas, todas en este documento: «Brøndby visita a Nykobing FC» y «el ganador de este partido se queda con el título» (ya se rechazan), el orden de dos enfrentamientos del mismo mes (abierta) y «sin victorias locales» dicho de quien juega hoy en casa (ambigua; anotada).
 
-**Pruebas.** Unitarias nuevas: el corpus (4), la ronda y la eliminatoria (1, con más de 100 casos), quién recibe hoy (1), los nombres con sus letras (1), el campo dicho antes de «tras» (1), el marcador (2), «R1» (1) y la crónica básica (5). Integración: la crónica básica se escribe para el partido cuya crónica se rechaza, la del modelo va antes que la básica, y el dato de la eliminatoria llega al modelo y a los controles (3). En local, con el código final: 2.109 unitarias, 186 de integración y 1.029 de documentación aprobadas; `ruff` y `mypy` limpios.
+**Pruebas.** Unitarias nuevas: el corpus (4), la ronda y la eliminatoria (1, con más de 100 casos), quién recibe hoy (1), los nombres con sus letras (1), el campo dicho antes de «tras» (1), el marcador (1), «R1» (1) y la crónica básica (5). Integración: la crónica básica se escribe para el partido cuya crónica se rechaza, la del modelo va antes que la básica, y el dato de la eliminatoria llega al modelo y a los controles (3). En local, con el código final: 2.109 unitarias, 186 de integración y 1.029 de documentación aprobadas; `ruff` y `mypy` limpios.
 
 ## Qué verá el lector
 
