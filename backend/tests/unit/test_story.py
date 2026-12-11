@@ -176,3 +176,15 @@ def test_the_scorer_of_a_story_is_the_one_with_most_goals_in_the_latest_matches_
         "level on goals: the one the dossier lists first - a goal in his only match is not preferred to a regular's")
     assert who([{"goals": 4}, "x", {"name": "C", "goals": "2"}]) == "C", "a shape is never trusted"
 
+
+def test_a_name_is_written_with_its_apostrophe_ia350() -> None:
+    """IA-350: the provider sends «N&apos;Diaye»; the facts a reader sees, and the checks of a chronicle, have «N'Diaye»."""
+    content = copy.deepcopy(CONTENT)
+    content["absences"]["home"]["players"] = [{"name": "A. N&apos;Diaye", "type": "Missing Fixture", "reason": "Knee Injury", "key": True}]
+    content["dossier"] = {"players": {"home": [{"name": "G. O&apos;Donkor", "goals": 2, "minutes": 90, "apps": 1}], "away": []}}
+    facts = told(content).facts
+    assert [f.params["player"] for f in facts if f.code == "absence" and f.section == "home"] == ["A. N'Diaye"]
+    assert [f.params["player"] for f in facts if f.code == "top_scorer"] == ["G. O'Donkor"]
+    assert [f.params["players"] for f in facts if f.code == "key_absences" and f.params["side"] == "home"] == [["A. N'Diaye"]]
+    assert reading.spelled("Mohamed Salah") == "Mohamed Salah" and reading.spelled(" K. N&apos;Sor ") == "K. N'Sor"
+

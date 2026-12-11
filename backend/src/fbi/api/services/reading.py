@@ -31,6 +31,7 @@ first) | ``on``.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 from collections.abc import Mapping, Sequence
@@ -139,6 +140,13 @@ def _int(x: Any) -> int | None:
         return int(x)
     except (TypeError, ValueError):
         return None
+
+
+def spelled(name: Any) -> str:
+    """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
+    «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
+    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name."""
+    return html.unescape(str(name)).strip()
 
 
 def recent_scorer(listed: Any) -> Mapping[str, Any] | None:
@@ -337,7 +345,7 @@ def _marked(listed: Sequence[Mapping[str, Any]], marks: Mapping[int, Sequence[st
         pid = _int(p.get("player_id"))
         m = [x for x in MARK_ORDER if pid is not None and x in (marks.get(pid) or ())]
         if m and p.get("name"):
-            found.append((min(MARK_ORDER.index(x) for x in m), i, str(p["name"]), m))
+            found.append((min(MARK_ORDER.index(x) for x in m), i, spelled(p["name"]), m))
     return [(name, m) for _, _, name, m in sorted(found)]
 
 
@@ -382,7 +390,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
         team = _team(content, side)
         top = recent_scorer(players.get(side))
         if top is not None:
-            r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=str(top["name"]),
+            r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=spelled(top["name"]),
                   goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")), matches=_int(top.get("apps")))
         listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
         if marks is not None:
@@ -391,7 +399,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
                 r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(marked),
                       players=[n for n, _ in marked][:MAX_PLAYERS], marks=[m[0] for _, m in marked][:MAX_PLAYERS])
             continue
-        key = [str(p["name"]) for p in listed if p.get("key") and p.get("name")]
+        key = [spelled(p["name"]) for p in listed if p.get("key") and p.get("name")]
         if key:
             r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(key),
                   players=key[:MAX_PLAYERS])
