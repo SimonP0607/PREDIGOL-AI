@@ -355,7 +355,10 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
     assert listed == set(un.GLOSSARY), sorted(listed ^ set(un.GLOSSARY))
     for code in un.GLOSSARY:  # … and a prompt whose model tells the table explains each code of it (the v4)
         assert f"- {code}: " in un.SYSTEM_TABLE_BY_MODEL
-    assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES), "IA-351: the readers' chronicle is not sent the table"
+    never_sent = {story.RANK_CODE}  # IA-352: each side's position is the code's alone - no model is sent it, no prompt explains it
+    assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
+    assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \
+        "IA-351: the readers' chronicle is not sent the table"
     in_story = {f.code for f in FACTS}
     assert in_story <= set(un.GLOSSARY), sorted(in_story - set(un.GLOSSARY))
 

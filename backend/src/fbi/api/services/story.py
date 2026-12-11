@@ -27,7 +27,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Final
 
@@ -129,6 +129,13 @@ class Story:
                 "caps": dict(self.caps)}
         return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str,
                                          separators=(",", ":")).encode()).hexdigest()
+
+    @property
+    def unranked(self) -> str:
+        """IA-352: the identity of this story without each side's position (``RANK_CODE``) - what its ``hash`` was before the
+        position was a fact of it, and what it is while no side has one. A chronicle written from that story tells this one too, all
+        but the positions, which only the code writes: the worker makes it this story's own (``fbi.narrative.job.carry``)."""
+        return replace(self, facts=tuple(f for f in self.facts if f.code != RANK_CODE)).hash
 
 
 # ── small readers of a JSON block: never trust a shape, never invent a value ─────────────────────────────────────────
@@ -302,9 +309,30 @@ def _risky(facts: Sequence[Fact], news: Sequence[NewsKey]) -> bool:
             or any(n.status in ("RUMOR", "CONTRADICTORY", "PROBABLE") for n in news))
 
 
+RANK_CODE: Final = "table_rank"
+def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-352: EACH SIDE'S POSITION IN ITS TABLE - a fact of the story, not of the structured reading: the sentence the code writes
+    of a side's table starts with it (``fbi.narrative.job.side_table``); no model is sent it. The reading gives a position only to a
+    side in a zone (``stakes_zone``), so most of a table had none, and a table whose zones the provider words in no way (South
+    Africa's, the English non-league's) had no fact at all. From the packet's ``stakes``: the table of the match's own stage as
+    ``fbi.ai.context.stakes`` read it - a knock-out round, a table that is not read (several groups under one name that cannot be told
+    apart) have none. Never of a side with no match and no point in it yet (``reading.not_started``), nor in a lower part of a split
+    league whose positions may be the part's own (``reading.part_ranked_anew``)."""
+    stakes, fixture, standings = _obj(content.get("stakes")), _obj(content.get("fixture")), _obj(content.get("standings"))
+    out: list[Fact] = []
+    for side in SIDES:
+        rank, team = _int(_obj(stakes.get(side)).get("rank")), _obj(fixture.get(side)).get("name")
+        if rank is None or rank < 1 or not team or reading_service.not_started(content, side):
+            continue
+        if reading_service.part_ranked_anew(_obj(standings.get(side)), rank):
+            continue
+        out.append(Fact(f"P:stakes.{side}.rank", side, RANK_CODE, {"side": side, "team": str(team), "rank": rank}))
+    return out
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+    facts = [*reading_facts(content), *rank_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}

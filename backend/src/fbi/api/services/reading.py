@@ -34,6 +34,7 @@ import hashlib
 import html
 import json
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -258,39 +259,71 @@ def _same_zone(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
     return not (place in PLACE_CODES and other_place in PLACE_CODES and place != other_place)
 
 
+def not_started(content: Mapping[str, Any], side: str) -> bool:
+    """IA-352: the side has no match and no point in its table yet - its row of the packet's ``standings`` says so. A phase that starts
+    with the points of the one before it (a championship group's) has a table from its first day; a packet that does not say how many
+    matches is read as before."""
+    row = _obj(_obj(content.get("standings")).get(side))
+    return _int(row.get("played")) == 0 and not _int(row.get("points"))
+
+
+_LOWER_PART: Final = re.compile(r"\b(?:relegr?ation|descenso|placement)\b")
+_LOWER_STAGE: Final = re.compile(r"\b(?:europe(?:an)?|europa league|conference league)\b.*\b(?:group|round|play[\s-]?offs?)\b"
+                                 r"|\bplay[\s-]?o(?:ff|ut)s?\b")
+_FIRST_PART: Final = re.compile(r"\b(?:championship|title|campeonato)\b")
+"""IA-352: the words of a table that is a lower part of a league that has split. ``_LOWER_PART``: in the table's name or its stage's
+(«Liga Pro: Relegation Group», «Relegration Group» - the provider's own spelling of Finland's -, «Liga Pro: Placement Group»).
+``_LOWER_STAGE``: in the stage's own name alone, without the competition's, which may itself say «Europa» or «Conference» («Jupiler
+Pro League: Europe Play-offs», a «Conference League Group»), unless it is the first part (``_FIRST_PART``: «Championship Play-offs»)."""
+
+
+def part_ranked_anew(row: Mapping[str, Any], rank: int) -> bool:
+    """IA-352: whether the side's table is a lower part of a league that has split and its positions may start again at 1. The
+    provider files such parts both ways: Ecuador's «Liga Pro: Relegation Group» keeps the league's own positions (11 to 16) and its
+    «Placement Group» too (7 to 10); Finland's «Relegration Group» counts its six sides from 1 (both read from the provider's tables,
+    6 and 11-dic-2026) - there the 7th of the league is filed 1st, and «es 1.º en la tabla» would be told of it. The packet's row
+    says the table's name (``group``), its stage's (``stage``) and how many sides it has (``teams``): in a lower part by its name, a
+    position within the number of its sides may be the part's own count, and is not told - the zone and the distances, which are the
+    part's own too, are. (A «Championship Group» is the top of its league: its positions are the league's.)"""
+    group, stage = str(row.get("group") or "").lower(), str(row.get("stage") or "").lower()
+    own = f"{group.rsplit(':', 1)[1] if ':' in group else ''} {stage}"
+    if not (_LOWER_PART.search(f"{group} {stage}") or (_LOWER_STAGE.search(own) and not _FIRST_PART.search(own))):
+        return False
+    teams = _int(row.get("teams"))
+    return teams is None or rank <= teams
+
+
 def context(r: Reading, content: Mapping[str, Any]) -> None:
     """What the match is worth to each side, the tie it belongs to, what each result does to the table and the calendar.
 
-    IA-352 (11-dic-2026): every fact of a side's table carries its position (``rank``). Only ``stakes_zone`` did, so a side in no zone
-    - most of a table - had no position among its facts, and the sentence the code writes of its table (``fbi.narrative.job.side_table``,
-    IA-351) could tell its distances and not where it stands. And a side with no match and no point in its table yet has no fact of it:
-    before the first match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won
-    (a phase that starts with the points of the one before it - a championship group's - has a table from its first day)."""
+    IA-352 (11-dic-2026): a side with no match and no point in its table yet has no fact of it (``not_started``): before the first
+    match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won. And in a lower
+    part of a split league whose positions may be the part's own, a zone is told without its position (``part_ranked_anew``)."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
         s = _obj(stakes.get(side))
         team, ref = _team(content, side), f"packet:stakes.{side}"
         rank = _int(s.get("rank"))
-        row = _obj(_obj(content.get("standings")).get(side))
-        if _int(row.get("played")) == 0 and not _int(row.get("points")):
+        if not_started(content, side):
             continue  # IA-352: a side with no match and no point in its table yet has no place in it to tell
+        if rank is not None and part_ranked_anew(_obj(_obj(content.get("standings")).get(side)), rank):
+            rank = None  # IA-352: the 5th of a relegation group counted from 1 is not the 5th of its league
         p = _obj(s.get("places")) if v6 else {}
         extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
-        at = {"rank": rank} if rank is not None and rank >= 1 else {}  # IA-352: the side's position, on every fact of its table
         if s.get("zone") in ZONES:
             r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
         if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
             above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above, **at)
+            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
         if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
             below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below, **at)
+            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
         pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
         if pressure in PRESSURES:
-            more: dict[str, Any] = dict(at)
+            more: dict[str, Any] = {}
             if p:
                 if p.get("pressure_place") in PLACE_CODES:
                     more["place"] = p["pressure_place"]
@@ -571,8 +604,8 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "form", "schedule", "h2h", "absences", "lineups",
                         "market", "quality")
-"""The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``context`` reads its
-matches played and its points)."""
+"""The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
+its matches played and its points)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)

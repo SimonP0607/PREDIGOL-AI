@@ -44,18 +44,17 @@ T = "Nacional"
 def table(side: str = "home", team: str = T, *, z: tuple[Any, ...] | None = None, u: tuple[Any, ...] | None = None,
           d: tuple[Any, ...] | None = None, p: dict[str, Any] | None = None, rank: int | None = None) -> list[story.Fact]:
     """The facts of the table of one side: ``z`` (rank, zone[, place]), ``u`` and ``d`` (gap, zone[, place]), ``p`` the pressure's params;
-    ``rank`` (IA-352) the position the facts that are not its zone carry, as the reading gives them (a side in a zone: its zone's)."""
+    ``rank`` (IA-352) the story's own fact of the side's position (``story.rank_facts``: every side of a table that is read has one)."""
     ref = f"P:stakes.{side}"
-    at = {"rank": rank if z is None else z[0]} if rank is not None else {}
 
     def of(code: str, x: tuple[Any, ...], first: str) -> story.Fact:
-        more = {} if code == "stakes_zone" else at
-        return F(ref, side, code, side=side, team=team, **{first: x[0], "zone": x[1], **({"place": x[2]} if len(x) > 2 else {}), **more})
+        return F(ref, side, code, side=side, team=team, **{first: x[0], "zone": x[1], **({"place": x[2]} if len(x) > 2 else {})})
 
     out = [of("stakes_zone", z, "rank")] if z is not None else []
     out += [of("stakes_gap_up", u, "gap")] if u is not None else []
     out += [of("stakes_gap_down", d, "gap")] if d is not None else []
-    return out + ([F(ref, side, "stakes_pressure", side=side, team=team, **{**p, **at})] if p is not None else [])
+    out += [F(ref, side, "stakes_pressure", side=side, team=team, **p)] if p is not None else []
+    return out + ([F(f"{ref}.rank", side, story.RANK_CODE, side=side, team=team, rank=rank)] if rank is not None else [])
 
 
 def said(**kw: Any) -> tuple[str, str] | None:
@@ -230,8 +229,9 @@ def test_nothing_left_and_a_place_in_the_next_phase() -> None:
 
 
 def test_the_position_of_a_side_in_no_zone_ia352() -> None:
-    """IA-352: most of a table is in no zone, and of those sides the sentence told a distance or nothing. Their facts now carry their
-    position (``fbi.api.services.reading.context``) and the sentence starts with it."""
+    """IA-352: most of a table is in no zone, and of those sides the sentence told a distance or nothing. The story now has each
+    side's position (``fbi.api.services.story.rank_facts``) and the sentence starts with it."""
+    assert said(rank=7) == (f"{T} es 7.º en la tabla.", f"{T} is 7th in the table."), "a table whose zones the provider words in no way"
     assert said(u=(15, "promotion"), d=(11, "relegation"), rank=9) == (f"{T} es 9.º en la tabla.", f"{T} is 9th in the table.")
     assert said(u=(2, "promotion"), d=(11, "relegation"), p={"pressure": "promotion"}, rank=4) == (
         f"{T} es 4.º en la tabla, a 2 puntos de la zona de ascenso.", f"{T} is 4th in the table, 2 points off the promotion zone.")
@@ -266,14 +266,15 @@ def test_the_position_of_a_side_in_no_zone_ia352() -> None:
                {"z": (17, "relegation"), "u": (12, "europe")}, {"z": (1, "title"), "p": {"pressure": "title"}},
                {"z": (2, "title")}, {"z": (1, "promotion"), "p": settled}):
         assert said(**kw, rank=99) == said(**kw)
-    # positions that disagree, or none, are not told; nor is anything of a side below a relegation zone
-    two = [*table(u=(2, "promotion"), rank=4), *table(d=(5, "relegation"), rank=5)]
-    assert un.side_table(T, two) == un.side_table(T, table(u=(2, "promotion"), d=(5, "relegation")))
-    assert es(u=(2, "promotion"), rank=0) == f"{T} está a 2 puntos de la zona de ascenso."
+    # a position that is none is not told; nor is anything of a side below a relegation zone
+    assert es(u=(2, "promotion"), rank=0) == f"{T} está a 2 puntos de la zona de ascenso." and said(rank=0) is None
     assert said(u=(8, "relegation"), d=(4, "relegation"), p={"pressure": "relegation"}, rank=12) is None
-    # the sentence stands on the side's facts, whichever carries the position
-    told = un.side_table(T, table(d=(20, "relegation"), rank=9))
-    assert told is not None and told[2] == ["P:stakes.home"]
+    # the sentence stands on the facts it tells: the position's own, and the others' when it tells them
+    for kw, refs in (({"d": (20, "relegation"), "rank": 9}, ["P:stakes.home.rank"]),
+                     ({"u": (2, "promotion"), "rank": 4}, ["P:stakes.home.rank", "P:stakes.home"]),
+                     ({"z": (17, "relegation"), "rank": 17}, ["P:stakes.home"]), ({"u": (2, "promotion")}, ["P:stakes.home"])):
+        told = un.side_table(T, table(**kw))
+        assert told is not None and told[2] == refs, kw
 
 
 def _as_a_models(team: str, facts: list[story.Fact]) -> list[str]:
@@ -321,14 +322,17 @@ def test_the_readers_chronicle_is_not_sent_the_table_and_its_identity_does_not_m
     assert inp().hash == hashlib.sha256(json.dumps({"v": un.VERSION, "story": "b" * 64, "body": body}, sort_keys=True, ensure_ascii=False,
                                                    default=str).encode()).hexdigest(), "an input answered before IA-351 is the same input"
     assert {un.VERSION, "user-narrative-v0"} == un.TABLE_VERSIONS and not inp(version=BY_MODEL).table_by_code
-    # IA-352: the position the reading now gives every fact of the table is the code's to tell; a model that still tells the table (the
-    # v4) is sent its facts as before, and the identity of the input has it
+    # IA-352: each side's position, a fact of the story, is the code's to tell: NO model is sent it - a model that still tells the
+    # table is sent the facts it was sent before - and the identity of the input has it
     ranked = (*[f for f in FACTS if f.code not in un.TABLE_CODES], *table(u=(2, "promotion"), d=(5, "relegation"),
                                                                           p={"pressure": "promotion"}, rank=4))
+    assert story.RANK_CODE in un.NOT_SENT and story.RANK_CODE in un.TABLE_CODES
     by_model = {f["code"]: f["params"] for f in inp(version=BY_MODEL, facts=ranked).body()["facts"]}
-    assert by_model["stakes_gap_up"] == {"side": "home", "team": T, "gap": 2, "zone": "promotion"} and "rank" not in by_model["stakes_pressure"]
+    assert story.RANK_CODE not in by_model and by_model["stakes_gap_up"] == {"side": "home", "team": T, "gap": 2, "zone": "promotion"}
+    assert by_model["stakes_pressure"] == {"side": "home", "team": T, "pressure": "promotion"}
+    assert story.RANK_CODE not in {f["code"] for f in inp(facts=ranked).body()["facts"]}
     identity = {f["code"]: f["params"] for f in inp(version=BY_MODEL, facts=ranked).body(spelled=False)["facts"]}
-    assert identity["stakes_gap_up"]["rank"] == identity["stakes_gap_down"]["rank"] == identity["stakes_pressure"]["rank"] == 4
+    assert identity[story.RANK_CODE] == {"side": "home", "team": T, "rank": 4} and "rank" not in identity["stakes_gap_up"]
     zone = {f["code"]: f["params"] for f in inp(version=BY_MODEL).body()["facts"]}["stakes_zone"]
     assert "rank" in zone, "a zone's position was always sent"
     # the instruction: the readers' chronicle is told to tell nothing of the table; the v4's is word for word what it was
@@ -338,6 +342,28 @@ def test_the_readers_chronicle_is_not_sent_the_table_and_its_identity_does_not_m
     assert "[leader_gap]" in v4.SYSTEM and "what EACH side plays for" in v4.SYSTEM and "(not sent) a side's place" not in v4.SYSTEM
     assert hashlib.sha256(v4.SYSTEM.encode()).hexdigest()[:16] == "9f5526b9a3f2e128", \
         "the v4's instruction as its sample was reviewed (10-dic-2026): a change here is a change of the v4, to be made on purpose"
+
+
+def test_what_the_model_is_sent_is_the_same_whatever_the_table_says_ia353() -> None:
+    """IA-353: ``told`` is the identity of what the MODEL is sent. A story that differs from another only in the table is the same to
+    the model of the readers' chronicle - what it wrote for one is carried to the other (``job.carry``) -; anything else it is sent
+    makes it another. Pure."""
+    first = inp()
+    rest = [f for f in FACTS if f.code not in un.TABLE_CODES]
+    moved = inp(facts=(*rest, *table(u=(1, "europe"), d=(9, "relegation"), p={"pressure": "europe"}, rank=5)))
+    assert first.told == moved.told and first.hash != moved.hash, "the same to the model; another input, another story"
+    assert first.told == inp(facts=tuple(rest)).told, "… with no table at all, too"
+    assert len(first.told) == 64 and first.told != first.hash
+    # a model that still tells the table (the v4) is sent it: its chronicle is never another table's
+    assert inp(version=BY_MODEL).told != inp(version=BY_MODEL, facts=moved.facts).told
+    assert inp(version=BY_MODEL).told != first.told
+    # anything else the model is sent makes another chronicle: a fact, a piece of news, a limit
+    fewer = tuple(f for f in FACTS if f.code != "key_absences")
+    assert len(fewer) < len(FACTS) and inp(facts=fewer).told != first.told
+    assert inp(news=()).told != first.told
+    home = first.caps["home"]
+    assert inp(caps={**first.caps, "home": home + 1}).told != first.told
+    assert inp(translate=False).told == first.told, "the items still to translate are no part of it, as in the input's hash"
 
 
 def _why(text: str, lang: str = "es", refs: tuple[str, ...] = ("P:form.home",), **changes: Any) -> str:

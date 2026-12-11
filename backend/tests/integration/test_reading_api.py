@@ -172,11 +172,13 @@ def test_a_match_without_a_packet_has_a_shorter_reading_that_says_so(
     assert [f["params"]["market"] for f in got["conclusion"] if f["code"] == "likely"] == ["1X2", "OU", "BTTS"]
 
 
-def test_every_fact_of_the_table_carries_the_sides_position_and_a_side_that_has_not_played_has_none_ia352(
+def test_a_side_that_has_not_played_has_no_fact_of_its_table_and_the_position_is_the_storys_ia352(
         db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
-    """IA-352: the position of a side on every fact of its table (a side in no zone had none); and nothing of the table of a side with
-    no match and no point in it - before its first match the order comes from no result. The reading reads the side's own row of the
-    packet's ``standings`` for it."""
+    """IA-352: nothing of the table of a side with no match and no point in it - before its first match the order comes from no result;
+    the reading reads the side's own row of the packet's ``standings`` for it (``PACKET_BLOCKS``). And the position of a side in no zone
+    is a fact of the chronicle's story (``story.rank_facts``), not a parameter of the reading's facts: those are what they were."""
+    from fbi.api.services import story
+
     fid = match_with_forecast(world)
     content = {**CONTENT, "stakes": {
         "home": {"rank": 9, "zone": None, "gap_up": 4, "zone_above": "europe", "gap_down": 5, "zone_below": "relegation",
@@ -186,9 +188,13 @@ def test_every_fact_of_the_table_carries_the_sides_position_and_a_side_that_has_
     store_packet(db, fid, content, [])
     got = sections(client(db, "USER", monkeypatch).get(url(fid)).json())
     table = [f for f in got["context"] if f["code"].startswith("stakes_")]
-    assert [(f["code"], f["params"]["side"], f["params"]["rank"]) for f in table] == [
-        ("stakes_gap_up", "home", 9), ("stakes_gap_down", "home", 9), ("stakes_pressure", "home", 9),
-        ("stakes_zone", "away", 1), ("stakes_gap_down", "away", 1), ("stakes_pressure", "away", 1)]
+    assert [(f["code"], f["params"]["side"], f["params"].get("rank")) for f in table] == [
+        ("stakes_gap_up", "home", None), ("stakes_gap_down", "home", None), ("stakes_pressure", "home", None),
+        ("stakes_zone", "away", 1), ("stakes_gap_down", "away", None), ("stakes_pressure", "away", None)]
+    assert story.RANK_CODE not in {f["code"] for sec in got.values() for f in sec}, "no fact of the reading: the web is shown what it was"
+    basis = service.reading_basis(db, fid, at=AT)
+    assert [(f.section, f.params["rank"]) for f in story.rank_facts(basis.content)] == [("home", 9), ("away", 1)], \
+        "the story reads both blocks from what the API loads of the packet"
     # the first matchday: the provider's table lists the sides before any has played
     other = world.fixture()
     first_day = {**content, "standings": {"home": {"rank": 9, "points": 0, "played": 0}, "away": {"rank": 1, "points": 0, "played": 0}}}
@@ -196,6 +202,7 @@ def test_every_fact_of_the_table_carries_the_sides_position_and_a_side_that_has_
     got = sections(client(db, "USER", monkeypatch).get(url(other)).json())
     assert [f["code"] for f in got["context"] if f["code"].startswith("stakes_")] == []
     assert "stakes_pressure" not in codes(got["key_points"]), "nor among the key points"
+    assert story.rank_facts(service.reading_basis(db, other, at=AT).content) == []
 
 
 def test_risks_are_never_empty_and_a_match_without_a_forecast_says_why(

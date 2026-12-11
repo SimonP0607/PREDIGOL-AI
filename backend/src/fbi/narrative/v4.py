@@ -51,7 +51,7 @@ from fbi.ai.config import AiSettings
 from fbi.ai.providers.base import LlmProvider
 from fbi.ai.usage import UsageLedger
 from fbi.api.services import reading as reading_service
-from fbi.api.services.story import Fact
+from fbi.api.services.story import RANK_CODE, Fact
 from fbi.narrative import job
 from fbi.narrative.job import NarrativeInput, NewsItem, RunReport, SentenceOut
 
@@ -243,7 +243,10 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
         return base
     basis = reading_service.reading_basis(conn, fixture_id, at=at)
     added = tuple(extra_facts(basis.content)) if basis.content else ()
-    facts, caps, edition = plan(base.facts + added, base.news, base.caps)
+    # IA-352: v4 is written from the story it was written from before - without each side's position, which no model is sent and v3's
+    # code alone tells (``fbi.api.services.story.rank_facts``): neither its model nor its checks are given it
+    story = tuple(f for f in base.facts if f.code != RANK_CODE)
+    facts, caps, edition = plan(story + added, base.news, base.caps)
     asked = {k: (v - FORM_HEADROOM if k == "form" and v > 4 else v) for k, v in caps.items()}
     return replace(base, facts=facts, caps=caps, version=VERSION, translate=False, edition=edition, asked=asked)
 
