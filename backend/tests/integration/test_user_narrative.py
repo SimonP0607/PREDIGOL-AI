@@ -169,8 +169,7 @@ def answer(ids: dict[str, int]) -> dict[str, Any]:
     inj, doubt, rum = f"E:{ids['injury']}", f"E:{ids['doubt']}", f"E:{ids['rumour']}"
     return {
         "es": {
-            "summary": [S("Partido de la Premier League, jornada 9: el Manchester United se juega las plazas europeas y el "
-                          "Liverpool, el título.", "P:fixture", "P:stakes.home", "P:stakes.away")],
+            "summary": [S("Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.", "P:fixture")],
             "home": [S("El Manchester United viene de ganar 2-1 al Mainz en casa, tras empatar 0-0 con el Brighton y caer 1-3 "
                        "ante el Tottenham.", "P:results.home.1", "P:results.home.2", "P:results.home.3"),
                      S("Lisandro Martínez, titular habitual, es baja por una lesión en el isquiotibial y Tom Heaton es duda por "
@@ -191,8 +190,7 @@ def answer(ids: dict[str, int]) -> dict[str, Any]:
                       S("Tom Heaton es duda para el Manchester United.", "P:absences.home.2")],
         },
         "en": {
-            "summary": [S("A Premier League match in round 9: Manchester United play for the European places and Liverpool for "
-                          "the title.", "P:fixture", "P:stakes.home", "P:stakes.away")],
+            "summary": [S("A Premier League match in round 9: Manchester United host Liverpool.", "P:fixture")],
             "home": [S("Manchester United come off a 2-1 home win over Mainz, after a 0-0 draw at Brighton and a 1-3 defeat to "
                        "Tottenham.", "P:results.home.1", "P:results.home.2", "P:results.home.3"),
                      S("Lisandro Martínez, a regular starter, is out with a hamstring injury and Tom Heaton is a doubt after a "
@@ -275,6 +273,7 @@ def test_a_validated_chronicle_is_stored_and_shown_only_while_its_story_is_the_s
     assert len(model.asked) == 1
     sent = model.asked[0].user
     assert "Mainz" in sent and "Hamstring Injury" in sent and "Lisandro Martínez" in sent, "the story is what it is told"
+    assert "stakes_" not in sent and "P:stakes" not in sent, "IA-351: the model is not sent the table: the code writes it"
     assert "Parte del proveedor" not in sent, "a provider's report never reaches the call"
     for never in ("best_odds", "Bet365", "dixon_coles", "poisson", "1810", "edge_vs_market", "p_fair", "P:forecast", "P:market"):
         assert never not in sent, never
@@ -296,6 +295,12 @@ def test_a_validated_chronicle_is_stored_and_shown_only_while_its_story_is_the_s
     assert shown is not None and shown["version"] == "user-narrative-v3"
     assert [s["key"] for s in shown["es"]] == list(un.SECTIONS) and [s["key"] for s in shown["en"]] == list(un.SECTIONS)
     assert len(shown["es"][1]["sentences"]) == 5 and shown["es"][1]["sentences"][0]["refs"][0] == "P:results.home.1"
+    lead = row[3]["es"][0]["sentences"]  # IA-351: the model's lead, then each side's place in the table, written by the code
+    assert [x.get("by") for x in lead] == [None, "code", "code"] and [x["refs"] for x in lead[1:]] == [["P:stakes.home"], ["P:stakes.away"]]
+    assert [x["text"] for x in shown["es"][0]["sentences"]] == [x["text"] for x in lead], "… and the reader reads them as any sentence"
+    assert [x["text"] for x in lead[1:]] == ["Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
+    assert [x["text"] for x in row[3]["en"][0]["sentences"][1:]] == ["Manchester United is 4th, in the international places.",
+                                                                    "Liverpool leads the table."]
     assert shown["sources"] == [{"name": "sport.es"}, {"name": "marca.com"}, {"name": "rumours.example"}]
     assert shown["data_at"].startswith(AT.isoformat()[:16])
     assert narrative(db, monkeypatch, fid, mode="shadow") is None, "in shadow readers keep the facts"
@@ -650,15 +655,51 @@ def test_a_chronicle_shown_is_checked_again_and_kept_without_what_no_longer_stan
     assert rows[1][5]["rechecked"] == {"of": rows[0][7], "at": (RUN_AT + turn).isoformat()}, "and the trace of what it was made from"
     assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
     shown = narrative(db, monkeypatch, fid, mode="on")
-    assert shown is not None and [len(s["sentences"]) for s in shown["es"]] == [1, 5, 4, 1, 2], "the same chronicle without it"
+    assert shown is not None and [len(s["sentences"]) for s in shown["es"]] == [3, 5, 4, 1, 2], "the same chronicle without it"
     assert shown["es"][3]["sentences"][0]["text"].startswith("En el balance de 8 cruces")
-    assert [len(s["sentences"]) for s in shown["en"]] == [1, 5, 4, 1, 2]
+    assert [len(s["sentences"]) for s in shown["en"]] == [3, 5, 4, 1, 2]
     assert shown["written_at"] == written_at, "written when it was written"
     third = run(db, Model(), later=2 * turn)
     assert third.counts == {"due": 0}, "nothing more to change, and the two-hour wait of the next call is still the chronicle's own"
     late = run(db, Model(), later=un.RECHECK_AFTER + turn)
     assert late.counts == {"due": 1, "already_answered": 1}, late.counts
     assert count(db, "ai.user_narratives") == 2
+
+
+def test_a_chronicle_whose_model_told_the_table_gets_the_table_of_the_code_at_the_next_run_ia351(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-351, the deploy: a chronicle written while the MODEL told the table is judged again at the job's next run - its sentence of the
+    table goes, in both languages, and the code's own stand in the lead. No model is called, nothing is paid, and the story is the same
+    story: the reader keeps a chronicle all along."""
+    fid, _, ids = match(db, world, seed)
+    old = answer(ids)
+    old["es"]["summary"].append(S("El Manchester United se juega las plazas europeas y el Liverpool, el título.", "P:stakes.home", "P:stakes.away"))
+    old["en"]["summary"].append(S("Manchester United play for the European places and Liverpool for the title.", "P:stakes.home", "P:stakes.away"))
+    with monkeypatch.context() as before:  # as the readers' chronicle was until IA-351: its model was sent the table and told it
+        before.setattr(un, "TABLE_VERSIONS", frozenset())
+        model = Model(old)
+        assert run(db, model).counts["ok"] == 1
+        assert "stakes_zone" in model.asked[0].user
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and [x["text"] for x in shown["es"][0]["sentences"]] == [
+        "Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.",
+        "El Manchester United se juega las plazas europeas y el Liverpool, el título."]
+    spent = count(db, "ai.user_usage")
+    again = run(db, Model(), later=timedelta(minutes=10))  # a model with no answer: asking it would fail the match
+    assert again.counts["rechecked"] == 1 and again.counts["errors"] == 0 and again.cost_usd == 0, again.counts
+    assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    rows = db.execute("SELECT model, rejected, content, reading_hash, input_hash FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id",
+                      (fid,)).fetchall()
+    assert [r[0] for r in rows] == [MODEL, "recheck"] and rows[1][3:] == rows[0][3:], "the same story and the same input"
+    assert sum("cites the table, which PrediGol writes itself" in p["why"] for p in rows[1][1]) == 2, rows[1][1]
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and [x["text"] for x in shown["es"][0]["sentences"]] == [
+        "Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.",
+        "Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
+    assert [x["text"] for x in shown["en"][0]["sentences"]][1:] == ["Manchester United is 4th, in the international places.",
+                                                                  "Liverpool leads the table."]
+    assert [len(x["sentences"]) for x in shown["es"][1:]] == [5, 4, 2, 2], "the rest as it was written"
+    assert run(db, Model(), later=timedelta(minutes=20)).counts == {"due": 0}, "judged again, nothing more to change"
 
 
 def test_every_chronicle_shown_is_checked_again_once_for_each_packet_ia340(
@@ -696,7 +737,7 @@ def test_every_chronicle_shown_is_checked_again_once_for_each_packet_ia340(
     db.execute("UPDATE core.fixtures SET status_group = 'live' WHERE id = %s", (fid,))
     kept = narrative(db, monkeypatch, fid, mode="on")
     assert kept is not None and kept["kept_from_before_kickoff"] is True, "… the chronicle of before kick-off"
-    assert [len(s["sentences"]) for s in kept["es"]] == [1, 5, 4, 1, 2], "the one made right, not the one first written"
+    assert [len(s["sentences"]) for s in kept["es"]] == [3, 5, 4, 1, 2], "the one made right, not the one first written"
     ko = scalar(db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (fid,)))
     assert un.recheck_shown(db, at=ko + un.AFTER_KICKOFF + timedelta(minutes=1), memo=memo) == {} and memo == {}, "out of the window"
 

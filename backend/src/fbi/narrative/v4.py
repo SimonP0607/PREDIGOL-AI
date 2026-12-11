@@ -297,7 +297,7 @@ invented ``form_placeholder``. IA-285 takes news out of v4's answer altogether a
 
 
 def _system() -> str:
-    s = job.SYSTEM
+    s = job.SYSTEM_TABLE_BY_MODEL  # IA-351: the v4's model still tells the table; the readers' chronicle no longer does
     a, b = s.index(_START), s.index(_END)
     s = s[:a] + PLAN_TEXT + s[b:]
     t = s.index("TRANSLATE.")
