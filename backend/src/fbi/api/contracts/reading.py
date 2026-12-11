@@ -61,6 +61,10 @@ class ReadingNarrative(Contract):
         "True once the match has started and the last pre-match data told a slightly different story than this chronicle: it is "
         "the newest chronicle written before kick-off, kept as it was («Análisis previo al partido, escrito a las …»). Nothing "
         "that happened after kick-off is in it (IA-261)."))
+    level: Literal["full", "basic"] = Field(default="full", description=(
+        "IA-343. full: the chronicle PrediGol's AI wrote and every check let through. basic: the match has none, and this is what "
+        "its facts say, sentence by sentence, written by the code with no model - no news, no context beyond the table and the "
+        "results; same sections, same checks (its version is user-narrative-v0). Only with FBI_USER_NARRATIVE_BASIC on."))
 
 
 class MatchReading(Contract):

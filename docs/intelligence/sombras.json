@@ -409,6 +409,10 @@
    "motivo": "IA-268 (4-dic-2026): nace apagado (v3); su modo shadow escribe la crónica v4 por párrafos junto a v3, que sigue siendo la que leen los lectores. Se registra aquí hasta que producción lo tenga en sombra"
   },
   {
+   "interruptor": "FBI_USER_NARRATIVE_BASIC",
+   "motivo": "IA-343 (11-dic-2026): nace apagado; su modo shadow escribe en ai.user_narratives (versión user-narrative-v0) la crónica básica de cada partido por jugar, hecha por el código con los datos de su historia, sin modelo ni coste, y solo la enseña la vista previa de la consola; on se la muestra al lector cuyo partido no tiene crónica del modelo. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
    "interruptor": "FBI_SHARED_ELIGIBILITY",
    "motivo": "IA-279 (4-dic-2026): nace apagado; su modo shadow cuenta en el registro las selecciones que la regla única de elegibilidad dejaría fuera; on la aplica en Picks, Inicio, parlays y armador. Se registra aquí hasta que producción lo tenga en sombra"
   },
