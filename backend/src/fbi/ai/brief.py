@@ -48,7 +48,7 @@ from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.research import MAX_ASKS
 from fbi.ai.text import fit, plain
 from fbi.ai.usage import UsageLedger, call_json
-from fbi.ai.views import validated_factors
+from fbi.ai.views import model_view, validated_factors
 from fbi.intel import factors
 
 log = structlog.get_logger(__name__)
@@ -354,7 +354,7 @@ def descriptive_factor(refs: list[str], validated: frozenset[str]) -> str | None
 def validate(out: BriefOut, packet: Packet, cards: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str, str]]]:
     """The brief with every claim checked (refused ones listed) and its cards matched to the ones given."""
     status = {int(e["id"]): str(e["status"]) for e in packet.content.get("evidence", [])}
-    stored = corpus_numbers(packet.content, {"cards": cards})
+    stored = corpus_numbers(model_view(packet.content), {"cards": cards})  # IA-354: the numbers of what the model was given
     validated = validated_factors(packet.content)
     rejected: list[dict[str, str]] = []
 
@@ -559,7 +559,7 @@ def make_brief(conn: psycopg.Connection[Any], settings: AiSettings, packet: Pack
             return _reuse_material(packet.fixture_id, stored, reasons)
     if llm_wanted:
         previous = latest(conn, packet.fixture_id)
-        body = {"now": at.isoformat(), "pass": pass_kind, "packet": json.loads(canonical(packet.content)),
+        body = {"now": at.isoformat(), "pass": pass_kind, "packet": json.loads(canonical(model_view(packet.content))),
                 "missing": packet.missing, "server_reasons": reasons,
                 "cards": [{k: c.get(k) for k in ("market", "selection", "line", "kind", "odds", "p_model", "p_market",
                                                  "fair_odds", "minimum_odds", "edge", "verdict")} for c in cards],

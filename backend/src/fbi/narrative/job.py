@@ -553,10 +553,10 @@ class NarrativeInput:
         return tuple(sorted(n for n in out if n))
 
 
-NOT_SENT: Final = frozenset({"tie_outlook", story_service.RANK_CODE})
+NOT_SENT: Final = frozenset({"tie_outlook"}) | story_service.CODE_ONLY
 """IA-339: the facts of the story the model is not sent: what each result of a second leg is worth is written by the code. IA-352: nor
 each side's position in its table, which no model was ever sent (the v4, which still tells the table, tells it as before)."""
-TABLE_CODES: Final = frozenset({"stakes_zone", "stakes_gap_up", "stakes_gap_down", "stakes_pressure", story_service.RANK_CODE})
+TABLE_CODES: Final = frozenset({"stakes_zone", "stakes_gap_up", "stakes_gap_down", "stakes_pressure"}) | story_service.CODE_ONLY
 """IA-351: the facts of the table - a side's position and zone, the points to the zones next to it, what it plays for. IA-352: and the
 position of every side of a table that is read (``fbi.api.services.story.rank_facts``)."""
 TABLE_VERSIONS: Final = frozenset({VERSION, reading_service.BASIC_NARRATIVE_VERSION})
@@ -1946,10 +1946,113 @@ def table_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+MOVES_BY_CODE: Final = "IA-354"
+"""IA-354 (11-dic-2026): WHAT THIS MATCH WOULD CHANGE IN THE TABLE. The chronicle told where each side stands and never what the match
+is worth to it, though the packet already counted the table after each result: no fact of the story said it, and the models did
+not write it (a search of the wordings of a result to come - «si gana», «una victoria …ría», "with a win … would" - over the 17.676
+distinct strings of the readers' chronicles of 7 days and the LABs staged from production from 6 to 11-dic-2026 finds 64: 62 of a
+two-legged tie, which IA-339 writes; one past meeting; and one of a table, «necesita sumar para alejarse de ella», which the table's
+checks read). Read on the provider's tables of that day (55 matches with both sides in one table): in 12 of them a result of the
+match alone takes a side to another zone for certain - Bromley, 23rd with 14 points, out of the relegation zone with a win;
+Al-Jazira, 2nd, top with a win. The table after each result is read by the stakes themselves (``fbi.ai.context.after_match``), the
+story keeps the moves that are certain (``fbi.api.services.story.move_facts``) and the code writes them:
+
+  a side that would CLIMB   «Con los demás equipos en sus puntos de hoy, X saldría de la zona de descenso si gana.» - the condition
+                            is said, always: it is true only while the others stay where they are. Two sides that would climb
+                            share the sentence and the condition («…, el que gane entraría en zona de ascenso» when a win takes
+                            either to the same place).
+  a side that would FALL    «X caería a la zona de descenso si pierde.» - no condition: the story gives a fall only when it is one
+                            whatever the others do (``story._falls_for_sure``). The zone it falls to is told as the zone, never as
+                            an exact place of stakes-v6: it may fall further than that place.
+
+At most one move a side - the fall, when it has both. Nothing where the words of the zone are not in ``TABLE_ZONES``."""
+MOVE_ON: Final[dict[str, tuple[str, str]]] = {"win": ("si gana", "with a win"), "win_draw": ("si no pierde", "if it avoids defeat"),
+                                              "loss": ("si pierde", "with a defeat")}
+OTHERS_AS_TODAY: Final = ("Con los demás equipos en sus puntos de hoy, ", "With every other side on today's points, ")
+
+
+def move_words(f: Fact) -> tuple[str, str, str, str, bool] | None:
+    """IA-354: one move of one side (``story.move_facts``) in words, without the side - (what it would do, in Spanish and in English;
+    on which result, in both; whether it is a climb: told under ``OTHERS_AS_TODAY``) - or None when it is no move the code tells
+    (a climb is to the top, into a zone that leads up or abroad from below it, or out of the relegation zone; a fall is into the
+    relegation zone, off the top, or out of a zone that leads up or abroad) or its zones have no words here. Pure."""
+    p = f.params
+    kind, on = p.get("kind"), MOVE_ON.get(str(p.get("on")))
+    now, after = p.get("zone_now"), p.get("zone")
+    if on is None or kind not in ("up", "down") or (kind == "up") != (p.get("on") != "loss"):
+        return None
+    here = TABLE_ZONES.get((str(now), p.get("place_now"))) or TABLE_ZONES.get((str(now), None)) if now is not None else None
+    if kind == "up":
+        there = TABLE_ZONES.get((str(after), p.get("place"))) or TABLE_ZONES.get((str(after), None)) if after is not None else None
+        if after == "title" and now != "title":
+            return "sería líder", "would go top", *on, True
+        if after in ("promotion", "europe") and now in (None, "relegation") and there is not None:
+            return f"entraría en {there.es}", f"would move into {there.en}", *on, True
+        if after is None and now == "relegation" and here is not None:
+            return f"saldría de {here.the} {here.es}", f"would climb out of {here.en}", *on, True
+        return None
+    there = TABLE_ZONES.get((str(after), None)) if after is not None else None  # the zone, never an exact place: it may fall further
+    if after == "relegation" and now != "relegation" and there is not None:
+        return f"caería a {there.the} {there.es}", f"would drop into {there.en}", *on, False
+    if now == "title" and after != "title":
+        return "dejaría de ser líder", "would lose top spot", *on, False
+    if after is None and now in ("promotion", "europe") and here is not None:
+        return f"saldría de {here.the} {here.es}", f"would drop out of {here.en}", *on, False
+    return None
+
+
+def side_move(team: str, f: Fact) -> tuple[str, str] | None:
+    """IA-354: the sentence of one move of one side, told alone - (Spanish, English) - or None (``move_words``). Pure."""
+    words = move_words(f)
+    if words is None:
+        return None
+    es, en, on_es, on_en, climb = words
+    es, en = f"{team} {es} {on_es}.", f"{team} {en} {on_en}."
+    return (f"{OTHERS_AS_TODAY[0]}{es}", f"{OTHERS_AS_TODAY[1]}{en}") if climb else (es, en)
+
+
+def moves_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
+    """IA-354: what the match would change in the table, as the code writes it - {lang: its sentences}: one move a side at most (a
+    fall before a climb), the falls first, each in a sentence of its own, and then the climbs in ONE sentence under their condition
+    (the home side's first; «el que gane entraría en …» when a win would take either side to the same place). Empty for a version
+    whose model tells the table itself."""
+    out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
+    if not inp.table_by_code:
+        return out
+    falls: list[tuple[Fact, str, tuple[str, str, str, str, bool]]] = []
+    climbs: list[tuple[Fact, str, tuple[str, str, str, str, bool]]] = []
+    for side, team in (("home", inp.home), ("away", inp.away)):
+        mine = [f for f in inp.facts if f.code == story_service.MOVE_CODE and f.params.get("side") == side]
+        for f in sorted(mine, key=lambda f: f.params.get("kind") != "down"):
+            words = move_words(f)
+            if words is not None:
+                (climbs if words[4] else falls).append((f, team, words))
+                break
+    for f, team, (es, en, on_es, on_en, _) in falls:
+        out["es"].append({"text": f"{team} {es} {on_es}.", "refs": [f.ref], "by": BY_CODE})
+        out["en"].append({"text": f"{team} {en} {on_en}.", "refs": [f.ref], "by": BY_CODE})
+    if climbs:
+        (first, team, (es, en, on_es, on_en, _)), more = climbs[0], climbs[1:]
+        if more and all(w == climbs[0][2] for _, _, w in more) and first.params.get("on") == "win":
+            text_es, text_en = f"el que gane {es}", f"whichever side wins {en}"
+        else:
+            text_es, text_en = f"{team} {es} {on_es}", f"{team} {en} {on_en}"
+            for _, other, (es, en, on_es, on_en, _) in more:  # «…, y Hatta SC saldría…»; «e» before an i («…, e Ittifaq entraría…»)
+                text_es = f"{text_es}, {'e' if re.match(r'h?i(?![aeo])', other, re.IGNORECASE) else 'y'} {other} {es} {on_es}"
+                text_en = f"{text_en}, and {other} {en} {on_en}"
+        refs = [f.ref for f, _, _ in climbs]
+        out["es"].append({"text": f"{OTHERS_AS_TODAY[0]}{text_es}.", "refs": refs, "by": BY_CODE})
+        out["en"].append({"text": f"{OTHERS_AS_TODAY[1]}{text_en}.", "refs": refs, "by": BY_CODE})
+    return out
+
+
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
-    """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351) and what each result of a
-    second leg is worth (IA-339)."""
+    """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), what the match would
+    change in it (IA-354) and what each result of a second leg is worth (IA-339)."""
     out = table_told(inp)
+    moves = moves_told(inp)
+    for lang in ("es", "en"):
+        out[lang].extend(moves[lang])
     tie = tie_told(inp)
     if tie is not None:
         for lang in ("es", "en"):

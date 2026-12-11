@@ -847,6 +847,63 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
                   zone_below, extra)
 
 
+MATCH_POINTS: Final[dict[str, tuple[int, int]]] = {"win": (3, 0), "draw": (1, 1), "loss": (0, 3)}
+"""IA-354: what a side and its opponent take from their match, by the side's own result."""
+
+
+def after_match(table: Sequence[TableRow], team_id: int, opponent_id: int, remaining: int | None, *, with_places: bool = False,
+                uefa: bool = False, confederation: str | None = None, ineligible: frozenset[int] = frozenset(),
+                reserve: bool = False) -> dict[str, dict[str, Any]]:
+    """IA-354: WHAT ONE MATCH ALONE WOULD MAKE OF A SIDE'S PLACE IN ITS TABLE - for each of its results (``MATCH_POINTS``), the table
+    with the two sides on their new points and every other side on today's, read by ``stakes`` itself, with every correction it makes
+    (the halves of a split table, a reserve side that cannot go up, a play-off that is not the place it leads to). The provider's
+    words stay with the PLACES of the table, the points go with the sides. Equal points leave the order open, so each result is read
+    at EVERY place the side's points allow, the best first: {result: {"places": [{rank, zone, place}, …], "from_there_down": {…}}}.
+    Whoever tells it must find the same in all of them - not only in the first and the last: the words of a table can leave a
+    place between two of a zone with none. ``place`` is stakes-v6's (None without ``with_places``); ``reserve``: the side is a
+    reserve team (``without_promotion``). {} when either side is not in the table.
+
+    What it is NOT: a forecast of the table after the round. A side that climbs here climbs only if the others stay where they are.
+    A side that falls here cannot be higher than its best place whatever the others do - their points can only take more places
+    from it - but it can be lower: ``from_there_down`` is what the table's own words make of EVERY place from that best one to the
+    last ({"zones": the kinds of zone among them, with None for a place in none; "shifting": the table has sides that cannot go up,
+    so its promotion places follow the sides and not the places - ``promotion_for_the_eligible``). A fall is told without a
+    condition only when all of them read the same."""
+    by_team = {r.team_id: r for r in table}
+    if team_id == opponent_id or team_id not in by_team or opponent_id not in by_team:
+        return {}
+    slots = sorted(r.rank for r in table)
+    words = {r.rank: r.description for r in sorted(table, key=lambda r: r.rank)}
+    if len(set(slots)) != len(slots):
+        return {}  # a table whose ranks repeat is not one table (``own_group``)
+    left = None if remaining is None else max(0, remaining - 1)
+    kinds = table_zones(words[s] for s in slots)
+    kind = {s: zone_kind(words[s], s, table=kinds) for s in slots}
+    me = by_team[team_id]
+    out: dict[str, dict[str, Any]] = {}
+    for result, (mine, theirs) in MATCH_POINTS.items():
+        points = {r.team_id: r.points for r in table} | {team_id: me.points + mine, opponent_id: by_team[opponent_id].points + theirs}
+        others = sorted((r for r in table if r.team_id != team_id), key=lambda r: (-points[r.team_id], r.rank))
+        ahead = sum(1 for r in others if points[r.team_id] > points[team_id])
+        level = sum(1 for r in others if points[r.team_id] == points[team_id])
+        places: list[dict[str, Any]] = []
+        for behind in range(level + 1):  # the side after none, one, … all of the sides level on points with it
+            order = [*others[:ahead + behind], me, *others[ahead + behind:]]
+            rows = [TableRow(r.team_id, slots[i], points[r.team_id], r.played + (r.team_id in (team_id, opponent_id)), words[slots[i]])
+                    for i, r in enumerate(order)]
+            st = stakes(rows, team_id, left, with_places=with_places, uefa=uefa, confederation=confederation, ineligible=ineligible)
+            if st is not None and reserve:
+                st = without_promotion(st)
+            if st is None:
+                break
+            places.append({"rank": st.rank, "zone": st.zone, "place": st.places.place if st.places is not None else None})
+        else:
+            below = {kind[s] for s in slots if s >= places[0]["rank"]}
+            out[result] = {"places": places, "from_there_down": {"zones": sorted(below, key=lambda z: z or ""),
+                                                                 "shifting": bool(ineligible) or reserve}}
+    return out
+
+
 # ── form ─────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
