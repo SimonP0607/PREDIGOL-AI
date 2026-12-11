@@ -58,7 +58,7 @@ FACTS = (
       reason="Yellow Cards", kind="suspension", key=False),
     F("P:h2h", "h2h", "h2h", n=8, home=MU, home_wins=2, draws=3, away=LIV, away_wins=3),
     F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=2, winner="away",
-      home_was="away", months_ago=8, competition="Premier League", after_extra_time=None),
+      home_was="home", months_ago=8, competition="Premier League", after_extra_time=None),
 )
 CAPS = {"summary": 2, "home": 4, "away": 4, "h2h": 2, "risks": 3}
 
@@ -514,6 +514,415 @@ def test_the_relegation_zone_of_the_side_named_ia334() -> None:
     assert why("Liverpool host Manchester United, a meeting between a side in the relegation zone and one 1 point above it.", "en") is None
     assert "the relegation zone" in (why("Manchester United are 19th, while the visitor sits in the relegation zone.", "en") or ""), \
         "«the visitor» is the away side (Liverpool, one point above), not Manchester United named before"
+
+
+def test_where_a_past_meeting_was_played_ia336() -> None:
+    """IA-336 (LAB of 10-dic-2026, 20 chronicles read by hand, and seven days of readers' chronicles): a meeting told «como visitante»
+    of the side that played it at home. ``home_was`` is where TODAY'S home side played it; ``winner: away`` is the away side, not «won
+    away»."""
+    facts = (F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=2, winner="away", home_was="home",
+               months_ago=7, competition="FA Cup"),
+             F("P:h2h.meeting.2", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=0, goals_away=6, winner="away", home_was="away",
+               months_ago=8, competition="Premier League"),
+             F("P:h2h.meeting.3", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=2, goals_away=0, winner="home", home_was="away",
+               months_ago=14, competition="Premier League"))
+    every = ("P:h2h.meeting.1", "P:h2h.meeting.2", "P:h2h.meeting.3")
+
+    def why(text: str, lang: str = "es", refs: tuple[str, ...] = every) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="h2h", inp=inp(facts=facts, news=()))
+
+    assert "away for Liverpool" in (why("El más reciente, hace 7 meses en la FA Cup, terminó 1-2 con el Manchester United en casa; hace "
+                                        "8 meses el Liverpool ganó 6-0 como visitante.") or ""), "the 6-0 was at Liverpool's ground"
+    assert "away for Liverpool" in (why("The most recent, 7 months ago in the FA Cup, ended 1-2 with Manchester United at home; 8 months "
+                                        "ago Liverpool won 6-0 away.", "en") or "")
+    assert "at home for Manchester United" in (why("El Liverpool ganó 2-1 hace 7 meses, mientras que el Manchester United ganó 2-0 en "
+                                                   "casa hace 14 meses.") or ""), "the 2-0 was won away"
+    assert "away for Liverpool" in (why("El último duelo, hace 8 meses como visitante para el Liverpool, terminó 0-6.",
+                                        refs=("P:h2h.meeting.2",)) or ""), "the name after the venue"
+    assert "away for Liverpool" in (why("Hace 8 meses, la victoria 0-6 fue a favor del Liverpool como visitante.",
+                                        refs=("P:h2h.meeting.2",)) or "")
+    # what the facts show is told
+    assert why("El más reciente, hace 7 meses en la FA Cup, lo ganó el Liverpool 2-1 como visitante; hace 8 meses el Liverpool ganó 6-0 "
+               "en casa, y hace 14 meses el Manchester United ganó 2-0 como visitante.") is None
+    assert why("The most recent, 7 months ago, was won 2-1 by Liverpool away; 8 months ago Liverpool won 6-0 at home, and 14 months ago "
+               "Manchester United won 2-0 away.", "en") is None
+    assert why("El Liverpool ganó 2-1 al Manchester United como visitante hace 7 meses.", refs=("P:h2h.meeting.1",)) is None, \
+        "«al Manchester United» is the other team of what is told, not who the venue is about"
+    assert why("Liverpool beat Manchester United 2-1 away 7 months ago.", "en", ("P:h2h.meeting.1",)) is None
+    assert why("El Manchester United perdió 0-6 en casa del Liverpool hace 8 meses.", refs=("P:h2h.meeting.2",)) is None
+    assert "at home for Manchester United" in (why("El Liverpool perdió 0-2 en casa del Manchester United hace 14 meses.",
+                                                   refs=("P:h2h.meeting.3",)) or "")
+    assert why("Hace 7 meses el Liverpool ganó 2-1 y hace 8 meses goleó 6-0.") is None, "no venue told, nothing judged"
+    # read by hand, all 344 sentences of seven days the first version refused (10-dic-2026): 18 were true. Who a venue is about:
+    def told(text: str, lang: str, home: str, away: str, *meetings: tuple[int, int, int, str, str], league: str = "Serie B") -> str | None:
+        cited = [F(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", home=home, away=away, months_ago=m, goals_home=gh, goals_away=ga,
+                   winner=w, home_was=hw, competition=league) for i, (m, gh, ga, w, hw) in enumerate(meetings, 1)]
+        return un._meeting_problem(un.fold(text), lang, cited, home, away, text)
+
+    swansea = ((93, 2, 0, "home", "home"), (97, 1, 0, "home", "away"))
+    assert told("Swansea ganó los dos últimos enfrentamientos con Bolton: 2-0 en casa hace más de 7 años y 1-0 como visitante hace más "
+                "de 8 años.", "es", "Swansea", "Bolton", *swansea) is None, "«enfrentamientos con Bolton» is not Bolton at home"
+    assert told("Swansea won both of the last two meetings with Bolton: 2-0 at home more than 7 years ago and 1-0 as visitors more "
+                "than 8 years ago.", "en", "Swansea", "Bolton", *swansea) is None
+    assert "at home for Swansea" in (told("Swansea ganó los dos últimos enfrentamientos con Bolton: 2-0 en casa hace más de 7 años y 1-0 "
+                                          "en casa hace más de 8 años.", "es", "Swansea", "Bolton", *swansea) or ""), "the second was away"
+    vvv = ((9, 0, 3, "away", "home"), (12, 2, 1, "home", "away"))
+    assert told("El último duelo, hace 9 meses, terminó 0-3 a favor de Waalwijk jugando VVV como local; hace 12 meses VVV ganó 2-1 como "
+                "visitante.", "es", "VVV Venlo", "Waalwijk", *vvv) is None, "«VVV» is VVV Venlo, not the side named before it"
+    assert "at home for VVV Venlo" in (told("Hace 12 meses VVV ganó 2-1 en casa.", "es", "VVV Venlo", "Waalwijk", *vvv) or "")
+    porto = ((61, 2, 0, "home", "home"), (62, 5, 1, "home", "away"))
+    assert told("El Oporto perdió 1-5 como visitante hace más de 5 años.", "es", LIV, "FC Porto", *porto) is None, \
+        "«el Oporto» is nobody's name for sure: not judged, and never taken for the side named last"
+    assert told("Liverpool ha ganado sus enfrentamientos previos con el Porto, el más reciente 2-0 en casa hace más de 5 años.", "es",
+                LIV, "FC Porto", *porto) is None
+    assert told("Avellino ganó sus dos últimos enfrentamientos contra el Sudtirol: 3-2 hace nueve meses en casa y 1-0 hace doce meses "
+                "como visitante.", "es", "Avellino", "Sudtirol", (9, 3, 2, "home", "home"), (12, 1, 0, "home", "away")) is None, \
+        "each «hace N meses» with its own score"
+    derby = ((10, 5, 0, "home", "away"), (16, 1, 1, "draw", "home"), (23, 0, 1, "away", "away"))
+    assert told("The most recent meeting, 10 months ago, was a 5-0 Derby win away from home, with a 1-1 draw 16 months ago and a 0-1 "
+                "Bristol City win 23 months ago.", "en", "Derby", "Bristol City", *derby) is None, "the meeting of the score before it"
+    assert "away for Bristol City" in (told("16 months ago they drew 1-1 and 23 months ago Bristol City won 1-0 away at Derby.", "en",
+                                            "Derby", "Bristol City", *derby) or "")
+    assert told("The latest meeting, 8 months ago, ended 1-2 in favour of Samsunspor away from home for Beşiktaş.", "en", "Beşiktaş",
+                "Samsunspor", (8, 1, 2, "away", "away")) is None, "«away from home for Beşiktaş» is about Beşiktaş"
+    assert "away for Iwaki" in (told("The latest meeting, 1 month ago, ended 0-2 in Iwaki's favour away from home.", "en",
+                                     "Montedio Yamagata", "Iwaki", (1, 0, 2, "away", "away")) or ""), "«in Iwaki's favour» is Iwaki's"
+    assert told("The latest meeting, five months ago in Copa Chile, ended 0-1 with an away win.", "en", "Universidad de Chile",
+                "Union La Calera", (5, 0, 1, "away", "home"), league="Copa Chile") is None, "«Chile» of «Copa Chile» is no team"
+    assert told("The latest meeting, six months ago, ended 2-3 in Almería's favour; before it came a 1-1 draw and a 2-0 home win eight "
+                "months ago.", "en", "Castellón", "Almeria", (6, 2, 3, "away", "away"), (8, 2, 0, "home", "home")) is None, \
+        "a clause with no name that does not go on telling of a side is about nobody we can name"
+    munster = ((21, 0, 2, "away", "away"), (26, 0, 3, "away", "home"))
+    assert "away for Preußen Münster" in (told("Hace 26 meses el Münster ganó 3-0 en la 2. Bundesliga, y hace 21 meses ganó 2-0 como "
+                                               "visitante.", "es", "SSV Jahn Regensburg", "Preußen Münster", *munster) or ""), \
+        "… and one that goes on telling of the side named before it is about that side"
+    assert told("20 months ago Villa beat PSG 3-2 in the Champions League, and in the away meeting of that same edition PSG won 3-1.",
+                "en", "Aston Villa", "Paris Saint Germain", (20, 3, 2, "home", "home"), (20, 1, 3, "away", "away")) is None
+
+    # a side called by today's role in a meeting played at the other ground reads as the other team (LAB A/B of 10-dic-2026)
+    paris = ((7, 1, 2, "away", "away"), (11, 2, 1, "home", "home"))
+    assert "name the team" in (told("El último duelo, hace 7 meses en la Ligue 1 en el campo del Paris FC, terminó 1-2 a favor del "
+                                    "visitante; hace 11 meses el PSG ganó 2-1 en casa.", "es", "Paris Saint Germain", "Paris FC", *paris,
+                                    league="Ligue 1") or ""), "Paris FC won it at home: «el visitante» there was PSG"
+    assert "name the team" in (told("The last meeting, 7 months ago at Paris FC, ended 1-2 to the visitors.", "en",
+                                    "Paris Saint Germain", "Paris FC", *paris, league="Ligue 1") or "")
+    assert told("El último duelo, hace 7 meses en el campo del Paris FC, terminó 1-2 a favor del Paris FC; hace 11 meses, en la Ligue 1, "
+                "los locales ganaron 2-1.", "es", "Paris Saint Germain", "Paris FC", *paris, league="Ligue 1") is None, \
+        "the meeting of 11 months ago was at today's home side's ground: «los locales» are today's"
+    assert "today's role" in (told("El último duelo, hace 7 meses, terminó 1-2 a favor del visitante.", "es", "Paris Saint Germain",
+                                   "Paris FC", *paris, league="Ligue 1") or ""), "no ground told: it reads both ways, and one is false"
+    assert told("El último duelo, hace 7 meses, terminó 1-2 a favor del Paris FC, y el local llega mejor a este partido.", "es",
+                "Paris Saint Germain", "Paris FC", *paris, league="Ligue 1") is None, "a clause that tells no meeting: today's home side"
+    assert told("El último duelo, hace 7 meses, terminó 1-2 a favor del visitante de hoy.", "es", "Paris Saint Germain", "Paris FC",
+                *paris, league="Ligue 1") is None
+    away_win = ((4, 3, 2, "home", "away"), (20, 2, 0, "home", "home"))
+    assert told("El último duelo, hace 4 meses, lo ganó el local 3-2 como visitante; hace 20 meses ganó 2-0 en casa.", "es",
+                "Always Ready", "Gualberto Villarroel SJ", *away_win) is None, "«el local … como visitante»: today's home side, away then"
+    assert "away for Always Ready" in (told("Hace 20 meses el local ganó 2-0 como visitante.", "es", "Always Ready",
+                                            "Gualberto Villarroel SJ", *away_win) or ""), "… and judged as any name is"
+    assert told("The most recent meeting, 4 months ago, ended 3-2 for Always Ready, who were the away side.", "en", "Always Ready",
+                "Gualberto Villarroel SJ", *away_win) is None, "«who were the away side» says where it played: a venue, and a true one"
+    assert "at home for Always Ready" in (told("The most recent meeting, 4 months ago, ended 3-2 for Always Ready, who were the home "
+                                               "side.", "en", "Always Ready", "Gualberto Villarroel SJ", *away_win) or "")
+    assert told("4 months ago Always Ready won 3-2 in a match where the home side was the away team.", "en", "Always Ready",
+                "Gualberto Villarroel SJ", *away_win) is None, "the home side of today, away then: said, and true"
+    # the replay of seven days read again (10-dic-2026): what the first rule on role words refused by chance and no check judged
+    kosice = ((3, 2, 2, "draw", "away"), (10, 1, 1, "draw", "home"))
+    assert "at home for FK Košice" in (told("The latest meeting, 3 months ago, ended 2-2 in Košice, with Košice as the away side on that "
+                                            "occasion.", "en", "FK Košice", "Podbrezová", *kosice) or ""), "the ground by its owner's name"
+    assert told("The meeting 10 months ago ended 1-1 in Košice.", "en", "FK Košice", "Podbrezová", *kosice) is None
+    assert told("El duelo de hace 10 meses terminó 1-1 en Košice, y el de hace 3 meses 2-2 en Podbrezová.", "es", "FK Košice",
+                "Podbrezová", *kosice) is None
+    assert "at home for Podbrezová" in (told("El duelo de hace 10 meses terminó 1-1 en Podbrezová.", "es", "FK Košice", "Podbrezová",
+                                             *kosice) or "")
+    assert told("The meeting 3 months ago ended 2-2, in Košice's favour on away goals.", "en", "FK Košice", "Podbrezová",
+                *kosice) is None, "«in Košice's favour» is no ground"
+    palace = ((19, 2, 5, "away", "away"), (25, 0, 3, "away", "home"))
+    city = ("Crystal Palace W", "Manchester City W")
+    assert "away for Manchester City W" in (told("City ganó los dos últimos enfrentamientos con Palace: 5-2 como visitante hace 19 meses "
+                                                 "y 3-0 en Palace hace más de 2 años.", "es", *city, *palace) or ""), \
+        "«City» against Crystal Palace is Manchester City: the 5-2 was at its own ground (LAB A/B of 10-dic-2026)"
+    assert told("City ganó los dos últimos enfrentamientos con Palace: 5-2 en casa hace 19 meses y 3-0 en Palace hace más de 2 años.",
+                "es", *city, *palace) is None
+    assert told("Como contra el Real Madrid, la Real Sociedad ganó 2-0 en casa hace 3 meses.", "es", "Real Sociedad", "Getafe",
+                (3, 2, 0, "home", "home")) is None
+    assert told("Como el Real Madrid, ganó 2-0 como visitante hace 3 meses.", "es", "Real Sociedad", "Getafe",
+                (3, 2, 0, "home", "home")) is None, "«Real Madrid» is not Real Sociedad: nobody's for sure, not judged"
+    casa = ((7, 1, 1, "draw", "away"), (11, 3, 1, "home", "home"))
+    assert told("El último duelo, hace siete meses en la Primeira Liga, terminó 1-1 con el Rio Ave como visitante; el anterior, hace once "
+                "meses, fue una victoria 3-1 del Rio Ave en casa.", "es", "Rio Ave", "Casa Pia", *casa, league="Primeira Liga") is None, \
+        "«en casa» does not name Casa Pia: a word of a name only where it is written with a capital"
+    assert "at home for Casa Pia" in (told("El duelo de hace once meses terminó 3-1 en Casa Pia.", "es", "Rio Ave", "Casa Pia", *casa,
+                                           league="Primeira Liga") or "")
+    lustenau = ((4, 1, 2, "away", "away"), (31, 2, 1, "home", "away"))
+    assert "away for Austria Lustenau" in (told("El más reciente, hace 4 meses, terminó 1-2 con victoria del visitante Austria Lustenau, "
+                                                "que entonces jugaba fuera.", "es", "Wolfsberger AC", "Austria Lustenau", *lustenau) or "")
+    colon = ((0, 0, 2, "away", "away"), (1, 0, 1, "away", "away"), (4, 4, 1, "home", "home"))
+    assert "away for Colón" in (told("0 months ago Colón beat Atenas 2-0 as Atenas's host, and 1 month ago it won 1-0 as the away side; "
+                                     "4 months ago Atenas won 4-1 at home.", "en", "Atenas", "Colón", *colon) or ""), \
+        "«as Atenas's host» is not who «it» is"
+
+    unknown = (F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=2, winner="away", home_was=None,
+                 months_ago=7, competition="FA Cup"),)
+    no_ground = un.check_sentence(un.SentenceOut(text="El Liverpool ganó 2-1 como visitante hace 7 meses.", refs=["P:h2h.meeting.1"]),
+                                  lang="es", section="h2h", inp=inp(facts=unknown, news=()))
+    assert "does not give" in (no_ground or ""), "a meeting whose fact has no ground has none to tell"
+
+
+def test_the_order_of_the_last_results_ia337() -> None:
+    """IA-337: a side's last results told in an order they did not have. Order 1 is the latest. Newcastle - Sunderland of 6-dic-2026 told
+    a reader «su último resultado fue una victoria 1-0 en casa ante el Chelsea», Sunderland's fifth result back."""
+    def result(order: int, opponent: str, outcome: str, gf: int, ga: int, venue: str = "home") -> story.Fact:
+        return F(f"P:results.away.{order}", "away", "result", side="away", team=LIV, opponent=opponent, venue=venue, goals_for=gf,
+                 goals_against=ga, outcome=outcome, competition="Premier League", order=order)
+
+    facts = (result(1, "Everton", "L", 1, 2, "away"), result(2, "Tottenham", "L", 0, 2), result(3, "Jagiellonia", "D", 1, 1),
+             result(4, "Aston Villa", "D", 0, 0, "away"), result(5, "Chelsea", "W", 1, 0))
+
+    def why(text: str, lang: str = "es", orders: tuple[int, ...] = (1, 2, 3, 4, 5)) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=[f"P:results.away.{o}" for o in orders]), lang=lang, section="away",
+                                 inp=inp(facts=facts, news=()))
+
+    assert "not the latest" in (why("Su último resultado fue una victoria 1-0 en casa ante el Chelsea.", orders=(5,)) or "")
+    assert "not the latest" in (why("Their latest match was a 1-0 home win over Chelsea.", "en", (5,)) or "")
+    assert why("Empató 1-1 en casa con el Jagiellonia, y después perdió 0-2 en casa con el Tottenham.", orders=(3, 2)) is None, \
+        "the defeat did come after the draw"
+    assert "later than another" in (why("Perdió 0-2 en casa con el Tottenham, y después empató 1-1 en casa con el Jagiellonia.",
+                                        orders=(2, 3)) or ""), "the draw came before the defeat"
+    assert "later than another" in (why("Su último resultado fue una derrota 1-2 como visitante ante el Everton, antes de perder 0-2 en "
+                                        "casa con el Tottenham.", orders=(1, 2)) or ""), "«antes de perder» puts the second one later"
+    assert "later than another" in (why("Their latest result was a 1-2 defeat away to Everton, before a 0-2 home defeat to Tottenham.",
+                                        "en", (1, 2)) or "")
+    assert "earlier than another" in (why("Sus resultados, del último al primero: ganó 1-0 en casa al Chelsea; antes empató 0-0 como "
+                                          "visitante con el Aston Villa; antes empató 1-1 en casa con el Jagiellonia.",
+                                          orders=(5, 4, 3)) or ""), "told from the oldest"
+    assert "earlier than another" in (why("Ganó 1-0 en casa al Chelsea, tras empatar 0-0 como visitante con el Aston Villa.",
+                                          orders=(5, 4)) or "")
+    # the order they had
+    assert why("Su último resultado fue una derrota 1-2 como visitante ante el Everton; antes perdió 0-2 en casa con el Tottenham, empató "
+               "1-1 en casa con el Jagiellonia, empató 0-0 como visitante con el Aston Villa y ganó 1-0 en casa al Chelsea.") is None
+    assert why("Their latest result was a 1-2 defeat away to Everton; before that they lost 0-2 at home to Tottenham and drew 1-1 at home "
+               "with Jagiellonia.", "en", (1, 2, 3)) is None
+    assert why("Perdió 1-2 como visitante ante el Everton en su último partido, y antes perdió 0-2 en casa con el Tottenham.",
+               orders=(1, 2)) is None, "«en su último partido» is the result told before it"
+    assert why("Perdió 0-2 en casa con el Tottenham en su último partido en casa.", orders=(2,)) is None, \
+        "the last match at home, or of a competition, is not the order of its results"
+    assert why("Llega tras caer 0-2 en casa con el Tottenham y tras perder 1-2 como visitante ante el Everton.", orders=(2, 1)) is None, \
+        "«tras… y tras…» orders nothing: both are before today"
+    assert why("Ganó 1-0 en casa al Chelsea y empató 0-0 como visitante con el Aston Villa.", orders=(5, 4)) is None, "no order told"
+    twice = (result(1, "Everton", "L", 1, 2, "away"), result(2, "Everton", "W", 2, 0))
+    assert un.check_sentence(un.SentenceOut(text="Ganó 2-0 en casa al Everton y después perdió 1-2 como visitante ante el Everton.",
+                                            refs=["P:results.away.1", "P:results.away.2"]), lang="es", section="away",
+                             inp=inp(facts=twice, news=())) is None, "the same opponent twice: which is which is not known"
+    # read by hand, every sentence of seven days the first version refused (10-dic-2026): these were true, and stay told
+    assert why("Perdió 1-2 como visitante ante el Everton en su último partido, cayó 0-2 en casa con el Tottenham y empató 1-1 en casa "
+               "con el Jagiellonia.", orders=(1, 2, 3)) is None, "«en su último partido» is of the result before it, not the next"
+    assert "not the latest" in (why("Empató 1-1 en casa con el Jagiellonia y perdió 0-2 en casa con el Tottenham en su último partido.",
+                                    orders=(3, 2)) or ""), "… and when that one is not the latest, it is refused"
+    assert why("Antes empató 0-0 como visitante con el Aston Villa, y ganó 1-0 en casa al Chelsea en su quinto resultado más reciente.",
+               orders=(4, 5)) is None, "the fifth most recent is not «the latest»"
+    assert why("Their fifth most recent result was a 1-0 home win over Chelsea.", "en", (5,)) is None
+    assert why("Su último resultado local fue una victoria 1-0 ante el Chelsea.", orders=(5,)) is None, "the last result at home"
+    assert why("Fuera de casa, su último resultado allí fue un empate 0-0 con el Aston Villa.", orders=(4,)) is None
+    assert why("Llega con una victoria 1-0 en casa ante el Chelsea, su resultado más reciente en esa competición.", orders=(5,)) is None
+    assert why("They drew 0-0 away at Aston Villa, and their latest result before the run was a 1-0 home win over Chelsea.", "en",
+               (4, 5)) is None, "«before the run» orders nothing, and that «latest» is of before it"
+    assert "later than another" in (why("They lost 1-2 away to Everton, before losing 0-2 at home to Tottenham.", "en", (1, 2)) or ""), \
+        "in English «A, before losing to B» puts B after A"
+    assert "not the latest" in (why("They arrive after a 1-0 home win over Chelsea in their latest match, and before that they drew 0-0 "
+                                    "away at Aston Villa.", "en", (5, 4)) or ""), "«…; before that» is another clause, not «latest before»"
+
+
+def test_the_record_at_the_venue_of_today_ia338() -> None:
+    """IA-338: ``venue_record`` is the home side's record at home and the away side's record away - never the other."""
+    facts = (F("P:dossier.teams.home", "home", "venue_record", side="home", team=MU, n=5, wins=3, draws=1, losses=1),
+             F("P:dossier.teams.away", "away", "venue_record", side="away", team=LIV, n=5, wins=1, draws=1, losses=3),
+             F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=3, minutes=895),
+             F("P:results.away.1", "away", "result", side="away", team=LIV, opponent="Everton", venue="home", goals_for=2, goals_against=1,
+               outcome="W", competition="Premier League", order=1))
+
+    def why(text: str, lang: str = "es", refs: tuple[str, ...] = ("P:dossier.teams.away",), section: str = "away") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section=section, inp=inp(facts=facts, news=()))
+
+    assert "home record of the away side" in (why("Su máximo goleador es Mohamed Salah, con 3 goles en 895 minutos, y en su casa tiene 1 "
+                                                  "victoria, 1 empate y 3 derrotas en 5 partidos.",
+                                                  refs=("P:dossier.players.away", "P:dossier.teams.away")) or "")
+    assert "home record of the away side" in (why("At home they have 1 win, 1 draw and 3 defeats in 5 matches.", "en") or "")
+    assert "away record of the home side" in (why("Como visitante suma 3 victorias, 1 empate y 1 derrota en 5 partidos.",
+                                                  refs=("P:dossier.teams.home",), section="home") or "")
+    assert why("Como visitante tiene 1 victoria, 1 empate y 3 derrotas en 5 partidos.") is None
+    assert why("Fuera de casa ha ganado 1, empatado 1 y perdido 3 de sus últimos 5 partidos.") is None
+    assert why("En casa suma 3 victorias, 1 empate y 1 derrota en 5 partidos.", refs=("P:dossier.teams.home",), section="home") is None
+    assert why("Ganó 2-1 en casa al Everton; como visitante tiene 1 victoria en 5 partidos.",
+               refs=("P:results.away.1", "P:dossier.teams.away")) is None, "a result's own venue is told beside the record"
+
+
+def tie(home_goals: int, away_goals: int) -> un.NarrativeInput:
+    lead = home_goals - away_goals
+    return inp(news=(), caps={"summary": 2}, facts=(
+        F("P:fixture", "summary", "match_intro", competition="Liga MX", round="Semi-finals"),
+        F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=home_goals, away_goals=away_goals),
+        F("P:phase.tie.outlook", "summary", "tie_outlook", ahead_from=1 - lead, level_at=-lead, home=MU, away=LIV)))
+
+
+def test_what_each_result_is_worth_in_a_tie_is_written_by_the_code_ia339() -> None:
+    """IA-339: in 21 days, 12 of the 25 readers' chronicles of a second leg said something false about the tie («un empate de 1-1 deja la
+    serie igualada» after losing the first leg 1-2). The arithmetic is the code's: its sentence closes the lead, the model is not sent
+    the outlook, and a model's sentence that says what a result is worth is refused."""
+    def told(home_goals: int, away_goals: int, lang: str = "es") -> str:
+        said = un.tie_told(tie(home_goals, away_goals))
+        assert said is not None and said[lang]["refs"] == ["P:phase.tie.outlook"] and said[lang]["by"] == "code"
+        return str(said[lang]["text"])
+
+    assert told(1, 2) == ("En el global, Manchester United queda por delante si gana por dos goles o más; si gana por un gol, la "
+                          "eliminatoria queda igualada, y con cualquier otro resultado queda por delante Liverpool.")
+    assert told(1, 2, "en") == ("On aggregate, a win by two goals or more puts Manchester United ahead, a win by one goal levels the tie "
+                                "and any other result leaves Liverpool ahead.")
+    assert told(0, 0) == "El global llega igualado: quien gane este partido queda por delante y un empate deja la eliminatoria igualada."
+    assert told(3, 2) == ("En el global, Manchester United queda por delante si gana o empata; si pierde por un gol, la eliminatoria "
+                          "queda igualada, y Liverpool necesita ganar por dos goles o más para quedar por delante.")
+    assert told(2, 0, "en") == ("A win, a draw or a one-goal defeat keeps Manchester United ahead on aggregate; a defeat by two goals "
+                                "levels the tie, and only a win by three goals or more puts Liverpool ahead.")
+    assert told(5, 2) == ("En el global, Manchester United queda por delante si gana, empata o pierde por dos goles o menos; si pierde "
+                          "por tres goles, la eliminatoria queda igualada, y Liverpool necesita ganar por cuatro goles o más para quedar "
+                          "por delante.")
+    assert un.tie_told(inp()) is None, "no second leg, no sentence"
+
+    def why(text: str, lang: str = "es", first: tuple[int, int] = (1, 2), refs: tuple[str, ...] = ("P:dossier.context.second_leg",)
+            ) -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=tie(*first))
+
+    worth = "which PrediGol writes itself"
+    assert worth in (why("Manchester United necesita ganar por dos goles o más para avanzar; un empate de 1-1 deja la serie igualada.") or "")
+    assert worth in (why("Manchester United need to win by two goals or more to go through, while a one-goal win levels the tie.", "en") or "")
+    assert worth in (why("El Liverpool ganó la ida 2-1 y le basta el empate para avanzar.") or "")
+    assert worth in (why("Liverpool puede perder por un gol y forzar la prórroga.") or "")
+    assert worth in (why("Liverpool pasa en caso de empate, si gana o si pierde por un gol.") or "")
+    # the first leg: its score, who won it, where it was played
+    assert why("Manchester United recibe al Liverpool en la vuelta de las semifinales, tras el 1-2 de la ida a favor del Liverpool.",
+               refs=("P:fixture", "P:dossier.context.second_leg")) is None
+    assert why("Manchester United host Liverpool in the second leg of the semi-final, with Liverpool leading 2-1 from the first leg.",
+               "en", refs=("P:fixture", "P:dossier.context.second_leg")) is None
+    assert why("Manchester United recibe al Liverpool tras perder 1-2 como visitante en la ida.") is None
+    assert "played at Liverpool's ground" in (why("El Liverpool llega por delante tras ganar 2-1 como visitante en la ida.") or "")
+    assert "played at Liverpool's ground" in (why("Liverpool arrive ahead after a 2-1 away win in the first leg.", "en") or "")
+    assert "played at Liverpool's ground" in (why("Manchester United perdió 1-2 la ida en casa.") or "")
+    assert "says the opposite" in (why("Semifinal de vuelta, tras la ventaja de 2-1 que logró el Manchester United en la ida.") or "")
+    assert "says the opposite" in (why("The visitors trail 2-1 from the first leg.", "en") or "")
+    assert "a draw" in (why("Manchester United recibe al Liverpool, con la eliminatoria igualada tras la ida.") or "")
+    assert "a draw" in (why("Manchester United host Liverpool with the tie level after the first leg.", "en") or "")
+    assert why("Manchester United y Liverpool llegan a la vuelta tras empatar 0-0 en la ida.", first=(0, 0)) is None
+    assert "a winner of the first leg" in (why("El Liverpool ganó la ida.", first=(1, 1)) or "")
+
+    out = good()
+    for lang, text in (("es", "Manchester United recibe al Liverpool en la vuelta de las semifinales de la Liga MX."),
+                       ("en", "Manchester United host Liverpool in the second leg of the Liga MX semi-finals.")):
+        out[lang] = {"summary": [S(text, "P:fixture")], "home": [], "away": [], "h2h": [], "risks": []}
+    out["news"] = []
+    verdict = un.validate(un.NarrativeOut.model_validate(out), tie(1, 2))
+    assert verdict.ok and verdict.content is not None
+    lead = verdict.content["es"][0]["sentences"]
+    assert [x.get("by") for x in lead] == [None, "code"] and lead[1]["text"] == told(1, 2), "the code's sentence closes the lead"
+    assert verdict.content["en"][0]["sentences"][1]["text"] == told(1, 2, "en")
+    sent = tie(1, 2).body()
+    assert "tie_outlook" not in {f["code"] for f in sent["facts"]}, "the model is not sent the outlook"
+    first = next(f for f in sent["facts"] if f["code"] == "first_leg")
+    assert first["params"]["played_at"] == "the ground of Liverpool" and first["params"]["won_by"] == "Liverpool"
+
+
+def test_a_stored_chronicle_is_judged_again_as_the_answer_it_was_ia340() -> None:
+    """IA-340: what today's checks make of a chronicle already stored - nothing when it stands; the same chronicle without what no longer
+    stands; taken back when too much of it falls. The code's own sentence is never judged as a model's, and is written again."""
+    story_ = replace(tie(1, 2), caps={"summary": 4})
+    told = {"es": ["Manchester United recibe al Liverpool en la vuelta de las semifinales de la Liga MX.",
+                   "Manchester United llega tras perder 1-2 como visitante en la ida.",
+                   "El Liverpool ganó la ida 2-1."],
+            "en": ["Manchester United host Liverpool in the second leg of the Liga MX semi-finals.",
+                   "Manchester United arrive after losing 1-2 away in the first leg.",
+                   "Liverpool won the first leg 2-1."]}
+    refs = (["P:fixture"], ["P:dossier.context.second_leg"], ["P:dossier.context.second_leg"])
+    out: dict[str, Any] = {lang: {"summary": [S(text, *r) for text, r in zip(told[lang], refs, strict=True)], "home": [], "away": [],
+                                  "h2h": [], "risks": []} for lang in ("es", "en")} | {"news": []}
+    first = un.validate(un.NarrativeOut.model_validate(out), story_)
+    assert first.ok and first.content is not None, first.problems
+    stored = first.content
+    assert [x.get("by") for x in stored["es"][0]["sentences"]] == [None, None, None, "code"]
+    assert un.rechecked(stored, story_) == ("stands", None), "its own sentence of the tie is not judged: a model's would be refused"
+
+    before = copy.deepcopy(stored)  # as it was written before IA-339: no sentence of the code, and the model's own arithmetic
+    for lang, text in (("es", "Un empate de 1-1 deja la serie igualada."), ("en", "A 1-1 draw leaves the tie level.")):
+        before[lang][0]["sentences"][3] = {"text": text, "refs": ["P:dossier.context.second_leg"]}
+    state, again = un.rechecked(before, story_)
+    assert state == "rechecked" and again is not None and again.content == stored, "the same chronicle, the code's sentence in its place"
+    assert [p.why for p in again.dropped if "taken out (IA-264)" in p.why and "PrediGol writes itself" in p.why], again.dropped
+    assert un.rechecked(again.content or {}, story_) == ("stands", None)
+
+    gone = copy.deepcopy(before)  # two of its four sentences no longer stand: more than one in three
+    for lang, text in (("es", "Liverpool puede perder por un gol y forzar la prórroga."),
+                       ("en", "Liverpool can lose by one goal and force extra time.")):
+        gone[lang][0]["sentences"][2] = {"text": text, "refs": ["P:dossier.context.second_leg"]}
+    state, why = un.rechecked(gone, story_)
+    assert state == "withdrawn" and why is not None and not why.ok and len(why.problems) == 4, "taken back, with what was refused"
+    assert un.rechecked({"es": [{"key": "summary", "sentences": [{"refs": []}]}], "en": []}, story_) == ("unreadable", None)
+
+    # a paragraph left with no sentence: the head-to-head or the risks go and the rest is kept; a side's paragraph cannot go
+    whole = verdict(good()).content
+    assert whole is not None and un.rechecked(whole, inp()) == ("stands", None)
+    no_h2h = copy.deepcopy(whole)
+    for lang, text in (("es", "El último cruce, hace 8 meses, lo ganó el Liverpool por 1-2 en casa."),
+                       ("en", "The last meeting, 8 months ago, was won by Liverpool 1-2 at home.")):
+        next(x for x in no_h2h[lang] if x["key"] == "h2h")["sentences"] = [{"text": text, "refs": ["P:h2h.meeting.1"]}]
+    state, again = un.rechecked(no_h2h, inp())
+    assert state == "rechecked" and again is not None and again.content is not None, (state, again)
+    assert [x["key"] for x in again.content["es"]] == ["summary", "home", "away", "risks"] == [x["key"] for x in again.content["en"]]
+    assert [x for x in again.content["es"] if x["key"] != "h2h"] == [x for x in whole["es"] if x["key"] != "h2h"], "the rest as it was"
+    assert any("taken out with its paragraph (IA-340)" in p.why and "at home for Liverpool" in p.why for p in again.dropped)
+    assert un.rechecked(again.content, inp()) == ("stands", None), "and judged again it stands, without its head-to-head"
+    no_away = copy.deepcopy(whole)
+    for lang, text in (("es", "El Liverpool es seguro ganador tras golear 3-0 al Everton."), ("en", "Liverpool are sure winners after a 3-0 at Everton.")):
+        next(x for x in no_away[lang] if x["key"] == "away")["sentences"] = [{"text": text, "refs": ["P:results.away.1"]}]
+    assert un.rechecked(no_away, inp())[0] == "withdrawn", "a chronicle is not shown without a side: taken back, to be written again"
+    # the lead of a second leg whose only sentence was the model's arithmetic keeps the code's own
+    second = inp(facts=(*FACTS, *tie(1, 2).facts[1:]))
+    lead_gone = copy.deepcopy(whole)
+    for lang, text in (("es", "Liverpool puede perder por un gol y forzar la prórroga."), ("en", "Liverpool can lose by one goal and force extra time.")):
+        lead_gone[lang][0]["sentences"] = [{"text": text, "refs": ["P:dossier.context.second_leg"]}]
+    state, again = un.rechecked(lead_gone, second)
+    assert state == "rechecked" and again is not None and again.content is not None, (state, again)
+    assert [x["key"] for x in again.content["es"]] == ["summary", "home", "away", "h2h", "risks"]
+    assert [(x.get("by"), x["text"][:12]) for x in again.content["es"][0]["sentences"]] == [("code", "En el global")]
+    assert un.rechecked(again.content, second) == ("stands", None)
+    assert un.rechecked(lead_gone, inp())[0] == "withdrawn", "with no tie there is no sentence of the code: no lead, no chronicle"
+
+    tidy = copy.deepcopy(stored)  # made right as an answer is before it is judged (IA-306): «también no» reads «tampoco»
+    tidy["es"][0]["sentences"][0]["text"] = "Manchester United recibe al Liverpool en la vuelta de las semifinales, que también no es un torneo menor."
+    state, again = un.rechecked(tidy, story_)
+    assert state == "rechecked" and again is not None and again.content is not None, (state, again)
+    assert again.content["es"][0]["sentences"][0]["text"].endswith("que tampoco es un torneo menor.") and not again.dropped
+
+
+def test_a_fact_of_a_past_match_is_spelled_out_for_the_model_and_the_input_is_the_same_ia336() -> None:
+    """IA-336 to IA-338: what the model is sent says in words what the codes mean - and the identity of the input does not move, so no
+    match is written again for it."""
+    by_ref = {f["ref"]: f["params"] for f in inp().body()["facts"]}
+    assert by_ref["P:results.home.1"]["when"] == "the latest match"
+    assert by_ref["P:results.home.2"]["when"] == "one match before the latest"
+    assert by_ref["P:h2h.meeting.1"]["played_at"] == "the ground of Manchester United" and by_ref["P:h2h.meeting.1"]["won_by"] == LIV
+    plain = {f["ref"]: f["params"] for f in inp().body(spelled=False)["facts"]}
+    assert "when" not in plain["P:results.home.1"] and "played_at" not in plain["P:h2h.meeting.1"]
+    assert plain["P:results.home.1"] == dict(next(f for f in FACTS if f.ref == "P:results.home.1").params)
+    record = F("P:dossier.teams.away", "away", "venue_record", side="away", team=LIV, n=5, wins=1, draws=1, losses=3)
+    assert un.spelled_out(record, MU, LIV) == {"where": "away"}
+    meeting = F("P:h2h.meeting.2", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=1, goals_away=1, winner="draw", home_was="away")
+    assert un.spelled_out(meeting, MU, LIV) == {"played_at": "the ground of Liverpool", "won_by": "nobody (a draw)"}
+    assert un.spelled_out(F("P:form.home", "home", "form", side="home"), MU, LIV) == {}
+    # the hash is the story's own facts: «b» * 64 and FACTS give what they gave before the facts were spelled out
+    import hashlib
+    body = {k: v for k, v in inp().body(spelled=False).items() if k != "translate"}
+    assert inp().hash == hashlib.sha256(json.dumps({"v": un.VERSION, "story": "b" * 64, "body": body}, sort_keys=True,
+                                                   ensure_ascii=False, default=str).encode()).hexdigest()
+    for word in ("played_at", "won_by", "order 1 is the LATEST"):
+        assert word in un.SYSTEM
 
 
 def test_a_knockout_round_named_with_its_number_is_no_quantity_ia332() -> None:
@@ -1196,6 +1605,10 @@ def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
     assert un.tidy("The last meeting, 0 months ago, ended 2-1.", "en") == "The last meeting, less than a month ago, ended 2-1."
     assert un.tidy("Hace 30 meses empataron; hace 10 meses ganó.", "es") == "Hace más de 2 años empataron; hace 10 meses ganó."
     assert un.tidy("It ended 1-1 10 months ago.", "en") == "It ended 1-1 10 months ago."
+    assert un.tidy("El último duelo, hace cero meses, terminó 2-1; el anterior, hace 1 meses, 0-0.", "es") == \
+        "El último duelo, hace menos de un mes, terminó 2-1; el anterior, hace 1 mes, 0-0."
+    assert un.tidy("The last meeting, zero months ago, ended 2-1; the one before, 1 months ago, 0-0.", "en") == \
+        "The last meeting, less than a month ago, ended 2-1; the one before, 1 month ago, 0-0."
     old = (*[f for f in FACTS if f.ref != "P:h2h.meeting.1"],
            F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=MU, away=LIV, goals_home=3, goals_away=0, winner="home", months_ago=84,
              competition="Premier League"))

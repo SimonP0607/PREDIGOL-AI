@@ -156,7 +156,8 @@ SELECT (SELECT count(*) FROM ai.match_packets WHERE built_at >= %(since)s) AS pa
 
 
 USER_AI_SQL = """
-SELECT (SELECT count(*) FILTER (WHERE status = 'ok') FROM ai.user_narratives WHERE created_at >= %(since)s AND version = %(v)s) AS ok,
+SELECT (SELECT count(*) FILTER (WHERE status = 'ok') FROM ai.user_narratives WHERE created_at >= %(since)s AND version = %(v)s
+           AND model IS DISTINCT FROM 'recheck') AS ok,
        (SELECT count(*) FILTER (WHERE status = 'rejected') FROM ai.user_narratives WHERE created_at >= %(since)s AND version = %(v)s)
          AS rejected,
        (SELECT count(*) FILTER (WHERE status IN ('invalid_output', 'failed')) FROM ai.user_narratives
@@ -165,17 +166,23 @@ SELECT (SELECT count(*) FILTER (WHERE status = 'ok') FROM ai.user_narratives WHE
        (SELECT count(*) FROM ai.user_usage WHERE at >= %(since)s) AS calls
 """
 """Today's narratives of the readers' layer by outcome - the version readers are shown (IA-268: v4 in shadow is not counted here) -,
-its translations and its calls (plan UX, A11)."""
+its translations and its calls (plan UX, A11). IA-340: a chronicle the checks made again from a stored one is no answer of a model and is
+not counted."""
 
 
 def user_ai(conn: Conn, *, at: datetime, day: datetime) -> dict[str, Any]:
     """The readers' AI beside Intelligence's (plan UX, A11): its own budget (``FBI_AI_USER_MONTHLY_BUDGET_USD``), the switch and
-    what it wrote today - none of it counts in the budget above."""
+    what it wrote today - none of it counts in the budget above. IA-341: ``coverage`` is how many matches of the last seven Bogotá days
+    had a chronicle accepted before kick-off, why the rest had none and what it cost (``fbi.api.services.chronicle_coverage``)."""
+    from fbi.api.services import (
+        chronicle_coverage as coverage,  # IA-341: read-only, no model client behind it
+    )
     from fbi.api.services.reading import narrative_mode
 
     today = fetch_one(conn, USER_AI_SQL, {"since": day, "v": NARRATIVE_VERSION}) or {}
     return {"mode": narrative_mode(), "budget": user_budget.overview(conn, at=at),
-            "today": {k: int(v or 0) for k, v in today.items()}}
+            "today": {k: int(v or 0) for k, v in today.items()},
+            "coverage": coverage.of_days(conn, at=at)}
 
 
 def overview(conn: Conn, *, at: datetime | None = None) -> Envelope[AiOverview]:

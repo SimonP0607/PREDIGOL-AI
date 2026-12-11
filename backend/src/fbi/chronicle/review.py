@@ -74,11 +74,13 @@ SELECT n.id AS narrative_id, n.fixture_id, n.version AS narrative_version, n.pac
          ORDER BY x.fixture_id, x.created_at DESC, x.id DESC) n
   JOIN core.fixtures f ON f.id = n.fixture_id
  WHERE NOT EXISTS (SELECT 1 FROM ai.chronicle_reviews r WHERE r.narrative_id = n.id AND r.version = %(version)s)
+   AND NOT coalesce(n.content ? 'withdrawn', false)
  ORDER BY f.kickoff_at
  LIMIT %(limit)s
 """
 """The newest chronicle each finished match had before its kick-off, when it has not been reviewed under this version - the version
-readers were shown (IA-268: a v4 written beside it in shadow is not what they read)."""
+readers were shown (IA-268: a v4 written beside it in shadow is not what they read). IA-340: a chronicle the checks took back before
+kick-off was shown to nobody, and there is nothing to review."""
 
 RESULT_SQL: Final = """
 SELECT reg_goals_home, reg_goals_away FROM core.fixture_results WHERE fixture_id = %(fixture)s

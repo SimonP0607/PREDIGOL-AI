@@ -842,6 +842,8 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     except ValidationError as exc:
         log.error("reading.narrative_unreadable", narrative_id=row["id"], errors=len(exc.errors()))
         return None
+    if not shown.es and not shown.en:
+        return None  # IA-340: a chronicle the checks took back (``fbi.narrative.job.recheck``): the reader keeps the facts
     fx = _obj(basis.content.get("fixture"))
     text = " ".join(s.text for lang in (shown.es, shown.en) for sec in lang for s in sec.sentences)
     wrong = names_europe_wrongly(text, str(fx.get("competition_country") or "") or None,
