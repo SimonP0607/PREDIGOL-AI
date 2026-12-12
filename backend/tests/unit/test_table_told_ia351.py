@@ -318,12 +318,12 @@ def test_what_the_code_writes_passes_every_check_of_a_table_told_by_a_model() ->
 def test_the_readers_chronicle_is_not_sent_the_table_and_its_identity_does_not_move() -> None:
     sent = {f["code"] for f in inp().body()["facts"]}
     assert not sent & un.TABLE_CODES and "match_intro" in sent, "the model of the readers' chronicle is not sent the table"
-    assert {f["code"] for f in inp(version=BY_MODEL).body()["facts"]} >= {"stakes_zone", "stakes_pressure"}, "the v4's model still is"
+    assert {f["code"] for f in inp(version=BY_MODEL).body()["facts"]} >= {"stakes_zone", "stakes_pressure"}, "a model that tells the table still is"
     assert {f["code"] for f in inp().body(spelled=False)["facts"]} >= {"stakes_zone", "stakes_pressure"}, "… and the input's identity has them"
     body = {k: v for k, v in inp().body(spelled=False).items() if k != "translate"}
     assert inp().hash == hashlib.sha256(json.dumps({"v": un.VERSION, "story": "b" * 64, "body": body}, sort_keys=True, ensure_ascii=False,
                                                    default=str).encode()).hexdigest(), "an input answered before IA-351 is the same input"
-    assert {un.VERSION, "user-narrative-v0"} == un.TABLE_VERSIONS and not inp(version=BY_MODEL).table_by_code
+    assert {un.VERSION, "user-narrative-v0", v4.VERSION} == un.TABLE_VERSIONS and not inp(version=BY_MODEL).table_by_code  # IA-355
     # IA-352: each side's position, a fact of the story, is the code's to tell: NO model is sent it - a model that still tells the
     # table is sent the facts it was sent before - and the identity of the input has it
     ranked = (*[f for f in FACTS if f.code not in un.TABLE_CODES], *table(u=(2, "promotion"), d=(5, "relegation"),
@@ -337,13 +337,12 @@ def test_the_readers_chronicle_is_not_sent_the_table_and_its_identity_does_not_m
     assert identity[story.RANK_CODE] == {"side": "home", "team": T, "rank": 4} and "rank" not in identity["stakes_gap_up"]
     zone = {f["code"]: f["params"] for f in inp(version=BY_MODEL).body()["facts"]}["stakes_zone"]
     assert "rank" in zone, "a zone's position was always sent"
-    # the instruction: the readers' chronicle is told to tell nothing of the table; the v4's is word for word what it was
+    # the instruction: the readers' chronicle is told to tell nothing of the table; IA-355: the v4's too (its instruction is pinned in
+    # tests/unit/test_user_narrative_v4.py)
     assert "what each side plays for" not in un.SYSTEM and "PrediGol writes it itself" in un.SYSTEM
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in un.SYSTEM
     assert "what each side plays for" in un.SYSTEM_TABLE_BY_MODEL and "[leader_gap]" in un.SYSTEM_TABLE_BY_MODEL
-    assert "[leader_gap]" in v4.SYSTEM and "what EACH side plays for" in v4.SYSTEM and "(not sent) a side's place" not in v4.SYSTEM
-    assert hashlib.sha256(v4.SYSTEM.encode()).hexdigest()[:16] == "9f5526b9a3f2e128", \
-        "the v4's instruction as its sample was reviewed (10-dic-2026): a change here is a change of the v4, to be made on purpose"
+    assert "[leader_gap]" not in v4.SYSTEM and "what EACH side plays for" not in v4.SYSTEM and "(not sent) a side's place" in v4.SYSTEM
 
 
 def test_what_the_model_is_sent_is_the_same_whatever_the_table_says_ia353() -> None:
@@ -356,7 +355,7 @@ def test_what_the_model_is_sent_is_the_same_whatever_the_table_says_ia353() -> N
     assert first.told == moved.told and first.hash != moved.hash, "the same to the model; another input, another story"
     assert first.told == inp(facts=tuple(rest)).told, "… with no table at all, too"
     assert len(first.told) == 64 and first.told != first.hash
-    # a model that still tells the table (the v4) is sent it: its chronicle is never another table's
+    # a model that still tells the table (no version since IA-355) is sent it: its chronicle is never another table's
     assert inp(version=BY_MODEL).told != inp(version=BY_MODEL, facts=moved.facts).told
     assert inp(version=BY_MODEL).told != first.told
     # anything else the model is sent makes another chronicle: a fact, a piece of news, a limit

@@ -9,7 +9,9 @@ WHAT IT IS. The same facts, the same news, the same checks, the same budget and 
 sentence carries its references and is checked number by number, language by language; a refused chronicle keeps its passing sentences,
 IA-264) - with a FIXED PLAN OF PARAGRAPHS instead of one per side:
 
-* ``context`` - what the match is and what each side plays for (the stakes, with the exact place of IA-267 when the packet has it);
+* ``context`` - what the match is, each side's next match and the referee; at its end the code writes each side's place in the table,
+  what this match would change in it and what each result of a second leg is worth (IA-351, IA-354, IA-339: ``job.code_told``) - the
+  model is sent none of it since IA-355 (it was the source of the false places of the samples);
 * ``form`` - how they arrive: results with score and opponent, runs, goals, top scorer, record at the venue;
 * ``availability`` - who is out or in doubt, with the provider's reason, and the news about it;
 * ``press`` - what the press published about the match (previews, a coach's press conference), ALWAYS attributed («según Marca»), in
@@ -57,14 +59,18 @@ from fbi.narrative.job import NarrativeInput, NewsItem, RunReport, SentenceOut
 
 log = structlog.get_logger(__name__)
 
-VERSION: Final = "user-narrative-v4"
+VERSION: Final = job.V4_VERSION
+"""``user-narrative-v4``: one of the versions whose table the code writes (``job.TABLE_VERSIONS``, IA-355)."""
 SWITCH: Final = "FBI_USER_NARRATIVE_VERSION"
 SECTIONS: Final = ("context", "form", "availability", "press", "h2h", "risks", "closing")
 MAX_PER_RUN: Final = 4
 """v4 calls in one run of the job, after v3's: about US$ 0.01 a run at most (v3 costs about US$ 0.003 a call)."""
 
 CONTEXT_CODES: Final = frozenset({"match_intro", "match_kind", "first_leg", "tie_outlook", "stakes_zone", "stakes_gap_up",
-                                  "stakes_gap_down", "stakes_pressure", "next_match", "referee"})
+                                  "stakes_gap_down", "stakes_pressure", "next_match", "referee"}) | CODE_ONLY
+BY_CODE: Final = job.NOT_SENT | job.TABLE_CODES
+"""IA-355: the facts of ``context`` the model is not sent - the table, what this match would change in it, the worth of a second leg. The
+code writes them at the end of the paragraph (``job.code_told``), so they ask the model for no sentence."""
 FORM_CODES: Final = frozenset({"form", "venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer", "result"})
 AVAILABILITY_CODES: Final = frozenset({"absence", "key_absences", "lineup"})
 H2H_CODES: Final = frozenset({"h2h", "h2h_meeting"})
@@ -158,15 +164,16 @@ def _older_result(f: Fact) -> bool:
 
 
 def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[str, int]) -> tuple[tuple[Fact, ...], dict[str, int], str]:
-    """The facts placed in v4's paragraphs, the most sentences each paragraph may have, and the edition. Pure."""
+    """The facts placed in v4's paragraphs, the most sentences each paragraph may have, and the edition. IA-355: ``context`` asks the
+    model for what the match is, the first leg's score and what comes next (``next_match``, ``referee``) - never for the table, what
+    the match would change in it or the worth of a second leg, which the code writes (``BY_CODE``). Pure."""
     placed = tuple(replace(f, section=section_of(f.code)) for f in facts if not _older_result(f))
     codes = [f.code for f in placed]
-    stakes = sum(1 for c in codes if c.startswith("stakes_"))
-    tie = any(c in ("first_leg", "tie_outlook") for c in codes)
+    told = [c for c in codes if c not in BY_CODE]
     caps: dict[str, int] = {}
-    if any(c in CONTEXT_CODES for c in codes):
-        ahead = 1 if any(c in ("next_match", "referee") for c in codes) else 0
-        caps["context"] = min(5, 1 + (1 if stakes else 0) + (1 if stakes >= 4 else 0) + (1 if tie else 0) + ahead)
+    if any(c in CONTEXT_CODES for c in told):
+        ahead = 1 if any(c in ("next_match", "referee") for c in told) else 0
+        caps["context"] = 1 + (1 if "first_leg" in told else 0) + ahead
     extras = sum(1 for c in codes if c in ("venue_record", "xg", "streak_unbeaten", "streak_winless", "top_scorer"))
     caps["form"] = min(8, 4 + min(4, extras))  # IA-285: ~20 form facts (ten results, runs, goals, scorer, venue) did not fit in 6
     absences = sum(1 for c in codes if c == "absence")
@@ -243,10 +250,9 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
         return base
     basis = reading_service.reading_basis(conn, fixture_id, at=at)
     added = tuple(extra_facts(basis.content)) if basis.content else ()
-    # IA-352: v4 is written from the story it was written from before - without each side's position, which no model is sent and v3's
-    # code alone tells (``fbi.api.services.story.rank_facts``): neither its model nor its checks are given it
-    story = tuple(f for f in base.facts if f.code not in CODE_ONLY)
-    facts, caps, edition = plan(story + added, base.news, base.caps)
+    # IA-355: the whole story, each side's position and what the match would change in the table included - the code writes them
+    # (``job.code_told``) and the model is sent none of them (``NarrativeInput.not_sent``: v4 is one of ``job.TABLE_VERSIONS``)
+    facts, caps, edition = plan(base.facts + added, base.news, base.caps)
     asked = {k: (v - FORM_HEADROOM if k == "form" and v > 4 else v) for k, v in caps.items()}
     return replace(base, facts=facts, caps=caps, version=VERSION, translate=False, edition=edition, asked=asked)
 
@@ -257,8 +263,9 @@ PLAN_TEXT: Final = (
     "PARAGRAPHS, in this order, only the keys of limits; any other is an empty list. Each is ONE flowing paragraph of as many "
     "sentences as its facts support and NEVER more than its limit - one sentence over the limit and the whole chronicle is refused; "
     "with more facts than sentences, keep the most telling and leave the rest out (two facts may share one sentence). Never pad.\n"
-    "- context: what the match is (the competition, the round, a derby, the second leg of a tie) and what EACH side plays for - its "
-    "place in the table, the exact place it fights for when [place] names it, the points to the leader or to the zone.\n"
+    "- context: what the match is (the competition, the round, a derby, the second leg of a tie), the first leg's score, and what comes "
+    "next when the facts give it (each side's next match, the referee). Nothing of the table: PrediGol adds each side's place in it "
+    "at the end of this paragraph.\n"
     "- form: how both sides arrive: their latest results with the score and the opponent, their runs, their goals, a player's goals in "
     "the latest matches, "
     "the record at this venue. Tell the home side first, then the away side, in about half of the limit each. EVERY sentence of form "
@@ -281,7 +288,7 @@ PLAN_TEXT: Final = (
     "ref (E:...): what the news say was told in availability, press or risks.\n"
     "Every sentence tells football, never the data themselves («no aparece en el registro», «según los datos que se muestran») "
     "nor the text itself («según se ha descrito arriba»): a fact you do not have is left out. Each fact is told ONCE: never a second "
-    "sentence that says again what an earlier one said (the same place, the same distance, what a side plays for). In es, decimals "
+    "sentence that says again what an earlier one said (the same result, the same absence, the same meeting). In es, decimals "
     "take a comma (2,17 goles), never a point.\n\n"
 )
 """IA-298 (LAB, 5-dic-2026, 50 real matches with IA-292's retry: 84 % kept, 0 invalid): of the 8 refused, the press and availability
@@ -300,7 +307,7 @@ invented ``form_placeholder``. IA-285 takes news out of v4's answer altogether a
 
 
 def _system() -> str:
-    s = job.SYSTEM_TABLE_BY_MODEL  # IA-351: the v4's model still tells the table; the readers' chronicle no longer does
+    s = job.SYSTEM  # IA-355: the readers' chronicle's rules, in which the code writes the table (until then, SYSTEM_TABLE_BY_MODEL)
     a, b = s.index(_START), s.index(_END)
     s = s[:a] + PLAN_TEXT + s[b:]
     t = s.index("TRANSLATE.")

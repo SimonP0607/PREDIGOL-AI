@@ -25,9 +25,8 @@ def chronicle(ids: dict[str, int]) -> dict[str, Any]:
     def lang(es: bool) -> dict[str, Any]:
         t = (lambda a, b: a) if es else (lambda a, b: b)
         return {
-            "context": [S(t("Partido de la Premier League, jornada 9: el Manchester United se juega las plazas europeas y el Liverpool, "
-                            "el título.", "A Premier League match in round 9: Manchester United play for the European places and "
-                            "Liverpool for the title."), "P:fixture", "P:stakes.home", "P:stakes.away")],
+            # IA-355: nothing of the table - the code writes it at the end of the paragraph
+            "context": [S(t("Partido de la Premier League, jornada 9.", "A Premier League match in round 9."), "P:fixture")],
             "form": [S(t("El Manchester United viene de ganar 2-1 al Mainz en casa, tras empatar 0-0 con el Brighton.",
                          "Manchester United come off a 2-1 home win over Mainz, after a 0-0 draw at Brighton."),
                        "P:results.home.1", "P:results.home.2"),
@@ -62,11 +61,18 @@ def test_v4_is_written_beside_v3_in_shadow_and_readers_keep_v3(
     sent = model.asked[1].user
     assert '"context"' in sent and '"translate": []' in sent and "Parte del proveedor" not in sent
     assert "PARAPHRASE ONLY" in model.asked[1].system
+    assert '"stakes_' not in sent and '"table_' not in sent, "IA-355: the v4's model is not sent the table"
+    assert "Nothing of the table" in model.asked[1].system
     rows = db.execute("SELECT version, status, content FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id", (fid,)).fetchall()
     assert [(r[0], r[1]) for r in rows] == [("user-narrative-v3", "ok"), ("user-narrative-v4", "ok")]
     content = rows[1][2]
     assert [s["key"] for s in content["es"]] == ["context", "form", "availability", "h2h", "risks", "closing"]
     assert content["edition"] == "basic" and len(content["es"]) >= 4
+    # IA-355: the code's own sentences close the context paragraph - the very sentences that close the readers' lead
+    lead_v3 = [x for x in rows[0][2]["es"][0]["sentences"] if x.get("by") == "code"]
+    context = content["es"][0]["sentences"]
+    assert lead_v3 and [x for x in context if x.get("by") == "code"] == lead_v3 and context[-len(lead_v3):] == lead_v3
+    assert context[0]["text"] == "Partido de la Premier League, jornada 9."
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and shown["version"] == "user-narrative-v3", "readers keep v3"
     spent = db.execute("SELECT count(*) FROM ai.user_usage WHERE fixture_id = %s", (fid,)).fetchone()
