@@ -1730,29 +1730,39 @@ async def _availability_shadow() -> None:
     await asyncio.to_thread(_availability_shadow_now)
 
 
-async def _period_stats() -> None:
-    """PM-05-01 (BE-098): the closing pass of the statistics by half - the finished matches of the last week, settled, of the competitions
-    the availability matrix grades A or B in corners, once each (``fbi.ingestion.period_stats``). Only while ``FBI_STATS_BY_PERIOD`` is on;
-    at most 40 requests a pass and 400 a day, of the lane ``estadisticas_contexto``. Never raises."""
-    from scripts.capture_odds import _client
+PERIOD_STATS_TIMEOUT = 20 * 60.0
+"""The most the worker waits for one pass's process: a pass asks at most 40 requests (``period_stats.PASS_MAX``) and writes their rows, in
+about a minute; less than the job's deadline (``fbi.ops.run_watchdog``: 30 minutes) and than the half hour between two starts."""
+PERIOD_STATS_MEMORY_MIB = 384
 
+
+def _period_stats_now() -> None:
+    """PM-05-01 (BE-098) and PM-13-05 (BE-119): START the closing pass of the statistics by half - the finished matches of the last week,
+    settled, of the competitions the availability matrix grades A or B in corners, once each - in a process of its own
+    (``scripts.period_stats``), never here (PM-13-05: no new job of the plan runs inside the worker). The same pass and the same caps as
+    before (at most 40 requests a pass and 400 a day, of the lane ``estadisticas_contexto``); the process opens and closes its own ledger
+    row. Only while ``FBI_STATS_BY_PERIOD`` is on and the container has the room the process needs (``period_stats.FILL_HEADROOM_MIB``,
+    the night's fill's: same client, same database work); without it, a ledger row says so and nothing starts. Never raises."""
     from fbi.ingestion import period_stats
-    from fbi.providers.api_football import ApiFootballProvider
 
-    new_run_id()
     if period_stats.mode() != "on":
         return
     try:
-        with _connect() as conn:
-            provider = ApiFootballProvider(_client(max_requests=period_stats.PASS_MAX))
-            try:
-                report = await period_stats.refresh_period_stats(conn, provider)
-            finally:
-                await provider.aclose()
-        if report.requests or report.errors:
-            log.info("period_stats.run", **{k: v for k, v in report.as_json().items() if k != "errors"}, errors=report.errors[:3])
+        if _no_room(period_stats.JOB, False, period_stats.FILL_HEADROOM_MIB):
+            return
+        done = subprocess.run([sys.executable, "-m", "scripts.period_stats", "run", "--max-memory-mib", str(PERIOD_STATS_MEMORY_MIB)],
+                              cwd=APP_DIR, capture_output=True, text=True, timeout=PERIOD_STATS_TIMEOUT, check=False,
+                              env={**os.environ, **LEAN_ENV})
+        log.info("period_stats.run", exit=done.returncode, last=_tail(done))
+    except subprocess.TimeoutExpired:
+        log.error("period_stats.timeout", seconds=PERIOD_STATS_TIMEOUT)
     except Exception as exc:
         log.error("period_stats.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _period_stats() -> None:
+    new_run_id()
+    await asyncio.to_thread(_period_stats_now)
 
 
 PERIOD_FILL_TIMEOUT = 5 * 3600.0
