@@ -153,7 +153,7 @@ def plan_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, 
         away_team_id=int(fx["away_team_id"]), packet_id=basis.packet_id, data_at=basis.data_at,
         # IA-352: the plan is made from the story it was made from before - without each side's position, a fact for the sentence the
         # readers' chronicle writes by code (``story_service.rank_facts``)
-        story=tuple(f for f in told.facts if f.code != story_service.RANK_CODE), thin=told.thin,
+        story=tuple(f for f in told.facts if f.code not in story_service.CODE_ONLY), thin=told.thin,
         news=news_of(conn, basis.packet_id, fixture_id),
         lineups_confirmed=bool(lineups.get("confirmed")) if isinstance(lineups, Mapping) else None,
         scenarios=scenarios_of(conn, fixture_id, at), figures=figures_of(conn, fixture_id, at) if figures else (),

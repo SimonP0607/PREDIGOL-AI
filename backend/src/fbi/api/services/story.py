@@ -31,6 +31,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Final
 
+from fbi.ai import context as ctx
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import reading as reading_service
 
@@ -132,10 +133,11 @@ class Story:
 
     @property
     def unranked(self) -> str:
-        """IA-352: the identity of this story without each side's position (``RANK_CODE``) - what its ``hash`` was before the
-        position was a fact of it, and what it is while no side has one. A chronicle written from that story tells this one too, all
-        but the positions, which only the code writes: the worker makes it this story's own (``fbi.narrative.job.carry``)."""
-        return replace(self, facts=tuple(f for f in self.facts if f.code != RANK_CODE)).hash
+        """IA-352: the identity of this story without the facts only the code tells (``CODE_ONLY``: each side's position, and since
+        IA-354 what the match would change in the table) - what its ``hash`` was before they were facts of it, and what it is while
+        no side has one. A chronicle written from that story tells this one too, all but what only the code writes: the worker makes
+        it this story's own (``fbi.narrative.job.carry``)."""
+        return replace(self, facts=tuple(f for f in self.facts if f.code not in CODE_ONLY)).hash
 
 
 # ── small readers of a JSON block: never trust a shape, never invent a value ─────────────────────────────────────────
@@ -330,9 +332,117 @@ def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+MOVE_CODE: Final = "table_move"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE})
+"""The facts of the story that only the code tells: no model is sent them, and the chronicles whose model tells the table itself
+(``fbi.narrative.v4``, ``fbi.chronicle``) are written from the story without them."""
+_UNTOLD: Final = "?"
+_WORTH: Final[dict[str | None, int]] = {"title": 3, "europe": 2, "promotion": 2, None: 1, "relegation": 0}
+"""IA-354: which of two places of a table is the better one - the top, a zone that leads up or abroad, no zone, the relegation zone."""
+
+
+def _told_zone(zone: Any, rank: Any) -> str | None:
+    """IA-354: a zone as the chronicle tells it - one of the reading's own (``reading.ZONES``), None for a place in no zone, and
+    ``_UNTOLD`` for what is not told as a zone: the places of the competition's own next phase, a row the table's reading does not
+    know, and a «title» zone that is not the first place (a table with no relegation words reads «title» wherever it reads
+    «Champions»: only the 1st leads)."""
+    if zone is None:
+        return None
+    if zone not in reading_service.ZONES or (zone == "title" and _int(rank) != 1):
+        return _UNTOLD
+    return str(zone)
+
+
+def _falls_for_sure(now: str | None, after: str | None, below: Mapping[str, Any]) -> bool:
+    """IA-354: whether a side that falls with a defeat falls WHATEVER THE OTHERS DO. With every other side on today's points it is
+    out of today's zone at the best place its points allow; the others' points can only put it lower, so the fall is sure when every
+    place from that one to the last of the table (``from_there_down``, the table's own words) reads the same:
+
+      into the relegation zone   all of them are the relegation zone;
+      off the top                always: a side has more points than it, and keeps them;
+      out of a zone that leads up or abroad   none of them is that zone - and, for a promotion zone, the table has no side that
+                                 cannot go up: there the places follow the sides (``fbi.ai.context.promotion_for_the_eligible``).
+
+    Anything else is not told."""
+    zones = below.get("zones")
+    if not isinstance(zones, list) or not zones:
+        return False
+    if after == "relegation":
+        return set(zones) == {"relegation"}
+    if now == "title":
+        return True
+    if after is None and now in ("promotion", "europe"):
+        return now not in zones and not (now == "promotion" and bool(below.get("shifting")))
+    return False
+
+
+def move_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-354: WHAT THIS MATCH ALONE WOULD CHANGE IN THE TABLE FOR EACH SIDE - facts of the story for a sentence the code writes
+    (``fbi.narrative.job.moves_told``); no model is sent them. From the packet's ``table_moves`` (``fbi.ai.context.after_match``:
+    the table after each result, read by the stakes themselves, the side at every place its points allow) and its ``stakes`` (the
+    place of now). A move is a result after which EVERY ONE of those readings puts the side in the same zone, and that zone is not
+    today's. Two kinds, never mixed up:
+
+      ``up``    a win (``on: win``), or a win and a draw alike (``win_draw``), take the side to a better zone - true only WITH
+                EVERY OTHER SIDE ON TODAY'S POINTS: the sentence says so.
+      ``down``  a defeat takes it to a worse one WHATEVER THE OTHERS DO (``_falls_for_sure``): their points can only take more
+                places from it, and every place it could then hold reads the same. A fall that only holds with the others on
+                today's points is no fact.
+
+    With ``FBI_CONTEXT_PLACES`` on, the exact place of today's zone (``place_now``) and, of a climb alone, of the new one when every
+    reading agrees on it (``place``): a side that falls may fall further than that place. Nothing of a side with no match and no
+    point in its table, of a lower part of a split league counted from 1, nor of a zone that is not told as one (``_told_zone``).
+    At most one fact of each kind a side; each with the reference of the result it is told on (``P:table_moves.<side>.win``,
+    ``….loss``)."""
+    moves, stakes, fixture = _obj(content.get("table_moves")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    standings = _obj(content.get("standings"))
+    v6 = ctx.places_mode() == "on"
+    out: list[Fact] = []
+    for side in SIDES:
+        s, m, team = _obj(stakes.get(side)), _obj(moves.get(side)), _obj(fixture.get(side)).get("name")
+        rank = _int(s.get("rank"))
+        if not m or not team or rank is None or rank < 1 or reading_service.not_started(content, side) \
+                or reading_service.part_ranked_anew(_obj(standings.get(side)), rank):
+            continue
+        now = _told_zone(s.get("zone"), rank)
+        if now == _UNTOLD:
+            continue
+        place_now = _obj(s.get("places")).get("place") if v6 else None
+        after: dict[str, tuple[str | None, Any]] = {}
+        for result in ("win", "draw", "loss"):
+            listed = _obj(m.get(result)).get("places")
+            places = [_obj(x) for x in listed] if isinstance(listed, list) else []
+            if not places or not all(places):
+                continue
+            zones = {_told_zone(x.get("zone"), x.get("rank")) for x in places}
+            if len(zones) != 1 or _UNTOLD in zones:
+                continue  # the places its points allow are not all the same zone, or not one the chronicle tells
+            exact = {x.get("place") for x in places}
+            place = next(iter(exact)) if v6 and len(exact) == 1 else None
+            after[result] = (next(iter(zones)), place if place in ctx.PLACE_CODES else None)
+
+        def fact(kind: str, on: str, to: tuple[str | None, Any], side: str = side, team: Any = team, now: str | None = now,
+                 place_now: Any = place_now) -> Fact:
+            params: dict[str, Any] = {"side": side, "team": str(team), "kind": kind, "on": on, "zone_now": now, "zone": to[0]}
+            if place_now in ctx.PLACE_CODES and now is not None:
+                params["place_now"] = place_now
+            if to[1] is not None:
+                params["place"] = to[1]
+            return Fact(f"P:table_moves.{side}.{'loss' if kind == 'down' else 'win'}", side, MOVE_CODE, params)
+
+        won, drew, lost = after.get("win"), after.get("draw"), after.get("loss")
+        if won is not None and _WORTH[won[0]] > _WORTH[now]:
+            out.append(fact("up", "win_draw" if drew == won else "win", won))
+        if lost is not None and _WORTH[lost[0]] < _WORTH[now] and _falls_for_sure(
+                now, lost[0], _obj(_obj(m.get("loss")).get("from_there_down"))):
+            out.append(fact("down", "loss", (lost[0], None)))
+    return out
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *rank_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *result_facts(results), *absence_facts(content),
+             *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}
