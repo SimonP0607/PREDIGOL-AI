@@ -715,13 +715,17 @@ nothing is told of them: not the zone, not a distance to it from a side above. A
 def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> list[TableRow]:
     """IA-362: the words of each zone of ``places`` (``ZONE_PLACES``) kept on its own number of places only, from the end of the table it is
     at - the bottom for relegation, the top for anything else - and taken out of the rows past them. A zone the provider words on as many
-    places or fewer reads as it is. Pure; ``rows`` sorted by rank."""
+    places or fewer reads as it is. Pure; ``rows`` in any order, kept in theirs - the places are counted by rank: the packet reads the
+    rows of a table as the database gives them (``STANDINGS_SQL`` has no order), and the measurement of the merged code of 13-dic-2026
+    kept the Eerste Divisie's play-off words on its 4th and dropped its two straight places («Emmen es 7.º en la tabla, a 4 puntos de los
+    puestos de playoff de ascenso»), as rows in their order would."""
     if not places:
         return list(rows)
     zones = table_zones(r.description for r in rows)
     out = list(rows)
     for kind, n in places.items():
-        worded = [i for i, r in enumerate(out) if r.description and zone_kind(r.description, r.rank, table=zones) == kind]
+        worded = sorted((i for i, r in enumerate(out) if r.description and zone_kind(r.description, r.rank, table=zones) == kind),
+                        key=lambda i: out[i].rank)
         if len(worded) <= n:
             continue
         own = set(worded[len(worded) - n:] if kind == "relegation" else worded[:n])
