@@ -34,6 +34,7 @@ from typing import Any, Final
 from fbi.ai import context as ctx
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import reading as reading_service
+from fbi.competitions import stages
 
 STORY_VERSION: Final = "story-v1"
 SIDES: Final = ("home", "away")
@@ -134,9 +135,9 @@ class Story:
     @property
     def unranked(self) -> str:
         """IA-352: the identity of this story without the facts only the code tells (``CODE_ONLY``: each side's position, and since
-        IA-354 what the match would change in the table) - what its ``hash`` was before they were facts of it, and what it is while
-        no side has one. A chronicle written from that story tells this one too, all but what only the code writes: the worker makes
-        it this story's own (``fbi.narrative.job.carry``)."""
+        IA-354 what the match would change in the table, since IA-372 that it is the last match of the stage) - what its ``hash`` was
+        before they were facts of it, and what it is while no side has one. A chronicle written from that story tells this one too,
+        all but what only the code writes: the worker makes it this story's own (``fbi.narrative.job.carry``)."""
         return replace(self, facts=tuple(f for f in self.facts if f.code not in CODE_ONLY)).hash
 
 
@@ -333,7 +334,8 @@ def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
 
 
 MOVE_CODE: Final = "table_move"
-CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE})
+LAST_CODE: Final = "stage_last_match"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -440,10 +442,53 @@ def move_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+LAST_STAGES: Final[dict[str, tuple[str, str]]] = {
+    "league stage": ("la fase de liga", "the league phase"), "league phase": ("la fase de liga", "the league phase"),
+    "group stage": ("la fase de grupos", "the group stage"), "regular season": ("la fase regular", "the regular season"),
+    "apertura": ("el Apertura", "the Apertura"), "clausura": ("el Clausura", "the Clausura")}
+"""IA-372: the stages whose last match is told, by the provider's name of the stage, with their words (Spanish, English). A stage
+with another name - «Championship Round», «1st Phase» - is not told: its words would be a guess."""
+_GROUP: Final = re.compile(r"^group [a-z0-9]{1,2}$")
+
+
+def stage_words(label: Any) -> tuple[str, str] | None:
+    """IA-372: the words of the stage of a round of a league or of groups («League Stage - 6» -> «la fase de liga»; «Group B - 6» ->
+    «la fase de grupos»), or None. Pure."""
+    if not isinstance(label, str) or stages.match_day_of(label) is None:
+        return None
+    stage = stages.stage_of(label)
+    if stages.classify(stage, numbered=True).role not in ("league", "group"):
+        return None
+    name = stage.strip().lower()
+    return LAST_STAGES.get(name) or (LAST_STAGES["group stage"] if _GROUP.match(name) else None)
+
+
+def last_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-372 (PM-05-08, «la importancia del partido»): THIS IS BOTH SIDES' LAST MATCH OF THE STAGE - a fact of the story for a sentence
+    the code writes (``fbi.narrative.job.last_told``); no model is sent it. From the packet's ``stakes``: each side has one match left
+    in the stage, this one (``remaining``: the side's matches of the stage from this one on, postponed ones included), and the calendar
+    it was counted on is known to be the whole stage (``settled`` known: ``fbi.ai.context.nothing_left`` says nothing of a calendar
+    not known to be whole, IA-347 - the provider held 16 of the 30 rounds of the UAE's Division 1 on 11-dic-2026). Both sides or none:
+    the sentence is of the match. The stage is named only when its words are known (``stage_words``). One fact a side, with the
+    reference of its matches left (``P:stakes.<side>.remaining``)."""
+    stakes, fixture = _obj(content.get("stakes")), _obj(content.get("fixture"))
+    words = stage_words(fixture.get("round"))
+    if words is None:
+        return []
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
+        if _int(s.get("remaining")) != 1 or s.get("settled") is None or not team or reading_service.not_started(content, side):
+            return []
+        out.append(Fact(f"P:stakes.{side}.remaining", side, LAST_CODE,
+                        {"side": side, "team": str(team), "remaining": 1, "stage_es": words[0], "stage_en": words[1]}))
+    return out
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *result_facts(results), *absence_facts(content),
-             *meeting_facts(content)]
+    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *last_facts(content), *result_facts(results),
+             *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}
