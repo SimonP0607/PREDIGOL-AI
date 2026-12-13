@@ -31,6 +31,7 @@ row with the reasons, so it is not built again until the story changes.
 
 from __future__ import annotations
 
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
@@ -57,6 +58,12 @@ LEVEL: Final = "basic"
 SIDES: Final = ("home", "away")
 MAX_OUT: Final = 3
 """The most players a sentence of absences names."""
+MISREAD: Final = re.compile("[\u00c2-\u00df][\u0080-\u00bf]|[\u00e0-\u00ef][\u0080-\u00bf]{2}")
+"""IA-364: a name stored as its UTF-8 bytes read one by one as Latin-1 - every letter outside ASCII turned into two or three others, the
+second (and third) in U+0080-U+00BF, often a control character no page shows. 787 of the 224.127 players of ``core.players`` on
+13-dic-2026 («M. TufekoviÄ», «J. GarcÃ­a», «B. Ãsmundsdóttir»: Tufeković, García, Ásmundsdóttir), rewritten so at
+each pass of the identity ingestion (``fbi.ingestion.identity``); no team, venue or competition. A name read so is not written: the
+player is left out, never his name mended - mending bytes is guessing what the provider meant."""
 
 Pair = tuple[str, str, list[str]]
 """A sentence in Spanish, in English, and the references it stands on."""
@@ -196,9 +203,15 @@ def _run(team: str, facts: Sequence[Fact]) -> Pair | None:
     return None
 
 
+def misread(name: str) -> bool:
+    """IA-364: whether a name reads as UTF-8 taken for Latin-1 (``MISREAD``). Pure."""
+    return MISREAD.search(name) is not None
+
+
 def _out(team: str, facts: Sequence[Fact]) -> Pair | None:
     """Who is out, by name: only players the provider gives as out (a doubt is a risk, and a risk is the model's to tell)."""
-    absent = [f for f in facts if f.code == "absence" and f.params.get("status") == "out" and f.params.get("player")]
+    absent = [f for f in facts if f.code == "absence" and f.params.get("status") == "out" and f.params.get("player")
+              and not misread(str(f.params["player"]))]  # IA-364
     absent.sort(key=lambda f: f.params.get("key") is not True)
     chosen = absent[:MAX_OUT]
     if not chosen:
@@ -213,6 +226,8 @@ def _scorer(facts: Sequence[Fact]) -> Pair | None:
     f = next((x for x in facts if x.code == "top_scorer"), None)
     if f is None or not f.params.get("player") or not isinstance(f.params.get("goals"), int) or f.params["goals"] < 2:
         return None
+    if misread(str(f.params["player"])):
+        return None  # IA-364
     said = job.scorer_said(f.params)
     if said is None:
         return None
