@@ -417,9 +417,14 @@ def test_the_account_mail_goes_first_and_the_summary_last(fresh: str, monkeypatc
     at = soon(monkeypatch)
     assert run_queue(fresh, at).queued == 1
     with psycopg.connect(fresh) as conn:
-        outbox.enqueue(conn, user_id=me, template="new_sign_in",
-                       params={"browser": "chrome", "system": "android", "when": at.isoformat()},
-                       dedup_key=f"test:{uuid.uuid4().hex}")
+        mid = outbox.enqueue(conn, user_id=me, template="new_sign_in",
+                             params={"browser": "chrome", "system": "android", "when": at.isoformat()},
+                             dedup_key=f"test:{uuid.uuid4().hex}")
+        # The row carries the database's real created_at, and from 14:55 to 15:00 UTC ``soon`` is a whole day ahead:
+        # a sign-in notice queued a day before is - rightly - not sent (BE-120). Put it on the simulated clock, at the
+        # moment of the sign-in, so the test does not depend on the time it is run.
+        conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")  # the guard keeps a row's ask fixed
+        conn.execute("UPDATE customer.messages_outbox SET created_at = %s WHERE id = %s", (at, mid))
         conn.commit()
     sink, _ = send_all(fresh, at)
     assert [m.tags["template"] for m in sink.sent] == ["new_sign_in", "weekly_digest"]
