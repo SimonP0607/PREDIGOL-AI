@@ -66,7 +66,7 @@ def test_no_distance_between_an_unnamed_international_place_and_a_named_one(monk
             assert fact is None or fact["zone"] != "europe", (LIGUE_1_NAMES[team], code, fact)
         assert on["stakes_zone"]["place"] == st["places"]["place"], "the side's own place is still told"
     lille = _distances(monkeypatch, "on", _content("Lille", _stakes(LIGUE_1, 6, 21)))
-    assert lille["stakes_gap_down"] == {"side": "home", "team": "Lille", "gap": 9, "zone": "relegation", "place": "relegation_playoff"}
+    assert "stakes_gap_down" not in lille, "IA-370: its 9 points over the relegation play-off places are across the table"
 
 
 def test_a_side_in_no_zone_keeps_its_distance_to_the_international_places(monkeypatch: pytest.MonkeyPatch) -> None:

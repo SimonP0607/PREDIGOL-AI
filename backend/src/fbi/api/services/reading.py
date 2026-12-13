@@ -287,6 +287,37 @@ def _abroad_apart(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
     return place in PLACE_CODES and place != "playoff" and other_place == "continental"
 
 
+MAX_GAP: Final = 9
+"""IA-370: the farthest distance to a zone the reading gives - the chronicle's own (``fbi.narrative.job.MAX_GAP``; a test keeps them
+equal)."""
+NEAR_MARGIN: Final = 6
+"""IA-370: the widest margin over the relegation zone given of a side in no zone (``fbi.narrative.job.NEAR_MARGIN``)."""
+UP_FROM_NO_ZONE: Final = frozenset({"promotion", "europe", "playoff"})
+"""IA-370: the zones a side in none is told its distance to - the way up of its table, and the next phase of its own competition
+(IA-368)."""
+
+
+def _untold_distance(*, up: bool, zone: Any, other: Any, gap: int, rank: int | None, leader_gap: int | None) -> bool:
+    """IA-370 (UX, 13-dic-2026, with the places on): «Gaziantep FK (17.º) está en puestos de descenso directo» and «Gaziantep FK está a
+    21 puntos de los puestos de Conference League» - true, and in the key figures its only «puntos a la zona» was «21 a Conference
+    League», as if a side in the relegation places were after an international one. The reading gives the distances the chronicle
+    tells (``fbi.narrative.job.side_table``), with the same rules: up to ``MAX_GAP`` points; never across the table (a side in a zone
+    only the distance to a zone of its own kind, two places of it; a side in no zone, up to its table's way up or next phase, and down
+    only to the relegation zone within ``NEAR_MARGIN``); to the title zone only the leader's distance for certain (the side is 2nd, or
+    stakes-v6 gives the same ``leader_gap``); nothing below the title zone. Only facts go: the zone, the position and the fight stay."""
+    if gap > MAX_GAP:
+        return True
+    if up:
+        if other == "title":
+            return not (rank == 2 or (leader_gap is not None and leader_gap == gap))
+        return other not in UP_FROM_NO_ZONE if zone is None else bool(other != zone)
+    if zone == "title":
+        return True
+    if zone is None:
+        return not (other == "relegation" and gap <= NEAR_MARGIN)
+    return bool(other != zone)
+
+
 def not_started(content: Mapping[str, Any], side: str) -> bool:
     """IA-352: the side has no match and no point in its table yet - its row of the packet's ``standings`` says so. A phase that starts
     with the points of the one before it (a championship group's) has a table from its first day; a packet that does not say how many
@@ -312,7 +343,11 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
     nothing can change any more (``pressure: settled``): «Tromso está a 4 puntos de los puestos de Conference League» beside «Tromso ya
     no se juega nada en la tabla», with one round to play and three points to win. And none between two places the chronicle does not
     tell apart (``_abroad_apart``): with the places on, an international place the provider does not name and one it names, or the
-    unnamed ones from an international place; in either mode, the title zone and an international one below it."""
+    unnamed ones from an international place; in either mode, the title zone and an international one below it.
+
+    IA-370 (13-dic-2026): and with the chronicle's other rules too (``_untold_distance``): up to nine points, never across the table, the
+    margin over relegation of a side in no zone up to six, the title only the leader's distance. «Gaziantep FK está a 21 puntos de los
+    puestos de Conference League», of a side in the relegation places, is not given."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
@@ -329,14 +364,18 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
             r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
         pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
         moves = pressure != "settled"  # IA-365: a side for which nothing can change has no distance to tell
+        own = s.get("zone") if s.get("zone") in ZONES else None
+        told = {"zone": own, "rank": _int(s.get("rank")), "leader_gap": _int(p.get("leader_gap"))}  # IA-370
         if moves and (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")) \
-                and not _abroad_apart(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
+                and not _abroad_apart(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")) \
+                and not _untold_distance(up=True, other=s.get("zone_above"), gap=gap, **told):
             above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
             r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
         if moves and (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
-                and not _abroad_apart(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
+                and not _abroad_apart(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
+                and not _untold_distance(up=False, other=s.get("zone_below"), gap=gap, **told):
             below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
             r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
         if pressure in PRESSURES:
