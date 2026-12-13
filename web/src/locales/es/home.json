@@ -172,6 +172,7 @@
       "relegation": "{team} pelea por no descender",
       "promotion": "{team} pelea el ascenso"
     },
+    "pressurePlace": "{team} pelea por {place}",
     "state": {
       "ahead": "y ahora gana",
       "level": "y ahora empata",
