@@ -190,7 +190,8 @@ def test_a_side_that_has_not_played_has_no_fact_of_its_table_and_the_position_is
     table = [f for f in got["context"] if f["code"].startswith("stakes_")]
     assert [(f["code"], f["params"]["side"], f["params"].get("rank")) for f in table] == [
         ("stakes_gap_up", "home", None), ("stakes_gap_down", "home", None), ("stakes_pressure", "home", None),
-        ("stakes_zone", "away", 1), ("stakes_gap_down", "away", None), ("stakes_pressure", "away", None)]
+        ("stakes_zone", "away", 1), ("stakes_pressure", "away", None)], \
+        "IA-365: the leader is told no margin over the international zone below it - the title leads abroad too"
     assert story.RANK_CODE not in {f["code"] for sec in got.values() for f in sec}, "no fact of the reading: the web is shown what it was"
     basis = service.reading_basis(db, fid, at=AT)
     assert [(f.section, f.params["rank"]) for f in story.rank_facts(basis.content)] == [("home", 9), ("away", 1)], \

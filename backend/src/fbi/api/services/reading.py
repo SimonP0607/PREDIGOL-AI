@@ -258,6 +258,29 @@ def _same_zone(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
     return not (place in PLACE_CODES and other_place in PLACE_CODES and place != other_place)
 
 
+NAMED_ABROAD: Final = frozenset({"ucl", "uel", "uecl", "libertadores", "sudamericana", "concacaf_cl", "leagues_cup", "afc_cl", "caf_cl"})
+"""IA-365: the international places of stakes-v6 whose competition the provider names (``fbi.narrative.job.TABLE_COMPETITIONS``);
+``continental`` is one it does not name («Qualifying», «Play-offs»)."""
+
+
+def _abroad_apart(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
+    """IA-365: a distance between two international places of stakes-v6 that the chronicle never tells (``fbi.narrative.job.side_table``,
+    ``other_place``), so neither does the reading. Between a place the provider does not name (``continental``) and one it names, either
+    way: the unnamed one may lead to the same competition - Ligue 1's 4th («Qualifying») goes to the Champions League qualifiers in
+    2027/28, and with the places on, the reading of 13-dic-2026 gave «Lyon está a 1 punto de los puestos de Champions League» of the 4th.
+    And to the unnamed places from a side that holds an international place itself, not a play-off for one: «Monaco le saca 1 punto a
+    las plazas internacionales» of the 5th, in the Europa League places. Nor, in either mode, from the title zone to an international
+    one, below it: the title leads abroad too, and the chronicle tells the leader's lead over the second, never that margin - «Union St.
+    Gilloise le saca 4 puntos a los puestos de Champions League» of the leader of Belgium, who goes to its league phase."""
+    if zone == "title" and other == "europe":
+        return True
+    if zone != "europe" or other != "europe":
+        return False
+    if place == "continental" and other_place in NAMED_ABROAD:
+        return True
+    return place in PLACE_CODES and place != "playoff" and other_place == "continental"
+
+
 def not_started(content: Mapping[str, Any], side: str) -> bool:
     """IA-352: the side has no match and no point in its table yet - its row of the packet's ``standings`` says so. A phase that starts
     with the points of the one before it (a championship group's) has a table from its first day; a packet that does not say how many
@@ -277,7 +300,13 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
     match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won. And in a lower
     part of a split league whose positions may be the part's own, a zone is told without its position (``part_ranked_anew``) and the
     places each result of the match would leave the sides in (``table_after``) are not told: «queda entre el 1.º y el 2.º» would be
-    read of the 7th and the 8th of a league."""
+    read of the 7th and the 8th of a league.
+
+    IA-365 (13-dic-2026): the distances are the ones the chronicle can tell (``fbi.narrative.job.side_table``). None of a side for which
+    nothing can change any more (``pressure: settled``): «Tromso está a 4 puntos de los puestos de Conference League» beside «Tromso ya
+    no se juega nada en la tabla», with one round to play and three points to win. And none between two places the chronicle does not
+    tell apart (``_abroad_apart``): with the places on, an international place the provider does not name and one it names, or the
+    unnamed ones from an international place; in either mode, the title zone and an international one below it."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
@@ -292,15 +321,18 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
         extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
         if s.get("zone") in ZONES:
             r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
-        if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
-                and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
+        pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
+        moves = pressure != "settled"  # IA-365: a side for which nothing can change has no distance to tell
+        if moves and (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
+                and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")) \
+                and not _abroad_apart(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
             above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
             r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
-        if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
-                and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
+        if moves and (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
+                and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
+                and not _abroad_apart(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
             below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
             r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
-        pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
         if pressure in PRESSURES:
             more: dict[str, Any] = {}
             if p:
