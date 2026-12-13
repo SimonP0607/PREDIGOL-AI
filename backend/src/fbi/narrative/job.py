@@ -3948,6 +3948,20 @@ SALVAGE_SHARE: Final = 3
 _INDEXED: Final = re.compile(r"^(?:(?:es|en)\.)?(?P<section>[a-z0-9]+)\[(?P<i>\d+)\]$")
 _OVER: Final = re.compile(r"^\d+ sentences \(at most \d+\)$")
 _PARAGRAPH: Final = re.compile(r"^(?P<lang>es|en)\.(?P<section>[a-z0-9]+)$")
+_UNEVEN: Final = re.compile(r"^\d+ sentences in Spanish, \d+ in English$")
+
+H2H: Final = "h2h"
+_H2H_WHOLE: Final = frozenset({"es.h2h", "en.h2h", "h2h"})
+H2H_DROPPED: Final = "IA-361"
+"""IA-361 (C-11, readers' chronicles of 6 to 13-dic-2026): of the 45 matches whose every chronicle before kick-off was refused - no
+chronicle at all for their readers - 12 had faults in the head-to-head paragraph, and for 5 they were the only faults: «Es el único
+antecedente directo registrado, por lo que el historial no permite sacar una tendencia» (a descriptive factor told with a word of
+cause, which Intelligence's rule refuses) and the other sentence's figures told otherwise in English, so both sentences went and the
+paragraph was left with none. The head-to-head is the one paragraph a chronicle can do without: the story
+has it only because the two sides met before, and nothing else in the chronicle rests on it. When every sentence of it is taken out
+(in either language), it came empty, or it is longer in one language than in the other, the chronicle is judged without it: its
+sentences count as taken out - the one-in-three share of IA-264 applies - and what is left passes every check again. Nothing is
+rewritten and no check is loosened. A fault anywhere else is judged as before; the risks paragraph keeps its own rule (IA-319)."""
 
 
 RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
@@ -3976,7 +3990,7 @@ def risks_told_elsewhere(out: Any, inp: NarrativeInput, sections: Sequence[str])
 
 
 def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequence[str] = SECTIONS,
-            extra: ExtraCheck | None = None, trim_over: bool = False) -> Verdict:
+            extra: ExtraCheck | None = None, trim_over: bool = False, whole_h2h: bool = False) -> Verdict:
     """IA-264. The chronicle of ``out`` without the sentences ``refused`` names (each taken out in BOTH languages), when the refusal is
     only about sentences, every section of the story keeps at least one, at most a third of the sentences go, and what is left passes
     every check again. Measured on 3 Dec 2026: 231 of 341 chronicles of three days were refused after two attempts - a median of three
@@ -3989,18 +4003,25 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     languages; the ones past the limit count as taken out (the one-in-three share applies) and what is left is checked again. In
     production (4-dic 18:47 to 5-dic 01:37 UTC), 11 of the 13 refused v4 chronicles named a paragraph over its limit - almost always the
     form - and for 5 of them it was the only kind of fault. IA-310: the readers' v3 too - of its 40 refusals of 48 h (6-dic-2026), 17
-    named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all."""
+    named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all.
+
+    IA-361 (``whole_h2h``, ``H2H_DROPPED``): a head-to-head paragraph with every sentence taken out, left empty, or longer in one
+    language than in the other is dropped whole and the chronicle is judged without it."""
     drop: dict[str, set[int]] = {}
     no_risks = any(p.why == "empty" and p.where in ("es.risks", "en.risks") for p in refused.problems) and risks_told_elsewhere(
         out, inp, sections)
     if no_risks:  # IA-319: judged as the same chronicle without a risks paragraph (its run is told where its side is told)
         inp = replace(inp, caps={k: v for k, v in inp.caps.items() if k != "risks"},
                       asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k != "risks"})
+    h2h_gone = False
     for p in refused.problems:
         m = _INDEXED.match(p.where)
         if no_risks and p.why == "empty" and p.where in ("es.risks", "en.risks"):
             continue
         if m is None:
+            if whole_h2h and H2H in inp.sections and p.where in _H2H_WHOLE and (p.why == "empty" or _UNEVEN.match(p.why)):
+                h2h_gone = True  # IA-361: the head-to-head left empty, or longer in one language than in the other
+                continue
             over = _PARAGRAPH.match(p.where) if trim_over and _OVER.match(p.why) else None
             if over is not None and over.group("section") in inp.sections:
                 section = over.group("section")
@@ -4012,7 +4033,15 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
             continue
         drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
     total = sum(len(getattr(out.es, s)) for s in sections if s in inp.sections)
+    written = {lang: len(getattr(getattr(out, lang), H2H, None) or []) for lang in ("es", "en")}
+    if whole_h2h and H2H in inp.sections and not h2h_gone:  # IA-361: every sentence of the head-to-head taken out, in either language
+        h2h_gone = any(n and all(i in drop.get(H2H, set()) for i in range(n)) for n in written.values())
+    if h2h_gone:  # its sentences count as taken out (the one-in-three share applies); the rest is judged without the paragraph
+        drop[H2H] = set(range(max(written.values())))
     taken = sum(len(v) for k, v in drop.items() if k in inp.sections)
+    if h2h_gone:
+        inp = replace(inp, caps={k: v for k, v in inp.caps.items() if k != H2H},
+                      asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k != H2H})
     extra_only = taken == 0 and bool(refused.problems)  # IA-283: only paragraphs the story does not have (every other fault returned above)
     if (taken == 0 and not extra_only) or taken * SALVAGE_SHARE > total:
         return refused
@@ -4028,6 +4057,8 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     if not again.ok:
         return refused
     taken_out = [Problem(p.where, p.text, f"taken out (IA-264): {p.why}") for p in refused.problems]
+    if h2h_gone:
+        taken_out.append(Problem(H2H, "", "taken out (IA-361): the chronicle without its head-to-head paragraph"))
     return Verdict(again.content, [], again.translations, again.dropped + taken_out)
 
 
@@ -4406,10 +4437,13 @@ class Spec:
     refuses for its shape (the guard in shadow lets it through: «es.news: Extra inputs are not permitted») counts as a refused shape."""
     shape_hint: str = "Answer with exactly two keys at the top, es and en, each with only the paragraph keys."
     """IA-314: what the shape's retry asks for - the v4's two keys (``SHAPE_HINT_V3``: the v3's three)."""
+    whole_h2h: bool = False
+    """IA-361 (``H2H_DROPPED``): ``salvage`` drops a head-to-head paragraph left with no sentence, empty or uneven (the v3). A chronicle
+    already shown keeps its own rule for it (IA-340, ``_without_emptied``)."""
 
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3,
-                 retry_invalid=True, shape_hint=SHAPE_HINT_V3)
+                 retry_invalid=True, shape_hint=SHAPE_HINT_V3, whole_h2h=True)
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,
@@ -4480,7 +4514,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
     chosen = verdict if verdict is not None and verdict.ok else best
     if chosen is not None and not chosen.ok and best_out is not None:
         chosen = salvage(best_out, inp, chosen, sections=spec.sections, extra=spec.extra,  # IA-264: the passing sentences are kept
-                         trim_over=spec.trim_over)
+                         trim_over=spec.trim_over, whole_h2h=spec.whole_h2h)
         error = None if chosen.ok else error
     if chosen is not None and chosen.ok:
         status = "ok"

@@ -2227,3 +2227,56 @@ def test_a_chronicle_whose_only_risk_is_a_run_already_told_keeps_without_risks_i
     rumour = replace(story_in, news=(news(103, "RUMOR", RUMOUR),))
     assert not un.salvage(out, rumour, un.validate(out, rumour)).ok, "a rumour to tell among the risks: still refused"
 
+
+def test_a_chronicle_whose_faults_are_all_in_its_head_to_head_keeps_without_it_ia361() -> None:
+    """IA-361 (C-11, 6 to 13-dic-2026): 12 of the 45 matches left with no chronicle by a refusal had faults in the head-to-head, and for 5
+    they were the only ones - both of its sentences refused, so the paragraph was left with none. The readers' chronicle (``V3``) is
+    judged without it; a chronicle already shown keeps its own rule (IA-340) and the v4 is not touched."""
+    def keep(data: dict[str, Any], **flags: Any) -> tuple[un.Verdict, un.Verdict]:
+        out = un.NarrativeOut.model_validate(data)
+        refused = un.validate(out, inp())
+        return refused, un.salvage(out, inp(), refused, **({"trim_over": un.V3.trim_over, "whole_h2h": un.V3.whole_h2h} | flags))
+
+    assert un.V3.whole_h2h and not un.Spec("v", "s", {}, un.NarrativeOut, un.SECTIONS).whole_h2h, "the readers' chronicle only"
+    data = good()
+    set_text(data, "es", "h2h", 0, "Es seguro que el cara a cara favorece al Liverpool.", ["P:h2h"])  # a forbidden word, in Spanish only
+    set_text(data, "en", "h2h", 1, "The last meeting, 8 months ago, was won by Liverpool 1-3.", ["P:h2h.meeting.1"])  # another score
+    refused, kept = keep(data)
+    assert {p.where.split("[")[0].removeprefix("es.").removeprefix("en.") for p in refused.problems} == {"h2h"}, \
+        [p.as_json() for p in refused.problems]
+    assert kept.ok and kept.content is not None, [p.as_json() for p in kept.problems]
+    whole = verdict(good()).content
+    assert whole is not None
+    for lang in ("es", "en"):
+        assert [s["key"] for s in kept.content[lang]] == ["summary", "home", "away", "risks"], "the chronicle without its head-to-head"
+        assert list(kept.content[lang]) == [s for s in whole[lang] if s["key"] != "h2h"], "every other sentence kept as it was"
+    assert any("taken out (IA-361)" in p.why for p in kept.dropped), "what was dropped is recorded"
+    assert not keep(data, whole_h2h=False)[1].ok, "without the flag (a chronicle already shown, the v4) nothing changes here"
+    # left empty, or longer in one language than in the other: the same
+    for es, en in (([], []), ([], data["en"]["h2h"]), (good()["es"]["h2h"], good()["en"]["h2h"][:1])):
+        uneven = good()
+        uneven["es"]["h2h"], uneven["en"]["h2h"] = es, en
+        again = keep(uneven)[1]
+        assert again.ok and again.content is not None and "h2h" not in [s["key"] for s in again.content["es"]], (es, en)
+    # one sentence of it refused: only that one goes, as before (IA-264)
+    one = good()
+    set_text(one, "es", "h2h", 0, "Es seguro que el cara a cara favorece al Liverpool.", ["P:h2h"])
+    kept = keep(one)[1]
+    assert kept.ok and kept.content is not None and not any("IA-361" in p.why for p in kept.dropped)
+    assert [len(s["sentences"]) for s in kept.content["es"] if s["key"] == "h2h"] == [1]
+    # the one-in-three share still holds: the head-to-head's two sentences and two more are more than a third of eleven
+    many = good()
+    for section, i in (("h2h", 0), ("h2h", 1), ("home", 0), ("away", 0)):
+        set_text(many, "es", section, i, "Es seguro que pasa algo en este partido.", many["es"][section][i]["refs"])
+    assert not keep(many)[1].ok
+    # a structural fault anywhere else is never salvaged, head-to-head or not
+    broken = good()
+    broken["en"]["home"] = broken["en"]["home"][:2]
+    set_text(broken, "es", "h2h", 0, "Es seguro que el cara a cara favorece al Liverpool.", ["P:h2h"])
+    set_text(broken, "es", "h2h", 1, "Es seguro que el Liverpool gana otra vez.", ["P:h2h.meeting.1"])
+    assert not keep(broken)[1].ok
+    # a side's paragraph left with no sentence: still refused
+    no_away = good()
+    for i in (0, 1):
+        set_text(no_away, "es", "away", i, "Es seguro que el Liverpool gana fuera.", no_away["es"]["away"][i]["refs"])
+    assert not keep(no_away)[1].ok

@@ -1,6 +1,6 @@
-# IA-359 e IA-360 · Rachas en casa o fuera, y noticias del otro equipo del club
+# IA-359 a IA-361 · Rachas en casa o fuera, noticias del otro equipo del club y crónicas sin cara a cara
 
-**Estado (13-dic): probado en local; medido en el servidor (sección «Comprobado»).** Los dos salen de leer a mano la muestra de la crónica v4 del laboratorio de IA-355 (13-dic, 30 partidos). Los dos errores también estaban en crónicas que ven los lectores.
+**Estado (13-dic): probado en local; medido en el servidor (sección «Comprobado»).** IA-359 e IA-360 salen de leer a mano la muestra de la crónica v4 del laboratorio de IA-355 (13-dic, 30 partidos); los dos errores también estaban en crónicas que ven los lectores. IA-361 sale de buscar por qué 45 partidos de una semana se quedaron sin crónica.
 
 ## IA-359 · Una racha de todos los partidos no es una racha en casa o fuera
 
@@ -39,7 +39,25 @@
 
 **Límite conocido.** Un jugador del masculino que falte en su plantilla no se detecta. En los 60 días hubo dos así (Hranáč y De Cat, del Hoffenheim).
 
+## IA-361 · Un cara a cara mal contado no deja al partido sin crónica
+
+**Qué pasaba.** Del 6 al 13-dic, 45 partidos se quedaron sin crónica de lectores antes del pitido porque todas sus crónicas fueron rechazadas por los controles. En 12, el cara a cara tenía frases rechazadas, y en 5 eran las únicas. El caso típico: «Es el único antecedente directo registrado, por lo que el historial no permite sacar una tendencia», que se rechaza porque cuenta un dato descriptivo con una palabra de causa («por lo que», «así que», «favorece»; es la regla de Intelligence, que no se toca), y la otra frase del párrafo con otras cifras en inglés que en español. Al quitar las dos frases, el párrafo se quedaba vacío. El rescate (IA-264) exige que cada párrafo conserve al menos una frase, así que el lector se quedaba sin crónica entera por dos frases del cara a cara.
+
+**Qué hace ahora.** En la crónica de lectores, si el cara a cara pierde todas sus frases, llega vacío o tiene una frase más en un idioma que en el otro, se quita el párrafo entero y la crónica se juzga sin él. El cara a cara es el único párrafo del que una crónica puede prescindir: existe solo porque los dos equipos se enfrentaron antes, y nada del resto depende de él.
+
+**Lo que no cambia.**
+
+- No se reescribe ninguna frase y no se afloja ningún control. Lo que queda vuelve a pasar todas las comprobaciones.
+- Sigue el límite del rescate: si se quita más de una de cada tres frases (contando las del cara a cara), la crónica se rechaza como antes.
+- Si falla un párrafo de un equipo o la entradilla, la crónica se rechaza como antes.
+- Una crónica ya mostrada sigue con su propia regla (IA-340), el párrafo de riesgos con la suya (IA-319) y la v4 no cambia.
+
+**De paso: qué rechaza esa regla.** Leí las 67 frases del cara a cara que la regla de los datos descriptivos rechazó en siete días. Unas 30 solo advierten de que la muestra es pequeña («…así que dice poco sobre una tendencia») y unas 8 repiten el balance con un «así que» o un «por lo que». Las demás dicen que el historial «favorece» a un equipo, que es justo lo que la regla quiere evitar; dos de ellas, además, contradicen sus propias cifras («no favorece a ninguno» con cuatro victorias contra una). No cambio la regla: es de Intelligence y la crónica solo la lee. Queda anotada una mejora posible: pedir al modelo que no una el cara a cara a ninguna conclusión evitaría la mayoría de esos rechazos. Antes habría que medirla en el laboratorio.
+
+**Cuánto recupera.** Las crónicas rechazadas no guardan el texto del modelo, solo sus fallos, así que el efecto no se puede repetir exacto. Por los fallos guardados: 5 de esos 45 partidos tenían fallos solo en el cara a cara y la tendrían, si lo demás vuelve a pasar los controles. Otros 7 tenían fallos en el cara a cara y en otras frases; la tendrían cuando lo quitado no pase de una de cada tres frases. Tras desplegarlo se cuenta exacto: cada crónica conservada así queda marcada «taken out (IA-361)».
+
 ## Comprobado
 
+- **En local (IA-361):** prueba unitaria con los casos de arriba (todas las frases del cara a cara rechazadas, vacío, un idioma más largo; una sola frase rechazada se quita sola, como antes; el límite de una de cada tres; un fallo de estructura en otro párrafo; un párrafo de un equipo vacío). Las 163 pruebas de la crónica de lectores, aprobadas.
 - **En local:** prueba unitaria de IA-359 con las frases reales (las falsas se rechazan; las ciertas, las de dos datos y el nombre de un club se quedan; los últimos resultados citados en orden también sostienen una racha) y prueba de integración de IA-360 con el caso del RB Leipzig. Batería de crónicas, historia, lectura, paquete y tabla aprobada (1.978 pruebas unitarias y 615 de integración). `ruff` y `mypy` limpios.
 - **En el servidor:** IA-359 sobre siete días de crónicas de lectores (13-dic, solo lectura, con el paquete de la rama): de 1.255 crónicas y 2.630 frases con una palabra de racha, rechaza 12 frases en 8 crónicas, todas leídas a mano. 7 son falsas según el registro citado, por ejemplo «Lyon no ha ganado en sus últimos cuatro partidos en casa, con dos empates» (ganó uno de esos cuatro) o «Cambridge United are winless away … with 1 win». Las otras 5 no las sostiene ningún dato citado: un registro que no dice el orden («cinco partidos sin perder como local» con una derrota entre los seis últimos en casa) o ningún registro. Ninguna era cierta. Una primera versión rechazaba también tres frases con el nombre de un club («…al Folkestone Invicta en casa»); se corrigió antes del PR. IA-360 se midió con consultas de solo lectura sobre 60 días (sección de arriba).
