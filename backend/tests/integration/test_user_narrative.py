@@ -356,6 +356,38 @@ def test_a_match_without_the_last_results_of_both_sides_has_no_story_and_no_call
     assert narrative(db, monkeypatch, fid, mode="on") is None
 
 
+def state(db: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch, fid: int, *, mode: str) -> Any:
+    r = client(db, monkeypatch, mode=mode).get(f"/api/v1/matches/{fid}/reading")
+    assert r.status_code == 200, r.text
+    return r.json()["data"]["narrative_state"]
+
+
+def test_the_reading_says_whether_its_chronicle_can_be_shown_ia366(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-366 (accepted by UX on 13-dic-2026): ``pending`` for a match whose chronicle is not shown yet, ``written`` with the
+    chronicle, and nothing at all while the readers' chronicle is off or the match has no packet yet."""
+    fid, _, ids = match(db, world, seed)
+    assert state(db, monkeypatch, fid, mode="on") == "pending", "a story to tell, no chronicle yet"
+    assert state(db, monkeypatch, fid, mode="off") is None, "the readers' chronicle off: nothing said of it"
+    report = run(db, Model(answer(ids)))
+    assert report.counts["ok"] == 1, report.counts
+    assert narrative(db, monkeypatch, fid, mode="on") is not None
+    assert state(db, monkeypatch, fid, mode="on") == "written"
+    no_packet = world.fixture()
+    assert state(db, monkeypatch, no_packet, mode="on") is None, "no packet yet: nothing is known of its data"
+
+
+def test_a_match_with_no_story_to_tell_is_insufficient_and_never_shown_as_a_chronicle_ia366(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-366: a side without its last results - the story is thin, the job writes nothing (``thin``) - and the reading says so."""
+    fid, _, _ = match(db, world, seed, past=False)
+    history(db, seed, home=3, away=1)
+    report = run(db, Model())
+    assert report.counts["thin"] == 1, report.counts
+    assert narrative(db, monkeypatch, fid, mode="on") is None
+    assert state(db, monkeypatch, fid, mode="on") == "insufficient"
+
+
 def test_any_pass_of_intelligence_is_enough_to_be_narrated(
         db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
     _, _, ids = match(db, world, seed, kind="first")
