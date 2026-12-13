@@ -651,6 +651,8 @@ class PacketBuilder:
             of_stage = [x for x in calendar if stage_of(x["round"]) == stage]
             # IA-348: several groups filed under one name are read as the side's own group, by who plays whom in the stage - or not read
             table = ctx.own_group(filed, team, [(int(x["home_team_id"]), int(x["away_team_id"])) for x in of_stage if x["now"]])
+            # IA-358: a zone the provider words that the competition does not have this season is not read
+            table = ctx.without_zones(table, ctx.WITHHELD_ZONES.get((int(f["provider_league_id"] or 0), int(f["season"] or 0)), frozenset()))
             groups[side] = table
             st = None
             if own and table:
