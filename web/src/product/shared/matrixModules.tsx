@@ -27,7 +27,7 @@ import { present } from "@/lib/api/v1/types_intelligence";
 import { useMatrixMode } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { catalogTarget, targetOfKey } from "@/product/match/marketLink";
-import { blockUnavailable, moduleKind, type Unavailable } from "./availabilityState";
+import { blockUnavailable, inSentence, moduleKind, type Unavailable } from "./availabilityState";
 import { UnavailableNotes } from "./Unavailable";
 
 /** The four modules, in the order the API lists them (`Me.matrix_modules`). */
@@ -94,7 +94,8 @@ export function marketEntries(
   for (const m of availability?.markets ?? []) {
     const state = verdictState(m, module);
     const subject = state ? subjectOf(m) : null;
-    if (state && subject) out.push({ subject, state });
+    // the note writes it inside a sentence: «Aún no disponibles: tarjetas, córners y mitades», not «Tarjetas, Córners…»
+    if (state && subject) out.push({ subject: inSentence(subject), state });
   }
   return out;
 }
@@ -109,7 +110,8 @@ export function blockEntries(
     const block = blocks?.find((b) => b.key === key);
     if (!block || block.reason === "sin_medir") continue;
     const state = blockUnavailable(block);
-    if (state) out.push({ subject: subjectOf(key), state });
+    // «Cobertura parcial de árbitro en esta competición», not «… de Árbitro …» (the column's word, UX-323)
+    if (state) out.push({ subject: inSentence(subjectOf(key)), state });
   }
   return out;
 }

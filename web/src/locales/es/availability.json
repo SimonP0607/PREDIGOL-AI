@@ -52,7 +52,8 @@
     "cuota": "Todavía no hay una cuota vigente con al menos 3 casas. Aparecerá en Cuotas y en Mi parlay cuando la haya.",
     "probabilidad": "PrediGol aún no calculó esta probabilidad. La cuota del mercado sigue valiendo.",
     "reglas": "Todavía no hay un precio que este módulo pueda usar. Lo demás del partido sigue valiendo.",
-    "group": "Aún no disponible: {subjects}. Llegará cuando se publique."
+    "group_one": "Aún no disponible: {subjects}. Llegará cuando se publique.",
+    "group_other": "Aún no disponibles: {subjects}. Llegarán cuando se publiquen."
   },
   "review": {
     "title": "Estamos revisando {subject}.",
