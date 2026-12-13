@@ -98,9 +98,16 @@ TABLES = [
                                     (19, 19, "J3 League (Relegation)", "relegation"), (20, 20, "Relegation", "relegation")]),
     ("Bundesliga AUT", "Bundesliga", 12, [(1, 1, P + "Bundesliga (Championship Group)", "title"), (2, 6, P + "Bundesliga (Championship Group)", "europe"),
                                           (7, 12, "Bundesliga (Relegation Group)", "relegation")]),
-    # IA-289 (5 Dec 2026): Poland abbreviates its places; «EL Qualification» was read as «ascenso» in a first division
-    ("Ekstraklasa POL", "Ekstraklasa", 18, [(1, 2, "Qualifying", "other"), (3, 3, "EL Qualification", "other"), (4, 5, "Play-offs", "playoff"),
+    # IA-289 (5 Dec 2026): Poland abbreviates its places; «EL Qualification» was read as «ascenso» in a first division. IA-356 (12-dic-2026):
+    # and its 4th and 5th «Play-offs» as a phase of its own - the Ekstraklasa plays 34 rounds and nothing after them
+    ("Ekstraklasa POL", "Ekstraklasa", 18, [(1, 2, "Qualifying", "other"), (3, 3, "EL Qualification", "other"), (4, 5, "Play-offs", "other"),
                                             (16, 18, "Relegation", "relegation")]),
+    # IA-356 (12-dic-2026): the NB I plays 33 rounds and nothing after them either
+    ("NB I HUN", "NB I", 12, [(1, 3, "Play-offs", "other"), (11, 12, "Relegation", "relegation")]),
+    # IA-356 (12-dic-2026): the Czech Liga splits in three after its 30th round - here the words are what they say; ``stakes`` reads the
+    # whole table as split (``split_table``)
+    ("Czech Liga", "Czech Liga", 16, [(1, 6, "Play-offs", "playoff"), (7, 10, "Placement Matches", "other"),
+                                      (11, 16, "Relegation Play-offs", "relegation")]),
 ]
 
 
