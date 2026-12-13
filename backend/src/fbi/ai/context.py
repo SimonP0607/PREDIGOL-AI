@@ -332,12 +332,14 @@ def split_table(descriptions: Iterable[str | None]) -> bool:
     return len(top) == 1 and len(low) == 1 and len(middle) <= 1 and all(_MIDDLE.fullmatch(k) for k in middle)
 
 
-_LOWER_PART: Final = re.compile(r"\b(?:relegr?ation|descenso|placement)\b")
+_LOWER_PART: Final = re.compile(r"\b(?:relegr?ation|descenso|placement|qualifying round)\b")
 _LOWER_STAGE: Final = re.compile(r"\b(?:europe(?:an)?|europa league|conference league)\b.*\b(?:group|round|play[\s-]?offs?)\b"
                                  r"|\bplay[\s-]?o(?:ff|ut)s?\b")
 _FIRST_PART: Final = re.compile(r"\b(?:championship|title|campeonato)\b")
 """IA-352: the words of a table that is a lower part of a league that has split. ``_LOWER_PART``: in the table's name or its stage's
-(«Liga Pro: Relegation Group», «Relegration Group» - the provider's own spelling of Finland's -, «Liga Pro: Placement Group»).
+(«Liga Pro: Relegation Group», «Relegration Group» - the provider's own spelling of Finland's -, «Liga Pro: Placement Group»;
+and «Qualifying Round», the name five lower parts of past seasons carry - Greece's, Bulgaria's, Belgium's two and Ecuador's, each
+counted from 1 while its first side is 7th to 10th of the season's bigger table: read on 12-dic-2026 by the STRUCTURE of the tables).
 ``_LOWER_STAGE``: in the stage's own name alone, without the competition's, which may itself say «Europa» or «Conference» («Jupiler
 Pro League: Europe Play-offs», a «Conference League Group»), unless it is the first part (``_FIRST_PART``: «Championship Play-offs»)."""
 

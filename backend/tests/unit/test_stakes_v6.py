@@ -300,6 +300,9 @@ def test_a_lower_part_of_a_split_league_is_told_no_position_that_may_be_the_part
     assert reading.part_ranked_anew(row("Super League: Conference League Group", "Conference League Group", 4), 1)
     assert reading.part_ranked_anew(row("Superliga: Relegation Round", "Relegation Round", None), 9), "how many sides is not known: not told"
     assert reading.part_ranked_anew(row("Championship: Relegation Round", "Relegation Round", 5), 3), "a league that is called Championship"
+    for part in (row("Super League , Qualifying Round", "Qualifying Round", 4), row("Serie A 2025, Qualifying Round", "Qualifying Round", 6),
+                 row("Qualifying Round", "", 6)):  # lower parts of past seasons counted from 1 (read by the tables' structure, 12-dic-2026)
+        assert reading.part_ranked_anew(part, 1), part
     for top in (row("Liga Pro: Championship Group", "Championship Group", 6), row("Bundesliga: Championship Round", "Championship Round", 6),
                 row("Jupiler Pro League: Championship Play-offs", "Championship Play-offs", 6)):
         assert not reading.part_ranked_anew(top, 1), top
