@@ -2,7 +2,7 @@
 
 Cuarto lote del frente de crónicas del plan maestro integrado. Cambia el método con el que se intentaba cumplir la puerta de `FBI_CONTEXT_PLACES`: en vez de un control más sobre lo que el modelo escribe de la tabla, **el modelo deja de escribirla**.
 
-**Estado: escrito y probado en local. Sin subir, sin CI, sin fusionar, sin desplegar.** Las mediciones sobre producción (sección «Pendiente antes de fusionar») no están hechas: el servidor no era alcanzable cuando se escribió.
+**Estado (13-dic): probado en local y medido en el servidor (sección «Comprobado en el servidor»).** Va después de IA-356, que corrige antes la lectura de cinco ligas. Lleva además **IA-357**, un control que salió del laboratorio de este lote (sección «IA-357»).
 
 ## Qué encontré
 
@@ -69,6 +69,14 @@ Desde IA-351 el modelo no recibe la tabla. Si lo único que cambió es la tabla,
 - Hasta esa vuelta (diez minutos como mucho), el lector ve los datos sin crónica, igual que hoy. Nunca ve una frase de tabla atrasada.
 - **El día del despliegue no se pierden las crónicas a la vista.** Con el puesto como hecho nuevo, la historia de todos los partidos con tabla cambia a la vez, y ninguna crónica ya escrita es la de la historia nueva. Una crónica de antes es la crónica de esa historia salvo por los puestos, que ningún modelo recibe: en la primera vuelta del trabajo se comprueba entera con los controles de hoy (las frases de tabla que escribió su modelo se quitan, IA-351), el código escribe las suyas y queda guardada como la crónica de la historia nueva. Sin llamadas al modelo. Entre el despliegue y esa vuelta, esos partidos se ven sin crónica.
 
+### IA-357 · Dónde se juega el partido de hoy
+
+El laboratorio de este lote escribió de la vuelta de la final de la Liga MX, que se juega en el estadio de Chivas: «La final del Apertura de la Liga MX es el partido de vuelta de la serie, que se juega en el estadio de Cruz Azul» (la ida fue de Cruz Azul). IA-346 leía los verbos de hoy («recibe a», «visita a»), no el campo en que una frase pone el partido.
+
+- Una frase que pone el partido de hoy en el campo del visitante («en el estadio de», «en casa de», «at … 's ground») se rechaza.
+- Se quedan el campo de un partido ya jugado («el último terminó 0-0 en casa de Deportivo Cali»), el de la vuelta cuando hoy es la ida, el del local y los campos neutrales.
+- En 8 días de crónicas de lectores (1.330, 36.158 frases) el campo del visitante se nombró 229 veces, todas de partidos pasados: ninguna se habría rechazado.
+
 ## Comprobado en local (sin servidor)
 
 - **Las formas reales, leídas a mano.** 128 combinaciones distintas de hechos de tabla que producción tuvo del 4 al 11-dic (54 con zonas, 74 con plazas exactas), cada una con la frase que el código escribe, leída contra sus hechos: 118 tienen frase y 10 no. Quedan como prueba del CI. *Límite:* las frases se leyeron contra sus hechos, no contra la tabla del proveedor; eso es lo que falta medir en el servidor.
@@ -85,19 +93,16 @@ Desde IA-351 el modelo no recibe la tabla. Si lo único que cambió es la tabla,
 - **El despliegue, de extremo a extremo** (prueba de integración): una crónica escrita como hoy —su modelo contó la tabla y la historia no tenía puestos— deja de mostrarse al aparecer los puestos; la vuelta siguiente la guarda como crónica de la historia nueva, sin su frase de tabla y con las del código, sin llamar al modelo. Una crónica que los controles habían retirado no se recupera.
 - **Pruebas:** 16 unitarias y 6 de integración nuevas; las anteriores sobre frases de tabla del modelo se conservan con una versión cuyo modelo aún la cuenta. Batería unitaria completa e integración de crónicas, lectura y paquete: sin fallos nuevos (los dos de siempre, ajenos al lote: versiones de librerías de este entorno y una prueba inestable en paralelo).
 
-## Pendiente antes de fusionar (necesita el servidor)
+## Comprobado en el servidor (13-dic, solo lectura y laboratorio)
 
-1. **Cada frase junto a la tabla del proveedor.** Para todos los equipos de los partidos de los cinco días siguientes: la tabla como la entrega el proveedor, los hechos, la frase, y una comprobación aritmética automática (puesto, puntos, partidos jugados). Dos pasadas: como está producción (zonas) y con las plazas encendidas solo en ese proceso. Se lee a mano cada correspondencia distinta entre palabras del proveedor y palabras de la frase. **Puerta: cero clasificaciones falsas.**
-2. **El despliegue ensayado** sin llamar a ningún modelo ni escribir nada: de las crónicas que hoy se muestran, cuántas se conservan (enteras o sin alguna frase), cuántas habría que escribir de nuevo y por qué, y cuánto tarda la vuelta. Y siete días de crónicas juzgadas de nuevo: qué frases nuevas se rechazan (leídas a mano las que no citan la tabla).
-3. **Laboratorio A/B** de 30 partidos, dos veces (presupuesto de laboratorio, nunca el de lectores): crónicas aceptadas y llamadas frente al código desplegado.
-4. **Cuánto pesa hoy la tabla** (solo lectura, siete días): cuántas llamadas al modelo siguieron a un cambio que era solo de tabla, cuántos partidos llegaron al pitido con una crónica escrita que ya no se mostraba por eso, y cuántas veces cambia solo el puesto en las doce horas previas.
-5. **Las mitades de liga numeradas de nuevo, por la estructura de las tablas y no por su nombre:** una consulta sobre todas las tablas guardadas (otra tabla mayor de la misma temporada en la que el primero de esta no es primero). Cada una se compara con la regla de nombres; una mitad que la regla no reconozca se añade antes de fusionar.
-6. **Cinco dudas anotadas**, que se resuelven con la pasada 1:
-   - «pelea por un puesto en la siguiente fase del torneo» sale de descripciones como «Play Offs: Quarter-finals» (Liga MX, MLS, A-League, India). En Polonia y Hungría aparece la misma lectura y hay que ver con qué palabras del proveedor: si son plazas continentales abreviadas, se corrige la clasificación, no la frase;
-   - los equipos de una zona «title» que no son primeros;
-   - un equipo sin zona por debajo de una zona de descenso (K League 1);
-   - filiales y la 1. Division danesa, ya corregidos en lotes anteriores, vistos en paquetes de hoy;
-   - los equipos cuya propia fila el proveedor describe con palabras que el código no sabe leer (el «Play Out» de la Serie B, abreviaturas): hoy se cuenta su puesto y sus distancias a las zonas que sí se leen. Si alguna de esas filas es en realidad una plaza, la distancia engaña: se mira caso a caso y, si hace falta, de esos equipos no se cuenta ninguna distancia.
+1. **Cada frase junto a la tabla del proveedor** (partidos de los cinco días siguientes, con IA-356 ya en la rama): 326 partidos, 572 equipos, 560 con frase. La comprobación aritmética da 564 bien y 8 para leer: los 8 son de la Segunda Liga portuguesa, donde las plazas de ascenso que no pueden ocupar los filiales pasan al siguiente; leídos uno a uno, verdaderos. Ninguna frase del código la rechazan los controles de una tabla contada por un modelo. Leí a mano todas las correspondencias distintas entre palabras del proveedor y frase (262 como está producción, 267 con las plazas encendidas):
+   - **con las plazas encendidas, cero clasificaciones falsas** («Feyenoord es 6.º, en puestos de playoff por una plaza internacional», «Sochaux es 16.º, en puestos de playoff de permanencia, igualado a puntos con los puestos de descenso directo»);
+   - **como está producción** (las zonas de stakes-v5, las mismas que hoy recibe el modelo) las plazas de playoff se llaman «zona de ascenso», «zona de descenso» o «plazas internacionales»: es la lectura de hoy, no la empeora, y la corrigen las plazas exactas.
+2. **La revisión encontró cinco ligas cuyas palabras se leían mal** (Chequia, Grecia, Bulgaria, Polonia y Hungría), también en las crónicas ya publicadas: «Hradec Králové es 11.º, dentro de la zona de descenso», «Kalamata es octavo, en las plazas internacionales». Lo corrige IA-356, un PR aparte que va antes que este.
+3. **Mitades de liga por la estructura de las tablas:** 245 tablas; las que se numeran desde 1 las reconoce la regla de nombres salvo cinco de temporadas pasadas llamadas «Qualifying Round» (Grecia, Bulgaria, Bélgica dos veces y Ecuador), que se añaden.
+4. **Laboratorio A/B** (30 partidos, presupuesto de laboratorio, US$0,14): el código desplegado, 30 de 30 crónicas aceptadas con 49 llamadas; la rama, 28 de 30 con 47, ninguna salida inválida. Leí entera cada crónica de la rama: ninguna frase del modelo cuenta la tabla ni un resultado por venir, y una sí era falsa («La final del Apertura de la Liga MX es el partido de vuelta de la serie, que se juega en el estadio de Cruz Azul»: se juega en el de Chivas). La rechaza ahora un control nuevo, **IA-357**, en este PR. (El laboratorio lee la tabla de los paquetes guardados, de antes de IA-356.) La segunda pasada con las plazas encendidas no se hizo: el modelo de la rama no recibe la tabla, así que su entrada es la misma en los dos modos, y las frases del código ya se leyeron en el punto 1.
+5. **Cuánto pesa hoy la tabla** (código desplegado): en 7 días, 5 llamadas siguieron a un cambio solo de tabla (US$0,013) y el 12-dic se perdió por eso el 0,01 % de los minutos con crónica. Con este lote el puesto es parte de la historia y cada tabla nueva la cambia: sin IA-353 cada una pediría otra crónica; con IA-353 se rehace solo la frase del código, sin modelo.
+6. **El despliegue ensayado:** se repite con IA-347 a IA-350 ya desplegados (la historia de producción debe diferir de la de la rama solo en los puestos). PENDIENTE.
 
 ## Qué verá el lector
 
