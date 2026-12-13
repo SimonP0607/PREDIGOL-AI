@@ -122,7 +122,8 @@ def test_zones_whose_places_are_not_the_providers_are_not_told_ia363() -> None:
     j1 = ctx.without_zones(rows_of(J1), ctx.WITHHELD_ZONES[(98, 2027)])
     eighth = ctx.stakes(j1, 8, 18, with_places=True, confederation="AFC")
     assert eighth is not None and eighth.zone_above == "title" and eighth.places is not None and eighth.places.place_above == "title"
-    assert ctx.stakes(rows_of(J1), 8, 18, with_places=True, confederation="AFC").zone_above == "europe", "what the words said"
+    said = ctx.stakes(rows_of(J1), 8, 18, with_places=True, confederation="AFC")
+    assert said is not None and said.zone_above == "europe", "what the words said"
     # Egypt: four go down, the provider words three - a place is never added, so nothing of relegation is told
     egypt = ctx.without_zones(rows_of(EGYPT2), ctx.WITHHELD_ZONES[(887, 2026)])
     sixteenth = ctx.stakes(egypt, 16, 22, with_places=True, confederation="CAF")
