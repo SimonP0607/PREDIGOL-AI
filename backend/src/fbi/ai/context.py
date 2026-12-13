@@ -517,6 +517,12 @@ def _zone_kind_v5(d: str, rank: int | None, table: TableZones) -> str:
     """stakes-v5: one zone of a table, read with what the whole table says (see ``STAKES_RULE``'s notes)."""
     if "relegation" in d or "descenso" in d:
         return "relegation"
+    if _PLAY_OUT.search(d):
+        # IA-369: Italy's «Serie B (Play Out)» - the 16th and the 17th play it to stay up; the loser goes down. It read «other», so
+        # the 16th was told «es 16.º en la tabla» with no zone, and the 14th, one point above it, only its distance to the play-off
+        # places (13-dic-2026). A relegation play-off is a relegation zone, as Ligue 1's «Relegation Playoffs» or Portugal's «Liga
+        # Portugal (Relegation)» are; stakes-v6 already words its place (``place_of``: ``relegation_playoff``)
+        return "relegation"
     if _DEFEND_PLAYOFF.fullmatch(d) and not d.startswith("promotion") and not INTERNATIONAL.search(d):
         return "relegation"
     first = table.top_flight and rank == 1 and bool(TITLE_WORDS.search(d))

@@ -62,7 +62,8 @@ TABLES = [
                                       (17, 18, "Relegation - Eerste Divisie", "relegation")]),
     ("Allsvenskan", "Allsvenskan", 16, [(1, 3, "Qualifying", "other"), (14, 14, "Relegation Playoffs", "relegation"), (15, 16, "Relegation", "relegation")]),
     ("Serie B ITA", "Serie B", 20, [(1, 2, P + "Serie A", "promotion"), (3, 4, P + "Serie B (Play Offs: Semi-finals)", "promotion"),
-                                    (5, 8, P + "Serie B (Play Offs: Quarter-finals)", "promotion"), (16, 17, "Serie B (Play Out)", "other"),
+                                    (5, 8, P + "Serie B (Play Offs: Quarter-finals)", "promotion"),
+                                    (16, 17, "Serie B (Play Out)", "relegation"),  # IA-369: the play-out is played to stay up
                                     (18, 20, "Relegation", "relegation")]),
     ("Liga MX", "Liga MX: Apertura", 18, [(1, 8, P + "Liga MX (Apertura - Play Offs: Quarter-finals)", "playoff")]),
     ("Super Lig", "Süper Lig", 18, [(1, 1, CL_LP, "title"), (2, 2, CL_Q, "europe"), (3, 3, EL_Q, "europe"), (4, 4, ECL_Q, "europe"),
