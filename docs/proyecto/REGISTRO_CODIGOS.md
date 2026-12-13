@@ -852,6 +852,6 @@ CI-023 · SEG-012 · UX-321 · BE-119 · FE-011 · OPS-028 · DOC-017
 
 IA-357
 
-(IA-351 a IA-355 están asignados a los PR de las crónicas que aún no se han fusionado; IA-356 se tomó para corregir antes lo que ya se mostraba al lector.)
+(Los números de IA que faltan en la tabla por debajo de este están asignados a PR de crónicas que aún no se han fusionado.)
 
 (El número de IA va en su propia línea desde el 10-nov-2026: así un PR de IA, que tarda en pasar el CI del backend, no choca con la línea común cada vez que se fusiona un PR de otra área.)
