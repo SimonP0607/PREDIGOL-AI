@@ -2189,7 +2189,7 @@ def _table_problem(folded: str, lang: str, cited: Sequence[Fact], cited_news: Se
 # ── a past match told: where it was played, in what order, whose record (IA-336 to IA-338) ────────────────────────────
 
 VENUE_HOME: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\ben (?:su )?casa\b(?! del?\b)|\bcomo locales?\b|\bde local\b|\ben su (?:estadio|campo|cancha|feudo)\b"
+    "es": re.compile(r"\ben (?:su )?casa\b(?! del?\b)|\bcomo local(?:es)?\b|\bde local\b|\ben su (?:estadio|campo|cancha|feudo)\b"
                      r"|\bante su (?:publico|aficion|gente)\b|\ben condicion de local\b|\b(?:fue|fueron|era|eran) local(?:es)?\b"),
     "en": re.compile(r"\bat home\b|\bon home soil\b|\bon (?:their|its) own (?:ground|turf|pitch|patch)\b|\bas (?:the )?hosts?\b"
                      r"|\bas the home (?:side|team)\b|\bhome (?:win|victory|defeat|loss|draw)\b"
@@ -2544,7 +2544,10 @@ of a 6-0 at Al-Hilal's ground, «Al Bidda SC ganó 2-0 en casa» of a win away. 
 that meeting and its ``winner`` which of today's sides won it; the glossary did not explain ``home_was``, and «winner: away» read as «won
 away». The venue of a meeting is now checked: who it is told of (``_told_of``), which meeting (the score told right before the venue,
 then the nearest «hace N meses» of its clause, then who won it), and whether that side played it there - refused only when none of the
-meetings it can be was played where the sentence says. A meeting whose fact has no ``home_was`` has no venue to tell."""
+meetings it can be was played where the sentence says. A meeting whose fact has no ``home_was`` has no venue to tell. IA-359: «como local»
+was not read (``VENUE_HOME``); read right, 7 days of readers' chronicles (6 to 13-dic-2026) had 18 meetings more told «como local» of a
+side that played them away - «…hace 19 meses, cayó 0-2 como local» of Ham-Kam's 0-2 at Sandefjord, «Barrow ganó 2-1 a Tamworth como
+local» of a 1-2 at Tamworth (10-oct-2026) - none true."""
 
 
 def _score_told(part: str, lo: int, at: int, end: int) -> re.Match[str] | None:
@@ -2785,7 +2788,10 @@ def _order_problem(whole: str, lang: str, cited: Sequence[Fact], home: str, away
 RECORD_VENUE: Final = "IA-338"
 """IA-338 (the same LAB): «…y en su casa tiene un registro de una victoria, un empate y tres derrotas en cinco partidos» of Al-Fateh, the
 AWAY side: ``venue_record`` is a side's record at the venue it plays TODAY - the home side's at home, the away side's away. A sentence
-that cites one side's own figures and no result or meeting never says the other venue."""
+that cites one side's own figures and no result or meeting never says the other venue. IA-359: ``VENUE_HOME`` read «como locales?»
+(«locale», «locales») and so never «como local»; read right, 7 days of readers' chronicles had 6 sentences more of the away side's record
+told «como local», none true: 5 false («Como local ha ganado 1 de sus últimos 4 partidos» of Górnik Zabrze, the away side) and one
+about the data itself («El registro del Blackpool como local no forma parte de este partido…»)."""
 
 
 def _record_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
@@ -2802,6 +2808,138 @@ def _record_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
         return None
     return (f"tells the {'away' if side == 'home' else 'home'} record of the {side} side, which no cited fact gives "
             f"({wrong.group(0)!r})")
+
+
+
+STREAK_VENUE: Final = "IA-359"
+"""IA-359 (the v4 LAB of IA-355, 13-dic-2026, and 7 days of readers' chronicles): a streak of EVERY match told as a streak at one ground -
+«…corta su racha de 4 partidos sin ganar en casa» of KV Mechelen, who won 3 of its last 5 at home; «…mantiene su racha de cuatro partidos
+sin perder fuera de casa» of Jagiellonia, whose run held two home games; «lleva cuatro partidos sin perder como visitante» of Albirex
+Niigata. ``streak_unbeaten`` and ``streak_winless`` count every match. The only fact of one ground is ``venue_record``: the side's record
+where it plays TODAY (the home side's at home, the away side's away), with how many it won, drew and lost - not in what order. So a streak
+said at a ground stands only when that record, cited, has none of what the streak leaves out (no win for «sin ganar», no defeat for «sin
+perder», wins only for «victorias seguidas», defeats only for «derrotas seguidas») over at least the matches told. A streak and a record
+side by side («lleva cuatro partidos sin perder y en casa ha ganado sus cinco últimos») are two facts and stay: the ground must qualify the
+streak itself, with nothing between them but words of the count («en sus últimos cinco partidos»)."""
+STREAK_KINDS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(
+        r"(?P<winless>\bsin (?:ganar|victorias?|triunfos?|conocer la victoria)\b|\bsequia(?: (?:de|sin) (?:victorias|triunfos|ganar))?\b"
+        r"|\bno (?:gana|ha ganado|conoce la victoria) (?:desde hace|en (?:sus|los) (?:ultimos|\w+ ultimos))\b)"
+        r"|(?P<unbeaten>\bsin (?:perder|derrotas?|caer|conocer la derrota)\b|\binvict[oa]s?\b|\bimbatid[oa]s?\b|\bimbatibilidad\b"
+        r"|\bno (?:pierde|ha perdido|conoce la derrota) (?:desde hace|en (?:sus|los) (?:ultimos|\w+ ultimos))\b)"
+        r"|(?P<wins>\b(?:victorias|triunfos) (?:seguid[oa]s|consecutiv[oa]s)\b|\bracha (?:de victorias|ganadora|triunfal)\b"
+        r"|\b(?:gan(?:a|o|ado|ando)) (?:sus |los )?(?:ultimos )?\w+ (?:partidos |encuentros )?(?:seguidos|consecutivos)\b)"
+        r"|(?P<losses>\bderrotas (?:seguidas|consecutivas)\b|\bracha (?:de derrotas|perdedora)\b"
+        r"|\b(?:perd(?:io|ido|iendo)|pierde) (?:sus |los )?(?:ultimos )?\w+ (?:partidos |encuentros )?(?:seguidos|consecutivos)\b)"),
+    "en": re.compile(
+        r"(?P<winless>\bwinless\b|\bwithout (?:a )?(?:win|victory)\b|\bha(?:ve|s)(?:n't| not) won (?:in|for)\b|\bno wins? in\b)"
+        r"|(?P<unbeaten>\bunbeaten\b|\bundefeated\b|\bwithout (?:a )?(?:defeat|loss)\b|\bha(?:ve|s)(?:n't| not) lost (?:in|for)\b"
+        r"|\bno defeats? in\b)"
+        r"|(?P<wins>\b(?:wins|victories) in a row\b|\b(?:consecutive|straight) (?:wins|victories)\b|\bwinning (?:run|streak)\b"
+        r"|\bwin streak\b)"
+        r"|(?P<losses>\b(?:defeats|losses) in a row\b|\b(?:consecutive|straight) (?:defeats|losses)\b|\blosing (?:run|streak)\b)"),
+}
+STREAK_GAP: Final[dict[str, frozenset[str]]] = {
+    "es": frozenset({"en", "sus", "los", "las", "ultimos", "ultimas", "partidos", "partido", "encuentros", "encuentro", "duelos", "juegos",
+                     "jornadas", "seguidos", "seguidas", "consecutivos", "consecutivas", "de", "liga", "jugados", "disputados", "cuando",
+                     "juega", "actua", "ha", "jugado", "resultados", "compromisos"}),
+    "en": frozenset({"in", "their", "its", "the", "last", "games", "game", "matches", "match", "straight", "consecutive", "row", "a",
+                     "league", "played", "when", "playing", "outings", "fixtures", "run", "streak", "of"}),
+}
+"""The words that may stand between a streak and its ground and still make it a streak AT that ground: the count's own («sin perder en sus
+últimos cinco partidos como local», «unbeaten in their last four at home»). Anything else - a conjunction, a verb, a comma - makes two
+facts («…sin perder y en casa ha ganado…», «…sin perder antes de jugar en casa»)."""
+STREAK_GAP_FIRST: Final[dict[str, frozenset[str]]] = {
+    "es": frozenset({"lleva", "llevan", "suma", "suman", "acumula", "acumulan", "encadena", "encadenan", "va", "van", "esta", "estan",
+                     "sigue", "siguen", "partidos", "encuentros", "sus", "ultimos", "de", "el", "la", "equipo", "conjunto"}),
+    "en": frozenset({"they", "it", "are", "is", "have", "has", "been", "gone", "remain", "remains", "stay", "stayed", "the", "side",
+                     "team", "also"}),
+}
+"""The same for the ground said first: «en casa lleva cuatro partidos sin ganar», «at home they are unbeaten in five»."""
+AWAY_BARE: Final = re.compile(r"\bfuera\b(?! de\b)")
+"""«…que no ha perdido en sus dos últimos resultados fuera» (the v4 LAB of IA-355, of a St. Pauli who lost its last away match): right
+after a streak's count, «fuera» is away. Elsewhere it is too many other things («fuera de la zona») for ``VENUE_AWAY``."""
+STREAK_GROUND_ADJ: Final = re.compile(r"\b(?P<kind>unbeaten|undefeated|winless|winning|losing) (?P<ground>home|away) (?:run|streak|record)\b")
+"""«an unbeaten home run», «their winless away run»."""
+
+
+def _ground_of(text: str, lang: str, *, after_count: bool) -> tuple[str, re.Match[str]] | None:
+    """The first ground said in ``text``: (home | away, the match)."""
+    found = [(m.start(), side, m) for side, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang])) if (m := rx.search(text))]
+    if after_count and lang == "es" and (m := AWAY_BARE.search(text)) is not None:
+        found.append((m.start(), "away", m))
+    if not found:
+        return None
+    _, side, m = min(found, key=lambda x: x[0])
+    return side, m
+
+
+def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-359: a streak said AT A GROUND (``STREAK_VENUE``) that nothing cited holds: neither the side's ``venue_record`` (the ground it plays
+    today) nor its cited last results, read in order (1, 2, 3… with none missing), at that ground. The side is the last one named before the
+    streak (``_sides_named``) or the only one cited; a sentence about neither is not judged. The names of the teams cited are left out of
+    the reading: «…al Folkestone Invicta en casa» is a club, not a side «invicto en casa» (7 days of readers' chronicles, 3 sentences)."""
+    words = re.compile(r"[^\W_]+")
+    marks = _sides_named(whole, lang, cited)
+    names = {fold(v).strip() for f in cited for k, v in f.params.items()
+             if k in ("team", "opponent", "home", "away") and isinstance(v, str) and len(v.strip()) >= 4}
+    plain = whole
+    for name in sorted(names, key=len, reverse=True):
+        plain = re.sub(rf"(?<![^\W_]){re.escape(name)}(?![^\W_])", lambda m: "x" * len(m.group(0)), plain)
+    sided = {f.params.get("side") for f in cited if f.params.get("side") in ("home", "away")}
+    claims: list[tuple[int, str, str, str]] = []  # (position, kind, ground, what is said)
+    for m in STREAK_KINDS[lang].finditer(plain):
+        kind = next(k for k in ("winless", "unbeaten", "wins", "losses") if m.group(k))
+        rest = plain[m.end():m.end() + 70]
+        got = _ground_of(rest, lang, after_count=True)
+        if got is not None:
+            gap = rest[:got[1].start()]
+            if not re.search(r"[,;:.()]", gap) and all(w in STREAK_GAP[lang] or re.fullmatch(_N[lang], w) for w in words.findall(gap)) \
+                    and len(words.findall(gap)) <= 6:
+                claims.append((m.start(), kind, got[0], whole[m.start():m.end() + got[1].end()]))
+                continue
+        before = plain[max(0, m.start() - 60):m.start()]
+        for side, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang])):
+            for g in rx.finditer(before):
+                gap = before[g.end():]
+                if not re.search(r"[,;:.()]", gap) and len(words.findall(gap)) <= 5 \
+                        and all(w in STREAK_GAP_FIRST[lang] or re.fullmatch(_N[lang], w) for w in words.findall(gap)):
+                    claims.append((m.start(), kind, side, whole[max(0, m.start() - 60) + g.start():m.end()]))
+    if lang == "en":
+        for m in STREAK_GROUND_ADJ.finditer(plain):
+            kind = {"undefeated": "unbeaten", "winning": "wins", "losing": "losses"}.get(m.group("kind"), m.group("kind"))
+            claims.append((m.start(), kind, m.group("ground"), m.group(0)))
+    excluded = {"winless": lambda o: "W" not in o, "unbeaten": lambda o: "L" not in o, "wins": lambda o: set(o) <= {"W"},
+                "losses": lambda o: set(o) <= {"L"}}
+    for at, kind, ground, said in claims:
+        named = [who for pos, who in marks if pos < at]
+        side_of: str | None = named[-1] if named else (str(next(iter(sided))) if len(sided) == 1 else None)
+        if side_of is None:
+            continue
+        side = side_of
+        told = re.search(rf"\b({_N[lang]})\b", said) or re.search(
+            rf"\b({_N[lang]})[- ](?:partidos?|encuentros?|juegos?|duelos?|games?|matches|match)\b(?: seguidos?| consecutivos?)?(?: de)?\s*$",
+            whole[max(0, at - 40):at])
+        n_told = None if told is None else (int(told.group(1)) if told.group(1).isdigit() else COUNT_WORDS[lang].get(told.group(1)))
+        held = False
+        if ground == side:  # the venue record is the side's own ground of today: the home side's at home, the away side's away
+            for f in (f for f in cited if f.code == "venue_record" and f.params.get("side") == side):
+                n, won, drew, lost = (int(f.params.get(k) or 0) for k in ("n", "wins", "draws", "losses"))
+                record = "W" * won + "D" * drew + "L" * lost
+                if n > 0 and excluded[kind](record) and (n_told is None or n_told <= n):
+                    held = True
+        results = {int(o): f for f in cited if f.code == "result" and f.params.get("side") == side
+                   and isinstance(o := f.params.get("order"), int)}
+        last = 0
+        while last + 1 in results:
+            last += 1
+        there = [str(results[i].params.get("outcome")) for i in range(1, last + 1) if results[i].params.get("venue") == ground]
+        if n_told is not None and len(there) >= n_told and excluded[kind]("".join(there[:n_told])):
+            held = True
+        if not held:
+            return (f"tells a streak {'at home' if ground == 'home' else 'away'} of the {side} side that no cited record of its "
+                    f"matches there gives ({said!r})")
+    return None
 
 
 # ── the second leg of a tie: what each result is worth is written by the code (IA-339) ────────────────────────────────
@@ -3549,6 +3687,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-357
+    if (why := _streak_venue_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-359
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
         if (why := _legs_problem(fold(text), lang, cited, inp, section)) is not None:
             return why
@@ -3808,6 +3948,20 @@ SALVAGE_SHARE: Final = 3
 _INDEXED: Final = re.compile(r"^(?:(?:es|en)\.)?(?P<section>[a-z0-9]+)\[(?P<i>\d+)\]$")
 _OVER: Final = re.compile(r"^\d+ sentences \(at most \d+\)$")
 _PARAGRAPH: Final = re.compile(r"^(?P<lang>es|en)\.(?P<section>[a-z0-9]+)$")
+_UNEVEN: Final = re.compile(r"^\d+ sentences in Spanish, \d+ in English$")
+
+H2H: Final = "h2h"
+_H2H_WHOLE: Final = frozenset({"es.h2h", "en.h2h", "h2h"})
+H2H_DROPPED: Final = "IA-361"
+"""IA-361 (C-11, readers' chronicles of 6 to 13-dic-2026): of the 45 matches whose every chronicle before kick-off was refused - no
+chronicle at all for their readers - 12 had faults in the head-to-head paragraph, and for 5 they were the only faults: «Es el único
+antecedente directo registrado, por lo que el historial no permite sacar una tendencia» (a descriptive factor told with a word of
+cause, which Intelligence's rule refuses) and the other sentence's figures told otherwise in English, so both sentences went and the
+paragraph was left with none. The head-to-head is the one paragraph a chronicle can do without: the story
+has it only because the two sides met before, and nothing else in the chronicle rests on it. When every sentence of it is taken out
+(in either language), it came empty, or it is longer in one language than in the other, the chronicle is judged without it: its
+sentences count as taken out - the one-in-three share of IA-264 applies - and what is left passes every check again. Nothing is
+rewritten and no check is loosened. A fault anywhere else is judged as before; the risks paragraph keeps its own rule (IA-319)."""
 
 
 RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
@@ -3836,7 +3990,7 @@ def risks_told_elsewhere(out: Any, inp: NarrativeInput, sections: Sequence[str])
 
 
 def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequence[str] = SECTIONS,
-            extra: ExtraCheck | None = None, trim_over: bool = False) -> Verdict:
+            extra: ExtraCheck | None = None, trim_over: bool = False, whole_h2h: bool = False) -> Verdict:
     """IA-264. The chronicle of ``out`` without the sentences ``refused`` names (each taken out in BOTH languages), when the refusal is
     only about sentences, every section of the story keeps at least one, at most a third of the sentences go, and what is left passes
     every check again. Measured on 3 Dec 2026: 231 of 341 chronicles of three days were refused after two attempts - a median of three
@@ -3849,18 +4003,25 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     languages; the ones past the limit count as taken out (the one-in-three share applies) and what is left is checked again. In
     production (4-dic 18:47 to 5-dic 01:37 UTC), 11 of the 13 refused v4 chronicles named a paragraph over its limit - almost always the
     form - and for 5 of them it was the only kind of fault. IA-310: the readers' v3 too - of its 40 refusals of 48 h (6-dic-2026), 17
-    named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all."""
+    named a paragraph over its limit and for 6 it was the only fault: those matches had no chronicle at all.
+
+    IA-361 (``whole_h2h``, ``H2H_DROPPED``): a head-to-head paragraph with every sentence taken out, left empty, or longer in one
+    language than in the other is dropped whole and the chronicle is judged without it."""
     drop: dict[str, set[int]] = {}
     no_risks = any(p.why == "empty" and p.where in ("es.risks", "en.risks") for p in refused.problems) and risks_told_elsewhere(
         out, inp, sections)
     if no_risks:  # IA-319: judged as the same chronicle without a risks paragraph (its run is told where its side is told)
         inp = replace(inp, caps={k: v for k, v in inp.caps.items() if k != "risks"},
                       asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k != "risks"})
+    h2h_gone = False
     for p in refused.problems:
         m = _INDEXED.match(p.where)
         if no_risks and p.why == "empty" and p.where in ("es.risks", "en.risks"):
             continue
         if m is None:
+            if whole_h2h and H2H in inp.sections and p.where in _H2H_WHOLE and (p.why == "empty" or _UNEVEN.match(p.why)):
+                h2h_gone = True  # IA-361: the head-to-head left empty, or longer in one language than in the other
+                continue
             over = _PARAGRAPH.match(p.where) if trim_over and _OVER.match(p.why) else None
             if over is not None and over.group("section") in inp.sections:
                 section = over.group("section")
@@ -3872,7 +4033,15 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
             continue
         drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
     total = sum(len(getattr(out.es, s)) for s in sections if s in inp.sections)
+    written = {lang: len(getattr(getattr(out, lang), H2H, None) or []) for lang in ("es", "en")}
+    if whole_h2h and H2H in inp.sections and not h2h_gone:  # IA-361: every sentence of the head-to-head taken out, in either language
+        h2h_gone = any(n and all(i in drop.get(H2H, set()) for i in range(n)) for n in written.values())
+    if h2h_gone:  # its sentences count as taken out (the one-in-three share applies); the rest is judged without the paragraph
+        drop[H2H] = set(range(max(written.values())))
     taken = sum(len(v) for k, v in drop.items() if k in inp.sections)
+    if h2h_gone:
+        inp = replace(inp, caps={k: v for k, v in inp.caps.items() if k != H2H},
+                      asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k != H2H})
     extra_only = taken == 0 and bool(refused.problems)  # IA-283: only paragraphs the story does not have (every other fault returned above)
     if (taken == 0 and not extra_only) or taken * SALVAGE_SHARE > total:
         return refused
@@ -3888,6 +4057,8 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     if not again.ok:
         return refused
     taken_out = [Problem(p.where, p.text, f"taken out (IA-264): {p.why}") for p in refused.problems]
+    if h2h_gone:
+        taken_out.append(Problem(H2H, "", "taken out (IA-361): the chronicle without its head-to-head paragraph"))
     return Verdict(again.content, [], again.translations, again.dropped + taken_out)
 
 
@@ -4266,10 +4437,13 @@ class Spec:
     refuses for its shape (the guard in shadow lets it through: «es.news: Extra inputs are not permitted») counts as a refused shape."""
     shape_hint: str = "Answer with exactly two keys at the top, es and en, each with only the paragraph keys."
     """IA-314: what the shape's retry asks for - the v4's two keys (``SHAPE_HINT_V3``: the v3's three)."""
+    whole_h2h: bool = False
+    """IA-361 (``H2H_DROPPED``): ``salvage`` drops a head-to-head paragraph left with no sentence, empty or uneven (the v3). A chronicle
+    already shown keeps its own rule for it (IA-340, ``_without_emptied``)."""
 
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3,
-                 retry_invalid=True, shape_hint=SHAPE_HINT_V3)
+                 retry_invalid=True, shape_hint=SHAPE_HINT_V3, whole_h2h=True)
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,
@@ -4340,7 +4514,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
     chosen = verdict if verdict is not None and verdict.ok else best
     if chosen is not None and not chosen.ok and best_out is not None:
         chosen = salvage(best_out, inp, chosen, sections=spec.sections, extra=spec.extra,  # IA-264: the passing sentences are kept
-                         trim_over=spec.trim_over)
+                         trim_over=spec.trim_over, whole_h2h=spec.whole_h2h)
         error = None if chosen.ok else error
     if chosen is not None and chosen.ok:
         status = "ok"

@@ -593,6 +593,13 @@ def test_where_a_past_meeting_was_played_ia336() -> None:
     assert told("El último duelo, hace 9 meses, terminó 0-3 a favor de Waalwijk jugando VVV como local; hace 12 meses VVV ganó 2-1 como "
                 "visitante.", "es", "VVV Venlo", "Waalwijk", *vvv) is None, "«VVV» is VVV Venlo, not the side named before it"
     assert "at home for VVV Venlo" in (told("Hace 12 meses VVV ganó 2-1 en casa.", "es", "VVV Venlo", "Waalwijk", *vvv) or "")
+    # IA-359: «como local» is read now - 18 readers' meetings of 7 days were told «como local» of a side that played them away, none true
+    assert "at home for Barrow" in (told("Hace dos meses Barrow ganó 2-1 a Tamworth como local en la National League.", "es", "Barrow",
+                                         "Tamworth", (2, 2, 1, "home", "away"), league="National League") or "")
+    jong = ((10, 3, 0, "home", "away"), (12, 0, 1, "away", "home"))
+    assert told("Hace 12 meses ganó FC OSS 1-0 con Jong AZ como local.", "es", "Jong AZ", "FC OSS", *jong, league="Eerste Divisie") is None
+    assert "at home for Jong AZ" in (told("El último duelo, hace 10 meses en la Eerste Divisie, terminó 3-0 para Jong AZ como local.", "es",
+                                          "Jong AZ", "FC OSS", *jong, league="Eerste Divisie") or "")
     porto = ((61, 2, 0, "home", "home"), (62, 5, 1, "home", "away"))
     assert told("El Oporto perdió 1-5 como visitante hace más de 5 años.", "es", LIV, "FC Porto", *porto) is None, \
         "«el Oporto» is nobody's name for sure: not judged, and never taken for the side named last"
@@ -903,6 +910,106 @@ def test_where_today_is_played_ia357() -> None:
     for lang, text in (("es", "La vuelta se jugará en el estadio de Cruz Azul."), ("en", "The return leg will be played at Cruz Azul's ground.")):
         assert "today's match at" not in said(text, lang), f"the return leg of a first leg is the away side's: {text}"
         assert "today's match at" in said(text, lang, won), f"in the return leg itself it is today's match: {text}"
+
+
+
+def test_a_streak_of_every_match_is_not_a_streak_at_a_ground_ia359() -> None:
+    """IA-359: the v4 LAB of IA-355 (13-dic-2026) and 7 days of readers' chronicles told streaks of every match as streaks at one ground -
+    «…corta su racha de 4 partidos sin ganar en casa» of KV Mechelen (won 3 of its last 5 at home), «…racha de cuatro partidos sin perder
+    fuera de casa» of Jagiellonia (two of the four at home), «lleva cuatro partidos sin perder como visitante» of Albirex Niigata. Only a
+    cited ``venue_record`` of that side, at the ground it plays today, can hold one; a streak and a record side by side are two facts."""
+    def said(text: str, lang: str, home: str, away: str, *facts: story.Fact) -> str:
+        of = inp(news=(), home=home, away=away, facts=facts)
+        refs = sorted({f.ref for f in facts})
+        return un.check_sentence(un.SentenceOut(text=text, refs=refs), lang=lang, section="summary", inp=of) or ""
+
+    def run(side: str, team: str, n: int, kind: str = "streak_winless") -> story.Fact:
+        return F(f"P:dossier.teams.{side}.streaks", side, kind, side=side, team=team, n=n)
+
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    refused = "tells a streak"
+    # the LAB of IA-355 and the readers' chronicles: false, refused
+    mech, usg = "KV Mechelen", "Union St. Gilloise"
+    why = said("Conviene observar si el KV Mechelen corta su racha de 4 partidos sin ganar en casa.", "es", mech, usg, run("home", mech, 4),
+               record("home", mech, 5, 3, 0, 2))
+    assert refused in why and "at home of the home side" in why, why
+    kor, jag = "Korona Kielce", "Jagiellonia"
+    assert refused in said("Otro punto a seguir es si Jagiellonia mantiene su racha de cuatro partidos sin perder fuera de casa.", "es",
+                           kor, jag, run("away", jag, 4, "streak_unbeaten"), record("away", jag, 5, 2, 1, 2))
+    avs, por = "AVS", "Portimonense"
+    assert refused in said("Conviene observar si el AVS pone fin a su sequía sin victorias en casa, donde ha ganado 2 de sus últimos 5 "
+                           "partidos.", "es", avs, por, run("home", avs, 6), record("home", avs, 5, 2, 2, 1))
+    osn, stp = "VfL Osnabrück", "FC St. Pauli"
+    assert refused in said("Conviene observar si el Osnabrück cambia su registro frente a un St. Pauli que no ha perdido en sus dos últimos "
+                           "resultados fuera.", "es", osn, stp, record("away", stp, 5, 0, 3, 2))
+    jub, alb = "Jubilo Iwata", "Albirex Niigata"
+    assert refused in said("Albirex Niigata, de la J2 League, lleva cuatro partidos sin perder como visitante.",
+                           "es", jub, alb, run("away", alb, 4, "streak_unbeaten"))
+    lev, ast = "Levadiakos", "Asteras Tripolis"
+    assert refused in said("Levadiakos lleva cuatro partidos sin ganar en casa y gana una de sus últimas cuatro como local.", "es",
+                           lev, ast, run("home", lev, 4), record("home", lev, 4, 1, 1, 2))
+    assert refused in said("Al-Wasl llega con una racha de cinco partidos sin perder como local.", "es", "Al-Wasl FC", "Al-Ittihad FC",
+                           run("home", "Al-Wasl FC", 5, "streak_unbeaten"))
+    assert refused in said("Antofagasta llega con cinco victorias seguidas como local, mientras San Luis suma diez partidos sin perder.",
+                           "es", "Antofagasta", "San Luis", run("home", "Antofagasta", 5, "streak_unbeaten"),
+                           run("away", "San Luis", 10, "streak_unbeaten"))
+    assert refused in said("Jagiellonia are unbeaten in four away from home.", "en", kor, jag, run("away", jag, 4, "streak_unbeaten"))
+    assert refused in said("Mechelen are on a four-match winless run at home.", "en", mech, usg, run("home", mech, 4),
+                           record("home", mech, 5, 3, 0, 2))
+    # a streak at the OTHER ground of the side: no fact gives it (with its record of home cited, IA-338 refuses it first)
+    assert refused in said("KV Mechelen lleva cuatro partidos sin ganar fuera de casa.", "es", mech, usg, run("home", mech, 4))
+    assert "away record of the home side" in said("KV Mechelen lleva cuatro partidos sin ganar fuera de casa.", "es", mech, usg,
+                                                  run("home", mech, 4), record("home", mech, 5, 0, 2, 3))
+    # held by the cited record, at the side's ground of today: stands
+    assert refused not in said("KV Mechelen lleva cinco partidos sin ganar en casa.", "es", mech, usg, run("home", mech, 7),
+                               record("home", mech, 5, 0, 2, 3))
+    assert refused not in said("Castellón ha ganado cuatro partidos y empatado dos como visitante, sin perder fuera de casa en esos seis "
+                               "encuentros.", "es", "Cordoba", "Castellón", run("away", "Castellón", 10, "streak_unbeaten"),
+                               record("away", "Castellón", 6, 4, 2, 0))
+    assert refused not in said("At home they are unbeaten in five.", "en", mech, usg, run("home", mech, 5, "streak_unbeaten"),
+                               record("home", mech, 5, 3, 2, 0))
+    # ... but not over more matches than the record holds
+    assert refused in said("KV Mechelen lleva seis partidos sin ganar en casa.", "es", mech, usg, run("home", mech, 6),
+                           record("home", mech, 5, 0, 2, 3))
+    # a streak and a record side by side, or the match's ground: two facts, not judged (real sentences of 7 days)
+    for text in ("Lleva cuatro partidos sin perder y en casa ha ganado sus cinco últimos encuentros.",
+                 "Lleva diez partidos sin perder y como visitante ganó sus cuatro encuentros.",
+                 "En casa ha ganado sus cuatro partidos y lleva nueve encuentros sin perder.",
+                 "Ha ganado seis de sus siete partidos en casa y lleva siete sin perder.",
+                 "KV Mechelen lleva cuatro partidos sin ganar antes de jugar en casa ante el líder.",
+                 "Lleva ocho partidos sin ganar, y en casa registra una victoria y cuatro derrotas en sus últimos cinco encuentros."):
+        assert refused not in said(text, "es", mech, usg, run("home", mech, 4), record("home", mech, 5, 1, 0, 4)), text
+    assert refused not in said("Mechelen are winless in four and have won three of their last five at home.", "en", mech, usg,
+                               run("home", mech, 4), record("home", mech, 5, 3, 0, 2))
+    # a club's name is not a streak: «…al Folkestone Invicta en casa» (3 readers' chronicles of 7 days)
+    dag, dor = "Dagenham & Redbridge", "Dorking Wanderers"
+
+    def res(side: str, team: str, order: int, venue: str, outcome: str, opponent: str, gf: int, ga: int) -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, opponent=opponent, venue=venue, goals_for=gf,
+                 goals_against=ga, outcome=outcome, competition="National League", order=order)
+
+    assert refused not in said("Ganó 3-1 al Folkestone Invicta en casa; antes empató 0-0 como visitante con el Salisbury y ganó 4-1 al "
+                               "Tonbridge Angels en casa.", "es", dag, dor, res("home", dag, 1, "home", "W", "Folkestone Invicta", 3, 1),
+                               res("home", dag, 2, "away", "D", "Salisbury", 0, 0), res("home", dag, 3, "home", "W", "Tonbridge Angels", 4, 1))
+    # the side's last results, cited in order, can hold a streak at a ground too - also at the ground it does not play today
+    shef, bur = "Sheffield Utd", "Burnley"
+    lost_away = (res("away", bur, 1, "home", "D", "Leeds", 1, 1), res("away", bur, 2, "away", "L", "Wrexham", 0, 2),
+                 res("away", bur, 3, "away", "D", "Hull City", 1, 1))
+    assert refused not in said("Burnley no ha ganado en sus dos últimos partidos como visitante ni en su último partido.", "es", shef, bur,
+                               *lost_away)
+    won_away = (lost_away[0], res("away", bur, 2, "away", "W", "Wrexham", 2, 0), lost_away[2])
+    assert refused in said("Burnley no ha ganado en sus dos últimos partidos como visitante ni en su último partido.", "es", shef, bur,
+                           *won_away)
+    assert refused in said("Burnley no ha ganado en sus dos últimos partidos como visitante.", "es", shef, bur, lost_away[1]), \
+        "results with one missing in the order hold nothing"
+    # IA-338 reads «como local» now: the away side's record told «como local» (6 readers' sentences of 7 days, none true)
+    gor = "Gornik Zabrze"
+    assert "home record of the away side" in said("Como local ha ganado 1 de sus últimos 4 partidos, con dos empates y una derrota.", "es",
+                                                  "Pogon Szczecin", gor, record("away", gor, 4, 1, 2, 1))
+    assert "home record" not in said("Como local ha ganado 1 de sus últimos 4 partidos, con dos empates y una derrota.", "es", gor,
+                                     "Pogon Szczecin", record("home", gor, 4, 1, 2, 1))
 
 
 def test_the_round_and_how_it_is_settled_ia344() -> None:
@@ -2120,3 +2227,56 @@ def test_a_chronicle_whose_only_risk_is_a_run_already_told_keeps_without_risks_i
     rumour = replace(story_in, news=(news(103, "RUMOR", RUMOUR),))
     assert not un.salvage(out, rumour, un.validate(out, rumour)).ok, "a rumour to tell among the risks: still refused"
 
+
+def test_a_chronicle_whose_faults_are_all_in_its_head_to_head_keeps_without_it_ia361() -> None:
+    """IA-361 (C-11, 6 to 13-dic-2026): 12 of the 45 matches left with no chronicle by a refusal had faults in the head-to-head, and for 5
+    they were the only ones - both of its sentences refused, so the paragraph was left with none. The readers' chronicle (``V3``) is
+    judged without it; a chronicle already shown keeps its own rule (IA-340) and the v4 is not touched."""
+    def keep(data: dict[str, Any], **flags: Any) -> tuple[un.Verdict, un.Verdict]:
+        out = un.NarrativeOut.model_validate(data)
+        refused = un.validate(out, inp())
+        return refused, un.salvage(out, inp(), refused, **({"trim_over": un.V3.trim_over, "whole_h2h": un.V3.whole_h2h} | flags))
+
+    assert un.V3.whole_h2h and not un.Spec("v", "s", {}, un.NarrativeOut, un.SECTIONS).whole_h2h, "the readers' chronicle only"
+    data = good()
+    set_text(data, "es", "h2h", 0, "Es seguro que el cara a cara favorece al Liverpool.", ["P:h2h"])  # a forbidden word, in Spanish only
+    set_text(data, "en", "h2h", 1, "The last meeting, 8 months ago, was won by Liverpool 1-3.", ["P:h2h.meeting.1"])  # another score
+    refused, kept = keep(data)
+    assert {p.where.split("[")[0].removeprefix("es.").removeprefix("en.") for p in refused.problems} == {"h2h"}, \
+        [p.as_json() for p in refused.problems]
+    assert kept.ok and kept.content is not None, [p.as_json() for p in kept.problems]
+    whole = verdict(good()).content
+    assert whole is not None
+    for lang in ("es", "en"):
+        assert [s["key"] for s in kept.content[lang]] == ["summary", "home", "away", "risks"], "the chronicle without its head-to-head"
+        assert list(kept.content[lang]) == [s for s in whole[lang] if s["key"] != "h2h"], "every other sentence kept as it was"
+    assert any("taken out (IA-361)" in p.why for p in kept.dropped), "what was dropped is recorded"
+    assert not keep(data, whole_h2h=False)[1].ok, "without the flag (a chronicle already shown, the v4) nothing changes here"
+    # left empty, or longer in one language than in the other: the same
+    for es, en in (([], []), ([], data["en"]["h2h"]), (good()["es"]["h2h"], good()["en"]["h2h"][:1])):
+        uneven = good()
+        uneven["es"]["h2h"], uneven["en"]["h2h"] = es, en
+        again = keep(uneven)[1]
+        assert again.ok and again.content is not None and "h2h" not in [s["key"] for s in again.content["es"]], (es, en)
+    # one sentence of it refused: only that one goes, as before (IA-264)
+    one = good()
+    set_text(one, "es", "h2h", 0, "Es seguro que el cara a cara favorece al Liverpool.", ["P:h2h"])
+    kept = keep(one)[1]
+    assert kept.ok and kept.content is not None and not any("IA-361" in p.why for p in kept.dropped)
+    assert [len(s["sentences"]) for s in kept.content["es"] if s["key"] == "h2h"] == [1]
+    # the one-in-three share still holds: the head-to-head's two sentences and two more are more than a third of eleven
+    many = good()
+    for section, i in (("h2h", 0), ("h2h", 1), ("home", 0), ("away", 0)):
+        set_text(many, "es", section, i, "Es seguro que pasa algo en este partido.", many["es"][section][i]["refs"])
+    assert not keep(many)[1].ok
+    # a structural fault anywhere else is never salvaged, head-to-head or not
+    broken = good()
+    broken["en"]["home"] = broken["en"]["home"][:2]
+    set_text(broken, "es", "h2h", 0, "Es seguro que el cara a cara favorece al Liverpool.", ["P:h2h"])
+    set_text(broken, "es", "h2h", 1, "Es seguro que el Liverpool gana otra vez.", ["P:h2h.meeting.1"])
+    assert not keep(broken)[1].ok
+    # a side's paragraph left with no sentence: still refused
+    no_away = good()
+    for i in (0, 1):
+        set_text(no_away, "es", "away", i, "Es seguro que el Liverpool gana fuera.", no_away["es"]["away"][i]["refs"])
+    assert not keep(no_away)[1].ok
