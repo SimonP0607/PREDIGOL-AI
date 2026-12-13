@@ -205,3 +205,36 @@ def test_a_players_goals_are_those_of_the_latest_matches_ia349() -> None:
                      matches=8)):
         assert not any("Salah lleva" in t or "Salah has" in t for t in away(scorer)), scorer.params
 
+
+
+def misread_as_latin1(name: str) -> str:
+    return name.encode("utf-8").decode("latin-1")
+
+
+def test_a_name_stored_as_utf8_read_as_latin1_is_not_written_ia364() -> None:
+    """IA-364: 787 players of ``core.players`` (13-dic-2026) have their name as UTF-8 read as Latin-1 - «M. TufekoviÄ», «J. GarcÃ­a».
+    The basic chronicle names players (who is out, a player's goals): such a name is left out, never mended."""
+    real = ("M. Tufeković", "J. García", "B. Ásmundsdóttir", "O. Søe", "U. İslamoğlu", "N. Čelik", "R. Bădulescu")
+    assert all(basic.misread(misread_as_latin1(n)) for n in real)
+    assert basic.misread(misread_as_latin1("N\u2019Golo Kanté")), "three bytes too: the right quotation mark"
+    fine = ("Åge Hareide", "Ängelholm", "João Félix", "Thomas Müller", "M. Tufeković", "Jørgensen", "Saúl Ñíguez", "Martin Ødegaard",
+            "Łukasz Fabiański", "Šimić", "Hakan Çalhanoğlu", "N'Golo Kanté", "Erling Haaland", "E. Viðarsdóttir", "İlkay Gündoğan",
+            "Ángel Di María", "Óscar Mingueza", "Jérôme Boateng", "Sadio Mané", "Ştefan Radu", "Mesut Özil", "Sondre Brunstad Fet")
+    assert not any(basic.misread(n) for n in fine), [n for n in fine if basic.misread(n)]
+
+    def section(lang: str, side: str, *facts: Any) -> list[str]:
+        verdict = basic.told(story(facts=facts, caps={"summary": 2, "home": 5, "away": 5, "h2h": 2}))
+        assert verdict.ok and verdict.content is not None, verdict.problems
+        return text(verdict.content, lang, side)
+
+    out = [f for f in FACTS if f.code == "absence" and f.params.get("player") == "Lisandro Martínez"]
+    assert len(out) == 1
+    bad = replace(out[0], params={**out[0].params, "player": misread_as_latin1("Lisandro Martínez")})
+    told = section("es", "home", *(bad if f is out[0] else f for f in FACTS))
+    assert not any("no cuenta con" in t for t in told), "his only absence: no sentence of absences"
+    assert f"{MU} no cuenta con Lisandro Martínez." in section("es", "home", *FACTS), "the name as stored right is told"
+    scorer = F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player=misread_as_latin1("Luis Díaz"), goals=3,
+               minutes=700, matches=8)
+    assert not any("lleva 3 goles" in t for t in section("es", "away", *FACTS, scorer)), "no scorer's sentence with such a name"
+    right = F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Luis Díaz", goals=3, minutes=700, matches=8)
+    assert "Luis Díaz lleva 3 goles en 8 partidos recientes." in section("es", "away", *FACTS, right)
