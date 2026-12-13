@@ -623,6 +623,30 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
     return Places(place, p_above, p_below, leader_gap, lead, race, new_pressure, target)
 
 
+WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
+    (323, 2026): frozenset({"relegation"}),
+}
+"""IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
+league id, season) - read in public sources and the day they were read. Nothing of such a zone is told: not the zone, not the distance to
+it, not a fight for it. A zone is never added here, only withheld.
+
+* Indian Super League 2026-27 (323, 2026): the provider words its 13th «Relegation». Diamond Harbour FC did not take up its promoted
+  place and is placed at the bottom of the table by default; «there will be no conventional relegation battle during the season»
+  (Outlook India, 10-oct-2026; Sunday Guardian, 5-sep-2026; read on 13-dic-2026). The readers' chronicles of 5 to 12-dic-2026 told
+  «Inter Kashi es 13.º, en zona de descenso» and «Kerala Blasters recibe a Churchill Brothers..., dos equipos que están en la zona de
+  descenso»."""
+
+
+def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:
+    """IA-358: the table with the words of the zones of ``kinds`` (``WITHHELD_ZONES``) taken out, read with what the whole table says
+    (stakes-v5): a side there is in no zone, and no other side is at a distance from it. Pure."""
+    if not kinds:
+        return list(rows)
+    zones = table_zones(r.description for r in rows)
+    return [replace(r, description=None) if r.description and zone_kind(r.description, r.rank, table=zones) in kinds else r
+            for r in rows]
+
+
 def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:
     """IA-316 (C-04 audit, 6 Dec 2026): a side that cannot go up (a reserve side, ``reserve_team``) does not take a promotion place - the
     place goes to the next side that can. The provider words the table by RANK: with Sporting CP B 1st and Benfica B 4th of Liga Portugal 2,
