@@ -100,6 +100,34 @@ SELECT DISTINCT ON (fixture_id) fixture_id, as_of FROM ai.match_packets
  WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, as_of DESC, id DESC
 """
 
+TABLES_SQL = """
+WITH np AS (
+  SELECT DISTINCT ON (fixture_id) id, fixture_id FROM ai.match_packets
+   WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, as_of DESC, id DESC
+), fx AS (
+  SELECT f.id AS fixture_id, f.competition_season_id AS season FROM core.fixtures f WHERE f.id = ANY(%(fixtures)s)
+), newest AS (
+  SELECT st.competition_season_id AS season, max(st.snapshot_at) AS at FROM core.standings st
+   WHERE st.competition_season_id IN (SELECT season FROM fx) AND st.snapshot_at <= %(at)s GROUP BY 1
+)
+SELECT np.fixture_id,
+       (SELECT (x->>'as_of')::timestamptz FROM ai.match_packets m
+               CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(m.sources) = 'array' THEN m.sources
+                                                            ELSE '[]'::jsonb END) x
+         WHERE m.id = np.id AND x->>'block' = 'standings' AND x->>'as_of' IS NOT NULL LIMIT 1) AS used,
+       newest.at AS newest
+  FROM np JOIN fx ON fx.fixture_id = np.fixture_id LEFT JOIN newest ON newest.season = fx.season
+"""
+"""IA-371: for the matches of the cycle, the table their newest packet was built with (the ``as_of`` its ``standings`` source names:
+the snapshot ``fbi.competitions.tables.match_tables`` chose) and the newest stored table of their season by the cycle's moment."""
+
+_table_seen: dict[int, datetime] = {}
+"""IA-371: fixture -> the newest table of its season when this process last built its packet because of it. A packet built again
+on a new table whose rows for the match did not change is the stored one (``FBI_PACKET_STORE_STABLE``), which still names the table
+before; this keeps that table from asking for the same build at every cycle."""
+TABLE_MEMORY = timedelta(days=2)
+"""How long ``_table_seen`` remembers a table: longer than any cadence of the cycle (3 hours), so pruning never moves one."""
+
 FIXTURES_SQL = """
 SELECT f.id, f.kickoff_at FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
@@ -461,6 +489,7 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
     with conn.cursor(row_factory=tuple_row) as tcur:
         tcur.execute(NEWEST_PACKETS_SQL, {"fixtures": [f[0] for f in fixtures]})
         newest = {int(r[0]): r[1] for r in tcur.fetchall()}
+    tables = tables_read(conn, [f[0] for f in fixtures], at=at)
     # with the news coverage on, a match of the day with neither a candidate nor a priority competition comes after the others: what Exa's
     # envelope has left goes to the covered ones first (IA-016); without it, the order is the one it always was
     order = sorted(fixtures, key=lambda f: (f[0] not in dues,
@@ -478,7 +507,8 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
                           web=fid in web, llm_ready=llm_ready, health=health, asks=asked.get(fid, []), queue=queue,
                           held=held, research_mode=research_mode, covered=fid in covered)
                 else:
-                    _free(conn, settings, report, fid, kickoff, by_fixture.get(fid, []), builder, newest, at=at)
+                    _free(conn, settings, report, fid, kickoff, by_fixture.get(fid, []), builder, newest, at=at,
+                          table=tables.get(fid))
                 conn.commit()
             except Exception as exc:
                 conn.rollback()
@@ -610,15 +640,66 @@ def _carried(last: dict[str, Any] | None, *, at: datetime) -> Any:
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class TableRead:
+    """IA-371: the table a match's newest packet was built with, and the newest stored table of its season."""
+
+    used: datetime | None
+    newest: datetime | None
+
+
+def tables_read(conn: psycopg.Connection[Any], fixtures: Sequence[int], *, at: datetime) -> dict[int, TableRead]:
+    """IA-371: ``TABLES_SQL`` for the matches of the cycle. It never stops the cycle: a failure is written down and every match
+    keeps its cadence, as before."""
+    if not fixtures:
+        return {}
+    try:
+        with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:  # a savepoint: a failure undoes nothing of the cycle's
+            cur.execute(TABLES_SQL, {"fixtures": list(fixtures), "at": at})
+            rows = cur.fetchall()
+    except psycopg.Error as exc:
+        log.warning("ai.cycle.tables_failed", error=f"{type(exc).__name__}: {exc}"[:200])
+        return {}
+    return {int(r[0]): TableRead(used=r[1], newest=r[2]) for r in rows}
+
+
+def table_moved(fid: int, table: TableRead | None) -> bool:
+    """IA-371: whether the match's table moved after its packet was built - a newer table of its season is stored than the one
+    the packet was built with, and this process did not already build the packet on it (``_table_seen``). A packet built without a
+    table (none fits the match) is left to its cadence: a new table of its season is not its table."""
+    if table is None or table.used is None or table.newest is None or table.newest <= table.used:
+        return False
+    seen = _table_seen.get(fid)
+    return seen is None or table.newest > seen
+
+
 def _free(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleReport, fid: int, kickoff: datetime,
-          options: list[Ranked], builder: PacketBuilder, newest: dict[int, datetime], *, at: datetime) -> None:
+          options: list[Ranked], builder: PacketBuilder, newest: dict[int, datetime], *, at: datetime,
+          table: TableRead | None = None) -> None:
     """A match outside its passes: the packet on its cadence, the rules (and a model review still in force), the
-    cards. No model call, no search."""
+    cards. No model call, no search.
+
+    IA-371: the packet is also built again when the table of its season moved after it was built (``table_moved``): another match
+    of the league ended. Measured in production on 13-dic-2026 (the 24 hours before, tables with new matches): a match's packet
+    took 49 minutes on average to take the new table (90 % within 109 minutes, the longest 184), so for that long the reading and
+    the chronicle's sentence of the table gave the place and the distances from before those results (that evening, 8 of 312 sides
+    with a packet had a place from before the day's results). With the cycle every 15 minutes, a new table reaches the packet at
+    the next cycle. It costs builds only, no model and no search: at most 326 a day against the 2,703 packets stored in that day,
+    and a build whose rows for the match did not change is the stored packet. A chronicle whose story changed only in its table is
+    kept without a model at the next turn of its job, ten minutes at most (IA-353)."""
     last_packet = last_built(fid, newest.get(fid))  # PM-13-03: a reused packet counts as built (off: the stored as_of)
     every = FAR_REFRESH if kickoff - at > timedelta(hours=24) else NEAR_REFRESH
-    if not options and last_packet is not None and timedelta(0) <= at - last_packet < every:
+    moved = table_moved(fid, table)
+    if not options and last_packet is not None and timedelta(0) <= at - last_packet < every and not moved:
         report.counts["packets_not_due"] += 1
         return
+    if moved and table is not None and table.newest is not None:
+        _table_seen[fid] = table.newest
+        if len(_table_seen) > 5000:
+            for old in [f for f, seen in _table_seen.items() if at - seen > TABLE_MEMORY]:
+                del _table_seen[old]
+        if not options and last_packet is not None and timedelta(0) <= at - last_packet < every:
+            report.counts["packets_table_moved"] += 1
     extra = [(x.leg.candidate.market_key, x.leg.candidate.selection, x.leg.candidate.line) for x in options]
     packet = builder.build(fid, at=at, extra_keys=extra)
     if packet is None:
