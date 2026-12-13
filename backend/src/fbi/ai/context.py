@@ -625,16 +625,60 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
 
 WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (323, 2026): frozenset({"relegation"}),
+    (98, 2027): frozenset({"europe"}),
+    (210, 2026): frozenset({"europe"}),
+    (242, 2026): frozenset({"europe"}),
+    (296, 2026): frozenset({"europe"}),
+    (301, 2026): frozenset({"europe"}),
+    (307, 2026): frozenset({"europe"}),
+    (303, 2026): frozenset({"relegation"}),
+    (333, 2026): frozenset({"relegation"}),
+    (887, 2026): frozenset({"relegation"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
 league id, season) - read in public sources and the day they were read. Nothing of such a zone is told: not the zone, not the distance to
-it, not a fight for it. A zone is never added here, only withheld.
+it, not a fight for it. A zone is never added here, only withheld. IA-363: so is a zone whose places that season are not the ones the
+provider words when the code cannot mend it - the rules give it MORE places than the words (``ZONE_PLACES`` only takes places away), or
+other competitions place by place - and a zone whose places no public source read confirms for that season.
 
 * Indian Super League 2026-27 (323, 2026): the provider words its 13th «Relegation». Diamond Harbour FC did not take up its promoted
   place and is placed at the bottom of the table by default; «there will be no conventional relegation battle during the season»
   (Outlook India, 10-oct-2026; Sunday Guardian, 5-sep-2026; read on 13-dic-2026). The readers' chronicles of 5 to 12-dic-2026 told
   «Inter Kashi es 13.º, en zona de descenso» and «Kerala Blasters recibe a Churchill Brothers..., dos equipos que están en la zona de
-  descenso»."""
+  descenso».
+
+IA-363 - the review of the zones of every league with matches in the five days of the measurement of 13-dic-2026 (all read that day):
+
+* J1 League 2026-27 (98, 2027): the provider words the 1st to the 3rd «AFC Champions League (League phase)» and nothing after. For
+  2027/28 the J.League sends the top three of the 2026/27 J1 to the league stage, the 4th and the 5th to its preliminary stage and the
+  Emperor's Cup winner to the ACL Two (jleague.jp, 20-ago-2026): a distance to «los puestos de Liga de Campeones de la AFC» from below
+  would skip two of them.
+* HNL of Croatia 2026-27 (210, 2026): the provider words the 2nd «Europa League (Qualification)» and the 3rd and the 4th «Conference
+  League (Qualification)» - 2025-26's outcome, when the champion won the cup too and «the Europa League spot was passed to the
+  second-placed team, and the second Conference League spot passed to the fourth-placed team» (en.wikipedia «2025-26 Croatian Football
+  League»). For 2027/28 Croatia is 20th (en.wikipedia «2027-28 UEFA Champions League»): the runner-up and the 3rd enter the Conference
+  League, the Europa League place is the cup winner's (the 2026-27 access lists, en.wikipedia «2026-27 UEFA Conference League» and
+  «2026-27 UEFA Europa League»), and who takes it is known after the cup final. The measurement told «HNK Hajduk Split es 2.º, en puestos
+  de Europa League» and «NK Osijek es 4.º, en puestos de Conference League» (the page's «en plazas internacionales» of the 4th too).
+* LigaPro of Ecuador 2026 (242, 2026): the provider words the 3rd and the 4th of the final hexagonal «Copa Libertadores
+  (Qualification)». The fourth Ecuadorian place is the Copa Ecuador winner's (primicias.ec, 17-oct and 5-nov-2026); Independiente del
+  Valle won both, and the place went to the cup's runner-up, Universidad Católica, 5th (teleamazonas.com, 11-dic-2026). The measurement
+  told «LDU de Quito es 4.º, en puestos de Copa Libertadores, y ya no puede salir de ellos» - the 4th goes to the Sudamericana.
+* Thai League 1 2026-27 (296, 2026), UAE Pro League 2026-27 (301, 2026): the provider words the AFC places of 2026/27 (Thailand 2+1+1,
+  the UAE 2+1+1: AFC, «Club Competitions 2026/27 Slot Allocation»). For 2027/28 the AFC gave both more places (Thailand 3 ACLE + 1 ACL
+  Two, the UAE 3 + 1 + 1: english.aawsat.com, apr-2026; wam.ae, «AFC expands continental club slots for UAE teams»), and no source read
+  says which league places (and which cup) take them.
+* Saudi Pro League 2026-27 (307, 2026): the provider words the 1st to the 4th, the 5th and the 6th as AFC places and the 7th «Gulf Club
+  Champions League». The kingdom's 2026-27 preview sends the 7th AND the 8th there (arabnews.pk, 12-ago-2026): a distance to «las plazas
+  internacionales» from below would stop at the 7th.
+* UAE Division 1 2026-27 (303, 2026): the provider words the 14th and the 15th «Relegation». The season has 15 sides and the champion and
+  the runner-up go up (alkhaleej.ae, 21-ago-2026); no source read says how many go down (two did in 2025-26, none in 2021-22).
+* Ukrainian Premier League 2026-27 (333, 2026): the provider words the 13th and the 14th «Persha Liga (Relegation)» and the 15th and the
+  16th «Relegation». No source read gives 2026-27's format (the UAF's regulations of july 2026 could not be opened; the news of them tells
+  the limit of foreign players).
+* Second Division A of Egypt 2026-27 (887, 2026): the provider words the 18th to the 20th «Relegation». The season has 20 sides in one
+  group, the top three go up and FOUR go down to the Second Division B (vetogate.com, 25-jul-2026, two pieces). The measurement told
+  «El Dakhleya es 16.º en la tabla, con 2 puntos de margen sobre los puestos de descenso directo» of a margin to the 18th."""
 
 
 def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:
@@ -645,6 +689,44 @@ def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[Table
     zones = table_zones(r.description for r in rows)
     return [replace(r, description=None) if r.description and zone_kind(r.description, r.rank, table=zones) in kinds else r
             for r in rows]
+
+
+ZONE_PLACES: Final[dict[tuple[int, int], dict[str, int]]] = {
+    (219, 2026): {"relegation": 2},
+    (89, 2026): {"promotion": 2},
+}
+"""IA-362: how many places a zone has in a competition's season when the provider words more rows for it than the regulations give, by
+(the provider's league id, season) - read in public sources and the day they were read. Only the zone's own places keep its words,
+counted from the end of the table it is at (relegation from the bottom, promotion from the top); the rows past them read as no zone, so
+nothing is told of them: not the zone, not a distance to it from a side above. A place is never added here, only taken away.
+
+* 2. Liga of Austria 2026-27 (219, 2026): the provider words its 14th, 15th and 16th «Relegation». From 2026-27 the four Regionalligen
+  send their best licensed side to a play-off of two ties for two places, and so «grundsätzlich zwei sportliche Absteiger» go down
+  (de.wikipedia «2. Liga (Österreich)», from the league's BL2 regulations of 1-ene-2026; sportsbusiness.at, «ÖFB reformiert
+  Aufstiegssystem zur 2. Liga»; read on 13-dic-2026). In the window of FBI_CONTEXT_PLACES of 13-dic-2026 a readers' chronicle told
+  «SKN ST. Polten es 13.º en la tabla, con 3 puntos de margen sobre los puestos de descenso directo»: the margin to the 15th was 7.
+* Eerste Divisie 2026-27 (89, 2026), IA-363: the provider words the 1st and the 2nd «Promotion - Eredivisie» and the 3rd to the 8th
+  «Promotion - Eredivisie (Promotion)». The top two go up straight («De kampioen en de nummer 2 promoveren rechtstreeks, voor zover ze
+  mogen promoveren»); the play-off is the four period winners and the two best-placed sides with no period title and no Jong side, not
+  the 3rd to the 8th (voetbalnederland.com and sparenti.nl, read on 13-dic-2026). The measurement of that day told «Emmen es 7.º, en
+  puestos de playoff de ascenso». The two straight places keep their words."""
+
+
+def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> list[TableRow]:
+    """IA-362: the words of each zone of ``places`` (``ZONE_PLACES``) kept on its own number of places only, from the end of the table it is
+    at - the bottom for relegation, the top for anything else - and taken out of the rows past them. A zone the provider words on as many
+    places or fewer reads as it is. Pure; ``rows`` sorted by rank."""
+    if not places:
+        return list(rows)
+    zones = table_zones(r.description for r in rows)
+    out = list(rows)
+    for kind, n in places.items():
+        worded = [i for i, r in enumerate(out) if r.description and zone_kind(r.description, r.rank, table=zones) == kind]
+        if len(worded) <= n:
+            continue
+        own = set(worded[len(worded) - n:] if kind == "relegation" else worded[:n])
+        out = [replace(r, description=None) if i in worded and i not in own else r for i, r in enumerate(out)]
+    return out
 
 
 def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:

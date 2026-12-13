@@ -129,13 +129,19 @@ def test_the_points_to_the_zones_next_to_it() -> None:
     # stakes-v6 words «continental» an international place whose competition the provider does not name («Qualifying», «Play-offs»:
     # Ligue 1's 4th and 6th, 6-dic-2026). Of a side that holds an international place, a distance to «las plazas internacionales»
     # would tell them as if its own were none: «es 2.º, en puestos de Champions League, con 4 puntos de margen sobre las plazas
-    # internacionales». Not told; the other way round it is («en plazas internacionales, a 2 puntos de los puestos de Champions League»)
+    # internacionales». Not told; nor the other way round (IA-363, below)
     assert es(z=(2, "europe", "ucl"), d=(4, "europe", "continental")) == f"{T} es 2.º, en puestos de Champions League."
     assert es(z=(5, "europe", "uel"), u=(2, "europe", "continental"), d=(2, "europe", "continental")) == (
         f"{T} es 5.º, en puestos de Europa League.")
-    assert es(z=(4, "europe", "continental"), u=(2, "europe", "ucl"), d=(2, "europe", "uel")) == (
-        f"{T} es 4.º, en plazas internacionales, a 2 puntos de los puestos de Champions League y con 2 puntos de margen sobre los puestos "
-        "de Europa League.")
+    # IA-363: an unnamed place may lead to the competition the place next to it names - Ligue 1's 4th («Qualifying») goes to the
+    # Champions League qualifiers, and «Lyon es 4.º, en plazas internacionales, a 1 punto de los puestos de Champions League» (the
+    # measurement of 13-dic-2026) told it out of them. From an unnamed place no named one is told, above or below
+    assert es(z=(4, "europe", "continental"), u=(2, "europe", "ucl"), d=(2, "europe", "uel")) == f"{T} es 4.º, en plazas internacionales."
+    assert es(z=(4, "europe", "continental"), u=(1, "europe", "ucl"), d=(3, "relegation", "relegation")) == (
+        f"{T} es 4.º, en plazas internacionales."), "never across the table either"
+    assert es(z=(6, "europe", "continental"), u=(1, "title"), d=(2, "europe", "playoff")) == (
+        f"{T} es 6.º, en plazas internacionales, con 2 puntos de margen sobre los puestos de playoff por una plaza internacional."), (
+        "a play-off for a place is no competition named: told as before")
     assert es(z=(7, "europe", "playoff"), u=(3, "europe", "continental")) == (
         f"{T} es 7.º, en puestos de playoff por una plaza internacional, a 3 puntos de las plazas internacionales.")
     assert es(u=(2, "europe", "continental")) == f"{T} está a 2 puntos de las plazas internacionales."
