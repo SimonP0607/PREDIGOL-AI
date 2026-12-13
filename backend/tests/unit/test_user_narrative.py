@@ -132,9 +132,10 @@ def good() -> dict[str, Any]:
     }
 
 
-BY_MODEL = "user-narrative-v4"
-"""IA-351: a version whose MODEL tells the table (the v4, in shadow). The code writes the table of the readers' chronicle, so the
-checks of a table told by a model - IA-300 to IA-334, still the v4's - are shown with an input of this version."""
+BY_MODEL = "user-narrative-table-by-model"
+"""IA-351: a version whose MODEL tells the table - the readers' chronicle until IA-351, the v4 until IA-355, none since. The code writes the
+table of every chronicle, so the checks of a table told by a model (IA-300 to IA-334, kept for a chronicle that would go back to it) are
+shown with an input of this version."""
 TABLE_ES = S("Los locales son cuartos y pelean por plazas internacionales; los visitantes, por el título.", "P:stakes.home", "P:stakes.away")
 TABLE_EN = S("The home side is fourth and fights for the international places; the visitors fight for the title.",
              "P:stakes.home", "P:stakes.away")
@@ -353,7 +354,7 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
     listed = {code for line in un.SYSTEM.split("THE CODES OF THE FACTS", 1)[1].splitlines() if line.startswith("- ")
               for code in line[2:].split(":", 1)[0].split(", ")}
     assert listed == set(un.GLOSSARY), sorted(listed ^ set(un.GLOSSARY))
-    for code in un.GLOSSARY:  # … and a prompt whose model tells the table explains each code of it (the v4)
+    for code in un.GLOSSARY:  # … and a prompt whose model tells the table explains each code of it
         assert f"- {code}: " in un.SYSTEM_TABLE_BY_MODEL
     never_sent = story.CODE_ONLY  # IA-352, IA-354: each side's position and what the match would change in the table are the
     assert never_sent == {story.RANK_CODE, story.MOVE_CODE}  # code's alone - no model is sent them, no prompt explains them
@@ -1714,7 +1715,7 @@ def test_international_places_are_fine_anywhere_and_a_competition_name_is_a_name
 def test_the_country_is_not_sent_to_the_model_nor_part_of_the_hash_ia262() -> None:
     a, b = inp(), inp(country="Brazil")
     assert a.hash == b.hash and "Brazil" not in json.dumps(b.body())
-    prompt = un.SYSTEM_TABLE_BY_MODEL  # the prompt of a model that tells the table (the v4): the readers' chronicle tells none
+    prompt = un.SYSTEM_TABLE_BY_MODEL  # the prompt of a model that tells the table (no version since IA-355): the chronicles tell none
     assert "never «European»" in prompt and "plazas internacionales" in prompt
 
 
@@ -2187,7 +2188,7 @@ def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
                           en=un.LanguageOut(**{**empty, "h2h": [s("It was 84 months ago.")]}))
     fixed = un.normalize_v3(out)
     assert (fixed.es.h2h[0].text, fixed.en.h2h[0].text) == ("Fue hace 7 años.", "It was 7 years ago.")
-    told = un.TABLE_TOLD_BY_MODEL  # what a model that tells the table is told (the v4)
+    told = un.TABLE_TOLD_BY_MODEL  # what a model that tells the table is told (no version since IA-355)
     assert "BELOW the zone above it" in told["stakes_gap_up"] and "ABOVE the zone below it" in told["stakes_gap_down"]
 
 

@@ -790,7 +790,8 @@ def test_a_chronicle_is_carried_only_when_its_model_would_be_sent_the_same_ia353
     with monkeypatch.context() as stricter:
         stricter.setattr(un, "rechecked", lambda content, inp: ("withdrawn", None))
         assert un.carry(db, inp, at=RUN_AT + turn) is None
-    assert un.carry(db, replace(inp, version="user-narrative-v4"), at=RUN_AT + turn) is None, "a model that tells the table itself"
+    assert un.carry(db, replace(inp, version="user-narrative-table-by-model"), at=RUN_AT + turn) is None, \
+        "a model that tells the table itself (no version since IA-355)"
     # … and a carry that fails is never in the way of the call: the match is written as before
     newer_packet(db, fid, 14, stakes=STORY["stakes"], absences=three)
 

@@ -334,8 +334,9 @@ def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
 
 MOVE_CODE: Final = "table_move"
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE})
-"""The facts of the story that only the code tells: no model is sent them, and the chronicles whose model tells the table itself
-(``fbi.narrative.v4``, ``fbi.chronicle``) are written from the story without them."""
+"""The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
+(``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
+its code writes them, as the readers' does."""
 _UNTOLD: Final = "?"
 _WORTH: Final[dict[str | None, int]] = {"title": 3, "europe": 2, "promotion": 2, None: 1, "relegation": 0}
 """IA-354: which of two places of a table is the better one - the top, a zone that leads up or abroad, no zone, the relegation zone."""

@@ -367,7 +367,7 @@ def test_two_sides_that_would_climb_share_the_sentence_and_its_condition() -> No
     mine = (move("home", "Al Ain", "up", "win", "europe", "title"), move("home", "Al Ain", "down", "loss", "europe", None))
     assert lead(*mine) == [("Al Ain saldría de las plazas internacionales si pierde.", ["P:table_moves.home.loss"])]
     assert lead(*reversed(mine)) == lead(*mine)
-    # a chronicle whose model tells the table itself (the v4) gets no sentence of the code
+    # a chronicle whose model tells the table itself (no version since IA-355) gets no sentence of the code
     assert lead(a, h, version=BY_MODEL) == [] and un.moves_told(inp()) == {"es": [], "en": []}
 
 

@@ -3,12 +3,19 @@ instruction (v3's rules, a fixed plan, paraphrase only) and the checks it adds t
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
+from fbi.api.services import story
 from fbi.api.services.story import Fact
 from fbi.narrative import job, v4
 from fbi.narrative.job import NarrativeInput, NewsItem, SentenceOut
+
+from .test_user_narrative import DOUBT, INJURY, LIV, MU, RUMOUR, S, tie
+from .test_user_narrative import FACTS as STORY
+from .test_user_narrative import news as v3_news
 
 AT = datetime(2026, 12, 3, 17, tzinfo=UTC)
 
@@ -54,8 +61,9 @@ def test_the_instruction_keeps_v3s_rules_with_a_plan_of_paragraphs_and_no_quotes
     assert "TRANSLATE." not in s and "PARAPHRASE ONLY" in s and "Quote someone only if" not in s
     for rule in ("EACH SENTENCE is", "Never certainty or guarantees", "es and en say exactly the same", "RUNS AND MOTIVES"):
         assert rule in s, rule
-    for code in job.GLOSSARY:
-        assert f"- {code}:" in s
+    listed = {code for line in s.split("THE CODES OF THE FACTS", 1)[1].splitlines() if line.startswith("- ")
+              for code in line[2:].split(":", 1)[0].split(", ")}  # IA-355: the four codes of the table share one line, as in v3's
+    assert set(job.GLOSSARY) <= listed, sorted(set(job.GLOSSARY) - listed)
     assert set(v4.SCHEMA["properties"]["es"]["required"]) == set(v4.SECTIONS)
 
 
@@ -102,7 +110,7 @@ def test_the_sheet_adds_the_next_match_and_the_referee_with_its_sample_ia268_sec
     thin = {"fixture": {"referee": "X"}, "dossier": {"referee": {"with_stats": 4, "cards_per_match": 6.0}}}
     assert [dict(f.params) for f in v4.extra_facts(thin)] == [{"referee": "X"}], "no rate without its sample"
     _, caps, _ = v4.plan(FACTS + tuple(v4.extra_facts(content)), (), {})
-    assert caps["context"] == 3
+    assert caps["context"] == 2, "IA-355: what the match is and what comes next; the table is the code's, and asks for no sentence"
     assert "- next_match:" in v4.SYSTEM and "- referee:" in v4.SYSTEM and "always say the sample" in v4.SYSTEM
 
 
@@ -239,3 +247,113 @@ def test_a_news_item_about_who_plays_is_availability_whatever_its_kind_ia313() -
     assert v4.extra_check(SentenceOut(text="Según Marca, Manu González se queda fuera de la lista.", refs=["E:9"]), "es", "availability",
                           inp) is None, "told where it belongs"
     assert "whatever their kind" in v4.PLAN_TEXT and "do not say who will or will not play" in v4.PLAN_TEXT
+
+
+# ── IA-355: the v4 with the table the code writes ──────────────────────────────────────────────────────────────────────
+
+def _story_inp(*more: Fact) -> NarrativeInput:
+    """A v4 input of the readers' chronicle's story (Manchester United - Liverpool: the table of both sides, absences, three news items),
+    planned in paragraphs as ``v4.build_input`` plans it."""
+    items = (v3_news(101, "CONFIRMED", INJURY), v3_news(102, "PROBABLE", DOUBT), v3_news(103, "RUMOR", RUMOUR))
+    placed, caps, edition = v4.plan(STORY + more, items, {"summary": 2, "home": 4, "away": 4, "h2h": 2, "risks": 3})
+    return NarrativeInput(7, 70, AT, "b" * 64, MU, LIV, "Premier League", placed, items, caps, version=v4.VERSION, translate=False,
+                          edition=edition)
+
+
+def _answer(context_es: str, context_en: str, *refs: str) -> v4.NarrativeOutV4:
+    """A paragraph chronicle of that story that passes every check, with the context sentence given."""
+    def lang(es: bool) -> dict[str, Any]:
+        def t(a: str, b: str) -> str:
+            return a if es else b
+
+        return {
+            "context": [S(t(context_es, context_en), *refs)],
+            "form": [S(t("Manchester United llega tras ganar 2-1 al Fulham en casa y empatar 0-0 con el Brighton fuera.",
+                         "Manchester United arrive after beating Fulham 2-1 at home and drawing 0-0 at Brighton."),
+                       "P:results.home.1", "P:results.home.2"),
+                     S(t("El Liverpool viene de golear 3-0 al Everton como visitante.", "Liverpool come off a 3-0 win away at Everton."),
+                       "P:results.away.1")],
+            "availability": [S(t("Lisandro Martínez es baja por una lesión en el isquiotibial.",
+                                 "Lisandro Martínez is out with a hamstring injury."), "P:absences.home.1")],
+            "press": [],
+            "h2h": [S(t("El último cruce, hace 8 meses, lo ganó el Liverpool por 1-2 como visitante.",
+                        "The last meeting, 8 months ago, was won by Liverpool 1-2 away from home."), "P:h2h.meeting.1")],
+            "risks": [S(t("Hay un rumor sin confirmar sobre el portero titular del Manchester United.",
+                          "There is an unconfirmed rumour about Manchester United's first-choice goalkeeper."), "E:103")],
+            "closing": [S(t("Habrá que ver cómo suple el Manchester United la baja de Lisandro Martínez.",
+                            "It remains to be seen how Manchester United cover for Lisandro Martínez."), "P:absences.home.1")],
+        }
+
+    return v4.NarrativeOutV4.model_validate({"es": lang(True), "en": lang(False)})
+
+
+INTRO = ("Manchester United recibe al Liverpool en la jornada 9 de la Premier League.",
+         "Manchester United host Liverpool in round 9 of the Premier League.")
+
+
+def test_the_v4_is_not_sent_the_table_and_the_code_writes_it_at_the_end_of_context_ia355() -> None:
+    """IA-355: the v4 was the last chronicle whose model told the table - the source of the false places of its samples («en zona de
+    descenso» of a side one point above it, a «playoff de permanencia» that does not exist). Its model is sent none of it, and the
+    code's own sentences (IA-351, IA-354, IA-339) close its ``context`` paragraph, as they close the readers' lead."""
+    inp = _story_inp()
+    assert inp.table_by_code and v4.VERSION in job.TABLE_VERSIONS and job.V4_VERSION == v4.VERSION == "user-narrative-v4"
+    sent = {f["code"] for f in inp.body()["facts"]}
+    assert not sent & job.TABLE_CODES and "tie_outlook" not in sent and "match_intro" in sent
+    assert {f["code"] for f in inp.body(spelled=False)["facts"]} >= {"stakes_zone", "stakes_pressure"}, "the input's identity has them"
+    assert inp.caps["context"] == 1, "what the match is: the table asks the model for no sentence"
+    v = job.validate(_answer(*INTRO, "P:fixture"), inp, sections=v4.SECTIONS, extra=v4.extra_check)
+    assert v.ok and v.content is not None, v.problems
+    code = job.code_told(inp)
+    assert [x["text"] for x in code["es"]] == ["Manchester United es 4.º, en plazas internacionales."], "the side whose facts tell it"
+    assert len(code["en"]) == len(code["es"])
+    for lang in ("es", "en"):
+        context = v.content[lang][0]
+        assert context["key"] == "context" and context["sentences"][0]["text"] == INTRO[0 if lang == "es" else 1]
+        assert context["sentences"][1:] == [dict(x) for x in code[lang]], "the code's own sentences close the paragraph"
+        assert all(x["by"] == job.BY_CODE for x in context["sentences"][1:])
+        assert [s["key"] for s in v.content[lang]][1:] == ["form", "availability", "h2h", "risks", "closing"]
+    # a story whose model would be sent nothing of the context still gets the code's sentences in a context paragraph of their own
+    bare = replace(inp, caps={k: n for k, n in inp.caps.items() if k != "context"})
+    out = _answer(*INTRO, "P:fixture")
+    out = out.model_copy(update={lang: getattr(out, lang).model_copy(update={"context": []}) for lang in ("es", "en")})
+    v = job.validate(out, bare, sections=v4.SECTIONS, extra=v4.extra_check)
+    assert v.ok and v.content is not None and v.content["es"][0] == {"key": "context", "sentences": [dict(x) for x in code["es"]]}
+
+
+def test_a_v4_sentence_of_its_own_that_tells_the_table_is_refused_ia355() -> None:
+    inp = _story_inp()
+    cited = job.validate(_answer("Manchester United, cuarto, recibe al Liverpool en la jornada 9 de la Premier League.",
+                                 "Manchester United, fourth, host Liverpool in round 9 of the Premier League.", "P:fixture", "P:stakes.home"),
+                         inp, sections=v4.SECTIONS, extra=v4.extra_check)
+    assert not cited.ok and any("PrediGol writes itself" in p.why for p in cited.problems), cited.problems
+    told = job.validate(_answer("Manchester United pelea por las plazas internacionales y recibe al Liverpool en la jornada 9.",
+                                "Manchester United fight for the international places and host Liverpool in round 9.", "P:fixture"),
+                        inp, sections=v4.SECTIONS, extra=v4.extra_check)
+    assert not told.ok and any("tells the table" in p.why for p in told.problems), told.problems
+
+
+def test_the_codes_own_facts_go_to_context_and_ask_the_model_for_no_sentence_ia355() -> None:
+    rank = Fact("P:stakes.home.rank", "home", story.RANK_CODE, {"side": "home", "team": MU, "rank": 4})
+    climb = Fact("P:table_moves.away.win", "away", story.MOVE_CODE, {"side": "away", "team": LIV, "kind": "up", "on": "win",
+                                                                     "zone_now": "europe", "zone": "title"})
+    placed, caps, _ = v4.plan((*STORY, rank, climb), (), {})
+    sections = {f.ref: f.section for f in placed}
+    assert sections["P:stakes.home.rank"] == sections["P:table_moves.away.win"] == sections["P:stakes.home"] == "context"
+    assert caps["context"] == 1
+    second = tie(1, 2).facts  # a second leg: its first leg's score is the model's to tell, what each result is worth the code's
+    _, caps, _ = v4.plan(second, (), {})
+    assert caps["context"] == 2
+    _, caps, _ = v4.plan(tuple(f for f in second if f.code != "first_leg"), (), {})
+    assert caps["context"] == 1
+    assert not set(v4.BY_CODE) - (job.NOT_SENT | job.TABLE_CODES) and {"tie_outlook", story.RANK_CODE, story.MOVE_CODE} <= v4.BY_CODE
+
+
+def test_the_v4s_instruction_tells_nothing_of_the_table_ia355() -> None:
+    s = v4.SYSTEM
+    assert "Nothing of the table: PrediGol adds each side's place in it at the end of this paragraph." in s
+    assert "[leader_gap]" not in s and "what EACH side plays for" not in s and "the points to the leader or to the zone" not in s
+    assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in s
+    assert "You are not given the table: PrediGol writes it itself." in s
+    assert "the same place, the same distance" not in v4.PLAN_TEXT
+    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "a7cc3c4aa44fb695", (
+        "IA-355 (12-dic-2026): the v4's instruction its next sample is read with - a change here is a change of the v4, made on purpose")

@@ -243,8 +243,9 @@ TABLE_TOLD_BY_MODEL: Final[dict[str, str]] = {
                        "[place] names it. Only stakes_zone puts a team IN a zone or a place, and only its [rank] gives a team's position "
                        "(sexto, 6.º): a team with no stakes_zone has no position to tell",
 }
-"""What a prompt whose MODEL tells the table is told of its four codes (the v4, in shadow: ``fbi.narrative.v4``), word for word as the
-readers' chronicle was until IA-351."""
+"""What a prompt whose MODEL tells the table is told of its four codes, word for word as the readers' chronicle was until IA-351 and the
+v4 (``fbi.narrative.v4``) until IA-355. No version is written so since IA-355: kept, with the checks of a table told by a model (IA-300
+to IA-334), for a chronicle that would go back to it."""
 
 GLOSSARY: Final[dict[str, str]] = {
     "match_intro": ("the competition [competition], its match day [match_day] of the stage [stage] (a group stage when [group_stage]) "
@@ -372,8 +373,8 @@ SYSTEM_TABLE_BY_MODEL: Final = (
     "THE CODES OF THE FACTS (params in brackets; side is home or away; a probability is a share of 1):\n"
     + "\n".join(f"- {code}: {meaning}" for code, meaning in {**GLOSSARY, **TABLE_TOLD_BY_MODEL}.items())
 )
-"""The instruction of a chronicle whose MODEL tells the table: the readers' chronicle until IA-351, and what the v4 is still built
-from (``fbi.narrative.v4._system``) - the v4 stays in shadow as it was reviewed, and its table is its own next step."""
+"""The instruction of a chronicle whose MODEL tells the table: the readers' chronicle until IA-351, and the v4 until IA-355
+(``fbi.narrative.v4._system`` is built from ``SYSTEM`` since then). ``SYSTEM`` is made from it."""
 
 TABLE_BY_CODE_TEXT: Final[tuple[tuple[str, str], ...]] = (
     ("tie) and what each side plays for.\n",
@@ -491,7 +492,7 @@ class NarrativeInput:
     @property
     def table_by_code(self) -> bool:
         """IA-351: whether the code writes the table of this chronicle (``table_told``) - the readers' chronicle and the basic one;
-        the v4's model still tells its own."""
+        IA-355: and the v4."""
         return self.version in TABLE_VERSIONS
 
     @property
@@ -506,9 +507,9 @@ class NarrativeInput:
     def body(self, *, spelled: bool = True) -> dict[str, Any]:
         """What the model is sent: the facts and the news, nothing else. IA-336 to IA-339 (``spelled``): a fact of a past match also says
         in words what its codes mean (``spelled_out``), and the outlook of a tie is not sent - the code writes that sentence
-        (``tie_told``). IA-351: nor are the facts of the table, in the versions whose table the code writes (``not_sent``). IA-352:
-        nor, to any model, each side's position (``story.RANK_CODE``): the v4, which still tells the table, is sent what it was sent
-        before. ``spelled=False`` is the story's own facts, the identity of the input (``hash``)."""
+        (``tie_told``). IA-351: nor are the facts of the table, in the versions whose table the code writes (``not_sent``; the v4
+        too since IA-355). IA-352: nor, to any model, each side's position (``story.RANK_CODE``). ``spelled=False`` is the story's own
+        facts, the identity of the input (``hash``)."""
         facts = [f for f in self.facts if not (spelled and f.code in self.not_sent)]
         return {
             "match": {"home": self.home, "away": self.away, "competition": self.competition},
@@ -555,13 +556,17 @@ class NarrativeInput:
 
 NOT_SENT: Final = frozenset({"tie_outlook"}) | story_service.CODE_ONLY
 """IA-339: the facts of the story the model is not sent: what each result of a second leg is worth is written by the code. IA-352: nor
-each side's position in its table, which no model was ever sent (the v4, which still tells the table, tells it as before)."""
+each side's position in its table, which no model was ever sent. IA-354: nor what this match would change in the table."""
 TABLE_CODES: Final = frozenset({"stakes_zone", "stakes_gap_up", "stakes_gap_down", "stakes_pressure"}) | story_service.CODE_ONLY
 """IA-351: the facts of the table - a side's position and zone, the points to the zones next to it, what it plays for. IA-352: and the
 position of every side of a table that is read (``fbi.api.services.story.rank_facts``)."""
-TABLE_VERSIONS: Final = frozenset({VERSION, reading_service.BASIC_NARRATIVE_VERSION})
-"""IA-351: the versions whose table the code writes (``table_told``): the readers' chronicle and the basic one. Not the v4, which stays
-in shadow as its sample was reviewed."""
+V4_VERSION: Final = "user-narrative-v4"
+"""The paragraph chronicle's version: ``fbi.narrative.v4``, which imports this module, takes its ``VERSION`` from here."""
+TABLE_VERSIONS: Final = frozenset({VERSION, reading_service.BASIC_NARRATIVE_VERSION, V4_VERSION})
+"""IA-351: the versions whose table the code writes (``table_told``): the readers' chronicle and the basic one. IA-355: and the v4 - the
+last version whose model still told the table, the source of the false places of its samples (a side «en zona de descenso» one point
+above it, a «playoff de permanencia» that does not exist: fourth sample, 6-dic-2026); its model is not sent the table either, a sentence
+of its own that tells it is refused, and the code writes the table and what the match would change in it at the end of ``context``."""
 RESULT_WHEN: Final = ("the latest match", "one match before the latest", "two matches before the latest",
                       "three matches before the latest", "four matches before the latest")
 
@@ -1677,7 +1682,7 @@ fact, «con un punto de ventaja sobre el segundo» with no lead among the facts.
 (IA-300 to IA-334) took one wording out at a time, and the next LAB brought another. What a table says is arithmetic and a fixed
 wording, like the worth of a second leg (IA-339): the code writes one sentence a side (``table_told``), at the end of the lead; the
 model is not sent the facts of the table (``TABLE_CODES``) and a sentence of its own that cites them or tells the table is refused
-(``TABLE_TOLD``, ``PLAYS_FOR``). The v4 keeps telling its own (``TABLE_VERSIONS``)."""
+(``TABLE_TOLD``, ``PLAYS_FOR``). IA-355: in the v4 too, at the end of its ``context`` paragraph (``TABLE_VERSIONS``)."""
 MAX_GAP: Final = 9
 """A distance to a zone is told up to this many points (three wins): further away it is no news of the side."""
 NEAR_MARGIN: Final = 6
