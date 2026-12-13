@@ -870,6 +870,40 @@ def test_who_hosts_today_ia346() -> None:
         assert "today's host" not in said(text, lang, "Atenas", "Colón", won), text
 
 
+def test_where_today_is_played_ia357() -> None:
+    """IA-357: the LAB A/B of IA-351 (13-dic-2026) wrote of the second leg of Liga MX's final, at Chivas's ground: «…es el partido de
+    vuelta de la serie, que se juega en el estadio de Cruz Azul» - the first leg was Cruz Azul's. The ground of a past match, of the
+    return leg of today's first leg, and the home side's own ground stay."""
+    won = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=1, away_goals=2)  # Cruz Azul won it at its own ground
+
+    def said(text: str, lang: str, *more: story.Fact, home: str = "Guadalajara Chivas", away: str = "Cruz Azul", **intro: Any) -> str:
+        of = inp(news=(), home=home, away=away, competition="Liga MX",
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Liga MX", round="Apertura - Final", **intro), *more))
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture"]), lang=lang, section="summary", inp=of) or ""
+
+    for lang, text in (
+            ("es", "La final del Apertura de la Liga MX es el partido de vuelta de la serie, que se juega en el estadio de Cruz Azul."),
+            ("es", "La vuelta de la final se disputa en casa del Cruz Azul."),
+            ("es", "Guadalajara Chivas juega la final en el campo de Cruz Azul."),
+            ("en", "The Liga MX Apertura final is the second leg of the tie, played at Cruz Azul's stadium."),
+            ("en", "The second leg of the final is at the home of Cruz Azul.")):
+        why = said(text, lang, won)
+        assert "puts today's match at Cruz Azul's ground" in why and "Guadalajara Chivas is at home today" in why, text
+        assert "today's match at" not in said(text, lang, won, neutral=True), "on neutral ground nobody hosts"
+        assert "today's match at" not in said(text, lang, won, home="Cruz Azul", away="Guadalajara Chivas"), f"the home side's ground: {text}"
+    for lang, text in (
+            ("es", "Cruz Azul ganó la ida 2-1 en el estadio de Cruz Azul."),  # a match already played
+            ("es", "El encuentro más reciente, hace 1 mes, terminó 0-0 en casa de Cruz Azul."),
+            ("es", "La ida, en el estadio de Cruz Azul, la ganó Cruz Azul 2-1."),
+            ("en", "The first leg, at Cruz Azul's stadium, was a 2-1 win for Cruz Azul."),
+            ("en", "The latest meeting ended 1-1 at Cruz Azul's ground."),
+            ("es", "Guadalajara Chivas recibe a Cruz Azul en su estadio en la vuelta de la final.")):
+        assert "today's match at" not in said(text, lang, won), text
+    for lang, text in (("es", "La vuelta se jugará en el estadio de Cruz Azul."), ("en", "The return leg will be played at Cruz Azul's ground.")):
+        assert "today's match at" not in said(text, lang), f"the return leg of a first leg is the away side's: {text}"
+        assert "today's match at" in said(text, lang, won), f"in the return leg itself it is today's match: {text}"
+
+
 def test_the_round_and_how_it_is_settled_ia344() -> None:
     """IA-344: in 21 days, 33 of the 133 readers' chronicles of a knockout round said something false of the round: «Es una final a
     partido único» of the first leg of a final (the packet's phase knew it was a first leg; the story did not tell it and the model

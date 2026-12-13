@@ -3008,6 +3008,59 @@ def _host_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None = 
     return None
 
 
+# ── IA-357: where today's match is played ──────────────────────────────────────────────────────────────────────────────
+
+GROUND_TODAY: Final = "IA-357"
+"""The LAB A/B of IA-351 (13-dic-2026, 30 matches) wrote of the second leg of Liga MX's final, at Chivas's ground (Estadio Akron): «La
+final del Apertura de la Liga MX es el partido de vuelta de la serie, que se juega en el estadio de Cruz Azul» - the first leg was Cruz
+Azul's. IA-346 reads the verbs of today («recibe a», «visita a»), not the ground a sentence puts today's match at, and the checks of a
+past meeting (IA-336, IA-338) read results. In 8 days of readers' chronicles (1.330 of them, 36.158 sentences, to 13-dic-2026) the away
+side's ground was named 234 times, every one of a past match («terminó 0-0 en casa de Deportivo Cali», «at Albacete's ground»)."""
+AT_GROUND: Final = re.compile(r"\b(?:en|desde) (?:el |la )?(?:estadio|campo|feudo|recinto|cancha|casa|terreno|territorio)"
+                              r"(?: de juego)? (?:de |del |de la |de los |de las )(?:el |la |los |las )?$")
+"""The words right before a side's name that make it the ground of the match, in Spanish: «en el estadio de», «en casa del»."""
+EN_AT: Final = re.compile(r"\b(?:at|on|to) (?:the )?$")
+EN_GROUND: Final = re.compile(r"^(?:'s|\u2019s|') (?:stadium|ground|home|turf|pitch|park|place)\b")
+EN_HOME_OF: Final = re.compile(r"\b(?:at|to) the home of (?:the )?$")
+"""In English: «at» before the name and «'s stadium» after it, or «at the home of» before it."""
+PAST_MATCH: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:gano|ganaron|perdio|perdieron|empato|empataron|vencio|vencieron|cayo|cayeron|termino|terminaron|acabo"
+                     r"|acabaron|jugo|jugaron|se jugo|impuso|impusieron|derroto|derrotaron|goleo|golearon|igualo|igualaron|fue|fueron"
+                     r"|era|eran)\b"),
+    "en": re.compile(r"\b(?:won|lost|drew|beat|ended|finished|was|were)\b"),
+}
+"""A verb of a match already played, in the clause of the ground: that match is not today's («el último, hace un mes, lo ganó Austria
+Vienna (Am) 2-1 en el campo de Wacker Innsbruck»). Not «played», which also tells today («the second leg, played at …»)."""
+
+
+def _ground_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-357: a sentence that puts today's match at the story's away side's ground. A ground told of another match - in a clause that
+    names a match before today (``BEFORE_TODAY``) or says it was played (``PAST_MATCH``), or the return leg of today's first leg
+    (``RETURN_LEG``) - is not today's; on neutral ground nobody hosts."""
+    if any(f.code == "match_intro" and f.params.get("neutral") is True for f in inp.facts):
+        return None
+    marks = [m for m in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+             if m[2] == "away"]
+    return_leg = inp.tie.get("kind") == "second_leg" or any(f.code == "first_leg" for f in inp.facts)
+    for start, end, _ in marks:
+        before = whole[max(0, start - 60):start]
+        if lang == "en":
+            ground = (EN_AT.search(before) is not None and EN_GROUND.match(whole[end:]) is not None) or EN_HOME_OF.search(before) is not None
+        else:
+            ground = AT_GROUND.search(before) is not None
+        if not ground:
+            continue
+        lo, hi = _clause(whole, lang, start)
+        clause = whole[lo:hi]
+        if BEFORE_TODAY[lang].search(clause) is not None or PAST_MATCH[lang].search(clause) is not None:
+            continue
+        if not return_leg and RETURN_LEG[lang].search(clause) is not None:
+            continue
+        return (f"puts today's match at {inp.away}'s ground ({whole[max(0, start - 30):end + 10].strip()!r}): {inp.home} is at home "
+                f"today")
+    return None
+
+
 # ── IA-344: the round of the match and how it is settled ─────────────────────────────────────────────────────────────────
 
 ROUND_TOLD: Final = "IA-344"
@@ -3391,6 +3444,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-342
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
+    if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
+        return why  # IA-357
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
         if (why := _legs_problem(fold(text), lang, cited, inp, section)) is not None:
             return why
