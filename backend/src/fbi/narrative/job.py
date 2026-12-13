@@ -1733,6 +1733,11 @@ TABLE_ZONES: Final[dict[tuple[str, str | None], TableZone]] = {
 """(zone, place) -> its words. A pair that is not here is not told: nothing is said rather than something no table says. The words are
 the checks' own (``_place_problem``, ``_distance_problem``): «playoff de permanencia», «ascenso directo», «descenso directo» are read
 there as the places they name, and ``tests/unit/test_table_told_ia351.py`` runs every sentence written here through them."""
+UNNAMED_ABROAD: Final[TableZone] = TABLE_ZONES[("europe", "continental")]
+"""An international place whose competition the provider does not name («Qualifying», «Play-offs»)."""
+NAMED_ABROAD: Final[frozenset[TableZone]] = frozenset(TABLE_ZONES[("europe", code)] for code in TABLE_COMPETITIONS)
+"""The international places the provider names (Champions League, Europa League, Libertadores...): IA-363, never told from an
+``UNNAMED_ABROAD`` one."""
 
 
 def _whole(x: Any) -> int | None:
@@ -1839,11 +1844,16 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
         """Whether the zone next to the side's is another place to tell. Not «las plazas internacionales» of a side that holds an
         international place itself: stakes-v6 words so (``continental``) the places whose competition the provider does not name
         («Qualifying», «Play-offs»: Ligue 1's 4th and 6th, 6-dic-2026), and «es 2.º, en puestos de Champions League, con 4 puntos de
-        margen sobre las plazas internacionales» tells them as if its own were none."""
+        margen sobre las plazas internacionales» tells them as if its own were none. IA-363: nor, the other way round, a place the
+        provider names from a side in one it does not: that place may lead to the same competition - Ligue 1's 4th («Qualifying») goes to
+        the Champions League qualifiers in 2027/28 (France is 5th: en.wikipedia «2027-28 UEFA Champions League»), and the measurement of
+        13-dic-2026 told «Lyon es 4.º, en plazas internacionales, a 1 punto de los puestos de Champions League» as if it were out of them."""
         if there is None or there == own:
             return False
+        if own == UNNAMED_ABROAD and there in NAMED_ABROAD:
+            return False
         abroad = zone == "europe" and z is not None and z.params.get("place") != "playoff"
-        return not (abroad and there == TABLE_ZONES[("europe", "continental")])
+        return not (abroad and there == UNNAMED_ABROAD)
 
     def level(with_es: str, with_en: str) -> _Clause:
         return _Clause(f"igualado a puntos con {with_es}", "está", f"igualado a puntos con {with_es}", f"level on points with {with_en}")
