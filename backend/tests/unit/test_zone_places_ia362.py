@@ -129,3 +129,26 @@ def test_zones_whose_places_are_not_the_providers_are_not_told_ia363() -> None:
     sixteenth = ctx.stakes(egypt, 16, 22, with_places=True, confederation="CAF")
     assert sixteenth is not None and sixteenth.zone_below is None and sixteenth.gap_down is None
     assert [r.description for r in egypt][:3] == ["Promotion - Premier League"] * 3, "the three promotion places are right and stay"
+
+
+def test_the_places_of_a_zone_are_counted_by_rank_whatever_the_order_of_the_rows_ia362() -> None:
+    """The packet reads a table's rows in the order the database gives them. The merged code of 13-dic-2026 counted the places of a zone
+    in that order: the measurement kept the Eerste Divisie's play-off words on its 4th and took its two straight places away («Emmen es
+    7.º en la tabla, a 4 puntos de los puestos de playoff de ascenso»)."""
+    import random
+
+    shuffled_ee, shuffled_at = rows_of(EERSTE), table()
+    for seed in range(20):
+        random.Random(seed).shuffle(shuffled_ee)
+        random.Random(seed).shuffle(shuffled_at)
+        ee = ctx.with_zone_places(shuffled_ee, ctx.ZONE_PLACES[(89, 2026)])
+        assert [r.rank for r in ee] == [r.rank for r in shuffled_ee], "the rows keep their order"
+        assert {r.rank for r in ee if r.description} == {1, 2}, seed
+        at = ctx.with_zone_places(shuffled_at, ctx.ZONE_PLACES[(219, 2026)])
+        assert {r.rank for r in at if r.description == "Relegation"} == {15, 16}, seed
+        assert {r.rank for r in at if r.description} == {1, 15, 16}, seed
+        seventh = ctx.stakes(ee, 7, 19, with_places=True, uefa=True, confederation="UEFA", ineligible=frozenset({8, 13, 14, 20}))
+        assert seventh is not None and seventh.zone_above == "promotion" and seventh.gap_up == 9, seed
+        assert seventh.places is not None and seventh.places.place_above == "promotion", seed
+        thirteenth = ctx.stakes(at, 13, 14, with_places=True, uefa=True, confederation="UEFA")
+        assert thirteenth is not None and thirteenth.gap_down == 7, seed
