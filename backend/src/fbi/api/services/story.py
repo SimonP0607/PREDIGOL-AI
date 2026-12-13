@@ -227,7 +227,7 @@ def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
             reason = re.sub(r"[^A-Za-z .'-]", "", str(p.get("reason") or "")).strip()[:40]
             doubtful = str(p.get("type") or "").startswith("Quest")
             out.append(Fact(f"P:absences.{side}.{i}", side, "absence", {
-                "side": side, "team": str(team) if team else None, "player": str(p["name"]),
+                "side": side, "team": str(team) if team else None, "player": reading_service.spelled(p["name"]),
                 "status": "doubtful" if doubtful else "out", "reason": reason or None,
                 "kind": _reason_kind(reason) if reason else "other", "key": bool(p.get("key"))}))
     return out

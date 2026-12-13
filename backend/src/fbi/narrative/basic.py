@@ -8,7 +8,7 @@ other two.
 
 WHAT IT IS. One sentence a fact, in Spanish and in English, from a fixed wording for each code of the story (``fbi.api.services.story``):
 who plays and in what competition; for each side what it plays for in the table, its last results and its latest match, its record at
-the venue it plays at today, a run, who is out and who scores; the head-to-head and the latest meeting, told with its host first. In the
+the venue it plays at today, a run, who is out and a player's goals in its latest matches; the head-to-head and the latest meeting, told with its host first. In the
 second leg of a tie the checker itself adds what each result is worth (``job.tie_told``). The same sections and the same shape as the
 model's chronicle, so the same contract serves it; its content says ``level: basic``.
 
@@ -265,11 +265,15 @@ def _out(team: str, facts: Sequence[Fact]) -> Pair | None:
 
 
 def _scorer(facts: Sequence[Fact]) -> Pair | None:
+    """IA-349: a player's goals in the side's latest matches, in the checker's own words (``job.scorer_said``) - never «su máximo
+    goleador», which no fact tells. Two goals at least: one goal in ten matches is not worth a sentence."""
     f = next((x for x in facts if x.code == "top_scorer"), None)
     if f is None or not f.params.get("player") or not isinstance(f.params.get("goals"), int) or f.params["goals"] < 2:
         return None
-    goals = f.params["goals"]
-    return f"Su máximo goleador es {f.params['player']}, con {goals} goles.", f"Its top scorer is {f.params['player']}, with {goals} goals.", [f.ref]
+    said = job.scorer_said(f.params)
+    if said is None:
+        return None
+    return f"{f.params['player']} lleva {said[0]}.", f"{f.params['player']} has {said[1]}.", [f.ref]
 
 
 def _h2h(facts: Sequence[Fact]) -> Pair | None:

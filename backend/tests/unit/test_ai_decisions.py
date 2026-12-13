@@ -292,8 +292,10 @@ def test_rest_flags_and_stakes() -> None:
              ctx.TableRow(3, 10, 40, 30, None), ctx.TableRow(4, 18, 20, 30, "Relegation")]
     mid = ctx.stakes(table, 3, remaining=8)
     assert mid is not None and mid.pressure in ("europe", "relegation", "mid_table", "promotion")
-    done = ctx.stakes(table, 3, remaining=1)
+    done = ctx.stakes(table, 3, remaining=1, whole=True)
     assert done is not None and done.settled is True and done.pressure == "settled"
+    unknown = ctx.stakes(table, 3, remaining=1)  # IA-347: on a calendar not known to be whole nothing is «settled»
+    assert unknown is not None and unknown.settled is None and unknown.pressure == "mid_table"
     no_zones = ctx.stakes([ctx.TableRow(1, 1, 3, 1, None), ctx.TableRow(2, 2, 0, 1, None)], 1, remaining=30)
     assert no_zones is not None and no_zones.pressure == "unknown" and no_zones.settled is None
 

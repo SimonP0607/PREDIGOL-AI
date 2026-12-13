@@ -4,7 +4,7 @@ model, and shown only after the server has checked every sentence.
 
 WHAT IT READS. The story of the match (``fbi.api.services.story``, the API's own code, read-only): the facts of the structured
 reading that only change when something happens (what a side plays for, its form with the wins, draws and losses counted, its
-streak, its top scorer, the head-to-head), each side's last results with their score and opponent, each side's named absences
+streak, a scorer of its latest matches, the head-to-head), each side's last results with their score and opponent, each side's named absences
 with the provider's reason and the last meetings between the two - and the match's news as the same packet froze them
 (``ai.evidence`` from the web: the claim PrediGol wrote, its status, the outlet). Never the models' own numbers, the Elo, the
 prices, the forecast or a pick, and nothing of a reader. A match is narrated once PrediGol Intelligence has analysed it (any of
@@ -12,7 +12,7 @@ its passes: first, pre or final): analyse once, read many - no visit calls a mod
 
 HOW MUCH IT SAYS. The length follows the information, never the competition's name: each paragraph has a ceiling of sentences
 from the facts it has (``story.story_facts``: two for a side known only by its results and up to five for a side with a named
-absence, a streak, what it plays for, a top scorer and a verified piece of news). A match whose sides lack their last results
+absence, a streak, what it plays for, a scorer and a verified piece of news). A match whose sides lack their last results
 has no story and is not written (the reader keeps the structured reading). The money goes where there is most to say: a match
 with a pick a reader may see first, then the first tier of competitions (the big five leagues and the Champions League), then
 the rest by how many absences and verified news they have - until the day's budget is spent.
@@ -258,7 +258,8 @@ GLOSSARY: Final[dict[str, str]] = {
     "xg": "the team's expected goals for [xg_for] and against [xg_against] per match, in [n] matches with statistics",
     "streak_unbeaten": "the team is [n] matches unbeaten",
     "streak_winless": "the team is [n] matches without a win",
-    "top_scorer": "the team's top scorer [player] with [goals] goals in [minutes] minutes",
+    "top_scorer": "a player of the team and his goals in its latest matches: [player], [goals] goals in [matches] matches ([minutes] "
+                  "minutes played). Tell it ONLY as [said_es] / [said_en] give it and never as anything [never] lists",
     "key_absences": "the team's important absences: [count] players, among them [players]",
     "h2h": "the head-to-head in 90 minutes: [n] meetings, [home_wins] wins of [home], [draws] draws, [away_wins] wins of "
            "[away]",
@@ -293,7 +294,8 @@ SYSTEM: Final = (
     "- summary: the lead, in 1 or 2 sentences: what the match is (the competition, the round, a derby, the second leg of a "
     "tie) and what each side plays for.\n"
     "- home: ONE flowing paragraph on the home side: how it arrives (its latest results with the score and the opponent, its "
-    "run, its goals), who is out or in doubt, what it plays for, its top scorer, its record at home, what the news say.\n"
+    "run, its goals), who is out or in doubt, what it plays for, a player's goals in its latest matches, its record at home, what "
+    "the news say.\n"
     "- away: the same for the away side.\n"
     "- h2h: the last meetings between the two with their score, and what they show.\n"
     "- risks: what could go wrong for the match as the facts show it: absences and doubts, a side without a win, news that are "
@@ -587,6 +589,8 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
     h2h_meeting   played_at   whose ground it was played at;  won_by  the team that won it (or nobody);
                   score_that_day  the score with its host first, as a reader expects it (IA-342)
     venue_record  where       «at home» for the home side, «away» for the away side
+    top_scorer    said_es, said_en  his goals in the words to tell them with («4 goles en 8 partidos recientes»);  never  what they
+                  are not (``SCORER_NEVER``, IA-349)
     first_leg     played_at   today's away side's ground;     won_by, score_that_day  as above
     match_intro   round_es, round_en  the name of its round (IA-344: ``round_named``);  tie_es, tie_en  how the round is settled, as
                   the packet's phase knows it and in the words to tell it with (``TIE_SAID``), or that it is not known;  tie_never
@@ -621,12 +625,50 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
         return out
     if f.code == "venue_record" and p.get("side") in ("home", "away"):
         return {"where": "at home" if p["side"] == "home" else "away"}
+    if f.code == "top_scorer":
+        said = scorer_said(p)
+        return {"never": SCORER_NEVER} if said is None else {"said_es": said[0], "said_en": said[1], "never": SCORER_NEVER}
     if f.code == "first_leg":
         hg, ag = p.get("home_goals"), p.get("away_goals")
         if isinstance(hg, int) and isinstance(ag, int):
             return {"played_at": f"the ground of {away}", "won_by": home if hg > ag else away if ag > hg else "nobody (a draw)",
                     "score_that_day": f"{away} {ag}-{hg} {home}"}
     return {}
+
+
+SCORER_NEVER: Final = ("the team's top scorer, leading scorer, «máximo goleador» or «goleador del equipo» (another player may have more "
+                       "goals); a total of the season, of the league or of the competition (these are the goals of a few recent matches)")
+"""IA-349. What a ``top_scorer`` fact is not, listed with the fact's own data (what a glossary states as a fact the model repeats to
+the reader - IA-344): the story's player is the one with the most goals among the six of the dossier's list, in the side's last ten
+matches at most (``fbi.api.services.reading.recent_scorer``). No fact of a story tells who a team's top scorer is, nor a season's goals."""
+TOP_SCORER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:maxim[oa]s?|principal(?:es)?|mejor(?:es)?) (?:goleador(?:a|es|as)?|anotador(?:a|es|as)?|artiller[oa]s?"
+                     r"|realizador(?:a|es|as)?)\b|\bsu goleador(?:a)?\b|\bgoleador(?:a)? del? (?:equipo|club|conjunto|cuadro|plantel"
+                     r"|la plantilla|torneo|campeonato|la liga|la competicion|la temporada)\b|\bpichichi\b"
+                     r"|\breferen(?:cia|te) goleador[a]?\b|\b(?:encabeza|lidera|comanda) (?:su|la|el) (?:anotacion|goleo|tabla de "
+                     r"goleadores|lista de goleadores)\b|\bmas goles (?:del|de su|en el|en su) (?:equipo|club|plantel|conjunto)\b"),
+    "en": re.compile(r"\b(?:top|leading|chief|main|highest|best|record)[- ](?:goal[- ]?)?scorers?\b|\b(?:top|leading) marksm[ae]n\b"
+                     r"|\b(?:lead|leads|leading|tops?|topping|heads?|heading) (?:the|their|its) (?:(?:team|side|club)(?:'s)? )?"
+                     r"(?:scoring|goalscoring|goal-scoring|scorers)\b|\bscoring charts?\b|\bmost goals (?:for|in|of) (?:the|their|its) "
+                     r"(?:team|side|club|squad)\b"),
+}
+"""IA-349 (seven days of readers' chronicles to 11-dic-2026): the words that call a player his team's top scorer - «su máximo goleador
+es T. Buchanan, con 3 goles en 707 minutos», «Yamal es el máximo goleador del equipo», «J. McGlynn encabeza su anotación», "their top
+scorer with 4 goals". 938 sentences of 498 matches said it of the story's ``top_scorer``, a player picked for his minutes: no fact tells
+it. A sentence with these words is not shown, unless a piece of news it cites says them (the claim is then the outlet's)."""
+
+
+def scorer_said(params: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-349: a ``top_scorer`` fact in the words that tell it, in Spanish and in English - «4 goles en 8 partidos recientes», "4 goals
+    in 8 recent matches": the matches are those he played of his side's latest (never «sus últimos 8»: a match with no statistics may
+    lie between them). None for a fact without its matches (a packet read before IA-349)."""
+    goals, matches = params.get("goals"), params.get("matches")
+    if not isinstance(goals, int) or not isinstance(matches, int) or isinstance(goals, bool) or isinstance(matches, bool):
+        return None
+    if goals < 1 or matches < 1:
+        return None
+    return (f"{goals} {'gol' if goals == 1 else 'goles'} en {matches} {'partido reciente' if matches == 1 else 'partidos recientes'}",
+            f"{goals} {'goal' if goals == 1 else 'goals'} in {matches} {'recent match' if matches == 1 else 'recent matches'}")
 
 
 OUTLET_HOST: Final = re.compile(r"^(?:https?://)?(?:www\.)?([^/\s]+)", re.IGNORECASE)
@@ -2786,6 +2828,9 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         if any(f.params.get("status") == "doubtful" for f in absences) and DOUBT_WORDS[lang].search(folded) is None:
             return "a player in doubt told as a certain absence"
     cited_news = [news[r] for r in refs if r in news]
+    if (m := TOP_SCORER[lang].search(folded)) is not None and not any(
+            TOP_SCORER["es"].search(claim) or TOP_SCORER["en"].search(claim) for claim in (fold(n.claim) for n in cited_news)):
+        return f"calls a player the top scorer, which no fact tells ({m.group(0)!r})"  # IA-349
     allowed: set[float] = set()
     for f in cited:
         for key, value in f.params.items():

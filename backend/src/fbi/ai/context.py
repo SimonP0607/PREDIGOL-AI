@@ -10,7 +10,8 @@ Everything here is DATA or a deterministic INFERENCE from data, labelled as such
   figures, and ``calendar_scope`` says which of the two readings a packet is;
 * what the match is worth: the zones of the table (from the provider's own row descriptions -
   champions, continental places, relegation), the points to the nearest zone boundary above and
-  below and the most the team can still gain; "settled" when no boundary is reachable any more;
+  below and the most the team can still gain; "settled" only when nothing the table gives can change for the
+  team any more and the calendar it was counted on is whole (``nothing_left``, IA-347);
   for knockout rounds, the round itself;
 * key players: from the season's minutes, goals, assists and rating of the team's own players -
   an absence is weighed by who is missing, never by how many;
@@ -130,7 +131,8 @@ class Stakes:
     remaining: int | None
     max_gain: int | None
     settled: bool | None
-    """No zone boundary reachable either way any more; None when the remaining games are unknown."""
+    """Nothing the table gives can change for the team any more (``nothing_left``, IA-347); None when that cannot be known - the
+    remaining games are unknown, or they are not a whole calendar of the table (``whole_calendar``)."""
     pressure: str
     """title | europe | relegation | promotion | playoff | mid_table | settled | unknown - an inference: the zone the team is in,
     or the nearest zone boundary within ``NEAR_POINTS`` that it can still reach."""
@@ -577,12 +579,102 @@ def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[i
     return out
 
 
+def whole_calendar(rounds: int | None, teams: int | None, rounds_before: int | None, teams_before: int | None) -> bool:
+    """IA-347: whether the calendar the provider holds for a stage is the whole of it - it has as many rounds, for its number of sides,
+    as the same stage had the season before. Only then are a side's matches left known, and only then can anything be called settled.
+
+    On 11-dic-2026 the provider held 16 of the 30 rounds of the UAE's Division 1 (its sides read three matches from the end in
+    December: Dubai City, 15th, «no se juega nada»), 19 of Saudi Arabia's Division 1, 17 of the UAE's Pro League and 22 of the 33 of
+    Switzerland's Super League. No count of this season alone tells a calendar half loaded from a whole one - 22 rounds of 12 sides are
+    a whole regular season in Austria and two thirds of one in Switzerland; last season's own calendar does. A round is every side
+    against one other: a stage of an even number of sides plays each other once in ``teams - 1`` rounds, of an odd number in ``teams``.
+    A stage the season before did not have (a new format, a competition first followed this season) is not known to be whole."""
+    if not rounds or not teams or not rounds_before or not teams_before or teams < 2 or teams_before < 2:
+        return False
+
+    def cycles(r: int, t: int) -> float:
+        return r / (t - 1 if t % 2 == 0 else t)
+
+    return cycles(rounds, teams) >= cycles(rounds_before, teams_before) - 1e-9
+
+
+def nothing_left(rows: Sequence[TableRow], me: TableRow, remaining: int | None, *, whole: bool) -> bool | None:
+    """IA-347: True when nothing the table gives can change for the team any more, False when something can, None when it cannot be
+    known - the matches left are not known, or the calendar they were counted on is not known to be whole (``whole``:
+    ``whole_calendar``). ``rows`` sorted by rank.
+
+    A team's zone is the run of rows around it that share its description - a run with no description (mid-table) is one too:
+
+    * UP: it reaches the zone above when it can still catch the last row of that zone (the nearest row above with another
+      description), were that row to lose every match;
+    * DOWN: it leaves its zone when as many sides below it as it has rows left in the zone can still reach its points - each with
+      the matches IT has left (the calendar's total less what it has played), not the team's own;
+    * THE FIRST PLACE, of any table - a league's title, a championship group's (whose table has no relegation zone and whose first
+      two share their words: Ecuador's, read on 11-dic-2026), a second division's, a group's: the leader keeps it open while any side
+      can reach its points, any other side while it can reach the leader's.
+
+    Until 11-dic-2026 «settled» read only the DESCRIBED zones on each side: for a team in the relegation zone the «zone above» was the
+    promotion or continental places, never the line of safety - a side of the Frauen-Bundesliga's relegation zone with 15 matches
+    left, «nada en juego»; for a team in the last continental place the «zone below» was the relegation zone, never the 7th one point
+    behind; and the leader and the second of a table share their zone's words, so a title fought on the last day had «nothing at
+    stake» for both. The chronicle told it: 57 sides of the matches of 4 to 13-dic-2026 read «settled», among them the eight sides in
+    the qualifying places of CAF Champions League groups after ONE match of six (``fbi.chronicle.claims`` already kept the class out
+    of the single chronicle: 4 of 5 false)."""
+    if remaining is None or not whole:
+        return None
+    total, max_gain = me.played + remaining, 3 * remaining
+
+    def reach(r: TableRow) -> int:
+        return r.points + 3 * max(0, total - r.played)
+
+    at = next(i for i, r in enumerate(rows) if r.team_id == me.team_id)
+    above = next((r for r in reversed(rows[:at]) if r.description != me.description), None)
+    if above is not None and above.points - me.points <= max_gain:
+        return False
+    end = at
+    while end + 1 < len(rows) and rows[end + 1].description == me.description:
+        end += 1
+    if end + 1 < len(rows) and sum(1 for r in rows[at + 1:] if reach(r) >= me.points) >= end - at + 1:
+        return False
+    if at == 0:
+        return not any(reach(r) >= me.points for r in rows[1:])
+    return rows[0].points - me.points > max_gain
+
+
+def own_group(table: Sequence[TableRow], team_id: int, pairs: Iterable[tuple[int, int]]) -> list[TableRow]:
+    """IA-348: the rows of the team's OWN group, in a table that holds several groups under one name; a table whose ranks do not repeat
+    is returned as it is. The provider files the two groups of a «Quadrangular» (Colombia's Primera A and B, Venezuela), the two series
+    of Uruguay's Torneo Intermedio and the four groups of the Australian Championship under ONE name each: eight or sixteen rows with
+    every rank twice or four times (read on 11-dic-2026: seven tables in twenty days). Read as one table, a side's distances were
+    measured to sides of the other group. ``pairs``: who plays whom in the table's own stage - a group is the sides joined by its
+    matches. When that does not leave one row for each rank of the table (the stage's matches are not all known, or they join the
+    groups), there is no table to read: [] - nothing is said rather than something false."""
+    if len({r.rank for r in table}) == len(table):
+        return list(table)
+    members = {r.team_id for r in table}
+    linked: dict[int, set[int]] = {t: set() for t in members}
+    for a, b in pairs:
+        if a in members and b in members and a != b:
+            linked[a].add(b)
+            linked[b].add(a)
+    group, todo = {team_id}, [team_id]
+    while todo:
+        for other in linked.get(todo.pop(), ()):
+            if other not in group:
+                group.add(other)
+                todo.append(other)
+    mine = [r for r in table if r.team_id in group]
+    return mine if sorted(r.rank for r in mine) == sorted({r.rank for r in table}) else []
+
+
 def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, with_places: bool = False,
-           uefa: bool = False, confederation: str | None = None, ineligible: frozenset[int] = frozenset()) -> Stakes | None:
+           uefa: bool = False, confederation: str | None = None, ineligible: frozenset[int] = frozenset(),
+           whole: bool = False) -> Stakes | None:
     """The team's position against the zones of its table. A zone is a run of ranks sharing the
     provider's description; the boundary above is the last rank of the nearest better zone, the
     boundary below the first rank of the nearest worse one. ``ineligible``: the sides of the table that cannot go up (IA-316,
-    ``promotion_for_the_eligible``)."""
+    ``promotion_for_the_eligible``). ``whole``: the calendar ``remaining`` was counted on is known to be the whole of the stage
+    (``whole_calendar``, IA-347) - without it nothing is ever «settled»."""
     rows = promotion_for_the_eligible(sorted(table, key=lambda r: r.rank), ineligible)
     me = next((r for r in rows if r.team_id == team_id), None)
     if me is None:
@@ -594,14 +686,10 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
     gap_up = (above[-1].points - me.points) if above else None
     gap_down = (me.points - below[0].points) if below else None
     max_gain = None if remaining is None else 3 * max(0, remaining)
-    settled: bool | None = None
     if not any(r.description for r in rows):
         # The provider gave no zones for this table: what is at stake is unknown, not settled.
         return Stakes(team_id, me.rank, None, None, None, remaining, max_gain, None, "unknown")
-    if max_gain is not None:
-        up_closed = gap_up is None or gap_up > max_gain
-        down_closed = gap_down is None or gap_down > max_gain
-        settled = up_closed and down_closed
+    settled = nothing_left(rows, me, remaining, whole=whole)
     zone_above = zone_kind(above[-1].description, above[-1].rank, table=zones) if above else None
     zone_below = zone_kind(below[0].description, below[0].rank, table=zones) if below else None
     halves = split_table(r.description for r in rows)

@@ -35,7 +35,7 @@ from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import context as phase_context
 from fbi.competitions import team_calendar as tc
 from fbi.competitions.confederation import confederation
-from fbi.competitions.stages import stage_of
+from fbi.competitions.stages import match_day_of, stage_of
 from fbi.competitions.tables import match_tables
 from fbi.core.env import environment
 from fbi.intel import factors, scenarios
@@ -163,10 +163,23 @@ Clausura, has several tables with the same teams."""
 REMAINING_SQL = """
 SELECT f.round FROM core.fixtures f
  WHERE f.competition_season_id = %(season)s AND (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
-   AND f.kickoff_at >= %(kickoff)s AND f.status_group IN ('scheduled', 'live')
+   AND ((f.kickoff_at >= %(kickoff)s AND f.status_group IN ('scheduled', 'live')) OR f.status_group = 'postponed')
 """
 """The rounds of the matches the team has left from this one on (this one included). What is still to play is what the TABLE's
-stage still has: the Clausura matches already scheduled are not points the Apertura table can still give."""
+stage still has: the Clausura matches already scheduled are not points the Apertura table can still give. IA-347: a postponed match
+is still to be played, whatever its first date was - 65 matches of the sixty days to 11-dic-2026 stood postponed, each of them three
+points the side could still gain and the count did not have (La Liga, the Eredivisie and League One read a match short)."""
+
+STAGE_SQL = """
+SELECT (cs.id = %(season)s) AS now, f.round, f.home_team_id, f.away_team_id
+  FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+ WHERE f.status_group <> 'cancelled'
+   AND (cs.id = %(season)s OR cs.id = (
+        SELECT p.id FROM core.competition_seasons p JOIN core.competition_seasons mine ON mine.id = %(season)s
+         WHERE p.competition_id = mine.competition_id AND p.season < mine.season ORDER BY p.season DESC LIMIT 1))
+"""
+"""Every match of the season and of the season before it, by its round: the calendar a stage has (IA-347, ``_stage_size`` against
+``ctx.whole_calendar``) and who plays whom in it (IA-348, ``ctx.own_group``). A cancelled match is no part of a calendar."""
 
 PAST_SQL = """
 SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, r.reg_goals_home, r.reg_goals_away, c.name AS competition
@@ -361,6 +374,12 @@ def _default(o: Any) -> Any:
     if isinstance(o, Decimal):
         return str(o)
     return str(o)
+
+
+def _stage_size(matches: list[dict[str, Any]]) -> tuple[int | None, int]:
+    """IA-347: the rounds a stage's matches hold - the highest match day their labels number - and how many sides play them."""
+    days = [d for d in (match_day_of(x["round"]) for x in matches) if d is not None]
+    return (max(days) if days else None), len({int(t) for x in matches for t in (x["home_team_id"], x["away_team_id"])})
 
 
 def content_hash(value: Any) -> str:
@@ -619,27 +638,37 @@ class PacketBuilder:
         places_on = ctx.places_mode() != "off"  # IA-267: stakes-v6 rides the packet in shadow and on
         out: dict[str, Any] = {}
         stakes: dict[str, Any] = {}
+        calendar = _rows(self.conn, STAGE_SQL, {"season": f["season_id"]}) if own else []
+        groups: dict[str, list[ctx.TableRow]] = {}
         for side, team in (("home", home), ("away", away)):
             group = found.choice.keys.get(team)
             r = None if group is None else mine.get((team, group))
             if group is None or r is None:
                 continue
-            table = [ctx.TableRow(int(x["team_id"]), int(x["rank"]), int(x["points"] or 0), int(x["played"] or 0),
+            filed = [ctx.TableRow(int(x["team_id"]), int(x["rank"]), int(x["points"] or 0), int(x["played"] or 0),
                                   x["description"]) for x in rows if x["group_key"] == group]
             stage = found.maps[group].stage
+            of_stage = [x for x in calendar if stage_of(x["round"]) == stage]
+            # IA-348: several groups filed under one name are read as the side's own group, by who plays whom in the stage - or not read
+            table = ctx.own_group(filed, team, [(int(x["home_team_id"]), int(x["away_team_id"])) for x in of_stage if x["now"]])
+            groups[side] = table
             st = None
-            if own:
+            if own and table:
                 left = [x["round"] for x in _rows(self.conn, REMAINING_SQL, {
                     "season": f["season_id"], "team": team, "kickoff": f["kickoff_at"]})]
                 conf = confederation(f.get("competition_country"))
+                members = {x.team_id for x in table}
                 # IA-316: a reserve side of the table takes no promotion place; it goes to the next side that can go up
-                ineligible = frozenset(int(x["team_id"]) for x in rows if x["group_key"] == group and ctx.reserve_team(x.get("team_name")))
+                ineligible = frozenset(int(x["team_id"]) for x in rows if x["group_key"] == group and int(x["team_id"]) in members
+                                       and ctx.reserve_team(x.get("team_name")))
+                whole = ctx.whole_calendar(*_stage_size([x for x in of_stage if x["now"]]),
+                                           *_stage_size([x for x in of_stage if not x["now"]]))  # IA-347
                 st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage), with_places=places_on,
-                                uefa=conf == "UEFA", confederation=conf, ineligible=ineligible)
+                                uefa=conf == "UEFA", confederation=conf, ineligible=ineligible, whole=whole)
                 if st is not None and ctx.reserve_team(f.get(f"{side}_name")):
                     st = ctx.without_promotion(st)  # IA-312: a reserve side cannot go up to its first team's league
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
-                         "form": r["form"], "description": r["description"], "group": group, "teams": len(table),
+                         "form": r["form"], "description": r["description"], "group": group, "teams": len(table) or len(filed),
                          "stage": stage, "selection": found.choice.reason,
                          "home_record": [r["home_wins"], r["home_draws"], r["home_losses"]],
                          "away_record": [r["away_wins"], r["away_draws"], r["away_losses"]]}
@@ -651,11 +680,8 @@ class PacketBuilder:
                         "tables": keys, "selection": found.choice.reason})
         effect = None
         shared = found.choice.keys.get(home)
-        if own and shared is not None and shared == found.choice.keys.get(away):
-            effect = scenarios.table_effect(
-                [ctx.TableRow(int(x["team_id"]), int(x["rank"]), int(x["points"] or 0), int(x["played"] or 0),
-                              x["description"]) for x in rows if x["group_key"] == shared],
-                home, away, snapshot_at=found.snapshot_at, group=shared)
+        if own and shared is not None and shared == found.choice.keys.get(away) and any(x.team_id == away for x in groups.get("home", ())):
+            effect = scenarios.table_effect(groups["home"], home, away, snapshot_at=found.snapshot_at, group=shared)
         return out, stakes, effect
 
     def _elo(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]

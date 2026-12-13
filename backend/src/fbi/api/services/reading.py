@@ -31,6 +31,7 @@ first) | ``on``.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 from collections.abc import Mapping, Sequence
@@ -139,6 +140,34 @@ def _int(x: Any) -> int | None:
         return int(x)
     except (TypeError, ValueError):
         return None
+
+
+def spelled(name: Any) -> str:
+    """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
+    «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
+    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name."""
+    return html.unescape(str(name)).strip()
+
+
+SCORER_GOALS: Final = 2
+"""IA-349: a player's goals in his side's latest matches are a fact worth telling from two on. With one, a laboratory of 11-dic-2026
+read «Paola Fadda marcó el único gol de su equipo en su partido reciente» (1 goal in 1 match: nothing says it was her side's only one)
+and «Lee Joo-hyuk marcó 1 gol en su único partido reciente»."""
+
+
+def recent_scorer(listed: Any) -> Mapping[str, Any] | None:
+    """IA-349: the player a ``top_scorer`` fact tells - of the dossier's list (``fbi.intel.dossier.players_profile``: the six who
+    weighed most in the side's last ten matches, by minutes above all), the one with the MOST goals in those matches; level on goals,
+    the one the list has first (the one who played most: a goal in his only match is not preferred to a regular's). ``goals``,
+    ``minutes`` and ``matches`` are his in those matches and nothing else: not a season's, and a player outside the list may have
+    more - the fact names a scorer of the latest matches, never «the top scorer». Nobody with fewer than ``SCORER_GOALS``.
+
+    Until 11-dic-2026 it was the FIRST of the list with a goal - the one with most minutes - and the chronicle was told «the team's top
+    scorer»: 938 sentences of seven days of readers' chronicles (498 of 620 matches) called a player «máximo goleador», 301 of them a
+    player with fewer goals than another of the same list («Yamal es el máximo goleador del equipo con 6 goles» beside Raphinha's 11;
+    Brentford's K. Ajer with 2 beside Igor Thiago's 3) and all of them the goals of ten matches as if they were a season's."""
+    scorers = [p for p in listed or [] if isinstance(p, Mapping) and p.get("name") and (_int(p.get("goals")) or 0) >= SCORER_GOALS]
+    return max(scorers, key=lambda p: _int(p.get("goals")) or 0, default=None)
 
 
 def _team(content: Mapping[str, Any], side: str) -> str | None:
@@ -322,7 +351,7 @@ def _marked(listed: Sequence[Mapping[str, Any]], marks: Mapping[int, Sequence[st
         pid = _int(p.get("player_id"))
         m = [x for x in MARK_ORDER if pid is not None and x in (marks.get(pid) or ())]
         if m and p.get("name"):
-            found.append((min(MARK_ORDER.index(x) for x in m), i, str(p["name"]), m))
+            found.append((min(MARK_ORDER.index(x) for x in m), i, spelled(p["name"]), m))
     return [(name, m) for _, _, name, m in sorted(found)]
 
 
@@ -365,11 +394,10 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
     absences = _obj(content.get("absences"))
     for side in SIDES:
         team = _team(content, side)
-        top = next((p for p in players.get(side) or [] if isinstance(p, Mapping) and (_int(p.get("goals")) or 0) > 0),
-                   None)
-        if top is not None and top.get("name"):
-            r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=str(top["name"]),
-                  goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")))
+        top = recent_scorer(players.get(side))
+        if top is not None:
+            r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=spelled(top["name"]),
+                  goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")), matches=_int(top.get("apps")))
         listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
         if marks is not None:
             marked = _marked(listed, marks.get(side) or {})
@@ -377,7 +405,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
                 r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(marked),
                       players=[n for n, _ in marked][:MAX_PLAYERS], marks=[m[0] for _, m in marked][:MAX_PLAYERS])
             continue
-        key = [str(p["name"]) for p in listed if p.get("key") and p.get("name")]
+        key = [spelled(p["name"]) for p in listed if p.get("key") and p.get("name")]
         if key:
             r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(key),
                   players=key[:MAX_PLAYERS])

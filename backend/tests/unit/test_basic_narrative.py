@@ -152,3 +152,21 @@ def test_a_second_leg_keeps_the_sentence_of_the_code_ia343() -> None:
                                caps={"summary": 2, "home": 3, "away": 3}))
     assert level.ok and level.content is not None, level.problems
     assert text(level.content, "es", "summary")[1] == f"La ida, en el campo de {LIV}, terminó en empate 1-1."
+
+
+def test_a_players_goals_are_those_of_the_latest_matches_ia349() -> None:
+    """IA-349: «Su máximo goleador es K. Ajer, con 2 goles» (the first basic chronicles read, 11-dic-2026) of a player picked for his
+    minutes. The fact is told in the checker's own words, and not at all without its matches or for a single goal."""
+    def away(*scorer: Any) -> list[str]:
+        verdict = basic.told(story(facts=(*FACTS, *scorer), caps={"summary": 2, "home": 5, "away": 5, "h2h": 2}))
+        assert verdict.ok and verdict.content is not None, verdict.problems
+        return text(verdict.content, "es", "away") + text(verdict.content, "en", "away")
+
+    told = away(F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=3, minutes=700, matches=8))
+    assert "Mohamed Salah lleva 3 goles en 8 partidos recientes." in told and "Mohamed Salah has 3 goals in 8 recent matches." in told
+    assert not any("goleador" in t or "scorer" in t for t in told)
+    for scorer in (F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=3, minutes=700),
+                   F("P:dossier.players.away", "away", "top_scorer", side="away", team=LIV, player="Mohamed Salah", goals=1, minutes=700,
+                     matches=8)):
+        assert not any("Salah lleva" in t or "Salah has" in t for t in away(scorer)), scorer.params
+

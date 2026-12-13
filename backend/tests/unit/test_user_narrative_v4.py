@@ -166,7 +166,7 @@ def test_what_the_owners_sample_showed_is_checked_or_fixed_ia301() -> None:
     def why(text: str, section: str = "form", lang: str = "es") -> str | None:
         return v4.extra_check(SentenceOut(text=text, refs=["P:form.home"]), lang, section, inp)
 
-    assert why("Su máximo goleador es Kane, con 14 goles.") is None, (
+    assert why("Kane lleva 14 goles en 9 partidos recientes.") is None, (
         "a check that every form sentence names its team took out right ones on 20 real matches (LAB): the prompt asks it instead")
     assert why("Sus resultados como visitante no aparecen en el registro de sede que se muestra.", section="risks") \
         == "a sentence about the data, not about the match"
