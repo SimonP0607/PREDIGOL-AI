@@ -39,10 +39,9 @@ def _print(payload: dict[str, Any]) -> None:
 
 async def run_pass() -> int:
     """One pass, exactly as the worker ran it before BE-119 (``apps.worker.scheduler._period_stats``)."""
-    from scripts.capture_odds import _client, _connect
-
     from fbi.ingestion import period_stats
     from fbi.providers.api_football import ApiFootballProvider
+    from scripts.capture_odds import _client, _connect
 
     if period_stats.mode() != "on":
         _print({"skipped": "interruptor_apagado", "switch": period_stats.SWITCH})

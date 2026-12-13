@@ -78,7 +78,7 @@ def test_the_pass_starts_its_own_process_with_its_cap_and_the_lean_environment(w
 
 
 def test_the_process_ends_before_the_jobs_deadline_and_before_the_next_start(worker: Any) -> None:
-    assert worker.PERIOD_STATS_TIMEOUT < timeout_for(ps.JOB).total_seconds()
+    assert timeout_for(ps.JOB).total_seconds() > worker.PERIOD_STATS_TIMEOUT
     assert worker.PERIOD_STATS_TIMEOUT < 30 * 60, "two starts are half an hour apart (:17 and :47)"
 
 
@@ -135,9 +135,9 @@ class _Report:
 def test_the_command_runs_the_same_pass_with_the_same_cap_and_prints_its_report(monkeypatch: pytest.MonkeyPatch,
                                                                                  capsys: pytest.CaptureFixture[str]) -> None:
     import scripts.capture_odds as capture
+    from scripts import period_stats as cli
 
     from fbi.providers import api_football
-    from scripts import period_stats as cli
 
     seen: dict[str, Any] = {}
 
@@ -170,7 +170,6 @@ def test_the_command_runs_the_same_pass_with_the_same_cap_and_prints_its_report(
 
 def test_a_failed_pass_exits_1_and_says_why(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     import scripts.capture_odds as capture
-
     from scripts import period_stats as cli
 
     def broken() -> Any:
