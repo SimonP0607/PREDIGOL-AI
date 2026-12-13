@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -371,6 +373,48 @@ SELECT e.id, e.kind, e.claim, e.team_id, e.provider_player_id, e.status, e.origi
 """A claim typed by research v2 (``subject_type`` not NULL) is shown only when the builder was told to (``PacketBuilder.typed_evidence``: research v2 is
 ``on``, ``fbi.ai.gates.typed_visible``) and only while it is not older than ``STALE_AFTER`` - by its own date, the page's, or the day it was read.
 What v1 wrote and the provider's reports have no ``subject_type``: they are read exactly as before."""
+
+OTHER_SIDE: Final = "IA-360"
+"""IA-360 (the v4 LAB of IA-355, 13-dic-2026): «Maxime Estève y Castello Lukeba aparecen como bajas de RB Leipzig W», in the readers'
+chronicle of Stuttgart W - RB Leipzig W, from a bundesliga.com article on the MEN's RB Leipzig that research had joined to the women's side.
+In 60 days of the tracked women's competitions, 13 claims joined to a women's side named a player of the squad of the club's men's side
+(the team of the same name without « W», in the same country) and none of hers: all 13 were about the men (Hoffenheim, RB Leipzig,
+Werder Bremen, Toulouse). Such a claim is left out of the packet - and so of every reader of it: the reading, the chronicles, the review.
+A surname both squads have (Lauren James and Reece James, Irene Paredes and Pau Cubarsí Paredes) with a player of the women's squad named
+keeps the claim: 22 of them in those days, all about the women. A side whose club has no men's team here, or no squad, is read as before."""
+OTHER_SIDE_SQL = """
+SELECT t.id AS team,
+       ARRAY(SELECT sm.player_name FROM core.squad_members sm WHERE sm.team_id = t.id) AS own,
+       ARRAY(SELECT sm.player_name FROM core.squad_members sm WHERE sm.team_id = m.id) AS theirs
+  FROM core.teams t
+  JOIN core.teams m ON m.name = regexp_replace(t.name, ' W$', '') AND m.id <> t.id AND m.country IS NOT DISTINCT FROM t.country
+ WHERE t.id = ANY(%(teams)s) AND t.name ~ ' W$'
+"""
+
+
+def _folded(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
+
+
+def surnames(names: Sequence[Any]) -> frozenset[str]:
+    """IA-360: the last word of each name of a squad (folded, at least four letters): «C. Lukeba» -> «lukeba»."""
+    out = set()
+    for name in names:
+        words = re.findall(r"[^\W\d_]+", _folded(str(name or "")))
+        if words and len(words[-1]) >= 4:
+            out.add(words[-1])
+    return frozenset(out)
+
+
+def of_the_other_side(claim: str, own: frozenset[str], theirs: frozenset[str]) -> bool:
+    """IA-360: a claim joined to a women's side that names a player of the club's men's squad and none of hers."""
+    text = _folded(claim)
+
+    def named(names: frozenset[str]) -> bool:
+        return any(re.search(rf"(?<![^\W_]){re.escape(n)}(?![^\W_])", text) for n in names)
+
+    return named(theirs - own) and not named(own)
+
 
 
 @dataclass
@@ -922,6 +966,15 @@ class PacketBuilder:
                   ) -> list[dict[str, Any]]:
         rows = _rows(self.conn, EVIDENCE_SQL, {"fixture": fixture_id, "teams": [home, away], "at": at, "typed": self.typed_evidence,
                                                "stale": STALE_AFTER})
+        squads: dict[int, tuple[frozenset[str], frozenset[str]]] = {}
+        for x in _rows(self.conn, OTHER_SIDE_SQL, {"teams": [home, away]}):  # IA-360
+            own, theirs = squads.get(int(x["team"]), (frozenset(), frozenset()))
+            squads[int(x["team"])] = (own | surnames(x["own"] or []), theirs | surnames(x["theirs"] or []))
+        other = [int(r["id"]) for r in rows if r["team_id"] in squads and r["claim"]
+                 and of_the_other_side(str(r["claim"]), *squads[int(r["team_id"])])]
+        rows = [r for r in rows if int(r["id"]) not in other]
+        if other:
+            sources.append({"block": "evidence", "of_the_other_side": other})
         out = [{"id": int(r["id"]), "kind": r["kind"], "claim": r["claim"],
                 "side": "home" if r["team_id"] == home else "away" if r["team_id"] == away else None,
                 "player_id": r["provider_player_id"], "status": r["status"], "origin": r["origin"], "tier": r["source_tier"],
