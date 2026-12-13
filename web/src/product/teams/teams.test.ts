@@ -19,7 +19,7 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import { groupRows, mixedGroups, phaseTable, stageLabel } from "./phaseTable";
+import { groupRows, mixedGroups, phaseTable, splitGroups, stageLabel } from "./phaseTable";
 import {
   byCountry,
   byRegion,
@@ -367,6 +367,41 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
     expect(p.rows.some((r) => r.team_id === 5)).toBe(true);
     const legacy = { ...ct, tables: undefined } as unknown as CompetitionTable;
     expect(phaseTable(legacy, 5, []).table).toBeNull();
+  });
+
+  test("IA-348: the competition's page splits a mixed table into its groups from the stage's matches", () => {
+    const stage = "Clausura - Quadrangular";
+    const all = [
+      match(11, 1, 5, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(12, 6, 7, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(13, 1, 6, `${stage} - 2`, "2026-11-24T00:00:00Z"),
+      match(14, 2, 3, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(15, 4, 8, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(16, 2, 4, `${stage} - 2`, "2026-11-24T00:00:00Z"),
+      // a match of another stage joins nothing
+      match(17, 1, 2, "Clausura - 19", "2026-11-10T00:00:00Z"),
+    ];
+    const groups = splitGroups(quad.rows, stage, all);
+    expect(groups?.map((g) => g.map((r) => r.team_id))).toEqual([
+      [1, 5, 6, 7],
+      [2, 3, 4, 8],
+    ]);
+    expect(groups?.every((g) => g.map((r) => r.rank).join() === "1,2,3,4")).toBe(true);
+  });
+
+  test("IA-348: when the matches do not tell the groups apart, the table stays as the provider sent it", () => {
+    const stage = "Clausura - Quadrangular";
+    // after one round: pairs, not groups - a pair ranked 1 and 3 is no group
+    const oneRound = [
+      match(21, 1, 6, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(22, 5, 7, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(23, 2, 4, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(24, 3, 8, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+    ];
+    expect(splitGroups(quad.rows, stage, oneRound)).toBeNull();
+    expect(splitGroups(quad.rows, stage, [])).toBeNull();
+    // a table without repeated ranks is not split at all
+    expect(splitGroups(apertura.rows, "Apertura", [])).toBeNull();
   });
 
   test("the stage is told in the reader's words", () => {

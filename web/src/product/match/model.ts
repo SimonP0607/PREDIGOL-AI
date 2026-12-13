@@ -22,6 +22,7 @@ import { intlTag, t, translateOr } from "@/lib/i18n";
 import { fmtPct, toNumber } from "@/lib/i18n/format";
 import { MARKETS, selectionLabel } from "@/product/shared/markets";
 import { countryFromEnglish } from "@/product/matches/country";
+import { plainName } from "@/lib/plainName";
 
 // ── Phase ───────────────────────────────────────────────────────────────────
 
@@ -596,7 +597,7 @@ export function scorers(
     if (!isScoring(kind) || !to) continue;
     out[to].push({
       seq: e.seq,
-      name: e.player ?? t("match.events.unknownPlayer"),
+      name: plainName(e.player) ?? t("match.events.unknownPlayer"),
       minute: minuteText(e.minute, e.extra_minute),
       kind,
     });
@@ -905,7 +906,9 @@ export function pitchSpots(lineup: TeamLineup, half: "bottom" | "top"): PitchSpo
 }
 
 /** "M. Spenkelink" -> "Spenkelink" for the small pitch labels. */
-export function pitchName(name: string | null): string {
+export function pitchName(raw: string | null): string {
+  // IA-350: a name stored with an entity («A. N&apos;Diaye») is read as plain text first
+  const name = plainName(raw);
   if (!name) return "";
   // Lámina P07 names each player «J. Viáfara»: a full name («David Larrubia») becomes its initial and the rest - at 390 px
   // the full name was cut to «David Larr…» -; an abbreviated one, or a single name, stays as it is.

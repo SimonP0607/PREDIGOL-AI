@@ -25,7 +25,8 @@ export interface SideFigures {
   rank: number | null;
   /** The zone it is in (`zone` of `stakes_zone`) and the points to the one it chases or leaves behind. */
   zone: string | null;
-  gap: { points: number; zone: string; direction: "up" | "down" } | null;
+  /** `place`: the concrete place of the zone it chases or leaves behind, when the reading carries it (FBI_CONTEXT_PLACES on). */
+  gap: { points: number; zone: string; place: string | null; direction: "up" | "down" } | null;
   form: { letters: FormLetter[]; matches: number; ppg: number } | null;
   xg: { for: number; against: number; matches: number | null } | null;
   rest: { days: number; atMost: boolean } | null;
@@ -99,7 +100,8 @@ function sideFigures(facts: readonly ReadingFact[], team: string): SideFigures {
     const g = forTeam(facts, code, team);
     const points = g ? num(g, "gap") : null;
     const zoneKey = g ? str(g, "zone") : null;
-    if (g && points !== null && zoneKey && !out.gap) out.gap = { points, zone: zoneKey, direction };
+    if (g && points !== null && zoneKey && !out.gap)
+      out.gap = { points, zone: zoneKey, place: str(g, "place"), direction };
   }
   const form = forTeam(facts, "form", team);
   const sequence = form ? str(form, "sequence") : null;

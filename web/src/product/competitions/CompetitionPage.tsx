@@ -32,6 +32,7 @@ import { EntityHeader } from "@/product/shared/intelligence/Pieces";
 import { NotOffered } from "@/product/shared/Unavailable";
 import { leaderFigure } from "@/product/shared/reference";
 import { defaultSection, tableSections } from "@/product/shared/standings";
+import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
   chosenTab,
@@ -71,7 +72,14 @@ function Block({
 
 // ── the tables ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function ProviderTables({ table }: { table: CompetitionTable }) {
+export function ProviderTables({
+  table,
+  matches = [],
+}: {
+  table: CompetitionTable;
+  /** The competition's latest matches, asked only when a table puts two groups together (IA-348): they tell the groups apart. */
+  matches?: readonly MatchSummary[];
+}) {
   const sections = tableSections(table);
   const [chosen, setChosen] = useState<string | null>(null);
   const id = chosen ?? defaultSection(sections);
@@ -96,14 +104,38 @@ export function ProviderTables({ table }: { table: CompetitionTable }) {
           />
         </div>
       ) : null}
-      {section.tables.map((tb) => (
-        <div key={tb.key} className="space-y-1">
-          {section.tables.length > 1 ? (
-            <p className="text-caption font-medium text-muted-foreground">{tb.label}</p>
-          ) : null}
-          <FullTable rows={tb.rows} mine={NO_TEAMS} label={tb.label} />
-        </div>
-      ))}
+      {section.tables.map((tb) => {
+        // IA-348: the two cuadrangulares come as one table (ranks 1 to 4 twice); the stage's matches split it into its groups
+        const groups = splitGroups(tb.rows, tb.stage, matches);
+        return (
+          <div key={tb.key} className="space-y-1">
+            {section.tables.length > 1 ? (
+              <p className="text-caption font-medium text-muted-foreground">{tb.label}</p>
+            ) : null}
+            {groups ? (
+              <div className="space-y-4" data-testid="table-groups">
+                <p className="text-caption text-muted-foreground">
+                  {t("competitions.table.groups", { count: groups.length })}
+                </p>
+                {groups.map((rows, i) => (
+                  <FullTable
+                    key={rows[0]?.team_id ?? i}
+                    rows={rows}
+                    mine={NO_TEAMS}
+                    label={t("competitions.table.groupLabel", {
+                      table: tb.label,
+                      n: i + 1,
+                      count: groups.length,
+                    })}
+                  />
+                ))}
+              </div>
+            ) : (
+              <FullTable rows={tb.rows} mine={NO_TEAMS} label={tb.label} />
+            )}
+          </div>
+        );
+      })}
       <p className="text-caption text-subtle-foreground">{t("competitions.table.source")}</p>
     </div>
   );
@@ -112,6 +144,12 @@ export function ProviderTables({ table }: { table: CompetitionTable }) {
 function TableTab({ id, season }: { id: string; season: number | undefined }) {
   const { competitionTables, whatIf } = usePmReaderSwitches();
   const standings = useQuery(live.standings(id));
+  // IA-348: only a table that puts two groups together needs the matches that tell them apart (the latest 100 of the competition)
+  const mixed = (standings.data?.data?.tables ?? []).some((tb) => mixedGroups(tb.rows));
+  const stageMatches = useQuery({
+    ...live.matches({ competition_id: Number(id), order: "desc", limit: 100 }),
+    enabled: mixed && Number.isFinite(Number(id)),
+  });
   const tables = useQuery({
     ...competitionApi.seasonTables(id, season),
     enabled: competitionTables,
@@ -139,7 +177,7 @@ function TableTab({ id, season }: { id: string; season: number | undefined }) {
         {standings.isPending ? (
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (
-          <ProviderTables table={standings.data.data} />
+          <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
         ) : (
           <p className="text-sm text-muted-foreground">
             {standings.data?.reason ?? t("competitions.table.none")}

@@ -674,5 +674,8 @@ describe("a player's name on the pitch (lámina P07)", () => {
     expect(pitchName("Ángel Recio")).toBe("Á. Recio");
     expect(pitchName("Chupe")).toBe("Chupe");
     expect(pitchName(null)).toBe("");
+    // IA-350: a name stored with an entity is read as plain text first
+    expect(pitchName("A. N&apos;Diaye")).toBe("A. N'Diaye");
+    expect(pitchName("Wilfred N&apos;Didi")).toBe("W. N'Didi");
   });
 });

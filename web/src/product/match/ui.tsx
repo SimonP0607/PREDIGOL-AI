@@ -16,6 +16,7 @@ import { Card, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { CenterState } from "./context";
 import { fmtDecimal, fmtStat, type FormChip, type ResultLetter, type StatRow } from "./model";
 import { hasPlayerPage } from "./people";
+import { plainName } from "@/lib/plainName";
 
 /** A card with a small heading row. */
 export function Block({
@@ -133,7 +134,7 @@ export function PlayerName({
   admin: boolean;
   className?: string | undefined;
 }) {
-  const label = name ?? t("match.events.unknownPlayer");
+  const label = plainName(name) ?? t("match.events.unknownPlayer");
   // the reader's profile of the player (UX-156) while FBI_PROFILES is on
   const profiles = useProfilesOpen();
   if (profiles && id !== null && hasPlayerPage(id, name)) {

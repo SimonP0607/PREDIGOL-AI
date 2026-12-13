@@ -1022,10 +1022,13 @@
     "dataAt": "Data as of {time}",
     "dataAtDay": "Data as of {date}",
     "incomplete": "A partial reading: we have not gathered this match's context yet.",
+    "insufficient": "There is not enough data yet to tell this match.",
     "caveat": "A probability, not a recommendation: a PrediGol pick is something else, and it is published apart.",
     "marketNote": "The implied probability is the price without the bookmakers' margin.",
     "unavailable": "This match's reading is not available.",
     "seeAll": "See the full chronicle",
+    "seeAllBasic": "See the full summary",
+    "seeAllAnalysis": "See the full analysis",
     "sections": {
       "summary": "Summary",
       "context": "Context",
@@ -1036,6 +1039,7 @@
     },
     "narrative": {
       "label": "Written with AI and checked against PrediGol's data",
+      "basicLabel": "PrediGol data summary, not written by AI",
       "writtenAt": "Written with data as of {time}",
       "writtenAtDay": "Written with data as of {date}",
       "home": "Home side",
@@ -1043,7 +1047,8 @@
       "h2h": "Head to head",
       "risks": "What could go wrong",
       "sources": "Sources: {names}.",
-      "apart": "The chronicle tells the context of the match. PrediGol's forecast, the market and its picks are shown apart, with their own data."
+      "apart": "The chronicle tells the context of the match. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
+      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data."
     }
   },
   "understand": {
@@ -1089,22 +1094,91 @@
       "title": "title",
       "europe": "international places",
       "relegation": "relegation",
-      "promotion": "promotion"
+      "promotion": "promotion",
+      "playoff": "next-phase qualification"
+    },
+    "place": {
+      "promotion": {
+        "bare": "the automatic promotion places",
+        "the": "the automatic promotion places"
+      },
+      "playoff_promotion": {
+        "bare": "the promotion play-off places",
+        "the": "the promotion play-off places"
+      },
+      "playoff_europe": {
+        "bare": "the play-off places for an international place",
+        "the": "the play-off places for an international place"
+      },
+      "relegation": {
+        "bare": "the automatic relegation places",
+        "the": "the automatic relegation places"
+      },
+      "relegation_playoff": {
+        "bare": "the relegation play-off places",
+        "the": "the relegation play-off places"
+      },
+      "ucl": {
+        "bare": "the Champions League places",
+        "the": "the Champions League places"
+      },
+      "uel": {
+        "bare": "the Europa League places",
+        "the": "the Europa League places"
+      },
+      "uecl": {
+        "bare": "the Conference League places",
+        "the": "the Conference League places"
+      },
+      "libertadores": {
+        "bare": "the Copa Libertadores places",
+        "the": "the Copa Libertadores places"
+      },
+      "sudamericana": {
+        "bare": "the Copa Sudamericana places",
+        "the": "the Copa Sudamericana places"
+      },
+      "concacaf_cl": {
+        "bare": "the Concacaf Champions Cup places",
+        "the": "the Concacaf Champions Cup places"
+      },
+      "leagues_cup": {
+        "bare": "the Leagues Cup places",
+        "the": "the Leagues Cup places"
+      },
+      "afc_cl": {
+        "bare": "the AFC Champions League places",
+        "the": "the AFC Champions League places"
+      },
+      "caf_cl": {
+        "bare": "the CAF Champions League places",
+        "the": "the CAF Champions League places"
+      },
+      "continental": {
+        "bare": "the international places",
+        "the": "the international places"
+      }
     },
     "rank": " ({rank})",
     "stakes_zone": "{team}{rank} is in the {zone} zone.",
+    "stakes_place": "{team}{rank} is in {place}.",
     "stakes_gap_up_one": "{team} is {count} point off the {zone} zone.",
     "stakes_gap_up_other": "{team} is {count} points off the {zone} zone.",
+    "stakes_gap_up_place_one": "{team} is {count} point off {place}.",
+    "stakes_gap_up_place_other": "{team} is {count} points off {place}.",
     "stakes_gap_down_one": "{team} is {count} point clear of the {zone} zone.",
     "stakes_gap_down_other": "{team} is {count} points clear of the {zone} zone.",
+    "stakes_gap_down_place_one": "{team} is {count} point clear of {place}.",
+    "stakes_gap_down_place_other": "{team} is {count} points clear of {place}.",
     "pressure": {
       "title": "{team} is fighting for the title.",
       "europe": "{team} is fighting for international places.",
       "relegation": "{team} is fighting against relegation.",
       "promotion": "{team} is fighting for promotion.",
       "settled": "{team} has nothing left to play for in the table.",
-      "playoff": "{team} is fighting for the play-off."
+      "playoff": "{team} is fighting to reach the next phase."
     },
+    "pressure_place": "{team} is fighting for {place}.",
     "first_leg": "The first leg ended {home_goals}-{away_goals} (today's home side first).",
     "tie_outlook": "On aggregate, after 90 minutes {home} is ahead if they {ahead}; it is level if they {level}. If level, the competition's rules decide.",
     "tie": {
@@ -1138,6 +1212,8 @@
     "count": {
       "matches_one": "{count} match",
       "matches_other": "{count} matches",
+      "recent_matches_one": "{count} recent match",
+      "recent_matches_other": "{count} recent matches",
       "meetings_one": "{count} meeting",
       "meetings_other": "{count} meetings",
       "wins_one": "{count} win",
@@ -1178,8 +1254,9 @@
     "streak_unbeaten_atLeast": "{team} is unbeaten in at least {matches}.",
     "streak_winless_atLeast": "{team} has gone at least {matches} without a win.",
     "h2h": "Head to head (90 minutes): {meetings}, {home_wins} for {home}, {draws} and {away_wins} for {away}.",
-    "top_scorer": "{team}: {player} has {goals}.",
-    "top_scorer_minutes": "{team}: {player} has {goals} in {minutes}.",
+    "top_scorer": "{team}: {player} has {goals} in the latest matches.",
+    "top_scorer_minutes": "{team}: {player} has {goals} in {minutes} of the latest matches.",
+    "top_scorer_recent": "{team}: {player} has {goals} in {matches}.",
     "key_absences": "Key absences for {team}: {players}.",
     "key_absences_more": "Key absences for {team}: {players} and {more} more.",
     "market_unpriced": "There are no odds for this match yet.",
@@ -1617,6 +1694,26 @@
     "gap": "Points to the zone",
     "gapUp": "{count} to {zone}",
     "gapDown": "{count} from {zone}",
+    "zones": {
+      "playoff": "the next phase"
+    },
+    "places": {
+      "promotion": "automatic promotion",
+      "playoff_promotion": "promotion play-off",
+      "playoff_europe": "international play-off",
+      "relegation": "automatic relegation",
+      "relegation_playoff": "relegation play-off",
+      "ucl": "Champions League",
+      "uel": "Europa League",
+      "uecl": "Conference League",
+      "libertadores": "Copa Libertadores",
+      "sudamericana": "Copa Sudamericana",
+      "concacaf_cl": "Concacaf Champions Cup",
+      "leagues_cup": "Leagues Cup",
+      "afc_cl": "AFC Champions League",
+      "caf_cl": "CAF Champions League",
+      "continental": "international places"
+    },
     "form": "Form",
     "formLast": "Last {count}",
     "xg": "xG for / against",

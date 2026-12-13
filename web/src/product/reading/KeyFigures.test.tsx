@@ -236,6 +236,38 @@ describe("the Análisis with key figures", () => {
     expect(html).toContain("Liga BetPlay");
   });
 
+  test("the points to the zone name the concrete place when the reading carries it, never a code it does not know", () => {
+    const reading = (facts: ReadingFact[]): MatchReading => ({
+      fixture_id: 11,
+      version: "reading-v1",
+      complete: true,
+      data_at: "2026-10-25T10:30:00Z",
+      forecast_at: null,
+      sections: [{ key: "context", facts }],
+    });
+    const gap = (team: string, zone: string, place?: string): ReadingFact => ({
+      code: "stakes_gap_up",
+      params: { team, gap: 4, zone, ...(place ? { place } : {}) },
+      ref: "packet:table",
+    });
+    const html = (facts: ReadingFact[]) =>
+      renderToStaticMarkup(
+        <ReadingView load={load(reading(facts))} teams={{ home: "Blackburn", away: "Pumas" }} />,
+      );
+    // FBI_CONTEXT_PLACES on: the play-off of a division that sends teams up
+    expect(
+      html([gap("Blackburn", "promotion", "playoff"), gap("Pumas", "europe", "uel")]),
+    ).toContain("4 a playoff de ascenso");
+    expect(
+      html([gap("Blackburn", "promotion", "playoff"), gap("Pumas", "europe", "uel")]),
+    ).toContain("4 a Europa League");
+    // the own tournament's next phase, once Intelligence sends it
+    expect(html([gap("Pumas", "playoff")])).toContain("4 a la siguiente fase");
+    // a zone this page does not know: no cell with a raw code
+    const unknown = html([gap("Pumas", "galactic_zone")]);
+    expect(unknown).not.toContain("galactic_zone");
+  });
+
   test("in English", () => {
     setLocale("en");
     const { reading, home, away } = match(4);

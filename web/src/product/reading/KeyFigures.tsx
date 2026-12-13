@@ -18,6 +18,7 @@ import {
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { TeamLogo } from "@/components/football/Logos";
 import { NO_SPOTS, type SpotMap } from "./spots";
+import { placeShort } from "./places";
 
 interface Crests {
   homeLogo?: string | null | undefined;
@@ -51,9 +52,11 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
   );
 }
 
-function zoneName(zone: string): string {
-  const key = `match.facts.zone.${zone}`;
-  return hasKey(key) ? t(key) : zone;
+/** The zone's word for a cell («ascenso», «la siguiente fase»), or null for one the page does not know: never the raw code. */
+function zoneName(zone: string): string | null {
+  for (const key of [`match.keyFigures.zones.${zone}`, `match.facts.zone.${zone}`])
+    if (hasKey(key)) return t(key);
+  return null;
 }
 
 function days(d: number): string {
@@ -79,11 +82,15 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
   add("rank", t("match.keyFigures.rank"), rank(h), rank(a));
   const gap = (s: SideFigures) => {
     if (!s.gap) return null;
-    // a general «plazas internacionales» says which one when the table does: the team's own spot or the nearest above it
+    // the concrete place when the reading carries it (FBI_CONTEXT_PLACES on); else a general «plazas internacionales» says which
+    // one when the table does: the team's own spot or the nearest above it
+    const place = placeShort(s.gap.place, s.gap.zone);
     const spot = s.gap.zone === "europe" && s.rank !== null ? spots.toward(s.rank) : null;
+    const zone = place ?? spot ?? zoneName(s.gap.zone);
+    if (zone === null) return null;
     return t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
       count: s.gap.points,
-      zone: spot ?? zoneName(s.gap.zone),
+      zone,
     });
   };
   add("gap", t("match.keyFigures.gap"), gap(h), gap(a));

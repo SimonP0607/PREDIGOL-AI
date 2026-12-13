@@ -25,7 +25,10 @@
     "none": "Esta competición no tiene tabla guardada (las copas y los amistosos no suelen tenerla).",
     "stage": "Fase de la temporada",
     "other": "Otras tablas",
-    "source": "Fuente: la tabla que entrega el proveedor de datos, por fase."
+    "source": "Fuente: la tabla que entrega el proveedor de datos, por fase.",
+    "groups_one": "Un grupo",
+    "groups_other": "{count} grupos: cada equipo juega contra los de su grupo.",
+    "groupLabel": "{table} · grupo {n} de {count}"
   },
   "tables": {
     "title": "Las tablas que deciden el año",
