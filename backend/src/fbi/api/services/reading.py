@@ -85,7 +85,13 @@ BASIC_SWITCH: Final = "FBI_USER_NARRATIVE_BASIC"
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
 SIDES: Final = ("home", "away")
-ZONES: Final = frozenset({"title", "europe", "relegation", "promotion"})
+ZONES: Final = frozenset({"title", "europe", "relegation", "promotion", "playoff"})
+"""The zones a fact of the table may name. IA-368 (accepted by UX in UX-321, 13-dic-2026): ``playoff`` - the places of the
+competition's own next phase (a league phase's knockout places, a finals series, a liguilla, the cuadrangulares), which the web words
+«la zona de clasificación a la siguiente fase». The chronicle does not tell it yet (``CHRONICLE_ZONES``)."""
+CHRONICLE_ZONES: Final = ZONES - {"playoff"}
+"""IA-368: the zones the chronicle's sentences of the table and of what the match changes in it tell (``fbi.narrative.job.side_table``,
+``fbi.api.services.story.table_moves``): its own words for the next phase are still to be measured."""
 PRESSURES: Final = frozenset({"title", "europe", "relegation", "promotion", "settled", "playoff"})
 NOT_FIT: Final = frozenset({"PRODUCT_ONLY", "INSUFFICIENT"})
 """The competition data classes PrediGol does not model: a reading of them is description only."""

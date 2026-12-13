@@ -1816,7 +1816,9 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
     distances this sentence tells, without the label. A distance of 0 is «igualado a puntos con …»; a negative one is not told. And
     nothing at all of a side whose facts do not read as a table's: a zone with no position, a side in no zone below a relegation
     zone, a (zone, place) pair that ``TABLE_ZONES`` does not have (its position alone)."""
-    by = {f.code: f for f in facts if f.code in TABLE_CODES}
+    # IA-368: the reading names the zone of the competition's own next phase (``playoff``); the chronicle does not tell it yet - its
+    # facts are read as before, when the reading had none of that zone (``reading.CHRONICLE_ZONES``)
+    by = {f.code: f for f in facts if f.code in TABLE_CODES and f.params.get("zone") != "playoff"}
     z, u, d, p, at = (by.get(code) for code in ("stakes_zone", "stakes_gap_up", "stakes_gap_down", "stakes_pressure",
                                                 story_service.RANK_CODE))
     rank = _whole(z.params.get("rank")) if z is not None else None
