@@ -206,6 +206,149 @@ def test_a_distance_to_a_zone_of_the_same_kind_is_not_told_unless_the_places_tel
     assert ("stakes_gap_down", "away") in facts, "a team outside any zone keeps its distance to the relegation zone"
 
 
+def test_each_sides_position_is_a_fact_of_the_story_and_a_side_that_has_not_played_has_no_table_ia352(monkeypatch: Any) -> None:
+    """IA-352: only ``stakes_zone`` told a side's position, so most of a table - every side in no zone - had none among its facts, and
+    a table whose zones the provider words in no way had no fact at all: the sentence the code writes of a side's table (IA-351) could
+    tell its distances and not where it stands. The position is a fact of the STORY (``story.rank_facts``): the structured reading's
+    facts are what they were - a new code or a new parameter there is the web's to show. And before a side's first match of its
+    table, its row comes from no result: nothing of the table is told of it."""
+    from fbi.api.services import reading, story
+    from fbi.narrative import job
+
+    def facts(content: dict[str, Any], word: str = "off") -> list[tuple[str, str, dict[str, Any]]]:
+        monkeypatch.setenv("FBI_CONTEXT_PLACES", word)
+        r = reading.Reading()
+        reading.context(r, content)
+        return [(f.code, str(f.params.get("side")), dict(f.params)) for f in r.sections["context"] if f.code.startswith("stakes_")]
+
+    def ranks(content: dict[str, Any]) -> dict[str, Any]:
+        told = story.rank_facts(content)
+        assert all(f.code == story.RANK_CODE and f.section == f.params["side"] and f.ref == f"P:stakes.{f.section}.rank" for f in told)
+        return {f.section: f.params["rank"] for f in told}
+
+    content = _content(None)
+    content["stakes"]["home"] = {"rank": 2, "zone": "europe", "gap_up": 3, "zone_above": "title", "gap_down": 20,
+                                 "zone_below": "relegation", "pressure": "europe"}
+    content["stakes"]["away"] = {"rank": 9, "zone": None, "gap_up": 6, "zone_above": "europe", "gap_down": 4, "zone_below": "relegation",
+                                 "pressure": "relegation"}
+    told = facts(content)
+    assert [(code, side) for code, side, _ in told] == [
+        ("stakes_zone", "home"), ("stakes_gap_up", "home"), ("stakes_gap_down", "home"), ("stakes_pressure", "home"),
+        ("stakes_gap_up", "away"), ("stakes_gap_down", "away"), ("stakes_pressure", "away")]
+    assert told[4][2] == {"side": "away", "team": "SC Paderborn 07", "gap": 6, "zone": "europe"}, "the reading's facts are what they were"
+    assert all("rank" not in params for code, _, params in told if code != "stakes_zone")
+    assert ranks(content) == {"home": 2, "away": 9}
+    assert story.rank_facts(content)[1].params == {"side": "away", "team": "SC Paderborn 07", "rank": 9}
+    away = [story.Fact("P:stakes.away", "away", code, params) for code, side, params in told if side == "away"]
+    assert job.side_table("SC Paderborn 07", [*away, *[f for f in story.rank_facts(content) if f.section == "away"]]) == (
+        "SC Paderborn 07 es 9.º en la tabla, a 6 puntos de las plazas internacionales y con 4 puntos de margen sobre la zona de descenso.",
+        "SC Paderborn 07 is 9th in the table, 6 points off the international places and 4 points clear of the relegation zone.",
+        ["P:stakes.away.rank", "P:stakes.away"])
+    # a table whose zones the provider words in no way (South Africa's league, 11-dic-2026): the position alone
+    bare = _content(None)
+    bare["stakes"] = {"home": {"rank": 3, "zone": None, "gap_up": None, "gap_down": None, "pressure": "unknown"},
+                      "away": {"rank": 11, "zone": None, "gap_up": None, "gap_down": None, "pressure": "unknown"}}
+    assert facts(bare) == [] and ranks(bare) == {"home": 3, "away": 11}
+    assert job.side_table("Bayern München", story.rank_facts(bare)[:1]) == (
+        "Bayern München es 3.º en la tabla.", "Bayern München is 3rd in the table.", ["P:stakes.home.rank"])
+    # a packet without the position, or with one that is none, has no such fact; nor has a match with no table of its own
+    for none in (None, 0, "x"):
+        content["stakes"]["away"]["rank"] = none
+        assert ranks(content) == {"home": 2}, none
+    content["stakes"]["away"]["rank"] = 9
+    assert ranks({**content, "stakes": {"home": None, "away": None}}) == {} and ranks({**content, "stakes": None}) == {}
+    # the table before a side's first match of it: the 2nd of a table nobody has played in
+    content["standings"] = {"home": {"rank": 2, "points": 0, "played": 0}, "away": {"rank": 9, "points": 12, "played": 8}}
+    assert {side for _, side, _ in facts(content)} == {"away"}, "«es 2.º, en plazas internacionales» before the first match is not told"
+    assert ranks(content) == {"away": 9}
+    content["standings"]["home"]["played"] = 1
+    assert {side for _, side, _ in facts(content)} == {"home", "away"} and ranks(content) == {"home": 2, "away": 9}
+    content["standings"]["home"] = {"rank": 2, "points": 21, "played": 0}
+    assert {side for _, side, _ in facts(content)} == {"home", "away"}, "a phase that starts with the points of the one before it has a table"
+    assert ranks(content) == {"home": 2, "away": 9}
+    content["standings"]["home"]["played"] = None
+    assert {side for _, side, _ in facts(content)} == {"home", "away"}, "a packet that does not say how many: as before"
+    # with the places of stakes-v6, the same: the position is the zone's own fact and the story's, never a parameter of the others
+    content["stakes"]["home"]["places"] = dict(PLACES, place_above="title")
+    on = facts(content, "on")
+    assert {code: params.get("rank") for code, side, params in on if side == "home"} == {
+        "stakes_zone": 2, "stakes_gap_up": None, "stakes_gap_down": None, "stakes_pressure": None}
+    assert ranks(content) == {"home": 2, "away": 9}
+
+
+def test_a_lower_part_of_a_split_league_is_told_no_position_that_may_be_the_parts_own_ia352(monkeypatch: Any) -> None:
+    """IA-352: the provider files the parts of a league that has split both ways (its tables of 6 and 11-dic-2026). Ecuador's «Liga Pro:
+    Relegation Group» keeps the league's positions (11 to 16) and its «Placement Group» too (7 to 10): they are told. Finland's
+    «Relegration Group» counts its six sides from 1: «es 1.º en la tabla» would be told of the 7th of the league, and the reading's
+    own zone fact said «5.º» of the 11th. A position within the number of the part's own sides is not told - by the story, nor by the
+    reading's zone, which keeps its zone and its distances. The first part of a split league is its top; a competition's own name
+    («Europa League», «Conference») is not a part's."""
+    from fbi.api.services import reading, story
+    from fbi.narrative import job
+
+    def row(group: str, stage: str, teams: int | None) -> dict[str, Any]:
+        return {"group": group, "stage": stage, "teams": teams, "played": 30, "points": 40}
+
+    ecuador = row("Liga Pro: Relegation Group", "Relegation Group", 6)
+    assert not reading.part_ranked_anew(ecuador, 11) and not reading.part_ranked_anew(ecuador, 16)
+    assert reading.part_ranked_anew(ecuador, 1) and reading.part_ranked_anew(ecuador, 6)
+    assert not reading.part_ranked_anew(row("Liga Pro: Placement Group", "Placement Group", 4), 7)
+    finland = row("Relegration Group", "Relegation Group", 6)
+    assert all(reading.part_ranked_anew(finland, k) for k in range(1, 7))
+    assert reading.part_ranked_anew(row("Relegration Group", "", 6), 4), "the table's own name is enough, as the provider spells it"
+    assert reading.part_ranked_anew(row("Jupiler Pro League: Europe Play-offs", "Europe Play-offs", 6), 2)
+    assert reading.part_ranked_anew(row("Super League: Conference League Group", "Conference League Group", 4), 1)
+    assert reading.part_ranked_anew(row("Superliga: Relegation Round", "Relegation Round", None), 9), "how many sides is not known: not told"
+    assert reading.part_ranked_anew(row("Championship: Relegation Round", "Relegation Round", 5), 3), "a league that is called Championship"
+    for part in (row("Super League , Qualifying Round", "Qualifying Round", 4), row("Serie A 2025, Qualifying Round", "Qualifying Round", 6),
+                 row("Qualifying Round", "", 6)):  # lower parts of past seasons counted from 1 (read by the tables' structure, 12-dic-2026)
+        assert reading.part_ranked_anew(part, 1), part
+    for top in (row("Liga Pro: Championship Group", "Championship Group", 6), row("Bundesliga: Championship Round", "Championship Round", 6),
+                row("Jupiler Pro League: Championship Play-offs", "Championship Play-offs", 6)):
+        assert not reading.part_ranked_anew(top, 1), top
+    for whole in (row("UEFA Europa League", "League Stage", 36), row("Conference League: League phase", "League Stage", 36),
+                  row("UEFA Europa Conference League", "League Stage", 36), row("Conference", "Regular Season", 24),
+                  row("Eastern Conference", "Regular Season", 15), row("MLS: Western Conference", "Regular Season", 15),
+                  row("Premier Soccer League", "Regular Season", 16), row("Eerste Divisie: Regular season", "Regular Season", 20),
+                  row("USL Championship #2", "Regular Season", 12), row("Primera Division: Clausura - Quadrangular", "Clausura", 4),
+                  row("Group 1", "Regular Season", 18), {}):
+        assert not reading.part_ranked_anew(whole, 5), whole
+    # the story has no position there, and the reading's zone keeps its own to itself; the sentence tells nothing of that side
+    content = _content(None)
+    content["stakes"] = {
+        "home": {"rank": 5, "zone": "relegation", "gap_up": None, "gap_down": 3, "zone_below": "relegation", "pressure": "relegation"},
+        "away": {"rank": 2, "zone": None, "gap_up": None, "gap_down": 4, "zone_below": "relegation", "pressure": "relegation"}}
+    content["standings"] = {"home": finland, "away": finland}
+    assert story.rank_facts(content) == []
+    monkeypatch.setenv("FBI_CONTEXT_PLACES", "off")
+    r = reading.Reading()
+    reading.context(r, content)
+    told = {(f.code, f.params["side"]): dict(f.params) for f in r.sections["context"] if f.code.startswith("stakes_")}
+    assert told[("stakes_zone", "home")] == {"side": "home", "team": "Bayern München", "rank": None, "zone": "relegation"}
+    assert told[("stakes_gap_down", "away")]["gap"] == 4 and ("stakes_pressure", "away") in told, "the part's own zone and distances stand"
+    zone = [story.Fact("P:stakes.home", "home", code, params) for (code, side), params in told.items() if side == "home"]
+    assert job.side_table("Bayern München", zone) is None, "a zone with no position: nothing of that side's table"
+    away = [story.Fact("P:stakes.away", "away", code, params) for (code, side), params in told.items() if side == "away"]
+    assert job.side_table("SC Paderborn 07", away) == (
+        "SC Paderborn 07 tiene 4 puntos de margen sobre la zona de descenso.",
+        "SC Paderborn 07 is 4 points clear of the relegation zone.", ["P:stakes.away"])
+    # … nor are the places each result would leave the two sides in: they are the part's own count too
+    assert reading.part_ranked_anew is ctx.part_ranked_anew, "one rule, the packet's own reading of a table"
+    side = {"points": 20, "rank_best": 1, "rank_worst": 2}
+    content["scenarios"] = {"table": {"after": {result: {"home": side, "away": side} for result in ("home_win", "draw", "away_win")}}}
+    r = reading.Reading()
+    reading.context(r, content)
+    assert not [f for f in r.sections["context"] if f.code == "table_after"], "«queda entre el 1.º y el 2.º» of the 7th and 8th of a league"
+    # Ecuador's own positions are told, by both
+    content["stakes"]["home"]["rank"], content["stakes"]["away"]["rank"] = 15, 12
+    content["standings"] = {"home": ecuador, "away": ecuador}
+    assert [(f.section, f.params["rank"]) for f in story.rank_facts(content)] == [("home", 15), ("away", 12)]
+    r = reading.Reading()
+    reading.context(r, content)
+    assert next(f.params["rank"] for f in r.sections["context"] if f.code == "stakes_zone") == 15
+    assert len([f for f in r.sections["context"] if f.code == "table_after"]) == 3, "a table that is whole, or keeps the league's positions"
+
+
 GREECE: list[tuple[int, int, int, str | None]] = [  # the provider's words of 6 Dec 2026 (Super League 1)
     (1, 1, 40, "Promotion - Super League (Championship Group)"),
     *[(r, r, 40 - 2 * r, "Promotion - Super League (Championship Group)") for r in (2, 3, 4)],

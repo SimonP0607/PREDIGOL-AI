@@ -90,9 +90,7 @@ def S(text: str, *refs: str) -> dict[str, Any]:  # noqa: N802 - a constructor
 def good() -> dict[str, Any]:
     return {
         "es": {
-            "summary": [S("Manchester United recibe al Liverpool en la jornada 9 de la Premier League.", "P:fixture"),
-                        S("Los locales son cuartos y pelean por plazas internacionales; los visitantes, por el título.",
-                          "P:stakes.home", "P:stakes.away")],
+            "summary": [S("Manchester United recibe al Liverpool en la jornada 9 de la Premier League.", "P:fixture")],
             "home": [S("Manchester United llega tras ganar 2-1 al Fulham en casa y empatar 0-0 con el Brighton fuera.",
                        "P:results.home.1", "P:results.home.2"),
                      S("Su baja más importante es Lisandro Martínez, lesionado en el isquiotibial.", "P:absences.home.1"),
@@ -108,9 +106,7 @@ def good() -> dict[str, Any]:
                       S("Según Marca, Mohamed Salah está en duda.", "E:102")],
         },
         "en": {
-            "summary": [S("Manchester United host Liverpool in round 9 of the Premier League.", "P:fixture"),
-                        S("The home side is fourth and fights for the international places; the visitors fight for the "
-                          "title.", "P:stakes.home", "P:stakes.away")],
+            "summary": [S("Manchester United host Liverpool in round 9 of the Premier League.", "P:fixture")],
             "home": [S("Manchester United arrive after beating Fulham 2-1 at home and drawing 0-0 at Brighton.",
                        "P:results.home.1", "P:results.home.2"),
                      S("Their most important absence is Lisandro Martínez, with a hamstring injury.", "P:absences.home.1"),
@@ -136,6 +132,22 @@ def good() -> dict[str, Any]:
     }
 
 
+BY_MODEL = "user-narrative-v4"
+"""IA-351: a version whose MODEL tells the table (the v4, in shadow). The code writes the table of the readers' chronicle, so the
+checks of a table told by a model - IA-300 to IA-334, still the v4's - are shown with an input of this version."""
+TABLE_ES = S("Los locales son cuartos y pelean por plazas internacionales; los visitantes, por el título.", "P:stakes.home", "P:stakes.away")
+TABLE_EN = S("The home side is fourth and fights for the international places; the visitors fight for the title.",
+             "P:stakes.home", "P:stakes.away")
+
+
+def good_by_model() -> dict[str, Any]:
+    """``good`` as a model that tells the table writes it: the lead's second sentence is the table."""
+    data = good()
+    data["es"]["summary"].append(dict(TABLE_ES))
+    data["en"]["summary"].append(dict(TABLE_EN))
+    return data
+
+
 def verdict(data: dict[str, Any], **changes: Any) -> un.Verdict:
     return un.validate(un.NarrativeOut.model_validate(data), inp(**changes))
 
@@ -151,6 +163,9 @@ def test_a_good_chronicle_passes_whole_with_its_translations_and_its_sources() -
     assert v.ok, [p.as_json() for p in v.problems]
     assert v.content is not None and list(v.content) == ["es", "en", "sources"]
     assert [s["key"] for s in v.content["es"]] == list(un.SECTIONS)
+    assert [(x["text"], x.get("by")) for x in v.content["es"][0]["sentences"]] == [
+        ("Manchester United recibe al Liverpool en la jornada 9 de la Premier League.", None),
+        ("Manchester United es 4.º, en plazas internacionales.", un.BY_CODE)], "IA-351: the table is the code's own sentence"
     assert v.content["en"][1]["sentences"][0]["refs"] == ["P:results.home.1", "P:results.home.2"]
     assert v.content["sources"] == [{"name": "Marca"}], "the outlet of the news it cites, once"
     assert {t.evidence_id for t in v.translations} == {101, 102, 103} and not v.dropped
@@ -271,7 +286,7 @@ def test_the_sections_follow_the_story_and_none_is_longer_than_its_ceiling() -> 
     assert any(p.where == "es.risks" and p.why == "empty" for p in verdict(empty).problems)
     many = good()
     for lang in ("es", "en"):
-        many[lang]["summary"] = many[lang]["summary"] * 2
+        many[lang]["summary"] = many[lang]["summary"] * 3
     assert any("at most 2" in p.why for p in verdict(many).problems)
     tight = verdict(good(), caps={**CAPS, "home": 2})
     assert any("at most 2" in p.why and p.where == "es.home" for p in tight.problems), "a poor side takes fewer sentences"
@@ -335,8 +350,15 @@ def test_the_input_is_the_facts_and_the_news_and_its_hash_ignores_what_is_left_t
 def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound() -> None:
     codes = set(story.READING_CODES) | {"result", "absence", "h2h_meeting"}
     assert codes == set(un.GLOSSARY), sorted(codes ^ set(un.GLOSSARY))
-    for code in un.GLOSSARY:
-        assert f"- {code}: " in un.SYSTEM
+    listed = {code for line in un.SYSTEM.split("THE CODES OF THE FACTS", 1)[1].splitlines() if line.startswith("- ")
+              for code in line[2:].split(":", 1)[0].split(", ")}
+    assert listed == set(un.GLOSSARY), sorted(listed ^ set(un.GLOSSARY))
+    for code in un.GLOSSARY:  # … and a prompt whose model tells the table explains each code of it (the v4)
+        assert f"- {code}: " in un.SYSTEM_TABLE_BY_MODEL
+    never_sent = {story.RANK_CODE}  # IA-352: each side's position is the code's alone - no model is sent it, no prompt explains it
+    assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
+    assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \
+        "IA-351: the readers' chronicle is not sent the table"
     in_story = {f.code for f in FACTS}
     assert in_story <= set(un.GLOSSARY), sorted(in_story - set(un.GLOSSARY))
 
@@ -479,7 +501,7 @@ def test_keeping_out_of_the_zone_and_what_the_data_do_not_say_ia333() -> None:
              F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=3, zone="relegation"))
 
     def why(text: str, lang: str = "es", refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
-        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=facts, news=()))
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(version=BY_MODEL, facts=facts, news=()))
 
     assert "keep out of it" in (why("Manchester United recibe a Liverpool, en un duelo entre dos equipos que juegan para no caer a la "
                                     "zona de descenso.") or "")
@@ -501,7 +523,7 @@ def test_the_relegation_zone_of_the_side_named_ia334() -> None:
 
     def why(text: str, lang: str = "es") -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
-                                 inp=inp(facts=facts, news=()))
+                                 inp=inp(version=BY_MODEL, facts=facts, news=()))
 
     assert "the relegation zone" in (why("Manchester United está en zona de descenso, en puesto 19, mientras Liverpool ocupa una "
                                          "posición de descenso con 1 punto de margen sobre esa zona.") or "")
@@ -846,6 +868,40 @@ def test_who_hosts_today_ia346() -> None:
                        ("en", "The most recent meeting, a defeat for Atenas away to Colón, was the first leg of the final."),
                        ("en", "A defeat for Colón at home to Atenas would be its first of the final.")):
         assert "today's host" not in said(text, lang, "Atenas", "Colón", won), text
+
+
+def test_where_today_is_played_ia357() -> None:
+    """IA-357: the LAB A/B of IA-351 (13-dic-2026) wrote of the second leg of Liga MX's final, at Chivas's ground: «…es el partido de
+    vuelta de la serie, que se juega en el estadio de Cruz Azul» - the first leg was Cruz Azul's. The ground of a past match, of the
+    return leg of today's first leg, and the home side's own ground stay."""
+    won = F("P:dossier.context.second_leg", "summary", "first_leg", home_goals=1, away_goals=2)  # Cruz Azul won it at its own ground
+
+    def said(text: str, lang: str, *more: story.Fact, home: str = "Guadalajara Chivas", away: str = "Cruz Azul", **intro: Any) -> str:
+        of = inp(news=(), home=home, away=away, competition="Liga MX",
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Liga MX", round="Apertura - Final", **intro), *more))
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture"]), lang=lang, section="summary", inp=of) or ""
+
+    for lang, text in (
+            ("es", "La final del Apertura de la Liga MX es el partido de vuelta de la serie, que se juega en el estadio de Cruz Azul."),
+            ("es", "La vuelta de la final se disputa en casa del Cruz Azul."),
+            ("es", "Guadalajara Chivas juega la final en el campo de Cruz Azul."),
+            ("en", "The Liga MX Apertura final is the second leg of the tie, played at Cruz Azul's stadium."),
+            ("en", "The second leg of the final is at the home of Cruz Azul.")):
+        why = said(text, lang, won)
+        assert "puts today's match at Cruz Azul's ground" in why and "Guadalajara Chivas is at home today" in why, text
+        assert "today's match at" not in said(text, lang, won, neutral=True), "on neutral ground nobody hosts"
+        assert "today's match at" not in said(text, lang, won, home="Cruz Azul", away="Guadalajara Chivas"), f"the home side's ground: {text}"
+    for lang, text in (
+            ("es", "Cruz Azul ganó la ida 2-1 en el estadio de Cruz Azul."),  # a match already played
+            ("es", "El encuentro más reciente, hace 1 mes, terminó 0-0 en casa de Cruz Azul."),
+            ("es", "La ida, en el estadio de Cruz Azul, la ganó Cruz Azul 2-1."),
+            ("en", "The first leg, at Cruz Azul's stadium, was a 2-1 win for Cruz Azul."),
+            ("en", "The latest meeting ended 1-1 at Cruz Azul's ground."),
+            ("es", "Guadalajara Chivas recibe a Cruz Azul en su estadio en la vuelta de la final.")):
+        assert "today's match at" not in said(text, lang, won), text
+    for lang, text in (("es", "La vuelta se jugará en el estadio de Cruz Azul."), ("en", "The return leg will be played at Cruz Azul's ground.")):
+        assert "today's match at" not in said(text, lang), f"the return leg of a first leg is the away side's: {text}"
+        assert "today's match at" in said(text, lang, won), f"in the return leg itself it is today's match: {text}"
 
 
 def test_the_round_and_how_it_is_settled_ia344() -> None:
@@ -1276,9 +1332,15 @@ def test_a_stored_chronicle_is_judged_again_as_the_answer_it_was_ia340() -> None
     state, again = un.rechecked(lead_gone, second)
     assert state == "rechecked" and again is not None and again.content is not None, (state, again)
     assert [x["key"] for x in again.content["es"]] == ["summary", "home", "away", "h2h", "risks"]
-    assert [(x.get("by"), x["text"][:12]) for x in again.content["es"][0]["sentences"]] == [("code", "En el global")]
+    assert [(x.get("by"), x["text"][:12]) for x in again.content["es"][0]["sentences"]] == [
+        ("code", "Manchester U"), ("code", "En el global")], "IA-351: the table, then the worth of the second leg"
     assert un.rechecked(again.content, second) == ("stands", None)
-    assert un.rechecked(lead_gone, inp())[0] == "withdrawn", "with no tie there is no sentence of the code: no lead, no chronicle"
+    state, again = un.rechecked(lead_gone, inp())  # IA-351: with no tie, the lead keeps the code's sentence of the table
+    assert state == "rechecked" and again is not None and again.content is not None
+    assert [(x.get("by"), x["text"]) for x in again.content["es"][0]["sentences"]] == [
+        ("code", "Manchester United es 4.º, en plazas internacionales.")]
+    no_table = inp(facts=tuple(f for f in FACTS if f.code not in un.TABLE_CODES))
+    assert un.rechecked(lead_gone, no_table)[0] == "withdrawn", "with no tie and no table there is no sentence of the code: no lead, no chronicle"
 
     tidy = copy.deepcopy(stored)  # made right as an answer is before it is judged (IA-306): «también no» reads «tampoco»
     tidy["es"][0]["sentences"][0]["text"] = "Manchester United recibe al Liverpool en la vuelta de las semifinales, que también no es un torneo menor."
@@ -1535,8 +1597,8 @@ def test_a_chronicle_of_a_south_american_league_never_names_europe_ia262(lang: s
 
 def test_international_places_are_fine_anywhere_and_a_competition_name_is_a_name_ia262() -> None:
     fine = un.SentenceOut(text="El Manchester United, cuarto, pelea por las plazas internacionales.", refs=["P:stakes.home"])
-    assert un.check_sentence(fine, lang="es", section="home", inp=inp(country="Brazil")) is None
-    named = un.SentenceOut(text="El Manchester United llega a la AFC Champions League Elite con buena forma.", refs=["P:stakes.home"])
+    assert un.check_sentence(fine, lang="es", section="home", inp=inp(country="Brazil", version=BY_MODEL)) is None
+    named = un.SentenceOut(text="El Manchester United llega a la AFC Champions League Elite con buena forma.", refs=["P:form.home"])
     afc = inp(country="Saudi-Arabia", competition="AFC Champions League Elite")
     assert "names Europe" not in (un.check_sentence(named, lang="es", section="home", inp=afc) or "")
 
@@ -1544,7 +1606,7 @@ def test_international_places_are_fine_anywhere_and_a_competition_name_is_a_name
 def test_the_country_is_not_sent_to_the_model_nor_part_of_the_hash_ia262() -> None:
     a, b = inp(), inp(country="Brazil")
     assert a.hash == b.hash and "Brazil" not in json.dumps(b.body())
-    prompt = " ".join(un.GLOSSARY.values())
+    prompt = un.SYSTEM_TABLE_BY_MODEL  # the prompt of a model that tells the table (the v4): the readers' chronicle tells none
     assert "never «European»" in prompt and "plazas internacionales" in prompt
 
 
@@ -1656,7 +1718,7 @@ def test_a_team_is_in_the_relegation_zone_only_where_a_cited_fact_puts_it_ia304(
     down_both = (*down_home, F("P:stakes.away.z", "away", "stakes_zone", side="away", team=LIV, rank=19, zone="relegation"))
 
     def why(text: str, facts: tuple[Any, ...], refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away"), lang: str = "es") -> str | None:
-        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=facts))
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(version=BY_MODEL, facts=facts))
 
     assert why("Manchester United está en zona de descenso.", down_home) is None
     assert "no cited fact" in (why("Liverpool está en la zona de descenso.", FACTS) or "")
@@ -1678,7 +1740,7 @@ def test_the_relegation_zone_said_in_other_words_and_a_relegation_play_off_need_
     refs = ("P:stakes.home", "P:stakes.home.p")
 
     def why(text: str, lang: str = "es", r: tuple[str, ...] = refs, facts: tuple[Any, ...] = above) -> str | None:
-        return un.check_sentence(un.SentenceOut(text=text, refs=list(r)), lang=lang, section="summary", inp=inp(facts=facts))
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(r)), lang=lang, section="summary", inp=inp(version=BY_MODEL, facts=facts))
 
     for text in ("Manchester United juega para salir de la zona de descenso.", "Manchester United ocupa un puesto de descenso.",
                  "Manchester United, dentro de la zona de descenso, recibe al Liverpool.",
@@ -1710,7 +1772,7 @@ def test_a_distance_to_a_zone_is_told_in_its_own_direction_ia305() -> None:
 
     def why(text: str, lang: str = "es") -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.home.d"]), lang=lang, section="summary",
-                                 inp=inp(facts=gaps))
+                                 inp=inp(version=BY_MODEL, facts=gaps))
 
     assert "UP to the zone above" in (why("Manchester United está 3 puntos por encima de las plazas internacionales.") or "")
     assert "below it" in (why("Manchester United está 9 puntos por debajo de la zona de descenso.") or "")
@@ -1735,7 +1797,7 @@ def test_a_place_and_a_position_are_told_only_where_a_cited_stakes_zone_puts_the
 
     def why(text: str, lang: str = "es", facts: tuple[Any, ...] = below + third,
             refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
-        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=facts))
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(version=BY_MODEL, facts=facts))
 
     home, away = ("P:stakes.home",), ("P:stakes.away",)
     for text, lang in (("Manchester United ocupa una plaza de playoff por el ascenso a 3 puntos de distancia.", "es"),
@@ -1819,7 +1881,7 @@ def test_the_second_position_of_a_pair_is_checked_too_ia324() -> None:
 
     def why(text: str, lang: str = "es", f: tuple[Any, ...] = facts) -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
-                                 inp=inp(facts=f))
+                                 inp=inp(version=BY_MODEL, facts=f))
 
     assert "a position no cited fact gives" in (why("Manchester United ocupa la quinta posición, en zona de ascenso, y Liverpool la "
                                                      "sexta, a 5 puntos de la zona de ascenso.") or "")
@@ -1838,7 +1900,7 @@ def test_a_position_beside_the_name_and_the_code_of_a_place_ia326() -> None:
 
     def why(text: str, lang: str = "es") -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
-                                 inp=inp(facts=facts))
+                                 inp=inp(version=BY_MODEL, facts=facts))
 
     assert "a position no cited fact gives" in (why("El Liverpool, octavo en la tabla y a 8 puntos de los playoffs, visita al líder.") or "")
     assert "a position no cited fact gives" in (why("Liverpool, eighth in the table, are 8 points off the play-offs.", "en") or "")
@@ -1855,7 +1917,7 @@ def test_the_true_places_are_checked_in_shadow_too_and_a_distance_to_the_right_p
           F("P:stakes.home.u", "home", "stakes_gap_up", side="home", team=MU, gap=2, zone="promotion"),
           F("P:stakes.away", "away", "stakes_gap_up", side="away", team=LIV, gap=1, zone="promotion"))
     truth = {"home": {"place": "playoff", "place_above": "promotion"}, "away": {"place_above": "playoff"}}
-    shadow, blind = inp(facts=v5, places=truth), inp(facts=v5)
+    shadow, blind = inp(version=BY_MODEL, facts=v5, places=truth), inp(version=BY_MODEL, facts=v5)
 
     def why(text: str, lang: str = "es", i: Any = shadow, refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=i)
@@ -1882,7 +1944,7 @@ def test_out_of_relegation_marking_a_zone_and_the_first_place_outside_ia328() ->
 
     def why(text: str, lang: str = "es") -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=["P:stakes.home", "P:stakes.away"]), lang=lang, section="summary",
-                                 inp=inp(facts=above, news=()))  # no outlet «Marca» among the names: «marca» is a verb here
+                                 inp=inp(version=BY_MODEL, facts=above, news=()))  # no outlet «Marca» among the names: «marca» is a verb here
 
     assert "relegation zone" in (why("Manchester United está a 6 puntos de la zona de descenso y juega para salir del descenso.") or "")
     assert "relegation zone" in (why("Manchester United marca la zona de descenso a 6 puntos de distancia.") or "")
@@ -1891,7 +1953,7 @@ def test_out_of_relegation_marking_a_zone_and_the_first_place_outside_ia328() ->
     below = (F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=3, zone="promotion", place="playoff"),)
     assert "a play-off place" in (un.check_sentence(un.SentenceOut(text="Manchester United marca un puesto de playoff, a 3 puntos.",
                                                                    refs=["P:stakes.home"]), lang="es", section="summary",
-                                                    inp=inp(facts=below, news=())) or "")
+                                                    inp=inp(version=BY_MODEL, facts=below, news=())) or "")
     assert "a position no cited fact gives" in (why("Manchester United ocupa la primera plaza fuera de la zona de playoff.") or "")
     assert "a position no cited fact gives" in (why("Manchester United está en el puesto que deja fuera de la zona de promoción.") or "")
     assert "a position no cited fact gives" in (why("Manchester United sit in the first place outside the play-off places.", "en") or "")
@@ -1907,7 +1969,7 @@ def test_direct_relegation_told_apart_from_its_play_off_ia329() -> None:
     direct = (F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=10, zone="relegation", place="relegation"),)
 
     def why(text: str, lang: str = "es", f: tuple[Any, ...] = facts, refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
-        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=f, news=()))
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(version=BY_MODEL, facts=f, news=()))
 
     assert "direct relegation that no cited fact" in (why("Manchester United llega en zona de descenso directo, en el puesto 16.") or "")
     assert why("Manchester United ocupa el puesto 16, en zona de promoción por el descenso, a 1 punto del descenso directo.") is None
@@ -1936,7 +1998,7 @@ def test_a_record_of_the_last_matches_is_checked_against_the_cited_results_ia330
 
     def why(text: str, lang: str = "es", refs: tuple[str, ...] = mu) -> str | None:
         return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="home",
-                                 inp=inp(facts=FACTS + form + results, news=()))
+                                 inp=inp(version=BY_MODEL, facts=FACTS + form + results, news=()))
 
     assert "no cited result gives" in (why("Manchester United ha ganado cuatro de sus últimos seis partidos.") or "")
     assert "the cited results contradict" in (why("Manchester United ha ganado cuatro de sus últimos cinco partidos.") or "")
@@ -1959,7 +2021,7 @@ def test_the_last_place_leading_and_level_with_the_top_ia331() -> None:
     level = (F("P:stakes.away", "away", "stakes_gap_down", side="away", team=LIV, gap=0, zone="europe"),)
 
     def why(text: str, lang: str = "es", f: tuple[Any, ...] = facts, refs: tuple[str, ...] = ("P:stakes.home", "P:stakes.away")) -> str | None:
-        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(facts=f, news=()))
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="summary", inp=inp(version=BY_MODEL, facts=f, news=()))
 
     assert "a position no cited fact gives" in (why("Manchester United ocupa la última posición de la tabla.") or "")
     assert "a position no cited fact gives" in (why("Manchester United sit bottom of the table.", "en") or "")
@@ -2017,7 +2079,8 @@ def test_a_meeting_of_two_years_or_more_is_told_in_years_ia306() -> None:
                           en=un.LanguageOut(**{**empty, "h2h": [s("It was 84 months ago.")]}))
     fixed = un.normalize_v3(out)
     assert (fixed.es.h2h[0].text, fixed.en.h2h[0].text) == ("Fue hace 7 años.", "It was 7 years ago.")
-    assert "BELOW the zone above it" in un.GLOSSARY["stakes_gap_up"] and "ABOVE the zone below it" in un.GLOSSARY["stakes_gap_down"]
+    told = un.TABLE_TOLD_BY_MODEL  # what a model that tells the table is told (the v4)
+    assert "BELOW the zone above it" in told["stakes_gap_up"] and "ABOVE the zone below it" in told["stakes_gap_down"]
 
 
 def test_a_parameter_name_is_never_told_to_a_reader_ia311() -> None:

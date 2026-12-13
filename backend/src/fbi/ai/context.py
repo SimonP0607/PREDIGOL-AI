@@ -332,6 +332,35 @@ def split_table(descriptions: Iterable[str | None]) -> bool:
     return len(top) == 1 and len(low) == 1 and len(middle) <= 1 and all(_MIDDLE.fullmatch(k) for k in middle)
 
 
+_LOWER_PART: Final = re.compile(r"\b(?:relegr?ation|descenso|placement|qualifying round)\b")
+_LOWER_STAGE: Final = re.compile(r"\b(?:europe(?:an)?|europa league|conference league)\b.*\b(?:group|round|play[\s-]?offs?)\b"
+                                 r"|\bplay[\s-]?o(?:ff|ut)s?\b")
+_FIRST_PART: Final = re.compile(r"\b(?:championship|title|campeonato)\b")
+"""IA-352: the words of a table that is a lower part of a league that has split. ``_LOWER_PART``: in the table's name or its stage's
+(«Liga Pro: Relegation Group», «Relegration Group» - the provider's own spelling of Finland's -, «Liga Pro: Placement Group»;
+and «Qualifying Round», the name five lower parts of past seasons carry - Greece's, Bulgaria's, Belgium's two and Ecuador's, each
+counted from 1 while its first side is 7th to 10th of the season's bigger table: read on 12-dic-2026 by the STRUCTURE of the tables).
+``_LOWER_STAGE``: in the stage's own name alone, without the competition's, which may itself say «Europa» or «Conference» («Jupiler
+Pro League: Europe Play-offs», a «Conference League Group»), unless it is the first part (``_FIRST_PART``: «Championship Play-offs»)."""
+
+
+def part_ranked_anew(row: Mapping[str, Any], rank: int) -> bool:
+    """IA-352: whether the side's table is a lower part of a league that has split and its positions may start again at 1. The
+    provider files such parts both ways: Ecuador's «Liga Pro: Relegation Group» keeps the league's own positions (11 to 16) and its
+    «Placement Group» too (7 to 10); Finland's «Relegration Group» counts its six sides from 1 (both read from the provider's tables,
+    6 and 11-dic-2026) - there the 7th of the league is filed 1st, and «es 1.º en la tabla» would be told of it. ``row`` is the
+    side's row of the packet's ``standings``: the table's name (``group``), its stage's (``stage``) and how many sides it has
+    (``teams``). In a lower part by its name, a position within the number of its sides may be the part's own count, and is not
+    told - the zone and the distances, which are the part's own too, are. (A «Championship Group» is the top of its league: its
+    positions are the league's.)"""
+    group, stage = str(row.get("group") or "").lower(), str(row.get("stage") or "").lower()
+    own = f"{group.rsplit(':', 1)[1] if ':' in group else ''} {stage}"
+    if not (_LOWER_PART.search(f"{group} {stage}") or (_LOWER_STAGE.search(own) and not _FIRST_PART.search(own))):
+        return False
+    teams = row.get("teams")
+    return not isinstance(teams, int) or isinstance(teams, bool) or rank <= teams
+
+
 _RESERVE: Final = re.compile(r"^jong\s+\S|\s(?:b|ii|u19|u21|u23|reserves?)$")
 NOT_RESERVES: Final = frozenset({"willem ii"})
 """Club names that only look like a reserve side («Willem II» is a club of its own)."""
@@ -686,6 +715,16 @@ def nothing_left(rows: Sequence[TableRow], me: TableRow, remaining: int | None, 
     return rows[0].points - me.points > max_gain
 
 
+def position_final(rows: Sequence[TableRow], me: TableRow, remaining: int) -> bool:
+    """IA-352: whether the side's own POSITION can no longer change - it cannot reach the points of the side above it and no side below
+    can reach its own (each with the matches it has left). ``rows`` sorted by rank."""
+    total, max_gain = me.played + remaining, 3 * remaining
+    at = next(i for i, r in enumerate(rows) if r.team_id == me.team_id)
+    if at > 0 and rows[at - 1].points - me.points <= max_gain:
+        return False
+    return not any(r.points + 3 * max(0, total - r.played) >= me.points for r in rows[at + 1:])
+
+
 def own_group(table: Sequence[TableRow], team_id: int, pairs: Iterable[tuple[int, int]]) -> list[TableRow]:
     """IA-348: the rows of the team's OWN group, in a table that holds several groups under one name; a table whose ranks do not repeat
     is returned as it is. The provider files the two groups of a «Quadrangular» (Colombia's Primera A and B, Venezuela), the two series
@@ -759,7 +798,12 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
         extra = places(rows, me, zones, zone=own if abroad and not title else out.zone, zone_above=None, zone_below=None, above=above,
                        below=below, max_gain=max_gain, pressure=out.pressure, uefa=uefa, confederation=confederation) if with_places else None
         return replace(out, places=extra)
-    if settled:
+    if settled and zone == "playoff" and remaining is not None and not position_final(rows, me, remaining):
+        # IA-352: in the places of the competition's own next phase (a liguilla's, the cuadrangulares', a play-off's) a side that can no
+        # longer leave them still plays for its position in them - who it meets, the second leg at home, the tie-break on the table
+        # (Liga MX), the head of a group (Colombia). That is not «nothing left», and no fight for a place it already has: not told.
+        settled, pressure = False, "unknown"
+    elif settled:
         pressure = "settled"
     elif zone in ("title", "europe", "relegation", "promotion", "playoff"):
         pressure = zone

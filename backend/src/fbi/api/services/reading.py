@@ -258,13 +258,36 @@ def _same_zone(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
     return not (place in PLACE_CODES and other_place in PLACE_CODES and place != other_place)
 
 
+def not_started(content: Mapping[str, Any], side: str) -> bool:
+    """IA-352: the side has no match and no point in its table yet - its row of the packet's ``standings`` says so. A phase that starts
+    with the points of the one before it (a championship group's) has a table from its first day; a packet that does not say how many
+    matches is read as before."""
+    row = _obj(_obj(content.get("standings")).get(side))
+    return _int(row.get("played")) == 0 and not _int(row.get("points"))
+
+
+part_ranked_anew = ctx.part_ranked_anew
+"""IA-352: whether a side's table is a lower part of a split league whose positions may be the part's own (``fbi.ai.context``)."""
+
+
 def context(r: Reading, content: Mapping[str, Any]) -> None:
+    """What the match is worth to each side, the tie it belongs to, what each result does to the table and the calendar.
+
+    IA-352 (11-dic-2026): a side with no match and no point in its table yet has no fact of it (``not_started``): before the first
+    match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won. And in a lower
+    part of a split league whose positions may be the part's own, a zone is told without its position (``part_ranked_anew``) and the
+    places each result of the match would leave the sides in (``table_after``) are not told: «queda entre el 1.º y el 2.º» would be
+    read of the 7th and the 8th of a league."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
         s = _obj(stakes.get(side))
         team, ref = _team(content, side), f"packet:stakes.{side}"
         rank = _int(s.get("rank"))
+        if not_started(content, side):
+            continue  # IA-352: a side with no match and no point in its table yet has no place in it to tell
+        if rank is not None and part_ranked_anew(_obj(_obj(content.get("standings")).get(side)), rank):
+            rank = None  # IA-352: the 5th of a relegation group counted from 1 is not the 5th of its league
         p = _obj(s.get("places")) if v6 else {}
         extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
         if s.get("zone") in ZONES:
@@ -300,7 +323,9 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
               home=_team(content, "home"), away=_team(content, "away"))
     table = _obj(_obj(content.get("scenarios")).get("table"))
     after = _obj(table.get("after"))
-    if after and not table.get("unavailable"):
+    anew = any(part_ranked_anew(_obj(_obj(content.get("standings")).get(side)), rank) for side in SIDES
+               if (rank := _int(_obj(stakes.get(side)).get("rank"))) is not None)  # IA-352: places of a part counted from 1
+    if after and not table.get("unavailable") and not anew:
         for result in ("home_win", "draw", "away_win"):
             entry = _obj(after.get(result))
             h, a = _obj(entry.get("home")), _obj(entry.get("away"))
@@ -558,8 +583,10 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
  WHERE f.id = %(f)s
 """
 
-PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "scenarios", "form", "schedule", "h2h", "absences", "lineups", "market",
-                        "quality")
+PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "form", "schedule", "h2h", "absences", "lineups",
+                        "market", "quality")
+"""The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
+its matches played and its points)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
