@@ -156,14 +156,16 @@ def test_in_the_places_of_the_next_phase_a_side_still_plays_for_its_position_ia3
     assert ctx.position_final(rows, rows[0], 1) and not ctx.position_final(rows, rows[2], 1)
     over = table([38, 34, 30, 26, 22, 18, 14, 10, 6, 5, 4, 1], dict.fromkeys(range(1, 9), nxt), played=16)
     assert all(ctx.stakes(over, over[rank - 1].team_id, 1, whole=True).settled for rank in range(1, 9)), "every position final"  # type: ignore[union-attr]
-    # the reading tells nothing of the 3rd: no fact of the table says what it plays for
+    # the reading tells nothing of what the 3rd plays for: no fact of its pressure (IA-368: its zone, which it is in, is told)
     from fbi.api.services import reading
 
     st = ctx.stakes(rows, rows[2].team_id, 1, whole=True)
     assert st is not None
     r = reading.Reading()
     reading.context(r, {"fixture": {"home": {"name": "A"}, "away": {"name": "B"}}, "stakes": {"home": st.as_json(), "away": {}}})
-    assert [f.code for f in r.sections["context"] if f.code.startswith("stakes_")] == []
+    told = [f for f in r.sections["context"] if f.code.startswith("stakes_")]
+    assert [(f.code, f.params.get("zone")) for f in told] == [("stakes_zone", "playoff")], \
+        "IA-368: only its zone, the next phase's places - nothing of what it plays for"
     # a zone that is no next phase of the competition is as before: a side that cannot leave its continental places is settled in them
     europe = table([80, 70, 69, 68, 50, 49, 48, 47, 30, 29, 28, 27], dict.fromkeys(range(1, 5), UCL) | {11: DOWN, 12: DOWN}, played=37)
     st = ctx.stakes(europe, europe[2].team_id, 1, whole=True)

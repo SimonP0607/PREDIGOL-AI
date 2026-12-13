@@ -85,7 +85,13 @@ BASIC_SWITCH: Final = "FBI_USER_NARRATIVE_BASIC"
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
 SIDES: Final = ("home", "away")
-ZONES: Final = frozenset({"title", "europe", "relegation", "promotion"})
+ZONES: Final = frozenset({"title", "europe", "relegation", "promotion", "playoff"})
+"""The zones a fact of the table may name. IA-368 (accepted by UX in UX-321, 13-dic-2026): ``playoff`` - the places of the
+competition's own next phase (a league phase's knockout places, a finals series, a liguilla, the cuadrangulares), which the web words
+«la zona de clasificación a la siguiente fase». The chronicle does not tell it yet (``CHRONICLE_ZONES``)."""
+CHRONICLE_ZONES: Final = ZONES - {"playoff"}
+"""IA-368: the zones the chronicle's sentences of the table and of what the match changes in it tell (``fbi.narrative.job.side_table``,
+``fbi.api.services.story.table_moves``): its own words for the next phase are still to be measured."""
 PRESSURES: Final = frozenset({"title", "europe", "relegation", "promotion", "settled", "playoff"})
 NOT_FIT: Final = frozenset({"PRODUCT_ONLY", "INSUFFICIENT"})
 """The competition data classes PrediGol does not model: a reading of them is description only."""
@@ -1006,6 +1012,28 @@ def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict
     return out
 
 
+NarrativeState = Literal["written", "pending", "insufficient"]
+
+
+def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None, *, preview: bool) -> NarrativeState | None:
+    """IA-366: whether the match's chronicle can be shown (``MatchReading.narrative_state``). ``written`` with ``narrative``;
+    ``insufficient`` when the match has no story to tell - a side lacks its last results (``story.Story.thin``), so neither the
+    model's chronicle nor the code's (IA-343) is written; ``pending`` for any other match with a packet. None while the readers'
+    chronicle is off, and for a match with no packet yet: PrediGol has not gathered its context, which says nothing of its data.
+    The story is read again only for a match with no chronicle to show."""
+    if not (preview or narrative_mode() == "on"):
+        return None
+    if narrative is not None:
+        return "written"
+    if basis.packet_id is None or basis.data_at is None:
+        return None
+    from fbi.api.services import story
+
+    told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
+                          away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"], data_at=basis.data_at)
+    return "insufficient" if told.thin else "pending"
+
+
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None
                   ) -> Envelope[MatchReading | None]:
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
@@ -1014,8 +1042,9 @@ def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | 
     if not preview and not users_may_see():
         return unavailable(None, "The structured reading is not shown to users yet.")
     basis = reading_basis(conn, fixture_id, at=at, fixture=fixture)
+    narrative = narrative_for(conn, basis, preview=preview)
     body = MatchReading(fixture_id=int(basis.fixture["id"]), version=VERSION, complete=basis.packet_id is not None,
                         data_at=basis.data_at, forecast_at=basis.forecast_at, sections=basis.sections,
-                        narrative=narrative_for(conn, basis, preview=preview))
+                        narrative=narrative, narrative_state=narrative_state(conn, basis, narrative, preview=preview))
     newest = max((t for t in (basis.data_at, basis.forecast_at) if t is not None), default=None)
     return ok(body, data_as_of=newest)

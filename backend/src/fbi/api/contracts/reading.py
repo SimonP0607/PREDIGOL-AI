@@ -84,3 +84,9 @@ class MatchReading(Contract):
         "match's verified news, and shown only once every sentence passed the server's checks. Null while there is none for "
         "THIS reading (written from another packet or other facts), while the owner keeps it off (FBI_USER_NARRATIVE) or "
         "when it failed its checks - the web then shows the facts above."))
+    narrative_state: Literal["written", "pending", "insufficient"] | None = Field(default=None, description=(
+        "IA-366 (proposed by Intelligence, accepted by UX on 13-dic-2026): whether this match's chronicle can be shown. written: "
+        "``narrative`` carries it. pending: the match has a story to tell and its chronicle is not shown (not written yet, being "
+        "written again, or it failed its checks) - nothing more is said. insufficient: the match has no story to tell, because a "
+        "side lacks its last results, so no chronicle is written for it; it is never shown as one. Null while the readers' "
+        "chronicle is off (FBI_USER_NARRATIVE) and for a match with no packet yet (``complete`` false)."))

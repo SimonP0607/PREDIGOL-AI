@@ -343,13 +343,13 @@ _WORTH: Final[dict[str | None, int]] = {"title": 3, "europe": 2, "promotion": 2,
 
 
 def _told_zone(zone: Any, rank: Any) -> str | None:
-    """IA-354: a zone as the chronicle tells it - one of the reading's own (``reading.ZONES``), None for a place in no zone, and
+    """IA-354: a zone as the chronicle tells it - one of the reading's own (``reading.CHRONICLE_ZONES``), None for a place in no zone, and
     ``_UNTOLD`` for what is not told as a zone: the places of the competition's own next phase, a row the table's reading does not
     know, and a «title» zone that is not the first place (a table with no relegation words reads «title» wherever it reads
     «Champions»: only the 1st leads)."""
     if zone is None:
         return None
-    if zone not in reading_service.ZONES or (zone == "title" and _int(rank) != 1):
+    if zone not in reading_service.CHRONICLE_ZONES or (zone == "title" and _int(rank) != 1):  # IA-368: no next phase yet
         return _UNTOLD
     return str(zone)
 
