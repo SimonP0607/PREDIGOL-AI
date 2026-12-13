@@ -137,6 +137,36 @@ describe("Partidos relevantes", () => {
     expect(markup).toContain('href="/live"');
   });
 
+  test("with the concrete place (FBI_CONTEXT_PLACES on) each side says which one it fights for - never for relegation", async () => {
+    const markup = await html(
+      <RelevantNowBlock
+        query={query({
+          relevant: ok([
+            relevant(14, [
+              {
+                code: "stakes",
+                params: { team: "Leverkusen", pressure: "europe", place: "ucl", state: "ahead" },
+              },
+              {
+                code: "stakes",
+                params: {
+                  team: "Palace",
+                  pressure: "relegation",
+                  place: "relegation",
+                  state: "level",
+                },
+              },
+            ]),
+          ]),
+        })}
+      />,
+    );
+    const page = text(markup);
+    expect(page).toContain("Leverkusen pelea por los puestos de Champions League y ahora gana.");
+    expect(page).toContain("Palace pelea por no descender y ahora empata.");
+    expect(page).not.toContain("puestos de descenso");
+  });
+
   test("the clock cell grows with its pill: «Descanso» never sits over the crest", async () => {
     const markup = await html(
       <RelevantNowBlock

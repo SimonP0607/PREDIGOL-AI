@@ -5,6 +5,7 @@
  */
 import { hasKey, t } from "@/lib/i18n";
 import type { HomeReason } from "@/lib/api/v1/types_product";
+import { placeWords } from "@/product/reading/places";
 
 type Params = HomeReason["params"];
 
@@ -18,10 +19,21 @@ function int(p: Params, key: string): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-/** «Blues pelea por no descender», or null for a pressure the templates do not know. */
-function pressureText(team: string | null, pressure: string | null): string | null {
+/**
+ * «Blues pelea por no descender», or null for a pressure the templates do not know. With FBI_CONTEXT_PLACES on, a side carries the
+ * place it fights for (`place`, as the reading's `stakes_pressure` does): «Leverkusen pelea por los puestos de Champions League» -
+ * never for relegation (a side there fights NOT to go down), and a place that is not of its pressure keeps the general words.
+ */
+function pressureText(
+  team: string | null,
+  pressure: string | null,
+  place: string | null,
+): string | null {
   const key = `home.reason.pressure.${pressure ?? ""}`;
-  return team && pressure && hasKey(key) ? t(key, { team }) : null;
+  if (!team || !pressure || !hasKey(key)) return null;
+  const words =
+    pressure === "europe" || pressure === "promotion" ? placeWords(place, pressure) : null;
+  return words ? t("home.reason.pressurePlace", { team, place: words.the }) : t(key, { team });
 }
 
 export function reasonText(reason: HomeReason): string | null {
@@ -52,7 +64,7 @@ export function reasonText(reason: HomeReason): string | null {
       return t("home.reason.firstLeg", { home, away, firstHome: h, firstAway: a });
     }
     case "stakes": {
-      const first = pressureText(text(p, "team"), text(p, "pressure"));
+      const first = pressureText(text(p, "team"), text(p, "pressure"), text(p, "place"));
       if (first === null) return null;
       const state = text(p, "state");
       if (state !== null) {
@@ -60,7 +72,11 @@ export function reasonText(reason: HomeReason): string | null {
         const key = `home.reason.state.${state}`;
         return hasKey(key) ? `${first} ${t(key)}.` : `${first}.`;
       }
-      const other = pressureText(text(p, "other_team"), text(p, "other_pressure"));
+      const other = pressureText(
+        text(p, "other_team"),
+        text(p, "other_pressure"),
+        text(p, "other_place"),
+      );
       return other === null ? `${first}.` : `${t("home.reason.both", { first, second: other })}.`;
     }
     case "comeback": {
