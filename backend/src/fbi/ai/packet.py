@@ -729,7 +729,10 @@ class PacketBuilder:
             # IA-348: several groups filed under one name are read as the side's own group, by who plays whom in the stage - or not read
             table = ctx.own_group(filed, team, [(int(x["home_team_id"]), int(x["away_team_id"])) for x in of_stage if x["now"]])
             # IA-358: a zone the provider words that the competition does not have this season is not read
-            table = ctx.without_zones(table, ctx.WITHHELD_ZONES.get((int(f["provider_league_id"] or 0), int(f["season"] or 0)), frozenset()))
+            league_season = (int(f["provider_league_id"] or 0), int(f["season"] or 0))
+            table = ctx.without_zones(table, ctx.WITHHELD_ZONES.get(league_season, frozenset()))
+            # IA-362: a zone the provider words on more places than the regulations give keeps only its own places
+            table = ctx.with_zone_places(table, ctx.ZONE_PLACES.get(league_season, {}))
             groups[side] = table
             st = None
             if own and table:

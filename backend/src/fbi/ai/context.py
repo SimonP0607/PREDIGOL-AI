@@ -647,6 +647,38 @@ def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[Table
             for r in rows]
 
 
+ZONE_PLACES: Final[dict[tuple[int, int], dict[str, int]]] = {
+    (219, 2026): {"relegation": 2},
+}
+"""IA-362: how many places a zone has in a competition's season when the provider words more rows for it than the regulations give, by
+(the provider's league id, season) - read in public sources and the day they were read. Only the zone's own places keep its words,
+counted from the end of the table it is at (relegation from the bottom, promotion from the top); the rows past them read as no zone, so
+nothing is told of them: not the zone, not a distance to it from a side above. A place is never added here, only taken away.
+
+* 2. Liga of Austria 2026-27 (219, 2026): the provider words its 14th, 15th and 16th «Relegation». From 2026-27 the four Regionalligen
+  send their best licensed side to a play-off of two ties for two places, and so «grundsätzlich zwei sportliche Absteiger» go down
+  (de.wikipedia «2. Liga (Österreich)», from the league's BL2 regulations of 1-ene-2026; sportsbusiness.at, «ÖFB reformiert
+  Aufstiegssystem zur 2. Liga»; read on 13-dic-2026). In the window of FBI_CONTEXT_PLACES of 13-dic-2026 a readers' chronicle told
+  «SKN ST. Polten es 13.º en la tabla, con 3 puntos de margen sobre los puestos de descenso directo»: the margin to the 15th was 7."""
+
+
+def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> list[TableRow]:
+    """IA-362: the words of each zone of ``places`` (``ZONE_PLACES``) kept on its own number of places only, from the end of the table it is
+    at - the bottom for relegation, the top for anything else - and taken out of the rows past them. A zone the provider words on as many
+    places or fewer reads as it is. Pure; ``rows`` sorted by rank."""
+    if not places:
+        return list(rows)
+    zones = table_zones(r.description for r in rows)
+    out = list(rows)
+    for kind, n in places.items():
+        worded = [i for i, r in enumerate(out) if r.description and zone_kind(r.description, r.rank, table=zones) == kind]
+        if len(worded) <= n:
+            continue
+        own = set(worded[len(worded) - n:] if kind == "relegation" else worded[:n])
+        out = [replace(r, description=None) if i in worded and i not in own else r for i, r in enumerate(out)]
+    return out
+
+
 def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:
     """IA-316 (C-04 audit, 6 Dec 2026): a side that cannot go up (a reserve side, ``reserve_team``) does not take a promotion place - the
     place goes to the next side that can. The provider words the table by RANK: with Sporting CP B 1st and Benfica B 4th of Liga Portugal 2,
