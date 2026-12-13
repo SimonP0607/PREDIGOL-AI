@@ -70,3 +70,13 @@ El código no inventa puestos: si al proveedor le faltan, o nombra otra competic
 ### Lo que falta
 
 Desplegar #832 y volver a medir con el paquete desplegado, incluidos los partidos que empezaron hace menos de dos horas, cuya crónica sigue a la vista. Después anunciaré una ventana nueva con al menos una hora de aviso, y se volverá a `shadow` ante una sola clasificación falsa.
+
+## Corrección antes de desplegar (13-dic, 14:30 UTC)
+
+Antes de anunciar la ventana medí, en solo lectura, el código ya fusionado (#832) sobre los partidos de los cinco días siguientes. En la Eerste Divisie salía «Emmen es 7.º en la tabla, a 4 puntos de los puestos de playoff de ascenso»: las palabras de playoff se habían quedado en el 4.º y los dos ascensos directos las habían perdido.
+
+**Por qué.** El paquete recibe las filas de la tabla en el orden en que las da la base de datos, y `with_zone_places` contaba los puestos de la zona en ese orden en vez de por el puesto de cada fila. Las pruebas usaban tablas ya ordenadas, así que no lo vieron.
+
+**Qué cambia.** Los puestos se cuentan por el puesto de cada fila, y la tabla conserva su orden. Hay una prueba nueva que baraja la tabla 20 veces: la Eerste Divisie conserva solo sus dos ascensos directos y la 2. Liga austriaca, su 15.º y su 16.º. Sin la corrección, esa prueba falla.
+
+**Efecto.** El código con el fallo se despliega antes que la corrección, porque su cadena ya estaba en marcha y esperando al temporizador de almacenamiento. La 2. Liga no juega hasta 2027. Los partidos de la Eerste Divisie de los próximos días aún no tienen crónica (la primera es para el 14-dic a las 19:00 UTC), pero su lectura puede llevar esa distancia equivocada hasta que se despliegue la corrección.
