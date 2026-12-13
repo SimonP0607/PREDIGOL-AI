@@ -72,6 +72,41 @@ export function groupRows(
   return out.length >= 2 ? out : null;
 }
 
+/**
+ * IA-348 (11-dic-2026): the groups of a table whose provider put them together - the two cuadrangulares of the Liga BetPlay come as
+ * ONE table, both named «Clausura - Quadrangular», ranks 1 to 4 twice - for the competition's own page, which has no team to cut the
+ * table around. A group is the teams that met in that stage, joined match by match (played or scheduled). Null unless that tells
+ * the groups apart cleanly: two or more groups, every row in one, each ranked 1 to N once. The table then stays as the provider
+ * sent it. The groups keep the provider's order (the group of its first row first) and are given no name it did not give.
+ */
+export function splitGroups(
+  rows: readonly TableRow[],
+  stage: string | null,
+  matches: readonly MatchSummary[],
+): TableRow[][] | null {
+  if (!mixedGroups(rows)) return null;
+  const ids = new Set(rows.map((r) => r.team_id));
+  const parent = new Map<number, number>([...ids].map((id) => [id, id]));
+  const root = (id: number): number => {
+    let r = id;
+    while (parent.get(r) !== r) r = parent.get(r)!;
+    parent.set(id, r);
+    return r;
+  };
+  for (const m of matches)
+    if (sameStage(m.round, stage) && ids.has(m.home.id) && ids.has(m.away.id))
+      parent.set(root(m.home.id), root(m.away.id));
+  const groups = new Map<number, TableRow[]>();
+  for (const r of rows) {
+    const g = root(r.team_id);
+    groups.set(g, [...(groups.get(g) ?? []), r]);
+  }
+  const out = [...groups.values()].map((g) => [...g].sort((a, b) => a.rank - b.rank));
+  if (out.length < 2) return null;
+  const clean = out.every((g) => g.every((r, i) => r.rank === i + 1));
+  return clean ? out : null;
+}
+
 const STAGE_WORDS: Array<[RegExp, string]> = [
   [/Quadrangular/i, "Cuadrangular"],
   [/Regular Season/i, "Fase regular"],

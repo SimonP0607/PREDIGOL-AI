@@ -23,7 +23,7 @@ import type {
 } from "@/lib/api/v1/types_availability";
 import type { CompetitionReference } from "@/lib/api/v1/types_center";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
-import { CoverageTab, LeadersTab, competitionKind } from "./CompetitionPage";
+import { CoverageTab, LeadersTab, ProviderTables, competitionKind } from "./CompetitionPage";
 import { chosenTab, competitionModules, familyLevel } from "./model";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 
@@ -338,5 +338,79 @@ describe("leaders and coverage", () => {
     expect(out).toContain("Cuotas de córners y tarjetas");
     expect(out).toContain("no la calidad de la liga");
     expect(out.match(/data-slot|Nivel [ABCD]/g)?.length ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe("IA-348: the cuadrangulares that come as one table", () => {
+  const stage = "Clausura - Quadrangular";
+  const row = (team_id: number, rank: number) => ({
+    rank,
+    team_id,
+    team: `Equipo ${team_id}`,
+    played: 6,
+    wins: 2,
+    draws: 2,
+    losses: 2,
+    goals_for: 6,
+    goals_against: 6,
+    points: 8,
+    form: null,
+    group: stage,
+    description: null,
+    logo_url: null,
+  });
+  const table = {
+    competition_id: 239,
+    season: 2026,
+    snapshot_at: "",
+    rows: [],
+    tables: [
+      {
+        key: "q",
+        label: `Primera A: ${stage}`,
+        stage,
+        stages: [stage],
+        phase: null,
+        kind: "full",
+        method: "label",
+        agreement: "",
+        note: "",
+        is_current: true,
+        rows: [
+          row(1, 1),
+          row(2, 1),
+          row(5, 2),
+          row(3, 2),
+          row(6, 3),
+          row(4, 3),
+          row(7, 4),
+          row(8, 4),
+        ],
+      },
+    ],
+  } as never;
+  const match = (id: number, home: number, away: number) =>
+    ({ id, round: `${stage} - 1`, home: { id: home }, away: { id: away } }) as never;
+  const both = [
+    match(1, 1, 5),
+    match(2, 6, 7),
+    match(3, 1, 6),
+    match(4, 2, 3),
+    match(5, 4, 8),
+    match(6, 2, 4),
+  ];
+
+  test("split into its groups by the stage's matches: two tables ranked 1 to 4, no name the provider did not give", async () => {
+    const out = await html(<ProviderTables table={table} matches={both} />);
+    expect(out).toContain('data-testid="table-groups"');
+    expect(out).toContain("2 grupos: cada equipo juega contra los de su grupo.");
+    expect(out.match(/<table/g)).toHaveLength(2);
+    expect(out).not.toContain("Grupo A");
+  });
+
+  test("without the matches that tell them apart, the table stays as the provider sent it", async () => {
+    const out = await html(<ProviderTables table={table} />);
+    expect(out).not.toContain('data-testid="table-groups"');
+    expect(out.match(/<table/g)).toHaveLength(1);
   });
 });

@@ -8,7 +8,8 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { Segmented } from "@/components/ui/segmented";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Target, Trophy } from "lucide-react";
+import { ArrowRight, Target, Trophy } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { currentLocaleTag, shiftDay } from "@/lib/time";
@@ -27,7 +28,6 @@ import {
 } from "@/product/shared/States";
 import { EvaluationBadge } from "./Badges";
 import { DailyItemCard } from "./DailyItemCard";
-import { DailyItemRow } from "./DailyItemRow";
 import { DayFacts } from "./DayNav";
 import { DEFAULT_DAILY_ORDER, orderDaily, type DailyOrder } from "./dailyOrder";
 import { noPickView, type NoPickLoad } from "./noPick";
@@ -157,16 +157,17 @@ function DailySetBlockBody({
       </Card>
     );
   } else if (variant === "home") {
-    // Lámina I01/I06 (auditoría correctiva, 6-dic): the best pick on its full card, the others as compact cards under it
-    // (beside it at a desk), and how a price reaches Mi parlay under the list.
+    // Every pick of the day on its full card - the owner's decision of 13-dic-2026: UX-315 had followed láminas I01/I06 (the best
+    // one full, the others compact), and the owner wants them all whole, as before. A carousel on a phone, a grid from 768 px, the
+    // way to Picks at its end, and how a price reaches Mi parlay under the list.
     body = (
       <>
         <ul
           aria-label={t("records.daily.list")}
           data-testid="daily-list"
-          className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start"
+          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0 @5xl:grid-cols-3 [&::-webkit-scrollbar]:hidden"
         >
-          {items.map((item, i) => {
+          {items.map((item) => {
             const own = mine?.get(item.rank);
             const ours = own && own.fixture_id === item.match.fixture_id ? own : undefined;
             return (
@@ -174,17 +175,25 @@ function DailySetBlockBody({
                 key={item.rank}
                 id={ours ? pickAnchor(item.rank) : undefined}
                 data-mine={ours ? "true" : undefined}
-                className="min-w-0 rounded-xl text-caption transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-primary"
+                className="w-[88%] max-w-[23rem] shrink-0 snap-start rounded-xl text-caption transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-primary md:w-auto md:max-w-none"
               >
                 {ours ? <MineChips related={ours} /> : null}
-                {i === 0 ? (
-                  <DailyItemCard item={item} compact evaluation={evaluation} />
-                ) : (
-                  <DailyItemRow item={item} evaluation={evaluation} />
-                )}
+                <DailyItemCard item={item} compact evaluation={evaluation} />
               </li>
             );
           })}
+          <li className="w-40 shrink-0 snap-start md:w-auto">
+            <Link
+              to="/picks"
+              data-testid="daily-all-tile"
+              className="flex h-full min-h-[9rem] flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border-strong p-5 text-center text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-elevated text-primary">
+                <ArrowRight aria-hidden className="h-5 w-5" />
+              </span>
+              {t("home.picks.allTile")}
+            </Link>
+          </li>
         </ul>
         <p className="text-caption text-muted-foreground" data-testid="daily-hint">
           {t("records.row.hint")}

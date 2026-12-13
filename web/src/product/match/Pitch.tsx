@@ -8,6 +8,7 @@ import { t, translateOr } from "@/lib/i18n";
 import type { LineupPlayer, Side, TeamLineup } from "@/lib/api/v1/types_center";
 import type { TeamRef } from "@/lib/api/v1/types";
 import { fmtDecimal, pitchName, pitchSpots, type PitchSpot } from "./model";
+import { plainName } from "@/lib/plainName";
 
 function position(code: string | null): string {
   return code ? translateOr(`match.lineups.position.${code}`, code) : "—";
@@ -73,7 +74,7 @@ function Marker({
     <div
       className="absolute flex w-[4.1rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 sm:w-20"
       style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-      title={`${p.number ?? ""} ${p.name ?? ""} · ${position(p.position)}`.trim()}
+      title={`${p.number ?? ""} ${plainName(p.name) ?? ""} · ${position(p.position)}`.trim()}
     >
       {layered && badge !== null ? (
         <span
@@ -104,10 +105,9 @@ function Marker({
       <span
         className={cn(
           "max-w-full truncate rounded bg-background/70 px-1 font-medium leading-4 text-foreground",
-          // five across a 390 pitch leave ~66 px a name: «D. Larrubia» fits at 11 px, not at 12
-          layered
-            ? "text-[0.6875rem] tracking-tight sm:text-caption sm:tracking-normal"
-            : "text-[0.62rem] sm:text-[0.68rem]",
+          // five across a 390 pitch leave ~66 px a name: «D. Larrubia» fits at 11 px, not at 12. The pitch never grows past 25rem,
+          // so a wider screen keeps the same 11 px: at 12 «O. Vlachodimos» and «G. Kochorashvili» were cut in an 80 px slot
+          layered ? "text-[0.6875rem] tracking-tight" : "text-[0.62rem] sm:text-[0.68rem]",
         )}
       >
         {name}

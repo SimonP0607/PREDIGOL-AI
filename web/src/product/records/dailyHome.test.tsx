@@ -1,14 +1,13 @@
 /**
- * Inicio's «Picks del día» (lámina I01/I06, auditoría correctiva 6-dic-2026): the best pick on its full card, the others as
- * compact cards (match, selection, price, PrediGol and the market, the expected value), «Ver los N», and how a price reaches
- * Mi parlay under the list. The compact card stays plain; only its seal and its price are gold.
+ * Inicio's «Picks del día»: every pick on its full card - the owner's decision of 13-dic-2026 over láminas I01/I06, which drew the
+ * best one full and the others compact (UX-315) -, «Ver los N», the way to Picks at the end of the list, and how a price reaches
+ * Mi parlay under it.
  */
 import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { DailyItem } from "@/lib/api/v1/types_records";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { DailySetBlock } from "./DailySetBlock";
-import { DailyItemRow } from "./DailyItemRow";
 
 setLocale("es");
 
@@ -72,34 +71,35 @@ const board = (items: DailyItem[]) =>
   }) as never;
 
 describe("Inicio's picks of the day", () => {
-  test("the first on its full card, the others compact; «Ver los N» and the hint", async () => {
+  test("every pick on its full card - none compact -, «Ver los N», the way to Picks and the hint", async () => {
     const html = await renderPage(
       <DailySetBlock query={board([item(1), item(2), item(3)])} variant="home" />,
     );
     expect(html.match(/data-testid="daily-item"/g)).toHaveLength(3);
-    expect(html.match(/data-compact="true"/g)).toHaveLength(2);
+    expect(html).not.toContain('data-compact="true"');
+    // each one whole: its selection, PrediGol against the market, and its actions
+    expect(html).toContain("Gana Local 2");
+    expect(html).toContain("Gana Local 3");
+    expect(html.match(/data-testid="pick-probs"/g)).toHaveLength(3);
+    expect(html.match(/data-testid="pick-chips"/g)).toHaveLength(3);
     expect(html).toContain("Ver los 3");
+    expect(html).toContain('data-testid="daily-all-tile"');
+    expect(html).toContain("Ver todos los picks");
     expect(html).toContain('data-testid="daily-hint"');
     expect(html).not.toContain("daily-count");
   });
 
-  test("a compact card: the match, the selection, PrediGol and the market, the expected value; plain, never gold", async () => {
-    const html = await renderPage(<DailyItemRow item={item(2)} />);
-    expect(html).toContain("Local 2 – Visita 2");
-    expect(html).toContain("Gana Local 2");
-    expect(html).toContain("PrediGol 58");
-    expect(html).toContain("Mercado 51");
-    expect(html).toContain("VE +11,4");
-    expect(html).not.toContain("surface-gold");
-  });
-
   test("an evaluation record says so and is never «Recomendado»", async () => {
     const html = await renderPage(
-      <DailyItemRow
-        item={item(2, { user_status: "EVALUATION" as DailyItem["user_status"] })}
-        evaluation
+      <DailySetBlock
+        query={board([
+          item(1, { user_status: "EVALUATION" as DailyItem["user_status"] }),
+          item(2, { user_status: "EVALUATION" as DailyItem["user_status"] }),
+        ])}
+        variant="home"
       />,
     );
+    expect(html.match(/data-testid="daily-item"/g)).toHaveLength(2);
     expect(html).not.toContain("Recomendado");
   });
 });

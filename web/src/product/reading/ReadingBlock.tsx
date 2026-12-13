@@ -22,7 +22,7 @@
  * its key points, how the sides arrive, the key absences, what could go wrong and the conclusion. Never both.
  */
 import { useId, type ReactNode } from "react";
-import { BookOpenText, Sparkles, TriangleAlert } from "lucide-react";
+import { BookOpenText, Info, Sparkles, TriangleAlert } from "lucide-react";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
 import type {
@@ -69,6 +69,38 @@ function dataAt(iso: string): string {
   return relativeDay(iso) === "today"
     ? t("match.readingBlock.dataAt", { time: formatTime(iso) })
     : t("match.readingBlock.dataAtDay", { date: formatDateTime(iso) });
+}
+
+/**
+ * How a chronicle was written, under the title. IA-343: one the code wrote from the match's data (`level: "basic"`) is a data
+ * summary and says so, without the AI's spark: only the AI's own chronicle is «Redactado con IA».
+ */
+function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
+  if (narrative.level === "basic")
+    return <span data-level="basic">{t("match.readingBlock.narrative.basicLabel")}</span>;
+  return (
+    <span className="inline-flex items-start gap-1" data-level="full">
+      <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
+      {t("match.readingBlock.narrative.label")}
+    </span>
+  );
+}
+
+/**
+ * A match whose data cannot tell a story yet (`narrative_state: "insufficient"`, accepted from Intelligence on 13-dic-2026): said
+ * plainly, never dressed as a chronicle. A match whose chronicle is still being written says nothing more than before.
+ */
+function InsufficientNote({ reading }: { reading: MatchReading }) {
+  if (reading.narrative_state !== "insufficient" || reading.narrative) return null;
+  return (
+    <p
+      className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"
+      data-testid="reading-insufficient"
+    >
+      <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      {t("match.readingBlock.insufficient")}
+    </p>
+  );
 }
 
 /** The narrative's time: «Escrito con datos de las 12:30», or of a day. */
@@ -286,7 +318,13 @@ export function NarrativeBody({
           {t("match.readingBlock.narrative.sources", { names: outlets.join(", ") })}
         </Note>
       ) : null}
-      <Note testId="narrative-apart">{t("match.readingBlock.narrative.apart")}</Note>
+      <Note testId="narrative-apart">
+        {t(
+          narrative.level === "basic"
+            ? "match.readingBlock.narrative.apartBasic"
+            : "match.readingBlock.narrative.apart",
+        )}
+      </Note>
     </div>
   );
 }
@@ -394,12 +432,7 @@ export function ReadingView({
     return (
       <Frame
         titleId={titleId}
-        label={
-          <span className="inline-flex items-start gap-1">
-            <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
-            {t("match.readingBlock.narrative.label")}
-          </span>
-        }
+        label={<NarrativeLabel narrative={narrative} />}
         right={
           <span
             className="shrink-0 text-right text-caption text-subtle-foreground"
@@ -433,6 +466,7 @@ export function ReadingView({
         ) : null
       }
     >
+      <InsufficientNote reading={reading} />
       {!reading.complete ? (
         <p
           className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"
@@ -658,12 +692,8 @@ export function ReadingLeadView({
   if (narrative && lead) {
     return (
       <div className="space-y-2" data-testid="reading-lead" data-kind="narrative">
-        <p
-          className="inline-flex items-start gap-1 text-caption text-muted-foreground"
-          data-testid="reading-label"
-        >
-          <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
-          {t("match.readingBlock.narrative.label")}
+        <p className="text-caption text-muted-foreground" data-testid="reading-label">
+          <NarrativeLabel narrative={narrative} />
         </p>
         <div data-testid="reading-narrative-lead" data-section={lead.key}>
           <Paragraph section={lead} />
@@ -681,6 +711,7 @@ export function ReadingLeadView({
       <p className="text-caption text-muted-foreground" data-testid="reading-label">
         {t("match.readingBlock.label")}
       </p>
+      <InsufficientNote reading={reading} />
       {!reading.complete ? (
         <p
           className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"

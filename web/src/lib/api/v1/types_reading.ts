@@ -59,6 +59,12 @@ export interface ReadingNarrative {
    * before kick-off, kept as it was (IA-261). Older answers omit it.
    */
   kept_from_before_kickoff?: boolean;
+  /**
+   * IA-343: `full` (by default) is the chronicle PrediGol's AI wrote; `basic` is what the match's data say, sentence by sentence,
+   * written by the code (FBI_USER_NARRATIVE_BASIC): the same sections, never `risks`, no sources - shown as a data summary, never as
+   * the AI's. Older answers omit it.
+   */
+  level?: "full" | "basic";
 }
 
 export interface MatchReading {
@@ -78,4 +84,10 @@ export interface MatchReading {
    * its checks - the facts above are then the whole reading. Older answers omit it.
    */
   narrative?: ReadingNarrative | null;
+  /**
+   * Proposed by Intelligence on 11-dic-2026 and accepted by UX: `written` (there is a narrative), `pending` (the match has a story and
+   * its chronicle does not exist yet or is being rewritten) or `insufficient` (a side lacks its latest results: there is no story to
+   * tell - said as such, never as a chronicle). Not sent yet: absent, the page reads `narrative` alone, as before.
+   */
+  narrative_state?: "written" | "pending" | "insufficient";
 }

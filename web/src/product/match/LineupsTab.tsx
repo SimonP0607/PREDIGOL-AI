@@ -25,6 +25,7 @@ import { Pitch } from "./Pitch";
 import { blockAllows, useMatchBlocks } from "./stats/coverage";
 import { PlayerSummary } from "./PlayerSummary";
 import { BallIcon, Block, CardIcon, CenterSection, RatingBadge } from "./ui";
+import { plainName } from "@/lib/plainName";
 
 function position(code: string | null): string {
   return code ? translateOr(`match.lineups.position.${code}`, code) : "—";
@@ -142,7 +143,7 @@ function PlayerRows({
             <span className="numeric w-6 shrink-0 text-right text-xs text-subtle-foreground">
               {p.number ?? "—"}
             </span>
-            <PlayerPhoto src={p.photo_url} name={p.name ?? "?"} size={22} />
+            <PlayerPhoto src={p.photo_url} name={plainName(p.name) ?? "?"} size={22} />
             <PlayerSummary
               name={p.name}
               photo={p.photo_url}
@@ -156,7 +157,7 @@ function PlayerRows({
               className="flex min-w-0 flex-1 items-center self-stretch pointer-coarse:min-w-11"
             >
               <span className="block min-w-0 break-words leading-snug">
-                {p.name ?? t("match.events.unknownPlayer")}
+                {plainName(p.name) ?? t("match.events.unknownPlayer")}
               </span>
             </PlayerSummary>
             <Marks m={p.player_id !== null ? marks.get(p.player_id) : undefined} />
