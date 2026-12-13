@@ -291,7 +291,9 @@ export function ProviderUsageView({ usage }: { usage: ProviderUsage }) {
     <div className="space-y-4">
       <Figures usage={usage} />
       <div className="grid gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+        {/* min-w-0: a grid item is as wide as its table by default, and the lanes' table (36rem) pushed the page
+            sideways on a phone (593 px at 390, UX-323); the table scrolls inside its card instead. */}
+        <div className="min-w-0 xl:col-span-2">
           <Lanes usage={usage} />
         </div>
         <Guards usage={usage} />

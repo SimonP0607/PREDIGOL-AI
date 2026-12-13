@@ -268,6 +268,19 @@ export function groupUnavailable(
   });
 }
 
+/**
+ * A label written for a column or a heading («Árbitro», «Tarjetas», «Goles evitados») inside a sentence: its first letter in lower
+ * case, as lámina I12 writes them («Esta competición no ofrece remates, posesión ni córners»). An acronym or a word that starts
+ * with one keeps its case («xG del proveedor», «BTTS», «1X2»), and so does an initial («D. Carvajal»). UX-323.
+ */
+export function inSentence(label: string): string {
+  const [first, second] = Array.from(label);
+  if (first === undefined || second === undefined) return label;
+  const capital = first !== first.toLocaleLowerCase();
+  const lowerNext = second !== second.toLocaleUpperCase() && second === second.toLocaleLowerCase();
+  return capital && lowerNext ? first.toLocaleLowerCase() + label.slice(first.length) : label;
+}
+
 /** «a, b y c» (or «a, b ni c» after a negation), in the reader's language. */
 export function listText(items: readonly string[], negative = false): string {
   if (items.length <= 1) return items[0] ?? "";

@@ -303,7 +303,8 @@ function GroupLine({ group }: { group: UnavailableGroup }) {
           className="flex items-start gap-2 text-caption text-muted-foreground"
         >
           <Clock aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>{t("availability.pending.group", { subjects })}</span>
+          {/* «Llegará» for one, «Llegarán» for several: the verb agrees with the list (UX-323) */}
+          <span>{t("availability.pending.group", { subjects, count: group.subjects.length })}</span>
         </p>
       );
     case "en_revision":

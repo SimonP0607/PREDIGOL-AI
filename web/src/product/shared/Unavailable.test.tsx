@@ -164,6 +164,37 @@ describe("one note per screen", () => {
       renderToStaticMarkup(<UnavailableNotes entries={[{ subject: "goles", state: null }]} />),
     ).toBe("");
   });
+
+  test("the pending line agrees with how many it lists (UX-323)", () => {
+    setLocale("es");
+    const pending = { kind: "pendiente", step: "reglas", reason: "market_not_priced" } as const;
+    const one = text(
+      renderToStaticMarkup(
+        <UnavailableNotes entries={[{ subject: "tarjetas", state: pending }]} />,
+      ),
+    );
+    expect(one).toBe("Aún no disponible: tarjetas. Llegará cuando se publique.");
+    const three = text(
+      renderToStaticMarkup(
+        <UnavailableNotes
+          entries={[
+            { subject: "tarjetas", state: pending },
+            { subject: "córners", state: pending },
+            { subject: "mitades", state: pending },
+          ]}
+        />,
+      ),
+    );
+    expect(three).toBe(
+      "Aún no disponibles: tarjetas, córners y mitades. Llegarán cuando se publiquen.",
+    );
+    setLocale("en");
+    const en = text(
+      renderToStaticMarkup(<UnavailableNotes entries={[{ subject: "cards", state: pending }]} />),
+    );
+    expect(en).toBe("Not available yet: cards. It will come when published.");
+    setLocale("es");
+  });
 });
 
 describe("contrast (WCAG AA) of the tokens the states use", () => {
