@@ -2063,10 +2063,41 @@ def moves_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+LAST_BY_CODE: Final = "IA-372"
+"""IA-372 (PM-05-08, «la importancia del partido», 13-dic-2026): THE LAST MATCH OF THE STAGE. The packet already counted each side's
+matches left in its stage and whether the calendar they were counted on is the whole stage (IA-347), and nothing told the reader that
+a match was the last one: on 13-dic-2026 the 27 matches of the last match day of the league phase of the Conference League and of
+the women's Champions League had one match left, this one, for both sides. The story keeps it as a fact only the code tells
+(``fbi.api.services.story.last_facts``: both sides, one match left, the whole calendar known, a stage whose words are known) and the
+code writes it after the table: «Es el último partido de los dos equipos en la fase de liga.» - "It is both sides' last match of the league
+phase." A match, not a match day: another side of the table may still have a match postponed."""
+
+
+def last_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-372: the sentence of the last match of the stage, as the code writes it - {lang: the sentence} - or None. None for a version
+    whose model tells the table itself."""
+    if not inp.table_by_code:
+        return None
+    facts = [f for f in inp.facts if f.code == story_service.LAST_CODE]
+    if {f.params.get("side") for f in facts} != {"home", "away"}:
+        return None
+    first = facts[0].params
+    if any(f.params.get("stage_es") != first.get("stage_es") or f.params.get("stage_en") != first.get("stage_en") for f in facts):
+        return None
+    refs = [f.ref for side in ("home", "away") for f in facts if f.params.get("side") == side]
+    return {"es": {"text": f"Es el último partido de los dos equipos en {first['stage_es']}.", "refs": refs, "by": BY_CODE},
+            "en": {"text": f"It is both sides' last match of {first['stage_en']}.", "refs": refs, "by": BY_CODE}}
+
+
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
-    """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), what the match would
-    change in it (IA-354) and what each result of a second leg is worth (IA-339)."""
+    """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
+    last match of the stage (IA-372), what the match would change in the table (IA-354) and what each result of a second leg is worth
+    (IA-339)."""
     out = table_told(inp)
+    last = last_told(inp)
+    if last is not None:
+        for lang in ("es", "en"):
+            out[lang].append(dict(last[lang]))
     moves = moves_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(moves[lang])
