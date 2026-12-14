@@ -200,6 +200,26 @@ def _unreviewed(league_season: tuple[int, int], f: Mapping[str, Any], at: dateti
              competition=f.get("competition"), country=f.get("competition_country"))
 
 
+_CHANGED_TOLD: dict[tuple[int, int, str, tuple[tuple[int, str], ...]], str] = {}
+"""IA-379: (league, season, table, its words now) -> the Bogota day this process last wrote that the table's words are no longer the reviewed
+ones (once a day per table and wording, not per packet)."""
+
+
+def _words_changed(league_season: tuple[int, int], group: str, rows: Sequence[ctx.TableRow], f: Mapping[str, Any],
+                   at: datetime) -> None:
+    """IA-379: writes down, once a day per table and wording, that a reviewed season's table no longer carries the words its review read
+    (``fbi.ai.reviewed_words``) and was read without its zones - with the words it carries now, for whoever reads it again."""
+    words = ctx.words_of(rows)
+    key = (league_season[0], league_season[1], group, words)
+    day = local_day(at).isoformat()
+    if _CHANGED_TOLD.get(key) == day:
+        return
+    _CHANGED_TOLD[key] = day
+    log.info("ai.packet.zones_words_changed", league=league_season[0], season=league_season[1], table=group,
+             competition=f.get("competition"), country=f.get("competition_country"),
+             words=[f"{rank}: {description}" for rank, description in words])
+
+
 def three_points_a_win(rows: Sequence[Mapping[str, Any]]) -> bool:
     """IA-354: whether a table counts three points a win and one a draw, by its own rows (home and away wins and draws against
     points). A row without those counts says nothing, and a table with none of them is not known to; a few odd rows are deductions
@@ -780,6 +800,10 @@ class PacketBuilder:
             if not ctx.zones_reviewed(league_season):  # IA-375: a season nobody read against its rules tells no zone, only positions
                 table = ctx.without_zones(table, ctx.ZONE_KINDS)
                 _unreviewed(league_season, f, at)
+            elif not ctx.words_reviewed(league_season, group, filed):
+                # IA-379: nor does a reviewed season whose provider words this table otherwise than its review read
+                table = ctx.without_zones(table, ctx.ZONE_KINDS)
+                _words_changed(league_season, group, filed, f, at)
             table = ctx.without_zones(table, ctx.WITHHELD_ZONES.get(league_season, frozenset()))
             # IA-362: a zone the provider words on more places than the regulations give keeps only its own places
             table = ctx.with_zone_places(table, ctx.ZONE_PLACES.get(league_season, {}))
