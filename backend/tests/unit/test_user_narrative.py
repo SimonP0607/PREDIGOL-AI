@@ -1060,6 +1060,70 @@ def test_a_score_is_the_score_of_a_match_the_sentence_cites_ia380() -> None:
 
 
 
+def test_a_record_at_one_ground_is_not_all_its_matches_there_ia386() -> None:
+    """IA-386: the record at one ground is the side's matches there among its last ten - its last ones there - and 14 days of readers'
+    chronicles told it as all of them: «Como local ha ganado sus cinco partidos disputados» (Benfica, 14-dic), «Como visitante ha perdido
+    sus cinco partidos», «…y ha ganado tres de sus cinco partidos como visitante» after «En sus últimos seis partidos…». Told as the last
+    or the recorded ones it stands; so does a count with no total in it, or one of the meetings (IA-381's)."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def form(side: str, team: str, seq: str) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"))
+
+    def why(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._ground_total_problem(un.fold(text), lang, list(facts)) or ""
+
+    whole = "as all of its matches there"
+    ben, brg = record("home", "Benfica", 5, 5, 0, 0), record("away", "SC Braga", 6, 2, 2, 2)
+    # the readers' chronicles: refused
+    assert whole in why("Como local ha ganado sus cinco partidos disputados.", "es", ben)
+    assert whole in why("En casa ha ganado sus cinco partidos y su xG a favor es de 2,38 por partido, por 1,15 en contra.", "es", ben)
+    assert whole in why("Como visitante ha perdido sus cinco partidos, y promedia 0,85 goles esperados a favor.", "es",
+                        record("away", "Arouca", 5, 0, 0, 5))
+    assert whole in why("En sus últimos seis partidos suma tres victorias, un empate y dos derrotas, con 1,67 puntos por partido, y ha "
+                        "ganado tres de sus cinco partidos como visitante.", "es", form("away", "Rio Ave", "WLDWLW"),
+                        record("away", "Rio Ave", 5, 3, 0, 2))
+    assert whole in why("Ha perdido sus cuatro partidos como visitante en esta competición.", "es", record("away", "Vasco", 4, 0, 0, 4))
+    assert whole in why("Lleva diez partidos sin perder y como visitante ganó sus cuatro encuentros.", "es",
+                        record("away", "Mirassol", 4, 4, 0, 0))
+    assert whole in why("Black Bulls Maputo llega con dos empates en sus dos partidos como local.", "es",
+                        record("home", "Black Bulls Maputo", 2, 0, 2, 0))
+    assert whole in why("Benfica have won all five of their home games.", "en", ben)
+    assert whole in why("Away, Braga have won two of their six matches, with two draws.", "en", brg)
+    assert whole in why("Braga have won two of their six away matches.", "en", brg)
+    # the last or the recorded ones, a run, no total, a meeting, no record cited: stands
+    assert why("Como local ha ganado sus últimos cinco partidos.", "es", ben) == ""
+    assert why("En casa ha ganado cuatro de sus cinco partidos recientes.", "es", record("home", "Lyon", 5, 4, 0, 1)) == ""
+    assert why("Liverpool Montevideo ganó sus tres partidos como visitante en el periodo registrado.", "es",
+               record("away", "Liverpool Montevideo", 3, 3, 0, 0)) == ""
+    assert why("Como visitante ha ganado sus cinco partidos registrados.", "es", record("away", "Godoy Cruz", 5, 5, 0, 0)) == ""
+    assert why("El equipo ha ganado sus 3 partidos como visitante de la muestra.", "es", record("away", "Patro", 3, 3, 0, 0)) == ""
+    assert why("En casa ha ganado sus cinco partidos seguidos.", "es", ben) == ""
+    assert why("Como local ha ganado 5 de 5 partidos.", "es", ben) == ""
+    assert why("En casa tiene un balance de una victoria y tres empates en cuatro partidos, sin derrotas.", "es",
+               record("home", "Felgueiras 1932", 4, 1, 3, 0)) == ""
+    assert why("Benfica have won their last five home games.", "en", ben) == ""
+    assert why("Braga have won two of their six matches in all competitions.", "en", brg) == ""
+    meeting = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Benfica", away="SC Braga", goals_home=2, goals_away=2, winner="draw",
+                home_was="home", months_ago=7, competition="Primeira Liga")
+    assert why("Benfica ha ganado sus tres partidos en casa ante el Braga.", "es", ben, meeting) == ""
+    assert why("Como local ha ganado sus cinco partidos disputados.", "es") == ""
+    talas = F("P:results.away.1", "away", "result", side="away", team="Talasgücü", order=1, venue="away", outcome="W", opponent="Elaziğspor",
+              competition="Türkiye Kupasi", goals_for=2, goals_against=0)
+    assert why("Talasgücü Belediyespor ha ganado sus dos partidos en la Türkiye Kupasi, 2-0 como visitante al Elaziğspor y 2-0 en casa "
+               "ante Kahta 02 Spor.", "es", talas) == ""
+    assert whole in why("Como visitante ha ganado los 5 partidos que ha disputado fuera.", "es", record("away", "Nagoya", 5, 5, 0, 0))
+    assert whole in why("Lleva ocho partidos sin perder y, en casa, ha ganado sus cuatro encuentros.", "es", record("home", "Rapid", 4, 4, 0, 0))
+    assert whole in why("En sus cinco partidos en casa ganó tres, empató uno y perdió uno.", "es", record("home", "Gent", 5, 3, 1, 1))
+    # wired into the check of every sentence
+    of = inp(news=(), home="Benfica", away="SC Braga", facts=(ben,))
+    told = un.check_sentence(un.SentenceOut(text="Como local ha ganado sus cinco partidos disputados.", refs=["P:dossier.teams.home"]),
+                             lang="es", section="home", inp=of) or ""
+    assert whole in told, told
+
+
 def test_a_run_of_the_last_matches_is_told_from_the_results_ia385() -> None:
     """IA-385: 14 days of readers' chronicles told runs of the last matches at every ground that the side's own results contradict -
     «Racing Santander ha ganado sus últimos cinco partidos» of a form ending «…WLWWW», «Millwall have not won in their last five» of a side
