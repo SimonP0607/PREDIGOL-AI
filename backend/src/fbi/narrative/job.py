@@ -2102,15 +2102,54 @@ def last_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
             "en": {"text": f"It is both sides' last match of {first['stage_en']}.", "refs": refs, "by": BY_CODE}}
 
 
+SECURED_BY_CODE: Final = "IA-376"
+"""IA-376 (PM-05-08, «la importancia del partido», 14-dic-2026): A SIDE THAT IS ALREADY THROUGH. On 13-dic-2026, one match from the end
+of the league phase, 18 of the 36 sides of the Conference League and 8 of the 18 of the women's Champions League could no longer finish
+outside the knock-out places, and the chronicle said only where they stood («Brighton es 5.º, en zona de clasificación a la siguiente
+fase»): the places come in tiers that share their words, and a side whose position in them can still change was kept, rightly, from
+«ya no puede salir de ella» (IA-352). The packet proves it (``fbi.ai.context.next_phase_secured``: every match left counted for
+every other side, ties against the claim, the calendar whole and agreeing with the table), the story keeps it as a fact only the code
+tells (``fbi.api.services.story.secured_facts``) and the code writes it after the table and the last match of the stage: «Brighton ya
+está clasificado para la siguiente fase del torneo.» - "Brighton has already qualified for the next phase of the competition." - one
+sentence for both sides when both are («Monaco y St. Truiden ya están clasificados…»). In the words of «pelea por un puesto en la
+siguiente fase del torneo»; never «asegurado» nor "sure" (``FORBIDDEN``: certainty is a word a reader is never told, a fact proved
+is told as what it is)."""
+
+
+def secured_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-376: the sentence of the sides that are already through to the next phase, as the code writes it - {lang: the sentence} - or
+    None. None for a version whose model tells the table itself."""
+    if not inp.table_by_code:
+        return None
+    facts = {f.params.get("side"): f for f in inp.facts if f.code == story_service.SECURED_CODE}
+    sides = [(side, team) for side, team in (("home", inp.home), ("away", inp.away)) if side in facts]
+    if not sides:
+        return None
+    refs = [facts[side].ref for side, _ in sides]
+    if len(sides) == 2:
+        (_, first), (_, second) = sides
+        joint = "e" if re.match(r"h?i(?![aeo])", second, re.IGNORECASE) else "y"
+        es = f"{first} {joint} {second} ya están clasificados para la siguiente fase del torneo."
+        en = f"{first} and {second} have already qualified for the next phase of the competition."
+    else:
+        es = f"{sides[0][1]} ya está clasificado para la siguiente fase del torneo."
+        en = f"{sides[0][1]} has already qualified for the next phase of the competition."
+    return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
+
+
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
-    last match of the stage (IA-372), what the match would change in the table (IA-354) and what each result of a second leg is worth
-    (IA-339)."""
+    last match of the stage (IA-372), which of them is already through to the next phase (IA-376), what the match would change in
+    the table (IA-354) and what each result of a second leg is worth (IA-339)."""
     out = table_told(inp)
     last = last_told(inp)
     if last is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(last[lang]))
+    through = secured_told(inp)
+    if through is not None:
+        for lang in ("es", "en"):
+            out[lang].append(dict(through[lang]))
     moves = moves_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(moves[lang])

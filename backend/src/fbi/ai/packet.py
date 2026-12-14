@@ -172,6 +172,12 @@ match's own stage with the two sides on their new points and every other side on
 reviewer, whose view and whose hash are what they were without it; not the brief; not the agents, whose package names its blocks -
 and it is no fact of the structured reading. The chronicle's story reads it for a sentence the code writes
 (``fbi.api.services.story.move_facts``). The packet's version is what it was: a packet with no such block reads as before."""
+TABLE_SECURED: Final = "table-secured-v1"
+"""IA-376: the packet's ``table_secured`` block - for each side whose place in the competition's own next phase is proved one way or
+the other, whether it can no longer finish outside it (``fbi.ai.context.next_phase_secured``: every match left counted, ties against
+the claim). Present only when a side has secured it. A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``), like ``table_moves``:
+no model is given it and it is no fact of the structured reading; the chronicle's story reads it for a sentence the code writes
+(``fbi.api.services.story.secured_facts``). The packet's version is what it was: a packet with no such block reads as before."""
 MAX_ODD_ROWS: Final = 2
 """IA-354: the rows of a table whose points may differ from three a win and one a draw (a deduction) before the table is taken
 for one that counts points another way - and never more than one row in four."""
@@ -220,7 +226,7 @@ is still to be played, whatever its first date was - 65 matches of the sixty day
 points the side could still gain and the count did not have (La Liga, the Eredivisie and League One read a match short)."""
 
 STAGE_SQL = """
-SELECT (cs.id = %(season)s) AS now, f.round, f.home_team_id, f.away_team_id
+SELECT (cs.id = %(season)s) AS now, f.round, f.home_team_id, f.away_team_id, f.kickoff_at, f.status_group
   FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
  WHERE f.status_group <> 'cancelled'
    AND (cs.id = %(season)s OR cs.id = (
@@ -473,6 +479,20 @@ def _stage_size(matches: list[dict[str, Any]]) -> tuple[int | None, int]:
     return (max(days) if days else None), len({int(t) for x in matches for t in (x["home_team_id"], x["away_team_id"])})
 
 
+def _stage_matches(matches: list[dict[str, Any]], at: datetime) -> tuple[dict[int, int], dict[int, int]]:
+    """IA-376: each side's matches of a stage on the calendar and, of those, the ones not played by ``at`` - a match is played when it
+    kicked off by ``at`` and is finished; a postponed, a scheduled or a live one is still to play."""
+    total: dict[int, int] = {}
+    unplayed: dict[int, int] = {}
+    for x in matches:
+        later = x.get("status_group") != "finished" or x.get("kickoff_at") is None or x["kickoff_at"] > at
+        for t in (int(x["home_team_id"]), int(x["away_team_id"])):
+            total[t] = total.get(t, 0) + 1
+            if later:
+                unplayed[t] = unplayed.get(t, 0) + 1
+    return total, unplayed
+
+
 def content_hash(value: Any) -> str:
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
@@ -564,10 +584,13 @@ class PacketBuilder:
                             "as_of": _ts(changes[-1]["observed_at"])})
 
         content["phase"], tie = self._phase(fixture_id, at, sources, missing)
-        content["standings"], content["stakes"], table_effect, moves = self._standings(f, at, sources, missing)
+        content["standings"], content["stakes"], table_effect, moves, certain = self._standings(f, at, sources, missing)
         if moves is not None:  # IA-354: what each result of this match alone would make of each side's place in the table
             content["table_moves"] = moves
             sources.append({"block": "table_moves", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_MOVES})
+        if certain is not None:  # IA-376: a side that can no longer finish outside the places of the competition's next phase
+            content["table_secured"] = certain
+            sources.append({"block": "table_secured", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_SECURED})
         block = scenarios.scenarios_block(table_effect, scenarios.tie_reading(tie), status=stands[factors.SCENARIOS].status)
         if block is not None:
             content["scenarios"] = block
@@ -708,14 +731,18 @@ class PacketBuilder:
         return phase.as_json(), phase.tie
 
     def _standings(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
-                   ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+                   ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,
+                              dict[str, Any] | None]:
         """Each side's row in the table of the match's own stage, from the newest snapshot taken by ``at``
         (``fbi.competitions.tables``: the mapping the match page uses, cut at this moment). A match whose stage has no table
         says so: it is never described with another stage's table. What a position is worth (``stakes``) is computed only
         from the match's own stage; a knock-out round shows the table of the stage before it as context and no stakes. The
         third value is what the match alone does to that table (``fbi.intel.scenarios``): only for the match's own stage and
         only when both sides are in the same group. The fourth (IA-354): each side's place after each result of the match as the
-        stakes would read it (``ctx.after_match``), under the same conditions and only in a table of three points a win."""
+        stakes would read it (``ctx.after_match``), under the same conditions and only in a table of three points a win. The fifth
+        (IA-376): whether each side can no longer finish outside the places of the competition's own next phase
+        (``ctx.next_phase_secured``) - only from the match's own stage, a calendar known to be whole and a table of three points a
+        win."""
         home, away = int(f["home_team_id"]), int(f["away_team_id"])
         try:
             with self.conn.transaction():
@@ -725,7 +752,7 @@ class PacketBuilder:
             found = None
         if found is None or not found.choice.keys:
             missing.append("standings")
-            return None, None, None, None
+            return None, None, None, None, None
         keys = sorted(set(found.choice.keys.values()))
         rows = _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys})
         mine = {(int(r["team_id"]), str(r["group_key"])): r for r in rows}
@@ -736,6 +763,7 @@ class PacketBuilder:
         calendar = _rows(self.conn, STAGE_SQL, {"season": f["season_id"]}) if own else []
         groups: dict[str, list[ctx.TableRow]] = {}
         read: dict[str, dict[str, Any]] = {}
+        secured: dict[str, bool] = {}
         for side, team in (("home", home), ("away", away)):
             group = found.choice.keys.get(team)
             r = None if group is None else mine.get((team, group))
@@ -776,6 +804,11 @@ class PacketBuilder:
                     read[side] = {"remaining": still, "confederation": conf, "ineligible": ineligible,
                                   "reserve": ctx.reserve_team(f.get(f"{side}_name")),
                                   "three": three_points_a_win([x for x in rows if x["group_key"] == group])}
+                    if whole and read[side]["three"]:  # IA-376: whether the side can still finish outside its next phase's places
+                        total, unplayed = _stage_matches([x for x in of_stage if x["now"]], at)
+                        done = ctx.next_phase_secured(table, team, total, unplayed)
+                        if done is not None:
+                            secured[side] = done
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
                          "form": r["form"], "description": r["description"], "group": group, "teams": len(table) or len(filed),
                          "stage": stage, "selection": found.choice.reason,
@@ -784,7 +817,7 @@ class PacketBuilder:
             stakes[side] = None if st is None else st.as_json()
         if not out:
             missing.append("standings")
-            return None, None, None, None
+            return None, None, None, None, None
         sources.append({"block": "standings", "table": "core.standings", "as_of": _ts(found.snapshot_at),
                         "tables": keys, "selection": found.choice.reason})
         effect = None
@@ -801,7 +834,8 @@ class PacketBuilder:
                      for side, team, other in (("home", home, away), ("away", away, home))}
             if all(sides.values()):
                 moves = {"version": TABLE_MOVES, "basis": "this_match_alone", "group": shared, **sides}
-        return out, stakes, effect, moves
+        certain = {"version": TABLE_SECURED, "basis": "whole_calendar", **secured} if any(secured.values()) else None
+        return out, stakes, effect, moves, certain
 
     def _elo(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
              ) -> dict[str, Any] | None:

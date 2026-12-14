@@ -27,6 +27,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from itertools import pairwise
 from typing import Any, Final, Literal
 
 # ── rest and congestion ──────────────────────────────────────────────────────
@@ -933,6 +934,46 @@ def position_final(rows: Sequence[TableRow], me: TableRow, remaining: int) -> bo
     if at > 0 and rows[at - 1].points - me.points <= max_gain:
         return False
     return not any(r.points + 3 * max(0, total - r.played) >= me.points for r in rows[at + 1:])
+
+
+def next_phase_secured(table: Sequence[TableRow], team_id: int, total: Mapping[int, int], left: Mapping[int, int]) -> bool | None:
+    """IA-376: whether a side in the places of the competition's OWN NEXT PHASE (IA-368's ``playoff``: a league phase's knock-out
+    places, a group's, a finals series') can no longer finish outside them - True, False, or None when it cannot be said.
+
+    On 13-dic-2026, one match from the end of the league phase, 18 of the 36 sides of the Conference League and 8 of the 18 of the
+    women's Champions League could no longer leave the knock-out places, and the chronicle did not say it: ``nothing_left`` asks
+    whether anything at all can change, IA-352 keeps a side whose position in those places can still change from «nothing left», and
+    the places come in tiers that share their words (the round of 16 and the knock-out play-offs). What this says is only the zone as
+    a whole, the way the web words it.
+
+    PROVED, NOT ESTIMATED. The side's worst case is to lose every match it has left; every other side that can then end with AS MANY
+    points or more is counted above it - ties go against the claim, so no tie-breaker is needed - and every match left is counted
+    for every side as a win, two sides that meet included, so the count is never lower than any real outcome. The side has secured
+    the zone when that count still leaves it inside: ``1 + count`` no further down than the zone's last place.
+
+    Said only of a table that reads as such: one row per rank, points in the order of the ranks, the zone a run of the next phase's
+    places from the first place down that leaves somebody out; and only when each side's matches are known - ``total`` (the matches of
+    the stage on the calendar, by side) and ``left`` (those not played, by side) agree with the table for EVERY side (``played`` plus
+    what is left is its whole calendar). A table a match behind its results, a match missing from the calendar, says nothing. Whether
+    the calendar holds the whole stage is the caller's (``whole_calendar``), and so is whether the table counts three points a win."""
+    rows = sorted(table, key=lambda r: r.rank)
+    me = next((r for r in rows if r.team_id == team_id), None)
+    if me is None or len({r.rank for r in rows}) != len(rows) or any(a.points < b.points for a, b in pairwise(rows)):
+        return None
+    zones = table_zones(r.description for r in rows)
+    kinds = [zone_kind(r.description, r.rank, table=zones) for r in rows]
+    at = rows.index(me)
+    if kinds[at] != "playoff" or any(k != "playoff" for k in kinds[:at]):
+        return None  # not in those places, or a zone above them (a title, a promotion) that the side could still go up to
+    end = at
+    while end + 1 < len(rows) and kinds[end + 1] == "playoff":
+        end += 1
+    if end + 1 == len(rows):
+        return None  # every side of the table goes through: no place to secure
+    if any(r.team_id not in total or r.played + left.get(r.team_id, 0) != total[r.team_id] for r in rows):
+        return None
+    above = sum(1 for r in rows if r.team_id != team_id and r.points + 3 * left.get(r.team_id, 0) >= me.points)
+    return above <= end
 
 
 def own_group(table: Sequence[TableRow], team_id: int, pairs: Iterable[tuple[int, int]]) -> list[TableRow]:
