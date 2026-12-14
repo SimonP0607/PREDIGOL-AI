@@ -3179,6 +3179,73 @@ def _count_at_ground_problem(whole: str, lang: str, cited: Sequence[Fact]) -> st
                     f" ({said!r})")
     return None
 
+
+RUN_OF_FORM: Final = "IA-385"
+"""IA-385 (14 days of readers' chronicles to 14-dic-2026): a run of the last matches at EVERY ground that the side's own results
+contradict - «Racing Santander ha ganado sus últimos cinco partidos» of a form ending «…WLWWW», «El Getafe ha perdido sus últimos cinco
+partidos» of «…LLDLL», «Melbourne Victory empató sus últimos seis partidos» of «LDDDDD», «Millwall have not won in their last five» of a
+side whose latest match was a win, «Hull City empató sus dos últimos partidos, 1-1 … y 2-2 …» of its first and fifth results. IA-330 checks a
+count («K de sus últimos M») against the cited form; a run («ganó sus últimos M», «no gana en sus últimos M») went unread, unless it was a
+streak of IA-359's words. Now a run of the last M stands only when the side's cited form or its cited results 1..M (oldest first, ``_last_results``)
+hold it, or - for «sin perder» / «sin ganar» - its cited streak of that kind is of at least M matches. A run at a ground is IA-384's; one in
+a competition, against the rival or about «un equipo que…» (some side) is not judged, nor one in a sentence that cites a meeting."""
+RUN_IN: Final = re.compile(r"\b(?:europe\w*|continental\w*|champions|europa|conference|libertadores|sudamericana|concacaf|afc|caf|uefa"
+                          r"|copa|cup|league|liga|ligue|torneo|tournament|competici\w*|competition\w*|internacional\w*"
+                          r"|international\w*|domestic\w*|nacional\w*|national|oficial\w*|official|derbis?|derbies)\b")
+"""IA-385: the words that put a run in one competition or kind of match («sus dos últimos partidos de Süper Lig», "their last two European
+competition matches"), read in the run's own clause (up to its first punctuation)."""
+RUN_SOME_SIDE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:equipo|conjunto|cuadro|rival|club)(?:es)? (?:que|cuyo)\b[^.;,]{0,20}$"),
+    "en": re.compile(r"\b(?:side|team|club|opponent|rival)s? (?:that|which|who|whose)\b[^.;,]{0,20}$"),
+}
+"""IA-385: «Real Tomayapo recibe a un equipo que no ha perdido en sus últimos cinco partidos» - the run is of the other side, the one not
+named: not judged."""
+
+
+def _run_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Sequence[str]) -> str | None:
+    """IA-385: a run of the last M matches at every ground (``RUN_OF_FORM``) that the side's cited form, results or streak do not hold.
+    ``competitions``: the names a run may be qualified with («sus dos últimos partidos de Süper Lig») - a run in one competition is a
+    record the form does not give, not judged."""
+    if any(f.code.startswith("h2h") or f.code == "first_leg" for f in cited):
+        return None
+    marks = _sides_named(whole, lang, cited)
+    sided = {f.params.get("side") for f in cited if f.code in ("form", "result") and f.params.get("side") in ("home", "away")}
+    names = [fold(c).strip() for c in competitions if isinstance(c, str) and len(c.strip()) >= 3]
+    for m in RUN[lang].finditer(whole):
+        m_raw = m.group("m") or m.group("m2")
+        last = None if m_raw is None else (int(m_raw) if m_raw.isdigit() else COUNT_WORDS[lang].get(m_raw))
+        outcome = OUTCOME_OF.get(m.group("verb"))
+        if not last or outcome is None:
+            continue
+        rest, before = whole[m.end():m.end() + 70], whole[max(0, m.start() - 60):m.start()]
+        if _count_ground(rest, lang) is not None or RECORD_ELSEWHERE[lang].search(rest[:40]) is not None:
+            continue  # at a ground (IA-384), in a competition or against the rival: a record the form does not give
+        clause = re.split(r"[,;:.()]", rest, maxsplit=1)[0]
+        if RUN_IN.search(clause) is not None or any(n in clause for n in names):
+            continue
+        if VENUE_HOME[lang].search(before) is not None or VENUE_AWAY[lang].search(before) is not None:
+            continue  # «como visitante no ganó en sus últimos cuatro»: the ground said first
+        if RUN_SOME_SIDE[lang].search(before) is not None:
+            continue
+        named = [who for pos, who in marks if pos < m.start()]
+        side = named[-1] if named else (next(iter(sided)) if len(sided) == 1 else None)
+        if side is None:
+            continue
+        neg = m.group("neg") is not None
+        seqs = _last_results(cited, side, last)
+        told = [sq[-last:] for sq in seqs]
+        by_results = [(outcome not in sq) if neg else (set(sq) <= {outcome}) for sq in told]
+        streak = "streak_unbeaten" if (neg and outcome == "L") else "streak_winless" if (neg and outcome == "W") else None
+        by_streak = streak is not None and any(f.code == streak and f.params.get("side") == side and isinstance(f.params.get("n"), int)
+                                               and f.params["n"] >= last for f in cited)
+        if any(by_results) or by_streak:
+            continue
+        said = whole[m.start():m.end()]
+        if by_results:
+            return f"tells a run of the last {last} that the cited results contradict ({said!r})"
+        return f"tells a run of the last {last} that no cited result gives ({said!r})"
+    return None
+
 # ── the second leg of a tie: what each result is worth is written by the code (IA-339) ────────────────────────────────
 
 FIRST_LEG: Final[dict[str, re.Pattern[str]]] = {
@@ -4034,6 +4101,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-359
     if (why := _count_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-384
+    if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:
+        return why  # IA-385
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
         if (why := _legs_problem(fold(text), lang, cited, inp, section)) is not None:
             return why
