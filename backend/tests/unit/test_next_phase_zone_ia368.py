@@ -1,6 +1,5 @@
 """IA-368 (accepted by UX in UX-321, 13-dic-2026): the reading names the zone of the competition's own next phase (``playoff``) - in
-its own place and in the distance to it - and the chronicle's sentences of the table and of what the match changes in it are what they
-were. On the provider's tables of 13-dic-2026: the Conference League's league phase (1st-8th to the round of 16, 9th-24th to the knockout
+its own place and in the distance to it - and, since IA-374, the chronicle's sentences of the table and of what the match changes in it tell it too. On the provider's tables of 13-dic-2026: the Conference League's league phase (1st-8th to the round of 16, 9th-24th to the knockout
 play-offs: UEFA, 2026/27) and the A-League Men (top six to the finals series: A-Leagues' 2026/27 rules)."""
 
 from __future__ import annotations
@@ -55,20 +54,29 @@ def test_the_reading_names_the_next_phase_zone_and_the_distance_to_it(monkeypatc
                                          **({"place": "playoff"} if word == "on" else {})}
 
 
-@pytest.mark.parametrize("team", [303, 310, 316, 325, 330])
-def test_the_chronicle_tells_the_table_as_before(monkeypatch: pytest.MonkeyPatch, team: int) -> None:
-    """The sentence of the table is the same with the new facts and without them (as the reading gave them before IA-368)."""
-    monkeypatch.setenv("FBI_CONTEXT_PLACES", "on")
+@pytest.mark.parametrize(("team", "sentence"), [
+    (303, "X es 3.º, en zona de clasificación a la siguiente fase."),
+    (310, "X es 10.º, en zona de clasificación a la siguiente fase."),
+    (316, "X es 16.º, en zona de clasificación a la siguiente fase."),
+    (325, "X es 25.º en la tabla, a 1 punto de la zona de clasificación a la siguiente fase."),
+    (330, "X es 30.º en la tabla, a 2 puntos de la zona de clasificación a la siguiente fase."),
+    (336, "X es 36.º en la tabla y ya no se juega nada en ella."),
+])
+@pytest.mark.parametrize("word", ["on", "shadow"])
+def test_the_chronicle_tells_the_next_phase_ia374(monkeypatch: pytest.MonkeyPatch, team: int, sentence: str, word: str) -> None:
+    """IA-374: the sentence of the table tells the zone of the next phase as the reading does, in the web's words. The two tiers of a
+    league phase (1st-8th to the round of 16, 9th-24th to the knockout play-offs) are one zone and stakes-v6 words both «playoff»: no
+    distance from one to the other (the 10th is one point off the 8th, said of no one). Out of it, the points to its last place; the 36th,
+    who cannot reach it with the match left, has nothing to play for."""
+    monkeypatch.setenv("FBI_CONTEXT_PLACES", word)
     content = _content("X", _stakes(UECL, team, 1))
     facts = [f for f in (*story.reading_facts(content), *story.rank_facts(content)) if f.code in job.TABLE_CODES
              and f.params.get("side") == "home"]
-    before = [f for f in facts if f.params.get("zone") != "playoff"]
-    assert job.side_table("X", facts) == job.side_table("X", before)
     told = job.side_table("X", facts)
-    assert told is not None and "clasificación" not in told[0]
+    assert told is not None and told[0] == sentence
 
 
-def test_what_the_match_changes_in_the_table_does_not_name_the_next_phase_yet() -> None:
-    assert "playoff" in reading.ZONES and "playoff" not in reading.CHRONICLE_ZONES
-    assert story._told_zone("playoff", 10) == story._UNTOLD
+def test_what_the_match_changes_in_the_table_names_the_next_phase_ia374() -> None:
+    assert "playoff" in reading.ZONES and reading.CHRONICLE_ZONES == reading.ZONES
+    assert story._told_zone("playoff", 10) == "playoff"
     assert story._told_zone("relegation", 18) == "relegation" and story._told_zone(None, 12) is None

@@ -340,18 +340,19 @@ CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE})
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
 _UNTOLD: Final = "?"
-_WORTH: Final[dict[str | None, int]] = {"title": 3, "europe": 2, "promotion": 2, None: 1, "relegation": 0}
-"""IA-354: which of two places of a table is the better one - the top, a zone that leads up or abroad, no zone, the relegation zone."""
+_WORTH: Final[dict[str | None, int]] = {"title": 3, "europe": 2, "promotion": 2, "playoff": 2, None: 1, "relegation": 0}
+"""IA-354: which of two places of a table is the better one - the top, a zone that leads up, abroad or to the competition's next phase
+(IA-374), no zone, the relegation zone."""
 
 
 def _told_zone(zone: Any, rank: Any) -> str | None:
-    """IA-354: a zone as the chronicle tells it - one of the reading's own (``reading.CHRONICLE_ZONES``), None for a place in no zone, and
-    ``_UNTOLD`` for what is not told as a zone: the places of the competition's own next phase, a row the table's reading does not
-    know, and a «title» zone that is not the first place (a table with no relegation words reads «title» wherever it reads
-    «Champions»: only the 1st leads)."""
+    """IA-354: a zone as the chronicle tells it - one of the reading's own (``reading.CHRONICLE_ZONES``: since IA-374 the places of the
+    competition's own next phase too), None for a place in no zone, and ``_UNTOLD`` for what is not told as a zone: a row the table's
+    reading does not know, and a «title» zone that is not the first place (a table with no relegation words reads «title» wherever it
+    reads «Champions»: only the 1st leads)."""
     if zone is None:
         return None
-    if zone not in reading_service.CHRONICLE_ZONES or (zone == "title" and _int(rank) != 1):  # IA-368: no next phase yet
+    if zone not in reading_service.CHRONICLE_ZONES or (zone == "title" and _int(rank) != 1):
         return _UNTOLD
     return str(zone)
 
@@ -374,7 +375,7 @@ def _falls_for_sure(now: str | None, after: str | None, below: Mapping[str, Any]
         return set(zones) == {"relegation"}
     if now == "title":
         return True
-    if after is None and now in ("promotion", "europe"):
+    if after is None and now in ("promotion", "europe", "playoff"):  # IA-374: out of the next phase's places
         return now not in zones and not (now == "promotion" and bool(below.get("shifting")))
     return False
 

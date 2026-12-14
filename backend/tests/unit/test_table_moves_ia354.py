@@ -216,14 +216,22 @@ def test_nothing_is_told_of_a_table_that_is_not_read_as_one(monkeypatch: Any) ->
     # a lower part of a split league counted from 1 (IA-352, Finland's «Relegration Group»)
     part = content(league(POINTS, TOP), 8, 9, group="Relegration Group", stage="Relegation Group")
     assert moves(part) == []
-    # the places of the competition's own next phase are no zone the chronicle tells (a liguilla, a league phase): nothing in or out
+    # IA-374: the places of the competition's own next phase (a liguilla, a league phase) are a zone the chronicle tells: the 7th, one
+    # point behind the 6th, gets in with a win (with the others on today's points: 20 points, level with the 4th); the 6th drops out
+    # with a defeat whatever the others do (six sides would have more points, and none below can be the next phase)
     liguilla = dict.fromkeys(range(1, 7), "Promotion - Liga MX (Play Offs: Quarter-finals)")
     phase = content(league([30, 28, 27, 20, 19, 18, 17, 12, 11, 5], liguilla), 7, 6)
     assert phase["stakes"]["away"]["zone"] == "playoff" and phase["table_moves"]["home"]["win"]["places"][0]["zone"] == "playoff"
-    assert moves(phase) == []
+    assert moves(phase) == [("P:table_moves.home.win", {"kind": "up", "on": "win", "zone_now": None, "zone": "playoff"}),
+                            ("P:table_moves.away.loss", {"kind": "down", "on": "loss", "zone_now": "playoff", "zone": None})]
+    assert told(phase) == ["Visitante saldría de la zona de clasificación a la siguiente fase si pierde.",
+                           f"{PREMISE_ES}Local entraría en zona de clasificación a la siguiente fase si gana."]
+    assert told(phase, "en") == ["Visitante would drop out of the places for the next phase with a defeat.",
+                                 f"{PREMISE_EN}Local would move into the places for the next phase with a win."]
     # a «title» zone that is not the first place (a table with no relegation words reads «title» wherever it reads «Champions»)
     assert story._told_zone("title", 1) == "title" and story._told_zone("title", 2) == story._UNTOLD
-    assert story._told_zone(None, 4) is None and story._told_zone("playoff", 4) == story._told_zone("other", 9) == story._UNTOLD
+    assert story._told_zone(None, 4) is None and story._told_zone("other", 9) == story._UNTOLD
+    assert story._told_zone("playoff", 4) == "playoff", "IA-374: the next phase is told"
     # a packet without the block, with half of it, or with a side's stakes missing: no fact, never an error
     for broken in ({**six, "table_moves": None}, {**six, "table_moves": {"home": {"win": {"places": "x"}, "loss": {"places": [None, 3]}}}},
                    {**six, "table_moves": {"home": {"win": {"places": []}}, "away": {"win": {"best": {"rank": 8, "zone": None}}}}},
