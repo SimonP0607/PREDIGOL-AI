@@ -1060,6 +1060,78 @@ def test_a_score_is_the_score_of_a_match_the_sentence_cites_ia380() -> None:
 
 
 
+def test_a_count_at_one_ground_is_told_from_its_record_ia384() -> None:
+    """IA-384: 14 days of readers' chronicles told counts of results AT ONE GROUND that nothing cited gives - «Lokomotiva ha ganado dos
+    de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa», from forms of every
+    ground; «perdió sus últimos cuatro encuentros en casa» from a record at home of five matches with a draw, in no order. Only the side's
+    cited ``venue_record`` (the ground it plays today), or its cited last results in order, can hold one."""
+    def said(text: str, lang: str, home: str, away: str, *facts: story.Fact) -> str:
+        of = inp(news=(), home=home, away=away, facts=facts)
+        refs = sorted({f.ref for f in facts})
+        return un.check_sentence(un.SentenceOut(text=text, refs=refs), lang=lang, section="summary", inp=of) or ""
+
+    def form(side: str, team: str, seq: str) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"))
+
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def result(side: str, team: str, order: int, venue: str, outcome: str) -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, order=order, venue=venue, outcome=outcome,
+                 opponent="Rival FC", competition="Liga", goals_for=1 if outcome != "L" else 0, goals_against=1 if outcome != "W" else 0)
+
+    refused = "tells a record"
+    # the readers' chronicles: false or unsaid, refused
+    lok, din = "Lokomotiva", "Dinamo Zagreb"
+    why = said("Dinamo llega con cuatro victorias en sus últimos seis partidos, mientras que Lokomotiva ha ganado dos de sus últimos seis "
+               "en casa.", "es", lok, din, form("home", lok, "LLWLWD"), form("away", din, "WLWWWL"))
+    assert refused in why and "at home of the home side that no cited record" in why, why
+    assert refused in said("Dinamo arrives with four wins in its last six matches, while Lokomotiva has won two of its last six at home.",
+                           "en", lok, din, form("home", lok, "LLWLWD"), form("away", din, "WLWWWL"))
+    por, est = "FC Porto", "Estrela"
+    assert refused in said("El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa.", "es", por, est,
+                           form("away", est, "LLLWDW"))
+    assert refused in said("Estrela have won only once in their last six matches away from home.", "en", por, est,
+                           form("away", est, "LLLWDW"))
+    wor, lee = "Workington", "Leek Town"
+    assert refused in said("Workington llega sin ganar en cinco partidos, mientras que Leek Town no ha perdido sus dos últimos partidos de "
+                           "liga como local.", "es", lee, wor, record("away", wor, 5, 2, 0, 3), form("home", lee, "WLDDLW"))
+    assert refused in said("Workington have gone five matches without a win, while Leek Town have not lost their last two league matches "
+                           "at home.", "en", lee, wor, record("away", wor, 5, 2, 0, 3), form("home", lee, "WLDDLW"))
+    bol = "Boluspor"
+    why = said("Boluspor perdió sus últimos cuatro encuentros en casa.", "es", bol, "Sakaryaspor", record("home", bol, 5, 0, 1, 4))
+    assert refused in why and "the cited record of its matches there does not give" in why, why
+    assert refused in said("Boluspor have lost their last four at home.", "en", bol, "Sakaryaspor", record("home", bol, 5, 0, 1, 4))
+    assert refused in said("Hajer has not won in its last five home matches.", "en", "Hajer", "Al-Fateh", record("home", "Hajer", 5, 1, 1, 3))
+    assert refused in said("Lokomotiva ha ganado tres de sus últimos seis en casa.", "es", lok, din, record("home", lok, 6, 2, 1, 3))
+    # the record of the ground, cited and saying it: stands (real sentences)
+    assert refused not in said("Kashima suma tres victorias y dos empates en sus últimos cinco partidos como local.", "es", "Kashima",
+                               "Urawa", record("home", "Kashima", 5, 3, 2, 0))
+    assert refused not in said("Como visitante tiene dos victorias y dos empates en sus últimos cuatro partidos fuera de casa.", "es",
+                               "Vitesse", "Volendam", record("away", "Volendam", 4, 2, 2, 0))
+    assert refused not in said("Heracles ganó sus últimos cuatro partidos como local.", "es", "Heracles", "PEC Zwolle",
+                               record("home", "Heracles", 4, 4, 0, 0))
+    assert refused not in said("Gol Gohar empató sus dos últimos partidos en casa.", "es", "Gol Gohar", "Sepahan",
+                               record("home", "Gol Gohar", 2, 0, 2, 0))
+    assert refused not in said("Orduspor 1967 arrives as host with four wins in its last four home matches.", "en", "Orduspor 1967",
+                               "Fatih Karagümrük", record("home", "Orduspor 1967", 4, 4, 0, 0))
+    assert refused not in said("Lokomotiva ha ganado dos de sus últimos seis en casa.", "es", lok, din, record("home", lok, 6, 2, 1, 3))
+    # ... or its cited results in order, at that ground
+    bur = "Burnley"
+    assert refused not in said("Burnley ha ganado sus dos últimos partidos como visitante.", "es", "Everton", bur,
+                               result("away", bur, 1, "away", "W"), result("away", bur, 2, "home", "D"), result("away", bur, 3, "away", "W"))
+    assert refused in said("Burnley ha ganado sus tres últimos partidos como visitante.", "es", "Everton", bur,
+                           result("away", bur, 1, "away", "W"), result("away", bur, 2, "home", "D"), result("away", bur, 3, "away", "W"))
+    # a count of every ground, the match's own ground, a streak (IA-359's) or an infinitive: not judged
+    assert refused not in said("Reddis juega en casa ante un Racing Santander que ha ganado cinco de sus últimos seis partidos.", "es",
+                               "Reddis", "Racing Santander", form("away", "Racing Santander", "WWLWWW"))
+    assert refused not in said("El City llega como visitante con cuatro victorias en sus últimos seis partidos.", "es", "Crystal Palace",
+                               "Manchester City", form("away", "Manchester City", "WWLWLW"))
+    assert refused not in said("Lleva cuatro partidos sin perder y no ha conseguido ganar en sus últimos cinco en casa.", "es", lok, din,
+                               record("home", lok, 5, 3, 2, 0))
+
+
 def test_the_meetings_are_told_as_they_are_ia381() -> None:
     """IA-381: the head-to-head is the LAST meetings PrediGol holds, the first the latest. The readers' chronicles of two weeks told a
     total no fact gives («Los dos equipos se han enfrentado ocho veces», of Villarreal - Real Sociedad) and, as the latest meeting, one
@@ -2216,7 +2288,9 @@ def test_a_record_of_the_last_matches_is_checked_against_the_cited_results_ia330
     assert why("Manchester United ha ganado tres de sus últimos cuatro partidos.") is None  # WWWL: the last four, oldest first
     assert "the cited results contradict" in (why("Manchester United have won four of their last five.", "en") or "")
     assert why("Manchester United have lost two of their last five.", "en") is None
-    assert why("Manchester United ha ganado cuatro de sus últimos seis partidos en casa.") is None  # at home: not judged
+    at_home = "Manchester United ha ganado cuatro de sus últimos seis partidos en casa."
+    assert un._record_problem(un.fold(at_home), "es", list(form)) is None  # at home: not IA-330's to judge, the form has every ground
+    assert "tells a record at home of the home side" in (why(at_home) or "")  # IA-384: only a cited record at home can hold it
     away = tuple(f"P:result.away.{i}" for i in (1, 2, 3))
     assert why("Liverpool suma una victoria en sus últimos tres partidos.", refs=away) is None
     assert "the cited results contradict" in (why("Liverpool suma dos victorias en sus últimos tres partidos.", refs=away) or "")
