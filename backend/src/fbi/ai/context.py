@@ -30,6 +30,8 @@ from datetime import datetime
 from itertools import pairwise
 from typing import Any, Final, Literal
 
+from fbi.ai.reviewed_words import REVIEWED_WORDS
+
 # ── rest and congestion ──────────────────────────────────────────────────────
 
 def rest_days(kickoff: datetime, previous: datetime | None) -> float | None:
@@ -838,6 +840,26 @@ def zone_review_of(league_season: tuple[int, int]) -> bool:
 zones_reviewed = zone_review_of
 """IA-375: the rule the packet reads (``fbi.ai.packet``). The tests' leagues are made up: they read every season as reviewed
 (``tests/conftest.py``), except the tests of this rule, which put ``zone_review_of`` back."""
+
+
+def words_of(rows: Iterable[TableRow]) -> tuple[tuple[int, str], ...]:
+    """IA-379: a table's words as ``fbi.ai.reviewed_words`` keeps them - each rank that carries a description and that description, sorted."""
+    return tuple(sorted((r.rank, r.description) for r in rows if r.description))
+
+
+def words_as_reviewed_of(league_season: tuple[int, int], group: str, rows: Iterable[TableRow]) -> bool:
+    """IA-379 (plan, front 1, 1.3): whether the provider still words this table of a reviewed season as it did when its zones were read
+    against its rules (``fbi.ai.reviewed_words.REVIEWED_WORDS``) - the same descriptions on the same ranks of the same table (``group``, as
+    the provider files it). False for a table the review did not see. A review read against other words is no review: on 13-dic-2026 at
+    23:56 UTC, hours after its review, the provider moved the 4th of the championship group of Ecuador's Liga Pro from the Copa
+    Libertadores to the Sudamericana. Pure."""
+    reviewed = REVIEWED_WORDS.get(league_season, {}).get(group)
+    return reviewed is not None and words_of(rows) == reviewed
+
+
+words_reviewed = words_as_reviewed_of
+"""IA-379: the rule the packet reads (``fbi.ai.packet``). The tests' leagues are made up: they read every table's words as reviewed
+(``tests/conftest.py``), except the tests of this rule, which put ``words_as_reviewed_of`` back."""
 
 
 def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:
