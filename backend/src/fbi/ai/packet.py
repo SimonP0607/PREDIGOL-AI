@@ -27,11 +27,13 @@ from decimal import Decimal
 from typing import Any, Final
 
 import psycopg
+import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai import context as ctx
 from fbi.ai.absences import absences_as_of, checked_at_as_of
+from fbi.ai.calendar import local_day
 from fbi.ai.evidence import STALE_AFTER
 from fbi.ai.pricing import approx_tokens
 from fbi.catalog.neutral_store import rule_in_force
@@ -173,6 +175,23 @@ and it is no fact of the structured reading. The chronicle's story reads it for 
 MAX_ODD_ROWS: Final = 2
 """IA-354: the rows of a table whose points may differ from three a win and one a draw (a deduction) before the table is taken
 for one that counts points another way - and never more than one row in four."""
+
+
+log = structlog.get_logger(__name__)
+
+_UNREVIEWED_TOLD: dict[tuple[int, int], str] = {}
+"""IA-375: league season -> the Bogota day this process last wrote that its zones are not told (once a day per season, not per packet)."""
+
+
+def _unreviewed(league_season: tuple[int, int], f: Mapping[str, Any], at: datetime) -> None:
+    """IA-375: writes down, once a day per league season, that a table of a season nobody reviewed was read without its zones - the list
+    of seasons to read against their rules (``ctx.REVIEWED_ZONES``)."""
+    day = local_day(at).isoformat()
+    if _UNREVIEWED_TOLD.get(league_season) == day:
+        return
+    _UNREVIEWED_TOLD[league_season] = day
+    log.info("ai.packet.zones_unreviewed", league=league_season[0], season=league_season[1],
+             competition=f.get("competition"), country=f.get("competition_country"))
 
 
 def three_points_a_win(rows: Sequence[Mapping[str, Any]]) -> bool:
@@ -730,6 +749,9 @@ class PacketBuilder:
             table = ctx.own_group(filed, team, [(int(x["home_team_id"]), int(x["away_team_id"])) for x in of_stage if x["now"]])
             # IA-358: a zone the provider words that the competition does not have this season is not read
             league_season = (int(f["provider_league_id"] or 0), int(f["season"] or 0))
+            if not ctx.zones_reviewed(league_season):  # IA-375: a season nobody read against its rules tells no zone, only positions
+                table = ctx.without_zones(table, ctx.ZONE_KINDS)
+                _unreviewed(league_season, f, at)
             table = ctx.without_zones(table, ctx.WITHHELD_ZONES.get(league_season, frozenset()))
             # IA-362: a zone the provider words on more places than the regulations give keeps only its own places
             table = ctx.with_zone_places(table, ctx.ZONE_PLACES.get(league_season, {}))
