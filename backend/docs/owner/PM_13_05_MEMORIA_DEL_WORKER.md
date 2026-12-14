@@ -143,6 +143,18 @@ SELECT job_type, count(*) n, round(avg((params->'_mem'->'release'->>'freed_mib')
 **Vuelta atrás de este PR**: `FBI_WORKER_MEMTRIM=0` y `predigolctl up` (devuelve el worker a su comportamiento anterior, salvo el pase de
 `stats_documents` tras un arranque, que se retira con un `revert`).
 
+## Lo que siguió (13-dic-2026, BE-119)
+
+* Libro `_mem` de los 7 días anteriores: `research_monitor` sube +2.270 MiB de media sobre su arranque (máx. +2.411) y pasa de 2.800 MiB
+  en sus 7 ejecuciones: él solo explica que el worker toque su tope cada día (máximos diarios de 2.988 a 3.084 MiB del 27-nov al 13-dic;
+  `oom=false`). `pick_pipeline` (+232 de media, picos raros de +2.411) y `ai_cycle` (+27 de media, picos raros de +2.177) le siguen.
+* `period_stats` (PM-05-01) era el único trabajo nuevo del plan que seguía en el proceso del worker (+1 MiB de media, +14 MiB de máximo):
+  desde BE-119 corre en un proceso propio (`python -m scripts.period_stats run`, 384 MiB de tope, 20 minutos como mucho, solo con 128 MiB
+  libres en el contenedor). `catalogue_refresh` es anterior al plan; el plan solo le añadió la consulta de vigilancia del catálogo.
+* `research_monitor`: la decisión del 26-nov (sacarlo del proceso del worker) sigue en pie y es de la zona de Intelligence
+  (`fbi.research`). Un proceso propio dentro del mismo contenedor evita que el worker conserve esa memoria, pero no baja el pico del
+  contenedor (el tope de 3 GiB es del contenedor): para bajarlo, la pasada tiene que gastar menos (por lotes) o correr fuera del worker.
+
 ## Vuelta atrás
 
 `FBI_WORKER_MEMWATCH=0` en `/etc/predigol/app.env` y `predigolctl up`: el worker deja de medir. Las claves `_mem` ya escritas se
