@@ -752,6 +752,7 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (42, 2026): "League Two (England)",
     (43, 2026): "National League (England)",
     (51, 2026): "National League - South (England)",
+    (50, 2026): "National League - North (England)",
     (44, 2026): "FA WSL (England)",
     (140, 2026): "La Liga (Spain)",
     (141, 2026): "Segunda División (Spain)",
@@ -762,6 +763,7 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (79, 2026): "2. Bundesliga (Germany)",
     (80, 2026): "3. Liga (Germany)",
     (82, 2026): "Frauen Bundesliga (Germany)",
+    (64, 2026): "Feminine Division 1 (France)",
     (61, 2026): "Ligue 1 (France)",
     (62, 2026): "Ligue 2 (France)",
     (94, 2026): "Primeira Liga (Portugal)",
@@ -826,9 +828,17 @@ provider's words of both tables of 13-dic («Play Offs: 1/8-finals» from the 1s
 oito partidas contra os adversários definidos em sorteio. Os oito melhores colocados na classificação geral avançarão às quartas de final,
 enquanto os dois últimos serão rebaixados ao Paulistão A2 de 2028» (the Federação Paulista de Futebol, «Conheça o regulamento do Paulistão
 Sil 2027», 25-nov-2026, futebolpaulista.com.br); the provider's words of its table of 29-nov-2026: «Promotion - Paulista (Play Offs:
-Quarter-finals)» from the 1st to the 8th, «Relegation - Paulista A2 (First stage)» on the 15th and the 16th, none between. A season is
-added the day its zones are read against its own rules, with the source in the commit that adds it; a season is never added because the
-provider's words look right."""
+Quarter-finals)» from the 1st to the 8th, «Relegation - Paulista A2 (First stage)» on the 15th and the 16th, none between. IA-382, on
+14-dic-2026: the National League North of 2026-27, with 24 clubs as the National League South (read on 13-dic): its champion goes up, the
+2nd and the 3rd to the play-off semi-finals, the 4th to the 7th to the quarter-finals and the four last down - «Promotion to National
+League», «Qualification for the National League North play-off semi-finals» (2nd, 3rd), «… quarter-finals» (4th to 7th), «Relegation to
+the Northern Premier League / Southern Football League» (21st to 24th) in en.wikipedia «2026-27 National League» (its table of 9-dic), and
+four went down from it in 2025-26 (Curzon Ashton, Alfreton Town, Peterborough Sports, Leamington); the provider's words of its table of
+12-dic say the same, place by place. And the Arkema Première Ligue (the French women's first division) of 2026-27, 12 clubs: «Une phase
+finale réunissant les quatre premières équipes», «1er au 4e : demi-finale», «11e et 12e : relégation» (fr.wikipedia «Championnat de France
+féminin de football 2026-2027»), as the provider's words of 13-dic: «Promotion - Premiere Ligue Women (Play Offs: Semi-finals)» from the
+1st to the 4th, «Relegation - Seconde Ligue Women» on the 11th and the 12th. A season is added the day its zones are read against its own
+rules, with the source in the commit that adds it; a season is never added because the provider's words look right."""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:
