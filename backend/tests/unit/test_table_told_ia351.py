@@ -174,7 +174,9 @@ def test_the_points_to_the_zones_next_to_it() -> None:
     assert said(u=(-1, "promotion"), d=(-2, "relegation")) is None
     assert said(u=(8, "relegation"), d=(4, "relegation"), p={"pressure": "relegation"}) is None, \
         "in no zone and below a relegation zone (K League 1, 10-dic-2026): a table that does not read"
-    assert said(d=(3, "promotion")) is None and said(u=(3, "playoff")) is None, "a side in no zone: the places above and the relegation below"
+    assert said(d=(3, "promotion")) is None, "a side in no zone: the places above and the relegation below"
+    assert es(u=(3, "playoff")) == f"{T} está a 3 puntos de la zona de clasificación a la siguiente fase.", (
+        "IA-374: and the competition's own next phase, in the web's words")
 
 
 def test_the_leader_its_lead_and_the_points_to_it() -> None:
