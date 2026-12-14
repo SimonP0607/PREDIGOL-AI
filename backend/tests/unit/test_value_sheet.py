@@ -72,6 +72,23 @@ def test_what_no_process_claims_goes_to_otros_and_the_total_reconciles_with_the_
     assert off["total"]["reconciles"] is False
 
 
+
+def test_cents_rounded_line_by_line_do_not_read_as_a_sheet_that_does_not_reconcile_ia383() -> None:
+    """IA-383: the capability report rounds each capability to cents and gives its exact sum beside the ledger (``rows_usd``). Seven lines
+    of cents can stray from it: on 14-dic-2026 the sheet read US$ 55.00 against a ledger of 54.98, «concilia: False», with every row
+    claimed. The check is the exact sum against the ledger; the lines are still shown in cents."""
+    caps = [cap("production.review", "21.15", 460), cap("research.search", "10.00", 700), cap("research.extraction", "1.72", 900),
+            cap("production.brief", "5.53", 1712), cap("deliberation.council", "5.99", 1272), cap("chronicles.chronicle", "9.99", 6180),
+            cap("rest.learning", "0.62", 112)]
+    rep = report(caps, "54.98")
+    rep["total"]["rows_usd"] = "54.983117"
+    d = vs.sheet(rep, r4(), COUNTS, days=7)
+    assert d["total"]["sheet_usd"] == "55.00" and d["total"]["exact_usd"] == "54.98" and d["total"]["reconciles"] is True
+    assert "sin redondear US$ 54.98" in "\n".join(vs.lines(d))
+    rep["total"]["rows_usd"] = "54.90"
+    assert vs.sheet(rep, r4(), COUNTS, days=7)["total"]["reconciles"] is False, "a row the ledger does not have is still told"
+    assert "exact_usd" in doc()["total"] and doc()["total"]["reconciles"] is True, "a report without rows_usd: the lines' sum, as before"
+
 def test_loose_spend_is_added_so_the_sheet_never_hides_a_row_no_capability_claims() -> None:
     d = vs.sheet(report(CAPS, "44.43", loose="1.00"), r4(), COUNTS, days=30)
     assert d["sin_capacidad_usd"] == "1.00" and d["total"]["sheet_usd"] == "44.43" and d["total"]["reconciles"] is True

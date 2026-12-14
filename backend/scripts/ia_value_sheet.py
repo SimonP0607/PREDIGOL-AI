@@ -50,6 +50,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     options = "-c TimeZone=UTC -c default_transaction_read_only=on -c statement_timeout=90000"
     docs: list[dict[str, Any]] = []
     with psycopg.connect(args.dsn or platform.database.psycopg_url, options=options) as conn:
+        # IA-383: each window in one snapshot - the rows of the capability report and the ledger's totals are two statements, and under
+        # READ COMMITTED a call committed between them made them differ by a few cents (7 days on 14-dic-2026: 54.98 against 55.00)
+        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         now = datetime.now(UTC)
         for d in windows:
             docs.append(build(conn, now=now, days=d))
