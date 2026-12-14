@@ -46,7 +46,7 @@ No se juzga:
     - Diez cuentan algo que ningún dato dice: Lokomotiva y Leek Town, sin registro en casa; Zenit y Boluspor, con un orden que el registro no da; Wolves, una diferencia de goles.
   - Otras 9 ya las rechazaba otro control, la mayoría IA-359.
   - En 5 crónicas el párrafo de riesgos se queda vacío y se conserva sin él. Ninguna se retira entera.
-  - Entre las crónicas a la vista de hoy, 14-dic, pierde su frase la de Lokomotiva – Dinamo (saque a las 17:00 UTC), en la primera vuelta del trabajo después del despliegue.
+  - Ninguna crónica a la vista a las 12:30 UTC del 14-dic tiene una de esas frases. La de Lokomotiva – Dinamo que la decía (escrita a las 05:29 UTC) se reescribió a las 11:17 sin ella. Los lectores la vieron durante esas seis horas.
 - **Un fallo encontrado al medir y corregido antes de abrir el PR.** La primera versión leía «empates» como el verbo «empatar» en «dos victorias y dos empates en sus últimos cuatro partidos fuera de casa». Así rechazaba 8 frases ciertas. La racha se lee ahora solo con un verbo («ganó», «ha perdido», «empataron»), nunca con su sustantivo ni su infinitivo. La segunda medición no rechaza ninguna frase cierta.
 
 ## Coste
