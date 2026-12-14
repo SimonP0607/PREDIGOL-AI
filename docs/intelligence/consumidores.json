@@ -37,7 +37,7 @@
    "sin_pruebas": 15
   },
   "chronicle_v4": {
-   "archivos": 38,
+   "archivos": 39,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/chronicle_stat_check.py",
@@ -45,6 +45,7 @@
     "backend/scripts/intel_baseline.sql",
     "backend/src/fbi/ai/capability_budget.py",
     "backend/src/fbi/ai/outputs.py",
+    "backend/src/fbi/ai/value_sheet.py",
     "backend/src/fbi/ai/value_sheet_readers.py",
     "backend/src/fbi/api/contracts/intelligence/match_v2.py",
     "backend/src/fbi/api/routers/intelligence.py",
@@ -72,7 +73,7 @@
    ],
    "etiqueta": "crónica única (chronicle-v4)",
    "paquetes": {
-    "ai": 3,
+    "ai": 4,
     "api": 4,
     "apps": 1,
     "chronicle": 13,
@@ -81,13 +82,13 @@
     "scripts": 3
    },
    "por_clase": {
-    "módulo": 16,
+    "módulo": 17,
     "prueba": 12,
     "ruta": 4,
     "script": 3,
     "trabajo": 3
    },
-   "sin_pruebas": 26
+   "sin_pruebas": 27
   },
   "decision_families": {
    "archivos": 69,
@@ -1145,7 +1146,7 @@
    "sin_pruebas": 10
   },
   "user_narrative": {
-   "archivos": 28,
+   "archivos": 29,
    "consumidores": [
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
@@ -1177,7 +1178,7 @@
    },
    "por_clase": {
     "módulo": 7,
-    "prueba": 13,
+    "prueba": 14,
     "ruta": 4,
     "trabajo": 1,
     "web": 3

@@ -1,4 +1,4 @@
-"""RP-12.1: the value sheet per AI process (value-sheet-v1) - useful unit written in advance, costs from the ledger's report, nothing decided."""
+"""RP-12.1: the value sheet per AI process (value-sheet-v2) - useful unit written in advance, costs from the ledger's report, nothing decided."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def r4(selections: int = 601, common: int = 600, agree_reject: int = 540, kept_s
 
 
 COUNTS = vs.Counts(fixtures=692, fixtures_with_web_facts=269, web_facts=1000, web_facts_confirmed=200, web_facts_probable=300,
-                   chronicles_written=100, chronicles_valid=90)
+                   chronicles_written=100, chronicles_valid=90, readers_answers=120, readers_accepted=110)
 CAPS = [cap("production.review", "26.20", 2000), cap("research.search", "8.00", 700), cap("research.extraction", "1.00", 900),
         cap("production.brief", "6.00", 2000), cap("chronicles.chronicle", "2.00", 100), cap("narrator.pick_why", "0.23", 5)]
 
@@ -103,8 +103,21 @@ def test_an_empty_window_is_without_sample_not_a_measurement() -> None:
 
 def test_it_decides_nothing_and_prints_each_rate_with_its_cases() -> None:
     d = doc()
-    assert d["decides"] is False and d["version"] == "value-sheet-v1"
+    assert d["decides"] is False and d["version"] == "value-sheet-v2"
     text = "\n".join(vs.lines(d))
     assert "no decide nada" in text and "60/600" in text and "IC95" in text and "sin unidad útil medible" in text
 
 
+def test_the_readers_chronicle_and_the_v4_are_two_lines_with_their_own_units_ia387() -> None:
+    """IA-387: v1 had one line of chronicles whose cost added the readers' ledger and the v4's and whose units were only the v4's rows
+    (on 14-dic-2026, US$ 9.94 against 1,557 v4 chronicles). Each one now has its cost, its units and its useful part."""
+    caps = [cap("chronicles.chronicle", "4.50", 4600), cap("chronicle_v4", "5.44", 1544)]
+    d = vs.sheet(report(caps, "9.94"), r4(), COUNTS, days=7)
+    readers, v4 = by_key(d, "cronica_lectores"), by_key(d, "cronica_v4")
+    assert readers["capabilities"] == ["chronicles.chronicle"] and v4["capabilities"] == ["chronicle_v4"]
+    assert (readers["cost_usd"], readers["units"], readers["useful"]) == ("4.50", 120, 110)
+    assert readers["cost_per_unit_usd"] == "0.038" and readers["cost_per_useful_usd"] == "0.041"
+    assert readers["useful_share"]["counted"] == 110 and readers["useful_share"]["cases"] == 120
+    assert (v4["cost_usd"], v4["units"], v4["useful"]) == ("5.44", 100, 90)
+    assert "cronicas" not in {x["key"] for x in d["processes"]} and d["total"]["reconciles"] is True
+    assert vs.sheet(report([], "0"), {}, vs.Counts(), days=7)["processes"][4]["state"] == "sin_muestra"

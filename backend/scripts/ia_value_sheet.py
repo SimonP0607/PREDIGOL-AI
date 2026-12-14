@@ -1,4 +1,4 @@
-"""The value sheet of each AI process (RP-12.1, ``value-sheet-v1``) from the command line. Reading only.
+"""The value sheet of each AI process (RP-12.1, ``value-sheet-v2``) from the command line. Reading only.
 
     python -m scripts.ia_value_sheet                       # the last 7 and 30 days, in Spanish
     python -m scripts.ia_value_sheet --days 14 --json      # one window, the whole sheet as JSON
@@ -12,6 +12,7 @@ no budget. ``--dsn`` overrides the database (the worker's own by default). Exit 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from collections.abc import Sequence
@@ -20,7 +21,14 @@ from typing import Any
 
 import psycopg
 
-from fbi.ai import costs_v3, r4_compare, r4_readers, value_sheet, value_sheet_readers
+from fbi.ai import (
+    costs_v3,
+    r4_compare,
+    r4_readers,
+    value_sheet,
+    value_sheet_readers,
+    value_sheet_user_readers,
+)
 
 DEFAULT_DAYS = (7, 30)
 
@@ -32,6 +40,8 @@ def build(conn: psycopg.Connection[Any], *, now: datetime, days: int) -> dict[st
     reviews = r4_readers.reviews(conn, since=since, until=until)
     r4 = r4_compare.report(reviews, since=since, until=until)
     counts = value_sheet_readers.counts(conn, since=since, until=until)
+    answers, accepted = value_sheet_user_readers.readers_counts(conn, since=since, until=until)  # IA-387: the readers' line, read here only
+    counts = dataclasses.replace(counts, readers_answers=answers, readers_accepted=accepted)
     doc = value_sheet.sheet(cap, r4, counts, days=days)
     return {"since": since.isoformat(), "until": until.isoformat(), **doc}
 

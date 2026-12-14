@@ -1,4 +1,4 @@
-"""Every dollar of the month given to ONE capability (IA-137, AD-K05 of the plan of the definitive architecture 2026): ``capability-costs-v1``.
+"""Every dollar of the month given to ONE capability (IA-137, AD-K05 of the plan of the definitive architecture 2026): ``capability-costs-v2``.
 
 WHY. ``fbi.ai.capability_budget`` (IA-058) gives each NEW piece of the plan its cap, but most of what is spent today is paid by the
 components that were there before it (the review of production, the brief, the search, the extraction, the shadow's deliberation...), and
@@ -6,7 +6,8 @@ those had no capability of their own. AD-K05 asks that 100 % of the month's spen
 row by row of both ledgers (``ai.usage`` with its scope, and the readers' own ledger, read by ``fbi.ai.envelopes_readers`` and paid from production's envelope):
 
     1. a capability of the register (``capability_budget.capability_of``: its own envelope, its prompt prefix or its purpose);
-    2. else a prompt of a component with a known owner that the paths of IA-034 do not name (``EXTRA``);
+    2. else a prompt of a component with a known owner that the paths of IA-034 do not name (``EXTRA``) - but a LAB run of the readers'
+       chronicle is the LAB's (``rest.lab``), not the readers' chronicle's (v2, IA-387);
     3. else the path and part of IA-034 (``fbi.ai.cost_paths.path_of``: ``production.review``, ``research.search``...), the same words
        the cost-by-path report uses, so the two reports never give one call two names;
     4. ``rest.other`` is NOT a capability: such a row is ``sin_capacidad`` and listed with its prompt, purpose, tier and agent, so it
@@ -36,7 +37,7 @@ from typing import Any, Final
 from fbi.ai import capability_budget
 from fbi.ai.cost_paths import Call, path_of
 
-VERSION: Final = "capability-costs-v1"
+VERSION: Final = "capability-costs-v2"
 UNATTRIBUTED: Final = "sin_capacidad"
 LEDGERS: Final[tuple[str, ...]] = ("usage", "readers")
 EXTRA: Final[tuple[tuple[str, str], ...]] = (
@@ -50,6 +51,11 @@ EXTRA: Final[tuple[tuple[str, str], ...]] = (
 today) and the shadow's agents by their registry's prompt (``match-v5``, ``stats-v4``, ``player-v1``), which IA-034 finds only by the
 ledger's ``agent`` column - a row written without it would otherwise be nobody's. ``user-narrative-`` is IA-034's own word for the readers' chronicle, repeated so a row of the readers' ledger never depends on the
 order of the paths."""
+READERS_CHRONICLE: Final = "user-narrative-"
+LAB_RUN: Final = "rest.lab"
+"""IA-387 (v2): a call of the readers' chronicle's prompts in the LAB's scope - the A/B runs and the v4 samples, paid from the LAB's
+envelope - is a test of the prompts (``rest.lab``, the value sheet's «Banco de pruebas»). ``EXTRA`` gave it to the readers' chronicle by its
+prompt alone: from 7 to 14-dic-2026, US$ 3.44 of LAB runs (2,239 calls) beside the readers' US$ 4.51 in ``chronicles.chronicle``."""
 CENT: Final = Decimal("0.01")
 MICRO: Final = Decimal("0.000001")
 _EPOCH: Final = datetime(2026, 1, 1, tzinfo=UTC)
@@ -98,6 +104,8 @@ def capability_of(r: Row) -> str | None:
     if key is not None:
         return key
     prompt = r.prompt or ""
+    if r.scope == "lab" and prompt.startswith(READERS_CHRONICLE):
+        return LAB_RUN
     for prefix, name in EXTRA:
         if prompt.startswith(prefix):
             return name
@@ -186,4 +194,4 @@ def report(rows: Iterable[Row], totals: Totals) -> dict[str, Any]:
     }
 
 
-__all__ = ["EXTRA", "LEDGERS", "UNATTRIBUTED", "VERSION", "Row", "Totals", "capability_of", "report"]
+__all__ = ["EXTRA", "LAB_RUN", "LEDGERS", "READERS_CHRONICLE", "UNATTRIBUTED", "VERSION", "Row", "Totals", "capability_of", "report"]

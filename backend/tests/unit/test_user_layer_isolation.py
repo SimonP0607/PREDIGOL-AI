@@ -226,6 +226,7 @@ MAY_NAME_USER_AI = {
     "fbi.ai.cost_paths_readers": "the owner's read-only report of the cost by path (IA-034) shows the readers' spend beside Intelligence's and never in its total; it decides nothing and nothing of Intelligence imports it",
     "fbi.api.services.intelligence_console": "the Intelligence console's schema check (IA-079) asks whether ai.user_usage exists (to_regclass); it reads none of its rows (the costs come through fbi.ai.costs_v3)",
     "fbi.ai.envelopes_readers": "the owner's cost panel (IA-058) adds the readers' spend to production's envelope of decision 12; read-only, it decides nothing and only the panel imports it (test_the_cycle_never_loads_the_envelopes_reader)",
+    "fbi.ai.value_sheet_user_readers": "IA-387: the owner's read-only value sheet (RP-12.1) counts the readers' chronicle answers beside their ledger's cost; it decides nothing and only the owner's script imports it (test_nothing_of_fbi_loads_the_value_sheets_reader_of_the_readers)",
 }
 """The only modules that may name those tables, each with its reason."""
 
@@ -258,6 +259,13 @@ def test_the_cycle_never_loads_the_envelopes_reader() -> None:
     assert "fbi.ai.envelopes_readers" not in reach and "fbi.ai.costs_v3" not in reach
     importers = sorted(name for name in modules() if "fbi.ai.envelopes_readers" in fbi_imports(name))
     assert importers == ["fbi.ai.costs_v3"], importers
+
+
+def test_nothing_of_fbi_loads_the_value_sheets_reader_of_the_readers() -> None:
+    """IA-387: the value sheet's line of the readers' chronicle reads their narratives; only the owner's script
+    (``scripts/ia_value_sheet.py``, outside ``fbi``) loads that reader - no module of the package, Intelligence's least of all."""
+    importers = sorted(name for name in modules() if "fbi.ai.value_sheet_user_readers" in fbi_imports(name))
+    assert importers == [], importers
 
 
 SQL_CLIENT_TABLES = re.compile(r"(?<![\w.])(?:auth\.[a-z_]+|customer\.[a-z_]+|picks\.user_[a-z_]+)\b")

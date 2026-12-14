@@ -15,9 +15,9 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 46 | 26 | 0 | 5 | 1 | 0 | 4 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 35 | 22 | 2 | 3 | 1 | 1 | 2 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 204 | 118 | 2 | 19 | 4 | 1 | 5 |
-| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 28 | 15 | 0 | 4 | 1 | 3 | 0 |
+| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 29 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
-| crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 38 | 26 | 1 | 4 | 3 | 0 | 3 |
+| crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 23 | 14 | 0 | 0 | 0 | 0 | 1 |
 | investigación v2 (extract-v3) (`extract_v3`) | consolidar | 37 | 20 | 0 | 1 | 0 | 0 | 1 |
 | extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 23 | 13 | 0 | 0 | 0 | 0 | 1 |
@@ -95,7 +95,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## crónica única (chronicle-v4) (`chronicle_v4`) — conservar
 
-Paquetes: `ai` (3), `api` (4), `apps` (1), `chronicle` (13), `intel` (1), `protosign` (1), `scripts` (3).
+Paquetes: `ai` (4), `api` (4), `apps` (1), `chronicle` (13), `intel` (1), `protosign` (1), `scripts` (3).
 
 Escriben: `backend/src/fbi/chronicle/v4_job.py`.
 

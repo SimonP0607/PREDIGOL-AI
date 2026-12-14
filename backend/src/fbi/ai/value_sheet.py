@@ -1,12 +1,12 @@
-"""One sheet of what each AI process produces per dollar, with the same rules for all (plan RP-12.1, finding H27): ``value-sheet-v1``.
+"""One sheet of what each AI process produces per dollar, with the same rules for all (plan RP-12.1, finding H27): ``value-sheet-v2``.
 
-WHY. The cost reports say where the money goes (``capability-costs-v1``, ``cost-paths``); the comparison of the review says what its verdicts
+WHY. The cost reports say where the money goes (``capability-costs-v2``, ``cost-paths``); the comparison of the review says what its verdicts
 did after the match (``r4-compare-v1``). Nobody had put the two side by side per process, so a decision about what to reduce had to be taken
 by looking at the money alone: the production review spent US$ 26.20 of 46.43 in seven days (56 %) and approved 5 of 601, the web search
 reached 269 of 692 matches, and neither number says what each dollar bought. This module writes, per process and BEFORE any reading of the
 figures, its useful unit (``PROCESSES``), and then fills one line for each window (7 and 30 days in the script):
 
-    cost            the capability keys of the process, added from ``capability-costs-v1`` (so the sheet reconciles with the month's ledger)
+    cost            the capability keys of the process, added from ``capability-costs-v2`` (so the sheet reconciles with the month's ledger)
     units           what the process produced (a selection reviewed, a match researched, a chronicle written)
     useful          the part of the units that did something checkable (a verdict that changed the rules' decision, a CONFIRMED fact, a valid chronicle)
     per unit        dollars per unit and per useful unit, with the interval of the useful share (Wilson, ``fbi.ai.intervals``) where there is a sample
@@ -18,7 +18,15 @@ hide. Capabilities no process claims go to ``otros`` so the total always equals 
 
 It INFORMS and decides nothing (``"decides": False``): it turns nothing off, moves no budget (the redistribution of decision D1 is taken
 afterwards, by the owner, with this sheet in view), changes no route, model, switch or threshold. Pure: no database and no clock (the readers
-are ``fbi.ai.value_sheet_readers``)."""
+are ``fbi.ai.value_sheet_readers``).
+
+v2 (IA-387): the readers' chronicle and the single chronicle v4 are two lines. v1 had one, «Crónicas de usuario», whose COST added the
+readers' ledger (``chronicles.chronicle``) and the v4's (``chronicle_v4``) and whose UNITS were only the v4's rows (``ai.chronicles``, in
+shadow): on 14-dic-2026, US$ 9.94 against 1,557 v4 chronicles, a cost per chronicle that was neither's. Now ``cronica_lectores`` is the
+readers' chronicle: its calls outside the LAB (``capability-costs-v2`` gives a LAB run to the LAB's line, as it is: a test of the prompt), the
+answers the model gave (the readers' narratives with a provider: ok, rejected, invalid or failed; read by
+``fbi.ai.value_sheet_user_readers``, which only the script imports) and, useful, the ones accepted;
+``cronica_v4`` keeps v1's units with its own ledger."""
 
 from __future__ import annotations
 
@@ -29,7 +37,7 @@ from typing import Any, Final
 
 from fbi.ai.intervals import Proportion
 
-VERSION: Final = "value-sheet-v1"
+VERSION: Final = "value-sheet-v2"
 NO_USEFUL_UNIT: Final = "sin_unidad_util"
 CENT: Final = Decimal("0.01")
 MILLI: Final = Decimal("0.001")
@@ -59,7 +67,9 @@ PROCESSES: Final[tuple[Process, ...]] = (
             ("deliberation.match_agent", "deliberation.stats_agent", "deliberation.player_agent", "deliberation.council",
              "deliberation.escalation"), "lectura de un agente", None,
             "es una sombra: sus lecturas se comparan con el cierre en RP-12.2 y RP-8.1, no por unidad"),
-    Process("cronicas", "Crónicas de usuario", ("chronicles.chronicle", "chronicle_v4"), "crónica escrita por el modelo",
+    Process("cronica_lectores", "Crónica de lectores", ("chronicles.chronicle",), "respuesta del modelo a una crónica de lectores",
+            "crónica aceptada (estado ok)"),
+    Process("cronica_v4", "Crónica única v4 (sombra)", ("chronicle_v4",), "crónica escrita por el modelo",
             "crónica válida (estado ok o partial)"),
     Process("aprendizaje_y_postmortem", "Aprendizaje y post-mortem", ("rest.learning", "rest.postmortem"), "nota o post-mortem escrito", None,
             "sin veredicto de qué cambió cada nota hasta el ciclo de aprendizaje de RP-8.1"),
@@ -80,6 +90,8 @@ class Counts:
     web_facts_probable: int = 0
     chronicles_written: int = 0
     chronicles_valid: int = 0
+    readers_answers: int = 0
+    readers_accepted: int = 0
 
 
 def _usd(x: Decimal) -> str:
@@ -161,7 +173,10 @@ def sheet(cap_report: Mapping[str, Any], r4: Mapping[str, Any], counts: Counts, 
             extra["fixtures_in_window"] = counts.fixtures
             extra["fixtures_covered"] = Proportion(counts.fixtures_with_web_facts, counts.fixtures).as_json()
             extra["web_facts"] = {"all": counts.web_facts, "confirmed": counts.web_facts_confirmed, "probable": counts.web_facts_probable}
-        elif p.key == "cronicas":
+        elif p.key == "cronica_lectores":
+            units, useful = counts.readers_answers, counts.readers_accepted
+            share = Proportion(counts.readers_accepted, counts.readers_answers)
+        elif p.key == "cronica_v4":
             units, useful = counts.chronicles_written, counts.chronicles_valid
             share = Proportion(counts.chronicles_valid, counts.chronicles_written)
         else:
