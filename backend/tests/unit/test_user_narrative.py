@@ -1015,6 +1015,50 @@ def test_a_streak_of_every_match_is_not_a_streak_at_a_ground_ia359() -> None:
                                      "Pogon Szczecin", record("home", gor, 4, 1, 2, 1))
 
 
+def test_a_score_is_the_score_of_a_match_the_sentence_cites_ia380() -> None:
+    """IA-380: the readers' chronicle of Benfica - SC Braga (14-dic-2026) told the Taça da Liga semi-final, which ended 1-3, as «Braga
+    ganó 3-2»: the 3 of the 1-3 and the 2 of the 2-2 told beside it are in what it cites, so the check of numbers let it through. A score
+    is a pair, and the pair must be one of the cited matches' scores, whichever side's goals come first."""
+    ben, bra = "Benfica", "SC Braga"
+    m1 = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=ben, away=bra, goals_home=2, goals_away=2, winner="draw", home_was="home",
+           months_ago=7, competition="Primeira Liga", after_extra_time=None)
+    m2 = F("P:h2h.meeting.2", "h2h", "h2h_meeting", home=ben, away=bra, goals_home=1, goals_away=3, winner="away", home_was="home",
+           months_ago=11, competition="Taça da Liga", after_extra_time=None)
+    of = inp(news=(), home=ben, away=bra, facts=(m1, m2))
+
+    def said(text: str, lang: str = "es") -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=[m1.ref, m2.ref]), lang=lang, section="h2h", inp=of) or ""
+
+    refused = "tells a score that none of the matches it cites ended with"
+    published = ("El último duelo, hace 7 meses en la Primeira Liga, terminó 2-2 en el campo del Benfica; hace 11 meses, en la Taça da "
+                 "Liga, Braga ganó {} en el campo del Benfica.")
+    assert refused in said(published.format("3-2")) and "'3-2'" in said(published.format("3-2"))
+    assert refused in said("The latest meeting, 7 months ago in the Primeira Liga, ended 2-2 at Benfica; 11 months ago in the Taça da Liga, "
+                           "Braga won 3-2 at Benfica.", "en")
+    for right in ("3-1", "1-3"):
+        assert said(published.format(right)) == "", right
+    # the scores of the cited facts only, and every kind of match fact: a result, a meeting, the first leg of a tie
+    res = F("P:results.home.2", "home", "result", side="home", team="Carrarese", opponent="Juve Stabia", venue="home", goals_for=3,
+            goals_against=1, outcome="W", competition="Serie B", order=2)
+    leg = F("P:context.first_leg", "summary", "first_leg", home_goals=2, away_goals=0, home="A", away="B")
+    assert refused in (un._score_pair_problem(un.fold("Antes del 2-0 en Cesena, ganó 3-1 al Juve Stabia en casa."), [res]) or ""), (
+        "the 2-0 of a match the sentence does not cite")
+    assert un._score_pair_problem(un.fold("Ganó 3-1 al Juve Stabia en casa."), [res]) is None
+    assert un._score_pair_problem(un.fold("La ida terminó 2-0 y la vuelta se juega hoy."), [leg]) is None
+    assert un._score_pair_problem(un.fold("La ida terminó 0-2."), [leg]) is None, "either side's goals first: who won is IA-342's"
+    # not a score: a record of wins, draws and defeats, a season, a decimal
+    form = F("P:form.home", "home", "form", side="home", team="Real Betis", sequence="WWWDDL", n=6, goals_for=2.0, goals_against=1.33)
+    last = F("P:results.home.1", "home", "result", side="home", team="Real Betis", opponent="Como", venue="home", goals_for=0,
+             goals_against=0, outcome="D", competition="UEFA Champions League", order=1)
+    assert un._score_pair_problem(un.fold("Betis's last six results are a 3-2-1 record: the latest was a 0-0 draw with Como."),
+                                  [form, last]) is None
+    assert un._score_pair_problem(un.fold("En la temporada 2025-26 empató 0-0 con el Como."), [last]) is None
+    # a sentence that cites no match, or a news item that writes the score itself: not this check's
+    assert un._score_pair_problem(un.fold("Ganó 4-1 en su último partido."), [form]) is None
+    assert un._score_pair_problem(un.fold("Según Marca, ganó 4-1 al Como."), [last], [un.fold("El Betis ganó 4-1 al Como.")]) is None
+    assert refused in (un._score_pair_problem(un.fold("Según Marca, ganó 4-2 al Como."), [last], [un.fold("El Betis ganó 4-1.")]) or "")
+
+
 def test_the_round_and_how_it_is_settled_ia344() -> None:
     """IA-344: in 21 days, 33 of the 133 readers' chronicles of a knockout round said something false of the round: «Es una final a
     partido único» of the first leg of a final (the packet's phase knew it was a first leg; the story did not tell it and the model
