@@ -3283,6 +3283,106 @@ def _score_word_problem(whole: str, lang: str) -> str | None:
     return None
 
 
+SCORE_OF_A_MATCH: Final = "IA-380"
+"""IA-380: a score told in a sentence that cites matches is the score of one of them. «El último duelo, hace 7 meses en la Primeira Liga,
+terminó 2-2 en el campo del Benfica; hace 11 meses, en la Taça da Liga, Braga ganó 3-2 en el campo del Benfica» (the readers' chronicle
+of Benfica - SC Braga, 14-dic-2026): the semi-final ended 1-3 (the fact cited, and the competition's page in Wikipedia). The check of numbers asks only
+that each figure be in what the sentence cites - the 3 of the 1-3 and the 2 of the 2-2 are - and IA-342 judges the order of a score that
+IS one of the cited, and the word that goes with it. A score is a pair: «3-2» is no match's when no match cited ended 3-2 or 2-3."""
+SCORELINE: Final = re.compile(r"(?<![\d.,])(?<!\d[-\u2013])(\d{1,2})\s*[-\u2013]\s*(\d{1,2})(?!\s*[-\u2013]\s*\d|[\d,]|\.\d)")
+"""IA-380: a score as ``SCORE`` reads it, and never a part of a longer run of figures: «a 3-2-1 record» (wins, draws and defeats) is no
+score."""
+SCORE_PAIRS: Final = (("goals_for", "goals_against"), ("goals_home", "goals_away"), ("home_goals", "away_goals"))
+"""The two goals of every fact of a match the story gives: a result (``goals_for``, ``goals_against``), a meeting (``goals_home``,
+``goals_away``) and the first leg of a tie (``home_goals``, ``away_goals``)."""
+
+
+def _scores_cited(cited: Sequence[Fact]) -> set[tuple[int, int]]:
+    """IA-380: the scores of the matches a sentence cites, each both ways round."""
+    out: set[tuple[int, int]] = set()
+    for f in cited:
+        for a, b in SCORE_PAIRS:
+            x, y = f.params.get(a), f.params.get(b)
+            if isinstance(x, int) and isinstance(y, int) and not isinstance(x, bool) and not isinstance(y, bool):
+                out |= {(x, y), (y, x)}
+    return out
+
+
+def _score_pair_problem(whole: str, cited: Sequence[Fact], news: Sequence[str] = ()) -> str | None:
+    """IA-380: a score (``SCORELINE``) of a sentence that cites at least one match must be one of the scores of the matches it cites
+    (``_scores_cited``), whichever side's goals come first; who won it and at whose ground are judged by IA-336 and IA-342. A score a cited
+    news item writes in its own words is that item's to tell (``news``: its claims, folded)."""
+    known = _scores_cited(cited)
+    if not known:
+        return None
+    for m in SCORELINE.finditer(whole):
+        pair = (int(m.group(1)), int(m.group(2)))
+        if pair in known or any(re.search(rf"(?<![\d.,]){pair[0]}\s*[-\u2013]\s*{pair[1]}(?![\d,]|\.\d)", claim) for claim in news):
+            continue
+        return f"tells a score that none of the matches it cites ended with ({m.group(0)!r})"
+    return None
+
+
+
+# ── IA-381: the meetings told as they are ──────────────────────────────────────────────────────────────────────────────
+
+MEETINGS_AS_THEY_ARE: Final = "IA-381"
+"""IA-381: the head-to-head is the LAST meetings PrediGol holds - eight at most (``fbi.intel.h2h.N``), fewer when its matches go back no
+further - and the first of them is the latest. The readers' chronicles of 30-nov to 14-dic-2026 (1,834, read by hand where these checks
+would refuse) told two things otherwise. A total no fact gives, how many times the two have met (``TOTAL_MEETINGS``): 225 sentences in
+122 chronicles - «Los dos equipos se han enfrentado ocho veces» of Villarreal - Real Sociedad and of Arsenal - Bournemouth, «Los dos
+equipos se han enfrentado ocho veces en el historial» of Parma - Fiorentina, «The two sides have met 8 times»; a few may be true, none is
+what a fact says, and the basic chronicle writes «En sus últimos 8 enfrentamientos…». And, as the latest meeting, one that was not
+(``LATEST_MEETING``): 26 sentences in 13 chronicles - «El encuentro más reciente, un empate 3-3 en el campo del Lyngby en la Superliga,
+fue hace dos meses» of FC Nordsjaelland - Lyngby, whose latest meeting was the 0-0 of the week before, «El duelo más reciente fue una
+derrota 0-2 de Lazio en la Serie A hace diez meses, antes de un empate 2-2 en la Coppa Italia hace nueve meses»."""
+TOTAL_MEETINGS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\bse (?:han|habian) (?:enfrentado|medido|cruzado|visto las caras|jugado|encontrado)\b[^;:.]{{0,40}}?"
+                     rf"\b{_N['es']}\s+(?:veces|vez|ocasiones|ocasion)\b"),
+    "en": re.compile(rf"\b(?:have|had) (?:met|faced each other|faced one another|played each other|played one another)\b[^;:.]{{0,40}}?"
+                     rf"\b(?:{_N['en']}\s+times|twice|on {_N['en']} occasions)\b"),
+}
+"""«se han enfrentado ocho veces», «se han medido en cuatro ocasiones», «have met eight times», «have faced each other twice»."""
+LAST_OF_THEM: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bultim|\breciente|\bregistr|\bdatos\b"),
+    "en": re.compile(r"\blast\b|\brecent|\bon record\b|\brecorded\b|\b(?:the|our|these|this) data\b"),
+}
+"""What says a count of meetings is the last ones, or the ones on record, and not all of them: «en los últimos cinco años», «en el registro
+de estos datos», «in the last three seasons»."""
+LATEST_MEETING: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bmas reciente\b|\b(?:el|su) ultimo (?:duelo|enfrentamiento|encuentro|cruce|choque|precedente|partido entre)\b"
+                     r"|\bla ultima vez que se (?:enfrentaron|midieron|cruzaron|vieron)\b"),
+    "en": re.compile(r"\b(?:most recent|latest) (?:meeting|encounter|clash|game|match|one)\b|\bthe most recent\b"
+                     r"|\blast (?:meeting|encounter|clash)\b|\blast time (?:they|the two|both|the sides|the teams) (?:met|faced|played)\b"),
+}
+"""«el más reciente», «el último duelo», «la última vez que se enfrentaron», «the most recent meeting», «the last meeting» - one meeting, the
+latest; never the last few («en los últimos ocho enfrentamientos», «the last meetings»)."""
+MEETING_NO: Final = re.compile(r"P:h2h\.meeting\.(\d+)")
+
+
+def _total_meetings_problem(whole: str, lang: str) -> str | None:
+    """IA-381: how many times the two sides have met (``TOTAL_MEETINGS``), unless its own clause says they are the last ones or the ones
+    on record (``LAST_OF_THEM``). A sentence that cites a news item is not judged: a total is its source's to tell."""
+    for m in TOTAL_MEETINGS[lang].finditer(whole):
+        lo, hi = _clause(whole, lang, m.start())
+        if LAST_OF_THEM[lang].search(whole[lo:max(hi, m.end())]) is None:
+            return (f"tells how many times the two have met, which no fact gives - the head-to-head is their last meetings "
+                    f"({m.group(0)!r})")
+    return None
+
+
+def _latest_meeting_problem(whole: str, lang: str, refs: Sequence[str], cited: Sequence[Fact]) -> str | None:
+    """IA-381: the latest meeting (``LATEST_MEETING``) told in a sentence that cites meetings by their own reference, none of them the
+    first (``P:h2h.meeting.1``, the latest). Not judged when the sentence cites a result or a first leg: «su victoria más reciente» is
+    one of the side's results."""
+    told = sorted({int(m.group(1)) for r in refs if (m := MEETING_NO.fullmatch(r)) is not None})
+    if not told or 1 in told or any(f.code in ("result", "first_leg") for f in cited):
+        return None
+    if (m := LATEST_MEETING[lang].search(whole)) is None:
+        return None
+    return (f"tells as the latest meeting one that is not: it cites meeting {', '.join(map(str, told))}, and the latest is meeting 1 "
+            f"({m.group(0)!r})")
+
 # ── IA-346: who hosts today's match ────────────────────────────────────────────────────────────────────────────────────
 
 HOST_TODAY: Final = "IA-346"
@@ -3783,6 +3883,12 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-339
     if (why := _score_word_problem(fold(text), lang)) is not None:
         return why  # IA-342
+    if (why := _score_pair_problem(fold(text), cited, [fold(n.claim) for n in cited_news])) is not None:
+        return why  # IA-380
+    if not cited_news and (why := _total_meetings_problem(fold(text), lang)) is not None:
+        return why  # IA-381
+    if (why := _latest_meeting_problem(fold(text), lang, refs, cited)) is not None:
+        return why  # IA-381
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
