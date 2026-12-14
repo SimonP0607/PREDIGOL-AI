@@ -1060,6 +1060,65 @@ def test_a_score_is_the_score_of_a_match_the_sentence_cites_ia380() -> None:
 
 
 
+def test_a_run_of_the_last_matches_is_told_from_the_results_ia385() -> None:
+    """IA-385: 14 days of readers' chronicles told runs of the last matches at every ground that the side's own results contradict -
+    «Racing Santander ha ganado sus últimos cinco partidos» of a form ending «…WLWWW», «Millwall have not won in their last five» of a side
+    whose latest match was a win, «Hull City empató sus dos últimos partidos» of its first and fifth results - or that nothing cited gives
+    («Freiburg ha ganado sus últimos cinco» citing one result and an unbeaten run). Its form, its results 1..M or, for «sin perder» /
+    «sin ganar», its streak of that kind hold a run; one at a ground (IA-384), in a competition, of «un equipo que…» or with the ground
+    said first is not judged."""
+    def form(side: str, team: str, seq: str) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"))
+
+    def result(side: str, team: str, order: int, outcome: str, competition: str = "Liga") -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, order=order, outcome=outcome, venue="home",
+                 opponent="Rival FC", competition=competition, goals_for=1, goals_against=0 if outcome == "W" else 1)
+
+    def streak(side: str, team: str, kind: str, n: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, kind, side=side, team=team, n=n)
+
+    def why(text: str, lang: str, *facts: story.Fact, competitions: tuple[str, ...] = ("Liga",)) -> str:
+        return un._run_problem(un.fold(text), lang, list(facts), competitions) or ""
+
+    contradicted, unsaid = "that the cited results contradict", "that no cited result gives"
+    # the readers' chronicles: false or unsaid, refused
+    assert contradicted in why("Racing Santander ha ganado sus últimos cinco partidos.", "es", form("away", "Racing Santander", "WWLWWW"))
+    assert contradicted in why("Getafe have lost their last five matches, the latest 0-3 at home to Valencia in La Liga.", "en",
+                               form("home", "Getafe", "LLLDLL"), competitions=("La Liga",))
+    assert contradicted in why("Millwall have not won in their last five matches in the recent record.", "en",
+                               form("home", "Millwall", "LLLLLW"))
+    assert contradicted in why("Melbourne Victory empató sus últimos seis partidos, sin ninguna victoria en ese tramo.", "es",
+                               form("home", "Melbourne Victory", "LDDDDD"))
+    assert contradicted in why("Al Wakrah ha ganado sus dos últimos partidos, el más reciente un 1-0 en casa al Al Sadd.", "es",
+                               result("away", "Al Wakrah", 1, "W"), result("away", "Al Wakrah", 2, "L"))
+    assert unsaid in why("Freiburg ha ganado sus últimos cinco, el más reciente un 2-1 como visitante.", "es",
+                         streak("home", "Freiburg", "streak_unbeaten", 8), result("home", "Freiburg", 1, "W"))
+    assert unsaid in why("Al Ahli Tripoli have won their last five matches.", "en", streak("home", "Al Ahli Tripoli", "streak_unbeaten", 5))
+    # held by the form, the results or the streak of its kind: stands
+    assert why("Pyramids FC ha ganado sus últimos seis partidos.", "es", form("home", "Pyramids FC", "WWWWWW")) == ""
+    assert why("Rasi Salai no ha ganado en sus últimos diez partidos y perdió los seis últimos.", "es", form("away", "Rasi Salai", "LLLLLL"),
+               streak("away", "Rasi Salai", "streak_winless", 10)) == ""
+    assert why("El Sporting CP B no ha perdido en los últimos seis partidos.", "es", streak("away", "Sporting CP B", "streak_unbeaten", 7)) == ""
+    assert why("Fulham have drawn their last two matches.", "en", result("home", "Fulham", 1, "D"), result("home", "Fulham", 2, "D")) == ""
+    # in a competition, of some side, with the ground said first, an infinitive: not judged
+    assert why("Çorum FK perdió sus dos últimos partidos de Süper Lig ante Kocaelispor y Başakşehir.", "es",
+               form("away", "Çorum FK", "LWLLLW"), competitions=("Süper Lig",)) == ""
+    assert why("Trabzonspor lost their last two European competition matches.", "en", result("away", "Trabzonspor", 3, "L"),
+               result("away", "Trabzonspor", 5, "L")) == ""
+    assert why("Real Tomayapo recibe a un equipo que no ha perdido en sus últimos cinco partidos.", "es",
+               form("home", "Real Tomayapo", "LWLLDW")) == ""
+    assert why("En sus seis últimos partidos suma dos victorias, y como visitante no gana en sus últimos cuatro partidos.", "es",
+               form("away", "Zagłębie Lubin", "DWLLLW")) == ""
+    assert why("Away, it has won its last 4 matches.", "en", form("away", "Mainz", "WWDWDW")) == ""
+    assert why("Lleva cuatro partidos sin perder y no ha conseguido ganar en sus últimos cinco.", "es", form("home", "Lens", "WLDDDD")) == ""
+    # wired into the check of every sentence
+    of = inp(news=(), home="Racing Santander", away="Levante", facts=(form("home", "Racing Santander", "WWLWWW"),))
+    told = un.check_sentence(un.SentenceOut(text="Racing Santander ha ganado sus últimos cinco partidos.", refs=["P:form.home"]),
+                             lang="es", section="home", inp=of) or ""
+    assert contradicted in told, told
+
+
 def test_a_count_at_one_ground_is_told_from_its_record_ia384() -> None:
     """IA-384: 14 days of readers' chronicles told counts of results AT ONE GROUND that nothing cited gives - «Lokomotiva ha ganado dos
     de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa», from forms of every
