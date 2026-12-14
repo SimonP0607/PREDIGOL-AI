@@ -12,7 +12,9 @@ WHAT. For each league season (provider league, season) and each of its tables (t
 description and that description, sorted - the words a description-less rank does not have are not part of it. Taken from the table
 stored at or before 13-dic-2026 20:00 UTC, after the reviews of 13-dic (IA-362, IA-363, IA-368); the league phase of the Champions
 League and of the Europa League (read on 14-dic) and the Paulistão of 2027 (its one table, of 29-nov) had the same words then as at their
-reviews. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day; never because its words look right."""
+reviews. IA-382 (read on 14-dic-2026): the National League North from its table of 12-dic 18:10 UTC and the Première Ligue from its table
+of 13-dic 04:03 UTC, the newest of each that day. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
+never because its words look right."""
 
 from __future__ import annotations
 
@@ -770,6 +772,31 @@ REVIEWED_WORDS: Final[dict[tuple[int, int], dict[str, Words]]] = {
             (8, "Promotion - Paulista (Play Offs: Quarter-finals)"),
             (15, "Relegation - Paulista A2 (First stage)"),
             (16, "Relegation - Paulista A2 (First stage)"),
+        ),
+    },
+    (50, 2026): {  # National League - North (England)
+        "National League N/S: North": (
+            (1, "Promotion - National League"),
+            (2, "Promotion - National League North (Play Offs: Semi-finals)"),
+            (3, "Promotion - National League North (Play Offs: Semi-finals)"),
+            (4, "Promotion - National League North (Play Offs: Quarter-finals)"),
+            (5, "Promotion - National League North (Play Offs: Quarter-finals)"),
+            (6, "Promotion - National League North (Play Offs: Quarter-finals)"),
+            (7, "Promotion - National League North (Play Offs: Quarter-finals)"),
+            (21, "Relegation"),
+            (22, "Relegation"),
+            (23, "Relegation"),
+            (24, "Relegation"),
+        ),
+    },
+    (64, 2026): {  # Feminine Division 1 (France)
+        "Feminine Division 1 Women": (
+            (1, "Promotion - Premiere Ligue Women (Play Offs: Semi-finals)"),
+            (2, "Promotion - Premiere Ligue Women (Play Offs: Semi-finals)"),
+            (3, "Promotion - Premiere Ligue Women (Play Offs: Semi-finals)"),
+            (4, "Promotion - Premiere Ligue Women (Play Offs: Semi-finals)"),
+            (11, "Relegation - Seconde Ligue Women"),
+            (12, "Relegation - Seconde Ligue Women"),
         ),
     },
 }
