@@ -27,7 +27,10 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from itertools import pairwise
 from typing import Any, Final, Literal
+
+from fbi.ai.reviewed_words import REVIEWED_WORDS
 
 # ── rest and congestion ──────────────────────────────────────────────────────
 
@@ -517,6 +520,12 @@ def _zone_kind_v5(d: str, rank: int | None, table: TableZones) -> str:
     """stakes-v5: one zone of a table, read with what the whole table says (see ``STAKES_RULE``'s notes)."""
     if "relegation" in d or "descenso" in d:
         return "relegation"
+    if _PLAY_OUT.search(d):
+        # IA-369: Italy's «Serie B (Play Out)» - the 16th and the 17th play it to stay up; the loser goes down. It read «other», so
+        # the 16th was told «es 16.º en la tabla» with no zone, and the 14th, one point above it, only its distance to the play-off
+        # places (13-dic-2026). A relegation play-off is a relegation zone, as Ligue 1's «Relegation Playoffs» or Portugal's «Liga
+        # Portugal (Relegation)» are; stakes-v6 already words its place (``place_of``: ``relegation_playoff``)
+        return "relegation"
     if _DEFEND_PLAYOFF.fullmatch(d) and not d.startswith("promotion") and not INTERNATIONAL.search(d):
         return "relegation"
     first = table.top_flight and rank == 1 and bool(TITLE_WORDS.search(d))
@@ -733,6 +742,126 @@ def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> lis
     return out
 
 
+ZONE_KINDS: Final = frozenset({"title", "europe", "promotion", "playoff", "relegation"})
+"""IA-375: every kind of zone a table's words name (``zone_kind``): what a season nobody reviewed does not tell (``zones_reviewed``)."""
+
+REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
+    (39, 2026): "Premier League (England)",
+    (40, 2026): "Championship (England)",
+    (41, 2026): "League One (England)",
+    (42, 2026): "League Two (England)",
+    (43, 2026): "National League (England)",
+    (51, 2026): "National League - South (England)",
+    (44, 2026): "FA WSL (England)",
+    (140, 2026): "La Liga (Spain)",
+    (141, 2026): "Segunda División (Spain)",
+    (135, 2026): "Serie A (Italy)",
+    (136, 2026): "Serie B (Italy)",
+    (139, 2026): "Serie A Women (Italy)",
+    (78, 2026): "Bundesliga (Germany)",
+    (79, 2026): "2. Bundesliga (Germany)",
+    (80, 2026): "3. Liga (Germany)",
+    (82, 2026): "Frauen Bundesliga (Germany)",
+    (61, 2026): "Ligue 1 (France)",
+    (62, 2026): "Ligue 2 (France)",
+    (94, 2026): "Primeira Liga (Portugal)",
+    (95, 2026): "Segunda Liga (Portugal)",
+    (88, 2026): "Eredivisie (Netherlands)",
+    (89, 2026): "Eerste Divisie (Netherlands)",
+    (144, 2026): "Jupiler Pro League (Belgium)",
+    (145, 2026): "Challenger Pro League (Belgium)",
+    (179, 2026): "Premiership (Scotland)",
+    (180, 2026): "Championship (Scotland)",
+    (183, 2026): "League One (Scotland)",
+    (203, 2026): "Süper Lig (Turkey)",
+    (204, 2026): "1. Lig (Turkey)",
+    (197, 2026): "Super League 1 (Greece)",
+    (210, 2026): "HNL (Croatia)",
+    (219, 2026): "2. Liga (Austria)",
+    (271, 2026): "NB I (Hungary)",
+    (106, 2026): "Ekstraklasa (Poland)",
+    (103, 2026): "Eliteserien (Norway)",
+    (332, 2026): "Super Liga (Slovakia)",
+    (333, 2026): "Premier League (Ukraine)",
+    (345, 2026): "Czech Liga (Czech-Republic)",
+    (233, 2026): "Premier League (Egypt)",
+    (887, 2026): "Second League (Egypt)",
+    (307, 2026): "Pro League (Saudi-Arabia)",
+    (301, 2026): "Pro League (United-Arab-Emirates)",
+    (303, 2026): "Division 1 (United-Arab-Emirates)",
+    (296, 2026): "Thai League 1 (Thailand)",
+    (98, 2027): "J1 League (Japan)",
+    (323, 2026): "Indian Super League (India)",
+    (188, 2026): "A-League (Australia)",
+    (242, 2026): "Liga Pro (Ecuador)",
+    (525, 2026): "UEFA Champions League Women (World)",
+    (848, 2026): "UEFA Europa Conference League (World)",
+    (12, 2026): "CAF Champions League (World)",
+    (2, 2026): "UEFA Champions League (World)",
+    (3, 2026): "UEFA Europa League (World)",
+    (475, 2027): "Paulista - A1 (Brazil)",
+}
+"""IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
+the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
+a place - only the side's position, which is the provider's table itself. ``WITHHELD_ZONES`` and ``ZONE_PLACES`` are reviewed seasons too.
+
+Why. The provider words each table's zones, and on 13-dic-2026 the review of every league with matches in the five days ahead (IA-363,
+against the rules of 2026-27 and, for the international places, the continental access of 2027-28) found them wrong for that season,
+or confirmed by no source, in twelve of the 51 leagues read that day: a relegation place too many (2. Liga of Austria, Second League of
+Egypt), a play-off the league does not have (Eerste Divisie), international places of the season before or short of the new ones
+(Croatia, Ecuador, Thailand, the UAE, Saudi Arabia, Japan), a relegation the season does not have (Indian Super League) and two seasons no
+source settled (UAE Division 1, Ukraine). Several were already told to readers, and with FBI_CONTEXT_PLACES on they are told as exact places. A league that starts a new season, or comes into the days ahead for the first time, carries the
+provider's words with nobody having read them: «No actives un contexto deportivo que todavía pueda presentar una clasificación falsa al
+lector».
+
+The seasons here and how they were read, all on 13-dic-2026: the 49 leagues of the measurement of that morning (IA-363: Premier League,
+LaLiga, Serie A and Bundesliga with their codified rules, IA-072; the rest against the season's rules or the league below's and its usual
+format, as ``backend/docs/owner/IA_362_PUESTOS_DE_ZONA_DEL_REGLAMENTO.md`` lists), and the next phase of the Champions League Women, the
+Conference League, the A-League, the Indian Super League and the CAF Champions League (IA-368). On 14-dic-2026, the league phase of the
+Champions League and the Europa League, which come back on 19 and 21-ene-2027: «The clubs ranked 1 to 8 at the end of league phase qualify
+for the round of 16. The clubs ranked 9 to 24 qualify for the knockout phase play-offs» (the regulations of both of 2026/27, article 17,
+documents.uefa.com; en.wikipedia «2026-27 UEFA Champions League» and «2026-27 UEFA Europa League league phase»: 25th to 36th are out), the
+provider's words of both tables of 13-dic («Play Offs: 1/8-finals» from the 1st to the 8th, «Play Offs: 1/16-finals» from the 9th to the
+24th, none after). IA-377, on 14-dic-2026: the Campeonato Paulista Série A1 of 2027, which starts on 10-ene-2027 - «cada equipe disputará
+oito partidas contra os adversários definidos em sorteio. Os oito melhores colocados na classificação geral avançarão às quartas de final,
+enquanto os dois últimos serão rebaixados ao Paulistão A2 de 2028» (the Federação Paulista de Futebol, «Conheça o regulamento do Paulistão
+Sil 2027», 25-nov-2026, futebolpaulista.com.br); the provider's words of its table of 29-nov-2026: «Promotion - Paulista (Play Offs:
+Quarter-finals)» from the 1st to the 8th, «Relegation - Paulista A2 (First stage)» on the 15th and the 16th, none between. A season is
+added the day its zones are read against its own rules, with the source in the commit that adds it; a season is never added because the
+provider's words look right."""
+
+
+def zone_review_of(league_season: tuple[int, int]) -> bool:
+    """IA-375: whether the zones of a league season were read against its rules (``REVIEWED_ZONES``, ``WITHHELD_ZONES``,
+    ``ZONE_PLACES``). Pure."""
+    return league_season in REVIEWED_ZONES or league_season in WITHHELD_ZONES or league_season in ZONE_PLACES
+
+
+zones_reviewed = zone_review_of
+"""IA-375: the rule the packet reads (``fbi.ai.packet``). The tests' leagues are made up: they read every season as reviewed
+(``tests/conftest.py``), except the tests of this rule, which put ``zone_review_of`` back."""
+
+
+def words_of(rows: Iterable[TableRow]) -> tuple[tuple[int, str], ...]:
+    """IA-379: a table's words as ``fbi.ai.reviewed_words`` keeps them - each rank that carries a description and that description, sorted."""
+    return tuple(sorted((r.rank, r.description) for r in rows if r.description))
+
+
+def words_as_reviewed_of(league_season: tuple[int, int], group: str, rows: Iterable[TableRow]) -> bool:
+    """IA-379 (plan, front 1, 1.3): whether the provider still words this table of a reviewed season as it did when its zones were read
+    against its rules (``fbi.ai.reviewed_words.REVIEWED_WORDS``) - the same descriptions on the same ranks of the same table (``group``, as
+    the provider files it). False for a table the review did not see. A review read against other words is no review: on 13-dic-2026 at
+    23:56 UTC, hours after its review, the provider moved the 4th of the championship group of Ecuador's Liga Pro from the Copa
+    Libertadores to the Sudamericana. Pure."""
+    reviewed = REVIEWED_WORDS.get(league_season, {}).get(group)
+    return reviewed is not None and words_of(rows) == reviewed
+
+
+words_reviewed = words_as_reviewed_of
+"""IA-379: the rule the packet reads (``fbi.ai.packet``). The tests' leagues are made up: they read every table's words as reviewed
+(``tests/conftest.py``), except the tests of this rule, which put ``words_as_reviewed_of`` back."""
+
+
 def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:
     """IA-316 (C-04 audit, 6 Dec 2026): a side that cannot go up (a reserve side, ``reserve_team``) does not take a promotion place - the
     place goes to the next side that can. The provider words the table by RANK: with Sporting CP B 1st and Benfica B 4th of Liga Portugal 2,
@@ -833,6 +962,46 @@ def position_final(rows: Sequence[TableRow], me: TableRow, remaining: int) -> bo
     if at > 0 and rows[at - 1].points - me.points <= max_gain:
         return False
     return not any(r.points + 3 * max(0, total - r.played) >= me.points for r in rows[at + 1:])
+
+
+def next_phase_secured(table: Sequence[TableRow], team_id: int, total: Mapping[int, int], left: Mapping[int, int]) -> bool | None:
+    """IA-376: whether a side in the places of the competition's OWN NEXT PHASE (IA-368's ``playoff``: a league phase's knock-out
+    places, a group's, a finals series') can no longer finish outside them - True, False, or None when it cannot be said.
+
+    On 13-dic-2026, one match from the end of the league phase, 18 of the 36 sides of the Conference League and 8 of the 18 of the
+    women's Champions League could no longer leave the knock-out places, and the chronicle did not say it: ``nothing_left`` asks
+    whether anything at all can change, IA-352 keeps a side whose position in those places can still change from «nothing left», and
+    the places come in tiers that share their words (the round of 16 and the knock-out play-offs). What this says is only the zone as
+    a whole, the way the web words it.
+
+    PROVED, NOT ESTIMATED. The side's worst case is to lose every match it has left; every other side that can then end with AS MANY
+    points or more is counted above it - ties go against the claim, so no tie-breaker is needed - and every match left is counted
+    for every side as a win, two sides that meet included, so the count is never lower than any real outcome. The side has secured
+    the zone when that count still leaves it inside: ``1 + count`` no further down than the zone's last place.
+
+    Said only of a table that reads as such: one row per rank, points in the order of the ranks, the zone a run of the next phase's
+    places from the first place down that leaves somebody out; and only when each side's matches are known - ``total`` (the matches of
+    the stage on the calendar, by side) and ``left`` (those not played, by side) agree with the table for EVERY side (``played`` plus
+    what is left is its whole calendar). A table a match behind its results, a match missing from the calendar, says nothing. Whether
+    the calendar holds the whole stage is the caller's (``whole_calendar``), and so is whether the table counts three points a win."""
+    rows = sorted(table, key=lambda r: r.rank)
+    me = next((r for r in rows if r.team_id == team_id), None)
+    if me is None or len({r.rank for r in rows}) != len(rows) or any(a.points < b.points for a, b in pairwise(rows)):
+        return None
+    zones = table_zones(r.description for r in rows)
+    kinds = [zone_kind(r.description, r.rank, table=zones) for r in rows]
+    at = rows.index(me)
+    if kinds[at] != "playoff" or any(k != "playoff" for k in kinds[:at]):
+        return None  # not in those places, or a zone above them (a title, a promotion) that the side could still go up to
+    end = at
+    while end + 1 < len(rows) and kinds[end + 1] == "playoff":
+        end += 1
+    if end + 1 == len(rows):
+        return None  # every side of the table goes through: no place to secure
+    if any(r.team_id not in total or r.played + left.get(r.team_id, 0) != total[r.team_id] for r in rows):
+        return None
+    above = sum(1 for r in rows if r.team_id != team_id and r.points + 3 * left.get(r.team_id, 0) >= me.points)
+    return above <= end
 
 
 def own_group(table: Sequence[TableRow], team_id: int, pairs: Iterable[tuple[int, int]]) -> list[TableRow]:

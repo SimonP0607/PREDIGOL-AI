@@ -135,6 +135,6 @@ describe("the console", () => {
     expect(words).toContain("7 · Cumple reglas");
     expect(words).toContain("Sin evaluar");
     expect(words).toContain("En revisión");
-    expect(words).toContain("Esta competición no ofrece xg del proveedor.");
+    expect(words).toContain("Esta competición no ofrece xG del proveedor.");
   });
 });

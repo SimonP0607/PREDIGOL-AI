@@ -37,7 +37,7 @@
    "sin_pruebas": 15
   },
   "chronicle_v4": {
-   "archivos": 37,
+   "archivos": 38,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/chronicle_stat_check.py",
@@ -82,7 +82,7 @@
    },
    "por_clase": {
     "módulo": 16,
-    "prueba": 11,
+    "prueba": 12,
     "ruta": 4,
     "script": 3,
     "trabajo": 3

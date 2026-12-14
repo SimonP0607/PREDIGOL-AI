@@ -27,7 +27,7 @@ from fbi.ai.pick_postmortem import Facts
 from fbi.intel import outcomes
 from fbi.market import closing_value
 from fbi.picks.fast_settlement import fill_line_value
-from fbi.research.pick_audit import AUDIT_SQL, audited
+from fbi.research.pick_audit import AUDIT_SQL, audit_picks, audited
 
 from .conftest import Seed
 from .helpers import scalar
@@ -83,6 +83,10 @@ def test_the_same_price_and_close_give_the_same_clv_in_every_place(db: psycopg.C
         cur.execute(AUDIT_SQL)
         picks = audited(list(cur.fetchall()))
     assert len(picks) == 1 and picks[0].clv == pytest.approx(float(clv))
+    # IA-367: the daily audit reads the same rows in batches (a server-side cursor) and sums them per match
+    audit = audit_picks(db, at=KICKOFF + timedelta(hours=7))
+    assert audit.overall["n"] == 1 and audit.overall["clv"] == pytest.approx(float(clv)) and audit.picks == []
+    assert audit.median_minutes_before == pytest.approx(5.0) and set(audit.by_market) == {"OU"}
 
     # the AI shadow report: one review of the same selection, before kick-off
     db.execute("INSERT INTO ai.pick_reviews (reviewed_at, fixture_id, market_key, selection, line, odds, bookmaker_id, "

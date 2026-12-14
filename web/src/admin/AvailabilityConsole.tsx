@@ -51,6 +51,7 @@ import {
   AVAILABILITY_STEPS,
   blockUnavailable,
   cellUnavailable,
+  inSentence,
   marketSteps,
   marketUnavailable,
   type StepResult,
@@ -473,7 +474,8 @@ function MarketStateRow({ market }: { market: MarketAvailability }) {
 /** The seven states of one match (the bottom of I11), and the one note a reader would get for its blocks (PM-14-01). */
 export function MatchStates({ match }: { match: MatchAvailability }) {
   const entries = match.blocks.map((b) => ({
-    subject: keyText("datum", b.key).toLowerCase(),
+    // «xG del proveedor» inside the sentence, not «xg …» (a whole lower case broke the acronym, UX-323)
+    subject: inSentence(keyText("datum", b.key)),
     state: blockUnavailable(b),
   }));
   return (

@@ -1718,6 +1718,9 @@ TABLE_COMPETITIONS: Final[dict[str, tuple[str, str]]] = {
     "caf_cl": ("Liga de Campeones de la CAF", "CAF Champions League"),
 }
 """The competition a continental place of stakes-v6 leads to, as the provider's table names it (``fbi.ai.context.named_place``)."""
+NEXT_PHASE: Final = TableZone("zona de clasificación a la siguiente fase", "la", "ella", "the places for the next phase", "them")
+"""IA-374: the zone of the competition's own next phase, as the web words it (UX-321)."""
+
 TABLE_ZONES: Final[dict[tuple[str, str | None], TableZone]] = {
     # stakes-v5: the zone alone, as the page tells it - a relegation zone holds its play-off, a promotion zone its play-offs
     ("relegation", None): TableZone("zona de descenso", "la", "ella", "the relegation zone", "it"),
@@ -1734,6 +1737,10 @@ TABLE_ZONES: Final[dict[tuple[str, str | None], TableZone]] = {
                                      "the play-off places for an international place", "them"),
     **{("europe", code): TableZone(f"puestos de {es}", "los", "ellos", f"the {en} places", "them")
        for code, (es, en) in TABLE_COMPETITIONS.items()},
+    # IA-374: the places of the competition's own next phase (IA-368: the knock-out places of a league phase, a finals series, a
+    # liguilla) - in the web's own words; stakes-v6 words every one of them «playoff», so the exact place says nothing more
+    ("playoff", None): NEXT_PHASE,
+    ("playoff", "playoff"): NEXT_PHASE,
 }
 """(zone, place) -> its words. A pair that is not here is not told: nothing is said rather than something no table says. The words are
 the checks' own (``_place_problem``, ``_distance_problem``): «playoff de permanencia», «ascenso directo», «descenso directo» are read
@@ -1811,11 +1818,16 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
       that nothing can change     ``pressure: settled`` (``fbi.ai.context.nothing_left``): «ya no puede salir de ella», «ya no puede
                                   ser alcanzado», «ya no se juega nada en la tabla» - and then no distance.
       a place in the next phase   ``pressure: playoff`` of a side with no zone: «pelea por un puesto en la siguiente fase del torneo»
-                                  (the liguilla, the play-offs, a knockout round: whatever the table's own competition plays next).
+                                  (the liguilla, the play-offs, a knockout round: whatever the table's own competition plays next) -
+                                  IA-374: unless its points to that zone are told, which say it: «a 3 puntos de la zona de
+                                  clasificación a la siguiente fase». A side IN that zone is told in it, as in any other («es 11.º, en
+                                  zona de clasificación a la siguiente fase»); the tiers of it (a league phase's round of 16 and
+                                  knockout play-offs) share its words, so no distance from one to the other is told.
     WHAT IS NOT: what a side «plays for» beyond that. The pressure of stakes-v5 is the nearest zone within six points - the same
     distances this sentence tells, without the label. A distance of 0 is «igualado a puntos con …»; a negative one is not told. And
     nothing at all of a side whose facts do not read as a table's: a zone with no position, a side in no zone below a relegation
     zone, a (zone, place) pair that ``TABLE_ZONES`` does not have (its position alone)."""
+    # IA-374: the zone of the competition's own next phase (IA-368's ``playoff``) is told as any other, in its own words (``NEXT_PHASE``)
     by = {f.code: f for f in facts if f.code in TABLE_CODES}
     z, u, d, p, at = (by.get(code) for code in ("stakes_zone", "stakes_gap_up", "stakes_gap_down", "stakes_pressure",
                                                 story_service.RANK_CODE))
@@ -1872,17 +1884,19 @@ def side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str]] |
     settled = pressure == "settled"
     told_leader = False
     if not settled:
-        if z is None and pressure == "playoff" and p is not None:
+        gap = _whole(u.params.get("gap")) if u is not None else None
+        to_next = (z is None and u is not None and u.params.get("zone") == "playoff" and gap is not None and 0 <= gap <= MAX_GAP
+                   and not first)  # IA-374: its distance to the next phase is told, and says what the fight would
+        if z is None and pressure == "playoff" and p is not None and not to_next:
             tell(p, _Clause("", "pelea", "por un puesto en la siguiente fase del torneo",
                             "for a place in the next phase of the competition", "is playing"))
-        gap = _whole(u.params.get("gap")) if u is not None else None
         if u is not None and gap is not None and 0 <= gap <= MAX_GAP and not first:
             above = str(u.params.get("zone"))
             if above == "title":
                 if rank == 2 or (leader_gap is not None and leader_gap == gap):
                     tell(u, behind(gap))
                     told_leader = True
-            elif (z is None and above in ("promotion", "europe")) or (own is not None and above == zone):
+            elif (z is None and above in ("promotion", "europe", "playoff")) or (own is not None and above == zone):
                 there = TABLE_ZONES.get((above, u.params.get("place")))
                 if there is not None and other_place(there):
                     es, en = _points(gap)
@@ -1989,8 +2003,9 @@ OTHERS_AS_TODAY: Final = ("Con los demás equipos en sus puntos de hoy, ", "With
 def move_words(f: Fact) -> tuple[str, str, str, str, bool] | None:
     """IA-354: one move of one side (``story.move_facts``) in words, without the side - (what it would do, in Spanish and in English;
     on which result, in both; whether it is a climb: told under ``OTHERS_AS_TODAY``) - or None when it is no move the code tells
-    (a climb is to the top, into a zone that leads up or abroad from below it, or out of the relegation zone; a fall is into the
-    relegation zone, off the top, or out of a zone that leads up or abroad) or its zones have no words here. Pure."""
+    (a climb is to the top, into a zone that leads up or abroad - or, since IA-374, to the competition's next phase - from below it,
+    or out of the relegation zone; a fall is into the relegation zone, off the top, or out of a zone that leads up, abroad or to the
+    next phase) or its zones have no words here. Pure."""
     p = f.params
     kind, on = p.get("kind"), MOVE_ON.get(str(p.get("on")))
     now, after = p.get("zone_now"), p.get("zone")
@@ -2001,7 +2016,7 @@ def move_words(f: Fact) -> tuple[str, str, str, str, bool] | None:
         there = TABLE_ZONES.get((str(after), p.get("place"))) or TABLE_ZONES.get((str(after), None)) if after is not None else None
         if after == "title" and now != "title":
             return "sería líder", "would go top", *on, True
-        if after in ("promotion", "europe") and now in (None, "relegation") and there is not None:
+        if after in ("promotion", "europe", "playoff") and now in (None, "relegation") and there is not None:
             return f"entraría en {there.es}", f"would move into {there.en}", *on, True
         if after is None and now == "relegation" and here is not None:
             return f"saldría de {here.the} {here.es}", f"would climb out of {here.en}", *on, True
@@ -2011,7 +2026,7 @@ def move_words(f: Fact) -> tuple[str, str, str, str, bool] | None:
         return f"caería a {there.the} {there.es}", f"would drop into {there.en}", *on, False
     if now == "title" and after != "title":
         return "dejaría de ser líder", "would lose top spot", *on, False
-    if after is None and now in ("promotion", "europe") and here is not None:
+    if after is None and now in ("promotion", "europe", "playoff") and here is not None:
         return f"saldría de {here.the} {here.es}", f"would drop out of {here.en}", *on, False
     return None
 
@@ -2061,10 +2076,80 @@ def moves_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+LAST_BY_CODE: Final = "IA-372"
+"""IA-372 (PM-05-08, «la importancia del partido», 13-dic-2026): THE LAST MATCH OF THE STAGE. The packet already counted each side's
+matches left in its stage and whether the calendar they were counted on is the whole stage (IA-347), and nothing told the reader that
+a match was the last one: on 13-dic-2026 the 27 matches of the last match day of the league phase of the Conference League and of
+the women's Champions League had one match left, this one, for both sides. The story keeps it as a fact only the code tells
+(``fbi.api.services.story.last_facts``: both sides, one match left, the whole calendar known, a stage whose words are known) and the
+code writes it after the table: «Es el último partido de los dos equipos en la fase de liga.» - "It is both sides' last match of the league
+phase." A match, not a match day: another side of the table may still have a match postponed."""
+
+
+def last_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-372: the sentence of the last match of the stage, as the code writes it - {lang: the sentence} - or None. None for a version
+    whose model tells the table itself."""
+    if not inp.table_by_code:
+        return None
+    facts = [f for f in inp.facts if f.code == story_service.LAST_CODE]
+    if {f.params.get("side") for f in facts} != {"home", "away"}:
+        return None
+    first = facts[0].params
+    if any(f.params.get("stage_es") != first.get("stage_es") or f.params.get("stage_en") != first.get("stage_en") for f in facts):
+        return None
+    refs = [f.ref for side in ("home", "away") for f in facts if f.params.get("side") == side]
+    return {"es": {"text": f"Es el último partido de los dos equipos en {first['stage_es']}.", "refs": refs, "by": BY_CODE},
+            "en": {"text": f"It is both sides' last match of {first['stage_en']}.", "refs": refs, "by": BY_CODE}}
+
+
+SECURED_BY_CODE: Final = "IA-376"
+"""IA-376 (PM-05-08, «la importancia del partido», 14-dic-2026): A SIDE THAT IS ALREADY THROUGH. On 13-dic-2026, one match from the end
+of the league phase, 18 of the 36 sides of the Conference League and 8 of the 18 of the women's Champions League could no longer finish
+outside the knock-out places, and the chronicle said only where they stood («Brighton es 5.º, en zona de clasificación a la siguiente
+fase»): the places come in tiers that share their words, and a side whose position in them can still change was kept, rightly, from
+«ya no puede salir de ella» (IA-352). The packet proves it (``fbi.ai.context.next_phase_secured``: every match left counted for
+every other side, ties against the claim, the calendar whole and agreeing with the table), the story keeps it as a fact only the code
+tells (``fbi.api.services.story.secured_facts``) and the code writes it after the table and the last match of the stage: «Brighton ya
+está clasificado para la siguiente fase del torneo.» - "Brighton has already qualified for the next phase of the competition." - one
+sentence for both sides when both are («Monaco y St. Truiden ya están clasificados…»). In the words of «pelea por un puesto en la
+siguiente fase del torneo»; never «asegurado» nor "sure" (``FORBIDDEN``: certainty is a word a reader is never told, a fact proved
+is told as what it is)."""
+
+
+def secured_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-376: the sentence of the sides that are already through to the next phase, as the code writes it - {lang: the sentence} - or
+    None. None for a version whose model tells the table itself."""
+    if not inp.table_by_code:
+        return None
+    facts = {f.params.get("side"): f for f in inp.facts if f.code == story_service.SECURED_CODE}
+    sides = [(side, team) for side, team in (("home", inp.home), ("away", inp.away)) if side in facts]
+    if not sides:
+        return None
+    refs = [facts[side].ref for side, _ in sides]
+    if len(sides) == 2:
+        (_, first), (_, second) = sides
+        joint = "e" if re.match(r"h?i(?![aeo])", second, re.IGNORECASE) else "y"
+        es = f"{first} {joint} {second} ya están clasificados para la siguiente fase del torneo."
+        en = f"{first} and {second} have already qualified for the next phase of the competition."
+    else:
+        es = f"{sides[0][1]} ya está clasificado para la siguiente fase del torneo."
+        en = f"{sides[0][1]} has already qualified for the next phase of the competition."
+    return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
+
+
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
-    """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), what the match would
-    change in it (IA-354) and what each result of a second leg is worth (IA-339)."""
+    """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
+    last match of the stage (IA-372), which of them is already through to the next phase (IA-376), what the match would change in
+    the table (IA-354) and what each result of a second leg is worth (IA-339)."""
     out = table_told(inp)
+    last = last_told(inp)
+    if last is not None:
+        for lang in ("es", "en"):
+            out[lang].append(dict(last[lang]))
+    through = secured_told(inp)
+    if through is not None:
+        for lang in ("es", "en"):
+            out[lang].append(dict(through[lang]))
     moves = moves_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(moves[lang])

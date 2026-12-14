@@ -175,6 +175,9 @@ describe("the directory's page", () => {
     expect(out).toContain('aria-pressed="true"');
     expect(out).toContain("Nivel A: cobertura completa");
     expect(out).not.toContain("Las que sigo");
+    // a long name wraps instead of being cut: «AFC Champions League Elite» and «… Two» must not read the same (UX-323)
+    expect(out).not.toContain("truncate");
+    expect(out).toContain("break-words text-sm font-semibold");
   });
 
   test("with the competition's page closed a row leads to its matches", async () => {

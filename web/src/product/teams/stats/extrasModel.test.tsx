@@ -118,7 +118,7 @@ describe("the blocks", () => {
     expect(out).toContain("Penaltis parados");
     expect(out).toContain("Muestra: 16 partidos y 1440 minutos");
     expect(out).toContain("Pocos partidos de esta competición traen estos datos (3 como mucho)");
-    expect(out).toContain("Goles evitados");
+    expect(out).toContain("Estamos revisando goles evitados.");
     expect(out).toContain("no pasó la comprobación de calidad");
     expect(out).toContain("Dato medido en el partido");
     expect(out).not.toContain("parcial");

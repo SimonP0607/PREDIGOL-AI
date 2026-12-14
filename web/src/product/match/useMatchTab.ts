@@ -133,7 +133,8 @@ export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS)
 /**
  * The tabs of a match read from C-16 (plan PM, PM-14-02, láminas I01 and I04; UX-177), only with `FBI_MATCH_COVERAGE` on: the same
  * six in the same order, less the ones that would open on nothing in this competition - never one that has something to show.
- *  - Alineaciones: gone when C-16 grades the line-ups D (the competition does not deliver them; C still shows the line-up alone).
+ *  - Alineaciones: kept whenever C-16 says the match has its line-up; gone when a played match has none, and before kick-off when
+ *    C-16 grades the line-ups D (the competition does not deliver them; C still shows the line-up alone).
  *  - Mercados: gone when no market exists for the match in C-16 and the page holds no price for it either.
  *  - Análisis: gone when PrediGol computed no probability for the match result and C-16 grades that market C or D (lámina I04:
  *    «sin probabilidad de PrediGol» in C and D); a market C-16 does not list leaves it.
@@ -142,7 +143,12 @@ export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS)
  */
 export function tabsForCoverage(
   availability: Pick<MatchAvailability, "blocks" | "markets"> | null,
-  opts: { pricesShown: boolean; noPrices?: boolean },
+  opts: {
+    pricesShown: boolean;
+    noPrices?: boolean;
+    /** The match was played (finished, awaiting its result or abandoned): its line-up is known to exist or not. */
+    played?: boolean;
+  },
 ): TabKey[] {
   const noPrices = opts.noPrices === true;
   if (!availability) return tabsFor(noPrices);
@@ -155,7 +161,14 @@ export function tabsForCoverage(
     result !== undefined && !result.prob_computed && (resultLevel === "C" || resultLevel === "D");
   return BASE_TABS.filter((tab) => {
     if (noPrices && PRICE_TABS.includes(tab)) return false;
-    if (tab === "lineups") return lineupsLevel !== "D";
+    if (tab === "lineups") {
+      // PM-14-02 (PM's test of 13-dic-2026 over 208 played matches): a match whose line-up C-16 says it has keeps the tab whatever
+      // its competition grades - two Coupe de France ties and a Taça de Portugal one have it at D -; a played match without one loses
+      // it; before kick-off (and in play) the competition's level decides, as before.
+      if (lineups?.exists) return true;
+      if (opts.played) return false;
+      return lineupsLevel !== "D";
+    }
     if (tab === "markets") return anyMarket || opts.pricesShown;
     if (tab === "analysis") return !noReading;
     return true;

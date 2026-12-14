@@ -232,10 +232,10 @@ def test_each_sides_position_is_a_fact_of_the_story_and_a_side_that_has_not_play
     content["stakes"]["away"] = {"rank": 9, "zone": None, "gap_up": 6, "zone_above": "europe", "gap_down": 4, "zone_below": "relegation",
                                  "pressure": "relegation"}
     told = facts(content)
-    assert [(code, side) for code, side, _ in told] == [
-        ("stakes_zone", "home"), ("stakes_gap_up", "home"), ("stakes_gap_down", "home"), ("stakes_pressure", "home"),
+    assert [(code, side) for code, side, _ in told] == [  # IA-370: not the 2nd's margin over relegation, 20 points across the table
+        ("stakes_zone", "home"), ("stakes_gap_up", "home"), ("stakes_pressure", "home"),
         ("stakes_gap_up", "away"), ("stakes_gap_down", "away"), ("stakes_pressure", "away")]
-    assert told[4][2] == {"side": "away", "team": "SC Paderborn 07", "gap": 6, "zone": "europe"}, "the reading's facts are what they were"
+    assert told[3][2] == {"side": "away", "team": "SC Paderborn 07", "gap": 6, "zone": "europe"}, "the reading's facts are what they were"
     assert all("rank" not in params for code, _, params in told if code != "stakes_zone")
     assert ranks(content) == {"home": 2, "away": 9}
     assert story.rank_facts(content)[1].params == {"side": "away", "team": "SC Paderborn 07", "rank": 9}
@@ -271,8 +271,8 @@ def test_each_sides_position_is_a_fact_of_the_story_and_a_side_that_has_not_play
     # with the places of stakes-v6, the same: the position is the zone's own fact and the story's, never a parameter of the others
     content["stakes"]["home"]["places"] = dict(PLACES, place_above="title")
     on = facts(content, "on")
-    assert {code: params.get("rank") for code, side, params in on if side == "home"} == {
-        "stakes_zone": 2, "stakes_gap_up": None, "stakes_gap_down": None, "stakes_pressure": None}
+    assert {code: params.get("rank") for code, side, params in on if side == "home"} == {  # IA-370: no margin across the table
+        "stakes_zone": 2, "stakes_gap_up": None, "stakes_pressure": None}
     assert ranks(content) == {"home": 2, "away": 9}
 
 

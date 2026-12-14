@@ -172,6 +172,7 @@
       "relegation": "{team} are fighting to avoid relegation",
       "promotion": "{team} are fighting for promotion"
     },
+    "pressurePlace": "{team} are fighting for {place}",
     "state": {
       "ahead": "and are winning now",
       "level": "and are level now",
