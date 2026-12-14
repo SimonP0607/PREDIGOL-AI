@@ -25,8 +25,10 @@ def test_every_season_the_code_mends_is_a_reviewed_season() -> None:
     assert set(ctx.WITHHELD_ZONES) | set(ctx.ZONE_PLACES) <= set(ctx.REVIEWED_ZONES), "the list names every season read, mended or not"
     for (league, season), name in ctx.REVIEWED_ZONES.items():
         assert league > 0 and season in (2026, 2027) and name.strip() and "(" in name, (league, season, name)
-    assert len(ctx.REVIEWED_ZONES) == 53 and len(set(ctx.REVIEWED_ZONES.values())) == 53, "51 seasons read on 13-dic-2026 and two on 14-dic"
+    assert len(ctx.REVIEWED_ZONES) == 54 and len(set(ctx.REVIEWED_ZONES.values())) == 54, (
+        "51 seasons read on 13-dic-2026 and three on 14-dic (IA-375, IA-377)")
     assert ctx.zones_reviewed((2, 2026)) and ctx.zones_reviewed((3, 2026)), "the league phase of the Champions League and the Europa League"
+    assert ctx.zones_reviewed((475, 2027)) and not ctx.zones_reviewed((475, 2026)), "IA-377: the Paulistão of 2027, not of 2026"
 
 
 def test_a_season_is_reviewed_by_its_league_and_its_season() -> None:

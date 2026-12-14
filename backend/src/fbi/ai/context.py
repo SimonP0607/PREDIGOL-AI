@@ -797,6 +797,7 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (12, 2026): "CAF Champions League (World)",
     (2, 2026): "UEFA Champions League (World)",
     (3, 2026): "UEFA Europa League (World)",
+    (475, 2027): "Paulista - A1 (Brazil)",
 }
 """IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
 the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
@@ -819,8 +820,13 @@ Champions League and the Europa League, which come back on 19 and 21-ene-2027: �
 for the round of 16. The clubs ranked 9 to 24 qualify for the knockout phase play-offs» (the regulations of both of 2026/27, article 17,
 documents.uefa.com; en.wikipedia «2026-27 UEFA Champions League» and «2026-27 UEFA Europa League league phase»: 25th to 36th are out), the
 provider's words of both tables of 13-dic («Play Offs: 1/8-finals» from the 1st to the 8th, «Play Offs: 1/16-finals» from the 9th to the
-24th, none after). A season is added the day its zones are read against its own rules, with the source in the commit that adds it; a season
-is never added because the provider's words look right."""
+24th, none after). IA-377, on 14-dic-2026: the Campeonato Paulista Série A1 of 2027, which starts on 10-ene-2027 - «cada equipe disputará
+oito partidas contra os adversários definidos em sorteio. Os oito melhores colocados na classificação geral avançarão às quartas de final,
+enquanto os dois últimos serão rebaixados ao Paulistão A2 de 2028» (the Federação Paulista de Futebol, «Conheça o regulamento do Paulistão
+Sil 2027», 25-nov-2026, futebolpaulista.com.br); the provider's words of its table of 29-nov-2026: «Promotion - Paulista (Play Offs:
+Quarter-finals)» from the 1st to the 8th, «Relegation - Paulista A2 (First stage)» on the 15th and the 16th, none between. A season is
+added the day its zones are read against its own rules, with the source in the commit that adds it; a season is never added because the
+provider's words look right."""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:
