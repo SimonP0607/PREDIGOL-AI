@@ -3246,6 +3246,68 @@ def _run_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Seq
         return f"tells a run of the last {last} that no cited result gives ({said!r})"
     return None
 
+# ── IA-386: a record at one ground is its last matches there, not all of them ──────────────────────────────────────────
+
+GROUND_TOTAL: Final = "IA-386"
+"""IA-386 (14 days of readers' chronicles to 14-dic-2026): the record at one ground (``venue_record``) is the side's matches there among its
+last ten (``fbi.intel.dossier.N``) - its LAST matches at that ground, five of them when half of the ten were played there - and the model
+told it as all of them. «Como local ha ganado sus cinco partidos disputados» of Benfica (Benfica - SC Braga, 14-dic), a record of five at
+home in December; «En casa ha ganado sus cinco partidos»; «Como visitante ha perdido sus cinco partidos»; «…y ha ganado tres de sus cinco
+partidos como visitante» right after «En sus últimos seis partidos…»; «Ha perdido sus cuatro partidos como visitante en esta competición»,
+of a record of every competition; "have won all five of their home games". The figures are the record's own (IA-384 checks a count of the
+last ones); what no fact gives is that those are ALL the side's matches there, which a reader takes them for. So a count of a side's
+matches at a ground told as its whole - «sus N partidos», «todos sus partidos», "all (N of) their home games", "their N away matches" -
+stands only with words in its own clause that make them the last or the recorded ones («sus últimos cinco partidos en casa», «sus tres
+partidos como visitante del periodo registrado», "their last five home games"), as IA-381 asks of a count of meetings. The ground is said
+before it in the clause («Como visitante ha ganado tres de sus cinco partidos») or right after it, before any comma; grounds told after
+a comma are each result's («ha ganado sus dos partidos en la copa, 2-0 como visitante… y 2-0 en casa…»), not the whole's. Judged in a
+sentence that cites a side's results (``venue_record``, ``form``, ``result``, a streak) and no meeting; one that cites a news item is not
+(a total is its source's to tell), and «seguidos» / "in a row" make it a run, IA-384's."""
+OWN_TOTAL: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\btodos sus (?:{_N['es']} )?(?:partidos|encuentros|duelos|compromisos|choques|juegos)\b"
+                     rf"|\bsus {_N['es']} (?:partidos|encuentros|duelos|compromisos|choques|juegos)\b"
+                     rf"|\blos {_N['es']} (?:partidos|encuentros|duelos|compromisos) que ha (?:jugado|disputado)\b"),
+    "en": re.compile(rf"\ball (?:{_N['en']} )?(?:of )?(?:their|its) (?:{_N['en']} )?(?:home |away )?(?:league )?(?:matches|games|fixtures|outings)\b"
+                     rf"|\b(?:their|its) {_N['en']} (?:home |away )?(?:league )?(?:matches|games|fixtures|outings)\b"),
+}
+"""IA-386: a side's matches told as its whole - «sus cinco partidos», «todos sus encuentros», «los cuatro partidos que ha jugado», "all
+five of their home games", "their four away matches"."""
+LAST_OR_RECORDED: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bultim|\breciente|\bregistr|\bmuestra\b|\bperiodo\b|\bdatos\b|\bdisponibles?\b|\bseguid|\bconsecutiv"),
+    "en": re.compile(r"\blast\b|\brecent|\blatest\b|\bon record\b|\brecorded\b|\bsample\b|\b(?:the|this|these) data\b|\bin a row\b"
+                     r"|\bstraight\b|\bconsecutive\b"),
+}
+"""IA-386: what makes the matches told the last or the recorded ones, not all of them - «últimos», «recientes», «registrados», «de la
+muestra», «del periodo», «de los datos», "last", "recent", "on record" - or a run («seguidos», "in a row"), which IA-384 judges."""
+RECORD_FACTS: Final = frozenset({"venue_record", "form", "result", "streak_unbeaten", "streak_winless"})
+
+
+def _ground_total_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-386: a side's matches at one ground told as all of its matches there (``GROUND_TOTAL``): ``OWN_TOTAL`` with a ground in its own
+    clause (``_clause``) and nothing there that makes them the last or the recorded ones (``LAST_OR_RECORDED``). Only in a sentence that
+    cites a side's results and no meeting; the clubs' names are read as nothing («…en el campo del Casa Pia»), as IA-384 does."""
+    if not any(f.code in RECORD_FACTS for f in cited) or any(f.code.startswith("h2h") for f in cited):
+        return None
+    names = {fold(v).strip() for f in cited for key, v in f.params.items()
+             if key in ("team", "opponent", "home", "away") and isinstance(v, str) and len(v.strip()) >= 4}
+    plain = whole
+    for name in sorted(names, key=len, reverse=True):
+        plain = re.sub(rf"(?<![^\W_]){re.escape(name)}(?![^\W_])", lambda x: "x" * len(x.group(0)), plain)
+    for m in OWN_TOTAL[lang].finditer(plain):
+        lo, hi = _clause(plain, lang, m.start())
+        clause = plain[lo:max(hi, m.end())]
+        if LAST_OR_RECORDED[lang].search(clause) is not None:
+            continue
+        said = m.group(0)
+        before = plain[lo:m.start()]  # the ground said first in the clause («Como visitante ha ganado tres de sus cinco partidos»)
+        after = re.split(r"[,;:.()]", plain[m.end():m.end() + 40], maxsplit=1)[0]  # or right after, before any comma («…partidos en casa»)
+        if not any(rx[lang].search(part) is not None for rx in (VENUE_HOME, VENUE_AWAY) for part in (said, before, after)) and (
+                re.search(r"\b(?:home|away)\b", said) is None if lang == "en" else AWAY_BARE.search(after) is None):
+            continue  # «…sus dos partidos en la copa, 2-0 como visitante… y 2-0 en casa…»: the grounds are of each result, not of the whole
+        return (f"tells a side's matches at one ground as all of its matches there, which no fact gives - the record is of its last "
+                f"matches there ({said!r})")
+    return None
+
 # ── the second leg of a tie: what each result is worth is written by the code (IA-339) ────────────────────────────────
 
 FIRST_LEG: Final[dict[str, re.Pattern[str]]] = {
@@ -4103,6 +4165,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-384
     if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:
         return why  # IA-385
+    if not cited_news and (why := _ground_total_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-386
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
         if (why := _legs_problem(fold(text), lang, cited, inp, section)) is not None:
             return why
