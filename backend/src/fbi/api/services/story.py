@@ -335,7 +335,8 @@ def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
 
 MOVE_CODE: Final = "table_move"
 LAST_CODE: Final = "stage_last_match"
-CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE})
+SECURED_CODE: Final = "next_phase_secured"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -486,10 +487,29 @@ def last_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+def secured_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-376: A SIDE THAT CAN NO LONGER FINISH OUTSIDE THE PLACES OF THE COMPETITION'S OWN NEXT PHASE - a fact of the story for a
+    sentence the code writes (``fbi.narrative.job.secured_told``); no model is sent it. From the packet's ``table_secured``
+    (``fbi.ai.context.next_phase_secured``: proved with every match left counted and ties against the claim). Only of a side the
+    stakes read in those places (``stakes.zone`` = ``playoff``) and for which they do not already say that nothing can change for it
+    (``pressure`` = ``settled``: the table's sentence then says «ya no puede salir de ella» itself). One fact a side, with the reference
+    of its block (``P:table_secured.<side>``)."""
+    block, stakes, fixture = _obj(content.get("table_secured")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
+        if block.get(side) is not True or not team or s.get("zone") != "playoff" or s.get("pressure") == "settled":
+            continue
+        if reading_service.not_started(content, side):
+            continue
+        out.append(Fact(f"P:table_secured.{side}", side, SECURED_CODE, {"side": side, "team": str(team)}))
+    return out
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *last_facts(content), *result_facts(results),
-             *absence_facts(content), *meeting_facts(content)]
+    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *last_facts(content), *secured_facts(content),
+             *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}
