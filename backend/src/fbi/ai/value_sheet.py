@@ -171,14 +171,19 @@ def sheet(cap_report: Mapping[str, Any], r4: Mapping[str, Any], counts: Counts, 
     others = [c for k, c in caps.items() if k not in claimed]
     other_usd = sum((_dec(c.get("spent_usd")) for c in others), Decimal(0))
     total = sum((Decimal(x["cost_usd"]) for x in lines), Decimal(0)) + other_usd
-    ledger = _dec((cap_report.get("total") or {}).get("ledger_usd"))
+    block = cap_report.get("total") or {}
+    ledger = _dec(block.get("ledger_usd"))
     unattributed = _dec((cap_report.get("unattributed") or {}).get("usd"))
+    # IA-383: every capability is a line or ``otros``, and what no capability claims is ``sin_capacidad``, so the sheet holds every row of
+    # the capability report - whose exact sum (``rows_usd``) is what reconciles with the ledger. The lines are cents, each rounded: their
+    # sum may stray from it by half a cent a capability and read as «no concilia» (US$ 55.00 against 54.98 on 14-dic-2026)
+    exact = _dec(block["rows_usd"]) if block.get("rows_usd") not in (None, "") else total + unattributed
     return {
         "version": VERSION, "days": days, "decides": False, "processes": lines,
         "otros": {"capabilities": sorted(others_k for others_k in caps if others_k not in claimed), "cost_usd": _usd(other_usd)},
         "sin_capacidad_usd": _usd(unattributed),
-        "total": {"sheet_usd": _usd(total + unattributed), "ledger_usd": _usd(ledger),
-                  "reconciles": abs(total + unattributed - ledger) < CENT if ledger else None},
+        "total": {"sheet_usd": _usd(total + unattributed), "exact_usd": _usd(exact), "ledger_usd": _usd(ledger),
+                  "reconciles": abs(exact - ledger) < CENT if ledger else None},
         "without_useful_unit": [x["key"] for x in lines if x["state"] == NO_USEFUL_UNIT],
     }
 
@@ -199,7 +204,9 @@ def lines(doc: Mapping[str, Any]) -> list[str]:
         if rv:
             out.append(f"    lo rechazado: {rv['rejected_settled']} liquidadas; lo dejado pasar: {rv['kept_settled']} liquidadas (con su intervalo en el JSON)")
     t = doc["total"]
-    out.append(f"Total de la hoja US$ {t['sheet_usd']} frente al libro US$ {t['ledger_usd']} · concilia: {t['reconciles']}")
+    rounded = "" if t["sheet_usd"] == t.get("exact_usd", t["sheet_usd"]) else (
+        f" (sin redondear US$ {t['exact_usd']}: cada línea va redondeada a céntimos)")
+    out.append(f"Total de la hoja US$ {t['sheet_usd']}{rounded} frente al libro US$ {t['ledger_usd']} · concilia: {t['reconciles']}")
     return out
 
 
