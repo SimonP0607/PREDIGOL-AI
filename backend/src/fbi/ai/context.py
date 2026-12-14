@@ -739,6 +739,100 @@ def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> lis
     return out
 
 
+ZONE_KINDS: Final = frozenset({"title", "europe", "promotion", "playoff", "relegation"})
+"""IA-375: every kind of zone a table's words name (``zone_kind``): what a season nobody reviewed does not tell (``zones_reviewed``)."""
+
+REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
+    (39, 2026): "Premier League (England)",
+    (40, 2026): "Championship (England)",
+    (41, 2026): "League One (England)",
+    (42, 2026): "League Two (England)",
+    (43, 2026): "National League (England)",
+    (51, 2026): "National League - South (England)",
+    (44, 2026): "FA WSL (England)",
+    (140, 2026): "La Liga (Spain)",
+    (141, 2026): "Segunda División (Spain)",
+    (135, 2026): "Serie A (Italy)",
+    (136, 2026): "Serie B (Italy)",
+    (139, 2026): "Serie A Women (Italy)",
+    (78, 2026): "Bundesliga (Germany)",
+    (79, 2026): "2. Bundesliga (Germany)",
+    (80, 2026): "3. Liga (Germany)",
+    (82, 2026): "Frauen Bundesliga (Germany)",
+    (61, 2026): "Ligue 1 (France)",
+    (62, 2026): "Ligue 2 (France)",
+    (94, 2026): "Primeira Liga (Portugal)",
+    (95, 2026): "Segunda Liga (Portugal)",
+    (88, 2026): "Eredivisie (Netherlands)",
+    (89, 2026): "Eerste Divisie (Netherlands)",
+    (144, 2026): "Jupiler Pro League (Belgium)",
+    (145, 2026): "Challenger Pro League (Belgium)",
+    (179, 2026): "Premiership (Scotland)",
+    (180, 2026): "Championship (Scotland)",
+    (183, 2026): "League One (Scotland)",
+    (203, 2026): "Süper Lig (Turkey)",
+    (204, 2026): "1. Lig (Turkey)",
+    (197, 2026): "Super League 1 (Greece)",
+    (210, 2026): "HNL (Croatia)",
+    (219, 2026): "2. Liga (Austria)",
+    (271, 2026): "NB I (Hungary)",
+    (106, 2026): "Ekstraklasa (Poland)",
+    (103, 2026): "Eliteserien (Norway)",
+    (332, 2026): "Super Liga (Slovakia)",
+    (333, 2026): "Premier League (Ukraine)",
+    (345, 2026): "Czech Liga (Czech-Republic)",
+    (233, 2026): "Premier League (Egypt)",
+    (887, 2026): "Second League (Egypt)",
+    (307, 2026): "Pro League (Saudi-Arabia)",
+    (301, 2026): "Pro League (United-Arab-Emirates)",
+    (303, 2026): "Division 1 (United-Arab-Emirates)",
+    (296, 2026): "Thai League 1 (Thailand)",
+    (98, 2027): "J1 League (Japan)",
+    (323, 2026): "Indian Super League (India)",
+    (188, 2026): "A-League (Australia)",
+    (242, 2026): "Liga Pro (Ecuador)",
+    (525, 2026): "UEFA Champions League Women (World)",
+    (848, 2026): "UEFA Europa Conference League (World)",
+    (12, 2026): "CAF Champions League (World)",
+    (2, 2026): "UEFA Champions League (World)",
+    (3, 2026): "UEFA Europa League (World)",
+}
+"""IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
+the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
+a place - only the side's position, which is the provider's table itself. ``WITHHELD_ZONES`` and ``ZONE_PLACES`` are reviewed seasons too.
+
+Why. The provider words each table's zones, and on 13-dic-2026 the review of every league with matches in the five days ahead (IA-363,
+against the rules of 2026-27 and, for the international places, the continental access of 2027-28) found them wrong for that season,
+or confirmed by no source, in twelve of the 51 leagues read that day: a relegation place too many (2. Liga of Austria, Second League of
+Egypt), a play-off the league does not have (Eerste Divisie), international places of the season before or short of the new ones
+(Croatia, Ecuador, Thailand, the UAE, Saudi Arabia, Japan), a relegation the season does not have (Indian Super League) and two seasons no
+source settled (UAE Division 1, Ukraine). Several were already told to readers, and with FBI_CONTEXT_PLACES on they are told as exact places. A league that starts a new season, or comes into the days ahead for the first time, carries the
+provider's words with nobody having read them: «No actives un contexto deportivo que todavía pueda presentar una clasificación falsa al
+lector».
+
+The seasons here and how they were read, all on 13-dic-2026: the 49 leagues of the measurement of that morning (IA-363: Premier League,
+LaLiga, Serie A and Bundesliga with their codified rules, IA-072; the rest against the season's rules or the league below's and its usual
+format, as ``backend/docs/owner/IA_362_PUESTOS_DE_ZONA_DEL_REGLAMENTO.md`` lists), and the next phase of the Champions League Women, the
+Conference League, the A-League, the Indian Super League and the CAF Champions League (IA-368). On 14-dic-2026, the league phase of the
+Champions League and the Europa League, which come back on 19 and 21-ene-2027: «The clubs ranked 1 to 8 at the end of league phase qualify
+for the round of 16. The clubs ranked 9 to 24 qualify for the knockout phase play-offs» (the regulations of both of 2026/27, article 17,
+documents.uefa.com; en.wikipedia «2026-27 UEFA Champions League» and «2026-27 UEFA Europa League league phase»: 25th to 36th are out), the
+provider's words of both tables of 13-dic («Play Offs: 1/8-finals» from the 1st to the 8th, «Play Offs: 1/16-finals» from the 9th to the
+24th, none after). A season is added the day its zones are read against its own rules, with the source in the commit that adds it; a season
+is never added because the provider's words look right."""
+
+
+def zone_review_of(league_season: tuple[int, int]) -> bool:
+    """IA-375: whether the zones of a league season were read against its rules (``REVIEWED_ZONES``, ``WITHHELD_ZONES``,
+    ``ZONE_PLACES``). Pure."""
+    return league_season in REVIEWED_ZONES or league_season in WITHHELD_ZONES or league_season in ZONE_PLACES
+
+
+zones_reviewed = zone_review_of
+"""IA-375: the rule the packet reads (``fbi.ai.packet``). The tests' leagues are made up: they read every season as reviewed
+(``tests/conftest.py``), except the tests of this rule, which put ``zone_review_of`` back."""
+
+
 def promotion_for_the_eligible(rows: Sequence[TableRow], ineligible: frozenset[int]) -> list[TableRow]:
     """IA-316 (C-04 audit, 6 Dec 2026): a side that cannot go up (a reserve side, ``reserve_team``) does not take a promotion place - the
     place goes to the next side that can. The provider words the table by RANK: with Sporting CP B 1st and Benfica B 4th of Liga Portugal 2,
