@@ -794,6 +794,8 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (525, 2026): "UEFA Champions League Women (World)",
     (848, 2026): "UEFA Europa Conference League (World)",
     (12, 2026): "CAF Champions League (World)",
+    (2, 2026): "UEFA Champions League (World)",
+    (3, 2026): "UEFA Europa League (World)",
 }
 """IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
 the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
@@ -811,8 +813,13 @@ lector».
 The seasons here and how they were read, all on 13-dic-2026: the 49 leagues of the measurement of that morning (IA-363: Premier League,
 LaLiga, Serie A and Bundesliga with their codified rules, IA-072; the rest against the season's rules or the league below's and its usual
 format, as ``backend/docs/owner/IA_362_PUESTOS_DE_ZONA_DEL_REGLAMENTO.md`` lists), and the next phase of the Champions League Women, the
-Conference League, the A-League, the Indian Super League and the CAF Champions League (IA-368). A season is added the day its zones are read
-against its own rules, with the source in the commit that adds it; a season is never added because the provider's words look right."""
+Conference League, the A-League, the Indian Super League and the CAF Champions League (IA-368). On 14-dic-2026, the league phase of the
+Champions League and the Europa League, which come back on 19 and 21-ene-2027: «The clubs ranked 1 to 8 at the end of league phase qualify
+for the round of 16. The clubs ranked 9 to 24 qualify for the knockout phase play-offs» (the regulations of both of 2026/27, article 17,
+documents.uefa.com; en.wikipedia «2026-27 UEFA Champions League» and «2026-27 UEFA Europa League league phase»: 25th to 36th are out), the
+provider's words of both tables of 13-dic («Play Offs: 1/8-finals» from the 1st to the 8th, «Play Offs: 1/16-finals» from the 9th to the
+24th, none after). A season is added the day its zones are read against its own rules, with the source in the commit that adds it; a season
+is never added because the provider's words look right."""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:

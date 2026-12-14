@@ -20,7 +20,8 @@ Varias de esas frases ya se habían publicado, por ejemplo «SKN ST. Polten es 1
 
 ## Qué hace ahora
 
-- Hay una lista de las temporadas revisadas, por liga y temporada del proveedor (`fbi.ai.context.REVIEWED_ZONES`). Son las 51 del 13-dic: las 49 ligas de la medición de esa mañana (IA-363), la 2. Liga de Austria (IA-362) y la Champions africana (IA-368). Las que corrigen `WITHHELD_ZONES` y `ZONE_PLACES` también cuentan como revisadas.
+- Hay una lista de las temporadas revisadas, por liga y temporada del proveedor (`fbi.ai.context.REVIEWED_ZONES`). Son 53. Las 51 del 13-dic: las 49 ligas de la medición de esa mañana (IA-363), la 2. Liga de Austria (IA-362) y la Champions africana (IA-368). Las que corrigen `WITHHELD_ZONES` y `ZONE_PLACES` también cuentan como revisadas.
+- Y dos leídas hoy, 14-dic: la fase liga de la Champions y la de la Europa League, que vuelven el 19 y el 21-ene. Su reglamento de 2026/27 (artículo 17) dice que del 1.º al 8.º van a octavos, y del 9.º al 24.º a la eliminatoria previa; del 25.º al 36.º quedan fuera. Las palabras del proveedor coinciden.
 - De una temporada que no está en la lista no se cuenta ninguna zona. Ni la zona, ni la distancia a ella, ni la pelea por ella, ni la plaza, ni lo que el partido cambia en ella. Solo el puesto de cada equipo, que es la propia tabla del proveedor: «Side es 6.º en la tabla.»
 - La siguiente temporada de una liga revisada es otra temporada, y se revisa otra vez: las zonas cambian con la temporada.
 - Una temporada se añade a la lista el día que se leen sus zonas contra su propio reglamento, con la fuente en el commit que la añade. Nunca porque las palabras del proveedor parezcan bien.
