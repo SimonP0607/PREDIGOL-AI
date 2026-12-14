@@ -1059,6 +1059,60 @@ def test_a_score_is_the_score_of_a_match_the_sentence_cites_ia380() -> None:
     assert refused in (un._score_pair_problem(un.fold("Según Marca, ganó 4-2 al Como."), [last], [un.fold("El Betis ganó 4-1.")]) or "")
 
 
+
+def test_the_meetings_are_told_as_they_are_ia381() -> None:
+    """IA-381: the head-to-head is the LAST meetings PrediGol holds, the first the latest. The readers' chronicles of two weeks told a
+    total no fact gives («Los dos equipos se han enfrentado ocho veces», of Villarreal - Real Sociedad) and, as the latest meeting, one
+    that was not («El encuentro más reciente, un empate 3-3 …», of FC Nordsjaelland - Lyngby: the latest was the 0-0 of the week
+    before)."""
+    nor, lyn = "FC Nordsjaelland", "Lyngby"
+    h2h = F("P:h2h", "h2h", "h2h", n=8, home_wins=1, draws=5, away_wins=2, home=nor, away=lyn)
+    m1 = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home=nor, away=lyn, goals_home=0, goals_away=0, winner="draw", home_was="home",
+           months_ago=0, competition="Superliga", after_extra_time=None)
+    m2 = F("P:h2h.meeting.2", "h2h", "h2h_meeting", home=nor, away=lyn, goals_home=0, goals_away=4, winner="away", home_was="away",
+           months_ago=1, competition="DBU Pokalen", after_extra_time=None)
+    m3 = F("P:h2h.meeting.3", "h2h", "h2h_meeting", home=nor, away=lyn, goals_home=3, goals_away=3, winner="draw", home_was="away",
+           months_ago=2, competition="Superliga", after_extra_time=None)
+    last = F("P:results.home.1", "home", "result", side="home", team=nor, opponent="HNK Hajduk Split", venue="away", goals_for=4,
+             goals_against=0, outcome="W", competition="UEFA Europa Conference League", order=1)
+    of = inp(news=(), home=nor, away=lyn, facts=(h2h, m1, m2, m3, last))
+
+    def said(text: str, refs: list[str], lang: str = "es") -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=refs), lang=lang, section="h2h", inp=of) or ""
+
+    total = "tells how many times the two have met"
+    assert total in said("Los dos equipos se han enfrentado ocho veces: el Nordsjaelland ganó uno, el Lyngby dos y cinco fueron empates.",
+                         [h2h.ref])
+    assert total in said("The two sides have met eight times, with Nordsjaelland winning one, Lyngby two and five draws.", [h2h.ref], "en")
+    assert total in said("Se han medido en ocho ocasiones, con cinco empates.", [h2h.ref])
+    assert total in said("Los dos equipos se han enfrentado ocho veces; el último duelo terminó 0-0.", [h2h.ref, m1.ref]), (
+        "the last ones said in another clause")
+    for kept in ("En sus últimos ocho enfrentamientos hubo una victoria del Nordsjaelland, cinco empates y dos del Lyngby.",
+                 "Se han enfrentado ocho veces en los últimos tres años, con cinco empates.",
+                 "Los equipos se han enfrentado ocho veces en el registro de estos datos, con cinco empates."):
+        assert said(kept, [h2h.ref]) == "", kept
+    assert said("They have met eight times in the last three seasons, with five draws.", [h2h.ref], "en") == ""
+    assert un._total_meetings_problem(un.fold("Según el club, se han enfrentado 41 veces en partido oficial."), "es") is not None
+    told = news(104, "CONFIRMED", "Se han enfrentado 41 veces en partido oficial.", source="fcn.dk")
+    with_news = inp(news=(told,), home=nor, away=lyn, facts=(h2h,))
+    why = un.check_sentence(un.SentenceOut(text="Según fcn.dk, se han enfrentado 41 veces en partido oficial.", refs=[told.ref]),
+                            lang="es", section="h2h", inp=with_news) or ""
+    assert total not in why, "a total a cited news item tells is its source's to tell"
+
+    latest = "tells as the latest meeting one that is not"
+    published = ("El encuentro más reciente, un empate 3-3 en el campo del Lyngby en la Superliga, fue hace dos meses; la ida de la DBU "
+                 "Pokalen terminó 4-0 para el Lyngby.")
+    assert latest in said(published, [m3.ref, m2.ref]) and "meeting 2, 3" in said(published, [m3.ref, m2.ref])
+    assert latest in said("The most recent meeting, a 3-3 draw at Lyngby's ground in the Superliga, was two months ago.", [m3.ref], "en")
+    assert latest in said("El último duelo, hace dos meses, terminó 3-3 en el campo del Lyngby.", [m3.ref])
+    assert said("El encuentro más reciente, la semana pasada, terminó 0-0 en el campo del Nordsjaelland; antes, el Lyngby ganó 4-0 la ida "
+                "de la DBU Pokalen.", [m1.ref, m2.ref]) == ""
+    assert said("Hace dos meses empataron 3-3 en el campo del Lyngby.", [m3.ref]) == "", "no latest meeting told"
+    assert said("En los últimos ocho enfrentamientos hubo cinco empates; hace dos meses empataron 3-3 en el campo del Lyngby.",
+                [h2h.ref, m3.ref]) == "", "the last ones, not the latest one"
+    assert un._latest_meeting_problem(un.fold("Su victoria más reciente fue un 4-0 al Hajduk Split; hace dos meses empató 3-3 con el "
+                                              "Lyngby."), "es", [last.ref, m3.ref], [last, m3]) is None, "a result is the side's own"
+
 def test_the_round_and_how_it_is_settled_ia344() -> None:
     """IA-344: in 21 days, 33 of the 133 readers' chronicles of a knockout round said something false of the round: «Es una final a
     partido único» of the first leg of a final (the packet's phase knew it was a first leg; the story did not tell it and the model
@@ -2044,7 +2098,8 @@ def test_the_second_position_of_a_pair_is_checked_too_ia324() -> None:
                                                      "behind it.", "en") or "")
     assert why("Manchester United ocupa la séptima posición y Liverpool la sexta, ambos en zona de ascenso.", f=both) is None
     assert why("Manchester United are seventh and Liverpool sixth.", "en", f=both) is None
-    assert why("Se han enfrentado dos veces: la primera, con victoria de Manchester United.") is None, "no position before it"
+    assert why("En sus dos últimos enfrentamientos hubo una victoria de cada uno: la primera, de Manchester United.") is None, (
+        "no position before it")  # IA-381: «se han enfrentado dos veces» is a total no fact gives
 
 
 def test_a_position_beside_the_name_and_the_code_of_a_place_ia326() -> None:
