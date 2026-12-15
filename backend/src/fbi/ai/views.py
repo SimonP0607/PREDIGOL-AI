@@ -46,7 +46,7 @@ reviewer has always read it. What happens to it is not a question of plan F6."""
 HIDDEN_MISSING: Final = frozenset({"factors"})
 """The names in a packet's ``missing`` that speak of a block the reviewer is not given (the registry could not be read)."""
 
-CODE_BLOCKS: Final = ("table_moves", "table_secured")
+CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough")
 """IA-354: the blocks of a packet that only CODE reads: no model is given them - not the pick reviewer (``review_view``), not the
 brief, which reads the rest of the packet whole (``model_view``), and the agents' package never took a block it does not name
 (``fbi.ai.package``). ``table_moves`` is the table of the match's stage after each of its results as the stakes read it
@@ -55,7 +55,8 @@ brief, which reads the rest of the packet whole (``model_view``), and the agents
 reader is not given cannot move that reader's hash (``review_hash``), so it never buys a review. A block that only code reads is
 named here BEFORE it is added to a packet. IA-376: ``table_secured``, whether a side can no longer finish outside the places of the
 competition's own next phase (``fbi.ai.context.next_phase_secured``), kept for another sentence the code writes
-(``fbi.api.services.story.secured_facts``)."""
+(``fbi.api.services.story.secured_facts``). IA-389: ``table_enough``, the least result of its last match that would put a side there
+whatever the others give (``fbi.ai.context.next_phase_with``), for one more (``fbi.api.services.story.enough_facts``)."""
 
 
 def model_view(content: dict[str, Any]) -> dict[str, Any]:

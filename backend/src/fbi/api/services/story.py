@@ -336,7 +336,8 @@ def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
 MOVE_CODE: Final = "table_move"
 LAST_CODE: Final = "stage_last_match"
 SECURED_CODE: Final = "next_phase_secured"
-CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE})
+ENOUGH_CODE: Final = "next_phase_enough"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -506,10 +507,34 @@ def secured_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+ENOUGH: Final = ("draw", "win")
+"""IA-389: the results of a side's last match the packet's ``table_enough`` can name - the least one that puts it through."""
+
+
+def enough_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-389: WHAT ITS LAST MATCH OF THE STAGE MUST GIVE A SIDE TO GO THROUGH, WHATEVER THE OTHERS DO - a fact of the story for a
+    sentence the code writes (``fbi.narrative.job.enough_told``); no model is sent it. From the packet's ``table_enough``
+    (``fbi.ai.context.next_phase_with``: proved with every match left counted and ties against the claim): ``draw`` or ``win``, the least
+    result that is enough. Only of a side that has this match left in the stage and no other (``stakes.remaining`` = 1) and that the
+    stakes do not already read as settled (``pressure`` = ``settled``: nothing is left for it to win) - nor of a side already told to be
+    through (``table_secured``, IA-376). One fact a side, with the reference of its block (``P:table_enough.<side>``)."""
+    block, stakes, fixture = _obj(content.get("table_enough")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    through = _obj(content.get("table_secured"))
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team, result = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name"), block.get(side)
+        if result not in ENOUGH or not team or not s or _int(s.get("remaining")) != 1 or s.get("pressure") == "settled":
+            continue
+        if through.get(side) is True or reading_service.not_started(content, side):
+            continue
+        out.append(Fact(f"P:table_enough.{side}", side, ENOUGH_CODE, {"side": side, "team": str(team), "result": str(result)}))
+    return out
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
     facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *last_facts(content), *secured_facts(content),
-             *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+             *enough_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}

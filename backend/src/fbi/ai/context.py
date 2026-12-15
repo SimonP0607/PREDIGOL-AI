@@ -1014,6 +1014,57 @@ def next_phase_secured(table: Sequence[TableRow], team_id: int, total: Mapping[i
     return above <= end
 
 
+WIN, DRAW = 3, 1
+"""IA-389: the points of a win and of a draw, in a table that counts three points a win (the caller's to know, as for IA-376)."""
+
+
+def next_phase_with(table: Sequence[TableRow], team_id: int, opponent_id: int, total: Mapping[int, int], left: Mapping[int, int], *,
+                    gain: int) -> bool | None:
+    """IA-389: whether a side playing its LAST match of the stage would no longer finish outside the places of the competition's own
+    next phase (IA-368's ``playoff``) if THIS match ends as ``gain`` says - ``WIN`` or ``DRAW`` -, whatever the other matches give:
+    True, False, or None when it cannot be said.
+
+    On 15-dic-2026, the day before the last match day of the league phase of the women's Champions League and of the Conference League,
+    the chronicle said who was already through (IA-376) and who stood where, but not who would go through with a win, or with a draw,
+    whatever happened elsewhere - the line a reader of a last match day looks for first.
+
+    PROVED, NOT ESTIMATED - the proof of ``next_phase_secured`` with this match's result fixed. The side ends on its points plus
+    ``gain``; its opponent gets this match's other points (none after a win of the side, one after a draw) plus three for every other
+    match it has left; every other side wins every match it has left, two sides that meet included, so the count is never lower than
+    any real outcome; every side that can end with AS MANY points or more is counted above - ties go against the claim, so no
+    tie-breaker is needed. The result is enough when that count still leaves the side inside: ``1 + count`` no further down than the
+    zone's last place. A False says only that the proof does not hold: never that the side depends on others.
+
+    Said only of the side's last match of the stage (one match left, this one, against ``opponent_id``, who has this one at least),
+    of a table that reads as such (one row per rank, points in the order of the ranks) whose next phase's places run from the first
+    place down and leave somebody out, and only when ``total`` and ``left`` agree with the table for EVERY side, as for IA-376.
+    Whether the calendar holds the whole stage is the caller's (``whole_calendar``), and so is whether the table counts three points a
+    win."""
+    rows = sorted(table, key=lambda r: r.rank)
+    me = next((r for r in rows if r.team_id == team_id), None)
+    rival = next((r for r in rows if r.team_id == opponent_id), None)
+    if gain not in (WIN, DRAW) or me is None or rival is None or team_id == opponent_id:
+        return None
+    if len({r.rank for r in rows}) != len(rows) or any(a.points < b.points for a, b in pairwise(rows)):
+        return None
+    if any(r.team_id not in total or r.played + left.get(r.team_id, 0) != total[r.team_id] for r in rows):
+        return None
+    if left.get(team_id, 0) != 1 or left.get(opponent_id, 0) < 1:
+        return None
+    zones = table_zones(r.description for r in rows)
+    kinds = [zone_kind(r.description, r.rank, table=zones) for r in rows]
+    end = -1
+    while end + 1 < len(rows) and kinds[end + 1] == "playoff":
+        end += 1
+    if end < 0 or end + 1 == len(rows):
+        return None  # no places of a next phase from the first place down, or every side goes through: nothing to win
+    mine = me.points + gain
+    reach = {r.team_id: r.points + 3 * left.get(r.team_id, 0) for r in rows if r.team_id != team_id}
+    reach[opponent_id] = rival.points + (DRAW if gain == DRAW else 0) + 3 * (left[opponent_id] - 1)
+    above = sum(1 for points in reach.values() if points >= mine)
+    return above <= end
+
+
 def own_group(table: Sequence[TableRow], team_id: int, pairs: Iterable[tuple[int, int]]) -> list[TableRow]:
     """IA-348: the rows of the team's OWN group, in a table that holds several groups under one name; a table whose ranks do not repeat
     is returned as it is. The provider files the two groups of a «Quadrangular» (Colombia's Primera A and B, Venezuela), the two series
