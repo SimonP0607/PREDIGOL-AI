@@ -178,6 +178,13 @@ the other, whether it can no longer finish outside it (``fbi.ai.context.next_pha
 the claim). Present only when a side has secured it. A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``), like ``table_moves``:
 no model is given it and it is no fact of the structured reading; the chronicle's story reads it for a sentence the code writes
 (``fbi.api.services.story.secured_facts``). The packet's version is what it was: a packet with no such block reads as before."""
+TABLE_ENOUGH: Final = "table-enough-v1"
+"""IA-389: the packet's ``table_enough`` block - for each side playing its last match of the stage that has not already secured the
+places of the competition's own next phase, the least result of this match that would put it through whatever the other matches give:
+``draw`` (a win would too) or ``win`` (``fbi.ai.context.next_phase_with``: every match left counted, ties against the claim). Present only
+when a side has one. A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``), like ``table_secured``: no model is given it and it is no
+fact of the structured reading; the chronicle's story reads it for a sentence the code writes (``fbi.api.services.story.enough_facts``).
+The packet's version is what it was: a packet with no such block reads as before."""
 MAX_ODD_ROWS: Final = 2
 """IA-354: the rows of a table whose points may differ from three a win and one a draw (a deduction) before the table is taken
 for one that counts points another way - and never more than one row in four."""
@@ -604,13 +611,16 @@ class PacketBuilder:
                             "as_of": _ts(changes[-1]["observed_at"])})
 
         content["phase"], tie = self._phase(fixture_id, at, sources, missing)
-        content["standings"], content["stakes"], table_effect, moves, certain = self._standings(f, at, sources, missing)
+        content["standings"], content["stakes"], table_effect, moves, certain, enough = self._standings(f, at, sources, missing)
         if moves is not None:  # IA-354: what each result of this match alone would make of each side's place in the table
             content["table_moves"] = moves
             sources.append({"block": "table_moves", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_MOVES})
         if certain is not None:  # IA-376: a side that can no longer finish outside the places of the competition's next phase
             content["table_secured"] = certain
             sources.append({"block": "table_secured", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_SECURED})
+        if enough is not None:  # IA-389: the least result of its last match that puts a side through, whatever the others give
+            content["table_enough"] = enough
+            sources.append({"block": "table_enough", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_ENOUGH})
         block = scenarios.scenarios_block(table_effect, scenarios.tie_reading(tie), status=stands[factors.SCENARIOS].status)
         if block is not None:
             content["scenarios"] = block
@@ -752,7 +762,7 @@ class PacketBuilder:
 
     def _standings(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
                    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,
-                              dict[str, Any] | None]:
+                              dict[str, Any] | None, dict[str, Any] | None]:
         """Each side's row in the table of the match's own stage, from the newest snapshot taken by ``at``
         (``fbi.competitions.tables``: the mapping the match page uses, cut at this moment). A match whose stage has no table
         says so: it is never described with another stage's table. What a position is worth (``stakes``) is computed only
@@ -762,7 +772,8 @@ class PacketBuilder:
         stakes would read it (``ctx.after_match``), under the same conditions and only in a table of three points a win. The fifth
         (IA-376): whether each side can no longer finish outside the places of the competition's own next phase
         (``ctx.next_phase_secured``) - only from the match's own stage, a calendar known to be whole and a table of three points a
-        win."""
+        win. The sixth (IA-389): for a side playing its last match of the stage that has not secured them, the least result of this
+        match that would put it there whatever the others give (``ctx.next_phase_with``), under the same conditions."""
         home, away = int(f["home_team_id"]), int(f["away_team_id"])
         try:
             with self.conn.transaction():
@@ -772,7 +783,7 @@ class PacketBuilder:
             found = None
         if found is None or not found.choice.keys:
             missing.append("standings")
-            return None, None, None, None, None
+            return None, None, None, None, None, None
         keys = sorted(set(found.choice.keys.values()))
         rows = _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys})
         mine = {(int(r["team_id"]), str(r["group_key"])): r for r in rows}
@@ -784,6 +795,7 @@ class PacketBuilder:
         groups: dict[str, list[ctx.TableRow]] = {}
         read: dict[str, dict[str, Any]] = {}
         secured: dict[str, bool] = {}
+        enough: dict[str, str] = {}
         for side, team in (("home", home), ("away", away)):
             group = found.choice.keys.get(team)
             r = None if group is None else mine.get((team, group))
@@ -833,6 +845,12 @@ class PacketBuilder:
                         done = ctx.next_phase_secured(table, team, total, unplayed)
                         if done is not None:
                             secured[side] = done
+                        if done is not True and still == 1:  # IA-389: what its last match of the stage must give, whatever the others do
+                            rival = away if side == "home" else home
+                            for word, gain in (("draw", ctx.DRAW), ("win", ctx.WIN)):
+                                if ctx.next_phase_with(table, team, rival, total, unplayed, gain=gain) is True:
+                                    enough[side] = word
+                                    break
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
                          "form": r["form"], "description": r["description"], "group": group, "teams": len(table) or len(filed),
                          "stage": stage, "selection": found.choice.reason,
@@ -841,7 +859,7 @@ class PacketBuilder:
             stakes[side] = None if st is None else st.as_json()
         if not out:
             missing.append("standings")
-            return None, None, None, None, None
+            return None, None, None, None, None, None
         sources.append({"block": "standings", "table": "core.standings", "as_of": _ts(found.snapshot_at),
                         "tables": keys, "selection": found.choice.reason})
         effect = None
@@ -859,7 +877,8 @@ class PacketBuilder:
             if all(sides.values()):
                 moves = {"version": TABLE_MOVES, "basis": "this_match_alone", "group": shared, **sides}
         certain = {"version": TABLE_SECURED, "basis": "whole_calendar", **secured} if any(secured.values()) else None
-        return out, stakes, effect, moves, certain
+        least = {"version": TABLE_ENOUGH, "basis": "whole_calendar", **enough} if enough else None
+        return out, stakes, effect, moves, certain, least
 
     def _elo(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
              ) -> dict[str, Any] | None:

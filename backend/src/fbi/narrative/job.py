@@ -2137,10 +2137,47 @@ def secured_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
 
 
+ENOUGH_BY_CODE: Final = "IA-389"
+"""IA-389 (PM-05-08, «la importancia del partido», 15-dic-2026): WHAT A SIDE'S LAST MATCH MUST GIVE IT TO GO THROUGH, WHATEVER THE
+OTHERS DO. The day before the last match day of the league phase of the women's Champions League and of the Conference League the
+chronicle said who was already through (IA-376) and where each side stood, but not the line a reader of a last match day looks for
+first: who goes through with a win, or with a draw, whatever happens in the other matches. The packet proves it
+(``fbi.ai.context.next_phase_with``: this match's result fixed, every other match left counted as a win for every other side, ties
+against the claim), the story keeps it as a fact only the code tells (``fbi.api.services.story.enough_facts``) and the code writes it
+after the sides already through: «Si gana, Brighton se clasifica para la siguiente fase del torneo, pase lo que pase en los demás
+partidos.» - "With a win, Brighton goes through to the next phase of the competition, whatever happens in the other matches." - or «A
+Brighton le basta un empate…» - "A draw is enough for Brighton…". Nothing is said when the proof does not hold: never that a side
+depends on others, which is another claim (a real outcome of the other matches that leaves it out) and is not proved here."""
+_ENOUGH_TEXT: Final[dict[str, tuple[str, str]]] = {
+    "win": ("Si gana, {team} se clasifica para la siguiente fase del torneo, pase lo que pase en los demás partidos.",
+            "With a win, {team} goes through to the next phase of the competition, whatever happens in the other matches."),
+    "draw": ("A {team} le basta un empate para clasificarse para la siguiente fase del torneo, pase lo que pase en los demás partidos.",
+             "A draw is enough for {team} to go through to the next phase of the competition, whatever happens in the other matches."),
+}
+
+
+def enough_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
+    """IA-389: the sentences of what each side's last match must give it to go through whatever the others do, as the code writes them -
+    {lang: [sentence, ...]}, home first; empty for a version whose model tells the table itself."""
+    out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
+    if not inp.table_by_code:
+        return out
+    facts = {f.params.get("side"): f for f in inp.facts if f.code == story_service.ENOUGH_CODE}
+    for side, team in (("home", inp.home), ("away", inp.away)):
+        fact = facts.get(side)
+        if fact is None or fact.params.get("result") not in _ENOUGH_TEXT:
+            continue
+        es, en = _ENOUGH_TEXT[str(fact.params["result"])]
+        out["es"].append({"text": es.format(team=team), "refs": [fact.ref], "by": BY_CODE})
+        out["en"].append({"text": en.format(team=team), "refs": [fact.ref], "by": BY_CODE})
+    return out
+
+
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
-    last match of the stage (IA-372), which of them is already through to the next phase (IA-376), what the match would change in
-    the table (IA-354) and what each result of a second leg is worth (IA-339)."""
+    last match of the stage (IA-372), which of them is already through to the next phase (IA-376), what its last match must give a side
+    to go through whatever the others do (IA-389), what the match would change in the table (IA-354) and what each result of a second
+    leg is worth (IA-339)."""
     out = table_told(inp)
     last = last_told(inp)
     if last is not None:
@@ -2150,6 +2187,9 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     if through is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(through[lang]))
+    enough = enough_told(inp)
+    for lang in ("es", "en"):
+        out[lang].extend(enough[lang])
     moves = moves_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(moves[lang])
