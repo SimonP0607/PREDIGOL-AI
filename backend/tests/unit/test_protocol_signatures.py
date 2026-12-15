@@ -198,7 +198,8 @@ SQL_ON_TABLE = re.compile(r"(?:FROM|INTO|UPDATE|JOIN)\s+ai\.protocol_signatures"
 
 def test_a_signature_turns_nothing_on() -> None:
     """Only the readers listed here read the register, and each of them only reports it; nothing of the code writes it but the store."""
-    readers = {"api/services/intelligence_console.py", "evaluation/views.py", "chronicle/inputs.py"}
+    readers = {"api/services/intelligence_console.py", "evaluation/views.py", "chronicle/inputs.py",
+               "ai/review_retirement_readers.py"}  # IA-398: the window of AD-D11 starts at its signature; the reading switches nothing
     found = set()
     for path in SRC.rglob("*.py"):
         rel = str(path.relative_to(SRC))
