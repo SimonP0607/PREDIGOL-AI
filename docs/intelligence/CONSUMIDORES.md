@@ -14,13 +14,13 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 70 | 35 | 1 | 10 | 0 | 0 | 7 |
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 46 | 26 | 0 | 5 | 1 | 0 | 4 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 35 | 22 | 2 | 3 | 1 | 1 | 2 |
-| almacén de evidencia: ai.evidence (`evidence`) | conservar | 204 | 118 | 2 | 19 | 4 | 1 | 5 |
+| almacén de evidencia: ai.evidence (`evidence`) | conservar | 206 | 119 | 2 | 19 | 4 | 1 | 5 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 29 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 23 | 14 | 0 | 0 | 0 | 0 | 1 |
 | investigación v2 (extract-v3) (`extract_v3`) | consolidar | 37 | 20 | 0 | 1 | 0 | 0 | 1 |
-| extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 23 | 13 | 0 | 0 | 0 | 0 | 1 |
+| extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 24 | 13 | 0 | 0 | 0 | 0 | 1 |
 | investigación unificada (`unified_research`) | consolidar | 14 | 10 | 0 | 0 | 0 | 0 | 0 |
 | brazo de comparación multiagente ma-v1-h (`haiku_arm`) | retirar | 86 | 47 | 0 | 6 | 1 | 8 | 3 |
 | informe diario ai.shadow_reports (filas not_configured) (`shadow_reports`) | retirar | 10 | 6 | 1 | 2 | 0 | 0 | 0 |
@@ -77,7 +77,7 @@ Escriben: `backend/src/fbi/news/store.py`, `backend/src/fbi/newsroom/moderation.
 
 ## almacén de evidencia: ai.evidence (`evidence`) — conservar
 
-Paquetes: `ai` (50), `api` (19), `apps` (1), `chronicle` (4), `decision` (1), `evalcycle` (3), `evalpass` (1), `evaluation` (2), `evidence` (4), `factlinks` (3), `ingestion` (1), `intel` (6), `narrative` (1), `news` (7), `observability` (1), `people` (2), `picks` (1), `players` (1), `proposals` (1), `research` (1), `scripts` (5), `shadowjobs` (2), `web` (1).
+Paquetes: `ai` (51), `api` (19), `apps` (1), `chronicle` (4), `decision` (1), `evalcycle` (3), `evalpass` (1), `evaluation` (2), `evidence` (4), `factlinks` (3), `ingestion` (1), `intel` (6), `narrative` (1), `news` (7), `observability` (1), `people` (2), `picks` (1), `players` (1), `proposals` (1), `research` (1), `scripts` (5), `shadowjobs` (2), `web` (1).
 
 Escriben: `backend/src/fbi/ai/evidence.py`, `backend/src/fbi/people/identity/store.py`.
 

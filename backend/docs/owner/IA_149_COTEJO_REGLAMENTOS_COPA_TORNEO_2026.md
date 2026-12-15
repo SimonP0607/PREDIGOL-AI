@@ -1,6 +1,6 @@
 # IA-149 · Reglamentos del Torneo y de la Copa BetPlay DIMAYOR 2026, codificados en sombra, y su cotejo
 
-Plan Maestro PM, tarea **PM-03-09** (OP-19). **Estado: hecha, pendiente del dueño** (cotejo humano, igual que DOC-008 / PM-09-02).
+Plan Maestro PM, tarea **PM-03-09** (OP-19). **Estado: hecha; cotejo firmado por el dueño el 15-dic-2026; los dos reglamentos pasan a `coded` con IA-395** (acta en el §5). DOC-008 (Primera A, arts. 27-34) sigue pendiente de su firma: esta no la incluye.
 
 Qué hay: los reglamentos 2026 de las dos competiciones colombianas nuevas en el seguimiento — el **Torneo** (proveedor 240,
 «Primera B», seguida desde el lote 3) y la **Copa** (proveedor 241, «Copa Colombia», seguida desde el lote 4, OPS-014) — leídos
@@ -113,6 +113,12 @@ Fecha: ____-__-__        Persona: ______________________     Firma: ____________
 ```
 
 Con el acta firmada, el coordinador la anota en el anexo I y en el estado; el paso a `coded` es el PR del §1.
+
+**Acta firmada (15-dic-2026, IA-395).** El dueño firmó el cotejo en su conversación con la sesión Intelligence, con estas palabras:
+«Colombia B y Copa Colombia: FIRMO el cotejo de sus reglamentos». La firma cubre el cotejo tal como se presentó: huellas
+`abe959c6…d319` (Torneo V0) y `ebfcac5d…b413` (Copa V1), filas T1-T15 y C1-C11, sin diferencias anotadas. No cubre la Primera A
+(DOC-008), que sigue sin firmar. El paso a `coded` es IA-395; tras su despliegue, `python -m scripts.ia_rules load` registra las dos
+versiones.
 
 ## 6. Revisión de la liquidación de la Copa (cambio de agosto)
 

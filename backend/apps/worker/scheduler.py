@@ -2568,6 +2568,49 @@ async def _coverage_check() -> None:
     await asyncio.to_thread(_coverage_check_now)
 
 
+OWNER_PARLAYS_DAY, OWNER_PARLAYS_HOUR, OWNER_PARLAYS_MINUTE = "mon", 13, 5
+"""IA-396: Mondays at 13:05 UTC (08:05 in Bogotá), when the week before has closed and its last parlays are settled - not at the daily
+backup (04:18), the Monday restore test (06:00-06:41), the coverage alarm (11:40) or the hour of the research monitor (12:05)."""
+
+
+@_booked("owner_parlays_weekly")
+def _owner_parlays_now() -> None:
+    """IA-396: the owner's weekly report of his own parlays, sent to his Telegram chat only (``fbi.ops.owner_parlays``). His figures go to
+    that message and nowhere else: the run's row counts the parlays read, the log line says it was sent. Nothing is written. Never raises."""
+    from fbi.notify.service import ChannelError, channel_from_env
+    from fbi.ops import owner_parlays
+
+    try:
+        at = now()
+        with _connect() as conn:
+            owner = owner_parlays.owner_id(conn)
+            parlays = [] if owner is None else owner_parlays.load(conn, owner, until=at)
+        if owner is None:
+            log.warning("ops.owner_parlays.no_owner", version=owner_parlays.VERSION)
+            return
+        made = owner_parlays.report(parlays, at=at)
+        job_book.count(made.counted)
+        channel = channel_from_env()
+        if channel is None:
+            log.warning("ops.owner_parlays.no_channel", version=owner_parlays.VERSION)
+            return
+        try:
+            channel.send(made.title, made.body)
+        except ChannelError as exc:
+            log.error("ops.owner_parlays.failed", error=str(exc)[:200])
+            return
+        finally:
+            channel.close()
+        log.info("ops.owner_parlays.sent", week=made.week[0].isoformat(), version=owner_parlays.VERSION)
+    except Exception as exc:
+        log.error("ops.owner_parlays.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _owner_parlays() -> None:
+    """Weekly: the owner's own parlays, to him only (fbi.ops.owner_parlays)."""
+    await asyncio.to_thread(_owner_parlays_now)
+
+
 OWN_LOOP_JOBS = frozenset({"fixtures_sync", "results_sync", "historical_backfill", "reference_refresh",
                            "catalogue_refresh", "final_prematch", "context_refresh", "context_due", "results_repair",
                            "odds_book_refresh", "live_match_capture", "lineup_watch", "period_stats"})
@@ -3232,6 +3275,8 @@ async def main() -> None:
                       next_run_time=moment + timedelta(minutes=15))
     scheduler.add_job(_coverage_check, "cron", hour=COVERAGE_CHECK_HOUR, minute=COVERAGE_CHECK_MINUTE, timezone="UTC",
                       id="coverage_check", max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
+    scheduler.add_job(_owner_parlays, "cron", day_of_week=OWNER_PARLAYS_DAY, hour=OWNER_PARLAYS_HOUR, minute=OWNER_PARLAYS_MINUTE,
+                      timezone="UTC", id="owner_parlays_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
     # PM-13-05 (OPS-010): the memory of each job, by sampling (FBI_WORKER_MEMWATCH=0 turns it off).
