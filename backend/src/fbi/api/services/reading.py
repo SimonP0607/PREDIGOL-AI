@@ -348,7 +348,11 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
 
     IA-370 (13-dic-2026): and with the chronicle's other rules too (``_untold_distance``): up to nine points, never across the table, the
     margin over relegation of a side in no zone up to six, the title only the leader's distance. «Gaziantep FK está a 21 puntos de los
-    puestos de Conference League», of a side in the relegation places, is not given."""
+    puestos de Conference League», of a side in the relegation places, is not given.
+
+    IA-390 (UX, 15-dic-2026): a distance carries the side's position too (``rank``, as ``stakes_zone`` does, and None where the position
+    is not told, IA-352): the web's «Cifras clave» read the position only from ``stakes_zone``, so a side in no zone - Colchester, 22nd,
+    «con 0 puntos de margen sobre el descenso directo» - showed «—»."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
@@ -372,13 +376,13 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
                 and not _abroad_apart(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")) \
                 and not _untold_distance(up=True, other=s.get("zone_above"), gap=gap, **told):
             above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
+            r.add("context", "stakes_gap_up", ref, side=side, team=team, rank=rank, gap=gap, zone=str(s["zone_above"]), **above)
         if moves and (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
                 and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
                 and not _abroad_apart(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
                 and not _untold_distance(up=False, other=s.get("zone_below"), gap=gap, **told):
             below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
+            r.add("context", "stakes_gap_down", ref, side=side, team=team, rank=rank, gap=gap, zone=str(s["zone_below"]), **below)
         if pressure in PRESSURES:
             more: dict[str, Any] = {}
             if p:

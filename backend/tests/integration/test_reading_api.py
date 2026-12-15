@@ -176,7 +176,8 @@ def test_a_side_that_has_not_played_has_no_fact_of_its_table_and_the_position_is
         db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     """IA-352: nothing of the table of a side with no match and no point in it - before its first match the order comes from no result;
     the reading reads the side's own row of the packet's ``standings`` for it (``PACKET_BLOCKS``). And the position of a side in no zone
-    is a fact of the chronicle's story (``story.rank_facts``), not a parameter of the reading's facts: those are what they were."""
+    is a fact of the chronicle's story (``story.rank_facts``); of the reading's facts, since IA-390 (asked by UX for «Cifras clave»), only
+    a parameter of its distances (``rank``), as of ``stakes_zone``."""
     from fbi.api.services import story
 
     fid = match_with_forecast(world)
@@ -189,7 +190,7 @@ def test_a_side_that_has_not_played_has_no_fact_of_its_table_and_the_position_is
     got = sections(client(db, "USER", monkeypatch).get(url(fid)).json())
     table = [f for f in got["context"] if f["code"].startswith("stakes_")]
     assert [(f["code"], f["params"]["side"], f["params"].get("rank")) for f in table] == [
-        ("stakes_gap_up", "home", None), ("stakes_gap_down", "home", None), ("stakes_pressure", "home", None),
+        ("stakes_gap_up", "home", 9), ("stakes_gap_down", "home", 9), ("stakes_pressure", "home", None),
         ("stakes_zone", "away", 1), ("stakes_pressure", "away", None)], \
         "IA-365: the leader is told no margin over the international zone below it - the title leads abroad too"
     assert story.RANK_CODE not in {f["code"] for sec in got.values() for f in sec}, "no fact of the reading: the web is shown what it was"

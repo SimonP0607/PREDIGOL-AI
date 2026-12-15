@@ -71,7 +71,7 @@ def test_no_distance_between_an_unnamed_international_place_and_a_named_one(monk
 
 def test_a_side_in_no_zone_keeps_its_distance_to_the_international_places(monkeypatch: pytest.MonkeyPatch) -> None:
     lorient = _distances(monkeypatch, "on", _content("Lorient", _stakes(LIGUE_1, 11, 21)))
-    assert lorient["stakes_gap_up"] == {"side": "home", "team": "Lorient", "gap": 3, "zone": "europe", "place": "continental"}
+    assert lorient["stakes_gap_up"] == {"side": "home", "team": "Lorient", "rank": 11, "gap": 3, "zone": "europe", "place": "continental"}
     assert lorient["stakes_gap_down"]["place"] == "relegation_playoff" and lorient["stakes_gap_down"]["gap"] == 6
 
 
