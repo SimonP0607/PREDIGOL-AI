@@ -44,7 +44,7 @@ def box() -> Iterator[Box]:
     b = Box()
     ec.register("EXP-E1", count=b.count, run=b.run)
     yield b
-    for key in ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8"):  # the launcher's gate registers the plugins it finds: leave nothing behind
+    for key in ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8", "EXP-E9", "EXP-E10", "EXP-E11"):  # the launcher's gate registers the plugins it finds: leave nothing behind
         ec.unregister(key)
 
 
@@ -58,7 +58,7 @@ def put(db: psycopg.Connection[Any], *, verdict: str, n: int, at: datetime, code
 def test_an_experiment_with_no_counter_is_never_launched(db: psycopg.Connection[Any]) -> None:
     d = ec.check(db, "EXP-E1", at=NOW, model_code=CODE)
     assert (d.due, d.code) == (False, "no_counter")
-    assert ec.check(db, "EXP-E9", at=NOW).code == "unknown"
+    assert ec.check(db, "EXP-E12", at=NOW).code == "unknown"
 
 
 def test_before_its_sample_nothing_is_due_and_nothing_is_computed(db: psycopg.Connection[Any], box: Box) -> None:
@@ -147,7 +147,7 @@ def test_the_launcher_gate_finds_the_plugins_by_itself_and_none_of_them_is_due_b
     try:
         assert set(ec.registered()) == set()
         assert launcher.experiments_gate(db, NOW, launcher.JOBS["experiments_due"]) == "no experiment of the plan is due"
-        assert set(ec.registered()) == {"EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8"}, "the gate registered what the plan's pieces say about themselves"
+        assert set(ec.registered()) == {"EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8", "EXP-E9", "EXP-E10", "EXP-E11"}, "the gate registered what the plan's pieces say about themselves"
     finally:
-        for key in ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8"):
+        for key in ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8", "EXP-E9", "EXP-E10", "EXP-E11"):
             ec.unregister(key)

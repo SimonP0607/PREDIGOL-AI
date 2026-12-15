@@ -35,6 +35,10 @@ NAMES_THE_TABLE = {
     "familydecisions/decide.py": "the decision layer for a family (F11, shadow): reads the last `family-v1` forecast of each selection to see which the model finds valuable; "
                           "the rows it writes are research under their own decision version, and the pipeline's decision layer does not import it",
     "research/trace.py": "the trace of the model code's promotions (F12): counts the stored forecasts per model version to say which code production used; read-only, never an input",
+    "research/exp_e10.py": "IA-399 (EXP-E10): the sample of a preregistered experiment counts the finished matches that had a 1X2 forecast stored before "
+                           "kick-off (whether one exists, never its values); read-only, never an input of a pick or a decision",
+    "research/exp_e11.py": "IA-399 (EXP-E11): the sample of a preregistered experiment counts the last forecast before kick-off whose raw probability "
+                           "strays from the market's it used; a measure of the research, read-only, never an input of a pick or a decision",
     "api/services/transparency.py": "«Cómo le va a PrediGol» (plan UX, A12): the forecast's calibration after the matches - the last forecast before kick-off against the result; read-only, never an input",
     "scripts/transparency_check.py": "the contrast of that page (A12): the same calibration counted by an independent query at each deploy; read-only",
     "scripts/ia_score_matrix.py": "AD-B04 (IA-074): the score matrix of each match beside what the page states (`forecast-v1`), over a READ ONLY "
