@@ -3,7 +3,12 @@
   "after_one": "After {count} match",
   "after_other": "After {count} matches",
   "unresolved": "The provider publishes this stage's groups together and we cannot yet separate {team}'s. We would rather not show a table that is not theirs.",
-  "zone": "Qualifies or goes up under the rules",
+  "marks": {
+    "up": "Qualifies or goes up",
+    "playoff": "Promotion or relegation play-off",
+    "down": "Goes down"
+  },
+  "marksSource": "As the data provider marks them",
   "won": "W",
   "drawn": "D",
   "lost": "L",

@@ -435,6 +435,20 @@ describe("the contracts of Intelligence of 11-dic-2026: the recent scorer and th
         }),
       ),
     ).toBe("Amarante le saca 2 puntos a los puestos de playoff de permanencia.");
+    // UX-325: no distance is a tie, as the chronicle says it (Al-Nassr and Colchester in production on 15-dic)
+    expect(
+      factText(f("stakes_gap_up", { team: "Al-Nassr", gap: 0, zone: "title", place: "title" })),
+    ).toBe("Al-Nassr está igualado a puntos con la zona de título.");
+    expect(
+      factText(
+        f("stakes_gap_down", {
+          team: "Colchester",
+          gap: 0,
+          zone: "relegation",
+          place: "relegation",
+        }),
+      ),
+    ).toBe("Colchester está igualado a puntos con los puestos de descenso directo.");
     expect(
       factText(f("stakes_pressure", { team: "Sevilla", pressure: "europe", place: "ucl" })),
     ).toBe("Sevilla pelea por los puestos de Champions League.");

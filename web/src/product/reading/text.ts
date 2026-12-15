@@ -489,6 +489,11 @@ function gap(p: P, code: "stakes_gap_up" | "stakes_gap_down"): string | null {
   if (!team || !zone || g === null) return null;
   // the place of a distance is the one above (or below) the side, never its own: «a 4 puntos de los puestos de ascenso directo»
   const place = placeWords(str(p, "place"), zoneCode);
+  // UX-325: no distance at all is a tie, as the chronicle says it - never «le saca 0 puntos» or «está a 0 puntos»
+  if (g === 0)
+    return place
+      ? t("match.facts.stakes_gap_tied_place", { team, place: place.the })
+      : t("match.facts.stakes_gap_tied", { team, zone });
   return place
     ? t(`match.facts.${code}_place`, { team, count: g, place: place.the })
     : t(`match.facts.${code}`, { team, count: g, zone });

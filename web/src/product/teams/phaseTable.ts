@@ -131,3 +131,24 @@ export function stageLabel(stage: string, spanish: boolean): string {
     })
     .join(" · ");
 }
+
+/** What a row's mark says (UX-325): it qualifies or goes up, it plays a promotion or relegation play-off, or it goes down. */
+export type ZoneMark = "up" | "playoff" | "down";
+
+/**
+ * The mark of a table row from the provider's own description of it (API-Football: «Promotion - Champions League (League phase)»,
+ * «Relegation - National League», «Ligue 2 (Relegation)», «Serie B (Play Out)»). Before UX-325 every described row carried the
+ * same green mark, under «Clasifica o asciende según el reglamento»: false for the rows that go down, and the marks are the
+ * provider's, not the regulation's (Intelligence, 14-dic). A promotion is up whatever its brackets say («Promotion - Bundesliga
+ * (Relegation)» is the second division's play-off up); a relegation round, group or play-off is a play-off, not a drop; an
+ * unknown description that is neither is an upward mark (a title play-off, a continental stage), as it was. Null: no description.
+ */
+export function zoneMark(description: string | null | undefined): ZoneMark | null {
+  const d = (description ?? "").trim();
+  if (!d) return null;
+  if (/^promotion\b/i.test(d)) return "up";
+  const roundOrPlayoff = /play[\s-]?offs?\b|play[\s-]?outs?\b|\bround\b|\bgroup\b|\bpool\b/i;
+  if (/^relegation\b/i.test(d)) return roundOrPlayoff.test(d) ? "playoff" : "down";
+  if (/\(relegation|play[\s-]?outs?\b/i.test(d)) return "playoff";
+  return "up";
+}
