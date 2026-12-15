@@ -4,6 +4,7 @@ The generic tests of every contract (``test_intelligence_contract_*.py``) alread
 leak check; these hold what is particular to C-01:
 
 * the case Arsenal W - London City: 59 % ``calibrada`` in the public projection, 78.5 % ``sin_calibrar`` only in the private;
+  an uncalibrated market (both teams to score) only in the private (IA-394);
 * the one figure per outcome is the same object in ``probabilities`` and in a published selection (G-COH, AD-B09);
 * nothing private travels: a selection that is not published, the decision layer's shadow, the brief, the evidence;
 * every switch that keeps something from readers today keeps it from this contract too;
@@ -230,8 +231,9 @@ def test_59_calibrated_for_the_reader_and_78_5_uncalibrated_only_for_the_owner()
     assert priv.probability == pub.probability, "the owner sees the same figure the reader does"
     assert (priv.raw_probability.pct, priv.raw_probability.calibration) == (78.5, "sin_calibrar")
     assert priv.basis == "champion" and priv.fair_odds == pytest.approx(1.70)
-    btts = next(f for f in public.probabilities.items if f.market == "BTTS" and f.outcome == "yes")
-    assert btts.probability.calibration == "sin_calibrar", "the model's own number is said as such"
+    assert [f for f in public.probabilities.items if f.market == "BTTS"] == [], "IA-394: the model's own number never reaches a reader"
+    btts = next(f for f in private.probabilities.items if f.market == "BTTS" and f.outcome == "yes")
+    assert (btts.probability.calibration, btts.readers_see) == ("sin_calibrar", False), "the owner still sees it, said as such"
     assert isinstance(btts.probability.interval_pct, Missing), "no interval given, none invented"
 
 

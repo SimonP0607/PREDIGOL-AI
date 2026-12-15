@@ -17,7 +17,7 @@ from fbi.api.deps import get_db
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as service
 from tests.integration.signed_in import SAME_SITE, signed_in
-from tests.integration.test_match_forecast import AT, World, world  # noqa: F401  (the fixture and the data)
+from tests.integration.test_match_forecast import AT, SHEET, World, world  # noqa: F401  (the fixture and the data)
 
 pytestmark = pytest.mark.integration
 
@@ -87,10 +87,17 @@ def url(fid: int, preview: bool = False) -> str:
     return f"/api/v1/matches/{fid}/reading" + ("?preview=shadow" if preview else "")
 
 
-def match_with_forecast(world: World) -> int:  # noqa: F811
+def match_with_forecast(world: World, *, calibrated: bool = True) -> int:  # noqa: F811
+    """A match with the three core markets forecast. Calibrated by default - IA-394: a reader is shown a calibrated forecast only - by a
+    champion that weighs the model and the market alike, with the market's price equal to the model's, so the figures stay the sheet's;
+    ``calibrated=False`` leaves the model's own numbers, which only the Admin Console's preview shows."""
     fid = world.fixture()
     for model in ("poisson", "dixon_coles"):
         world.predict_all(fid, model)
+    if calibrated:
+        for (market, line), probs in SHEET.items():
+            world.champion(market, "dixon_coles", "logit2", {"a": 0.0, "b": 0.5, "c": 0.5})
+            world.consensus(fid, market, line, probs, as_of=AT - timedelta(minutes=40))
     world.write(fid)
     return fid
 
@@ -130,7 +137,7 @@ def test_a_reader_gets_six_sections_of_facts_each_with_its_reference_and_nothing
 
     assert codes(got["summary"]) == ["match_intro", "expected_result"]
     expected = got["summary"][1]["params"]
-    assert expected == {"outcome": "home", "team": "Manchester United", "probability": 0.5, "calibrated": False}
+    assert expected == {"outcome": "home", "team": "Manchester United", "probability": 0.5, "calibrated": True}
     assert {"stakes_zone", "stakes_pressure", "table_after", "rest_days", "next_match"} <= set(codes(got["context"]))
     assert len([f for f in got["context"] if f["code"] == "table_after"]) == 3, "one line per result"
     rest = next(f for f in got["context"] if f["code"] == "rest_days" and f["params"]["side"] == "home")["params"]
@@ -145,8 +152,9 @@ def test_a_reader_gets_six_sections_of_facts_each_with_its_reference_and_nothing
     assert (moved["outcome"], moved["opening"], moved["now"]) == ("home", 0.352, 0.318), "the biggest move since the opening"
     risk_codes = codes(got["risks"])
     for code in ("lineups_unconfirmed", "short_rest", "rest_disadvantage", "contradictory_news", "rumours", "h2h_weak",
-                 "not_checked", "uncalibrated"):
+                 "not_checked"):
         assert code in risk_codes, code
+    assert "uncalibrated" not in risk_codes, "IA-394: a reader is shown no uncalibrated market, so none is a risk of the reading"
     assert next(f for f in got["risks"] if f["code"] == "rumours")["params"] == {"count": 1}, "how many, never what"
     assert next(f for f in got["risks"] if f["code"] == "not_checked")["params"] == {"blocks": ["stats"]}
     likely = {f["params"]["market"]: f["params"] for f in got["conclusion"] if f["code"] == "likely"}
@@ -170,6 +178,22 @@ def test_a_match_without_a_packet_has_a_shorter_reading_that_says_so(
     assert codes(got["summary"]) == ["match_intro", "expected_result"], "the names a reader knows, even without a packet"
     assert codes(got["risks"])[0] == "no_context_yet"
     assert [f["params"]["market"] for f in got["conclusion"] if f["code"] == "likely"] == ["1X2", "OU", "BTTS"]
+
+
+def test_a_forecast_not_calibrated_is_no_forecast_for_the_reading_ia394(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-394 (the owner, 15-dec-2026: «NO PUBLICAR PROBABILIDADES SIN CALIBRAR»): the model's own numbers never reach the reading - not as
+    the expected result, not as a likely outcome, not as a risk labelled uncalibrated. The reading says there is no forecast to show."""
+    fid = match_with_forecast(world, calibrated=False)
+    store_packet(db, fid, CONTENT, ["stats"])
+    body = client(db, "USER", monkeypatch).get(url(fid)).json()
+    got = sections(body)
+    assert codes(got["summary"]) == ["match_intro", "forecast_missing"]
+    assert got["summary"][1]["params"] == {"reason": "not_calibrated"}
+    assert [f["params"] for f in got["conclusion"] if f["code"] == "no_forecast"] == [{"reason": "not_calibrated"}]
+    assert "likely" not in codes(got["conclusion"]) and "uncalibrated" not in codes(got["risks"])
+    assert body["data"]["forecast_at"] is None
+    assert "probability" not in str([f["params"] for fs in got.values() for f in fs if f["ref"].startswith("forecast")])
 
 
 def test_a_side_that_has_not_played_has_no_fact_of_its_table_and_the_position_is_the_storys_ia352(

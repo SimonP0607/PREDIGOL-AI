@@ -9,6 +9,12 @@ users see it (``FBI_FORECAST_USERS``; off until then). The Admin Console's previ
 its fair odds beside what the decision layer said about the same match (``value``, which needs a price) and the picks frozen for
 it (``picks``), so that the three can be told apart.
 
+A READER NEVER GETS AN UNCALIBRATED NUMBER (IA-394; the owner, 15-dec-2026: «NO PUBLICAR PROBABILIDADES SIN CALIBRAR», rule 4 of section 21
+of the master plan). A market whose newest set carries no champion calibrator is the model's own number: until 15-dec-2026 a reader saw it
+labelled «estimación preliminar»; now only the Admin Console's preview sees it. A match whose markets are all uncalibrated answers, to a
+reader, that there is no forecast to show (``not_calibrated``); a list leaves the match without its forecast. Everything that reads the
+forecast as a reader sees it - the reading, the chronicle, C-14's marks, C-01's public figures - reads it from here.
+
 The families (plan F10: the goals of each half, the corners and the cards) forecast under a version of their own, ``family-v1``: research,
 uncalibrated, with no interval. This page never mixes them into the forecast above - that reads ``forecast-v1`` and nothing else - and a
 user never gets them: the preview alone gets a section of its own (``families``), and it is null in every other answer.
@@ -45,6 +51,10 @@ NOT_FIT: Final = frozenset({"PRODUCT_ONLY", "INSUFFICIENT"})
 USERS_SWITCH: Final = "FBI_FORECAST_USERS"
 """Every signed-in account sees the forecast: on since plan UX A9 (the owner approved it), ``FBI_FORECAST_USERS=0`` hides it again
 without a deploy (``fbi.api.switches``). The Admin Console's preview does not depend on it. The API needs a restart to read it."""
+CALIBRATED: Final = "CALIBRATED"
+"""IA-394: the only calibration a reader is shown (``models.match_forecasts.calibration``: a champion calibrator was applied)."""
+NOT_CALIBRATED: Final = "not_calibrated"
+"""IA-394: why a reader gets no forecast for a match that has one: none of its markets is calibrated."""
 MARKET_ORDER: Final = {"1X2": 0, "OU": 1, "BTTS": 2}
 MAX_VALUE_ROWS: Final = 200
 FAMILY_VERSION: Final = "family-v1"
@@ -117,9 +127,13 @@ def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = 
     Nothing while readers do not see the forecast (``FBI_FORECAST_USERS=0``) and nothing for a match without one."""
     if not fixture_ids or not users_may_see():
         return {}
+    rows = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at or now()})
+    uncalibrated = {int(r["fixture_id"]) for r in rows if r["calibration"] != CALIBRATED}  # IA-394: never the model's own number
     out: dict[int, tuple[str, Decimal, str]] = {}
-    for r in fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at or now()}):
+    for r in rows:
         fid = int(r["fixture_id"])
+        if fid in uncalibrated:
+            continue
         if fid not in out or Decimal(r["p"]) > out[fid][1]:  # the first of two equal ones, as the match page says
             out[fid] = (str(r["selection"]), Decimal(r["p"]), str(r["calibration"]))
     return out
@@ -151,6 +165,8 @@ def result_forecasts(conn: Conn, fixture_ids: list[int], *, at: datetime | None 
         sets.setdefault(fid, {}).setdefault(str(r["selection"]), r)
     out: dict[int, ResultForecast] = {}
     for fid, by_selection in sets.items():
+        if any(r["calibration"] != CALIBRATED for r in by_selection.values()):
+            continue  # IA-394: a reader never gets the model's own number
         if all(o in by_selection for o in RESULT_OUTCOMES):
             home, draw, away = (Decimal(by_selection[o]["p"]) for o in RESULT_OUTCOMES)
             out[fid] = ResultForecast(home=home, draw=draw, away=away, calibration=str(first[fid]["calibration"]),
@@ -251,9 +267,13 @@ def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime |
         return unavailable(None, "The PrediGol forecast is not shown to users yet.")
     moment = at or now()
     rows = fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": VERSION, "at": moment})
-    markets = _markets(rows, preview=preview)
+    every = _markets(rows, preview=preview)
+    markets = every if preview else [m for m in every if m.calibration == CALIBRATED]  # IA-394: a reader, only calibrated
     if markets:
         forecast = section(markets)
+    elif every:
+        forecast = section([], status=DataStatus.NOT_AVAILABLE, code=NOT_CALIBRATED,
+                           reason="PrediGol shows a forecast only once it is calibrated: this match's is not yet.")
     else:
         code, reason = _why_none(fixture)
         forecast = section([], status=DataStatus.NOT_AVAILABLE, code=code, reason=reason)

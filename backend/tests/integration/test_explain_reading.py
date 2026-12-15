@@ -76,14 +76,14 @@ def test_what_the_forecast_means(db: psycopg.Connection[Any], world: World,  # n
     answer = ask(client(db, monkeypatch), fid, "forecast")
     assert answer["answered"] is True and answer["links"] == ["glossary"]
     assert {"forecast", "probability", "calibrated"} <= set(answer["terms"])
-    assert says(answer) == ["forecast_what", "forecast_market", "forecast_market", "forecast_market",
-                            "forecast_uncalibrated", "forecast_not_pick"]
+    assert says(answer) == ["forecast_what", "forecast_market", "forecast_market", "forecast_market", "forecast_calibrated",
+                            "forecast_not_pick"], "IA-394: a reader is shown calibrated markets only, and the answer says so"
     markets = [line["params"] for line in answer["lines"] if line["say"] == "forecast_market"]
     assert [(m["market"], m["line"]) for m in markets] == [("1X2", 0.0), ("OU", 2.5), ("BTTS", 0.0)]
     result = markets[0]
     home, away = teams(db, fid)
     assert (result["home"], result["away"]) == (home, away)
-    assert (result["likely"], result["p"], result["calibrated"]) == ("Home", 0.5, False)
+    assert (result["likely"], result["p"], result["calibrated"]) == ("Home", 0.5, True)
     assert result["selections"] == ["Home", "Draw", "Away"] and abs(sum(result["probabilities"]) - 1) < 0.01
     for m in markets:
         assert m["p"] == max(m["probabilities"]) and m["likely"] == m["selections"][m["probabilities"].index(m["p"])]
@@ -124,8 +124,8 @@ def test_an_incomplete_reading_says_so_and_its_switch_hides_the_risks(db: psycop
                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
     fid = match_with_forecast(world)
     early = ask(client(db, monkeypatch), fid, "risks")
-    assert says(early) == ["risks_intro", "fact:no_context_yet", "fact:uncalibrated", "risks_incomplete"], \
-        "without the match's context: said, never left empty - and the forecast's own risk, its number uncalibrated"
+    assert says(early) == ["risks_intro", "fact:no_context_yet", "risks_incomplete"], \
+        "without the match's context: said, never left empty (IA-394: no uncalibrated number is a reader's, so none is a risk)"
     hidden = ask(client(db, monkeypatch, reading=False), fid, "risks")
     assert hidden["answered"] is False and says(hidden) == ["risks_hidden"]
     owner = ask(client(db, monkeypatch, "SUPER_ADMIN", reading=False), fid, "risks", preview="shadow")
