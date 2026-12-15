@@ -32,6 +32,21 @@ def test_only_group_one_with_a_market_not_searched_today_nearest_first_and_bound
     assert len(eve.eligible(many, searched=set())) == eve.MAX_PER_RUN
 
 
+def test_with_the_research_order_on_the_primera_a_of_colombia_is_searched_the_eve_too_ia388() -> None:
+    fixtures = [fx(1, 239, hours=23), fx(2, 39, hours=19), fx(3, 239, market=False), fx(4, 71), fx(5, 239, hours=21)]
+    assert [f.fixture_id for f in eve.eligible(fixtures, searched=set())] == [2], "with the order off, group 1 only, as it was"
+    chosen = eve.eligible(fixtures, searched={5}, extra=eve.EXTRA)
+    assert [f.fixture_id for f in chosen] == [2, 1], "Colombia with a market and not searched today; Brazil and no market stay out"
+    assert frozenset({239}) == eve.EXTRA, "the owner's additions to level A (D2): the Primera A of Colombia"
+
+
+def test_the_run_passes_the_additions_only_with_the_research_order_on_ia388() -> None:
+    import inspect
+
+    text = inspect.getsource(eve.run)
+    assert "extra=EXTRA if settings.research_order else frozenset()" in text
+
+
 def test_the_job_is_registered_where_a_job_must_be() -> None:
     assert eve.JOB in run_watchdog.JOB_TIMEOUTS and eve.JOB in {j for jobs in flow.STAGE_JOBS.values() for j in jobs}
     assert frozenset({1}) == eve.GROUPS and eve.WINDOW_FROM < eve.WINDOW_UNTIL

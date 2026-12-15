@@ -17,7 +17,8 @@ PAID, only for TODAY's matches (Bogotá) that HAVE A MARKET, at their passes (``
     web          first pass: the candidates' matches - the daily set's own order first (``web_rank``) - and the most
                  important ones (FBI_AI_MAX_WEB_FIRST); pre pass: the escalated ones (FBI_AI_MAX_WEB_PRE) - only when
                  the cached answer is stale. The matches of the owner's priority competitions (groups 1-3 of
-                 ``fbi.intel.day_priority``) at both passes, outside those caps (``web_choice``, FBI_AI_NEWS_PRIORITY)
+                 ``fbi.intel.day_priority``) at both passes, outside those caps (``web_choice``, FBI_AI_NEWS_PRIORITY);
+                 with the research order on, the Primera A of Colombia too (IA-388)
     L2  review   the candidates of the day (intermediate model), again only after a material change (the price
                  moved more than 3 %, new evidence, the line-ups); an escalated match without a candidate gets at
                  most one review of its nearest-to-value selection (a watch, FBI_AI_MAX_WATCH_PER_DAY)
@@ -578,9 +579,16 @@ COVERAGE_VERSION = "news-coverage-v1"
 
 def news_covered(d: Due, settings: AiSettings) -> bool:
     """Whether a due pass is searched for news whatever the caps say (pure): ``FBI_AI_NEWS_PRIORITY`` on, a pass that reads the web (first, pre,
-    the owner's «run now») and a competition of groups 1-3."""
-    return (settings.news_priority and d.pass_kind in ("first", "pre", "request")
-            and group_of(d.fixture.provider_league_id) in NEWS_GROUPS)
+    the owner's «run now») and a competition of groups 1-3 - or, with the research order on (``FBI_AI_RESEARCH_ORDER``, the owner's D1), a
+    competition the owner added to level A (``research_order.EXTRA_A``: the Primera A of Colombia, D2).
+
+    IA-388: the Primera A of Colombia was level A only in the order, and the order only ranks the matches the caps leave: with the order off
+    (as it always was) no match of it was ever searched - 0 of 22 from 24-nov to 16-dic, the two legs of the final included -, and with it on
+    a match would still lose its pre pass to the candidates. Covered, it is searched at both passes like the owner's groups 1-3."""
+    if not (settings.news_priority and d.pass_kind in ("first", "pre", "request")):
+        return False
+    league = d.fixture.provider_league_id
+    return group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
 
 
 def web_choice(dues: Iterable[Due], by_fixture: dict[int, list[Ranked]], *, escalated: set[int], asked: set[int], allow: Allowance,

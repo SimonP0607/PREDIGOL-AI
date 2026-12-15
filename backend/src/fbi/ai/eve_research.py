@@ -17,18 +17,24 @@ LIMITS. Exa's own envelope (``FBI_AI_EXA_MONTHLY_BUDGET_USD``) and its daily sha
 search and the match waits for its day. No model of Intelligence's analysis is called here (``collect_web`` reads the pages it found with
 the bulk tier, as on match day). Nothing here decides a pick, changes a probability or is published by itself: a news item reaches a reader
 through the news switches that already exist.
+
+COLOMBIA (IA-388). With the research order on (``FBI_AI_RESEARCH_ORDER``, the owner's D1), the competitions the owner added to level A
+(``research_order.EXTRA_A``: the Primera A of Colombia, D2 - «researched 48 h before, 24 h before and the day of the match») are searched the
+eve too, as group 1 is. With the order off, the choice is exactly the one it was. A Colombian match is about one a day in season: a few cents
+of the envelope a month.
 """
 
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from typing import Any, Final, Literal
 
 import psycopg
 
+from fbi.ai import research_order
 from fbi.ai.calendar import DAY_TZ, day_bounds, local_day
 from fbi.ai.collectors import SearchFn, collect_web
 from fbi.ai.config import AiSettings
@@ -44,6 +50,8 @@ WINDOW_UNTIL: Final = time(23, 30)
 """Bogotá time, the eve of the match: after the morning previews are out, and before the match's own day opens at 00:05."""
 MAX_PER_RUN: Final = 8
 GROUPS: Final = frozenset({1})
+EXTRA: Final = frozenset(research_order.EXTRA_A)
+"""IA-388: the leagues (provider ids) searched the eve besides group 1 when the research order is on: the owner's additions to level A."""
 
 Mode = Literal["off", "on"]
 
@@ -62,9 +70,11 @@ def in_window(at: datetime) -> bool:
     return WINDOW_FROM <= local <= WINDOW_UNTIL
 
 
-def eligible(fixtures: Sequence[DayFixture], *, searched: set[int]) -> list[DayFixture]:
-    """Tomorrow's matches to search now (pure): a group-1 competition, a market, not searched today; nearest kick-off first."""
-    out = [f for f in fixtures if f.has_market and group_of(f.provider_league_id) in GROUPS and f.fixture_id not in searched]
+def eligible(fixtures: Sequence[DayFixture], *, searched: set[int], extra: Collection[int] = frozenset()) -> list[DayFixture]:
+    """Tomorrow's matches to search now (pure): a group-1 competition - or a league of ``extra`` (IA-388: ``EXTRA`` with the research order
+    on) -, a market, not searched today; nearest kick-off first."""
+    out = [f for f in fixtures if f.has_market and (group_of(f.provider_league_id) in GROUPS or f.provider_league_id in extra)
+           and f.fixture_id not in searched]
     return sorted(out, key=lambda f: (f.kickoff_at, f.fixture_id))[:MAX_PER_RUN]
 
 
@@ -101,7 +111,7 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings | N
     with conn.cursor() as cur:
         cur.execute(SEARCHED_SQL, {"f": ids, "since": day_bounds(local_day(at))[0]})
         searched = {int(r[0]) for r in cur.fetchall()}
-    todo = eligible(fixtures, searched=searched)
+    todo = eligible(fixtures, searched=searched, extra=EXTRA if settings.research_order else frozenset())
     report.candidates = len(todo)
     for f in todo:
         got = collect_web(conn, settings, f.fixture_id, at=at, search=search, levels=1, priority=True)
@@ -123,5 +133,5 @@ def run_job(conn: psycopg.Connection[Any], *, at: datetime) -> RunReport:
     return r
 
 
-__all__ = ["EVERY_MINUTES", "GROUPS", "JOB", "MAX_PER_RUN", "SWITCH", "VERSION", "WINDOW_FROM", "WINDOW_UNTIL", "RunReport", "eligible",
-           "in_window", "mode", "run", "run_job"]
+__all__ = ["EVERY_MINUTES", "EXTRA", "GROUPS", "JOB", "MAX_PER_RUN", "SWITCH", "VERSION", "WINDOW_FROM", "WINDOW_UNTIL", "RunReport",
+           "eligible", "in_window", "mode", "run", "run_job"]

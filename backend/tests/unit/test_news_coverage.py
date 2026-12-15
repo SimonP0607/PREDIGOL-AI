@@ -74,6 +74,23 @@ def test_a_priority_competition_is_covered_at_the_passes_that_read_the_web_and_o
         assert not news_covered(due(1, other, "first"), ON), "group 4 keeps the caps"
 
 
+def test_with_the_research_order_on_the_primera_a_of_colombia_is_covered_like_groups_one_to_three_ia388() -> None:
+    """IA-388: the Primera A of Colombia is level A of the order (D2) and, with the order on (D1), searched at its first and pre passes outside
+    the caps. 0 of its 22 matches of 24-nov to 16-dic were searched: with the order off it ranked by the pick candidate, as group 4."""
+    order = AiSettings(research_order=True)
+    for kind in ("first", "pre", "request"):
+        assert news_covered(due(1, COLOMBIA, kind), order), kind
+    assert not news_covered(due(1, COLOMBIA, "final"), order), "the final pass reads the line-ups, not the web"
+    assert not news_covered(due(1, None, "first"), order) and not news_covered(due(1, 71, "first"), order), "the rest of group 4 keeps the caps"
+    assert not news_covered(due(1, COLOMBIA, "first"), AiSettings(research_order=True, news_priority=False)), "the coverage switch still rules"
+    assert not news_covered(due(1, COLOMBIA, "first"), ON), "with the order off nothing changes"
+    for league in (LALIGA, PREMIER, 2, LIBERTADORES, WORLD_CUP_QUALIFIERS):
+        assert news_covered(due(1, league, "first"), order), league
+    dues = [due(1, LALIGA, "pre"), due(2, COLOMBIA, "pre"), due(3, None, "pre"), due(4, COLOMBIA, "first"), due(5, None, "first")]
+    web, covered = web_choice(dues, {}, escalated=set(), asked=set(), allow=allow(0, 0), settings=order)
+    assert covered == {1, 2, 4} and web == {1, 2, 4}, "a spent cap leaves the covered ones: Colombia at both passes, without a candidate"
+
+
 def test_the_first_pass_covers_every_priority_match_and_the_cap_still_counts_only_the_rest() -> None:
     dues = [due(1, LALIGA, priority=5), due(2, PREMIER, priority=6), due(3, LIBERTADORES, priority=1),
             due(4, COLOMBIA, priority=30), due(5, COLOMBIA, priority=20), due(6, None, priority=10)]
