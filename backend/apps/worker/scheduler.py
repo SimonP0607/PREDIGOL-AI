@@ -2535,6 +2535,39 @@ async def _stall_check() -> None:
     await asyncio.to_thread(_stall_check_now)
 
 
+COVERAGE_CHECK_HOUR, COVERAGE_CHECK_MINUTE = 11, 40
+"""IA-392: 11:40 UTC (06:40 in Bogotá), when the Bogotá day before has closed and its last matches have been played - not at the daily
+backup (04:18), the Monday restore test (06:00-06:41) or the hour of the research monitor (12:05)."""
+
+
+@_booked("coverage_check")
+def _coverage_check_now() -> None:
+    """IA-392 (plan, front 10, 10.2): the readers' chronicle coverage of the Bogotá day before and its cost, judged against what the plan
+    asks (``fbi.ops.coverage_alarm``). Each alarm is an error line of the run, so the run is ``failed`` and says which; the day's
+    figures go to its info line. Read-only: nothing is decided, changed or written besides the run's own row. Never raises."""
+    from fbi.api.services import chronicle_coverage
+    from fbi.ops import coverage_alarm
+
+    try:
+        with _connect() as conn:
+            figures = chronicle_coverage.of_days(conn, at=now(), days=coverage_alarm.MIN_DAYS_BEFORE + 6)
+        days = figures["days"]
+        day, before = days[-2], days[:-2]  # the last closed day; today is still being played
+        job_book.count(int(day.get("eligible") or 0))
+        alarms = coverage_alarm.judge(day, before)
+        log.info("ops.coverage_check", day=day["day"], line=chronicle_coverage.line(day), alarms=[a.key for a in alarms],
+                 version=coverage_alarm.VERSION)
+        for a in alarms:
+            log.error("ops.coverage_alarm", error=f"{a.key}: {a.text_es}", alarm=a.key, day=day["day"])
+    except Exception as exc:
+        log.error("ops.coverage_check.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _coverage_check() -> None:
+    """Daily: did the readers' chronicle cover the day before, and at what cost (fbi.ops.coverage_alarm)."""
+    await asyncio.to_thread(_coverage_check_now)
+
+
 OWN_LOOP_JOBS = frozenset({"fixtures_sync", "results_sync", "historical_backfill", "reference_refresh",
                            "catalogue_refresh", "final_prematch", "context_refresh", "context_due", "results_repair",
                            "odds_book_refresh", "live_match_capture", "lineup_watch", "period_stats"})
@@ -3197,6 +3230,8 @@ async def main() -> None:
     scheduler.add_job(_stall_check, "interval", minutes=STALL_CHECK_MINUTES, id="stall_check", max_instances=1,
                       coalesce=True, misfire_grace_time=STALL_CHECK_MINUTES * 60,
                       next_run_time=moment + timedelta(minutes=15))
+    scheduler.add_job(_coverage_check, "cron", hour=COVERAGE_CHECK_HOUR, minute=COVERAGE_CHECK_MINUTE, timezone="UTC",
+                      id="coverage_check", max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
     # PM-13-05 (OPS-010): the memory of each job, by sampling (FBI_WORKER_MEMWATCH=0 turns it off).
