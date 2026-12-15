@@ -1163,6 +1163,53 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
                   zone_below, extra)
 
 
+ROW_ZONES: Final = "row-zones-v1"
+"""IA-391: the version of ``row_zones``."""
+
+
+def row_zones(rows: Sequence[TableRow], *, league_season: tuple[int, int], group: str, pairs: Iterable[tuple[int, int]] = (),
+              uefa: bool = False, confederation: str | None = None, reserves: frozenset[int] = frozenset(),
+              with_places: bool = False) -> dict[int, tuple[str, str | None]] | None:
+    """IA-391 (UX/UI, 15-dic-2026, point 4 of its answer to the contracts): THE ZONE OF EACH ROW OF A TABLE, AS THE READING TELLS IT OF
+    THAT SIDE. The web marked each row of a table with the provider's words (UX-325: green, blue or red by the description), while the
+    reading and the chronicle tell the zone the rules of the season give: the same table could mark «asciende» on a row the chronicle
+    calls «en puestos de playoff de ascenso», and a zone of a season nobody reviewed on a row the chronicle tells only the position of.
+
+    Each row is read by ``stakes`` with every correction the packet makes before it (``fbi.ai.packet``, ``_standings``): nothing at all
+    of a season whose zones were not read against its rules (IA-375, ``zones_reviewed``) or of a table the provider words otherwise than
+    at that review (IA-379, ``words_reviewed``); a side's own group of a table holding several under one name (IA-348, ``own_group``,
+    by ``pairs``: who plays whom in the table's stage); the zones the season does not have taken out (IA-358, ``WITHHELD_ZONES``) and
+    a zone kept on its own places (IA-362, ``ZONE_PLACES``); a reserve side takes no promotion place and is in no promotion zone
+    (IA-312, IA-316, ``reserves``). And nothing of a side with no match and no point yet (IA-352: the reading has no fact of it).
+
+    Returns ``{team_id: (zone, place)}`` for the rows with a zone (``ZONE_KINDS``), and only those: a row in no zone is not there. The
+    place (stakes-v6, ``PLACE_CODES``) only ``with_places`` - the reading gives it with FBI_CONTEXT_PLACES on. None when the table's zones
+    are not read at all (no rows, a season not reviewed, other words than the review's): then a row with no zone says nothing about its
+    place, and whoever shows the table must not read one from the provider's words either way. Pure."""
+    if not rows or not zones_reviewed(league_season) or not words_reviewed(league_season, group, rows):
+        return None
+    links = list(pairs)
+    withheld = WITHHELD_ZONES.get(league_season, frozenset())
+    kept = ZONE_PLACES.get(league_season, {})
+    out: dict[int, tuple[str, str | None]] = {}
+    for row in rows:
+        if row.played == 0 and not row.points:
+            continue  # IA-352 (``fbi.api.services.reading.not_started``): no match and no point - no place in the table yet
+        table = with_zone_places(without_zones(own_group(rows, row.team_id, links), withheld), kept)
+        if not table:
+            continue  # IA-348: the groups under one name could not be told apart - nothing said rather than something false
+        members = {r.team_id for r in table}
+        st = stakes(table, row.team_id, None, with_places=with_places, uefa=uefa, confederation=confederation,
+                    ineligible=reserves & members)
+        if st is not None and row.team_id in reserves:
+            st = without_promotion(st)
+        if st is None or st.zone not in ZONE_KINDS:
+            continue
+        place = st.places.place if with_places and st.places is not None and st.places.place in PLACE_CODES else None
+        out[row.team_id] = (st.zone, place)
+    return out
+
+
 MATCH_POINTS: Final[dict[str, tuple[int, int]]] = {"win": (3, 0), "draw": (1, 1), "loss": (0, 3)}
 """IA-354: what a side and its opponent take from their match, by the side's own result."""
 

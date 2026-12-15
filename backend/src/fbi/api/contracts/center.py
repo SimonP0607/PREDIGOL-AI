@@ -18,6 +18,11 @@ from fbi.api.envelope import Section
 Side = Literal["home", "away"]
 TableKind = Literal["full", "group", "ranking", "aggregate", "other"]
 TableSelection = Literal["fixture_stage", "phase_league_stage", "previous_stage"]
+RowZone = Literal["title", "europe", "promotion", "playoff", "relegation"]
+"""IA-391: the kinds of zone of ``fbi.ai.context.ZONE_KINDS`` (a test keeps them equal)."""
+RowPlace = Literal["title", "ucl", "uel", "uecl", "libertadores", "sudamericana", "concacaf_cl", "leagues_cup", "afc_cl", "caf_cl",
+                   "continental", "promotion", "playoff", "relegation", "relegation_playoff"]
+"""IA-391: the concrete places of stakes-v6 (``fbi.ai.context.PLACE_CODES``; a test keeps them equal)."""
 
 
 class TeamStatLine(Contract):
@@ -703,6 +708,14 @@ class TableRow(Contract):
     zone_status: str | None = Field(default=None, description="The provider's move since the last round: same, up, down.")
     home: TableSplit | None = None
     away: TableSplit | None = None
+    zone: RowZone | None = Field(default=None, description=(
+        "IA-391: the row's zone as the reading tells it of that side (fbi.ai.context.row_zones): title, europe, promotion, playoff "
+        "or relegation. Only in a season whose zones were read against its rules (IA-375) and while the provider words the table as "
+        "at that review (IA-379); null in any other, and for a row in no zone or a side with no match and no point yet. The "
+        "provider's own words stay in description."))
+    place: RowPlace | None = Field(default=None, description=(
+        "IA-391: the row's concrete place (stakes-v6), only with FBI_CONTEXT_PLACES on, as the reading gives it: ucl, uecl, "
+        "promotion, playoff, relegation_playoff..."))
 
 
 class SeasonStage(Contract):
@@ -736,6 +749,10 @@ class StandingsTable(Contract):
     note: str = ""
     is_current: bool
     rows: list[TableRow]
+    zones_reviewed: bool = Field(default=False, description=(
+        "IA-391: whether the rows' zone and place were read with the season's rules (a league stage's table of a season reviewed "
+        "against them, worded as at that review). True: a row with zone null is in no zone, and the provider's description is not a "
+        "zone to paint. False: no row carries a zone; the provider's words are all there is."))
 
 
 class CompetitionTable(Contract):

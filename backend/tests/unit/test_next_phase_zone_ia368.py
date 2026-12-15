@@ -50,7 +50,7 @@ def test_the_reading_names_the_next_phase_zone_and_the_distance_to_it(monkeypatc
     sydney = _facts(monkeypatch, word, _content("Sydney", _stakes(ALM, 403, 20)))
     assert sydney["stakes_zone"]["zone"] == "playoff" and "stakes_gap_up" not in sydney
     auckland = _facts(monkeypatch, word, _content("Auckland", _stakes(ALM, 407, 20)))
-    assert auckland["stakes_gap_up"] == {"side": "home", "team": "Auckland", "gap": 1, "zone": "playoff",
+    assert auckland["stakes_gap_up"] == {"side": "home", "team": "Auckland", "rank": 7, "gap": 1, "zone": "playoff",
                                          **({"place": "playoff"} if word == "on" else {})}
 
 
@@ -80,3 +80,13 @@ def test_what_the_match_changes_in_the_table_names_the_next_phase_ia374() -> Non
     assert "playoff" in reading.ZONES and reading.CHRONICLE_ZONES == reading.ZONES
     assert story._told_zone("playoff", 10) == "playoff"
     assert story._told_zone("relegation", 18) == "relegation" and story._told_zone(None, 12) is None
+
+
+@pytest.mark.parametrize("word", ["off", "on"])
+def test_a_distance_carries_the_sides_position_ia390(monkeypatch: pytest.MonkeyPatch, word: str) -> None:
+    """IA-390 (UX, 15-dic-2026): the web's «Cifras clave» read a side's position only from ``stakes_zone``, so a side in no zone showed
+    «—» beside «con 0 puntos de margen sobre el descenso directo». A distance now carries the position as ``stakes_zone`` does."""
+    getafe = _facts(monkeypatch, word, _content("Getafe", _stakes(UECL, 325, 1)))
+    assert "stakes_zone" not in getafe and getafe["stakes_gap_up"]["rank"] == 25, "in no zone: the distance says where it stands"
+    ajax = _facts(monkeypatch, word, _content("Ajax", _stakes(UECL, 310, 1)))
+    assert ajax["stakes_zone"]["rank"] == 10 and all(f.get("rank") == 10 for c, f in ajax.items() if c.startswith("stakes_gap"))

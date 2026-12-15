@@ -83,6 +83,6 @@ def test_the_reading_puts_the_16th_in_the_relegation_zone(monkeypatch: pytest.Mo
     assert facts["stakes_pressure"]["pressure"] == "relegation"
     if word == "on":
         assert facts["stakes_zone"]["place"] == "relegation_playoff"
-        assert facts["stakes_gap_down"] == {"side": "home", "team": "Arezzo", "gap": 4, "zone": "relegation", "place": "relegation"}
+        assert facts["stakes_gap_down"] == {"side": "home", "team": "Arezzo", "rank": 16, "gap": 4, "zone": "relegation", "place": "relegation"}
     else:
         assert "stakes_gap_down" not in facts, "IA-300: no distance to a zone of the same kind without the places that tell them apart"

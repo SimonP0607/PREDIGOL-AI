@@ -235,8 +235,10 @@ def test_each_sides_position_is_a_fact_of_the_story_and_a_side_that_has_not_play
     assert [(code, side) for code, side, _ in told] == [  # IA-370: not the 2nd's margin over relegation, 20 points across the table
         ("stakes_zone", "home"), ("stakes_gap_up", "home"), ("stakes_pressure", "home"),
         ("stakes_gap_up", "away"), ("stakes_gap_down", "away"), ("stakes_pressure", "away")]
-    assert told[3][2] == {"side": "away", "team": "SC Paderborn 07", "gap": 6, "zone": "europe"}, "the reading's facts are what they were"
-    assert all("rank" not in params for code, _, params in told if code != "stakes_zone")
+    assert told[3][2] == {"side": "away", "team": "SC Paderborn 07", "rank": 9, "gap": 6, "zone": "europe"}, (
+        "the reading's facts are what they were, with the side's position on a distance since IA-390")
+    assert all("rank" not in params for code, _, params in told if code == "stakes_pressure")
+    assert all(params["rank"] == {"home": 2, "away": 9}[side] for code, side, params in told if code.startswith("stakes_gap"))
     assert ranks(content) == {"home": 2, "away": 9}
     assert story.rank_facts(content)[1].params == {"side": "away", "team": "SC Paderborn 07", "rank": 9}
     away = [story.Fact("P:stakes.away", "away", code, params) for code, side, params in told if side == "away"]
@@ -268,11 +270,12 @@ def test_each_sides_position_is_a_fact_of_the_story_and_a_side_that_has_not_play
     assert ranks(content) == {"home": 2, "away": 9}
     content["standings"]["home"]["played"] = None
     assert {side for _, side, _ in facts(content)} == {"home", "away"}, "a packet that does not say how many: as before"
-    # with the places of stakes-v6, the same: the position is the zone's own fact and the story's, never a parameter of the others
+    # with the places of stakes-v6, the same: the position is the zone's own fact and the story's, and since IA-390 a parameter of
+    # the side's distances too, never of its pressure
     content["stakes"]["home"]["places"] = dict(PLACES, place_above="title")
     on = facts(content, "on")
     assert {code: params.get("rank") for code, side, params in on if side == "home"} == {  # IA-370: no margin across the table
-        "stakes_zone": 2, "stakes_gap_up": None, "stakes_pressure": None}
+        "stakes_zone": 2, "stakes_gap_up": 2, "stakes_pressure": None}
     assert ranks(content) == {"home": 2, "away": 9}
 
 
