@@ -15,7 +15,7 @@ from fbi.api.services import match_list
 AT = datetime(2034, 3, 1, 12, tzinfo=UTC)
 
 
-def row(fid: int, selection: str, p: str, calibration: str = "UNCALIBRATED") -> dict[str, Any]:
+def row(fid: int, selection: str, p: str, calibration: str = "CALIBRATED") -> dict[str, Any]:
     return {"fixture_id": fid, "selection": selection, "p": Decimal(p), "calibration": calibration, "known_at": AT}
 
 
@@ -56,7 +56,17 @@ def test_nothing_is_read_for_no_match_nor_while_readers_do_not_see_the_forecast(
 def test_the_likely_result_of_home_still_reads_the_same_rows(rows: list[dict[str, Any]]) -> None:
     """``LIKELY_SQL`` gained ``known_at``; Home's reader ignores it."""
     rows += [row(7, "Home", "0.5"), row(7, "Draw", "0.3"), row(7, "Away", "0.2")]
-    assert fc.likely_results(object(), [7], at=AT) == {7: ("Home", Decimal("0.5"), "UNCALIBRATED")}  # type: ignore[arg-type]
+    assert fc.likely_results(object(), [7], at=AT) == {7: ("Home", Decimal("0.5"), "CALIBRATED")}  # type: ignore[arg-type]
+
+
+def test_a_reader_never_gets_a_set_the_calibrator_did_not_touch_ia394(rows: list[dict[str, Any]]) -> None:
+    """IA-394 (the owner, 15-dec-2026: «NO PUBLICAR PROBABILIDADES SIN CALIBRAR»): the list and Home leave out an uncalibrated set, whole -
+    a set with one uncalibrated outcome too - and never fall back to an older one."""
+    rows += [row(7, "Home", "0.5", "UNCALIBRATED"), row(7, "Draw", "0.3", "UNCALIBRATED"), row(7, "Away", "0.2", "UNCALIBRATED"),
+             row(8, "Home", "0.4"), row(8, "Draw", "0.3"), row(8, "Away", "0.3"),
+             row(9, "Home", "0.5"), row(9, "Draw", "0.3", "UNCALIBRATED"), row(9, "Away", "0.2")]
+    assert list(fc.result_forecasts(object(), [7, 8, 9], at=AT)) == [8]  # type: ignore[arg-type]
+    assert fc.likely_results(object(), [7, 8, 9], at=AT) == {8: ("Home", Decimal("0.4"), "CALIBRATED")}  # type: ignore[arg-type]
 
 
 def test_the_contract_keeps_both_fields_optional() -> None:

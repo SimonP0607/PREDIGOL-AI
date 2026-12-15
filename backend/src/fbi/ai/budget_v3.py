@@ -8,10 +8,10 @@ THREE ENVELOPES, never one number:
     lab         Claude of the LAB workspace against ``FBI_AI_LAB_MONTHLY_BUDGET_USD`` (US$55), its own envelope whole since IA-141:
                 when the LAB's month is spent it stops by whole days, and never by changing its model (an arm that changes judge
                 is another experiment)
-    exa         every search against ``FBI_AI_EXA_MONTHLY_BUDGET_USD`` (US$35): web search is Exa's money, not Claude's
+    exa         every search against ``FBI_AI_EXA_MONTHLY_BUDGET_USD`` (US$100 since IA-393): web search is Exa's money, not Claude's
 
 Each envelope the code applies is the environment's figure, never above the owner's figure in force (``capability_budget.envelope_cap``:
-185 / 55 / 35, ``envelopes-v2``).
+185 / 55 / 100, ``envelopes-v3``).
 
 PRODUCTION'S MONTH is projected, not only counted:
 
@@ -111,9 +111,10 @@ ENVELOPE_ALERTS = capability_budget.ALERT_AT
 """IA-058: the internal warnings at 80 and 95 % of each envelope of decision 12 (and of each new capability's cap)."""
 JOINT_CEILING_PENDING = False
 """Whether the owner still has to say if the envelopes replace the joint ceiling of 190. True until 17-nov-2026; False since IA-141: they
-replace it (``capability_budget.ENVELOPES_IN_FORCE``, ``envelopes-v2``)."""
-JOINT_CEILING_REPLACED_BY = capability_budget.ENVELOPES_IN_FORCE.version
-"""The decision that replaced the joint ceiling (``envelopes-v2``), said by the panel."""
+replace it (``envelopes-v2``, and every decision after it: ``capability_budget.ENVELOPES_IN_FORCE``)."""
+JOINT_CEILING_REPLACED_BY = next(d.version for d in capability_budget.ENVELOPE_DECISIONS if not d.joint_ceiling_applies)
+"""The decision that replaced the joint ceiling (``envelopes-v2``), said by the panel: the first that no longer applies it, whatever came after
+(IA-393: ``envelopes-v3`` only raised Exa's envelope)."""
 MIN_LAB_DAY = Decimal("0.01")
 
 COSTS_SQL = """
