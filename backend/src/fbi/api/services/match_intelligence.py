@@ -261,7 +261,7 @@ def figures(rows: Sequence[Mapping[str, Any]], *, readers_see: bool) -> list[Out
             model=str(r["model_name"]),
             basis=cast(ForecastBasis, basis if basis in get_args(ForecastBasis) else "not_applicable"),
             fair_odds=float((Decimal(1) / Decimal(str(r["p"]))).quantize(Decimal("0.01"))),
-            readers_see=readers_see))
+            readers_see=readers_see and calibrated))  # IA-394: a reader never gets the model's own number
     order = {"1X2": 0, "OU": 1, "BTTS": 2}
     return sorted(out, key=lambda f: (order[f.market], f.line))
 

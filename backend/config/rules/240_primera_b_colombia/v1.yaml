@@ -9,13 +9,15 @@
 # tournament I but "Clausura - Quadrangular - N" in tournament II (both seen in production on 20-nov-2026); "Apertura - Final".
 # Promotion to the Liga 2027 (arts. 19-25: Gran Final and Repechaje) depends on who the champions are and where they stand in
 # the reclasificación: it is a gap, never computed.
+# IA-395 (15-dec-2026): CODED. The owner signed the cotejo of arts. 4-25 against the official PDF («Colombia B y Copa
+# Colombia: FIRMO el cotejo de sus reglamentos», acta in §5 of backend/docs/owner/IA_149_COTEJO_REGLAMENTOS_COPA_TORNEO_2026.md):
+# rules_for answers it to every reader from the deploy on, and ``ia_rules load`` records it.
 schema: competition-rules/1
 league_id: 240
 competition: Primera B
 country: Colombia
 version: 1
-state: shadow
-pending: "Cotejo of arts. 4-25 of the Torneo 2026 regulation V0 against the official PDF by a person, signed by the owner (IA-149, table of backend/docs/owner/IA_149_COTEJO_REGLAMENTOS_COPA_TORNEO_2026.md)."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
