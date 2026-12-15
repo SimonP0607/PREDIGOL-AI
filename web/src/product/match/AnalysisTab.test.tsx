@@ -63,6 +63,22 @@ describe("not played", () => {
     const html = await renderPage(<AnalysisTab ctx={phaseCtx("postponed")} />);
     expect(html).toContain('data-testid="analysis-before"');
     expect(html).not.toContain('data-testid="analysis-after"');
+    // UX-325 (Intelligence, 14-dic: Zlín–Plzeň): said as written before the postponement
+    expect(html).toContain(
+      "Partido aplazado: este análisis se escribió antes del aplazamiento y puede no reflejar la nueva fecha.",
+    );
+  });
+
+  test("an abandoned match says when its analysis was written; a cancelled one does not keep it", async () => {
+    const abandoned = await renderPage(<AnalysisTab ctx={phaseCtx("abandoned")} />);
+    expect(abandoned).toContain("Partido abandonado: este análisis se escribió antes del pitido.");
+    const cancelled = await renderPage(<AnalysisTab ctx={phaseCtx("cancelled")} />);
+    expect(cancelled).toContain(
+      "Partido cancelado: no se jugará, así que su análisis previo ya no se muestra.",
+    );
+    expect(cancelled).not.toContain('data-testid="match-reading"');
+    expect(cancelled).not.toContain('data-testid="analysis-block"');
+    expect(abandoned).toContain('data-testid="match-reading"');
   });
 });
 

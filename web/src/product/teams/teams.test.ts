@@ -19,7 +19,14 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import { groupRows, mixedGroups, phaseTable, splitGroups, stageLabel } from "./phaseTable";
+import {
+  groupRows,
+  mixedGroups,
+  phaseTable,
+  splitGroups,
+  stageLabel,
+  zoneMark,
+} from "./phaseTable";
 import {
   byCountry,
   byRegion,
@@ -417,5 +424,27 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
       2, 5, 6, 7,
     ]);
     expect(groupRows(quad.rows, quad.stage, 5, [matches[3]!])).toBeNull();
+  });
+});
+
+describe("the mark of a table row (UX-325)", () => {
+  test("the provider's relegation goes down, its play-offs and groups are a play-off, the rest goes up", () => {
+    // descriptions read from production on 15-dic (70 leagues)
+    expect(zoneMark("Relegation - National League")).toBe("down");
+    expect(zoneMark("Relegation - LaLiga2")).toBe("down");
+    expect(zoneMark("Relegation")).toBe("down");
+    expect(zoneMark("Relegation Playoffs")).toBe("playoff");
+    expect(zoneMark("Relegation Play-offs")).toBe("playoff");
+    expect(zoneMark("Ligue 2 (Relegation)")).toBe("playoff");
+    expect(zoneMark("Eredivisie (Relegation)")).toBe("playoff");
+    expect(zoneMark("Serie B (Play Out)")).toBe("playoff");
+    expect(zoneMark("Bundesliga (Relegation Group)")).toBe("playoff");
+    expect(zoneMark("Promotion - Bundesliga (Relegation)")).toBe("up");
+    expect(zoneMark("Promotion - Champions League (League phase)")).toBe("up");
+    expect(zoneMark("Promotion - Ligue 1 (Promotion - Play Offs: Final)")).toBe("up");
+    expect(zoneMark("Champions League league stage")).toBe("up");
+    expect(zoneMark("Play-offs")).toBe("up");
+    expect(zoneMark(null)).toBeNull();
+    expect(zoneMark("  ")).toBeNull();
   });
 });

@@ -7,7 +7,8 @@ import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { MatchSummary, TeamDetail } from "@/lib/api/v1/types";
 import { renderPage } from "@/product/match/phaseFixtures";
-import { TeamPage } from "./TeamPage";
+import type { CompetitionTable, StandingsTable, TableRow } from "@/lib/api/v1/types_center";
+import { TableExcerpt, TeamPage } from "./TeamPage";
 
 setLocale("es");
 
@@ -55,5 +56,68 @@ describe("lámina 11 · perfil de club (UX-307)", () => {
     const form = html.indexOf('data-testid="profile-form-block"');
     expect(form).toBeGreaterThan(-1);
     expect(html.indexOf('data-testid="profile-form"', form)).toBeGreaterThan(form);
+  });
+});
+
+describe("the phase table's marks (UX-325)", () => {
+  const row = (rank: number, description: string | null): TableRow => ({
+    rank,
+    team_id: 100 + rank,
+    team: `Equipo ${rank}`,
+    played: 20,
+    wins: 5,
+    draws: 5,
+    losses: 10,
+    goals_for: 20,
+    goals_against: 30,
+    points: 60 - rank * 2,
+    form: null,
+    group: null,
+    description,
+  });
+  // League Two as production had it on 15-dic: the two last rows «Relegation - National League», under a green mark
+  const rows = Array.from({ length: 24 }, (_, i) => {
+    const rank = i + 1;
+    if (rank <= 3) return row(rank, "Promotion - League One");
+    if (rank <= 7) return row(rank, "Promotion - League One (Play Offs: Semi-finals)");
+    if (rank === 22) return row(rank, "Relegation Play-offs");
+    if (rank >= 23) return row(rank, "Relegation - National League");
+    return row(rank, null);
+  });
+  const table: CompetitionTable = {
+    competition_id: 104,
+    season: 2026,
+    snapshot_at: new Date().toISOString(),
+    rows,
+    tables: [
+      {
+        key: "regular",
+        label: "League Two",
+        stage: null,
+        stages: [],
+        phase: null,
+        kind: "full",
+        method: "single",
+        agreement: "",
+        note: "",
+        is_current: true,
+        rows,
+      } as StandingsTable,
+    ],
+  };
+
+  test("a row that goes down is red, a play-off blue, the legend names them and says whose marks they are", async () => {
+    const html = await renderPage(
+      <TableExcerpt competitionId={104} teamId={123} teamName="Equipo 23" matches={[]} />,
+      (c) => c.setQueryData(["v1", "standings", "104", "newest"], { status: "ok", data: table }),
+    );
+    expect(html).toContain('data-mark="down"');
+    expect(html).toContain('aria-label="Desciende"');
+    expect(html).toContain('title="Relegation - National League"');
+    expect(html).toContain("bg-negative");
+    expect(html).toContain('data-mark="playoff"');
+    expect(html).toContain("Promoción o playoff de permanencia");
+    expect(html).toContain("Según el proveedor de datos");
+    expect(html).not.toContain("según el reglamento");
   });
 });

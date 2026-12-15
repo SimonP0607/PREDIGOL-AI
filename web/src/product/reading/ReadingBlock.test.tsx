@@ -334,6 +334,15 @@ describe("the chronicle (A11, UX-025)", () => {
       <ReadingView load={ok({ ...READING, narrative: null, narrative_state: "pending" })} />,
     );
     expect(pending).not.toContain('data-testid="reading-insufficient"');
+    // UX-325: once the match has started or been played there is nothing to wait for - no «Todavía»
+    const played = renderToStaticMarkup(
+      <ReadingView
+        load={ok({ ...READING, narrative: null, narrative_state: "insufficient" })}
+        played
+      />,
+    );
+    expect(played).toContain("No hay datos suficientes para contar este partido.");
+    expect(played).not.toContain("Todavía no hay datos suficientes");
   });
 
   test("without a chronicle - or with null - the facts, as A9 shows them", () => {

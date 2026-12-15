@@ -266,6 +266,23 @@ describe("the Análisis with key figures", () => {
     // a zone this page does not know: no cell with a raw code
     const unknown = html([gap("Pumas", "galactic_zone")]);
     expect(unknown).not.toContain("galactic_zone");
+    // UX-325: no distance is a tie, never «0 a título» (Al-Nassr in production on 15-dic)
+    const level = renderToStaticMarkup(
+      <ReadingView
+        load={load(
+          reading([
+            {
+              code: "stakes_gap_up",
+              params: { team: "Al-Nassr", gap: 0, zone: "title" },
+              ref: "packet:table",
+            },
+          ]),
+        )}
+        teams={{ home: "Al-Hilal", away: "Al-Nassr" }}
+      />,
+    );
+    expect(level).toContain("Igualado con título");
+    expect(level).not.toContain("0 a título");
   });
 
   test("in English", () => {
