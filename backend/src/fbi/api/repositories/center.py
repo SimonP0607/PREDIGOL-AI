@@ -7,7 +7,7 @@ from fbi.core import match_state
 FIXTURE = """
 SELECT f.id, f.kickoff_at, f.status_group, f.round, f.competition_season_id, f.home_team_id, f.away_team_id,
        th.name AS home, ta.name AS away, th.provider_team_id AS home_pid, ta.provider_team_id AS away_pid,
-       cs.season, c.provider_league_id
+       cs.season, c.provider_league_id, c.country AS competition_country
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
@@ -677,6 +677,12 @@ SELECT cs.id, cs.season FROM core.competition_seasons cs
    AND EXISTS (SELECT 1 FROM core.standings s WHERE s.competition_season_id = cs.id)
  ORDER BY cs.season DESC
 """
+
+COMPETITION_ZONE_KEY = """
+SELECT c.provider_league_id, c.country FROM core.competitions c WHERE c.id = %(c)s
+"""
+"""IA-391: what a competition's table zones are read with - the provider's league id (``fbi.ai.context.REVIEWED_ZONES``) and the
+country (its confederation, ``fbi.competitions.confederation``)."""
 
 COMPETITION_TABLE = """
 SELECT s.group_key, s.rank, s.team_id, t.name AS team, t.logo_url AS team_logo, s.played, s.wins, s.draws,
