@@ -2,9 +2,9 @@
 
 * the prices are the ones ``/matches/{id}/markets/catalog`` shows (``read_in_force`` + ``unify``), grouped by the same key;
 * the catalogue's state of each market is IA-070's (``load_catalogue``);
-* the model: ``forecast-v1`` (``models.match_forecasts``) for the reader, ONLY on an ``evaluable`` market and while
-  ``FBI_FORECAST_USERS`` lets readers see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or ``forecast-v1`` on a
-  market still in calibration;
+* the model: ``forecast-v1`` (``models.match_forecasts``) for the reader, ONLY on an ``evaluable`` market, ONLY a calibrated figure
+  (IA-394) and while ``FBI_FORECAST_USERS`` lets readers see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or
+  ``forecast-v1`` on a market still in calibration, or a figure not calibrated;
 * the implied probability: per house, its prices of one line normalised to their total (2 for a double chance, 1 otherwise), then
   the mean over the houses that price the whole line;
 * the history: the selection settled by its rule (``settle_numbers``) on the last ``HISTORY`` matches of the home side at home and of
@@ -36,7 +36,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services.forecast import FAMILY_VERSION, VERSION, users_may_see
+from fbi.api.services.forecast import CALIBRATED, FAMILY_VERSION, VERSION, users_may_see
 from fbi.api.services.market_status import MarketCatalogue, load_catalogue
 from fbi.api.switches import market_probs_on, parlay_markets_v2_on
 from fbi.core.clock import now
@@ -309,7 +309,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
             shadow_base: str | None = None  # and the one in ``model_shadow``
             if published is not None:
                 origin = VERSION
-                if evaluable and readers_see_forecast:
+                if evaluable and readers_see_forecast and published.get("calibration") == CALIBRATED:  # IA-394: never uncalibrated
                     model, base = _probability(published, VERSION), published.get("figure_label")
                 else:
                     shadow_p, shadow_base = _probability(published, VERSION), published.get("figure_label")

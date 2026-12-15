@@ -22,16 +22,23 @@ from tests.integration.test_pick_states import NOW, World, client, data, world  
 pytestmark = pytest.mark.integration
 
 
-def forecast(w: World, seed: Seed, name: str, probs: dict[str, str], *, hours_ago: float = 2, calibration: str = "UNCALIBRATED",
+def forecast(w: World, seed: Seed, name: str, probs: dict[str, str], *, hours_ago: float = 2, calibration: str = "CALIBRATED",
              version: str = forecast_service.VERSION) -> None:
-    """One set of the result forecast of a match, written together as the worker writes it."""
+    """One set of the result forecast of a match, written together as the worker writes it (a calibrated one with its calibrator)."""
+    calibrator = None
+    if calibration == "CALIBRATED":
+        found = w.db.execute("SELECT id FROM intel.calibrators WHERE market_key = '1X2' AND version = 'ia231'").fetchone()
+        calibrator = found[0] if found is not None else w.db.execute(
+            "INSERT INTO intel.calibrators (market_key, model_name, method, version, params, known_at, fitted_at, n_train, train_hash, wf, "
+            "gate) VALUES ('1X2', 'dixon_coles', 'logit2', 'ia231', '{}'::jsonb, %s, %s, 500, 'h', '{}'::jsonb, '{}'::jsonb) RETURNING id",
+            (NOW - timedelta(days=3), NOW - timedelta(days=3))).fetchone()[0]  # type: ignore[index]
     for selection, p in probs.items():
         w.db.execute(
             "INSERT INTO models.match_forecasts (version, known_at, fixture_id, family, market_key, selection, line, model_name, "
-            "model_version_id, data_cutoff_ts, p_model, p, calibration, basis, input_hash, code_version) "
-            "VALUES (%s, %s, %s, 'RESULT', '1X2', %s, 0, 'dixon_coles', %s, %s, %s, %s, %s, %s, 'ia231', 'ia231')",
+            "model_version_id, data_cutoff_ts, p_model, p, calibration, calibrator_id, basis, input_hash, code_version) "
+            "VALUES (%s, %s, %s, 'RESULT', '1X2', %s, 0, 'dixon_coles', %s, %s, %s, %s, %s, %s, %s, 'ia231', 'ia231')",
             (version, NOW - timedelta(hours=hours_ago), w.fixtures[name], selection, seed.model_version_id, NOW - timedelta(days=1),
-             Decimal(p), Decimal(p), calibration, "no_champion"))
+             Decimal(p), Decimal(p), calibration, calibrator, "champion" if calibration == "CALIBRATED" else "no_champion"))
 
 
 def listed(w: World, **params: Any) -> dict[str, dict[str, Any]]:
@@ -79,7 +86,7 @@ def test_the_forecast_of_the_list_is_the_one_of_the_match_page(world: World, see
     assert {k: Decimal(str(mine[k])) for k in ("home", "draw", "away")} == {"home": on_page["Home"], "draw": on_page["Draw"],
                                                                            "away": on_page["Away"]}
     assert Decimal(str(mine["home"])) == Decimal("0.512300"), "the newest set, untouched"
-    assert mine["calibration"] == market["calibration"] == "UNCALIBRATED", "the page's own label: «estimación preliminar»"
+    assert mine["calibration"] == market["calibration"] == "CALIBRATED", "the page's own label (IA-394: a reader's is calibrated)"
     assert mine["known_at"] == market["known_at"]
     assert got["D"]["forecast"] is None, "a match without a forecast says none"
 
@@ -97,6 +104,16 @@ def test_a_forecast_a_reader_may_not_see_never_reaches_the_list(world: World, se
     assert listed(world)["A"]["forecast"] is None, "FBI_FORECAST_USERS=0 hides it in the list as on the page"
     page = client(world.db).get(f"/api/v1/matches/{world.fixtures['A']}/forecast").json()
     assert page["data"] is None, "and the page says the same"
+
+
+def test_an_uncalibrated_set_reaches_neither_the_list_nor_the_page_ia394(world: World, seed: Seed) -> None:  # noqa: F811
+    """IA-394 (the owner, 15-dec-2026: «NO PUBLICAR PROBABILIDADES SIN CALIBRAR»): the newest set uncalibrated, the list shows no forecast
+    for the match - not an older calibrated one either - and the page says there is none to show."""
+    forecast(world, seed, "A", {"Home": "0.4", "Draw": "0.3", "Away": "0.3"}, hours_ago=5)  # an older calibrated set
+    forecast(world, seed, "A", {"Home": "0.5", "Draw": "0.3", "Away": "0.2"}, calibration="UNCALIBRATED")  # the newest
+    assert listed(world)["A"]["forecast"] is None
+    page = data(client(world.db), f"/api/v1/matches/{world.fixtures['A']}/forecast")
+    assert (page["forecast"]["status"], page["forecast"]["code"], page["forecast"]["data"]) == ("not_available", "not_calibrated", [])
 
 
 def test_every_other_answer_that_carries_a_match_leaves_the_two_out(world: World, seed: Seed) -> None:  # noqa: F811

@@ -55,6 +55,9 @@ def test_the_matches_around_today_with_the_forecast_labelled_a_line_of_the_readi
     upcoming = world.fixture(now + timedelta(hours=3))
     for model in ("poisson", "dixon_coles"):
         world.predict_all(upcoming, model)
+    # IA-394: Home shows a calibrated forecast only - a champion that weighs the model and the market alike, the price the model's
+    world.champion("1X2", "dixon_coles", "logit2", {"a": 0.0, "b": 0.5, "c": 0.5})
+    world.consensus(upcoming, "1X2", "0", {"Home": 0.50, "Draw": 0.26, "Away": 0.24}, as_of=now - timedelta(minutes=100))
     world.write(upcoming, at=now - timedelta(hours=1))
     db.execute("INSERT INTO ai.match_packets (fixture_id, packet_version, as_of, built_at, packet_hash, content) "
                "VALUES (%s, 'packet-v8', %s, %s, %s, %s)",
@@ -83,7 +86,7 @@ def test_the_matches_around_today_with_the_forecast_labelled_a_line_of_the_readi
     assert {upcoming, finished, elsewhere} <= set(matches)
     up = matches[upcoming]
     assert up["suggested"] is True, "the Premier League is one of the suggested leagues"
-    assert up["forecast"] == {"outcome": "home", "probability": "0.500", "calibrated": False}
+    assert up["forecast"] == {"outcome": "home", "probability": "0.500", "calibrated": True}
     assert up["has_reading"] is True
     assert up["headline"]["code"] == "stakes_pressure" and up["headline"]["params"]["pressure"] == "title"
     assert up["headline"]["params"]["team"] == "Liverpool" and up["headline"]["ref"] == "packet:stakes.away"
