@@ -54,8 +54,9 @@ def test_the_coverage_lists_the_84_tracked_leagues_each_coded_or_with_a_reason()
     # plus Uruguay (268) on 20-nov (batch 4, OPS-014; IA-149)
     assert all(c.status == "coded" or (c.reason and c.detail) for c in lib.coverage.competitions)
     coded = {c.league_id for c in lib.coverage.competitions if c.status == "coded"}
-    # the five big European leagues, Colombia, Brazil, Argentina, MLS, Liga MX - and the Champions League among the cups
-    assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2}
+    # the five big European leagues, Colombia, Brazil, Argentina, MLS, Liga MX - and the Champions League among the cups; since IA-395
+    # (the owner's cotejo, 15-dec-2026) Colombia's Primera B (240) and its Copa (241) too
+    assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2, 240, 241}
     libertadores = lib.coverage.entry(13)
     assert libertadores is not None and libertadores.status == "not_coded" and libertadores.reason == "source_unreachable"
 
@@ -218,5 +219,5 @@ def test_two_versions_cannot_answer_for_the_same_season_on_the_same_days(tmp_pat
 def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -> None:
     lib = rl.Library.read()
     s = rl.summary(lib, {39: "Premier League", 777777: "Not listed"})
-    assert s["leagues"] == 84 and s["leagues_coded"] == 10 and s["tracked_missing_from_coverage"] == [777777]
+    assert s["leagues"] == 84 and s["leagues_coded"] == 11 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395
     assert s["not_coded_by_reason"]["source_unreachable"] == 1
