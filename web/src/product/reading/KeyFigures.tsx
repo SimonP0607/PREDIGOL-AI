@@ -88,6 +88,8 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
     const spot = s.gap.zone === "europe" && s.rank !== null ? spots.toward(s.rank) : null;
     const zone = place ?? spot ?? zoneName(s.gap.zone);
     if (zone === null) return null;
+    // UX-325: level on points, not «0 a título»
+    if (s.gap.points === 0) return t("match.keyFigures.gapTied", { zone });
     return t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
       count: s.gap.points,
       zone,

@@ -1023,6 +1023,7 @@
     "dataAtDay": "Con datos del {date}",
     "incomplete": "Lectura parcial: todavía no reunimos el contexto de este partido.",
     "insufficient": "Todavía no hay datos suficientes para contar este partido.",
+    "insufficientPlayed": "No hay datos suficientes para contar este partido.",
     "caveat": "Es una probabilidad, no una recomendación: un pick de PrediGol es otra cosa, y se publica aparte.",
     "marketNote": "La probabilidad implícita es la cuota sin el margen de las casas.",
     "unavailable": "La lectura de este partido no está disponible.",
@@ -1170,6 +1171,8 @@
     "stakes_gap_down_other": "{team} le saca {count} puntos a la zona de {zone}.",
     "stakes_gap_down_place_one": "{team} le saca {count} punto a {place}.",
     "stakes_gap_down_place_other": "{team} le saca {count} puntos a {place}.",
+    "stakes_gap_tied": "{team} está igualado a puntos con la zona de {zone}.",
+    "stakes_gap_tied_place": "{team} está igualado a puntos con {place}.",
     "pressure": {
       "title": "{team} pelea el título.",
       "europe": "{team} pelea plazas internacionales.",
@@ -1694,6 +1697,7 @@
     "gap": "Puntos a la zona",
     "gapUp": "{count} a {zone}",
     "gapDown": "{count} de {zone}",
+    "gapTied": "Igualado con {zone}",
     "zones": {
       "playoff": "la siguiente fase"
     },
@@ -1765,7 +1769,13 @@
     "afterIntro": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico y los picks no se reescriben con el resultado.",
     "pickWhyTitle": "Cada pick y por qué terminó así",
     "pickWhyNone": "PrediGol no publicó picks antes del inicio de este partido.",
-    "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian."
+    "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian.",
+    "notPlayed": {
+      "postponed": "Partido aplazado: este análisis se escribió antes del aplazamiento y puede no reflejar la nueva fecha.",
+      "abandoned": "Partido abandonado: este análisis se escribió antes del pitido.",
+      "cancelled": "Partido cancelado: no se jugará, así que su análisis previo ya no se muestra.",
+      "not_played": "Este partido no se jugará: su análisis previo ya no se muestra."
+    }
   },
   "picksBand": {
     "title": "Picks de PrediGol para este partido",

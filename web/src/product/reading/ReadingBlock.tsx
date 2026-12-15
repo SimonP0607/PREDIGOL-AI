@@ -90,7 +90,13 @@ function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
  * A match whose data cannot tell a story yet (`narrative_state: "insufficient"`, accepted from Intelligence on 13-dic-2026): said
  * plainly, never dressed as a chronicle. A match whose chronicle is still being written says nothing more than before.
  */
-function InsufficientNote({ reading }: { reading: MatchReading }) {
+function InsufficientNote({
+  reading,
+  played = false,
+}: {
+  reading: MatchReading;
+  played?: boolean;
+}) {
   if (reading.narrative_state !== "insufficient" || reading.narrative) return null;
   return (
     <p
@@ -98,7 +104,8 @@ function InsufficientNote({ reading }: { reading: MatchReading }) {
       data-testid="reading-insufficient"
     >
       <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      {t("match.readingBlock.insufficient")}
+      {/* UX-325: «Todavía» only before the whistle - once the match has started there is no more to wait for */}
+      {t(played ? "match.readingBlock.insufficientPlayed" : "match.readingBlock.insufficient")}
     </p>
   );
 }
@@ -386,12 +393,15 @@ export function ReadingView({
   load,
   footer,
   teams,
+  played = false,
 }: {
   load: ReadingLoad;
   /** The end of a reading shown: «¿Te sirvió?» (plan UX, B6). */
   footer?: ReactNode;
   /** The names that head the chronicle's two paragraphs. */
   teams?: ChronicleTeams | undefined;
+  /** The match has started, been played or will not be played as scheduled: «No hay datos suficientes», not «Todavía…». */
+  played?: boolean;
 }) {
   const titleId = useId();
   if (load.status === "pending") {
@@ -466,7 +476,7 @@ export function ReadingView({
         ) : null
       }
     >
-      <InsufficientNote reading={reading} />
+      <InsufficientNote reading={reading} played={played} />
       {!reading.complete ? (
         <p
           className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"
@@ -499,6 +509,7 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
     <div className="space-y-2">
       <ReadingView
         load={load}
+        played={ctx.phase !== "scheduled" && ctx.phase !== "postponed"}
         teams={{
           home: ctx.match.home.name,
           away: ctx.match.away.name,

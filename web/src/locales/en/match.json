@@ -1023,6 +1023,7 @@
     "dataAtDay": "Data as of {date}",
     "incomplete": "A partial reading: we have not gathered this match's context yet.",
     "insufficient": "There is not enough data yet to tell this match.",
+    "insufficientPlayed": "There is not enough data to tell this match.",
     "caveat": "A probability, not a recommendation: a PrediGol pick is something else, and it is published apart.",
     "marketNote": "The implied probability is the price without the bookmakers' margin.",
     "unavailable": "This match's reading is not available.",
@@ -1170,6 +1171,8 @@
     "stakes_gap_down_other": "{team} is {count} points clear of the {zone} zone.",
     "stakes_gap_down_place_one": "{team} is {count} point clear of {place}.",
     "stakes_gap_down_place_other": "{team} is {count} points clear of {place}.",
+    "stakes_gap_tied": "{team} is level on points with the {zone} zone.",
+    "stakes_gap_tied_place": "{team} is level on points with {place}.",
     "pressure": {
       "title": "{team} is fighting for the title.",
       "europe": "{team} is fighting for international places.",
@@ -1694,6 +1697,7 @@
     "gap": "Points to the zone",
     "gapUp": "{count} to {zone}",
     "gapDown": "{count} from {zone}",
+    "gapTied": "Level with {zone}",
     "zones": {
       "playoff": "the next phase"
     },
@@ -1765,7 +1769,13 @@
     "afterIntro": "What happened, against what PrediGol said before kick-off. The forecast and the picks are not rewritten with the result.",
     "pickWhyTitle": "Each pick and why it ended as it did",
     "pickWhyNone": "PrediGol published no picks before this match started.",
-    "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change."
+    "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change.",
+    "notPlayed": {
+      "postponed": "Match postponed: this analysis was written before the postponement and may not reflect the new date.",
+      "abandoned": "Match abandoned: this analysis was written before kick-off.",
+      "cancelled": "Match cancelled: it will not be played, so its pre-match analysis is no longer shown.",
+      "not_played": "This match will not be played: its pre-match analysis is no longer shown."
+    }
   },
   "picksBand": {
     "title": "PrediGol picks for this match",

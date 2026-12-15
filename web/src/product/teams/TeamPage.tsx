@@ -33,7 +33,7 @@ import {
   type FormItem,
   type ProfileTab,
 } from "./model";
-import { phaseTable, stageLabel } from "./phaseTable";
+import { phaseTable, stageLabel, zoneMark, type ZoneMark } from "./phaseTable";
 
 const RESULT_TONE: Record<FormItem["result"], string> = {
   W: "bg-positive-soft text-positive",
@@ -320,7 +320,7 @@ function StandingLine({ detail }: { detail: TeamDetail }) {
   );
 }
 
-function TableExcerpt({
+export function TableExcerpt({
   competitionId,
   teamId,
   teamName,
@@ -350,7 +350,8 @@ function TableExcerpt({
       </Section>
     );
   const own = phase.rows.find((r) => r.team_id === teamId);
-  const zones = phase.rows.some((r) => r.description);
+  // UX-325: one mark per meaning, from the provider's own description; the legend names only the marks the table has
+  const marks = MARK_ORDER.filter((m) => phase.rows.some((r) => zoneMark(r.description) === m));
   const stage = phase.table?.stage ?? phase.table?.phase ?? null;
   const sub = [
     stage ? stageLabel(stage, getLocale() === "es") : null,
@@ -423,14 +424,7 @@ function TableExcerpt({
                 >
                   <td className="py-1.5 text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden
-                        title={r.description ?? undefined}
-                        className={cn(
-                          "h-3.5 w-1 rounded-full",
-                          r.description ? "bg-primary" : "bg-transparent",
-                        )}
-                      />
+                      <RowMark description={r.description} />
                       {r.rank}
                     </span>
                   </td>
@@ -449,13 +443,45 @@ function TableExcerpt({
           </tbody>
         </table>
       </Card>
-      {zones ? (
-        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-          <span aria-hidden className="h-3 w-1 rounded-full bg-primary" />
-          {tt("teamtable.zone")}
+      {marks.length > 0 ? (
+        <p
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground"
+          data-testid="profile-table-marks"
+        >
+          {marks.map((m) => (
+            <span key={m} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className={cn("h-3 w-1 rounded-full", MARK_CLASS[m])} />
+              {tt(`teamtable.marks.${m}`)}
+            </span>
+          ))}
+          <span>{tt("teamtable.marksSource")}</span>
         </p>
       ) : null}
     </Section>
+  );
+}
+
+const MARK_ORDER: readonly ZoneMark[] = ["up", "playoff", "down"];
+
+/** The colour of each mark: the system's own, as lámina int-11 draws its table (green up, red out); blue for a play-off. */
+const MARK_CLASS: Record<ZoneMark, string> = {
+  up: "bg-primary",
+  playoff: "bg-info",
+  down: "bg-negative",
+};
+
+/** A row's mark: its meaning for a screen reader and the legend, the provider's own words on hover. */
+function RowMark({ description }: { description: string | null | undefined }) {
+  const mark = zoneMark(description);
+  if (!mark) return <span aria-hidden className="h-3.5 w-1 rounded-full bg-transparent" />;
+  return (
+    <span
+      role="img"
+      aria-label={tt(`teamtable.marks.${mark}`)}
+      title={description ?? undefined}
+      data-mark={mark}
+      className={cn("h-3.5 w-1 rounded-full", MARK_CLASS[mark])}
+    />
   );
 }
 
