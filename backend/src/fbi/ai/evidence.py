@@ -33,7 +33,7 @@ import psycopg
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import factor_schema
+from fbi.ai import club_sources, factor_schema
 from fbi.ai.contracts.mcp import source_class
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
 
@@ -372,6 +372,9 @@ class Row:
     outlet: str | None = None
     """Who published it, for the claims of research v2: the registered domain that vouches for the host (``outlets_of``), so that
     ``marca.com`` and ``amp.marca.com`` are one outlet. None for what v1 wrote - and then the host is the outlet, as it always was."""
+    foreign: bool = False
+    """IA-397: a club's official site speaking of ANOTHER team (``fbi.ai.club_sources.foreign_ids``). It has the standing of a media outlet:
+    it informs, it does not confirm. A club's site confirms only what it says of its own team («solo lo propio»)."""
 
     @property
     def flagged(self) -> bool:
@@ -381,7 +384,9 @@ class Row:
 
     @property
     def effective_tier(self) -> str:
-        return "unknown" if self.flagged else self.tier
+        if self.flagged:
+            return "unknown"
+        return "media" if self.foreign else self.tier
 
     @property
     def rank(self) -> int:
@@ -594,17 +599,20 @@ that has become too old is marked so before it stops being looked at. The packet
 def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: datetime, kickoff: datetime | None,
             lineup_starters: dict[int, set[int]], absences_checked_at: datetime | None, across_scopes: bool = False,
             lineups: Sequence[Lineup] = (), read_only: Collection[int] = (),
-            provider_listed: Collection[ProviderListing] | None = None) -> dict[str, int]:
+            provider_listed: Collection[ProviderListing] | None = None, fixture_id: int | None = None) -> dict[str, int]:
     """Decide the status of every row together and write only the statuses that changed (the trigger keeps the history). ``read_only``: rows
-    that take part in the decision but are never written (what v1 and the provider say, when the claims of research v2 are decided)."""
+    that take part in the decision but are never written (what v1 and the provider say, when the claims of research v2 are decided).
+    ``fixture_id``: the match being decided (IA-397: its two teams tell whose a club's site speaks of)."""
     typed_hosts = [r["source_domain"] for r in raw if r.get("subject_type") is not None]
     outlets = outlets_of(conn, typed_hosts) if typed_hosts else {}
+    foreign = club_sources.foreign_ids(conn, raw, fixture_id=fixture_id)
     rows = [Row(int(r["id"]), r["fixture_id"], r["team_id"], r["provider_player_id"],
                 normalize_name((r["attributes"] or {}).get("player_name")), r["kind"], r["origin"], r["source_tier"],
                 r["source_domain"], str((r["attributes"] or {}).get("assertion") or "info"), r["published_at"],
                 r["retrieved_at"], r["story_key"], r["status"], r["attributes"] or {},
                 typed=r.get("subject_type") is not None,
-                outlet=outlets.get(r["source_domain"]) if r.get("subject_type") is not None and r["source_domain"] else None) for r in raw]
+                outlet=outlets.get(r["source_domain"]) if r.get("subject_type") is not None and r["source_domain"] else None,
+                foreign=int(r["id"]) in foreign) for r in raw]
     decided = classify(rows, kickoff=kickoff, at=at, lineup_starters=lineup_starters,
                        absences_checked_at=absences_checked_at, across_scopes=across_scopes, lineups=lineups,
                        provider_listed=provider_listed)
@@ -632,7 +640,7 @@ def refresh_statuses(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
         cur.execute(LOAD_SQL, {"fixture": fixture_id, "at": at})
         raw = [dict(r) for r in cur.fetchall()]
     return _decide(conn, raw, at=at, kickoff=kickoff, lineup_starters=lineup_starters, absences_checked_at=absences_checked_at,
-                   provider_listed=provider_listed)
+                   provider_listed=provider_listed, fixture_id=fixture_id)
 
 
 def refresh_typed_statuses(conn: psycopg.Connection[Any], fixture_id: int, team_ids: Sequence[int], *, at: datetime, kickoff: datetime | None,
@@ -666,4 +674,4 @@ def refresh_typed_statuses(conn: psycopg.Connection[Any], fixture_id: int, team_
         lineups = [Lineup(int(x["team_id"]), frozenset(int(p) for p in (x["starters"] or []) if p is not None), x["fetched_at"])
                    for x in cur.fetchall() if int(x["team_id"]) in set(team_list)]
     return _decide(conn, raw + context, at=at, kickoff=kickoff, lineup_starters=lineup_starters, absences_checked_at=None, across_scopes=True,
-                   lineups=lineups, read_only=[int(r["id"]) for r in context])
+                   lineups=lineups, read_only=[int(r["id"]) for r in context], fixture_id=fixture_id)
