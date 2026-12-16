@@ -3267,6 +3267,62 @@ def _per_match_at_ground_problem(whole: str, lang: str, cited: Sequence[Fact]) -
 
 
 
+HUNG_FIGURE: Final = "IA-419"
+"""IA-419 (the v4 samples of the LAB of 16-dic-2026 and 14 days of readers' chronicles): «Como visitante ha ganado dos de sus cinco partidos
+y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por partido» - a side's record at a ground and, hung on it with «con»,
+its figures of EVERY match (``xg``'s expected goals, ``form``'s goals): the reader takes them for the figures of those matches there. IA-415
+reads a figure with its ground right after it or opening the sentence, not one hung on a record's clause. Now a figure per match that is
+one of the cited figures of every match, said right after the clause of a record at a ground (a ground and a count, no score: the cited
+``venue_record``) with «, con» / ", with" and no count of its own in its clause, is refused. With a count of its own it is told of other
+matches and stays («…, con 1,63 goles esperados por partido en los últimos diez», "…per match over ten matches", «…con estadísticas»)."""
+_IN_CLAUSE: Final = r"(?:[^,;:.()]|(?<=\d)[,.](?=\d))"
+"""IA-419: a character of the same clause (a decimal comma or point is not a clause's end)."""
+HUNG: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf",\s*con (?P<fig>{_IN_CLAUSE}{{4,140}})"),
+    "en": re.compile(rf",\s*with (?P<fig>{_IN_CLAUSE}{{4,140}})"),
+}
+"""IA-419: what is hung on the clause before, up to its own end."""
+PER_MATCH: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bpor (?:partido|encuentro)\b|\bde media\b|\bde promedio\b"),
+    "en": re.compile(r"\bper (?:match|game)\b|\ba (?:match|game)\b|\bon average\b"),
+}
+OWN_COUNT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:en|de) (?:sus|los|las|esos|estos) (?:ultimos |ultimas )?{_N['es']}\b"
+                     rf"|\ben {_N['es']} (?:partidos|encuentros|duelos|juegos)\b|\bcon estadisticas\b|\ben (?:la|esta) temporada\b"
+                     rf"|\ben total\b|\ben todos sus partidos\b|\ben (?:su|esa|la) racha\b"),
+    "en": re.compile(rf"\b(?:in|over|from|across) (?:(?:their|its|the|those|these) )?(?:last )?{_N['en']}\b|\bwith statistics\b"
+                     rf"|\bthis season\b|\boverall\b|\bin all (?:their|its) matches\b|\b(?:in|during|over) (?:its|their|that|the) run\b"),
+}
+"""IA-419: the figure's own count, which tells it of other matches («en los últimos diez», "over ten matches"), or of the side's run
+(«en su racha reciente»)."""
+
+
+def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-419 (``HUNG_FIGURE``): a cited figure of every match hung with «, con» / ", with" on the clause of a record at a ground."""
+    if not any(f.code == "venue_record" for f in cited) or any(f.code.startswith("h2h") for f in cited):
+        return None
+    figures = [(f.code, float(v)) for f in cited for k in EVERY_GROUND_FIGURES.get(f.code, ())
+               if isinstance(v := f.params.get(k), int | float) and not isinstance(v, bool)]
+    if not figures:
+        return None
+    ground = re.compile(rf"\b(?:{GROUND_ES if lang == 'es' else GROUND_EN})\b")
+    for m in HUNG[lang].finditer(whole):
+        fig = m.group("fig")
+        if not PER_MATCH[lang].search(fig) or OWN_COUNT[lang].search(fig):
+            continue
+        clause = re.split(r"(?<!\d)[,;:.()](?!\d)", whole[:m.start()])[-1]
+        if not ground.search(clause) or not re.search(rf"\b{_N[lang]}\b", clause) or re.search(r"\d+\s*-\s*\d+", clause):
+            continue
+        for told in re.findall(r"\d+[.,]\d+", fig):
+            value = told.replace(",", ".")
+            digits = len(value.partition(".")[2])
+            same = [code for code, v in figures if abs(round(v, digits) - float(value)) < 1e-9]
+            if same:
+                return (f"tells a figure of every match ({told}, the cited {same[0]} of every ground) as one of the record at a ground it "
+                        f"is hung on ({(clause + m.group(0))[-160:]!r})")
+    return None
+
+
 COUNT_AT_GROUND: Final = "IA-384"
 """IA-384 (14 days of readers' chronicles to 14-dic-2026): a count of results AT ONE GROUND that nothing cited gives - «…mientras que
 Lokomotiva ha ganado dos de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa»,
@@ -4677,6 +4733,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-415
     if (why := _per_match_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-415
+    if (why := _hung_figure_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-419
     if (why := _count_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-384
     if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:

@@ -1375,6 +1375,50 @@ def test_a_streak_hung_on_a_ground_with_a_comma_is_a_streak_there_ia417() -> Non
     assert streak("Recuerda la solidez en casa del Mirandés, con ocho partidos sin perder.", "es", record("home", "Atalanta", 5, 3, 1, 1)) == ""
 
 
+def test_a_figure_of_every_match_hung_on_a_record_at_a_ground_ia419() -> None:
+    """IA-419: «Como visitante ha ganado dos de sus cinco partidos y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por
+    partido» of a Kawasaki Frontale whose 1,49 and 1,24 are of its last seven matches with expected goals, at both grounds - the reader
+    takes them for its five away matches. 14 days of readers' chronicles told 18 such sentences in 13 chronicles; with their own count
+    («en los últimos diez», "over ten matches") they are told of other matches and stay."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=7)
+
+    def form(side: str, team: str, gf: float, ga: float) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence="WLWLWL", n=6, wins=3, draws=0, losses=3, goals_for=gf,
+                 goals_against=ga)
+
+    def hung(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._hung_figure_problem(un.fold(text), lang, list(facts)) or ""
+
+    kaw = (record("away", "Kawasaki Frontale", 5, 2, 0, 3), xg("away", "Kawasaki Frontale", 1.49, 1.24))
+    es = "Como visitante ha ganado dos de sus cinco partidos y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por partido."
+    en = "Away from home they have won two of their five matches and lost three, with 1.49 expected goals for and 1.24 against per match."
+    assert "1,49, the cited xg of every ground" in hung(es, "es", *kaw)
+    assert "1.49, the cited xg of every ground" in hung(en, "en", *kaw)
+    assert "the cited form of every ground" in hung("Ha ganado 5 de 6 partidos en casa, con 1,17 goles a favor y 1,0 en contra por partido en "
+                                                    "ese tramo.", "es", record("home", "New England", 6, 5, 0, 1),
+                                                    form("home", "New England", 1.17, 1.0))
+    assert hung("Como visitante ha ganado dos, empatado uno y perdido uno en sus últimos cuatro partidos fuera, con 1,49 goles esperados a "
+                "favor y 1,24 en contra por partido, y Grodowski suma 2 goles.", "es", *kaw), "the record's own commas"
+    # with a count of its own, of the run, or after a result, or a figure nobody cited: not this check's
+    assert hung(es.replace("por partido.", "por partido en los últimos siete."), "es", *kaw) == ""
+    assert hung(en.replace("per match.", "per match over seven matches."), "en", *kaw) == ""
+    assert hung(es.replace("por partido.", "por partido en siete partidos con estadísticas."), "es", *kaw) == ""
+    assert hung("Lleva ocho partidos sin perder y en casa ha ganado cuatro, con 1,49 goles esperados a favor por partido en su racha "
+                "reciente.", "es", *kaw) == ""
+    assert hung("Ganó 3-0 al Portimonense en casa y 2-0 al Vizela como visitante, con 1,49 goles esperados a favor por partido.", "es",
+                *kaw) == ""
+    assert hung(es.replace("1,49", "1,52").replace("1,24", "1,30"), "es", *kaw) == ""
+    assert hung(es, "es", kaw[1]) == "", "no record at a ground cited"
+    # it is one of the checks of every sentence
+    told = un.check_sentence(un.SentenceOut(text=es, refs=["P:dossier.teams.away"]), lang="es", section="away",
+                             inp=inp(facts=FACTS + kaw))
+    assert told is not None and "as one of the record at a ground it is hung on" in told
+
+
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
     """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
     que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
