@@ -45,7 +45,7 @@ AT = datetime(2026, 9, 14, 12, 0, tzinfo=UTC)
 KO = datetime(2026, 9, 15, 19, 0, tzinfo=UTC)
 """The kick-off of the seeded fixture: the stored reviews were made before it, on the days before ``AT``."""
 FIRST_REVIEW = datetime(2026, 9, 12, 10, 0, tzinfo=UTC)
-SMALL = {"n": 12, "min_inputs": 10}
+SMALL: dict[str, Any] = {"n": 12, "min_inputs": 10}  # IA-422: typed, so mypy 2.5 reads «SMALL | kw» as keywords of any type
 """A test's experiment: twelve stored inputs and a bar of ten. The plan's 200 is the default of everything else (and has its own test)."""
 
 

@@ -390,7 +390,8 @@ def test_close_writes_one_row_of_the_owner_with_the_cut_and_never_a_second(db: p
     assert evidence["informative_cut"] == json.loads(json.dumps(printed, default=str)), "the cut is evaluate --json of the same instant"
     assert all_rows(db)[:len(before)] == before and len(all_rows(db)) == len(before) + 1, "one row appended, the earlier ones untouched"
     assert db.execute("SELECT id, n_checked, n_violations FROM intel.audit_checks ORDER BY id").fetchall() == audit
-    doc, code = ia_gate_b.close(conn, settings, confirm_owner=True, **kw | {"reason": "otra vez", "at": NOW + timedelta(minutes=5)})
+    again: dict[str, Any] = kw | {"reason": "otra vez", "at": NOW + timedelta(minutes=5)}  # IA-422 (mypy 2.5)
+    doc, code = ia_gate_b.close(conn, settings, confirm_owner=True, **again)
     assert code == ia_gate_b.OK and doc["already_closed"] is True and doc["recorded_row"] is None and len(gate_b_rows(db)) == 1
     monkeypatch.setattr(gate_b, "MIN_RUNS_PER_AGENT", 50)
     plan(db, 0)
