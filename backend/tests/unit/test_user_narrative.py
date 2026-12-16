@@ -2982,7 +2982,8 @@ def test_a_chronicle_whose_faults_are_all_in_its_head_to_head_keeps_without_it_i
     def keep(data: dict[str, Any], **flags: Any) -> tuple[un.Verdict, un.Verdict]:
         out = un.NarrativeOut.model_validate(data)
         refused = un.validate(out, inp())
-        return refused, un.salvage(out, inp(), refused, **({"trim_over": un.V3.trim_over, "whole_h2h": un.V3.whole_h2h} | flags))
+        opts: dict[str, Any] = {"trim_over": un.V3.trim_over, "whole_h2h": un.V3.whole_h2h} | flags  # IA-422 (mypy 2.5)
+        return refused, un.salvage(out, inp(), refused, **opts)
 
     assert un.V3.whole_h2h and not un.Spec("v", "s", {}, un.NarrativeOut, un.SECTIONS).whole_h2h, "the readers' chronicle only"
     data = good()
