@@ -49,9 +49,18 @@ En 1X2 la cifra del modelo sin calibrar ya tiene un ECE de 0,019, y el calibrado
 
 En la mayoría de los mercados por mitad que no pasan, la cifra del modelo sin calibrar ya tiene un ECE de 0,03 o menos. Por eso el calibrador no tiene nada que corregir. Que una cifra sin calibrar valga para el lector necesita su propio protocolo: se mide en partidos posteriores a su registro, porque estos ya se miraron.
 
+## AD-B12: la cifra del modelo sin ajuste, medida en partidos nuevos (`proto-ad-b12-v1`)
+
+Registrado en este mismo PR, antes de jugarse los partidos que juzga. Pregunta si, donde ningún calibrador mejora al modelo, la cifra del modelo sin calibrar vale por sí sola:
+
+- **Pasa si se cumplen las dos:** cada resultado tiene un ECE de 0,03 o menos, y la cifra dice más que la frecuencia de cada resultado en los 28 días previos (el límite superior del intervalo es menor que 0).
+- **Mismas unidades y mercados que AD-B11.**
+- **Solo cuentan partidos con saque desde el 16-dic a las 05:00 UTC.** Los anteriores ya se miraron; se informan aparte, solo para comparar.
+- **Muestra mínima:** 1.500 partidos en 5 días por mercado y línea. Hasta llegar, solo se cuenta cuántos lleva, sin mirar el resultado. Con unos 90 partidos al día, los mercados por mitad llegan hacia el 3-ene y el 1X2 sin precio un poco antes.
+
 ## Orden de medición
 
-`python -m scripts.ia_outcome_cal`: solo lectura; da el veredicto por mercado y línea.
+`python -m scripts.ia_outcome_cal`: solo lectura; da el veredicto de AD-B11 por mercado y línea. Con `--identity`, el de AD-B12.
 
 ## Despliegue
 

@@ -2,8 +2,9 @@
 
     python -m scripts.ia_outcome_cal                        # the measurement now, as JSON (verdict per market and line); writes nothing
     python -m scripts.ia_outcome_cal --out /tmp/b11.json    # the same, also saved to a file
+    python -m scripts.ia_outcome_cal --identity             # AD-B12: the raw figure on the matches after its registration
 
-The protocol is ``fbi.research.protocol.B11`` and the measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns
+The protocols are ``fbi.research.protocol.B11`` and ``B12`` (``--identity``), and the measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns
 nothing on: PASA lets the owner sign (AD-K07) that the market and line use ``outcome-cal-v1``.
 
 Exit status: 0 measured, 2 usage error.
@@ -31,11 +32,15 @@ READ_ONLY: Final = "-c TimeZone=UTC -c default_transaction_read_only=on -c state
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ia_outcome_cal", description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--out", help="also write the report here")
+    ap.add_argument("--identity", action="store_true", help="AD-B12 instead of AD-B11")
     args = ap.parse_args(argv)
     at = datetime.now(UTC).replace(microsecond=0)
     priority = {league for group in (1, 2, 3) for league in day_priority.GROUPS[group]}
     with psycopg.connect(settings.database.psycopg_url, options=READ_ONLY) as conn:
-        out = outcome_cal.measure(conn, until=at, priority=priority)
+        if args.identity:
+            out = outcome_cal.measure_identity(conn, until=at, priority=priority)
+        else:
+            out = outcome_cal.measure(conn, until=at, priority=priority)
     text = json.dumps(out, ensure_ascii=False, indent=1, default=str)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")

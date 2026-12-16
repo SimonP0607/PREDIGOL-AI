@@ -983,6 +983,82 @@ B11: Final = Protocol(
 and for the goals by half."""
 
 
+B12: Final = Protocol(
+    key="AD-B12",
+    version="proto-ad-b12-v1",
+    title="La cifra del modelo sin ajuste, validada en partidos posteriores a su registro (identidad)",
+    question=(
+        "En los mercados donde ningún calibrador mejora al modelo (AD-B11), ¿la cifra del modelo sin calibrar está calibrada por sí sola "
+        "(ECE ≤ 0,03 en cada resultado) y dice más que la frecuencia de cada resultado en las 28 jornadas previas? Se mide solo en partidos "
+        "jugados después de registrar este protocolo, porque los anteriores ya se miraron."
+    ),
+    null=(
+        "En un mercado y línea, algún resultado de la cifra sin calibrar queda con ECE > 0,03 o su log loss no es menor que el de la "
+        "frecuencia previa."
+    ),
+    alternative=(
+        "En un mercado y línea, todos los resultados de la cifra sin calibrar quedan con ECE ≤ 0,03 y su log loss es menor que el de la "
+        "frecuencia previa."
+    ),
+    unit=(
+        "Las dos de AD-B11, con los mismos mercados y líneas: rama A (1X2, más/menos 2,5 y ambos marcan sin ningún precio, la lectura de "
+        "forecast-v1-seal vigente 12 a 96 horas antes del saque con base needs_price) y rama B (los 16 mercados de goles por mitad de "
+        "family-v1, la lectura vigente 12 horas antes del saque, por línea)."
+    ),
+    data=(
+        "Partidos terminados con saque desde el 16-dic-2026 a las 05:00 UTC (el comienzo del día de Bogotá siguiente al registro) hasta el "
+        "día de la medición, con el resultado de AD-B11. Frecuencia previa: la de cada resultado en los partidos de la misma unidad con "
+        "saque al menos 3 horas antes del día de Bogotá del momento de la lectura y como mucho 28 días antes (las reglas del walk-forward de "
+        "AD-B11), con al menos 500 partidos en 3 días, y medio partido añadido a cada resultado para que ninguno valga cero."
+    ),
+    split=(
+        "Sin ajuste: la cifra que se juzga es la del modelo tal cual. La frecuencia previa usa solo partidos anteriores al día de la "
+        "lectura. Todo partido evaluado se jugó después del registro: fuera de muestra por construcción."
+    ),
+    primary_metric=(
+        "Por mercado y línea, la media de la diferencia pareada del log loss multiclase (cifra sin calibrar menos frecuencia previa), con su "
+        "intervalo del 95 % por bootstrap de días de Bogotá del saque (2.000 remuestreos, semilla del protocolo); y el ECE de cada resultado."
+    ),
+    pass_rule=(
+        "PASA en cada mercado y línea con la muestra mínima si se cumplen las dos: (1) el ECE de cada resultado (10 tramos de igual anchura) "
+        "es ≤ 0,03; (2) el límite superior del intervalo de la métrica primaria es < 0. Con un PASA el dueño puede firmar que la cifra del "
+        "modelo de ese mercado y línea cuente como calibrada sin ajuste donde AD-B11 no dio un calibrador que la mejore; que el lector la vea "
+        "va después, con su interruptor apagado y el diseño de UX."
+    ),
+    reject_rule=(
+        "NO PASA si falla alguna: ese mercado y línea sigue oculto al lector. Un cambio de mercados, momentos, base o umbrales es un "
+        "protocolo v2 registrado antes de mirar."
+    ),
+    secondary=(
+        "La misma medición, solo informativa y sin veredicto, en los partidos del 24-oct al 16-nov de 2026 (rama B) y del 17-nov al 15-dic "
+        "(rama A), para comparar.",
+        "Por momento (rama A), por modelo y por tramo de liga (grupos de prioridad 1 a 3 frente al resto).",
+        "El calibrador de AD-B11 en los mismos partidos posteriores, frente a la cifra sin calibrar.",
+    ),
+    min_sample=(
+        "Por mercado y línea, al menos 1.500 partidos en al menos 5 días de Bogotá. Con menos, queda «pendiente por muestra» y no se "
+        "interpreta."
+    ),
+    power_note=(
+        "Con n días y desviación típica s de la diferencia diaria, la diferencia mínima detectable es 2,80·s/√n (alfa 0,05 bilateral, "
+        "potencia 0,80). El informe da s medida y la diferencia mínima detectable alcanzada."
+    ),
+    exclusions=(
+        "Las de AD-B11.",
+        "Partidos con saque antes del 16-dic-2026 a las 05:00 UTC: solo entran en la frecuencia previa y en el informativo.",
+    ),
+    stopping=(
+        "Cada mercado y línea se evalúa una sola vez, el primer día en que llega a la muestra mínima, sin cambiar nada; antes, solo se "
+        "cuenta cuántos partidos lleva, sin mirar el resultado. Nada se promociona solo: el veredicto lo firma el dueño (AD-K07)."
+    ),
+    segments=("Rama A: 1X2, más/menos 2,5 y ambos marcan.", "Rama B: cada mercado de goles por mitad y su línea.", "Modelo.",
+              "Liga de prioridad frente al resto."),
+    registered_on="2026-12-16",
+    seed=20261219,
+)
+"""IA-407: AD-B12, the raw figure judged on its own, only on matches played after its registration (16-dec-2026)."""
+
+
 K02: Final = Protocol(
     key="AD-K02",
     version="proto-ad-k02-v1",
@@ -1890,7 +1966,7 @@ SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
 
-PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, K02, C08, C09, K03, K04)}
+PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, K02, C08, C09, K03, K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
 """The LAB lines of the plan PM (IA-154): registered, fingerprinted and pinned like the others, and found by ``require``, but kept OUT of

@@ -20,6 +20,7 @@ PINNED = {
     "AD-B07": "aac10f7f5cc48dfbf136283f0c76d1c6043556536b137e7df2bd4cbe05299128",
     "AD-B10": "0a63a09e50643bd1c18d2fb568649fa482d677aba15a6840258ac0816eeae216",
     "AD-B11": "fca7e4ccf7ebf7c4878ac9f2fb770238b932f6186af27b32942c0b083fd699af",
+    "AD-B12": "6e992e8ec015836de3a5ee3bed12045ecb4dc52e3abab941a1e56eb6addb56db",
     "AD-K02": "6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1",
     "AD-C08": "7ae65569c4f330956c9437c99a1224f36448d94fdba90d371d7ec6eb144943a4",
     "AD-C09": "f0bd0d90c7747bcab6e48dde47676c64b784d2d18fe9e78635c21efbc2106ed8",
@@ -54,14 +55,15 @@ def test_a_protocol_fixes_everything_before_the_data() -> None:
         assert p.key.startswith(("INT-", "AD-", "PM-")) and p.version.startswith("proto-")
         assert p.version.endswith("-v1") or (p.key, p.version) == ("AD-B03", "proto-ad-b03-v2")
         # the protocols of the Intelligence plan were registered on 11-nov; those of the plan of the definitive architecture (AD-...) from
-        # its approval on 16-nov (AD-B07, 17-nov, the day it was written: before its LAB run; AD-B03 v2, AD-B10 and AD-B11, 16-dec, IA-403,
-        # IA-406 and IA-407, before their first measurement); the LAB lines of the plan PM (IA-154) on 21-nov, before their export
+        # its approval on 16-nov (AD-B07, 17-nov, the day it was written: before its LAB run; AD-B03 v2, AD-B10, AD-B11 and AD-B12, 16-dec,
+        # IA-403, IA-406 and IA-407, before their first measurement); the LAB lines of the plan PM (IA-154) on 21-nov, before their export
         if p.key.startswith("INT-"):
             assert p.registered_on == "2026-11-11"
         elif p.key.startswith("AD-"):
             assert p.registered_on in ("2026-11-16", "2026-11-17") or (p.key, p.registered_on) in (("AD-B03", "2026-12-16"),
                                                                                                     ("AD-B10", "2026-12-16"),
-                                                                                                    ("AD-B11", "2026-12-16"))
+                                                                                                    ("AD-B11", "2026-12-16"),
+                                                                                                    ("AD-B12", "2026-12-16"))
         else:
             assert p.registered_on == "2026-11-21" and p.seed == 20261121
 
@@ -267,3 +269,11 @@ def test_the_outcome_calibrator_is_registered_before_its_measurement() -> None:
     assert (p.version, p.registered_on, p.seed) == ("proto-ad-b11-v1", "2026-12-16", 20261218)
     assert "28 días" in p.split and "0,03" in p.pass_rule and "HTFT" in p.unit and "DC_1H" in p.unit
     assert proto.stamp("AD-B11")["fingerprint"] == PINNED["AD-B11"]
+
+
+def test_the_raw_figure_is_judged_only_on_matches_after_its_registration() -> None:
+    """AD-B12 (IA-407): the raw figure, calibrated on its own, judged from 16-dec (05:00 UTC) on; registered on 16-dec."""
+    p = proto.require("AD-B12")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b12-v1", "2026-12-16", 20261219)
+    assert "16-dic-2026 a las 05:00 UTC" in p.data and "una sola vez" in p.stopping and "sin mirar" in p.stopping
+    assert proto.stamp("AD-B12")["fingerprint"] == PINNED["AD-B12"]

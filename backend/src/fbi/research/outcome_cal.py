@@ -19,7 +19,12 @@ The verdict per market and line (``judge``): PASA when, with ``MIN_N`` matches o
 interval of the mean paired difference of the multiclass log loss (calibrated minus raw), by resampling whole days, is below 0; (2) the ECE
 of every outcome is at most ``MAX_ECE``. A verdict turns nothing on: the owner signs it (AD-K07).
 
-Pure but for the readers (``read_readings``, ``measure``): rows in, verdicts out. Nothing is written.
+AD-B12 (``fbi.research.protocol.B12``, the same units): where no calibrator improves on the model, is the model's own figure calibrated
+(ECE ≤ 0,03 for every outcome) and better than the frequency of each outcome over the 28 days before (``judge_identity``)? Only matches that
+kicked off from ``PROSPECTIVE_FROM`` - after its registration - count for its verdict, and a market and line is looked at only once it has
+its sample: before that its count is reported and nothing else (``measure_identity``).
+
+Pure but for the readers (``read_readings``, ``measure``, ``measure_identity``): rows in, verdicts out. Nothing is written.
 """
 
 from __future__ import annotations
@@ -51,6 +56,9 @@ from fbi.research.seal_b03 import (
     interval,
     outcome_of,
 )
+from fbi.research.seal_b03 import (
+    FROM as SEAL_FROM,
+)
 
 VERSION: Final = "outcome-cal-v1"
 PROTOCOL: Final = "AD-B11"
@@ -69,6 +77,11 @@ MIN_TRAIN: Final = 500
 MIN_TRAIN_DAYS: Final = 3
 L2: Final = 1.0
 """``fbi.intel.calibration``'s window, minimum and penalty (``cal-logit2-v1``); a test holds them equal."""
+PROSPECTIVE_FROM: Final = datetime(2026, 12, 16, 5, 0, tzinfo=UTC)
+"""AD-B12: the first kick-off it judges, the start of the Bogotá day after its registration (16-dec-2026)."""
+INFORMATIVE: Final = "INFORMATIVO"
+"""AD-B12's measurement on matches already looked at: reported for comparison, never a verdict."""
+PROTOCOL_IDENTITY: Final = "AD-B12"
 TRAIN_HOURS_A: Final = 48
 HOURS_B: Final = 12
 MIN_SEGMENT: Final = 300
@@ -391,6 +404,7 @@ class Pool:
         self.obs = sorted(obs, key=lambda o: o.kickoff)
         self.kickoffs = [o.kickoff for o in self.obs]
         self.fits: dict[date, Fit | None] = {}
+        self.bases: dict[date, dict[str, float] | None] = {}
 
     def train_set(self, day: date) -> list[Obs]:
         cutoff = cutoff_of(day)
@@ -402,6 +416,23 @@ class Pool:
         if day not in self.fits:
             self.fits[day] = fit(self.train_set(day), self.spec)
         return self.fits[day]
+
+    def base_for(self, day: date) -> dict[str, float] | None:
+        """AD-B12's frequency of each outcome before ``day`` (half a match added to each), on the same training rules."""
+        if day not in self.bases:
+            self.bases[day] = base_rate(self.train_set(day), self.spec)
+        return self.bases[day]
+
+
+def base_rate(train: Sequence[Obs], spec: Market) -> dict[str, float] | None:
+    """The frequency of each outcome in ``train`` with half a match added to each (pure); ``None`` below the training minimum."""
+    if len(train) < MIN_TRAIN or len({o.day for o in train}) < MIN_TRAIN_DAYS:
+        return None
+    counts = dict.fromkeys(spec.selections, 0.5)
+    for o in train:
+        counts[o.outcome] += 1
+    total = sum(counts.values())
+    return {s: c / total for s, c in counts.items()}
 
 
 @dataclass
@@ -415,6 +446,7 @@ class Verdict:
     days: int = 0
     without_fit: int = 0
     vs_raw: Interval | None = None
+    vs_base: Interval | None = None
     ece: dict[str, float] = field(default_factory=dict)
     ece_raw: dict[str, float] = field(default_factory=dict)
     moments: dict[str, Any] = field(default_factory=dict)
@@ -431,6 +463,7 @@ class Verdict:
         return {"branch": self.branch, "market": self.market, "line": self.line, "verdict": self.verdict, "reasons": self.reasons,
                 "n": self.n, "days": self.days, "without_fit": self.without_fit,
                 "vs_raw": None if self.vs_raw is None else self.vs_raw.as_json(),
+                "vs_base": None if self.vs_base is None else self.vs_base.as_json(),
                 "ece": {k: round(v, 6) for k, v in self.ece.items()}, "ece_raw": {k: round(v, 6) for k, v in self.ece_raw.items()},
                 "moments": self.moments, "models": self.models, "priority": self.priority, "vs_close": self.vs_close, "fits": self.fits}
 
@@ -501,6 +534,73 @@ def branch_b(market: str, obs: Sequence[Obs], *, seed: int) -> list[Verdict]:
     return out
 
 
+def _base_segment(triples: Sequence[tuple[Obs, dict[str, float]]], *, seed: int) -> dict[str, Any]:
+    i = interval([o.loss(o.p_model) - o.loss(b) for o, b in triples], [o.day for o, _ in triples], seed=seed)
+    return {"n": len(triples), "vs_base": None if i is None else i.as_json(), "interpretable": len(triples) >= MIN_SEGMENT}
+
+
+def judge_identity(branch: str, spec: Market, line: float, evaluated: Sequence[Obs], pool: Pool, *, seed: int,
+                   informative: bool = False) -> Verdict:
+    """AD-B12's verdict of one market and line (pure): the raw figure against the frequency before each reading's day. Below the sample,
+    only the count (no metric is computed) unless ``informative`` - the comparison on matches already looked at, which is never a verdict."""
+    pairs = [(o, b) for o in evaluated if (b := pool.base_for(o.fit_day)) is not None]
+    v = Verdict(branch, spec.key, line, PENDIENTE, n=len(pairs), days=len({o.day for o, _ in pairs}),
+                without_fit=len(evaluated) - len(pairs))
+    reached = v.n >= MIN_N and v.days >= MIN_DAYS
+    if not reached and not informative:
+        v.reasons.append(f"pendiente por muestra: {v.n} partidos en {v.days} días (hacen falta {MIN_N} en {MIN_DAYS}); sin mirar")
+        return v
+    if pairs:
+        v.vs_base = interval([o.loss(o.p_model) - o.loss(b) for o, b in pairs], [o.day for o, _ in pairs], seed=seed)
+        for s in spec.selections:
+            v.ece_raw[s] = ece([1.0 if o.outcome == s else 0.0 for o, _ in pairs], [o.p_model[s] for o, _ in pairs])
+        v.ece = dict(v.ece_raw)
+        for model in sorted({o.model for o, _ in pairs}):
+            v.models[model] = _base_segment([(o, b) for o, b in pairs if o.model == model], seed=seed)
+        v.priority = {"prioridad": _base_segment([(o, b) for o, b in pairs if o.priority], seed=seed),
+                      "resto": _base_segment([(o, b) for o, b in pairs if not o.priority], seed=seed)}
+        for h in sorted({o.hours_before for o, _ in pairs}):
+            v.moments[f"{h}h"] = _base_segment([(o, b) for o, b in pairs if o.hours_before == h], seed=seed)
+        calibrated = [(o, apply(f, spec, o.p_model)) for o, _ in pairs if (f := pool.fit_for(o.fit_day)) is not None]
+        if calibrated:
+            v.vs_raw = interval([o.loss(p) - o.loss(o.p_model) for o, p in calibrated], [o.day for o, _ in calibrated], seed=seed)
+    if informative:
+        v.verdict = INFORMATIVE
+        v.reasons.append("partidos ya mirados: solo para comparar, sin veredicto")
+        return v
+    if not reached:
+        return v
+    assert v.vs_base is not None
+    bad = {s: e for s, e in v.ece.items() if e > MAX_ECE}
+    if bad:
+        v.reasons.append("ECE > 0,03 en " + ", ".join(f"{s} ({e:.4f})" for s, e in sorted(bad.items())))
+    if v.vs_base.high >= 0:
+        v.reasons.append(f"no dice más que la frecuencia previa: límite superior {v.vs_base.high:+.4f} ≥ 0")
+    v.verdict = NO_PASA if v.reasons else PASA
+    if not v.reasons:
+        v.reasons.append("cumple las dos condiciones del protocolo")
+    return v
+
+
+def identity_a(market: str, obs: Sequence[Obs], *, since: datetime, until: datetime, seed: int, informative: bool = False) -> Verdict:
+    """AD-B12, branch A, one market (pure): the no-price observations of ``[since, until)`` against the frequency of the earlier ones."""
+    spec = BRANCH_A[market]
+    mine = [o for o in obs if o.market == market]
+    return judge_identity("A", spec, float(MARKETS[market][0]), [o for o in mine if since <= o.kickoff < until], Pool(mine, spec),
+                          seed=seed, informative=informative)
+
+
+def identity_b(market: str, obs: Sequence[Obs], *, since: datetime, until: datetime, seed: int, informative: bool = False) -> list[Verdict]:
+    """AD-B12, branch B, one market (pure): per line, the observations of ``[since, until)`` against the frequency of the earlier ones."""
+    spec = BRANCH_B[market]
+    out = []
+    for line in sorted({o.line for o in obs}):
+        mine = [o for o in obs if o.line == line]
+        out.append(judge_identity("B", spec, line, [o for o in mine if since <= o.kickoff < until], Pool(mine, spec), seed=seed,
+                                  informative=informative))
+    return out
+
+
 def read_readings(conn: psycopg.Connection[Any], *, version: str, market: str, hours: int, since: datetime, until: datetime,
                   line: float | None = None) -> list[dict[str, Any]]:
     """The rows of ``READINGS_SQL`` (reading only)."""
@@ -527,16 +627,38 @@ def measure(conn: psycopg.Connection[Any], *, until: datetime, priority: Collect
     return report(verdicts, measured_at=until)
 
 
-def report(verdicts: Sequence[Verdict], *, measured_at: datetime) -> dict[str, Any]:
+def measure_identity(conn: psycopg.Connection[Any], *, until: datetime, priority: Collection[int] = ()) -> dict[str, Any]:
+    """AD-B12 (reading only): the verdict on the matches from ``PROSPECTIVE_FROM``, and - informative - the same measurement on the
+    matches already looked at (branch A from ``seal_b03.FROM``, branch B from ``FROM_FAMILY``, both up to ``PROSPECTIVE_FROM``)."""
+    seed = protocol.require(PROTOCOL_IDENTITY).seed
+    verdicts: list[Verdict] = []
+    informative: list[Verdict] = []
+    noprice = from_noprice(noprice_b10.read(conn, until=until), priority=priority)
+    for market in BRANCH_A:
+        verdicts.append(identity_a(market, noprice, since=PROSPECTIVE_FROM, until=until, seed=seed))
+        informative.append(identity_a(market, noprice, since=SEAL_FROM, until=PROSPECTIVE_FROM, seed=seed, informative=True))
+    for market, spec in BRANCH_B.items():
+        rows = read_readings(conn, version=FAMILY, market=market, hours=HOURS_B, since=FROM_FAMILY, until=until)
+        obs = from_readings(rows, spec, hours=HOURS_B, priority=priority)
+        verdicts.extend(identity_b(market, obs, since=PROSPECTIVE_FROM, until=until, seed=seed))
+        informative.extend(identity_b(market, obs, since=FROM_FAMILY, until=EVAL_FROM, seed=seed, informative=True))
+    out = report(verdicts, measured_at=until, key=PROTOCOL_IDENTITY)
+    out["prospective_from"] = PROSPECTIVE_FROM.isoformat()
+    out["informative"] = {f"{v.branch}:{v.key}": v.as_json() for v in informative}
+    return out
+
+
+def report(verdicts: Sequence[Verdict], *, measured_at: datetime, key: str = PROTOCOL) -> dict[str, Any]:
     """The verdicts stamped with the protocol (pure)."""
-    return {"version": VERSION, "stamp": protocol.stamp(PROTOCOL), "measured_at": measured_at.isoformat(),
+    return {"version": VERSION, "stamp": protocol.stamp(key), "measured_at": measured_at.isoformat(),
             "eval_from": EVAL_FROM.isoformat(), "window_days": WINDOW.days,
             "A": {v.key: v.as_json() for v in verdicts if v.branch == "A"},
             "B": {v.key: v.as_json() for v in verdicts if v.branch == "B"},
             "verdicts": {f"{v.branch}:{v.key}": v.verdict for v in verdicts}}
 
 
-__all__ = ["BRANCH_A", "BRANCH_B", "EVAL_FROM", "FAMILY", "FORECAST", "FROM_FAMILY", "FROM_FORECAST", "HOURS_B", "L2", "MIN_TRAIN",
-           "MIN_TRAIN_DAYS", "PROTOCOL", "SETTLE", "TRAIN_HOURS_A", "VERSION", "WINDOW", "Fit", "Market", "Obs", "Pool", "Score", "Verdict",
-           "apply", "branch_a", "branch_b", "cutoff_of", "fit", "fit_logistic", "from_noprice", "from_readings", "judge", "measure",
+__all__ = ["BRANCH_A", "BRANCH_B", "EVAL_FROM", "FAMILY", "FORECAST", "FROM_FAMILY", "FROM_FORECAST", "HOURS_B", "INFORMATIVE", "L2",
+           "MIN_TRAIN", "MIN_TRAIN_DAYS", "PROSPECTIVE_FROM", "PROTOCOL", "PROTOCOL_IDENTITY", "SETTLE", "TRAIN_HOURS_A", "VERSION", "WINDOW",
+           "Fit", "Market", "Obs", "Pool", "Score", "Verdict", "apply", "base_rate", "branch_a", "branch_b", "cutoff_of", "fit", "fit_logistic",
+           "from_noprice", "from_readings", "identity_a", "identity_b", "judge", "judge_identity", "measure", "measure_identity",
            "read_readings", "report"]

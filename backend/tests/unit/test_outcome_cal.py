@@ -174,3 +174,52 @@ def test_the_report_carries_the_protocol_stamp_and_its_seed() -> None:
     out = oc.report([], measured_at=KO)
     assert out["stamp"] == proto.stamp("AD-B11") and out["stamp"]["version"] == "proto-ad-b11-v1"
     assert proto.require("AD-B11").seed == 20261218 and out["window_days"] == 28
+
+
+def test_ad_b12_base_rate_adds_half_a_match_to_each_outcome() -> None:
+    spec = oc.BRANCH_B["OU_1H"]
+    train = synthetic(10, 60, start=date(2026, 11, 1), truth=0.5, raw=0.6)
+    over = sum(o.outcome == "Over" for o in train)
+    base = oc.base_rate(train, spec)
+    assert base is not None and math.isclose(base["Over"], (over + 0.5) / (len(train) + 1)) and math.isclose(sum(base.values()), 1.0)
+    assert oc.base_rate(train[:100], spec) is None
+
+
+def test_ad_b12_does_not_look_before_the_sample_and_judges_a_calibrated_informative_model() -> None:
+    obs = synthetic(60, 70, start=date(2026, 11, 10), truth=None, raw=0.62)
+    since, until = oc.PROSPECTIVE_FROM, datetime(2027, 1, 9, tzinfo=UTC)
+    early = oc.identity_b("OU_1H", obs, since=since, until=datetime(2026, 12, 20, tzinfo=UTC), seed=1)[0]
+    assert early.verdict == sb.PENDIENTE and early.ece == {} and early.vs_base is None and "sin mirar" in early.reasons[0]
+    (v,) = oc.identity_b("OU_1H", obs, since=since, until=until, seed=1)
+    assert v.n == 70 * 24 and v.days == 24, "from 16-dec (05:00 UTC) to 8-jan: 24 days"
+    assert v.verdict == sb.NO_PASA and any("frecuencia previa" in r for r in v.reasons), "a model that only wobbles says nothing more"
+
+
+def test_ad_b12_passes_a_model_that_knows_more_than_the_frequency_and_flags_a_miscalibrated_one() -> None:
+    rng = random.Random(4)
+    good: list[oc.Obs] = []
+    bad: list[oc.Obs] = []
+    for d in range(70):
+        day = date(2026, 11, 5) + timedelta(days=d)
+        kickoff = datetime(day.year, day.month, day.day, 20, 0, tzinfo=UTC)
+        for k in range(70):
+            p = rng.choice((0.3, 0.7))
+            over = rng.random() < p
+            for bucket, said in ((good, p), (bad, 0.5 + (p - 0.5) * 1.6)):
+                bucket.append(oc.Obs(d * 1000 + k, "OU_1H", 0.5, kickoff, day, day, 12, "halves", False, "Over" if over else "Under",
+                                     {"Over": said, "Under": 1 - said}))
+    until = datetime(2027, 1, 14, tzinfo=UTC)
+    (v,) = oc.identity_b("OU_1H", good, since=oc.PROSPECTIVE_FROM, until=until, seed=1)
+    assert v.verdict == sb.PASA, v.reasons
+    assert v.vs_base is not None and v.vs_base.high < 0 and max(v.ece.values()) <= sb.MAX_ECE
+    (w,) = oc.identity_b("OU_1H", bad, since=oc.PROSPECTIVE_FROM, until=until, seed=1)
+    assert w.verdict == sb.NO_PASA and any("ECE" in r for r in w.reasons)
+    (info,) = oc.identity_b("OU_1H", good, since=datetime(2026, 11, 10, tzinfo=UTC), until=oc.PROSPECTIVE_FROM, seed=1, informative=True)
+    assert info.verdict == oc.INFORMATIVE and info.vs_base is not None
+
+
+def test_ad_b12_is_registered_with_its_own_stamp() -> None:
+    out = oc.report([], measured_at=KO, key=oc.PROTOCOL_IDENTITY)
+    assert out["stamp"] == proto.stamp("AD-B12") and proto.require("AD-B12").seed == 20261219
+    prospective = oc.PROSPECTIVE_FROM
+    assert prospective == datetime(2026, 12, 16, 5, 0, tzinfo=UTC)
