@@ -693,7 +693,7 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 80,
+   "archivos": 83,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
     "backend/scripts/ia_decision_v2.py",
@@ -728,6 +728,7 @@
     "backend/src/fbi/forecasting/seal.py",
     "backend/src/fbi/forecasting/single_figure.py",
     "backend/src/fbi/intel/leakage.py",
+    "backend/src/fbi/outcomecal/store.py",
     "backend/src/fbi/research/exp_e10.py",
     "backend/src/fbi/research/exp_e11.py",
     "backend/src/fbi/research/exp_protocol.py",
@@ -751,16 +752,17 @@
     "familydecisions": 1,
     "forecasting": 5,
     "intel": 1,
+    "outcomecal": 1,
     "research": 8,
     "scripts": 7
    },
    "por_clase": {
-    "módulo": 24,
-    "prueba": 39,
+    "módulo": 25,
+    "prueba": 41,
     "ruta": 10,
     "script": 7
    },
-   "sin_pruebas": 41
+   "sin_pruebas": 42
   },
   "forecast_v2": {
    "archivos": 46,

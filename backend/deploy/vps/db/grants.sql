@@ -658,6 +658,8 @@ DECLARE
     'intel.match_knowledge                 interno     arwd  r',
     'intel.match_knowledge_latest          interno     r     r',
     'intel.match_postmortems               interno     arwd  r',
+    'intel.outcome_calibrator_signatures   interno     arwd  r',
+    'intel.outcome_calibrators             interno     arwd  r',
     'intel.parlay_v6_legs                  interno     arwd  r',
     'intel.parlays_v6                      interno     arwd  r',
     'intel.player_forecasts                interno     arwd  r',
