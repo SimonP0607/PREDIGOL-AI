@@ -78,8 +78,8 @@ def test_the_authority_per_claim_is_parsed_and_never_guessed() -> None:
 
 def test_the_exclusion_list_blocks_the_four_safe_classes_and_queues_the_doubtful(rules: tuple[registry.DomainRule, ...]) -> None:
     counts = registry.exclusion_counts(rules)
-    assert counts["domains"] == 605, "616 rows, 605 domains: the 559 of the first list and the 46 of IA-401"
-    assert counts["actions"] == {"block": 163, "review": 165, "none": 277}
+    assert counts["domains"] == 648, "659 rows, 648 domains: the 559 of the first list, the 46 of IA-401 and the 43 appended by IA-411"
+    assert counts["actions"] == {"block": 213, "review": 158, "none": 277}, "IA-411: 50 more blocked, seven of them doubtful before"
     by = {r.domain: r for r in rules}
     assert by["exa.ai"].action == "block" and by["mediapronos.com"].action == "block"
     assert by["mediapronos.com"].results == 106 + 7, "a domain listed twice adds its counts"
@@ -104,8 +104,9 @@ def test_ia401_the_betting_sites_are_blocked_with_their_subdomains_and_the_first
     by = {r.domain: r for r in rules}
     assert all(by[d].action == "block" and by[d].domain_class == "apuestas_o_pronosticos" for d in IA401)
     first = registry.parse_exclusion(registry.read_pinned(registry.EXCLUSION_V1))
-    assert {r.domain for r in first} | set(IA401) == set(by) and not {r.domain for r in first} & set(IA401), "the first list, and the 46"
-    assert registry.EXCLUSION.path.read_bytes().startswith(registry.EXCLUSION_V1.path.read_bytes()), "appended, nothing of v1 changed"
+    second = {r.domain for r in registry.parse_exclusion(registry.read_pinned(registry.EXCLUSION_V2))}
+    assert {r.domain for r in first} | set(IA401) == second and not {r.domain for r in first} & set(IA401), "the first list, and the 46"
+    assert registry.EXCLUSION_V2.path.read_bytes().startswith(registry.EXCLUSION_V1.path.read_bytes()), "appended, nothing of v1 changed"
 
     def blocked(host: str) -> bool:
         return any(by[s].action == "block" for s in suffixes(host) if s in by)
@@ -114,6 +115,56 @@ def test_ia401_the_betting_sites_are_blocked_with_their_subdomains_and_the_first
         assert blocked(host), f"{host}: a domain blocks its subdomains"
     for host in ("realbetisbalompie.es", "jp.realbetisbalompie.es", "mundobetis.com", "beteve.cat", "der-betze-brennt.de"):
         assert not blocked(host), f"{host}: «bet» in the name is not a betting site (Real Betis, Betevé, a Kaiserslautern fan site)"
+
+
+IA411 = ("tramscore.com", "blog.statsbench.com", "theyscored.com", "kickjolly.com", "scorelineoracle.com", "sportwetten.bild.de",
+         "geekinco.com", "dailysports.net", "wetttipps-heute.com", "buli-tipphilfe.de", "apostaganha.com", "okaygoal.com", "aposta10.com",
+         "ketquatructuyen.net", "footballpark.com", "leaguelane.com", "soccersite.com", "paris-sportifs.lefigaro.fr", "kickoffhour.com",
+         "sportstats.ru", "livethethao.com", "apostaslegais.pt", "wette.de", "vseprosport.by", "cricketnews.com", "feedinco.com",
+         "footballfanager.com", "snai.it", "7bong.es", "kladionica.biz", "betcity.nl", "bravoscores.com", "lines.com", "sport-pulse.com",
+         "foresportia.com", "assopoker.com", "pariurix.com", "mozzartsport.co.ke", "scommesse.io", "scommessepro.it", "metaratings.by",
+         "lotterytom.com", "winabettips.com", "sportytrader.es", "sportytrader.nl", "tiporacle.com", "wettfreunde.net", "apostaganhabr.com",
+         "hrk.hr", "xg.football")
+"""The 50 domains of the third list (IA-411): tipsters found by the address of the page as well as by the name of the site, the news
+sites of three bookmakers and the betting sections of two newspapers (as subdomains only)."""
+IA411_REVIEWED = ("tramscore.com", "geekinco.com", "dailysports.net", "footballpark.com", "leaguelane.com", "soccersite.com",
+                  "kickoffhour.com")
+"""Of the 50, the seven the first list had queued as doubtful (``dudoso``): reviewed, now blocked."""
+
+
+def test_ia411_the_third_list_blocks_its_fifty_and_leaves_the_newspapers_and_the_rest_as_they_were(
+        rules: tuple[registry.DomainRule, ...], directory: registry.Directory) -> None:
+    from fbi.ai.source_policy import SourcePolicy
+
+    by = {r.domain: r for r in rules}
+    assert len(IA411) == len(set(IA411)) == 50
+    assert all(by[d].action == "block" and by[d].domain_class == "apuestas_o_pronosticos" for d in IA411)
+    second = registry.parse_exclusion(registry.read_pinned(registry.EXCLUSION_V2))
+    before = {r.domain: r for r in second}
+    reviewed = {d for d in IA411 if d in before}
+    assert reviewed == set(IA411_REVIEWED) and all(before[d].domain_class == "dudoso" for d in reviewed), "seven were doubtful"
+    assert set(before) | set(IA411) == set(by), "the second list, and the 43 appended"
+    for d, r in before.items():
+        if d not in reviewed:
+            assert by[d] == r, f"{d}: every other rule of the second list is the same"
+        else:
+            assert (by[d].results, by[d].evidences, by[d].useful, by[d].country) == (r.results, r.evidences, r.useful, r.country)
+    old_lines = registry.EXCLUSION_V2.path.read_text(encoding="utf-8").splitlines()
+    new_lines = registry.EXCLUSION.path.read_text(encoding="utf-8").splitlines()
+    changed = [o.split(";")[0] for o, n in zip(old_lines, new_lines, strict=False) if o != n]
+    assert sorted(changed) == sorted(IA411_REVIEWED) and len(new_lines) == len(old_lines) + 43, "only the seven rows change; 43 appended"
+    assert all(";" not in by[d].reason and "IA-411" in by[d].reason for d in IA411), "the whole reason in one field"
+
+    def state(rules_now: tuple[registry.DomainRule, ...], host: str) -> str:
+        policy = SourcePolicy(directory.sources, rules_now, directory_version="d", exclusion_version="e", origin="bundled")
+        return policy.standing(host).state
+
+    for host in ("sportwetten.bild.de", "paris-sportifs.lefigaro.fr", "sportnews.snai.it", "club.betcity.nl", "blog.statsbench.com",
+                 "www.scorelineoracle.com", "tramscore.com"):
+        assert state(second, host) != "excluida" and state(rules, host) == "excluida", f"{host}: free in v2, excluded in v3"
+    for host in ("bild.de", "www.bild.de", "lefigaro.fr", "www.lefigaro.fr", "statsbench.com", "beteve.cat", "realbetisbalompie.es",
+                 "sportsmole.co.uk", "as.com", "marca.com"):
+        assert state(rules, host) == state(second, host), f"{host}: the third list does not touch it"
 
 
 def test_a_domain_with_two_classes_is_refused() -> None:
