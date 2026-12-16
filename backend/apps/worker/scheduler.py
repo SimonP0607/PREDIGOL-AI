@@ -2611,6 +2611,44 @@ async def _owner_parlays() -> None:
     await asyncio.to_thread(_owner_parlays_now)
 
 
+OWNER_STAKES_DAY, OWNER_STAKES_HOUR, OWNER_STAKES_MINUTE = "mon", 13, 10
+"""IA-405: after the owner's parlays (13:05), on the same Monday."""
+
+
+@_booked("owner_stakes_weekly")
+def _owner_stakes_now() -> None:
+    """IA-405: the units in shadow of the selections of the day beside one fixed unit, to the owner's Telegram only
+    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled selections. Never raises."""
+    from fbi.notify.service import ChannelError, channel_from_env
+    from fbi.ops import owner_stakes
+
+    try:
+        at = now()
+        with _connect() as conn:
+            lines = owner_stakes.load(conn, until=at.astimezone(owner_stakes.TZ).date())
+        title, text, counted = owner_stakes.report(lines, at=at)
+        job_book.count(counted)
+        channel = channel_from_env()
+        if channel is None:
+            log.warning("ops.owner_stakes.no_channel", version=owner_stakes.VERSION)
+            return
+        try:
+            channel.send(title, text)
+        except ChannelError as exc:
+            log.error("ops.owner_stakes.failed", error=str(exc)[:200])
+            return
+        finally:
+            channel.close()
+        log.info("ops.owner_stakes.sent", lines=counted, version=owner_stakes.VERSION)
+    except Exception as exc:
+        log.error("ops.owner_stakes.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _owner_stakes() -> None:
+    """Weekly: the units in shadow, to the owner only (fbi.ops.owner_stakes)."""
+    await asyncio.to_thread(_owner_stakes_now)
+
+
 OWN_LOOP_JOBS = frozenset({"fixtures_sync", "results_sync", "historical_backfill", "reference_refresh",
                            "catalogue_refresh", "final_prematch", "context_refresh", "context_due", "results_repair",
                            "odds_book_refresh", "live_match_capture", "lineup_watch", "period_stats"})
@@ -3277,6 +3315,8 @@ async def main() -> None:
                       id="coverage_check", max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     scheduler.add_job(_owner_parlays, "cron", day_of_week=OWNER_PARLAYS_DAY, hour=OWNER_PARLAYS_HOUR, minute=OWNER_PARLAYS_MINUTE,
                       timezone="UTC", id="owner_parlays_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    scheduler.add_job(_owner_stakes, "cron", day_of_week=OWNER_STAKES_DAY, hour=OWNER_STAKES_HOUR, minute=OWNER_STAKES_MINUTE,
+                      timezone="UTC", id="owner_stakes_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
     # PM-13-05 (OPS-010): the memory of each job, by sampling (FBI_WORKER_MEMWATCH=0 turns it off).
