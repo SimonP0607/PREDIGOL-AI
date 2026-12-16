@@ -25,6 +25,18 @@ Contadas sin mirar ningún resultado, del 17-nov al 15-dic hubo unos 2.700 parti
 - **También informa** por momento, por modelo y por tramo de liga. Da además la cobertura de las próximas 96 horas: cuántas cifras están calibradas hoy y cuántas sin precio cubriría el `platt`.
 - **Qué permite un PASA.** No enciende nada. Con un PASA en un mercado, puedes firmar que el lector vea ahí la cifra «calibrada sin mercado» cuando no haya precio. Ese cambio irá en su propio PR, con su interruptor apagado y la aceptación de UX para la etiqueta.
 
+## Resultado de la medición (16-dic, 02:53 UTC)
+
+Una sola evaluación, hecha después de subir el protocolo (02:47 UTC), con partidos del 17-nov al 15-dic:
+
+| Mercado | Veredicto | Partidos (días) | Platt menos modelo sin calibrar (IC 95 %) | ECE con platt (sin calibrar) | Frente al precio del saque (informativo) |
+|---|---|---|---|---|---|
+| 1X2 | NO PASA | 2.764 (29) | +0,0001 (−0,0024; +0,0026) | 0,024 (0,019) | +0,027 |
+| Más/menos 2,5 | NO PASA | 2.649 (29) | +0,0018 (−0,0000; +0,0036) | 0,062 (0,055) | +0,030 |
+| Ambos marcan | NO PASA | 2.676 (29) | −0,0041 (−0,0078; −0,0002) | 0,045 (0,048) | +0,010 |
+
+El `platt` de `cal-logit2-v1` se ajusta con las selecciones que marcó la capa de decisión, no con todos los resultados de todos los partidos, y no sirve para estas cifras. Siguen ocultas al lector y ningún calibrador cambia de rol. Cobertura de las próximas 96 horas al medir: de 398 partidos con 1X2, 17 calibrados hoy y 278 sin ningún precio.
+
 ## Orden de medición
 
 `python -m scripts.ia_noprice_b10`: solo lectura; da el veredicto por mercado y la cobertura.
