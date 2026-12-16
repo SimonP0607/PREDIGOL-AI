@@ -4,9 +4,11 @@
     python -m scripts.ia_outcome_cal --out /tmp/b11.json    # the same, also saved to a file
     python -m scripts.ia_outcome_cal --identity             # AD-B12: the raw figure on the matches after its registration
     python -m scripts.ia_outcome_cal --btts                 # AD-B13: both teams to score with a price older than six hours
+    python -m scripts.ia_outcome_cal --counts               # AD-B14: the corners and yellow cards of family-v1 with no calibrator
 
-The protocols are ``fbi.research.protocol.B11``, ``B12`` (``--identity``) and ``B13`` (``--btts``), and the measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns
-nothing on: PASA lets the owner sign (AD-K07) that the market and line use ``outcome-cal-v1``.
+The protocols are ``fbi.research.protocol.B11``, ``B12`` (``--identity``), ``B13`` (``--btts``) and ``B14`` (``--counts``), and the
+measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns nothing on: PASA lets the owner sign (AD-K07) that
+the market and line use ``outcome-cal-v1`` (or, with AD-B14's «sin ajuste», that the model's figure counts as calibrated as it is).
 
 Exit status: 0 measured, 2 usage error.
 """
@@ -35,7 +37,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--out", help="also write the report here")
     ap.add_argument("--identity", action="store_true", help="AD-B12 instead of AD-B11")
     ap.add_argument("--btts", action="store_true", help="AD-B13 instead of AD-B11")
+    ap.add_argument("--counts", action="store_true", help="AD-B14 instead of AD-B11")
     args = ap.parse_args(argv)
+    if sum((args.identity, args.btts, args.counts)) > 1:
+        ap.error("one protocol at a time: --identity, --btts or --counts")
     at = datetime.now(UTC).replace(microsecond=0)
     priority = {league for group in (1, 2, 3) for league in day_priority.GROUPS[group]}
     with psycopg.connect(settings.database.psycopg_url, options=READ_ONLY) as conn:
@@ -43,6 +48,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             out = outcome_cal.measure_identity(conn, until=at, priority=priority)
         elif args.btts:
             out = outcome_cal.measure_market(conn, until=at, priority=priority)
+        elif args.counts:
+            out = outcome_cal.measure_counts(conn, until=at, priority=priority)
         else:
             out = outcome_cal.measure(conn, until=at, priority=priority)
     text = json.dumps(out, ensure_ascii=False, indent=1, default=str)

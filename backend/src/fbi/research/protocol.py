@@ -1131,6 +1131,101 @@ B13: Final = Protocol(
 """IA-407: AD-B13, both teams to score with a price older than six hours, judged only on matches played after its registration."""
 
 
+B14: Final = Protocol(
+    key="AD-B14",
+    version="proto-ad-b14-v1",
+    title="Córners y amarillas sin calibrador: el calibrador con todos los resultados y, donde no mejore, la cifra sin ajuste",
+    question=(
+        "De los 13 mercados de conteos de family-v1, AD-B07 validó el calibrador de conteos en córners por equipo, tarjetas totales y "
+        "tarjetas por equipo, y no en córners totales; los córners «quién tiene más» y las cinco de amarillas no tienen ninguno. En esos "
+        "mercados, ¿la cifra calibrada con todos los resultados (outcome-cal-v1, el método de AD-B11 sin cambiar nada) pronostica mejor "
+        "que el modelo sin calibrar y está calibrada (rama D)? Y donde la rama D no pasa, ¿la cifra del modelo sin calibrar está calibrada "
+        "por sí sola y dice más que la frecuencia de los 28 días previos (rama E, la pregunta de AD-B12)? Conocido antes de mirar: la "
+        "validación de octubre de family-v1 dio córners totales sin ventaja sobre la frecuencia constante, y amarillas con una deriva a "
+        "la baja que el modelo sobrestimaba en «más de» (FAMILIAS_F10, 24-oct); AD-B07 midió hasta el 10-nov-2026. Nada de este periodo "
+        "se ha mirado en estos mercados."
+    ),
+    null=(
+        "Rama D: en un mercado y línea, la cifra calibrada no baja el log loss del modelo sin calibrar o algún resultado queda con "
+        "ECE > 0,03. Rama E: algún resultado de la cifra sin calibrar queda con ECE > 0,03 o su log loss no es menor que el de la "
+        "frecuencia previa."
+    ),
+    alternative=(
+        "Rama D: la cifra calibrada baja el log loss del modelo sin calibrar y todos sus resultados quedan con ECE ≤ 0,03. Rama E: todos "
+        "los resultados de la cifra sin calibrar quedan con ECE ≤ 0,03 y su log loss es menor que el de la frecuencia previa."
+    ),
+    unit=(
+        "La lectura de family-v1 vigente 12 horas antes del saque, una por partido, mercado y línea, con todos sus resultados (la unidad "
+        "de la rama B de AD-B11). Mercados: CORNERS_OU (8,5 a 12,5) y CORNERS_1X2; YELLOW_OU (2,5 a 4,5), YELLOW_OU_HOME y "
+        "YELLOW_OU_AWAY (1,5 y 2,5) y YELLOW_1X2. Las dobles oportunidades (CORNERS_DC, YELLOW_DC) no se evalúan: se derivan del «quién "
+        "tiene más» de su conteo. Córners por equipo y tarjetas quedan fuera: tienen su calibrador validado (AD-B07)."
+    ),
+    data=(
+        "Resultado: el conteo que liquida el mercado, leído por la puerta de las familias (fbi.families.history): córners con la regla "
+        "corners_ft@v1 y amarillas con yellow_ft@v1, de las estadísticas del equipo, solo cuando el conteo está completo y el resultado se "
+        "conoce (6 horas después del saque); un partido sin conteo completo no cuenta, nunca como cero. Lecturas de family-v1 desde el "
+        "24-oct-2026; se evalúan los partidos con saque desde el 17-nov-2026 hasta el día de la medición. Entrenamiento: la misma unidad "
+        "en los partidos anteriores. Método de la rama D: el de AD-B11 (platt por resultado frente al resto, penalización L2 de 1 en la "
+        "pendiente, mercado escalado para sumar uno). Frecuencia previa de la rama E: la de AD-B12 (medio partido añadido a cada "
+        "resultado)."
+    ),
+    split=(
+        "Walk-forward por día de Bogotá, el de AD-B11: la cifra leída en el momento m usa el ajuste (rama D) y la frecuencia (rama E) del "
+        "día de Bogotá de m, hechos solo con partidos cuyo saque fue al menos 3 horas antes de que empezara ese día y como mucho 28 días "
+        "antes, con al menos 500 partidos en al menos 3 días. Sin ajuste o sin frecuencia posibles, la observación no cuenta. Nada de lo "
+        "evaluado entra en su propio ajuste."
+    ),
+    primary_metric=(
+        "Por mercado y línea: rama D, la media de la diferencia pareada del log loss multiclase (calibrada menos modelo sin calibrar); "
+        "rama E, la de la cifra sin calibrar menos la frecuencia previa. Cada una con su intervalo del 95 % por bootstrap de días de "
+        "Bogotá del saque (días completos, 2.000 remuestreos, semilla del protocolo), y el ECE de cada resultado (10 tramos de igual "
+        "anchura)."
+    ),
+    pass_rule=(
+        "Rama D, PASA en cada mercado y línea con la muestra mínima si se cumplen las dos: (1) el límite superior del intervalo de su "
+        "métrica es < 0; (2) el ECE de cada resultado de la cifra calibrada es ≤ 0,03. Rama E, solo donde la rama D dio NO PASA con la "
+        "muestra mínima: PASA si se cumplen las dos: (1) el ECE de cada resultado de la cifra sin calibrar es ≤ 0,03; (2) el límite "
+        "superior del intervalo de su métrica es < 0. Orden fijo: primero D y, solo si no pasa, E; un mercado y línea tiene como mucho "
+        "un PASA. Con un PASA de D el dueño puede firmar que ese mercado y línea use outcome-cal-v1; con uno de E, que la cifra del "
+        "modelo cuente como calibrada sin ajuste. Que el lector lo vea va después: contrato de Intelligence, diseño de UX e interruptor "
+        "apagado."
+    ),
+    reject_rule=(
+        "NO PASA si fallan las dos ramas: ese mercado y línea sigue sin calibrar y fuera de la vista del lector. Ningún calibrador cambia "
+        "de rol. Un cambio de método, ventana, momento, mercados o umbrales es un protocolo v2 registrado antes de mirar."
+    ),
+    secondary=(
+        "El ECE del modelo sin calibrar en las mismas observaciones de la rama D, por resultado.",
+        "Por modelo y por tramo de liga (grupos de prioridad 1 a 3 frente al resto).",
+        "Cuántos ajustes diarios se hicieron por mercado y línea, y la pendiente media del platt.",
+    ),
+    min_sample=(
+        "Por mercado y línea, al menos 1.500 partidos en al menos 5 días de Bogotá (el mínimo de calib-gate-v1). Con menos, queda "
+        "«pendiente por muestra» y no se interpreta."
+    ),
+    power_note=(
+        "Con n días y desviación típica s de la diferencia diaria, la diferencia mínima detectable es 2,80·s/√n (alfa 0,05 bilateral, "
+        "potencia 0,80). El informe da s medida y la diferencia mínima detectable alcanzada por mercado y línea."
+    ),
+    exclusions=(
+        "Partidos sin resultado guardado, aplazados, suspendidos o anulados, o sin el conteo completo de su regla.",
+        "Lecturas incompletas (falta algún resultado del mercado) o con cifras fuera de (0, 1).",
+        "Competiciones y equipos que family-v1 no predice (más de 250 equipos en la ventana, menos de 8 partidos).",
+    ),
+    stopping=(
+        "Una sola evaluación con los datos disponibles al ejecutarla; un mercado y línea «pendiente por muestra» se evalúa una sola vez "
+        "más, el primer día que llegue a ella, sin cambiar nada. Ningún cambio sin un protocolo v2 registrado antes de mirar. Nada se "
+        "promociona solo: el veredicto lo firma el dueño (AD-K07)."
+    ),
+    segments=("Rama D: cada mercado de córners y amarillas sin calibrador y su línea.",
+              "Rama E: los mismos, donde la rama D no pasa.", "Modelo.", "Liga de prioridad frente al resto."),
+    registered_on="2026-12-16",
+    seed=20261221,
+)
+"""IA-410: AD-B14, the fifth step of the owner's calibration order of 16-dec-2026 («Los otros 31 mercados … TAMBIEN REALIZAR ESTA
+CALIBRACIÓN»): the corners and yellow cards of ``family-v1`` that AD-B07 left without a calibrator."""
+
+
 K02: Final = Protocol(
     key="AD-K02",
     version="proto-ad-k02-v1",
@@ -2038,7 +2133,8 @@ SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
 
-PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, K02, C08, C09, K03, K04)}
+PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, K02, C08, C09, K03,
+                                                            K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
 """The LAB lines of the plan PM (IA-154): registered, fingerprinted and pinned like the others, and found by ``require``, but kept OUT of
