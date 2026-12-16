@@ -24,9 +24,36 @@ Este PR mide esos siete mercados. Las dos dobles oportunidades (córners y amari
 
 **Lo que ya se sabía antes de mirar.** La validación de octubre de `family-v1` (FAMILIAS_F10) dio córners totales sin ventaja sobre no saber nada. También vio que las amarillas bajaban mes a mes y que el modelo se pasaba en «más de». AD-B07 midió hasta el 10-nov-2026. Nadie ha mirado estos mercados en los partidos que se evalúan aquí.
 
-## Resultado de la medición
+## Resultado de la medición (16-dic, 05:04 UTC)
 
-Pendiente: se mide una sola vez, después de subir el protocolo.
+Una sola evaluación, hecha después de subir el protocolo (05:03 UTC). Se evaluaron los partidos del 17-nov al 16-dic: 1.868 con córners y 1.871 con amarillas, en 30 días. **Pasan 8 de las 14 líneas:** 2 con el calibrador y 6 con la cifra del modelo tal cual.
+
+| Mercado y línea | Veredicto | Rama D: calibrada menos sin calibrar (IC 95 %) | ECE calibrada (sin calibrar) | Rama E: sin calibrar menos frecuencia previa (IC 95 %) |
+|---|---|---|---|---|
+| Córners totales 8,5 | NO PASA | −0,0041 (−0,0082; +0,0002) | 0,025 (0,049) | −0,0034 (−0,0109; +0,0047) |
+| Córners totales 9,5 | **PASA (calibrada)** | −0,0030 (−0,0060; −0,0001) | 0,012 (0,038) | — |
+| Córners totales 10,5 | NO PASA | −0,0029 (−0,0068; +0,0014) | 0,008 (0,039) | −0,0047 (−0,0125; +0,0032) |
+| Córners totales 11,5 | NO PASA | −0,0013 (−0,0056; +0,0021) | 0,011 (0,025) | −0,0083 (−0,0147; +0,0004) |
+| Córners totales 12,5 | **PASA (sin ajuste)** | −0,0004 (−0,0041; +0,0029) | 0,016 (0,024) | −0,0090 (−0,0172; −0,0002) |
+| Córners «quién tiene más» | **PASA (sin ajuste)** | −0,0003 (−0,0024; +0,0019) | 0,020 (0,020) | −0,0485 (−0,0591; −0,0386) |
+| Amarillas totales 2,5 | **PASA (sin ajuste)** | −0,0007 (−0,0041; +0,0026) | 0,016 (0,027) | −0,0274 (−0,0398; −0,0171) |
+| Amarillas totales 3,5 | NO PASA | −0,0012 (−0,0037; +0,0017) | 0,026 (0,032) | −0,0325 (−0,0483; −0,0199), pero ECE 0,032 |
+| Amarillas totales 4,5 | NO PASA | −0,0029 (−0,0059; +0,0008) | 0,014 (0,041) | −0,0323 (−0,0443; −0,0212), pero ECE 0,041 |
+| Amarillas del local 1,5 | **PASA (sin ajuste)** | +0,0008 (−0,0012; +0,0030) | 0,023 (0,014) | −0,0227 (−0,0325; −0,0130) |
+| Amarillas del local 2,5 | **PASA (sin ajuste)** | −0,0008 (−0,0034; +0,0018) | 0,016 (0,025) | −0,0202 (−0,0292; −0,0108) |
+| Amarillas del visitante 1,5 | **PASA (sin ajuste)** | +0,0008 (−0,0018; +0,0034) | 0,028 (0,027) | −0,0274 (−0,0368; −0,0197) |
+| Amarillas del visitante 2,5 | **PASA (calibrada)** | −0,0043 (−0,0070; −0,0015) | 0,024 (0,050) | — |
+| Amarillas «quién tiene más» | NO PASA | −0,0015 (−0,0060; +0,0037) | 0,026 (0,033) | −0,0121 (−0,0223; −0,0013), pero ECE 0,033 |
+
+Cómo leerla:
+
+- **Rama D** pasa solo si el calibrador baja el log loss con un intervalo que no toca el 0. En córners 8,5 y 10,5 el calibrador deja el ECE por debajo de 0,03, pero su mejora no es segura (el intervalo llega a +0,0002 y +0,0014). Por eso no pasan.
+- **Rama E** solo se mira donde D no pasa. Pasa si la cifra del modelo ya está calibrada (ECE ≤ 0,03) y dice más que la frecuencia de los 28 días previos.
+- **Lo que no pasa sigue fuera de la vista del lector:** córners totales 8,5, 10,5 y 11,5; amarillas totales 3,5 y 4,5; y amarillas «quién tiene más». En las amarillas el modelo sabe más que la frecuencia, pero su ECE pasa de 0,03 por poco (0,032 a 0,041), y el calibrador no lo arregla con seguridad. Un intento nuevo para estas líneas sería un protocolo v2, registrado antes de mirar y medido en partidos nuevos.
+- **Las dobles oportunidades** (córners y amarillas) no se midieron aparte: se derivan del «quién tiene más». La de córners sale de uno que pasó; la de amarillas, de uno que no.
+- **Grupos de prioridad 1 a 3:** unos 305 partidos por línea, apenas por encima de los 300 que se piden para interpretar un tramo. El informe da su diferencia por línea; ninguna cambia el veredicto, que es de todas las ligas como dice el protocolo.
+
+Resultado completo en el servidor: `/root/b14.json`.
 
 ## Orden de medición
 
