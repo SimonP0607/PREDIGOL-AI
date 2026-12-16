@@ -223,3 +223,71 @@ def test_ad_b12_is_registered_with_its_own_stamp() -> None:
     assert out["stamp"] == proto.stamp("AD-B12") and proto.require("AD-B12").seed == 20261219
     prospective = oc.PROSPECTIVE_FROM
     assert prospective == datetime(2026, 12, 16, 5, 0, tzinfo=UTC)
+
+
+def test_ad_b13_logit2_is_the_one_of_the_calibration_layer() -> None:
+    import numpy as np
+
+    from fbi.intel import calibration, stats
+
+    rng = random.Random(8)
+    x1 = [rng.gauss(0, 1) for _ in range(900)]
+    x2 = [v * 0.8 + rng.gauss(0, 0.5) for v in x1]
+    y = [1.0 if rng.random() < 1 / (1 + math.exp(-(0.1 + 0.3 * a + 0.6 * b))) else 0.0 for a, b in zip(x1, x2, strict=True)]
+    got = oc.fit_logistic2(x1, x2, y)
+    want = stats.fit_logistic(np.column_stack([x1, x2]), np.array(y), l2=calibration.L2).w
+    assert all(math.isclose(g, w, rel_tol=1e-9, abs_tol=1e-12) for g, w in zip(got, want, strict=True))
+
+
+def market_obs(n_days: int, per_day: int, *, start: date, seed: int = 5, model_bias: float = 0.1) -> list[oc.Obs]:
+    """BTTS observations where the market knows the truth and the model is ``model_bias`` too high."""
+    rng = random.Random(seed)
+    out = []
+    for d in range(n_days):
+        day = start + timedelta(days=d)
+        kickoff = datetime(day.year, day.month, day.day, 20, 0, tzinfo=UTC)
+        for k in range(per_day):
+            truth = rng.uniform(0.35, 0.65)
+            said = min(truth + model_bias, 0.95)
+            out.append(oc.Obs(d * 1000 + k, "BTTS", 0.0, kickoff, day, day, 24, "poisson", k % 4 == 0,
+                              "Yes" if rng.random() < truth else "No", {"Yes": said, "No": 1 - said}, None,
+                              {"Yes": truth, "No": 1 - truth}))
+    return out
+
+
+def test_ad_b13_counts_without_looking_and_passes_a_logit2_that_leans_on_a_good_market() -> None:
+    spec = oc.BRANCH_A["BTTS"]
+    train = market_obs(60, 60, start=date(2026, 10, 24))
+    later = market_obs(40, 60, start=date(2026, 12, 16), seed=6)
+    early = oc.judge_market(spec, later[:600], oc.MarketPool(train, spec), seed=1)
+    assert early.verdict == sb.PENDIENTE and early.vs_raw is None and early.ece == {} and "sin mirar" in early.reasons[0]
+    pool = oc.MarketPool(train + later, spec)
+    v = oc.judge_market(spec, later, pool, seed=1)
+    assert v.verdict == sb.PASA, v.reasons
+    assert v.vs_raw is not None and v.vs_raw.high < 0 and v.vs_close["mean"] <= oc.MAX_VS_MARKET and max(v.ece.values()) <= sb.MAX_ECE
+    f = pool.market_fit_for(date(2026, 12, 20))
+    assert f is not None and f.params[2] > f.params[1], "the market carries more weight than the biased model"
+
+
+def test_ad_b13_reads_the_seal_unit_with_the_consensus_it_used() -> None:
+    rows = []
+    for s, p, m in (("Yes", 0.6, 0.55), ("No", 0.4, 0.45)):
+        rows.append({"fixture_id": 7, "kickoff_at": KO, "provider_league_id": 39, "goals_home": 1, "goals_away": 1, "market_key": "BTTS",
+                     "h": 24, "moment": KO - timedelta(hours=24), "selection": s, "model_name": "poisson", "calibration": "CALIBRATED",
+                     "p": p, "p_model": p + 0.02 if s == "Yes" else p - 0.02, "p_market_used": m,
+                     "market_as_of": KO - timedelta(hours=40), "current_calibration": None, "current_p": None,
+                     "current_market_as_of": None})
+    (o,) = oc.from_seal(rows, priority={39})
+    assert (o.outcome, o.hours_before, o.kickoff, o.fit_day, o.priority) == ("Yes", 24, KO, date(2026, 11, 30), True)
+    assert o.p_market == {"Yes": 0.55, "No": 0.45} and math.isclose(o.p_model["Yes"], 0.62)
+    training = [{"fixture_id": 8, "kickoff_at": KO, "provider_league_id": 39, "ft_home": 2, "ft_away": 0, "ht_home": 1, "ht_away": 0,
+                 "line": 0.0, "model_name": "poisson", "selections": ["No", "Yes"], "p_model": [0.45, 0.55], "p_market": [0.5, 0.5]},
+                {"fixture_id": 9, "kickoff_at": KO, "provider_league_id": 39, "ft_home": 2, "ft_away": 1, "ht_home": 1, "ht_away": 0,
+                 "line": 0.0, "model_name": "poisson", "selections": ["No", "Yes"], "p_model": [0.45, 0.55], "p_market": [None, None]}]
+    (t,) = oc.from_market_readings(training, oc.BRANCH_A["BTTS"], hours=48)
+    assert (t.fixture_id, t.outcome, t.p_market) == (8, "No", {"Yes": 0.5, "No": 0.5})
+
+
+def test_ad_b13_is_registered_with_its_own_stamp() -> None:
+    out = oc.report([], measured_at=KO, key=oc.PROTOCOL_MARKET)
+    assert out["stamp"] == proto.stamp("AD-B13") and proto.require("AD-B13").seed == 20261220 and out["C"] == {}

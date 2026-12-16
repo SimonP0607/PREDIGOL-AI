@@ -1059,6 +1059,78 @@ B12: Final = Protocol(
 """IA-407: AD-B12, the raw figure judged on its own, only on matches played after its registration (16-dec-2026)."""
 
 
+B13: Final = Protocol(
+    key="AD-B13",
+    version="proto-ad-b13-v1",
+    title="Ambos marcan con un precio de más de 6 horas: logit2 ajustado con todos los resultados, en partidos posteriores a su registro",
+    question=(
+        "El sello estable no pasó en ambos marcan (AD-B03 v2: ECE 0,0302 y 0,0025 peor que su precio). Un logit2 (la cifra del modelo y "
+        "la del mercado sin margen) ajustado con todos los resultados de todos los partidos, en ventana móvil de 28 días y solo con "
+        "partidos terminados antes del día de la lectura, ¿calibra la cifra de ambos marcan que ve el lector en los días previos, con un "
+        "precio de más de 6 horas? Se mide solo en partidos jugados después de su registro."
+    ),
+    null=(
+        "La cifra calibrada no baja el log loss del modelo sin calibrar, algún resultado queda con ECE > 0,03 o queda más de 0,002 peor que "
+        "el precio que usó."
+    ),
+    alternative=(
+        "La cifra calibrada baja el log loss del modelo sin calibrar, los dos resultados quedan con ECE ≤ 0,03 y no queda más de 0,002 peor "
+        "que el precio que usó."
+    ),
+    unit=(
+        "La de AD-B03 v2 en ambos marcan: la lectura de forecast-v1-seal vigente 12, 24 o 48 horas antes del saque cuando estaba calibrada "
+        "y su precio tenía más de 6 horas, una por partido (el momento más cercano al saque que cumpla), con la cifra del modelo y el "
+        "consenso sin margen que usó."
+    ),
+    data=(
+        "Partidos terminados con saque desde el 16-dic-2026 a las 05:00 UTC hasta el día de la medición. Entrenamiento: la lectura de "
+        "forecast-v1 de ambos marcan vigente 48 horas antes del saque con base champion (cifra del modelo y consenso que usó), una por "
+        "partido, desde el 23-oct-2026. Método: regresión logística del resultado «sí» sobre el logit de la cifra del modelo y el logit del "
+        "consenso (logit2, penalización L2 de 1 en las dos pendientes, como cal-logit2-v1); «no» es el complemento."
+    ),
+    split=(
+        "Walk-forward por día de Bogotá: la cifra leída en el momento m usa el ajuste del día de Bogotá de m, hecho solo con partidos cuyo "
+        "saque fue al menos 3 horas antes de que empezara ese día y como mucho 28 días antes, con al menos 500 partidos en al menos 3 días."
+    ),
+    primary_metric=(
+        "La media de la diferencia pareada del log loss (calibrada menos modelo sin calibrar), con su intervalo del 95 % por bootstrap de "
+        "días de Bogotá del saque (2.000 remuestreos, semilla del protocolo)."
+    ),
+    pass_rule=(
+        "PASA con la muestra mínima si se cumplen las tres de calib-gate-v1: (1) el límite superior del intervalo de la métrica primaria es "
+        "< 0; (2) el ECE de cada resultado (10 tramos de igual anchura) es ≤ 0,03; (3) la media del log loss de la cifra calibrada menos la "
+        "del consenso que usó es ≤ +0,002. Con un PASA el dueño puede firmar que el lector vea esa cifra de ambos marcan en los días previos; "
+        "irá detrás del interruptor del sello para el lector."
+    ),
+    reject_rule=(
+        "NO PASA si falla alguna: ambos marcan sigue con la regla de 6 horas. Un cambio es un protocolo v2 registrado antes de mirar."
+    ),
+    secondary=(
+        "Por momento (12, 24 y 48 horas), por tramo de edad del precio (6-24 h y 24-96 h) y por tramo de liga.",
+        "La cifra del sello estable (el campeón de hoy) en los mismos partidos, frente a la misma referencia.",
+    ),
+    min_sample=(
+        "Al menos 1.500 partidos en al menos 5 días de Bogotá. Con menos, queda «pendiente por muestra» y no se interpreta."
+    ),
+    power_note=(
+        "Con n días y desviación típica s de la diferencia diaria, la diferencia mínima detectable es 2,80·s/√n (alfa 0,05 bilateral, "
+        "potencia 0,80). El informe da s medida y la diferencia mínima detectable alcanzada."
+    ),
+    exclusions=(
+        "Las de AD-B03 v2.",
+        "Partidos con saque antes del 16-dic-2026 a las 05:00 UTC: solo entran en el entrenamiento.",
+    ),
+    stopping=(
+        "Una sola evaluación, el primer día en que llega a la muestra mínima, sin cambiar nada; antes, solo se cuenta cuántos partidos lleva, "
+        "sin mirar el resultado. Nada se promociona solo: el veredicto lo firma el dueño (AD-K07)."
+    ),
+    segments=("Momento: 12, 24 y 48 horas.", "Tramo de edad del precio.", "Liga de prioridad frente al resto."),
+    registered_on="2026-12-16",
+    seed=20261220,
+)
+"""IA-407: AD-B13, both teams to score with a price older than six hours, judged only on matches played after its registration."""
+
+
 K02: Final = Protocol(
     key="AD-K02",
     version="proto-ad-k02-v1",
@@ -1966,7 +2038,7 @@ SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
 
-PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, K02, C08, C09, K03, K04)}
+PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, K02, C08, C09, K03, K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
 """The LAB lines of the plan PM (IA-154): registered, fingerprinted and pinned like the others, and found by ``require``, but kept OUT of

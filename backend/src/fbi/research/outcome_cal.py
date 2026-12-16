@@ -24,7 +24,12 @@ AD-B12 (``fbi.research.protocol.B12``, the same units): where no calibrator impr
 kicked off from ``PROSPECTIVE_FROM`` - after its registration - count for its verdict, and a market and line is looked at only once it has
 its sample: before that its count is reported and nothing else (``measure_identity``).
 
-Pure but for the readers (``read_readings``, ``measure``, ``measure_identity``): rows in, verdicts out. Nothing is written.
+AD-B13 (``fbi.research.protocol.B13``): both teams to score read in the days before a match with a price older than six hours (AD-B03 v2's
+unit), calibrated with a ``logit2`` fitted on every outcome (``judge_market``), judged like AD-B12 only on matches from ``PROSPECTIVE_FROM``
+(``measure_market``).
+
+Pure but for the readers (``read_readings``, ``measure``, ``measure_identity``, ``measure_market``): rows in, verdicts out. Nothing is
+written.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ import numpy as np
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.research import noprice_b10, protocol
+from fbi.research import noprice_b10, protocol, seal_b03
 from fbi.research.seal_b03 import (
     DAY_TZ,
     MARKETS,
@@ -82,6 +87,9 @@ PROSPECTIVE_FROM: Final = datetime(2026, 12, 16, 5, 0, tzinfo=UTC)
 INFORMATIVE: Final = "INFORMATIVO"
 """AD-B12's measurement on matches already looked at: reported for comparison, never a verdict."""
 PROTOCOL_IDENTITY: Final = "AD-B12"
+PROTOCOL_MARKET: Final = "AD-B13"
+MAX_VS_MARKET: Final = 0.002
+"""calib-gate-v1: a calibrated figure with a price is not worse than that price by more than this (AD-B13)."""
 TRAIN_HOURS_A: Final = 48
 HOURS_B: Final = 12
 MIN_SEGMENT: Final = 300
@@ -240,6 +248,11 @@ SELECT f.id AS fixture_id, f.kickoff_at, f.provider_league_id, f.ft_home, f.ft_a
 """
 """Per finished match and line of one market of one version: the outcomes of the reading in force ``hours`` before the kick-off."""
 
+MARKET_READINGS_SQL: Final = READINGS_SQL.replace(
+    "array_agg(m.p_model::float8 ORDER BY m.selection) AS p_model",
+    "array_agg(m.p_model::float8 ORDER BY m.selection) AS p_model, array_agg(m.p_market_used::float8 ORDER BY m.selection) AS p_market")
+"""AD-B13's training rows: ``READINGS_SQL`` with the consensus each reading used (``NULL`` without a champion)."""
+
 
 @dataclass(frozen=True, slots=True)
 class Obs:
@@ -257,6 +270,7 @@ class Obs:
     outcome: str
     p_model: Mapping[str, float]
     p_close: Mapping[str, float] | None = None
+    p_market: Mapping[str, float] | None = None
 
     def loss(self, probs: Mapping[str, float]) -> float:
         total = sum(probs.values())
@@ -457,7 +471,7 @@ class Verdict:
 
     @property
     def key(self) -> str:
-        return self.market if self.branch == "A" else f"{self.market}@{self.line:g}"
+        return f"{self.market}@{self.line:g}" if self.branch == "B" else self.market
 
     def as_json(self) -> dict[str, Any]:
         return {"branch": self.branch, "market": self.market, "line": self.line, "verdict": self.verdict, "reasons": self.reasons,
@@ -601,6 +615,137 @@ def identity_b(market: str, obs: Sequence[Obs], *, since: datetime, until: datet
     return out
 
 
+def fit_logistic2(x1: Sequence[float], x2: Sequence[float], y: Sequence[float], *, l2: float = L2, max_iter: int = 60,
+                  tol: float = 1e-9) -> tuple[float, float, float]:
+    """``fbi.intel.stats.fit_logistic`` with two regressors (a test holds the two equal). Returns (intercept, slope 1, slope 2)."""
+    a1, a2, yv = np.asarray(x1, dtype=np.float64), np.asarray(x2, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    if a1.size == 0:
+        raise ValueError("no data to fit")
+    design = np.column_stack([np.ones(a1.size), a1, a2])
+    w = np.zeros(3)
+    penalty = np.array([0.0, l2, l2])
+    for _ in range(max_iter):
+        p = 1.0 / (1.0 + np.exp(-np.clip(design @ w, -40.0, 40.0)))
+        grad = design.T @ (p - yv) + penalty * w
+        hess = (design * (p * (1 - p))[:, None]).T @ design + np.diag(penalty)
+        step = np.linalg.solve(hess + 1e-12 * np.eye(3), grad)
+        w = w - step
+        if float(np.max(np.abs(step))) < tol:
+            break
+    return float(w[0]), float(w[1]), float(w[2])
+
+
+@dataclass(frozen=True, slots=True)
+class MarketFit:
+    """AD-B13's ``logit2`` of a yes/no market for one day: (intercept, model slope, market slope) of its first outcome."""
+
+    params: tuple[float, float, float]
+    n: int
+    days: int
+
+
+def fit_market(train: Sequence[Obs], spec: Market) -> MarketFit | None:
+    """The ``logit2`` of ``spec`` (yes/no) on the training observations that carry a consensus (pure); ``None`` below the minimum."""
+    usable = [o for o in train if o.p_market is not None]
+    days = len({o.day for o in usable})
+    if len(usable) < MIN_TRAIN or days < MIN_TRAIN_DAYS:
+        return None
+    first = spec.selections[0]
+    params = fit_logistic2([_logit(o.p_model[first]) for o in usable], [_logit((o.p_market or {})[first]) for o in usable],
+                           [1.0 if o.outcome == first else 0.0 for o in usable])
+    return MarketFit(params, len(usable), days)
+
+
+def apply_market(f: MarketFit, spec: Market, p_model: Mapping[str, float], p_market: Mapping[str, float]) -> dict[str, float]:
+    """The ``logit2`` figure of a yes/no market (pure): the first outcome and its complement."""
+    first, second = spec.selections
+    a, b, c = f.params
+    p = min(max(_sigmoid(a + b * _logit(p_model[first]) + c * _logit(p_market[first])), _P_CLIP), 1 - _P_CLIP)
+    return {first: p, second: 1 - p}
+
+
+class MarketPool(Pool):
+    """AD-B13's training pool: the same window rules, a ``logit2`` per day."""
+
+    def __init__(self, obs: Iterable[Obs], spec: Market) -> None:
+        super().__init__(obs, spec)
+        self.market_fits: dict[date, MarketFit | None] = {}
+
+    def market_fit_for(self, day: date) -> MarketFit | None:
+        if day not in self.market_fits:
+            self.market_fits[day] = fit_market(self.train_set(day), self.spec)
+        return self.market_fits[day]
+
+
+def from_market_readings(rows: Iterable[Mapping[str, Any]], spec: Market, *, hours: int) -> list[Obs]:
+    """Rows of ``MARKET_READINGS_SQL`` as training observations (pure): those of ``from_readings`` with a complete consensus."""
+    rows = list(rows)
+    by_key = {(int(r["fixture_id"]), float(r["line"])): r for r in rows}
+    out = []
+    for o in from_readings(rows, spec, hours=hours):
+        r = by_key[(o.fixture_id, o.line)]
+        market = r.get("p_market")
+        if market is None or any(v is None for v in market):
+            continue
+        p = _complete(spec, dict(zip(r["selections"], (float(v) for v in market), strict=True)))
+        if p is not None:
+            out.append(Obs(o.fixture_id, o.market, o.line, o.kickoff, o.day, o.fit_day, o.hours_before, o.model, o.priority, o.outcome,
+                           o.p_model, None, p))
+    return out
+
+
+def from_seal(rows: Iterable[Mapping[str, Any]], *, market: str = "BTTS", priority: Collection[int] = ()) -> list[Obs]:
+    """Rows of ``seal_b03.read`` as AD-B13 observations (pure): AD-B03 v2's unit for ``market``, with the consensus the seal used."""
+    rows = list(rows)
+    kickoffs: dict[int, datetime] = {int(r["fixture_id"]): r["kickoff_at"] for r in rows}
+    spec = BRANCH_A[market]
+    out = []
+    for o in seal_b03.observations(rows, priority=priority):
+        if o.market != market:
+            continue
+        p_model, p_market = _complete(spec, dict(o.p_model)), _complete(spec, dict(o.p_market))
+        if p_model is None or p_market is None:
+            continue
+        kickoff = kickoffs[o.fixture_id]
+        out.append(Obs(o.fixture_id, market, float(MARKETS[market][0]), kickoff, o.day, _bogota_day(kickoff - timedelta(hours=o.hours_before)),
+                       o.hours_before, o.model, o.priority, o.outcome, p_model, None, p_market))
+    return out
+
+
+def judge_market(spec: Market, evaluated: Sequence[Obs], pool: MarketPool, *, seed: int) -> Verdict:
+    """AD-B13's verdict (pure). Below the sample only the count, nothing else computed."""
+    pairs = [(o, apply_market(f, spec, o.p_model, o.p_market or {})) for o in evaluated
+             if o.p_market is not None and (f := pool.market_fit_for(o.fit_day)) is not None]
+    v = Verdict("C", spec.key, float(MARKETS[spec.key][0]), PENDIENTE, n=len(pairs), days=len({o.day for o, _ in pairs}),
+                without_fit=len(evaluated) - len(pairs))
+    if v.n < MIN_N or v.days < MIN_DAYS:
+        v.reasons.append(f"pendiente por muestra: {v.n} partidos en {v.days} días (hacen falta {MIN_N} en {MIN_DAYS}); sin mirar")
+        return v
+    v.vs_raw = interval([o.loss(p) - o.loss(o.p_model) for o, p in pairs], [o.day for o, _ in pairs], seed=seed)
+    for s in spec.selections:
+        y = [1.0 if o.outcome == s else 0.0 for o, _ in pairs]
+        v.ece[s] = ece(y, [p[s] for _, p in pairs])
+        v.ece_raw[s] = ece(y, [o.p_model[s] for o, _ in pairs])
+    vs_market = float(np.mean([o.loss(p) - o.loss(o.p_market or {}) for o, p in pairs]))
+    v.vs_close = {"n": len(pairs), "mean": round(vs_market, 6), "of": "el consenso que usó la lectura"}
+    for h in sorted({o.hours_before for o, _ in pairs}):
+        v.moments[f"{h}h"] = _segment([(o, p) for o, p in pairs if o.hours_before == h], seed=seed)
+    v.priority = {"prioridad": _segment([(o, p) for o, p in pairs if o.priority], seed=seed),
+                  "resto": _segment([(o, p) for o, p in pairs if not o.priority], seed=seed)}
+    assert v.vs_raw is not None
+    if v.vs_raw.high >= 0:
+        v.reasons.append(f"no baja el log loss del modelo sin calibrar: límite superior {v.vs_raw.high:+.4f} ≥ 0")
+    bad = {s: e for s, e in v.ece.items() if e > MAX_ECE}
+    if bad:
+        v.reasons.append("ECE > 0,03 en " + ", ".join(f"{s} ({e:.4f})" for s, e in sorted(bad.items())))
+    if vs_market > MAX_VS_MARKET:
+        v.reasons.append(f"peor que el consenso que usó: {vs_market:+.4f} > +0,002")
+    v.verdict = NO_PASA if v.reasons else PASA
+    if not v.reasons:
+        v.reasons.append("cumple las tres condiciones del protocolo")
+    return v
+
+
 def read_readings(conn: psycopg.Connection[Any], *, version: str, market: str, hours: int, since: datetime, until: datetime,
                   line: float | None = None) -> list[dict[str, Any]]:
     """The rows of ``READINGS_SQL`` (reading only)."""
@@ -625,6 +770,26 @@ def measure(conn: psycopg.Connection[Any], *, until: datetime, priority: Collect
         rows = read_readings(conn, version=FAMILY, market=market, hours=HOURS_B, since=FROM_FAMILY, until=until)
         verdicts.extend(branch_b(market, from_readings(rows, spec, hours=HOURS_B, priority=priority), seed=seed))
     return report(verdicts, measured_at=until)
+
+
+def read_market_readings(conn: psycopg.Connection[Any], *, market: str, hours: int, since: datetime, until: datetime) -> list[dict[str, Any]]:
+    """The rows of ``MARKET_READINGS_SQL`` of ``forecast-v1`` (reading only)."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(MARKET_READINGS_SQL, {"version": FORECAST, "market": market, "hours": hours, "since": since, "until": until,
+                                          "line": None})
+        return [dict(r) for r in cur.fetchall()]
+
+
+def measure_market(conn: psycopg.Connection[Any], *, until: datetime, priority: Collection[int] = ()) -> dict[str, Any]:
+    """AD-B13 (reading only): both teams to score with a price older than six hours, on the matches from ``PROSPECTIVE_FROM``."""
+    seed = protocol.require(PROTOCOL_MARKET).seed
+    spec = BRANCH_A["BTTS"]
+    train = from_market_readings(read_market_readings(conn, market="BTTS", hours=TRAIN_HOURS_A, since=FROM_FORECAST, until=until), spec,
+                                 hours=TRAIN_HOURS_A)
+    evaluated = [o for o in from_seal(seal_b03.read(conn, until=until), priority=priority) if o.kickoff >= PROSPECTIVE_FROM]
+    out = report([judge_market(spec, evaluated, MarketPool(train, spec), seed=seed)], measured_at=until, key=PROTOCOL_MARKET)
+    out["prospective_from"] = PROSPECTIVE_FROM.isoformat()
+    return out
 
 
 def measure_identity(conn: psycopg.Connection[Any], *, until: datetime, priority: Collection[int] = ()) -> dict[str, Any]:
@@ -654,11 +819,63 @@ def report(verdicts: Sequence[Verdict], *, measured_at: datetime, key: str = PRO
             "eval_from": EVAL_FROM.isoformat(), "window_days": WINDOW.days,
             "A": {v.key: v.as_json() for v in verdicts if v.branch == "A"},
             "B": {v.key: v.as_json() for v in verdicts if v.branch == "B"},
+            "C": {v.key: v.as_json() for v in verdicts if v.branch == "C"},
             "verdicts": {f"{v.branch}:{v.key}": v.verdict for v in verdicts}}
 
 
-__all__ = ["BRANCH_A", "BRANCH_B", "EVAL_FROM", "FAMILY", "FORECAST", "FROM_FAMILY", "FROM_FORECAST", "HOURS_B", "INFORMATIVE", "L2",
-           "MIN_TRAIN", "MIN_TRAIN_DAYS", "PROSPECTIVE_FROM", "PROTOCOL", "PROTOCOL_IDENTITY", "SETTLE", "TRAIN_HOURS_A", "VERSION", "WINDOW",
-           "Fit", "Market", "Obs", "Pool", "Score", "Verdict", "apply", "base_rate", "branch_a", "branch_b", "cutoff_of", "fit", "fit_logistic",
-           "from_noprice", "from_readings", "identity_a", "identity_b", "judge", "judge_identity", "measure", "measure_identity",
-           "read_readings", "report"]
+__all__ = [
+    "BRANCH_A",
+    "BRANCH_B",
+    "EVAL_FROM",
+    "FAMILY",
+    "FORECAST",
+    "FROM_FAMILY",
+    "FROM_FORECAST",
+    "HOURS_B",
+    "INFORMATIVE",
+    "L2",
+    "MAX_VS_MARKET",
+    "MIN_TRAIN",
+    "MIN_TRAIN_DAYS",
+    "PROSPECTIVE_FROM",
+    "PROTOCOL",
+    "PROTOCOL_IDENTITY",
+    "PROTOCOL_MARKET",
+    "SETTLE",
+    "TRAIN_HOURS_A",
+    "VERSION",
+    "WINDOW",
+    "Fit",
+    "Market",
+    "MarketFit",
+    "MarketPool",
+    "Obs",
+    "Pool",
+    "Score",
+    "Verdict",
+    "apply",
+    "apply_market",
+    "base_rate",
+    "branch_a",
+    "branch_b",
+    "cutoff_of",
+    "fit",
+    "fit_logistic",
+    "fit_logistic2",
+    "fit_market",
+    "from_market_readings",
+    "from_noprice",
+    "from_readings",
+    "from_seal",
+    "identity_a",
+    "identity_b",
+    "judge",
+    "judge_identity",
+    "judge_market",
+    "measure",
+    "measure_identity",
+    "measure_market",
+    "read_market_readings",
+    "read_readings",
+    "report",
+]

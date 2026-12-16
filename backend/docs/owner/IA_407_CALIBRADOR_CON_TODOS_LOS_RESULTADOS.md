@@ -58,9 +58,16 @@ Registrado en este mismo PR, antes de jugarse los partidos que juzga. Pregunta s
 - **Solo cuentan partidos con saque desde el 16-dic a las 05:00 UTC.** Los anteriores ya se miraron; se informan aparte, solo para comparar.
 - **Muestra mínima:** 1.500 partidos en 5 días por mercado y línea. Hasta llegar, solo se cuenta cuántos lleva, sin mirar el resultado. Con unos 90 partidos al día, los mercados por mitad llegan hacia el 3-ene y el 1X2 sin precio un poco antes.
 
+## AD-B13: ambos marcan con un precio de más de 6 horas (`proto-ad-b13-v1`)
+
+También registrado en este PR, antes de los partidos que juzga. El sello estable no pasó en ambos marcan por poco (ECE 0,0302). AD-B13 prueba un logit2 (cifra del modelo y del mercado) ajustado con todos los resultados. Se aplica a la misma cifra que ve el lector en los días previos, con un precio de más de 6 horas:
+
+- **Pasa si se cumplen las tres condiciones de la puerta de calibración:** baja el log loss del modelo, ECE de 0,03 o menos, y no queda más de 0,002 peor que el precio que usó.
+- **Solo cuentan partidos desde el 16-dic a las 05:00 UTC.** Hasta 1.500 partidos en 5 días solo se cuenta, sin mirar. Llegada estimada: primeros días de enero.
+
 ## Orden de medición
 
-`python -m scripts.ia_outcome_cal`: solo lectura; da el veredicto de AD-B11 por mercado y línea. Con `--identity`, el de AD-B12.
+`python -m scripts.ia_outcome_cal`: solo lectura; da el veredicto de AD-B11 por mercado y línea. Con `--identity`, el de AD-B12; con `--btts`, el de AD-B13.
 
 ## Despliegue
 

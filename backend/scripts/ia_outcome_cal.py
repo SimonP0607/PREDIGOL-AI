@@ -3,8 +3,9 @@
     python -m scripts.ia_outcome_cal                        # the measurement now, as JSON (verdict per market and line); writes nothing
     python -m scripts.ia_outcome_cal --out /tmp/b11.json    # the same, also saved to a file
     python -m scripts.ia_outcome_cal --identity             # AD-B12: the raw figure on the matches after its registration
+    python -m scripts.ia_outcome_cal --btts                 # AD-B13: both teams to score with a price older than six hours
 
-The protocols are ``fbi.research.protocol.B11`` and ``B12`` (``--identity``), and the measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns
+The protocols are ``fbi.research.protocol.B11``, ``B12`` (``--identity``) and ``B13`` (``--btts``), and the measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns
 nothing on: PASA lets the owner sign (AD-K07) that the market and line use ``outcome-cal-v1``.
 
 Exit status: 0 measured, 2 usage error.
@@ -33,12 +34,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ia_outcome_cal", description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--out", help="also write the report here")
     ap.add_argument("--identity", action="store_true", help="AD-B12 instead of AD-B11")
+    ap.add_argument("--btts", action="store_true", help="AD-B13 instead of AD-B11")
     args = ap.parse_args(argv)
     at = datetime.now(UTC).replace(microsecond=0)
     priority = {league for group in (1, 2, 3) for league in day_priority.GROUPS[group]}
     with psycopg.connect(settings.database.psycopg_url, options=READ_ONLY) as conn:
         if args.identity:
             out = outcome_cal.measure_identity(conn, until=at, priority=priority)
+        elif args.btts:
+            out = outcome_cal.measure_market(conn, until=at, priority=priority)
         else:
             out = outcome_cal.measure(conn, until=at, priority=priority)
     text = json.dumps(out, ensure_ascii=False, indent=1, default=str)
