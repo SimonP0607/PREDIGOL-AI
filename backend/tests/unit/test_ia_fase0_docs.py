@@ -258,7 +258,8 @@ def test_the_states_of_the_guide_are_the_ones_the_budget_decides() -> None:
                             "projected": D(50), "limit_active": False}
 
     def state(**over: Any) -> str:
-        return str(budget_v3.state_of(**(base | {k: D(v) if k != "limit_active" else v for k, v in over.items()}))[0])
+        merged: dict[str, Any] = base | {k: D(v) if k != "limit_active" else v for k, v in over.items()}  # IA-422 (mypy 2.5)
+        return str(budget_v3.state_of(**merged)[0])
 
     assert [state(projected="95"), state(projected="95.01"), state(projected="100"), state(projected="100.01")] == [
         "NORMAL", "AJUSTE", "AJUSTE", "REDUCED"], "the projection against the envelope: above 95 %, above 100 %"

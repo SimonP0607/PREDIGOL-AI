@@ -147,7 +147,7 @@ def test_the_audit_derives_again_the_set_each_row_names_old_and_new(db: psycopg.
     first = audited(db)
     assert (first["checked"], first["violations"]) == (2, 0), "a slices-v1 row and a slices-v2 row, side by side"
 
-    unnamed = dict(new, pass_kind="first", model_status={})
+    unnamed: dict[str, Any] = dict(new, pass_kind="first", model_status={})  # IA-422 (mypy 2.5)
     unknown = dict(new, pass_kind="request", model_status={"slices": "slices-v9"})
     claims = dict(old, run_kind="shadow", model_status={"slices": "slices-v2"})
     ids = [write(db, unnamed), write(db, unknown), write(db, claims)]

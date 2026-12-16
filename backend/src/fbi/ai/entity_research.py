@@ -179,10 +179,11 @@ def load_match(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) 
         if f is None:
             return None
         cur.execute(NEAREST_SQL, {"teams": [f["home_team_id"], f["away_team_id"]], "at": at})
-        nearest = {int(r["team_id"]): r["nearest"] for r in cur.fetchall()}
+        nearest: dict[int, datetime] = {int(r["team_id"]): r["nearest"] for r in cur.fetchall()}
+    ko: datetime = f["kickoff_at"]  # IA-422: typed, so mypy 2.5 does not read «nearest.get(…, kickoff)» as possibly None
 
     def team(side: str, team_id: int, name: str, provider_id: int | None) -> Team:
-        return Team(side, int(team_id), str(name), provider_id, min(nearest.get(int(team_id), f["kickoff_at"]), f["kickoff_at"]))
+        return Team(side, int(team_id), str(name), provider_id, min(nearest.get(int(team_id), ko), ko))
 
     return Match(int(f["id"]), f["kickoff_at"], int(f["competition_id"]), f["competition"], f["country"], f["season"], f["provider_league_id"],
                  team("home", f["home_team_id"], f["home_name"], f["home_provider_id"]),
