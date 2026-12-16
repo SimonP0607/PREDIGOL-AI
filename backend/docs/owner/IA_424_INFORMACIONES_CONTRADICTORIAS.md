@@ -27,7 +27,7 @@ Quién decide si dos noticias se contradicen ya está escrito en el código: el 
 - **Leídas a mano 30 de las españolas** (una de cada nueve):
   - 23 llamaban contradictorias a noticias que coinciden, de jugadores distintos o a una sola.
   - 6 veían una diferencia cierta que el clasificador no marca: dos nombres para el entrenador de Dibba Al Hisn, «en duda» frente a «fuera», un rumor de vuelta frente a una baja que confirma el club.
-  - 1 citaba una noticia que ya contaba el choque, en alemán («andere Quelle R6 meldet ihn als out»). La versión final de la regla la deja pasar.
+  - 1 citaba una noticia que ya contaba el choque, en alemán («andere Quelle … meldet ihn als out»). La versión final de la regla la deja pasar.
 - **Con el repaso de las crónicas a la vista:**
   - 31 crónicas pierden la frase y se conservan.
   - 49 se retiran porque era su única frase de riesgos, y se vuelven a escribir en su turno.
