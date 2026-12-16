@@ -111,7 +111,7 @@ def test_a_platt_figure_no_better_than_the_raw_model_or_miscalibrated_does_not_p
 
 
 def test_the_coverage_of_the_next_hours_counts_what_a_platt_fit_would_cover() -> None:
-    upcoming = [{"market_key": "1X2", "current_calibration": "CALIBRATED", "seal_basis": "champion", "has_platt": True},
+    upcoming: list[dict[str, Any]] = [{"market_key": "1X2", "current_calibration": "CALIBRATED", "seal_basis": "champion", "has_platt": True},
                 {"market_key": "1X2", "current_calibration": "UNCALIBRATED", "seal_basis": "needs_price", "has_platt": True},
                 {"market_key": "1X2", "current_calibration": "UNCALIBRATED", "seal_basis": "needs_price", "has_platt": False},
                 {"market_key": "OU", "current_calibration": None, "seal_basis": "no_champion", "has_platt": False},
