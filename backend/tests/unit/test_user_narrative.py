@@ -1349,6 +1349,32 @@ def test_a_run_against_todays_rival_is_judged_from_the_meetings_ia414() -> None:
     assert "run against today's rival" in why, why
 
 
+def test_a_streak_hung_on_a_ground_with_a_comma_is_a_streak_there_ia417() -> None:
+    """IA-417: «…la solidez en casa del Atalanta, con ocho partidos sin perder» of an Atalanta with a defeat in its home record (the v4 sample
+    of 16-dic-2026: its eight unbeaten were of every ground) and «una mala racha en casa, con siete partidos sin ganar» of a Petrojet that won
+    one of its last five at home (14 days of readers' chronicles) are streaks at that ground, judged as IA-359 judges one."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def streak(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._streak_venue_problem(un.fold(text), lang, list(facts)) or ""
+
+    ata = "Lo que define el partido es la solidez en casa del Atalanta, con ocho partidos sin perder, frente a un Cagliari irregular."
+    assert "tells a streak at home of the home side" in streak(ata, "es", record("home", "Atalanta", 5, 3, 1, 1))
+    assert streak(ata, "es", record("home", "Atalanta", 8, 5, 3, 0)) == ""
+    pet = "Petrojet, por su parte, busca salir de una mala racha en casa, con siete partidos sin ganar en su historial reciente."
+    assert "tells a streak at home" in streak(pet, "es", record("home", "Petrojet", 5, 1, 3, 1))
+    assert streak(pet, "es", record("home", "Petrojet", 8, 0, 4, 4)) == ""
+    solid = "Atalanta have been solid at home, where they are unbeaten in eight."
+    assert "tells a streak at home" in streak(solid, "en", record("home", "Atalanta", 5, 3, 1, 1))
+    assert streak("Atalanta have been solid at home, with eight games unbeaten.", "en", record("home", "Atalanta", 8, 6, 2, 0)) == ""
+    assert streak("Su fortaleza como local, donde no ha perdido en sus últimos cuatro partidos, es su arma.", "es",
+                  record("home", "Atalanta", 5, 4, 1, 0)) == "", "the count said after the streak"
+    # a result at a ground beside the run of every ground, and another club's ground, make no such claim
+    assert streak("El Atalanta ganó 2-0 en casa, con ocho partidos sin perder.", "es", record("home", "Atalanta", 5, 3, 1, 1)) == ""
+    assert streak("Recuerda la solidez en casa del Mirandés, con ocho partidos sin perder.", "es", record("home", "Atalanta", 5, 3, 1, 1)) == ""
+
+
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
     """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
     que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
@@ -2328,6 +2354,59 @@ def test_a_sentence_left_pointing_back_at_one_taken_out_goes_too_ia413() -> None
     data["es"]["home"][2]["text"] = "Marca confirma que se pierde el partido."
     data["en"]["home"][2]["text"] = "Marca confirms he will miss the match."
     assert _salvage(data)[1].ok, "without it, three of eleven is within the share"
+
+
+def test_a_possessive_left_after_the_other_side_goes_too_ia417() -> None:
+    """IA-417: «Su último resultado fue un empate 4-4 como visitante…» of Leganés stayed right after a sentence of Real Sociedad II once the
+    one that named Leganés was taken out (v4, 5-dic-2026), and Al Hilal's «Su último resultado…» right after Pyramids in the LAB of 16-dic.
+    In a paragraph that tells both sides, a sentence that opens with «Su / Sus», "Its / Their" right after one taken out goes too when
+    the side it is about is not the last side named before it, or nothing is left before it; in a side's own paragraph «su» is that side."""
+    gone_es = S("Es seguro que el Manchester United pierde a Lisandro Martínez.", "P:absences.home.1")  # a forbidden word: taken out
+    gone_en = S("Manchester United will surely be without Lisandro Martínez.", "P:absences.home.1")
+    his_es = S("Su baja más importante es Lisandro Martínez, lesionado en el isquiotibial.", "P:absences.home.1")
+    his_en = S("Their most important absence is Lisandro Martínez, with a hamstring injury.", "P:absences.home.1")
+
+    def risks(kept: un.Verdict, lang: str) -> list[str]:
+        assert kept.content is not None
+        return [x["text"] for x in next(s for s in kept.content[lang] if s["key"] == "risks")["sentences"]]
+
+    # right after Liverpool, named last: the reader would give Liverpool the absence of Manchester United's
+    data = good()
+    data["es"]["risks"][1], data["en"]["risks"][1] = dict(gone_es), dict(gone_en)
+    data["es"]["risks"][2], data["en"]["risks"][2] = dict(his_es), dict(his_en)
+    refused, kept = _salvage(data)
+    assert not refused.ok and kept.ok, [p.as_json() for p in kept.problems]
+    assert risks(kept, "es") == [good()["es"]["risks"][0]["text"]] and len(risks(kept, "en")) == 1, "it goes in both languages"
+    assert any(p.why.startswith("taken out (IA-417): its possessive follows the other side") for p in kept.dropped)
+    # the same side named last: it stays
+    data["es"]["risks"][0] = S("La baja de Lisandro Martínez es la más sensible del Manchester United.", "P:absences.home")
+    data["en"]["risks"][0] = S("Lisandro Martínez's absence is the most sensitive for Manchester United.", "P:absences.home")
+    refused, kept = _salvage(data)
+    assert kept.ok and len(risks(kept, "es")) == 2, [p.as_json() for p in kept.problems]
+    # nothing left before it: it goes
+    data = good()
+    data["es"]["risks"][0], data["en"]["risks"][0] = dict(gone_es), dict(gone_en)
+    data["es"]["risks"][1], data["en"]["risks"][1] = dict(his_es), dict(his_en)
+    kept = _salvage(data)[1]
+    assert kept.ok and risks(kept, "es") == [good()["es"]["risks"][2]["text"]], [p.as_json() for p in kept.problems]
+    assert any("first word of what is left of its paragraph" in p.why for p in kept.dropped)
+    # «su rival» is the other side by its own words
+    data = good()
+    data["es"]["risks"][1], data["en"]["risks"][1] = dict(gone_es), dict(gone_en)
+    data["es"]["risks"][2] = S("Su rival, el Manchester United, no tendrá a Lisandro Martínez.", "P:absences.home.1")
+    data["en"]["risks"][2] = S("Their opponents, Manchester United, will be without Lisandro Martínez.", "P:absences.home.1")
+    kept = _salvage(data)[1]
+    assert kept.ok and len(risks(kept, "es")) == 2, [p.as_json() for p in kept.problems]
+    # in the side's own paragraph «su» is that side, whatever was taken out before it
+    data = good()
+    data["es"]["home"][0] = S("Es seguro que el Manchester United ganó 2-1 al Fulham en casa.", "P:results.home.1")
+    kept = _salvage(data)[1]
+    assert kept.ok and kept.content is not None, [p.as_json() for p in kept.problems]
+    home = next(s for s in kept.content["es"] if s["key"] == "home")["sentences"]
+    assert home[0]["text"].startswith("Su baja más importante"), "the side's paragraph keeps its «su»"
+    # a sentence about both sides or none is not judged by it
+    both = un.SentenceOut(text="Sus dos últimos cruces terminaron con victoria del Liverpool.", refs=["P:h2h.meeting.1"])
+    assert un._owner_lost([both], 0, set(), "es", "h2h", inp()) is None
 
 
 def test_a_structural_fault_is_never_salvaged_ia264() -> None:
