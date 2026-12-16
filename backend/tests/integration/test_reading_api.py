@@ -44,6 +44,7 @@ CONTENT: dict[str, Any] = {
                  "calendar": {"complete": True}, "flags": ["home_short_rest", "home_rest_disadvantage"]},
     "h2h": {"n": 8, "n_effective": 2.4, "relevance": "baja",
             "record": {"n": 8, "home_side_wins": 2, "draws": 3, "away_side_wins": 3}},
+    "stats": {"home": {"n": 9, "n_xg": 9, "xg": 1.71, "xg_against": 1.02}, "away": {"n": 0, "n_xg": 0}},  # IA-416: xg's matches
     "dossier": {"teams": {"home": {"home": {"n": 4, "wins": 3, "draws": 1, "losses": 0},
                                    "all": {"xg_for": 1.71, "xg_against": 1.02, "n_stats": 9},
                                    "streaks": {"unbeaten": 5}},
@@ -144,6 +145,7 @@ def test_a_reader_gets_six_sections_of_facts_each_with_its_reference_and_nothing
     assert rest["days"] == 3.0 and rest["matches_14d"] == 4 and rest["at_most"] is False, "a whole calendar: the real rest"
     data_codes = codes(got["data"])
     assert data_codes.count("form") == 2 and "h2h" in data_codes and "xg" in data_codes and "streak_unbeaten" in data_codes
+    assert next(f for f in got["data"] if f["code"] == "xg")["params"]["n"] == 9, "IA-416: the matches with expected goals"
     absences = next(f for f in got["data"] if f["code"] == "key_absences")["params"]
     assert absences == {"side": "home", "team": "Manchester United", "count": 1, "players": ["Lisandro Martínez"]}
     favourite = next(f for f in got["market"] if f["code"] == "market_favourite")["params"]
