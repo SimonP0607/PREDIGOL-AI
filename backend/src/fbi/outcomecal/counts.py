@@ -3,9 +3,9 @@
 
 The counts come through the one door the families read outcomes through (``fbi.families.history``): the number the market's settlement
 rule compares a line with, only once the result is known and, for the cards, only when the team statistics give a complete count; a
-match without one is not returned, never as zero. The door is read here and not in either neighbour: ``fbi.research`` does not import
-``fbi.families`` (it would close the import cycle that ``tests/unit/test_architecture.py`` holds down), and a module more in
-``fbi.families`` would be a new family version (``fbi.families.versioning`` fingerprints its sources).
+match without one is not returned, never as zero. The door is read here, beside the store of ``outcome-cal-v1``, and not in either
+neighbour: ``fbi.research`` does not import ``fbi.families`` (it would close the import cycle that ``tests/unit/test_architecture.py``
+holds down), and a module more in ``fbi.families`` would be a new family version (``fbi.families.versioning`` fingerprints its sources).
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """IA-410 on the real schema: AD-B14 settles the corners and yellow cards of ``family-v1`` from the counts that come through the families'
-door (``fbi.countcal.outcomes.read_counts``, ``fbi.families.history``), joined to the reading in force 12 hours before the kick-off.
+door (``fbi.outcomecal.counts.read_counts``, ``fbi.families.history``), joined to the reading in force 12 hours before the kick-off.
 
 The hand-built world of the catalogue's tests: ``plain`` has 7-4 corners and 2-1 yellow cards; ``dismissals`` 5-6 corners; ``stats_only``
 has cards but no corners (a statistic nobody gave is unknown, never zero); ``extra_time`` has no count at all. Readings:
@@ -19,7 +19,7 @@ from typing import Any
 import psycopg
 import pytest
 
-from fbi.countcal import outcomes
+from fbi.outcomecal import counts as outcomes
 from fbi.research import outcome_cal as oc
 
 from .conftest import Seed
