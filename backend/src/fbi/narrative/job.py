@@ -4696,6 +4696,47 @@ sentences count as taken out - the one-in-three share of IA-264 applies - and wh
 rewritten and no check is loosened. A fault anywhere else is judged as before; the risks paragraph keeps its own rule (IA-319)."""
 
 
+POINTS_BACK: Final = "IA-413"
+"""IA-413 (14 days of readers' chronicles, 2 to 16-dic-2026, and the v4 sample of 16-dic): 843 of 1.937 chronicles kept by IA-264 had a
+sentence taken out, and in 46 the next sentence was left pointing back at it. 41 began «Antes…» and 40 "Before that…": the side's latest
+results went (a score none of the matches ended with, an order told wrong) and the older ones stayed, so the reader takes them for the
+latest - «Antes perdió 0-2 como visitante ante el Aberdeen…» right under the side's name. The other 4 began «Otro / Otra / Otros…» in the
+risks paragraph, of a rumour taken out («Otro rumor sin confirmar sostiene…»). A sentence that starts pointing back (``DANGLING``) at one
+taken out goes too, in both languages, and counts as taken out: the one-in-three share of IA-264 applies (1 of the 46 would have gone
+over it) and what is left passes every check again. «Su / sus», "its / their" are not taken: in a side's paragraph they are that side."""
+DANGLING: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?:antes|despues|ademas|tambien|asimismo|por su parte|en cambio|sin embargo|aun asi|pese a ello|por ello|por eso"
+                     r"|ese|esa|esos|esas|esto|eso|ello|dicho|dicha|otro|otra|otros|otras|tras eso|tras ello|luego|mientras tanto)\b"),
+    "en": re.compile(r"^(?:before that|before those|before then|after that|also|additionally|moreover|furthermore|however|meanwhile|that"
+                     r"|these|those|another|other|then|likewise|similarly|in turn|even so|besides|as a result|therefore)\b"),
+}
+"""IA-413: the words a sentence starts with when it points back at the one before it."""
+
+
+def _left_dangling(out: Any, drop: dict[str, set[int]], sections: Sequence[str]) -> list[Problem]:
+    """IA-413: adds to ``drop`` the sentences left pointing back (``DANGLING``, in either language) at one taken out right before them,
+    one after the other; returns them as taken out."""
+    more: list[Problem] = []
+    for section in sections:
+        gone = drop.get(section)
+        if not gone:
+            continue
+        bodies = {lang: getattr(getattr(out, lang), section, None) or [] for lang in ("es", "en")}
+        n = max(len(v) for v in bodies.values())
+        for i in sorted(gone):
+            j = i + 1
+            while j < n and j not in gone:
+                hit = next(((lang, xs[j]) for lang, xs in bodies.items() if j < len(xs) and DANGLING[lang].search(fold(_clean(xs[j].text)))),
+                           None)
+                if hit is None:
+                    break
+                gone.add(j)
+                more.append(Problem(f"{hit[0]}.{section}[{j}]", hit[1].text,
+                                    "taken out (IA-413): it points back at a sentence taken out right before it"))
+                j += 1
+    return more
+
+
 RISKY_NEWS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
 """The news that make a story «risky» (``fbi.api.services.story._risky``), with an absence or a winless run."""
 
@@ -4764,6 +4805,7 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
                 return refused  # a structural fault (an empty section, too many sentences, a language longer than the other)
             continue
         drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
+    dangling = _left_dangling(out, drop, [s for s in sections if s in inp.sections])  # IA-413
     total = sum(len(getattr(out.es, s)) for s in sections if s in inp.sections)
     written = {lang: len(getattr(getattr(out, lang), H2H, None) or []) for lang in ("es", "en")}
     if whole_h2h and H2H in inp.sections and not h2h_gone:  # IA-361: every sentence of the head-to-head taken out, in either language
@@ -4788,7 +4830,7 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
     again = validate(out.model_copy(update=update), inp, sections=sections, extra=extra)
     if not again.ok:
         return refused
-    taken_out = [Problem(p.where, p.text, f"taken out (IA-264): {p.why}") for p in refused.problems]
+    taken_out = [Problem(p.where, p.text, f"taken out (IA-264): {p.why}") for p in refused.problems] + dangling
     if h2h_gone:
         taken_out.append(Problem(H2H, "", "taken out (IA-361): the chronicle without its head-to-head paragraph"))
     return Verdict(again.content, [], again.translations, again.dropped + taken_out)

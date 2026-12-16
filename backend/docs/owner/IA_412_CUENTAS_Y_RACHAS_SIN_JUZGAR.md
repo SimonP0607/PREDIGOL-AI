@@ -1,4 +1,4 @@
-# IA-412 · Cuentas y rachas que ningún control leía
+# IA-412 e IA-413 · Cuentas y rachas que ningún control leía, y frases que quedan sueltas
 
 *Intelligence, 16-dic-2026. Sale de la muestra v4 del laboratorio del 16-dic, leída a mano (`claude/MUESTRA_CRONICA_V4_LAB_20261216.md`). Los controles son los mismos para la crónica de lectores (v3) y para la v4.*
 
@@ -44,6 +44,16 @@ No se juzga una racha contra el rival, en una competición ni de «un equipo que
 - una cifra de todos los partidos dicha de casa («sus 1,36 goles esperados por partido en casa»);
 - el cara a cara contado como racha («no ha ganado a Bucaramanga en sus dos últimos enfrentamientos»);
 - las frases que quedan sueltas al quitar la anterior («Antes…», «Otro…»).
+
+## IA-413 · La frase que queda señalando a una que se quitó
+
+Cuando los controles quitan una frase y la crónica se conserva (IA-264), la siguiente puede quedarse señalando a la que ya no está.
+
+- **Medido en 14 días** (1.937 crónicas de lectores): 843 perdieron alguna frase y en 46 la siguiente quedó suelta.
+  - 41 empezaban por «Antes…» y 40 por "Before that…": se quitaron los últimos resultados del equipo y quedaron los anteriores, que el lector toma por los últimos («Antes perdió 0-2 como visitante ante el Aberdeen…», justo debajo del nombre del equipo).
+  - Las otras 4 empezaban por «Otro / Otra / Otros…» en los riesgos, tras quitar el primer rumor («Otro rumor sin confirmar sostiene…»).
+- **Ahora** una frase que empieza señalando a la anterior («Antes», «Además», «Otro», «Sin embargo», "Before that", "Also"…) se quita también cuando la anterior se quitó, en los dos idiomas. Cuenta para el límite de un tercio de IA-264. «Su» y «sus» no se tocan: en el párrafo de un equipo son ese equipo.
+- **Efecto medido:** de las 46 crónicas, 45 se conservan sin esa frase y 1 pasaría del tercio (se queda sin crónica del modelo).
 
 ## Despliegue
 

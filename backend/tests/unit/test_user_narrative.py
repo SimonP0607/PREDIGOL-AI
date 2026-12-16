@@ -2146,6 +2146,44 @@ def test_a_section_left_empty_or_too_many_sentences_taken_out_is_still_refused_i
     assert not _salvage(many)[1].ok, "more than a third of the sentences is no longer the same chronicle"
 
 
+def test_a_sentence_left_pointing_back_at_one_taken_out_goes_too_ia413() -> None:
+    """IA-413: in 14 days of readers' chronicles, 46 kept by IA-264 had a sentence left pointing back at one taken out right before it -
+    «Antes perdió 0-2 como visitante…» once the side's latest results went, «Otro rumor sin confirmar…» once the first rumour went. It goes
+    too, in both languages, and counts as taken out (the one-in-three share applies)."""
+    data = good()
+    set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")  # a forbidden word: taken out
+    set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    refused, kept = _salvage(data)
+    assert not refused.ok and kept.ok, [p.as_json() for p in kept.problems]
+    assert kept.content is not None
+    for lang in ("es", "en"):
+        home = next(s for s in kept.content[lang] if s["key"] == "home")["sentences"]
+        assert len(home) == 1, f"{lang}: the sentence taken out and the one pointing back at it go, the first stays"
+    assert any("taken out (IA-413)" in p.why for p in kept.dropped), "the one pointing back is recorded as taken out"
+    # pointing back in one language is enough; nothing taken out before it: it stays
+    data = good()
+    set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    assert _salvage(data)[1].ok and len(next(s for s in _salvage(data)[1].content["es"] if s["key"] == "home")["sentences"]) == 1
+    data = good()
+    set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    assert verdict(data).ok, "a sentence that points back at one still there is fine"
+    # the share of IA-264 counts it: three taken out and the one pointing back is more than a third of eleven
+    data = good()
+    set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")
+    set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    set_text(data, "es", "away", 1, "Es seguro que Salah es duda.", ["P:absences.away.1", "P:absences.away.2"])
+    set_text(data, "es", "h2h", 1, "Es seguro que el último cruce lo ganó el Liverpool.", ["P:h2h.meeting.1"])
+    refused, kept = _salvage(data)
+    assert not kept.ok and kept is refused, "with the sentence pointing back, more than a third of the chronicle goes"
+    data["es"]["home"][2]["text"] = "Marca confirma que se pierde el partido."
+    data["en"]["home"][2]["text"] = "Marca confirms he will miss the match."
+    assert _salvage(data)[1].ok, "without it, three of eleven is within the share"
+
+
 def test_a_structural_fault_is_never_salvaged_ia264() -> None:
     data = good()
     data["en"]["home"] = data["en"]["home"][:2]  # the English one sentence shorter than the Spanish
