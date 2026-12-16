@@ -205,6 +205,10 @@ class Stored:
     params: Mapping[str, tuple[float, float]]
     known_at: datetime
 
+    def selections(self) -> tuple[str, ...]:
+        """The outcomes of its market, in the order of the protocol."""
+        return target(self.market, self.line).spec.selections
+
     def apply(self, p_model: Mapping[str, float]) -> dict[str, float]:
         """The calibrated figure of the whole market (``fbi.research.outcome_cal.apply``)."""
         t = target(self.market, self.line)
