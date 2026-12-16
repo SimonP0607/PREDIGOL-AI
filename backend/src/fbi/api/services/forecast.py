@@ -15,6 +15,19 @@ labelled «estimación preliminar»; now only the Admin Console's preview sees i
 reader, that there is no forecast to show (``not_calibrated``); a list leaves the match without its forecast. Everything that reads the
 forecast as a reader sees it - the reading, the chronicle, C-14's marks, C-01's public figures - reads it from here.
 
+THE STABLE SEAL FOR A READER (IA-404, ``FBI_FORECAST_SEAL_READERS``, off by default). ``forecast-v1`` calls a number calibrated only with a price
+of 6 hours or less, and the price is captured a few times a day, so in the days before a match many numbers were hidden for the age of their price
+alone. With the switch on, in the markets whose stable seal passed AD-B03 v2 (``SEALED``: 1X2 and total goals at 2.5), a set of ``forecast-v1``
+that is not calibrated gives way to the stable seal's newest set when that one is: the same model numbers and the same champion calibrator, with the
+newest consensus of the last 4 days. A set is taken whole, never mixed, and nothing uncalibrated ever reaches a reader.
+
+THE FIGURES WITH NO PRICE AT ALL (IA-409, ``FBI_FORECAST_NOMARKET_READERS``, off by default). A match with no price in the last 4 days has its
+numbers uncalibrated in both versions (basis ``needs_price``): the champion of its market needs a price. AD-B11 (16-dec-2026) passed, for total
+goals at 2.5 and both teams to score, a calibrator fitted on every outcome of every match (``outcome-cal-v1``, fitted every day by the worker in
+``intel.outcome_calibrators``). With the switch on, in those markets (``NOMARKET``), such a set gives way to the model's numbers calibrated by
+that calibrator, when the owner has signed it CHAMPION (``fbi.outcomecal.store.champion``): the same outcomes, without an interval, with basis
+``champion`` - the web's sentence for it, «PrediGol corrigió la probabilidad del modelo con partidos ya jugados», is true of it.
+
 The families (plan F10: the goals of each half, the corners and the cards) forecast under a version of their own, ``family-v1``: research,
 uncalibrated, with no interval. This page never mixes them into the forecast above - that reads ``forecast-v1`` and nothing else - and a
 user never gets them: the preview alone gets a section of its own (``families``), and it is null in every other answer.
@@ -22,6 +35,7 @@ user never gets them: the preview alone gets a section of its own (``families``)
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -43,6 +57,8 @@ from fbi.api.services.family_rules import FAMILIES, rule_of
 from fbi.api.switches import user_switch
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
+from fbi.outcomecal import store as outcome_store
+from fbi.outcomecal.store import Stored
 
 VERSION: Final = "forecast-v1"
 """The forecast the worker writes (``fbi.forecasting.match_forecast.VERSION``; a test holds the two equal)."""
@@ -57,6 +73,21 @@ NOT_CALIBRATED: Final = "not_calibrated"
 """IA-394: why a reader gets no forecast for a match that has one: none of its markets is calibrated."""
 MARKET_ORDER: Final = {"1X2": 0, "OU": 1, "BTTS": 2}
 MAX_VALUE_ROWS: Final = 200
+SEAL_VERSION: Final = "forecast-v1-seal"
+"""The stable seal (``fbi.forecasting.seal.SHADOW_VERSION``; a test holds the two equal): the same function and the same model numbers as
+``forecast-v1``, calibrated with the newest consensus of the last 4 days instead of one of 6 hours or less (AD-B03)."""
+SEAL_SWITCH: Final = "FBI_FORECAST_SEAL_READERS"
+"""IA-404: OFF while the line is absent. On, in a market of ``SEALED`` whose newest ``forecast-v1`` set is not calibrated (its price is older than
+6 hours), the reader gets the stable seal's newest set when that one is calibrated. The API needs a restart to read it."""
+SEALED: Final = frozenset({"1X2", "OU"})
+NOMARKET_SWITCH: Final = "FBI_FORECAST_NOMARKET_READERS"
+"""IA-409: OFF while the line is absent. On, in a market of ``NOMARKET`` whose newest set has no price at all (``needs_price``), the numbers
+calibrated by the signed CHAMPION of ``outcome-cal-v1`` reach a reader (AD-B11)."""
+NOMARKET: Final = frozenset({("OU", Decimal("2.5")), ("BTTS", Decimal("0"))})
+"""The markets and lines AD-B11 passed among the ones a reader sees (``fbi.outcomecal.store.TARGETS``, branch A; a test holds them equal)."""
+NEEDS_PRICE: Final = "needs_price"
+"""The markets whose stable seal passed AD-B03 v2 (IA-403, measured on 16-dec-2026: 1X2 and total goals at 2.5; both teams to score did not,
+so it keeps the 6-hour rule). A market joins only with its own PASA and the owner's signature."""
 FAMILY_VERSION: Final = "family-v1"
 """The forecasts of the families of counts (``fbi.families.forecast.VERSION``; a test holds the two equal): the goals of each half, the corners and the
 cards. Research and uncalibrated. The forecast of the product never reads them; the Admin Console's preview does, in a section of its own."""
@@ -105,6 +136,74 @@ def users_may_see() -> bool:
     return user_switch(USERS_SWITCH, default=True)
 
 
+def seal_for_readers() -> bool:
+    """IA-404: whether a reader may get the stable seal's set in a market of ``SEALED`` (``FBI_FORECAST_SEAL_READERS``, off by default)."""
+    return user_switch(SEAL_SWITCH, default=False)
+
+
+def nomarket_for_readers() -> bool:
+    """IA-409: whether a reader may get the numbers calibrated without a price (``FBI_FORECAST_NOMARKET_READERS``, off by default)."""
+    return user_switch(NOMARKET_SWITCH, default=False)
+
+
+def _calibrated(rows: list[dict[str, Any]] | None) -> bool:
+    return bool(rows) and all(r["calibration"] == CALIBRATED for r in rows or ())
+
+
+def with_seal(current: list[dict[str, Any]], sealed: list[dict[str, Any]], *, key: tuple[str, ...] = ("market_key", "line")
+              ) -> list[dict[str, Any]]:
+    """The newest sets of ``forecast-v1`` with, in a market of ``SEALED`` whose set is not calibrated, the stable seal's set when that one is
+    (pure). A set is replaced whole, never mixed: all the outcomes of a market come from one reading. ``key``: the columns that name a set."""
+    def sets(rows: list[dict[str, Any]]) -> dict[tuple[Any, ...], list[dict[str, Any]]]:
+        out: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+        for r in rows:
+            out.setdefault(tuple(r[k] for k in key), []).append(r)
+        return out
+
+    mine, theirs = sets(current), sets(sealed)
+    out: list[dict[str, Any]] = []
+    for k in [*mine, *(k for k in theirs if k not in mine)]:
+        rs, alt = mine.get(k), theirs.get(k)
+        market = str((rs or alt or [{}])[0].get("market_key", ""))
+        if market in SEALED and not _calibrated(rs) and _calibrated(alt):
+            out.extend(alt or ())
+        elif rs:
+            out.extend(rs)
+    return out
+
+
+def with_outcome_cal(rows: list[dict[str, Any]], champions: Mapping[tuple[str, Decimal], Stored]) -> list[dict[str, Any]]:
+    """The newest sets with, in a market of ``NOMARKET`` whose set is uncalibrated for want of any price, the set calibrated by its signed
+    CHAMPION of ``outcome-cal-v1`` when ``champions`` has one (pure). A set is replaced whole: each outcome's probability is the calibrated one,
+    with no interval, ``calibration`` CALIBRATED and ``basis`` champion; nothing else of the row changes."""
+    sets: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
+    for r in rows:
+        sets.setdefault((str(r["market_key"]), Decimal(r["line"])), []).append(r)
+    out: list[dict[str, Any]] = []
+    for key, rs in sets.items():
+        stored = champions.get(key)
+        if key in NOMARKET and stored is not None and not _calibrated(rs) and all(r["basis"] == NEEDS_PRICE for r in rs):
+            raw = {str(r["selection"]): float(r["p_model"]) for r in rs}
+            total = sum(raw.values())
+            if total > 0 and set(raw) == set(stored.selections()):
+                cal = stored.apply({k: v / total for k, v in raw.items()})
+                out.extend({**r, "p": Decimal(str(round(cal[str(r["selection"])], 6))), "p_lo": None, "p_hi": None,
+                            "calibration": CALIBRATED, "basis": "champion"} for r in rs)
+                continue
+        out.extend(rs)
+    return out
+
+
+def _nomarket_champions(conn: Conn, at: datetime) -> dict[tuple[str, Decimal], Stored]:
+    """The signed CHAMPION fit of each market of ``NOMARKET`` known at ``at`` (reading only)."""
+    out: dict[tuple[str, Decimal], Stored] = {}
+    for market, line in NOMARKET:
+        stored = outcome_store.champion(conn, market=market, line=float(line), at=at)
+        if stored is not None:
+            out[(market, line)] = stored
+    return out
+
+
 LIKELY_SQL = """
 WITH last AS (
     SELECT fixture_id, max(known_at) AS k
@@ -112,7 +211,7 @@ WITH last AS (
      WHERE fixture_id = ANY(%(ids)s) AND version = %(version)s AND market_key = '1X2' AND known_at <= %(at)s
      GROUP BY 1
 )
-SELECT x.fixture_id, x.selection, x.p, x.calibration, x.known_at
+SELECT x.fixture_id, x.market_key, x.selection, x.p, x.calibration, x.known_at
   FROM models.match_forecasts x JOIN last l ON l.fixture_id = x.fixture_id AND l.k = x.known_at
  WHERE x.version = %(version)s AND x.market_key = '1X2'
  ORDER BY x.fixture_id, x.id
@@ -127,7 +226,7 @@ def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = 
     Nothing while readers do not see the forecast (``FBI_FORECAST_USERS=0``) and nothing for a match without one."""
     if not fixture_ids or not users_may_see():
         return {}
-    rows = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at or now()})
+    rows = _likely_rows(conn, fixture_ids, at or now())
     uncalibrated = {int(r["fixture_id"]) for r in rows if r["calibration"] != CALIBRATED}  # IA-394: never the model's own number
     out: dict[int, tuple[str, Decimal, str]] = {}
     for r in rows:
@@ -137,6 +236,15 @@ def likely_results(conn: Conn, fixture_ids: list[int], *, at: datetime | None = 
         if fid not in out or Decimal(r["p"]) > out[fid][1]:  # the first of two equal ones, as the match page says
             out[fid] = (str(r["selection"]), Decimal(r["p"]), str(r["calibration"]))
     return out
+
+
+def _likely_rows(conn: Conn, fixture_ids: list[int], at: datetime) -> list[dict[str, Any]]:
+    """The newest result sets (1X2) of the matches, with the stable seal's where ``FBI_FORECAST_SEAL_READERS`` lets a reader get it (IA-404)."""
+    rows = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at})
+    if not seal_for_readers():
+        return rows
+    sealed = fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": SEAL_VERSION, "at": at})
+    return with_seal(rows, sealed, key=("fixture_id", "market_key"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +267,7 @@ def result_forecasts(conn: Conn, fixture_ids: list[int], *, at: datetime | None 
         return {}
     sets: dict[int, dict[str, dict[str, Any]]] = {}
     first: dict[int, dict[str, Any]] = {}
-    for r in fetch_all(conn, LIKELY_SQL, {"ids": fixture_ids, "version": VERSION, "at": at or now()}):
+    for r in _likely_rows(conn, fixture_ids, at or now()):
         fid = int(r["fixture_id"])
         first.setdefault(fid, r)
         sets.setdefault(fid, {}).setdefault(str(r["selection"]), r)
@@ -267,6 +375,10 @@ def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime |
         return unavailable(None, "The PrediGol forecast is not shown to users yet.")
     moment = at or now()
     rows = fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": VERSION, "at": moment})
+    if seal_for_readers():  # IA-404: in a market of SEALED, the stable seal's set when forecast-v1's is not calibrated
+        rows = with_seal(rows, fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": SEAL_VERSION, "at": moment}))
+    if nomarket_for_readers():  # IA-409: in a market of NOMARKET with no price at all, its signed outcome-cal-v1 champion
+        rows = with_outcome_cal(rows, _nomarket_champions(conn, moment))
     every = _markets(rows, preview=preview)
     markets = every if preview else [m for m in every if m.calibration == CALIBRATED]  # IA-394: a reader, only calibrated
     if markets:
