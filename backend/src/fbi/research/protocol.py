@@ -812,6 +812,87 @@ B07: Final = Protocol(
 
 
 
+B10: Final = Protocol(
+    key="AD-B10",
+    version="proto-ad-b10-v1",
+    title="Cifras sin ningún precio: el calibrador del modelo solo (platt) para lo que hoy se oculta al lector",
+    question=(
+        "Un partido cuyo pronóstico no tiene ningún precio de mercado en los últimos 4 días queda sin calibrar y oculto al lector "
+        "(IA-394), sobre todo en los días antes de que abra el mercado. ¿El calibrador del modelo solo (platt de cal-logit2-v1, "
+        "ajustado y validado por walk-forward para su mercado y modelo) da en esos partidos una probabilidad que pronostica mejor "
+        "que el modelo sin calibrar y está calibrada?"
+    ),
+    null=(
+        "En algún mercado, la cifra con platt no baja el log loss del modelo sin calibrar o algún resultado queda con ECE > 0,03."
+    ),
+    alternative=(
+        "En cada mercado la cifra con platt baja el log loss del modelo sin calibrar y todos sus resultados quedan con ECE ≤ 0,03."
+    ),
+    unit=(
+        "Un partido terminado y un mercado completo de la vista (1X2, más/menos 2,5 y ambos marcan): la lectura de "
+        "forecast-v1-seal vigente en un momento fijo antes del saque (12, 24, 48, 72 o 96 horas), cuando estaba sin calibrar porque "
+        "no había ningún precio en la ventana del sello (needs_price). Un partido y mercado aporta una sola observación: la del "
+        "momento más cercano al saque que cumpla."
+    ),
+    data=(
+        "Lecturas de forecast-v1-seal de partidos terminados con saque desde el 17-nov-2026 hasta el día de la medición y resultado "
+        "guardado (marcador del tiempo reglamentario cuando existe): la cifra del modelo (p_model) de cada resultado. Calibrador: el "
+        "ajuste platt más reciente de intel.calibrators para ese mercado y modelo con known_at no posterior al momento (sus parámetros "
+        "a y b); se aplica a cada resultado y el mercado se escala para sumar uno, como forecast-v1 aplica un campeón. Nada se "
+        "reajusta en este protocolo."
+    ),
+    split=(
+        "Sin ajuste: cada platt se ajustó con selecciones liquidadas antes de su known_at y solo se usa en un momento posterior; todo "
+        "partido evaluado empezó después: fuera de muestra por construcción."
+    ),
+    primary_metric=(
+        "Por mercado, la media de la diferencia pareada del log loss multiclase (platt menos modelo sin calibrar) sobre todas las "
+        "observaciones, con su intervalo del 95 % por bootstrap de días de Bogotá del saque (días completos, 2.000 remuestreos, "
+        "semilla del protocolo)."
+    ),
+    pass_rule=(
+        "PASA en cada mercado con la muestra mínima si se cumplen las dos: (1) el límite superior del intervalo de la métrica primaria "
+        "es < 0; (2) el ECE de cada resultado (10 tramos de igual anchura) es ≤ 0,03. Sin precio no hay mercado con el que comparar: "
+        "la condición de calib-gate-v1 frente al mercado no aplica aquí (se mide, informativa, donde el partido tuvo precio al saque). "
+        "Con un PASA el dueño puede firmar que el lector vea en ese mercado la cifra «calibrada sin mercado» cuando no haya precio."
+    ),
+    reject_rule=(
+        "NO PASA si falla alguna: en ese mercado la cifra sin precio sigue oculta al lector. Ningún calibrador cambia de rol. Un cambio "
+        "de momentos, mercados o umbrales es un protocolo v2 registrado antes de mirar."
+    ),
+    secondary=(
+        "Por momento (12 a 96 horas) y por tramo de liga (grupos de prioridad 1 a 3 frente al resto).",
+        "Por modelo (elo_ologit, poisson, dixon_coles).",
+        "Informativo: en los partidos que tuvieron precio al saque, la cifra con platt frente a ese precio sin margen, para saber cuánto "
+        "se pierde por no tener mercado.",
+        "Cobertura: de los partidos de las próximas 96 horas al medir, cuántos tienen hoy alguna cifra calibrada y cuántos la tendrían.",
+    ),
+    min_sample=(
+        "Por mercado, al menos 1.500 partidos en al menos 5 días de Bogotá (el mínimo de calib-gate-v1). Con menos, el mercado queda "
+        "«pendiente por muestra» y no se interpreta."
+    ),
+    power_note=(
+        "Con n días y desviación típica s de la diferencia diaria, la diferencia mínima detectable es 2,80·s/√n (alfa 0,05 bilateral, "
+        "potencia 0,80). El informe da s medida y la diferencia mínima detectable alcanzada por mercado."
+    ),
+    exclusions=(
+        "Partidos sin resultado guardado, aplazados, suspendidos o anulados.",
+        "Lecturas calibradas o sin campeón: no son de este protocolo (las calibradas son la regla de hoy y la del sello estable).",
+        "Lecturas cuyo mercado y modelo no tenían ningún ajuste platt anterior al momento.",
+    ),
+    stopping=(
+        "Una sola evaluación con los datos disponibles al ejecutarla; un mercado «pendiente por muestra» se evalúa una sola vez más, el "
+        "primer día que llegue a ella, sin cambiar nada. Ningún cambio de momentos, mercados o umbrales sin un protocolo v2 registrado "
+        "antes de mirar. Nada se promociona solo: el veredicto lo firma el dueño (AD-K07)."
+    ),
+    segments=("Mercado: 1X2, más/menos 2,5 y ambos marcan.", "Momento: 12, 24, 48, 72 y 96 horas antes del saque.", "Modelo.",
+              "Liga de prioridad frente al resto."),
+    registered_on="2026-12-16",
+    seed=20261217,
+)
+"""IA-406: the third step of the owner's calibration order of 16-dec-2026 («TODO DEBE ESTAR CALIBRADO»): the figures with no price at all."""
+
+
 K02: Final = Protocol(
     key="AD-K02",
     version="proto-ad-k02-v1",
@@ -1719,7 +1800,7 @@ SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
 
-PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, K02, C08, C09, K03, K04)}
+PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, K02, C08, C09, K03, K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
 """The LAB lines of the plan PM (IA-154): registered, fingerprinted and pinned like the others, and found by ``require``, but kept OUT of

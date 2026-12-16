@@ -60,6 +60,7 @@ firmado y, si no, su comando de firma). Códigos de salida: 0 hecho, 1 rechazado
 | `AD-A03` | `proto-ad-a03-v1` | battery-v4: batería adversaria que separa ataque de variabilidad | 2026-11-16 | `205e671347e7…` | solo la consola C-11 y este comando |
 | `AD-B03` | `proto-ad-b03-v2` | Sello estable v2: la cifra que ve el lector en los días antes del partido, calibrada con un precio de más de 6 horas (IA-403; sustituye a la v1 `989b82a53fe3…`, que no llegaba nunca a su muestra) | 2026-12-16 | `26021ed3ba8a…` | solo la consola C-11 y este comando |
 | `AD-B07` | `proto-ad-b07-v1` | Córners y tarjetas: calibrador de conteos por familia (count-cal-v1) | 2026-11-17 | `aac10f7f5cc4…` | solo la consola C-11 y este comando |
+| `AD-B10` | `proto-ad-b10-v1` | Cifras sin ningún precio: el calibrador del modelo solo (platt) para lo que hoy se oculta al lector (IA-406) | 2026-12-16 | `0a63a09e5064…` | solo la consola C-11 y este comando |
 | `AD-K02` | `proto-ad-k02-v1` | Tablero de validación por mercado y familia (board-v1) | 2026-11-17 | `6eff7d3066cb…` | el tablero `board-v1`: C-03 (seguimiento), C-08 (evaluación posterior), la vista de una selección y `ia_selection_eval` |
 | `AD-C08` | `proto-ad-c08-v1` | Credibilidad de fuentes por tipo de hecho (credibility-v2) | 2026-11-17 | `7ae65569c4f3…` | solo la consola C-11 y este comando |
 | `AD-C09` | `proto-ad-c09-v1` | Medición de la extracción frente a etiquetas humanas de páginas enteras (extract-protocol-v1) | 2026-11-17 | `f0bd0d90c774…` | solo la consola C-11 y este comando |
@@ -96,6 +97,9 @@ docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD
 
 # AD-B07 · Córners y tarjetas: calibrador de conteos por familia (count-cal-v1)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B07 --fingerprint aac10f7f5cc48dfbf136283f0c76d1c6043556536b137e7df2bd4cbe05299128 --reason "..." --confirm-owner
+
+# AD-B10 · Cifras sin ningún precio: el calibrador del modelo solo (platt) (IA-406)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B10 --fingerprint 0a63a09e50643bd1c18d2fb568649fa482d677aba15a6840258ac0816eeae216 --reason "..." --confirm-owner
 
 # AD-K02 · Tablero de validación por mercado y familia (board-v1)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-K02 --fingerprint 6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1 --reason "..." --confirm-owner
