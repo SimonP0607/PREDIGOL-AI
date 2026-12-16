@@ -165,7 +165,7 @@
    "sin_pruebas": 36
   },
   "decision_v1": {
-   "archivos": 129,
+   "archivos": 130,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/compare_probabilities.py",
@@ -275,7 +275,7 @@
    },
    "por_clase": {
     "módulo": 48,
-    "prueba": 58,
+    "prueba": 59,
     "ruta": 10,
     "script": 9,
     "trabajo": 3,
