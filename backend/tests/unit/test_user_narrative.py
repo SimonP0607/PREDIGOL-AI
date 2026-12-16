@@ -1349,6 +1349,85 @@ def test_a_run_against_todays_rival_is_judged_from_the_meetings_ia414() -> None:
     assert "run against today's rival" in why, why
 
 
+def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
+    """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
+    que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
+    figure of every match. 14 days of readers' chronicles told the last one 9 times (Fortuna Sittard, Athletic, Pafos…)."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def result(side: str, team: str, order: int, venue: str, outcome: str) -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, order=order, venue=venue, outcome=outcome,
+                 opponent="Rival FC", competition="Liga", goals_for=1 if outcome != "L" else 0, goals_against=1 if outcome != "W" else 0)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:xg.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=10)
+
+    def form(side: str, team: str, seq: str, gf: float, ga: float) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"), goals_for=gf, goals_against=ga)
+
+    def streak(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._streak_venue_problem(un.fold(text), lang, list(facts)) or ""
+
+    def own(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._own_at_ground_problem(un.fold(text), lang, list(facts)) or ""
+
+    def figure(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._per_match_at_ground_problem(un.fold(text), lang, list(facts)) or ""
+
+    # the side's name between a streak and its ground (IA-359 widened)
+    che = "El partido medirá la racha sin derrotas de Chennaiyin en casa ante un Inter Kashi que encaja mucho."
+    assert "tells a streak at home of the home side" in streak(che, "es", record("home", "Chennaiyin", 6, 3, 2, 1))
+    assert streak(che, "es", record("home", "Chennaiyin", 6, 3, 3, 0)) == ""
+    assert "tells a streak at home of the home side" in streak("It will test the unbeaten run of Chennaiyin at home.", "en",
+                                                               record("home", "Chennaiyin", 6, 3, 2, 1))
+    assert "of the away side" in streak("Se verá la racha sin derrotas de Inter Kashi en casa.", "es", record("home", "Chennaiyin", 6, 3, 2, 1),
+                                        record("away", "Inter Kashi", 4, 1, 1, 2))  # its record away does not tell its home
+    assert streak("Lleva cinco partidos sin perder en sus últimos cinco partidos de liga en casa.", "es",
+                  record("home", "Sporting Clube de Portugal", 5, 3, 2, 0)) == ""
+    # defeats, wins or draws told as the side's own at a ground
+    hac = "Conviene seguir si Häcken W evita las derrotas que ha sufrido fuera."
+    assert "does not have" in own(hac, "es", record("away", "Häcken W", 3, 1, 2, 0))
+    assert own(hac, "es", record("away", "Häcken W", 3, 1, 1, 1)) == ""
+    assert "does not have" in own("Häcken W will try to avoid the defeats it has suffered away.", "en", record("away", "Häcken W", 3, 1, 2, 0))
+    assert "no cited record" in own("Conviene seguir si Häcken W corrige sus derrotas como visitante.", "es",
+                                    form("away", "Häcken W", "WLWDLW", 1.5, 1.2))
+    assert own("Conviene seguir si Häcken W evita las derrotas fuera de casa.", "es", record("away", "Häcken W", 3, 1, 2, 0)) == ""
+    assert own("Häcken W sumó sus victorias en casa.", "es", result("away", "Häcken W", 1, "home", "W")) == ""
+    # a figure of every match told at one ground (the readers' chronicles) ...
+    assert "the cited xg of every ground" in figure("El Lecce llega con sus 1,36 goles esperados por partido en casa.", "es",
+                                                    xg("home", "Lecce", 1.36, 1.2))
+    assert "as one at home" in figure("Fortuna Sittard ha encajado 1,73 goles esperados por partido en casa en sus últimos diez partidos.",
+                                      "es", xg("home", "Fortuna Sittard", 1.15, 1.73))
+    assert "as one at home" in figure("El Athletic ha ganado dos de sus tres partidos en casa y promedia 1,96 goles esperados por partido "
+                                      "como local.", "es", record("home", "Athletic Club", 3, 2, 0, 1), xg("home", "Athletic Club", 1.96, 1.2))
+    assert "as one away" in figure("Pafos have conceded 2.88 expected goals per match away in their last 10 matches with statistics.", "en",
+                                   xg("away", "Pafos", 1.07, 2.88))
+    assert "the cited form of every ground" in figure("El registro fuera de casa de Lorient mostrará si puede mantener los 0,83 goles "
+                                                      "recibidos por partido como visitante.", "es", form("away", "Lorient", "WDLWDL", 0.67, 0.83))
+    assert "as one at home" in figure("En casa, el Lecce genera 1,4 goles esperados por partido.", "es", xg("home", "Lecce", 1.36, 1.2))
+    # ... and not a record at a ground beside a figure of every match (the first replay read these 10 as one: all true)
+    assert figure("Al-Qadisiyah FC ganó 5 de sus 6 partidos como visitante y promedia 2,34 goles esperados por partido en sus últimos 10.",
+                  "es", record("away", "Al-Qadisiyah FC", 6, 5, 1, 0), xg("away", "Al-Qadisiyah FC", 2.34, 1.42)) == ""
+    assert figure("Real Madrid has won all five of its away matches and averages 2.89 expected goals per match in its last ten with "
+                  "statistics.", "en", xg("away", "Real Madrid", 2.89, 1.05)) == ""
+    assert figure("Córdoba ha ganado sus cuatro partidos en casa esta temporada y promedia 3 goles por partido en su forma reciente.", "es",
+                  form("home", "Cordoba", "DWDWWW", 3.0, 1.17)) == ""
+    assert figure("Chippa United tiene 1 victoria, 3 empates y 2 derrotas en sus últimos 6 partidos en casa, y promedia 0,68 goles esperados "
+                  "a favor y 0,93 en contra en sus últimos 10 partidos.", "es", xg("home", "Chippa United", 0.68, 0.93)) == ""
+    assert figure("El Lecce marca 2,10 goles por partido en casa.", "es", xg("home", "Lecce", 1.36, 1.2)) == ""  # not a cited figure
+    # wired into the check of every sentence
+    lecce = xg("home", "Lecce", 1.36, 1.2)
+    why = un.check_sentence(un.SentenceOut(text="El Lecce llega con sus 1,36 goles esperados por partido en casa.", refs=["P:xg.home"]),
+                            lang="es", section="home", inp=inp(news=(), home="Lecce", away="Inter", facts=(lecce,))) or ""
+    assert "a figure of every match" in why, why
+    hk = record("away", "Häcken W", 3, 1, 2, 0)
+    why = un.check_sentence(un.SentenceOut(text=hac, refs=["P:dossier.teams.away"]), lang="es", section="closing",
+                            inp=inp(news=(), home="Lyon W", away="Häcken W", facts=(hk,))) or ""
+    assert "does not have" in why, why
+
+
 def test_a_count_at_one_ground_is_told_from_its_record_ia384() -> None:
     """IA-384: 14 days of readers' chronicles told counts of results AT ONE GROUND that nothing cited gives - «Lokomotiva ha ganado dos
     de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa», from forms of every
