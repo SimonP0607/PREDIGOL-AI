@@ -1009,6 +1009,45 @@ uncertain», «still being assessed»), what only attributes («según un agrega
 without naming it («un reporte la da como duda, mientras otras fuentes la dan de baja») is not here: such a sentence tells the item's content as a
 fact, and it is still refused. Nor a «conflict» or a «do not match» about anything but the reports («which conflicts with the coach's plans»).
 The words between the reports and their verb may be a name the check took out («Reports on Dadashov conflict»): any run of spaces counts as one."""
+CONTRADICTION_SAID: Final[dict[str, re.Pattern[str]]] = {
+    "es": _words([r"\bcontradic\w*", r"\bdiscrepa\w*", rf"\b{_REPORTS_ES}(?:\s+[\w-]+){{0,8}}?\s+(?:aun\s+|todavia\s+)?no\s+coincid\w*",
+                  rf"\b{_REPORTS_ES}\s+difier\w*", rf"\bcontrasta\w*\s+con\s+(?:las\s+|los\s+|otras\s+|otros\s+)?{_REPORTS_ES}\b",
+                  rf"\b{_REPORTS_ES}\s+(?:distint|diferent|encontrad|enfrentad|opuest|dispar|contrapuest)\w*"]),
+    "en": _words([r"\bcontradict\w*", r"\bconflicting\b", r"\bdiscrepan\w*", rf"\b{_REPORTS_EN}(?:\s+[\w'\u2019-]+){{0,4}}?\s+conflict(?:s|ed)?\b",
+                  rf"\bconflicts?\s+with\s+(?:the\s+|other\s+|earlier\s+|later\s+)?{_REPORTS_EN}\b", rf"\b{_REPORTS_EN}\s+differ\b",
+                  rf"\b{_REPORTS_EN}\s+(?:that\s+)?(?:do|does|did){_NOT_EN}\s+(?:fully\s+|entirely\s+|quite\s+)?match\b"]),
+}
+"""IA-424 (14 days of readers' chronicles to 16-dic-2026 and the v4 LAB sample of the same day): what calls the news a sentence cites
+contradictory - «hay informaciones contradictorias», «las informaciones no coinciden», «las fuentes difieren», «se contradicen», "conflicting
+reports", "reports conflict", "sources differ". Whether two items contradict each other is the classifier's to say (``fbi.ai.evidence
+.classify``: the same player, opposite assertions, comparable sources), and it says so with the status ``CONTRADICTORY``. Of 357 Spanish
+sentences of v3 that said it, 7 cited such an item; the rest told as contradictory items that agree («…Bernat aparece como baja» and «…no
+contará con Juan Bernat»), items of different players (four of Le Havre, «…se contradicen sobre Satka, Tanase, Christou y Mayambela»),
+the same player under two spellings, or a single item («Informaciones contradictorias indican que Truter califica la preparación de buena»):
+a clash no source reports. Only RUMOUR_WORDS' words of a clash are here: a «versiones» or a «rumor» is no contradiction."""
+CLASH_WORDS: Final = (
+    r"contradic", r"contraddi", r"contradit", r"widerspr", r"tegenstrijd", r"tegenspr", r"celisk", r"sprzeczn", r"rozpor", r"protichudn",
+    r"ellentmond", r"motstrid", r"modstrid", r"motsag", r"modsig", r"ristiriit", r"proturjec", r"protivrec", r"oprecn", r"bertentangan",
+    r"simpang siur", r"mau thuan", r"discordan", r"divergen", r"no coincid", r"non coincid", r"nao coincid", r"difier", r"discrepa",
+    r"desmient", r"desmint", r"smenti", r"dementi", r"\bdenied\b", r"\bdenies\b", r"conflict", r"\bdiffer(?:s|ed|ing)?\b", r"\bversiones\b",
+    r"\bversoes\b", r"\bversions\b", r"\botras? fuentes?\b", r"\botros? medios?\b", r"\b(?:an)?other (?:reports?|sources?|outlets?)\b",
+    r"\baltr[ae] font[ei]\b", r"\boutras? fontes?\b", r"\bautres? sources?\b", r"\banderen? quellen?\b", r"\bandere bronn?en\b", r"mientras que otr", r"whereas other", r"while other", r"aunque otr", r"pero otr", r"segun otr", r"according to other",
+    r"por el contrario", r"on the other hand", r"in contrast", r"contrary to", r"en contraste", r"al contrario", r"a diferencia de otr",
+    r"unlike other",
+    "\u77db\u76fe", "\u98df\u3044\u9055", "\u4e0d\u4e00\u81f4",  # Chinese and Japanese: maodun, kuichiga(u), buyizhi
+    "\ubaa8\uc21c",  # Korean: mosun
+    "\u062a\u0646\u0627\u0642\u0636", "\u062a\u0636\u0627\u0631\u0628", "\u0645\u062a\u0636\u0627\u0631\u0628",  # Arabic, Persian: tanaqud, tadarub
+    "\u03b1\u03bd\u03c4\u03b9\u03c6\u03b1", "\u03b1\u03bd\u03c4\u03b9\u03b8\u03b5\u03c3", "\u03b1\u03bd\u03c4\u03b9\u03ba\u03c1\u03bf\u03c5",  # Greek: antifa-, antithes-, antikrou-
+    "\u0e02\u0e31\u0e14\u0e41\u0e22\u0e49\u0e07",  # Thai: khat yaeng
+    "\u043f\u0440\u043e\u0442\u0438\u0432\u043e\u0440\u0435\u0447", "\u043f\u0440\u043e\u0442\u0438\u0440\u0456\u0447",  # Russian, Ukrainian: protivorech-, protirich-
+    "\u0441\u0443\u043f\u0435\u0440\u0435\u0447\u043b",  # Ukrainian: superechl-
+    "\u05e1\u05d5\u05ea\u05e8",  # Hebrew: soter
+    "\u0935\u093f\u0930\u094b\u0927\u093e\u092d\u093e\u0938",  # Hindi: virodhabhas
+)
+CLASH_CLAIM: Final = re.compile("|".join(fold(w) for w in CLASH_WORDS))
+"""IA-424: a cited claim that itself tells a clash, in whatever language the research wrote it («según otras fuentes…», «notizie
+discordanti», "denied by the club", «çelişkili», a Chinese claim that says the reports contradict each other): a sentence that tells it so
+only reports it. Read on the folded claim, the words folded the same way (Thai's tone marks, Hangul's syllables)."""
 ATTRIBUTION: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bsegun\b", r"\binforma\w*", r"\bapunta\w*", r"\bpublica\w*", r"\breport\w*", r"\bpodria\w*", r"\bprobabl\w*",
                   r"\bal parecer\b", r"\bse espera\b", r"\bmedios?\b", r"\bprensa\b"]),
@@ -4969,6 +5008,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
             return f"a rumour or a contradiction ({weak[0].ref}) outside the risks"
         if weak and RUMOUR_WORDS[lang].search(folded) is None:
             return "a rumour or a contradiction not called one"
+        if (m := CONTRADICTION_SAID[lang].search(folded)) is not None and not any(n.status == "CONTRADICTORY" for n in cited_news) \
+                and not any(CLASH_CLAIM.search(fold(n.claim)) for n in cited_news):
+            return (f"calls the news it cites contradictory ({m.group(0)!r}), but none of them is CONTRADICTORY: what agrees, or is of "
+                    "different players, is no contradiction (a rumour is called 'rumor sin confirmar' / 'unconfirmed rumour')")  # IA-424
         if all(n.status == "PROBABLE" for n in cited_news) and ATTRIBUTION[lang].search(folded) is None:
             return "a probable item told as a fact (attribute it)"
     whole = fold(text)

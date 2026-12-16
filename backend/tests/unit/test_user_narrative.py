@@ -2360,7 +2360,31 @@ def test_a_contradiction_named_with_its_reports_is_called_one_ia048(lang: str, t
     that stood between them («Reports on Mohamed Salah conflict»)."""
     contradictory = inp(news=(news(101, "CONFIRMED", INJURY, title=TITLE), news(102, "PROBABLE", DOUBT), news(104, "CONTRADICTORY", RUMOUR)))
     assert un.check_sentence(un.SentenceOut(text=text, refs=["E:104"]), lang=lang, section="risks", inp=contradictory) is None
-    assert _risk(text, lang) is None, "a rumour is called one by the same words"
+    assert "none of them is CONTRADICTORY" in (_risk(text, lang) or ""), "IA-424: a rumour is never called a contradiction"
+
+
+def test_news_are_called_contradictory_only_when_one_of_them_is_ia424() -> None:
+    """IA-424 (14 days of readers' chronicles to 16-dic-2026): «hay informaciones contradictorias» of items that agree, of different
+    players or of a single item - a clash no source reports. Whether items contradict each other is the classifier's to say
+    (``CONTRADICTORY``); a cited claim that tells the clash itself («aunque otras fuentes lo dan de baja») is only reported."""
+    table = "Según la tabla de bajas, Juan Bernat aparece como baja del Eibar."
+    radio = "Beteve indica que el Eibar no contará con Juan Bernat."
+    clash = "Según el club, Juan Bernat entrenó con normalidad, aunque otras fuentes lo dan de baja."
+    items = inp(news=(news(201, "RUMOR", table), news(202, "RUMOR", radio), news(203, "CONTRADICTORY", table), news(204, "RUMOR", clash),
+                      news(205, "PROBABLE", radio)))
+
+    def why(text: str, *refs: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="risks", inp=items)
+
+    said = "but none of them is CONTRADICTORY"
+    assert said in (why("Hay informaciones contradictorias sobre la baja de Juan Bernat, rumores sin confirmar.", "E:201", "E:202") or "")
+    assert said in (why("There are conflicting reports on Juan Bernat, unconfirmed rumours.", "E:201", "E:202", lang="en") or "")
+    assert said in (why("Las informaciones sobre Juan Bernat no coinciden, según Beteve.", "E:205") or "")
+    assert said in (why("Reports on Juan Bernat conflict, according to Beteve.", "E:205", lang="en") or "")
+    assert why("Hay informaciones contradictorias sobre la baja de Juan Bernat.", "E:201", "E:203") is None, "one is CONTRADICTORY"
+    assert why("Las fuentes difieren sobre Juan Bernat: un rumor sin confirmar lo da de baja.", "E:204") is None, "the claim tells it"
+    assert why("Un rumor sin confirmar da de baja a Juan Bernat.", "E:201", "E:202") is None, "a rumour called a rumour"
+    assert why("Según Beteve, el Eibar no contará con Juan Bernat.", "E:205") is None
 
 
 @pytest.mark.parametrize(("lang", "text"), [
