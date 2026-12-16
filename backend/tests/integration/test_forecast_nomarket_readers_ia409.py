@@ -52,9 +52,9 @@ def test_the_switch_off_hides_a_figure_with_no_price_and_on_gives_its_signed_cal
     assert (ou["calibration"], ou["basis"]) == ("CALIBRATED", "champion")
     assert {o["low"] for o in ou["outcomes"]} == {None} and {o["high"] for o in ou["outcomes"]} == {None}
     got = {o["selection"]: Decimal(str(o["probability"])) for o in ou["outcomes"]}
-    model = {r["selection"]: float(r["p_model"]) for r in world.stored(fid, "OU") if r["version"] == "forecast-v1"}
-    total = sum(model.values())
-    want = store.Stored(0, "OU", 2.5, {"Over": (0.02, 0.46)}, known).apply({k: v / total for k, v in model.items()})
+    raw = {r["selection"]: float(r["p_model"]) for r in world.stored(fid, "OU") if r["version"] == "forecast-v1"}
+    total = sum(raw.values())
+    want = store.Stored(0, "OU", 2.5, {"Over": (0.02, 0.46)}, known).apply({k: v / total for k, v in raw.items()})
     assert all(abs(float(got[s]) - want[s]) < 1e-5 for s in want)
 
     preview = client(db, "SUPER_ADMIN", monkeypatch, users=True).get(url(fid, preview=True)).json()
