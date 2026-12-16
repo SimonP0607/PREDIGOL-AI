@@ -62,7 +62,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai import cache, extract_v2, gates, research, source_policy
 from fbi.ai.absences import absences_as_of
-from fbi.ai.budget_v3 import exa_budget
+from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.collectors import (
     EARLY_TTL,
     EXTRACT_TTL,
@@ -414,7 +414,7 @@ def _research(conn: psycopg.Connection[Any], settings: AiSettings, match: Match,
             max_age = cache.ttl_for(topic, nearest_kickoff=min(e.nearest_kickoff for e in missing), at=at)
             payload = cache.get(conn, "search", key, at=at, max_age=max_age)
             if payload is None:
-                if exa_envelope and not exa_budget(conn, at=at, settings=settings).allowed:
+                if exa_envelope and not exa_budget(conn, at=at, settings=settings, keep=EXA_RESERVE).allowed:  # IA-402: behind the matches
                     out.skipped = "budget_exa"  # Exa's own envelope (budget v3): spent for the month, or for today
                     break
                 engine = settings.search or "exa"

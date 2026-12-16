@@ -193,7 +193,7 @@ def world(monkeypatch: pytest.MonkeyPatch, *, exa_allowed: bool = True, gate: bo
                                                                                          "state": "OK"})())
     monkeypatch.setattr(collectors, "effective_tier", lambda b, tier, settings: "bulk")
     monkeypatch.setattr(gates, "enabled", lambda conn, settings, name, **kw: gate)
-    monkeypatch.setattr(collectors, "exa_budget", lambda conn, at, settings: _Budget(exa_allowed))
+    monkeypatch.setattr(collectors, "exa_budget", lambda conn, at, settings, keep=Decimal(0): _Budget(exa_allowed))
     monkeypatch.setattr(cache, "get", lambda conn, scope, key, at, **kw: store.get(f"{scope}:{key}"))
     monkeypatch.setattr(cache, "put", lambda conn, scope, key, payload, at, ttl: store.__setitem__(f"{scope}:{key}", payload))
     monkeypatch.setattr(collectors, "tier_of", lambda conn, domain: "media" if known and domain == "marca.com" else "unknown")
