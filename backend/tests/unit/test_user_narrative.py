@@ -1419,6 +1419,48 @@ def test_a_figure_of_every_match_hung_on_a_record_at_a_ground_ia419() -> None:
     assert told is not None and "as one of the record at a ground it is hung on" in told
 
 
+def test_a_ground_that_opens_the_sentence_frames_its_streak_and_its_figures_ia425() -> None:
+    """IA-425 (readers' chronicles of 16-dic-2026): «Como visitante, el equipo suma dos victorias y cuatro empates en ocho partidos, sin
+    derrotas» of a SC Delhi with two defeats in its eight away (its «sin derrotas» was of every ground), and «Como visitante tiene un
+    registro de una victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles esperados…», expected goals of every match: the
+    ground opens the sentence and frames its first predicate."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def run(side: str, team: str, n: int, kind: str = "streak_unbeaten") -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, kind, side=side, team=team, n=n)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=9)
+
+    def said(text: str, lang: str, *facts: story.Fact, home: str = "Odisha", away: str = "SC Delhi") -> str:
+        of = inp(news=(), home=home, away=away, facts=facts)
+        return un.check_sentence(un.SentenceOut(text=text, refs=sorted({f.ref for f in facts})), lang=lang, section="away", inp=of) or ""
+
+    delhi = (record("away", "SC Delhi", 8, 2, 4, 2), run("away", "SC Delhi", 6))
+    assert "tells a streak away" in said("Como visitante, el equipo suma dos victorias y cuatro empates en ocho partidos, sin derrotas.",
+                                         "es", *delhi)
+    assert "tells a streak away" in said("Away from home, the side has two wins and four draws in eight matches, unbeaten.", "en", *delhi)
+    clean = (record("away", "SC Delhi", 8, 4, 4, 0), run("away", "SC Delhi", 6))
+    assert said("Como visitante, el equipo suma cuatro victorias y cuatro empates en ocho partidos, sin derrotas.", "es", *clean) == ""
+    assert said("Como visitante ganó dos de sus últimos ocho partidos, y lleva seis partidos sin perder.", "es", *delhi) == "", "a new predicate"
+    assert said("Lleva seis partidos sin perder, y como visitante suma dos victorias y cuatro empates en ocho partidos.", "es", *delhi) == ""
+    home = (record("home", "Odisha", 6, 4, 1, 1), run("home", "Odisha", 5))
+    assert said("At home they have four wins, one draw and one defeat in six matches, and have not lost in five matches.", "en", *home) == ""
+    assert said("Away from home they have won two of eight matches, with four draws and two defeats, although they have gone six matches "
+                "unbeaten.", "en", *delhi) == "", "a clause of its own"
+    assert "tells a streak at home" in said("At home they have won four of their last six matches, with one draw and no defeats in that "
+                                            "stretch.", "en", *home)
+    cov = (record("away", "Coventry", 5, 1, 1, 3), xg("away", "Coventry", 1.22, 1.14))
+    hung = "as one of the record at a ground it is hung on"
+    assert hung in said("Como visitante tiene un registro de una victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles "
+                        "esperados a favor y 1,14 en contra por partido.", "es", *cov, away="Coventry")
+    assert hung in said("Away it has a record of one win, one draw and three defeats in five matches, with 1.22 expected goals for and "
+                        "1.14 against per match.", "en", *cov, away="Coventry")
+    assert said("Como visitante tiene una victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles esperados a favor y 1,14 en "
+                "contra por partido en sus últimos nueve.", "es", *cov, away="Coventry") == "", "with a count of its own"
+
+
 def test_a_figure_coordinated_with_a_record_and_a_first_meeting_of_sides_that_met_ia420() -> None:
     """IA-420 (14 days of readers' chronicles): «En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6
     goles esperados por partido frente a 1,32 concedidos» of an Enppi whose 1,6 is of every ground (13 sentences more than IA-419's), and «Es

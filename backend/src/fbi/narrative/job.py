@@ -3189,6 +3189,43 @@ def _apposed_claim(plain: str, whole: str, lang: str, m: re.Match[str], kind: st
     return None
 
 
+GROUND_FRAME: Final = "IA-425"
+"""IA-425 (readers' chronicles of 16-dic-2026): a ground that OPENS the sentence frames all of its first predicate - «Como visitante, el
+equipo suma dos victorias y cuatro empates en ocho partidos, sin derrotas» of a SC Delhi whose record away is two wins, four draws and
+two defeats in eight (its «sin derrotas» was of its last six matches of every ground), and «Como visitante tiene un registro de una
+victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles esperados a favor…», expected goals of every match hung on the
+record away. IA-359 reads a streak with its ground right beside it and IA-419 the record's clause after its last comma, which the commas
+of the record's own list («una victoria, un empate y tres derrotas») cut before the ground. A frame holds up to the next predicate
+(«…, y lleva…», ``NEXT_PREDICATE``), a frame of its own («En sus últimos seis…», ``LAST_FRAME``) or a clause of its own (``FRAME_BREAK``).
+14 days of readers' chronicles: 6 sentences of 4 chronicles, all false."""
+
+
+FRAME_BREAK: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"(?:^|[\s,;])(?:aunque|pero|mientras(?: que)?|si bien|sin embargo|no obstante)\b"),
+    "en": re.compile(r"(?:^|[\s,;])(?:although|though|but|while|whereas|yet|however)\b"),
+}
+"""IA-425: a clause of its own («…, aunque lleva cuatro partidos sin perder», "…, although they have gone four unbeaten") ends a
+frame."""
+
+
+def _framed_ground(text: str, lang: str, at: int, end: int | None = None) -> tuple[str, re.Match[str]] | None:
+    """IA-425 (``GROUND_FRAME``): the ground that opens the clause holding [at, end) (from the last «;», «:», «.» or bracket before
+    it, an ellipsis aside) and still frames it - no other predicate (``NEXT_PREDICATE``, read up to ``end``: «…, and have not lost
+    in…»), frame (``LAST_FRAME``) or clause (``FRAME_BREAK``) in between: (home | away, the match), or None."""
+    lo = max((m.end() for m in re.finditer(r"(?<![\d.])[;:.()](?![\d.])", text[:at])), default=0)
+    clause = text[lo:at]
+    lead = len(clause) - len(clause.lstrip())
+    found = [(side, m) for side, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang]))
+             if (m := rx.match(clause, lead)) is not None]
+    if not found:
+        return None
+    side, m = found[0]
+    between = text[lo + m.end():max(at, end or at)]
+    if NEXT_PREDICATE[lang].search(between) or LAST_FRAME[lang].search(between) or FRAME_BREAK[lang].search(between):
+        return None
+    return side, m
+
+
 def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
     """IA-359: a streak said AT A GROUND (``STREAK_VENUE``) that nothing cited holds: neither the side's ``venue_record`` (the ground it plays
     today) nor its cited last results, read in order (1, 2, 3… with none missing), at that ground. The side is the last one named before the
@@ -3234,6 +3271,11 @@ def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
                     claims.append((m.start(), kind, side, said, None, said))
         if (apposed := _apposed_claim(plain, whole, lang, m, kind, marks)) is not None:  # IA-417
             claims.append(apposed)
+        elif not any(c[0] == m.start() for c in claims) and (
+                framed := _framed_ground(plain, lang, m.start(), m.end())) is not None:
+            after = COUNT_AFTER[lang].match(plain[m.end():])
+            counted = whole[m.start():m.end() + (after.end() if after is not None else 0)]
+            claims.append((m.start(), kind, framed[0], whole[framed[1].start():m.end()], None, counted))  # IA-425
     if lang == "en":
         for m in STREAK_GROUND_ADJ.finditer(plain):
             kind = {"undefeated": "unbeaten", "winning": "wins", "losing": "losses"}.get(m.group("kind"), m.group("kind"))
@@ -3405,7 +3447,8 @@ OWN_COUNT: Final[dict[str, re.Pattern[str]]] = {
 
 def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
     """IA-419 (``HUNG_FIGURE``): a cited figure of every match hung with «, con» / ", with" on the clause of a record at a ground - or,
-    IA-420, coordinated with the record's verb («…y genera», "…and averages", ``COORDINATED``)."""
+    IA-420, coordinated with the record's verb («…y genera», "…and averages", ``COORDINATED``); IA-425, also a record whose ground opens the
+    sentence (``GROUND_FRAME``)."""
     if not any(f.code == "venue_record" for f in cited) or any(f.code.startswith("h2h") for f in cited):
         return None
     figures = [(f.code, float(v)) for f in cited for k in EVERY_GROUND_FIGURES.get(f.code, ())
@@ -3419,6 +3462,8 @@ def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | 
         fig = m.group("fig")
         if not PER_MATCH[lang].search(fig) or OWN_COUNT[lang].search(fig):
             continue
+        if not ground.search(clause) and _framed_ground(whole, lang, m.start()) is not None:  # IA-425: the ground opens the sentence
+            clause = re.split(r"(?<!\d)[;:.()](?!\d)", whole[:m.start()])[-1]
         if not ground.search(clause) or not re.search(rf"\b{_N[lang]}\b", clause) or re.search(r"\d+\s*-\s*\d+", clause):
             continue
         for told in re.findall(r"\d+[.,]\d+", fig):
