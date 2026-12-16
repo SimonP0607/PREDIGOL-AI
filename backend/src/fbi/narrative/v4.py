@@ -373,13 +373,17 @@ META: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:registro|datos?)(?: de \w+)? (?:que se muestran?|disponibles?|que tenemos)\b"
                      r"|\bno (?:aparecen?|figuran?|constan?) en (?:el|los|la|las) (?:registro|datos|tabla|informacion)\b"
                      r"|\b(?:como|segun) (?:ya )?(?:se ha |hemos )?(?:descrito|dicho|visto|indicado|senalado|mencionado|comentado|explicado)"
-                     r" (?:mas )?(?:arriba|antes|anteriormente)\b"),
+                     r" (?:mas )?(?:arriba|antes|anteriormente)\b"
+                     r"|\b(?:expuest|descrit|mencionad|indicad|senalad|detallad|comentad|explicad|citad)[oa]s? (?:mas )?arriba\b|\bpredigol\b"),
     "en": re.compile(r"\b(?:record|data) (?:shown|available|we have)\b|\b(?:is|are) not (?:in|shown in|listed in) the (?:record|data)\b"
-                     r"|\bas (?:already )?(?:described|noted|mentioned|said|seen|shown|explained) (?:above|earlier|before)\b"),
+                     r"|\bas (?:already )?(?:described|noted|mentioned|said|seen|shown|explained) (?:above|earlier|before)\b"
+                     r"|\b(?:set out|described|noted|mentioned|shown|detailed|explained|cited) above\b|\bpredigol\b"),
 }
 """IA-301 (owner's sample, 6-dic-2026): «sus resultados como visitante no aparecen en el registro de sede que se muestra» - a sentence
 about PrediGol's data, not about the match. IA-306 (second sample): «…son los puntos a seguir, según se ha descrito arriba» - a sentence
-about the text. Read on the folded text."""
+about the text. Read on the folded text. IA-423 (the sample of 16-dic-2026, 17:00 UTC): «…el de Leiston como visitante, ambos expuestos
+arriba» and «Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y solo describe el antecedente directo…» - the
+second from the words IA-418 gives the head-to-head («PrediGol has only these»): a sentence never names PrediGol."""
 RUMOUR: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\brumor"), "en": re.compile(r"\brumou?r")}
 """IA-306 (second sample): «Varias bajas… son solo rumor sin confirmar…, entre ellas Stark, Topp y Hojlund», of a Hojlund the provider
 lists OUT: a player the provider gives as out is never told as a rumour."""

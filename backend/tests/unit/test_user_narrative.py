@@ -1515,6 +1515,70 @@ def test_a_total_told_with_its_participle_and_an_outlet_named_but_not_cited_ia42
     assert un._host("www.Record.pt") == "record.pt" and un._host("Marca") is None
 
 
+def test_todays_ground_a_count_beside_a_record_and_a_possessive_of_the_other_side_ia423() -> None:
+    """IA-423 (the v4 LAB sample of 16-dic-2026, 17:00 UTC): of the second leg of Colombia's final at Bucaramanga's ground, «Es la final
+    de vuelta…, disputada en el campo de Santa Fe, donde Bucaramanga ganó la ida 2-0 en el campo de Santa Fe» and «…obliga a Santa Fe a
+    responder en su propio campo»; «…frente a un Bishop's Stortford que llega con dos derrotas en sus últimos tres partidos», unjudged
+    because the streak's reference also cites the record at a ground; and «Su último resultado…» of Göztepe right after Amed."""
+    def said(text: str, lang: str = "es", **tie: Any) -> str:
+        of = inp(news=(), home="Bucaramanga", away="Santa Fe", competition="Primera A", tie=tie,
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Primera A", round="Clausura - Final"),))
+        return un._ground_problem(un.fold(text), lang, of, text) or ""
+
+    final = {"kind": "second_leg"}
+    assert "puts today's match at Santa Fe's ground" in said(
+        "Es la final de vuelta de la Primera A Clausura, disputada en el campo de Santa Fe, donde Bucaramanga ganó la ida 2-0 en el campo "
+        "de Santa Fe.", **final)
+    assert "tells Santa Fe to play today on its own ground" in said(
+        "La ventaja de 2-0 de Bucaramanga obliga a Santa Fe a responder en su propio campo en el partido decisivo.", **final)
+    assert "tells Santa Fe to play today on its own ground" in said(
+        "Bucaramanga's 2-0 lead forces Santa Fe to respond on their own ground in the decisive match.", "en", **final)
+    # another match's ground, told with its own words, stays
+    assert said("La ida, disputada en el estadio de Santa Fe, la ganó Bucaramanga 2-0.", **final) == ""
+    assert said("El último enfrentamiento, disputado en el campo de Santa Fe hace dos meses, terminó 2-1.", **final) == ""
+    assert said("Santa Fe ganó 2-1 en su propio campo hace dos meses.", **final) == ""
+    assert said("La vuelta, disputada en el campo de Santa Fe, decidirá el título.") == "", "the return leg of a first leg"
+    assert said("Bucaramanga recibe a Santa Fe, que responderá en su propio campo en la vuelta.") == "", "the return leg of a first leg"
+
+    # a count of all the last matches, in a sentence that also cites a record at a ground
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def form(side: str, team: str, seq: str) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"))
+
+    cited = [record("away", "Worcester City", 4, 3, 0, 1),
+             F("P:dossier.teams.away", "away", "streak_unbeaten", side="away", team="Worcester City", n=4),
+             form("home", "Bishop's Stortford", "DLWWLD")]
+    beside = ("El partido se decidirá por si el Worcester City mantiene su racha de cuatro partidos sin perder frente a un Bishop's "
+              "Stortford que llega con dos derrotas en sus últimos tres partidos.")
+    assert "that the cited results contradict" in (un._record_problem(un.fold(beside), "es", cited) or "")
+    assert un._record_problem(un.fold(beside.replace("dos derrotas", "una derrota")), "es", cited) is None
+    assert un._record_problem(un.fold("Como visitante, el Worcester City ha ganado tres de sus últimos cuatro."), "es", cited) is None, (
+        "a count at a ground is IA-384's")
+    assert un._record_problem(un.fold("It is worth following whether Worcester City keep their away record, with 3 wins in their last 4 "
+                                      "matches at this venue."), "en", cited) is None
+    assert un._record_problem(un.fold("El rendimiento visitante del Worcester City, con tres victorias en sus últimos cuatro partidos "
+                                      "allí, es la clave."), "es", cited) is None
+    assert "contradict" in (un._record_problem(un.fold(
+        "Bishop's Stortford have lost two of their last three matches and have not won most of their recent home games."), "en", cited)
+        or ""), "the ground of the next predicate is not this count's"
+
+    # «su» of the other side, named last, in a paragraph that tells both
+    data = good()
+    data["es"]["summary"] = [S("El Liverpool visita al Manchester United en la jornada 9 de la Premier League.", "P:fixture"),
+                             S("Su último resultado fue un 3-0 al Everton como visitante.", "P:results.away.1")]
+    data["en"]["summary"] = [S("Liverpool visit Manchester United on matchday 9 of the Premier League.", "P:fixture"),
+                             S("Their latest result was a 3-0 win at Everton.", "P:results.away.1")]
+    refused = un.validate(un.NarrativeOut.model_validate(data), inp())
+    assert [p.where for p in refused.problems if "(IA-423)" in p.why] == ["es.summary[1]", "en.summary[1]"]
+    data["es"]["summary"][0] = S("El Manchester United recibe al Liverpool en la jornada 9 de la Premier League.", "P:fixture")
+    data["en"]["summary"][0] = S("Manchester United host Liverpool on matchday 9 of the Premier League.", "P:fixture")
+    assert not [p for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if "(IA-423)" in p.why], (
+        "the side named last is the possessive's own")
+
+
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
     """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
     que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its

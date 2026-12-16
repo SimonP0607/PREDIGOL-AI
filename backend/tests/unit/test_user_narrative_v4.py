@@ -166,6 +166,24 @@ def test_the_v3_asks_again_after_a_wrong_shape_and_keeps_its_prompt_ia314() -> N
     assert "two keys" in v4.SPEC.shape_hint and v4.SYSTEM.rstrip().endswith(v4.OUTPUT_TEXT)
 
 
+def test_a_sentence_names_neither_predigol_nor_the_text_above_ia423() -> None:
+    """IA-423 (the LAB sample of 16-dic-2026, 17:00 UTC): «Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y
+    solo describe el antecedente directo…» - from IA-418's words for the head-to-head - and «…el de Leiston como visitante, ambos
+    expuestos arriba»."""
+    inp = _inp(())
+
+    def why(text: str, section: str = "h2h", lang: str = "es") -> str | None:
+        return v4.extra_check(SentenceOut(text=text, refs=["P:h2h" if section == "h2h" else "P:form.home"]), lang, section, inp)
+
+    meta = "a sentence about the data, not about the match"
+    assert why("Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y solo describe el antecedente directo.") == meta
+    assert why("Conviene seguir el rendimiento de Halesowen Town en casa y el de Leiston como visitante, ambos expuestos arriba.",
+               section="closing") == meta
+    assert why("It is the only meeting PrediGol has between the two sides.", lang="en") == meta
+    assert why("Both records, set out above, are the ones to follow.", section="closing", lang="en") == meta
+    assert why("Arriba en la tabla, el Leiston busca su tercera victoria seguida.", section="closing") is None, "football, not the text"
+
+
 def test_what_the_owners_sample_showed_is_checked_or_fixed_ia301() -> None:
     """IA-301 (the owner's sample of 6-dic-2026): a sentence about the data («no aparecen en el registro de sede que se muestra») and
     «2.17 goles» in Spanish. A form sentence without its team («Lleva siete partidos sin ganar») is asked against in the prompt."""
