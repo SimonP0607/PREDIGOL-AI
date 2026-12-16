@@ -21,7 +21,7 @@ from .test_market_catalogue import w, world  # noqa: F401  (the hand-built world
 pytestmark = pytest.mark.integration
 
 AT = datetime(2026, 12, 20, 12, tzinfo=UTC)
-KEYS = ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8")
+KEYS = ("EXP-E1", "EXP-E2", "EXP-E3", "EXP-E4", "EXP-E6", "EXP-E7", "EXP-E8", "EXP-E9", "EXP-E10", "EXP-E11")
 
 
 def test_the_count_by_competition_is_the_number_of_matches_the_door_lets_through(db: psycopg.Connection[Any], world: dict[str, int]) -> None:  # noqa: F811
