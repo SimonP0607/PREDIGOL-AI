@@ -189,9 +189,13 @@ def _venue(team: str, side: str, facts: Sequence[Fact]) -> Pair | None:
     if record is None:
         return None
     n = f.params["n"]
+    # IA-426: a record at a ground is the side's LAST matches there (its matches at that ground among its last ten), never all of them:
+    # «En casa, Ajax tiene 6 victorias en 6 partidos» read as every home match of the season (IA-386 refuses it in a model's chronicle)
     if side == "home":
-        return f"En casa, {team} tiene {record[0]} en {n} partidos.", f"At home, {team} has {record[1]} in {n} matches.", [f.ref]
-    return f"Como visitante, {team} tiene {record[0]} en {n} partidos.", f"Away, {team} has {record[1]} in {n} matches.", [f.ref]
+        return (f"En sus últimos {n} partidos en casa, {team} tiene {record[0]}.", f"In its last {n} home matches, {team} has {record[1]}.",
+                [f.ref])
+    return (f"En sus últimos {n} partidos como visitante, {team} tiene {record[0]}.",
+            f"In its last {n} away matches, {team} has {record[1]}.", [f.ref])
 
 
 def _run(team: str, facts: Sequence[Fact]) -> Pair | None:
