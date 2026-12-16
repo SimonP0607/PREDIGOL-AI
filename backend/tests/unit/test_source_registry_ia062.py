@@ -78,13 +78,42 @@ def test_the_authority_per_claim_is_parsed_and_never_guessed() -> None:
 
 def test_the_exclusion_list_blocks_the_four_safe_classes_and_queues_the_doubtful(rules: tuple[registry.DomainRule, ...]) -> None:
     counts = registry.exclusion_counts(rules)
-    assert counts["domains"] == 559, "570 rows, 559 domains"
-    assert counts["actions"] == {"block": 117, "review": 165, "none": 277}
+    assert counts["domains"] == 605, "616 rows, 605 domains: the 559 of the first list and the 46 of IA-401"
+    assert counts["actions"] == {"block": 163, "review": 165, "none": 277}
     by = {r.domain: r for r in rules}
     assert by["exa.ai"].action == "block" and by["mediapronos.com"].action == "block"
     assert by["mediapronos.com"].results == 106 + 7, "a domain listed twice adds its counts"
     assert by["sportsmole.co.uk"].action == "none", "a real outlet is only classified"
     assert {r.domain_class for r in rules if r.action == "block"} == set(registry.BLOCKED_CLASSES)
+
+
+IA401 = ("wmrtips.com", "footybets.io", "pronosticdufoot.com", "bet365.com", "bet365.de", "sportybet.news", "1xbet.kz", "1xbet.tv",
+         "apuestasganadas.com", "apuestasbono.com", "casadeapuestasperu.pe", "casasdeapuestas.com", "pronosticos.co", "t1x2.net",
+         "newsedge.bet", "topfootballtipster.com", "predictvantage.com", "oufbet.fr", "pariuri1x2.ro", "footballbetbuilder.co.uk",
+         "freebets.com", "bettingnews.baroneracing.com", "oddschecker.com", "afropredict.com", "bettorboss.com", "justyourbet.com",
+         "olimpbet.kz", "eflbets.com", "bagabet.com", "betsuites.com", "kickscore.bet", "mrfixitstips.co.uk", "mybets.today",
+         "nofluffpicks.com", "oracle7prediction.com", "supapicks.com", "superbet.ro", "thetopbookies.com", "tipstercompetition.com",
+         "tipstergrid.com", "pronosticosfutbol.ai", "xbets.ro", "kingbet.net", "euwintips.com", "betflag.it", "bwin.it")
+"""The 46 domains of betting sites and tipsters the owner excluded on 16-dec-2026 (IA-401)."""
+
+
+def test_ia401_the_betting_sites_are_blocked_with_their_subdomains_and_the_first_list_is_kept_byte_for_byte(
+        rules: tuple[registry.DomainRule, ...]) -> None:
+    from fbi.ai.source_policy import suffixes
+
+    by = {r.domain: r for r in rules}
+    assert all(by[d].action == "block" and by[d].domain_class == "apuestas_o_pronosticos" for d in IA401)
+    first = registry.parse_exclusion(registry.read_pinned(registry.EXCLUSION_V1))
+    assert {r.domain for r in first} | set(IA401) == set(by) and not {r.domain for r in first} & set(IA401), "the first list, and the 46"
+    assert registry.EXCLUSION.path.read_bytes().startswith(registry.EXCLUSION_V1.path.read_bytes()), "appended, nothing of v1 changed"
+
+    def blocked(host: str) -> bool:
+        return any(by[s].action == "block" for s in suffixes(host) if s in by)
+
+    for host in ("news.bet365.com", "news.bet365.de", "tribuna.1xbet.kz", "arena.olimpbet.kz", "sportnews.betflag.it"):
+        assert blocked(host), f"{host}: a domain blocks its subdomains"
+    for host in ("realbetisbalompie.es", "jp.realbetisbalompie.es", "mundobetis.com", "beteve.cat", "der-betze-brennt.de"):
+        assert not blocked(host), f"{host}: «bet» in the name is not a betting site (Real Betis, Betevé, a Kaiserslautern fan site)"
 
 
 def test_a_domain_with_two_classes_is_refused() -> None:
