@@ -306,6 +306,34 @@ shadow for the diagnosis) showed which: a ``news`` list put inside es and en (th
 invented ``form_placeholder``. IA-285 takes news out of v4's answer altogether and names the forbidden keys."""
 
 
+LAST_ONES: Final = "IA-418"
+"""IA-418 (the two v4 samples of the LAB of 16-dic-2026, 48 matches, 65 attempts refused): the three refusals that came back most were
+the model's own reading of what the code gives it - 12 attempts in 10 matches told a side's record at a ground as all its matches there
+(«sus seis partidos como visitante»: IA-386; the record is of its LAST matches there), 11 in 9 told how many times the two have met
+(«se han enfrentado ocho veces»: IA-381; the head-to-head is their last meetings PrediGol has) and 4 in 3 made the head-to-head a cause
+(«así que…»: it is a DESCRIPTIVE factor). Each refused attempt costs a call, and one left in a paragraph that cannot do without it costs
+the chronicle (2 of the 4 refused). The v4's words for those facts now say it as the checks read it - «en sus últimos [n]…» - and that the
+record of a ground never goes in one sentence with a figure of every match (the second sample's ~10 sentences that read as the ground's
+goals). Only v4 (the LAB): the readers' v3 keeps its words, so no readers' chronicle is written again for this."""
+V4_WORDS: Final[tuple[tuple[str, str], ...]] = (
+    ("- h2h: the head-to-head in 90 minutes: [n] meetings, [home_wins] wins of [home], [draws] draws, [away_wins] wins of [away]",
+     "- h2h: their LAST [n] meetings in 90 minutes - PrediGol has only these, never every meeting they ever played: [home_wins] wins of "
+     "[home], [draws] draws, [away_wins] wins of [away]. Say «en sus últimos [n] enfrentamientos» / «in their last [n] meetings»; never «se "
+     "han enfrentado [n] veces» / «have met [n] times». With [n] 1 it is the one meeting of h2h_meeting: tell that meeting, never this "
+     "count («en sus últimos 1 enfrentamientos»)"),
+    ("- venue_record: the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
+     "other: [wins], [draws] and [losses] in [n] matches",
+     "- venue_record: the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
+     "other: [wins], [draws] and [losses] in its LAST [n] matches there, never all of them. Say «en sus últimos [n] partidos en casa» / «in "
+     "its last [n] home matches»; never «sus [n] partidos en casa» / «all [n] of its home matches». Never in one sentence with a figure of "
+     "every match (form's goals, xg): the reader would take it for one of that ground"),
+    ("- h2h: the last meetings between the two with their score, and what they show.\n",
+     "- h2h: the last meetings between the two with their score, latest first, and what they show - never as a cause of today's match («así "
+     "que», «por eso», «so», «therefore»): the head-to-head only describes.\n"),
+)
+"""IA-418: v3's words for these facts and v4's (``LAST_ONES``)."""
+
+
 def _system() -> str:
     s = job.SYSTEM  # IA-355: the readers' chronicle's rules, in which the code writes the table (until then, SYSTEM_TABLE_BY_MODEL)
     a, b = s.index(_START), s.index(_END)
@@ -315,6 +343,9 @@ def _system() -> str:
     s = s[:t] + s[u:]
     s = s.replace(" translate: news items to put into English.", "")  # IA-285: v4 translates nothing and answers no news list
     s = s.rstrip("\n") + "\n" + "\n".join(f"- {code}: {meaning}" for code, meaning in EXTRA_GLOSSARY.items())
+    for was, now in V4_WORDS:  # IA-418
+        assert s.count(was) == 1, was[:60]
+        s = s.replace(was, now)
     s += "\n\n" + OUTPUT_TEXT
     s = s.replace("Quote someone only if the claim itself quotes him; never invent a statement, a quote or a curiosity.",
                   "Never quote anyone literally and never use quotation marks: tell what was said in your own words, attributed; never "

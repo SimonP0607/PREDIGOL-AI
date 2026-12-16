@@ -355,5 +355,19 @@ def test_the_v4s_instruction_tells_nothing_of_the_table_ia355() -> None:
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in s
     assert "You are not given the table: PrediGol writes it itself." in s
     assert "the same place, the same distance" not in v4.PLAN_TEXT
-    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "a7cc3c4aa44fb695", (
-        "IA-355 (12-dic-2026): the v4's instruction its next sample is read with - a change here is a change of the v4, made on purpose")
+    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "226e92e0bac4ff3d", (
+        "IA-355 (12-dic-2026), IA-418 (16-dic-2026): the v4's instruction its next sample is read with - a change here is a change of the "
+        "v4, made on purpose")
+
+
+def test_the_v4_tells_the_last_ones_as_its_checks_read_them_ia418() -> None:
+    """IA-418: in the two LAB samples of 16-dic-2026 (48 matches), 12 attempts in 10 matches told a side's record at a ground as all its
+    matches there and 11 in 9 how many times the two have met - both refused (IA-386, IA-381) - and 4 in 3 made the head-to-head a cause.
+    The v4's words for those facts say «en sus últimos [n]…»; the readers' v3 keeps its own (no chronicle of theirs is written again)."""
+    s = v4.SYSTEM
+    assert "«en sus últimos [n] enfrentamientos»" in s and "never «se han enfrentado [n] veces»" in s
+    assert "in its LAST [n] matches there, never all of them" in s and "never «sus [n] partidos en casa»" in s
+    assert "Never in one sentence with a figure of every match" in s and "the head-to-head only describes" in s
+    assert all(was not in s for was, _ in v4.V4_WORDS), "the old words are gone from the v4"
+    assert all(now not in job.SYSTEM for _, now in v4.V4_WORDS), "the readers' v3 keeps its words"
+    assert v4.V4_WORDS[0][0] in job.SYSTEM and v4.V4_WORDS[1][0] in job.SYSTEM
