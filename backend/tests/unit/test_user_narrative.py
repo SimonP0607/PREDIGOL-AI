@@ -1375,6 +1375,90 @@ def test_a_streak_hung_on_a_ground_with_a_comma_is_a_streak_there_ia417() -> Non
     assert streak("Recuerda la solidez en casa del Mirandés, con ocho partidos sin perder.", "es", record("home", "Atalanta", 5, 3, 1, 1)) == ""
 
 
+def test_a_figure_of_every_match_hung_on_a_record_at_a_ground_ia419() -> None:
+    """IA-419: «Como visitante ha ganado dos de sus cinco partidos y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por
+    partido» of a Kawasaki Frontale whose 1,49 and 1,24 are of its last seven matches with expected goals, at both grounds - the reader
+    takes them for its five away matches. 14 days of readers' chronicles told 18 such sentences in 13 chronicles; with their own count
+    («en los últimos diez», "over ten matches") they are told of other matches and stay."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=7)
+
+    def form(side: str, team: str, gf: float, ga: float) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence="WLWLWL", n=6, wins=3, draws=0, losses=3, goals_for=gf,
+                 goals_against=ga)
+
+    def hung(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._hung_figure_problem(un.fold(text), lang, list(facts)) or ""
+
+    kaw = (record("away", "Kawasaki Frontale", 5, 2, 0, 3), xg("away", "Kawasaki Frontale", 1.49, 1.24))
+    es = "Como visitante ha ganado dos de sus cinco partidos y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por partido."
+    en = "Away from home they have won two of their five matches and lost three, with 1.49 expected goals for and 1.24 against per match."
+    assert "1,49, the cited xg of every ground" in hung(es, "es", *kaw)
+    assert "1.49, the cited xg of every ground" in hung(en, "en", *kaw)
+    assert "the cited form of every ground" in hung("Ha ganado 5 de 6 partidos en casa, con 1,17 goles a favor y 1,0 en contra por partido en "
+                                                    "ese tramo.", "es", record("home", "New England", 6, 5, 0, 1),
+                                                    form("home", "New England", 1.17, 1.0))
+    assert hung("Como visitante ha ganado dos, empatado uno y perdido uno en sus últimos cuatro partidos fuera, con 1,49 goles esperados a "
+                "favor y 1,24 en contra por partido, y Grodowski suma 2 goles.", "es", *kaw), "the record's own commas"
+    # with a count of its own, of the run, or after a result, or a figure nobody cited: not this check's
+    assert hung(es.replace("por partido.", "por partido en los últimos siete."), "es", *kaw) == ""
+    assert hung(en.replace("per match.", "per match over seven matches."), "en", *kaw) == ""
+    assert hung(es.replace("por partido.", "por partido en siete partidos con estadísticas."), "es", *kaw) == ""
+    assert hung("Lleva ocho partidos sin perder y en casa ha ganado cuatro, con 1,49 goles esperados a favor por partido en su racha "
+                "reciente.", "es", *kaw) == ""
+    assert hung("Ganó 3-0 al Portimonense en casa y 2-0 al Vizela como visitante, con 1,49 goles esperados a favor por partido.", "es",
+                *kaw) == ""
+    assert hung(es.replace("1,49", "1,52").replace("1,24", "1,30"), "es", *kaw) == ""
+    assert hung(es, "es", kaw[1]) == "", "no record at a ground cited"
+    # it is one of the checks of every sentence
+    told = un.check_sentence(un.SentenceOut(text=es, refs=["P:dossier.teams.away"]), lang="es", section="away",
+                             inp=inp(facts=FACTS + kaw))
+    assert told is not None and "as one of the record at a ground it is hung on" in told
+
+
+def test_a_figure_coordinated_with_a_record_and_a_first_meeting_of_sides_that_met_ia420() -> None:
+    """IA-420 (14 days of readers' chronicles): «En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6
+    goles esperados por partido frente a 1,32 concedidos» of an Enppi whose 1,6 is of every ground (13 sentences more than IA-419's), and «Es
+    el primer enfrentamiento registrado entre ambos equipos» of a Badalona II - Espanyol II that met four months before (6 sentences)."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float, n: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=n)
+
+    def hung(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._hung_figure_problem(un.fold(text), lang, list(facts)) or ""
+
+    enppi = (record("home", "Enppi", 6, 3, 1, 2), xg("home", "Enppi", 1.6, 1.32, 6))
+    es = ("En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6 goles esperados por partido frente "
+          "a 1,32 concedidos.")
+    assert "1,6, the cited xg of every ground" in hung(es, "es", *enppi)
+    assert "the cited xg of every ground" in hung("At home they have won three of their last six, with one draw and two defeats, and average "
+                                                 "1.6 expected goals per match.", "en", *enppi)
+    # with its own count, said before the verb or after the figure, it is told of other matches
+    sociedad = (record("away", "Real Sociedad", 4, 0, 0, 4), xg("away", "Real Sociedad", 1.8, 2.04, 10))
+    assert hung("Como visitante, el registro de Real Sociedad es de cuatro derrotas en cuatro partidos, y en sus últimos 10 partidos genera "
+                "1,8 goles esperados y concede 2,04 por partido.", "es", *sociedad) == ""
+    assert hung("Away, Real Sociedad have 4 defeats in 4 matches, and over their last 10 matches they create 1.8 expected goals and "
+                "concede 2.04 per match.", "en", *sociedad) == ""
+    assert hung(es.replace("concedidos.", "concedidos en sus últimos diez encuentros con estadísticas."), "es", *enppi) == ""
+    # a first meeting of two sides the story has met
+    met = inp(facts=FACTS)
+    assert "tells a first meeting of two sides that have met" in (un._first_meeting_problem(
+        un.fold("Es el primer enfrentamiento registrado entre ambos equipos en los datos disponibles."), "es", met) or "")
+    assert "tells a first meeting" in (un._first_meeting_problem(un.fold("The two sides have never met."), "en", met) or "")
+    assert un._first_meeting_problem(un.fold("Es el primer enfrentamiento de la temporada entre ambos equipos."), "es", met) is None
+    assert un._first_meeting_problem(un.fold("It is the first meeting between the two sides in the group stage."), "en", met) is None
+    alone = inp(facts=tuple(f for f in FACTS if not f.code.startswith("h2h")))
+    assert un._first_meeting_problem(un.fold("Es el primer enfrentamiento entre ambos equipos."), "es", alone) is None, "never met: true"
+    told = un.check_sentence(un.SentenceOut(text="Es el primer enfrentamiento entre ambos equipos.", refs=["P:fixture"]), lang="es",
+                             section="summary", inp=met)
+    assert told is not None and "tells a first meeting" in told
+
+
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
     """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
     que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
