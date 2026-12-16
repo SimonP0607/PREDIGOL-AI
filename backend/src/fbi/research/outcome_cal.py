@@ -28,8 +28,15 @@ AD-B13 (``fbi.research.protocol.B13``): both teams to score read in the days bef
 unit), calibrated with a ``logit2`` fitted on every outcome (``judge_market``), judged like AD-B12 only on matches from ``PROSPECTIVE_FROM``
 (``measure_market``).
 
-Pure but for the readers (``read_readings``, ``measure``, ``measure_identity``, ``measure_market``): rows in, verdicts out. Nothing is
-written.
+AD-B14 (``fbi.research.protocol.B14``, IA-410): the corners and yellow cards of ``family-v1`` that AD-B07 left without a calibrator
+(``BRANCH_D``: the total corners, who has more corners and the five yellow-card markets but double chance), on branch B's unit. The
+count that settles each market comes through the families' door, read by ``scripts.ia_outcome_cal`` and handed in (``fbi.research`` does
+not import ``fbi.families``: that would close the import cycle of ``tests/unit/test_architecture.py``). Two branches in a fixed order, per
+market and line: D, this calibrator scored as ``judge`` scores it; E, only where D gives NO PASA with its sample, the raw figure scored as
+``judge_identity`` scores it (``branch_d``). A market and line has at most one PASA (``measure_counts``, ``report_counts``).
+
+Pure but for the readers (``read_readings``, ``measure``, ``measure_identity``, ``measure_market``, ``measure_counts``): rows in,
+verdicts out. Nothing is written.
 """
 
 from __future__ import annotations
@@ -88,6 +95,7 @@ INFORMATIVE: Final = "INFORMATIVO"
 """AD-B12's measurement on matches already looked at: reported for comparison, never a verdict."""
 PROTOCOL_IDENTITY: Final = "AD-B12"
 PROTOCOL_MARKET: Final = "AD-B13"
+PROTOCOL_COUNTS: Final = "AD-B14"
 MAX_VS_MARKET: Final = 0.002
 """calib-gate-v1: a calibrated figure with a price is not worse than that price by more than this (AD-B13)."""
 TRAIN_HOURS_A: Final = 48
@@ -184,7 +192,8 @@ class Market:
 
     key: str
     selections: tuple[str, ...]
-    outcome: Callable[[Score, float], str | None] = field(compare=False)
+    outcome: Callable[[Any, float], str | None] = field(compare=False)
+    """What settles it from how the match ended and the line: a ``Score`` (goals) or, in ``BRANCH_D``, the ``Counts`` of its count."""
 
     @property
     def binary(self) -> bool:
@@ -218,6 +227,44 @@ BRANCH_B: Final[Mapping[str, Market]] = {m.key: m for m in (
     Market("DNB_2H", ("Home", "Away"), _half_dnb("2H")),
 )}
 """The goals by half of ``family-v1``; DC_1H and DC_2H are derived from the 1X2 of their half and are not evaluated."""
+
+
+@dataclass(frozen=True, slots=True)
+class Counts:
+    """How many of a thing each side had (corners, yellow cards), as the market's settlement rule counts it."""
+
+    home: int
+    away: int
+
+
+def _count_total(side: str | None) -> Callable[[Counts, float], str | None]:
+    def f(c: Counts, line: float) -> str | None:
+        n = c.home + c.away if side is None else c.home if side == "home" else c.away
+        return None if n == line else "Over" if n > line else "Under"
+    return f
+
+
+def _count_more(c: Counts, line: float) -> str | None:
+    return _result(c.home, c.away)
+
+
+BRANCH_D: Final[Mapping[str, Market]] = {m.key: m for m in (
+    Market("CORNERS_OU", _OVER_UNDER, _count_total(None)),
+    Market("CORNERS_1X2", _RESULT, _count_more),
+    Market("YELLOW_OU", _OVER_UNDER, _count_total(None)),
+    Market("YELLOW_OU_HOME", _OVER_UNDER, _count_total("home")),
+    Market("YELLOW_OU_AWAY", _OVER_UNDER, _count_total("away")),
+    Market("YELLOW_1X2", _RESULT, _count_more),
+)}
+"""AD-B14: the count markets of ``family-v1`` with no calibrator - AD-B07 validated the corners of each side and the cards, and not the
+total corners. CORNERS_DC and YELLOW_DC are derived from who has more of their count and are not evaluated."""
+MEASURES: Final[Mapping[str, str]] = {"CORNERS": "corners_ft", "YELLOW": "yellow_ft"}
+"""The settlement measure (``fbi.market.rules``) of each family of ``BRANCH_D`` (``fbi.families.score.measure_of``: held equal by a test)."""
+
+
+def measure_of(market: str) -> str:
+    """The settlement measure of a market of ``BRANCH_D``."""
+    return MEASURES[market.split("_")[0]]
 
 READINGS_SQL: Final = """
 WITH f AS (
@@ -288,17 +335,25 @@ def _bogota_day(at: datetime) -> date:
     return at.astimezone(DAY_TZ).date()
 
 
-def from_readings(rows: Iterable[Mapping[str, Any]], spec: Market, *, hours: int, priority: Collection[int] = ()) -> list[Obs]:
-    """Rows of ``READINGS_SQL`` as observations (pure): complete readings whose outcome is known (``Market.outcome`` not ``None``)."""
+def from_readings(rows: Iterable[Mapping[str, Any]], spec: Market, *, hours: int, priority: Collection[int] = (),
+                  counts: Mapping[int, Counts] | None = None) -> list[Obs]:
+    """Rows of ``READINGS_SQL`` as observations (pure): complete readings whose outcome is known (``Market.outcome`` not ``None``). With
+    ``counts`` (``BRANCH_D``) the outcome is settled from the match's count instead of its goals, and a match without one does not count."""
     out = []
     for r in rows:
         p = _complete(spec, dict(zip(r["selections"], (float(v) for v in r["p_model"]), strict=True)))
         if p is None:
             continue
-        score = Score(int(r["ft_home"]), int(r["ft_away"]), None if r["ht_home"] is None else int(r["ht_home"]),
-                      None if r["ht_away"] is None else int(r["ht_away"]))
+        ended: Score | Counts | None
+        if counts is None:
+            ended = Score(int(r["ft_home"]), int(r["ft_away"]), None if r["ht_home"] is None else int(r["ht_home"]),
+                          None if r["ht_away"] is None else int(r["ht_away"]))
+        else:
+            ended = counts.get(int(r["fixture_id"]))
+            if ended is None:
+                continue
         line = float(r["line"])
-        outcome = spec.outcome(score, line)
+        outcome = spec.outcome(ended, line)
         if outcome is None:
             continue
         kickoff: datetime = r["kickoff_at"]
@@ -615,6 +670,23 @@ def identity_b(market: str, obs: Sequence[Obs], *, since: datetime, until: datet
     return out
 
 
+def branch_d(market: str, obs: Sequence[Obs], *, seed: int) -> tuple[list[Verdict], list[Verdict]]:
+    """AD-B14 for one market (pure): per line, branch D (the calibrator, as ``judge`` scores it) on the observations from ``EVAL_FROM``
+    and, only where D gives NO PASA with its sample, branch E (the raw figure, as ``judge_identity`` scores it) on the same ones."""
+    spec = BRANCH_D[market]
+    calibrated: list[Verdict] = []
+    raw: list[Verdict] = []
+    for line in sorted({o.line for o in obs}):
+        mine = [o for o in obs if o.line == line]
+        evaluated = [o for o in mine if o.kickoff >= EVAL_FROM]
+        pool = Pool(mine, spec)
+        d = judge("D", spec, line, evaluated, pool, seed=seed)
+        calibrated.append(d)
+        if d.verdict == NO_PASA:
+            raw.append(judge_identity("E", spec, line, evaluated, pool, seed=seed))
+    return calibrated, raw
+
+
 def fit_logistic2(x1: Sequence[float], x2: Sequence[float], y: Sequence[float], *, l2: float = L2, max_iter: int = 60,
                   tol: float = 1e-9) -> tuple[float, float, float]:
     """``fbi.intel.stats.fit_logistic`` with two regressors (a test holds the two equal). Returns (intercept, slope 1, slope 2)."""
@@ -813,6 +885,51 @@ def measure_identity(conn: psycopg.Connection[Any], *, until: datetime, priority
     return out
 
 
+def measure_counts(conn: psycopg.Connection[Any], *, until: datetime, counts: Mapping[str, Mapping[int, Counts]],
+                   priority: Collection[int] = (), markets: Iterable[str] | None = None) -> dict[str, Any]:
+    """AD-B14 (reading only): the corners and yellow cards with no calibrator, branches D and E, stamped with the protocol. ``counts``
+    holds, by settlement measure, the counts of the finished matches from ``FROM_FAMILY`` known at ``until`` (``scripts.ia_outcome_cal``
+    reads them through the families' door)."""
+    seed = protocol.require(PROTOCOL_COUNTS).seed
+    calibrated: list[Verdict] = []
+    raw: list[Verdict] = []
+    for market in (BRANCH_D if markets is None else markets):
+        spec = BRANCH_D[market]
+        rows = read_readings(conn, version=FAMILY, market=market, hours=HOURS_B, since=FROM_FAMILY, until=until)
+        observed = from_readings(rows, spec, hours=HOURS_B, priority=priority, counts=counts.get(measure_of(market), {}))
+        d, e = branch_d(market, observed, seed=seed)
+        calibrated.extend(d)
+        raw.extend(e)
+    return report_counts(calibrated, raw, measured_at=until)
+
+
+PASA_CALIBRATED: Final = "PASA (calibrada)"
+PASA_RAW: Final = "PASA (sin ajuste)"
+
+
+def final_verdict(calibrated: Verdict, raw: Verdict | None) -> str:
+    """AD-B14's verdict of one market and line (pure): D's PASA first; E's only where D gave NO PASA."""
+    if calibrated.verdict in (PASA, PENDIENTE):
+        return PASA_CALIBRATED if calibrated.verdict == PASA else PENDIENTE
+    if raw is None:
+        return NO_PASA
+    return PASA_RAW if raw.verdict == PASA else PENDIENTE if raw.verdict == PENDIENTE else NO_PASA
+
+
+def _line_key(v: Verdict) -> str:
+    return f"{v.market}@{v.line:g}"
+
+
+def report_counts(calibrated: Sequence[Verdict], raw: Sequence[Verdict], *, measured_at: datetime) -> dict[str, Any]:
+    """AD-B14's verdicts stamped with its protocol (pure): branch D, branch E and the one verdict of each market and line."""
+    by_key = {_line_key(v): v for v in raw}
+    return {"version": VERSION, "stamp": protocol.stamp(PROTOCOL_COUNTS), "measured_at": measured_at.isoformat(),
+            "eval_from": EVAL_FROM.isoformat(), "window_days": WINDOW.days,
+            "D": {_line_key(v): v.as_json() for v in calibrated},
+            "E": {_line_key(v): v.as_json() for v in raw},
+            "verdicts": {_line_key(v): final_verdict(v, by_key.get(_line_key(v))) for v in calibrated}}
+
+
 def report(verdicts: Sequence[Verdict], *, measured_at: datetime, key: str = PROTOCOL) -> dict[str, Any]:
     """The verdicts stamped with the protocol (pure)."""
     return {"version": VERSION, "stamp": protocol.stamp(key), "measured_at": measured_at.isoformat(),
@@ -826,6 +943,7 @@ def report(verdicts: Sequence[Verdict], *, measured_at: datetime, key: str = PRO
 __all__ = [
     "BRANCH_A",
     "BRANCH_B",
+    "BRANCH_D",
     "EVAL_FROM",
     "FAMILY",
     "FORECAST",
@@ -835,16 +953,21 @@ __all__ = [
     "INFORMATIVE",
     "L2",
     "MAX_VS_MARKET",
+    "MEASURES",
     "MIN_TRAIN",
     "MIN_TRAIN_DAYS",
+    "PASA_CALIBRATED",
+    "PASA_RAW",
     "PROSPECTIVE_FROM",
     "PROTOCOL",
+    "PROTOCOL_COUNTS",
     "PROTOCOL_IDENTITY",
     "PROTOCOL_MARKET",
     "SETTLE",
     "TRAIN_HOURS_A",
     "VERSION",
     "WINDOW",
+    "Counts",
     "Fit",
     "Market",
     "MarketFit",
@@ -858,7 +981,9 @@ __all__ = [
     "base_rate",
     "branch_a",
     "branch_b",
+    "branch_d",
     "cutoff_of",
+    "final_verdict",
     "fit",
     "fit_logistic",
     "fit_logistic2",
@@ -873,9 +998,12 @@ __all__ = [
     "judge_identity",
     "judge_market",
     "measure",
+    "measure_counts",
     "measure_identity",
     "measure_market",
+    "measure_of",
     "read_market_readings",
     "read_readings",
     "report",
+    "report_counts",
 ]
