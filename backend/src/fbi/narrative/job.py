@@ -781,6 +781,39 @@ def outlet_names(source: str) -> list[str]:
     return [x for x in dict.fromkeys(out) if len(x) >= 3]
 
 
+UNCITED_OUTLET: Final = "IA-421"
+"""IA-421 (the 1.972 readers' chronicles of 2 to 16-dic-2026): 15 sentences of 8 chronicles named as their source an outlet whose news
+they do not cite - «Según diadejogo.pt, Ioannidis está fuera del partido…» citing two items of noticiasaominuto.com and abola.pt; «…según
+diadejogo.pt y record.pt» citing only record.pt; «…según la rueda de prensa del club y nowarsenal.com» citing kickjolly.com and arsenal.com
+(16-dic); «Squawka y Goal.com dan a Schuster, Hickey, Collins y Wilson fuera» citing no news at all. The outlet is in the match's news,
+so its address passes every other check, and the reader is told it said what another outlet said. So an outlet of the match's news named
+by its web address («diadejogo.pt», «Sport.ua») stands only in a sentence that cites a piece of news of that address, or one whose claim
+names it («Un medio informa, citando a Sport.ua, …»). A name with no dot («Record», «Marca») is also a word and is not read."""
+
+
+def _host(source: str) -> str | None:
+    """IA-421: the web address of an outlet as a sentence may name it - without «www.» and in lower case - or None when it has no dot."""
+    m = OUTLET_HOST.match(source.strip())
+    host = (m.group(1) if m is not None else source).strip().lower()
+    return host if "." in host and " " not in host else None
+
+
+def _uncited_outlet_problem(whole: str, cited_news: Sequence[NewsItem], inp: NarrativeInput) -> str | None:
+    """IA-421: an outlet of the match's news named by its address in a sentence that cites none of its news (``UNCITED_OUTLET``).
+    ``whole`` is the folded sentence with the names still in it."""
+    cited = {h for n in cited_news if n.source and (h := _host(n.source)) is not None}
+    claims = " ".join(fold(n.claim) for n in cited_news)
+    for n in inp.news:
+        host = _host(n.source) if n.source else None
+        if host is None or host in cited:
+            continue
+        name = fold(host)
+        said = re.compile(rf"(?<![\w.]){re.escape(name)}(?![\w])")
+        if said.search(whole) is not None and said.search(claims) is None:
+            return f"names an outlet none of the news it cites comes from ({host!r})"
+    return None
+
+
 def _obj(x: Any) -> Mapping[str, Any]:
     return x if isinstance(x, Mapping) else {}
 
@@ -3766,19 +3799,54 @@ sentence that cites a side's results (``venue_record``, ``form``, ``result``, a 
 OWN_TOTAL: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(rf"\btodos sus (?:{_N['es']} )?(?:partidos|encuentros|duelos|compromisos|choques|juegos)\b"
                      rf"|\bsus {_N['es']} (?:partidos|encuentros|duelos|compromisos|choques|juegos)\b"
-                     rf"|\blos {_N['es']} (?:partidos|encuentros|duelos|compromisos) que ha (?:jugado|disputado)\b"),
+                     rf"|\blos {_N['es']} (?:partidos|encuentros|duelos|compromisos) que han? (?:jugado|disputado)\b"
+                     rf"|\blos {_N['es']} (?:(?:partidos|encuentros|duelos|compromisos|choques|juegos) )?(?:disputados|jugados)\b"
+                     rf"|\blos {_N['es']} que han? (?:jugado|disputado)\b"),
     "en": re.compile(rf"\ball (?:{_N['en']} )?(?:of )?(?:their|its) (?:{_N['en']} )?(?:home |away )?(?:league )?(?:matches|games|fixtures|outings)\b"
-                     rf"|\b(?:their|its) {_N['en']} (?:home |away )?(?:league )?(?:matches|games|fixtures|outings)\b"),
+                     rf"|\b(?:their|its) {_N['en']} (?:home |away )?(?:league )?(?:matches|games|fixtures|outings)\b"
+                     rf"|\b(?:all|the) {_N['en']} (?:home |away )?(?:league )?(?:matches|games|fixtures) (?:(?:it|they) (?:has|have) )?played\b"),
 }
 """IA-386: a side's matches told as its whole - «sus cinco partidos», «todos sus encuentros», «los cuatro partidos que ha jugado», "all
-five of their home games", "their four away matches"."""
+five of their home games", "their four away matches". IA-421: also with the participle and with no noun - «los cuatro partidos
+disputados», «los cinco que ha disputado», «los cuatro que han jugado», "all four matches played", "the five matches they have played"."""
 LAST_OR_RECORDED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bultim|\breciente|\bregistr|\bmuestra\b|\bperiodo\b|\bdatos\b|\bdisponibles?\b|\bseguid|\bconsecutiv"),
     "en": re.compile(r"\blast\b|\brecent|\blatest\b|\bon record\b|\brecorded\b|\bsample\b|\b(?:the|this|these) data\b|\bin a row\b"
-                     r"|\bstraight\b|\bconsecutive\b"),
+                     r"|\bstraight\b|\bconsecutive\b|\bin (?:the|their|its) (?:\w+ )?record\b|\bperiod\b|\bspell\b|\bstretch\b"),
 }
 """IA-386: what makes the matches told the last or the recorded ones, not all of them - «últimos», «recientes», «registrados», «de la
-muestra», «del periodo», «de los datos», "last", "recent", "on record" - or a run («seguidos», "in a row"), which IA-384 judges."""
+muestra», «del periodo», «de los datos», "last", "recent", "on record" - or a run («seguidos», "in a row"), which IA-384 judges. IA-421:
+also "in the record" and "in this period", as «en el registro» and «en ese periodo» already were: 9 English sentences of 14 days ("Benfica
+have won all four of their home matches in this period") were refused while their Spanish stood, and the pair went with them."""
+GROUND_TOTAL_SCOPE: Final = "IA-421"
+"""IA-421 (the 1.972 readers' chronicles of 2 to 16-dic-2026): 25 sentences of 18 chronicles told a record at one ground as all of its
+matches there in words IA-386 did not read - «Como local ganó los cuatro partidos disputados» (Lyon W, 16-dic), «Como visitante ha perdido
+los cinco partidos disputados», «en casa ha ganado los cinco que ha disputado», «Como visitantes han ganado los cuatro partidos que han
+disputado», "At home it has won all five matches it has played there" - and 10 more of 8 chronicles were let through by a «últimos» of
+ANOTHER count of the text: of another predicate («No gana en sus últimos seis partidos y ha perdido los cuatro partidos que ha jugado en
+casa», "Dubai City are without a win in their last 10 matches and have lost all four of their home games") or of another sentence
+(«…en sus últimos seis, suma cuatro victorias y un empate… Como visitante ha ganado cuatro de sus cinco partidos.»). So what makes the
+matches the last ones (``LAST_OR_RECORDED``) is read in the total's own sentence (``SENTENCE_END``) and its own predicate: from the last
+«y» / «e» / "and" that starts another verb before it (``NEXT_PREDICATE``) - unless the clause opens with a frame of the last matches that
+holds for all it tells («En sus últimos diez partidos, ha ganado cinco y ha perdido los cuatro que ha jugado como visitante», ``LAST_FRAME``).
+None of the 34 chronicles that lose a sentence is withdrawn by it (10 would be with or without it, all of matches already played)."""
+NEXT_PREDICATE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\s(?:y|e)\s+(?:no\s+|tampoco\s+|ya\s+)?(?:(?:lo|la|los|las|se|le|les)\s+)?"
+                     r"(?:ha|han|habia|habian|gan|perd|empat|sum|llev|acumul|cay|venc|registr|encaj|marc|anot|tien|cuent|consigu|logr"
+                     r"|cerr|igual|cedi|firm)\w*\b"),
+    "en": re.compile(r"\sand\s+(?:(?:it|they)\s+)?(?:has|have|had|won|lost|drew|drawn|kept|scored|conceded|went|is|are|was|were)\b"),
+}
+"""IA-421: where the predicate of a count begins when the sentence told another count before it - «… y ha perdido los cuatro …»."""
+LAST_FRAME: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^\W*(?:en|durante|de|a lo largo de|entre)\s+(?:sus|los|las|esos|estos|esas|estas)\s+(?:\w+\s+)?"
+                     r"(?:ultim|reciente)"),
+    "en": re.compile(r"^\W*(?:in|over|across|from|during|of)\s+(?:their|its|the|those|these)\s+(?:\w+\s+)?(?:last|latest|recent)"),
+}
+"""IA-421: a clause that opens with its frame of the last matches («En sus últimos diez partidos, …», "Over their last ten matches, …"):
+the frame holds for every count the clause tells."""
+SENTENCE_END: Final = re.compile(r"[.!?](?=\s+\S)")
+"""IA-421: where one sentence ends inside the text of one: «Como local ganó los cuatro partidos disputados. Hegerberg marcó 8 goles en 7
+partidos recientes.» (Lyon W, 16-dic) - the «recientes» of the second does not make the first's matches the last ones."""
 RECORD_FACTS: Final = frozenset({"venue_record", "form", "result", "streak_unbeaten", "streak_winless"})
 
 
@@ -3795,8 +3863,15 @@ def _ground_total_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
         plain = re.sub(rf"(?<![^\W_]){re.escape(name)}(?![^\W_])", lambda x: "x" * len(x.group(0)), plain)
     for m in OWN_TOTAL[lang].finditer(plain):
         lo, hi = _clause(plain, lang, m.start())
-        clause = plain[lo:max(hi, m.end())]
-        if LAST_OR_RECORDED[lang].search(clause) is not None:
+        for x in SENTENCE_END.finditer(plain, lo, m.start()):
+            lo = x.end()  # IA-421: a sentence of its own inside the same text («… Como local ganó los cuatro partidos disputados.»)
+        if (end := SENTENCE_END.search(plain, m.end(), max(hi, m.end()))) is not None:
+            hi = end.start()  # («… disputados. Hegerberg marcó 8 goles en 7 partidos recientes.»: «recientes» is of the next one)
+        own = lo  # IA-421: the total's own predicate («No gana en sus últimos seis y ha perdido los cuatro que ha jugado en casa»)
+        for b in NEXT_PREDICATE[lang].finditer(plain, lo, m.start()):
+            own = b.start()
+        if LAST_OR_RECORDED[lang].search(plain[own:max(hi, m.end())]) is not None or (
+                own > lo and LAST_FRAME[lang].search(plain[lo:own]) is not None):
             continue
         said = m.group(0)
         before = plain[lo:m.start()]  # the ground said first in the clause («Como visitante ha ganado tres de sus cinco partidos»)
@@ -4712,6 +4787,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         if any(f.params.get("status") == "doubtful" for f in absences) and DOUBT_WORDS[lang].search(folded) is None:
             return "a player in doubt told as a certain absence"
     cited_news = [news[r] for r in refs if r in news]
+    if (why := _uncited_outlet_problem(fold(text), cited_news, inp)) is not None:
+        return why  # IA-421
     if (why := _table_problem(folded, lang, cited, cited_news, inp)) is not None:
         return why  # IA-351
     if (m := TOP_SCORER[lang].search(folded)) is not None and not any(
