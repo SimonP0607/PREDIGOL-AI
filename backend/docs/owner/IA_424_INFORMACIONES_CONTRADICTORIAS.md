@@ -40,6 +40,8 @@ Quién decide si dos noticias se contradicen ya está escrito en el código: el 
 
 ## Lo que se pierde
 
+El 6-dic medí una regla parecida, que dejaba pasar también dos noticias con estados distintos. Acertaba en dos de cada tres y no la propuse; tampoco la instrucción nueva de IA-317, que bajaba la aceptación. Esta solo deja pasar el veredicto del clasificador o la noticia que cuenta el choque. De las 30 leídas, la versión final rechaza 29 y acierta en 23; en las otras 6 la frase se reescribe con cada noticia y su fuente, y el dato no se pierde.
+
 Algunas frases veían una diferencia de verdad que el clasificador no compara: dos nombres distintos para el entrenador de Dibba Al Hisn, o «en duda» frente a «no debería entrar en las cuentas». Ya no se dice «contradictorias»; cada noticia se sigue contando con su fuente y su estado, y el lector ve las dos.
 
 ## Pendiente (no lo trata este cambio)
