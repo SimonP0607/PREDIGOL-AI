@@ -47,6 +47,16 @@ def test_the_run_passes_the_additions_only_with_the_research_order_on_ia388() ->
     assert "extra=EXTRA if settings.research_order else frozenset()" in text
 
 
+def test_with_the_research_order_on_a_priority_match_is_searched_the_eve_before_it_has_a_price_ia400() -> None:
+    fixtures = [fx(1, 239, market=False, hours=23), fx(2, 39, market=False, hours=19), fx(3, 71, market=False), fx(4, 239, hours=21)]
+    assert [f.fixture_id for f in eve.eligible(fixtures, searched=set(), extra=eve.EXTRA)] == [4], "with a market only, as IA-388 left it"
+    chosen = eve.eligible(fixtures, searched=set(), extra=eve.EXTRA, need_market=False)
+    assert [f.fixture_id for f in chosen] == [2, 4, 1], "group 1 and the Primera A without a price; Brazil stays out (not group 1)"
+    import inspect
+
+    assert "need_market=not settings.research_order" in inspect.getsource(eve.run), "only with the research order on"
+
+
 def test_the_job_is_registered_where_a_job_must_be() -> None:
     assert eve.JOB in run_watchdog.JOB_TIMEOUTS and eve.JOB in {j for jobs in flow.STAGE_JOBS.values() for j in jobs}
     assert frozenset({1}) == eve.GROUPS and eve.WINDOW_FROM < eve.WINDOW_UNTIL

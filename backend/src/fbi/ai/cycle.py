@@ -57,7 +57,7 @@ from fbi.ai.brief import Brief, make_brief
 from fbi.ai.calendar import day_bounds, day_start, local_day
 from fbi.ai.collectors import SearchFn, collect_provider, collect_web
 from fbi.ai.config import AiSettings, Tier
-from fbi.ai.day import Due, due_passes, open_day, universe
+from fbi.ai.day import DayFixture, Due, due_passes, open_day, universe
 from fbi.ai.evidence import seed_sources
 from fbi.ai.packet import CORE_KEYS, Packet, PacketBuilder, last_built, store_packet
 from fbi.ai.prompts import REVIEW_VERSION
@@ -456,10 +456,13 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
         report.counts["day_opened"] = 1
     check_alerts(conn, at=at, settings=settings)
     conn.commit()
-    today = [f for f in universe(conn, day=local_day(at), at=at) if f.has_market]
+    # IA-400: with the research order on, a match of level A is in the day's universe with or without a market (the research of a priority
+    # match does not wait for a price); with it off, the universe is the matches with a market, as it always was
+    level_a = _level_a if settings.research_order else None
+    today = [f for f in universe(conn, day=local_day(at), at=at) if f.has_market or (level_a is not None and level_a(f))]
     universe_ids = {f.fixture_id for f in today}
     report.counts["universe"] = len(universe_ids)
-    dues: dict[int, Due] = {d.fixture.fixture_id: d for d in due_passes(conn, at=at, only=set(only) if only else None)}
+    dues: dict[int, Due] = {d.fixture.fixture_id: d for d in due_passes(conn, at=at, only=set(only) if only else None, also=level_a)}
     if request and only:
         for f in today:
             if f.fixture_id in set(only):
@@ -589,6 +592,11 @@ def news_covered(d: Due, settings: AiSettings) -> bool:
         return False
     league = d.fixture.provider_league_id
     return group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
+
+
+def _level_a(fixture: DayFixture) -> bool:
+    """IA-400: a match of the research order's level A (groups 1-3 and the owner's additions): its passes are due with or without a market."""
+    return research_order.level_of(fixture) == "A"
 
 
 def web_choice(dues: Iterable[Due], by_fixture: dict[int, list[Ranked]], *, escalated: set[int], asked: set[int], allow: Allowance,
