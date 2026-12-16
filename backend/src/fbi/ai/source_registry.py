@@ -59,9 +59,16 @@ DIRECTORY: Final = Pinned("directory", "directorio_v2_2026-11-16.json",
                           "f20a78e6e40e36e80313a25e59e49a140852eda8359aeb6a79f813462736e876", "dir-v2-2026-11-16-f20a78e6e40e")
 """The directory v2 (16-nov-2026). Its ``origin_sha256`` is the hash of the JSON the directory was delivered as; this file is the same
 records, sorted by id, one per line (a test reads both ways)."""
-EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-11-16.csv",
-                          "76212b115bf8a1858755e0fac36dc444b1962d735f49ad1a4ace774097e5fe5b", "excl-v1-2026-11-16-76212b115bf8")
-"""The exclusion list (16-nov-2026): 570 rows, 559 domains (eleven domains come twice, with the same class: their counts add up)."""
+EXCLUSION_V1: Final = Pinned("exclusion", "exclusion_dominios_2026-11-16.csv",
+                             "76212b115bf8a1858755e0fac36dc444b1962d735f49ad1a4ace774097e5fe5b", "excl-v1-2026-11-16-76212b115bf8")
+"""The first exclusion list (16-nov-2026): 570 rows, 559 domains (eleven domains come twice, with the same class: their counts add up).
+Kept as it was: a loaded version stays in the database, and this pin says which bytes it was."""
+EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16.csv",
+                          "4ab72e8b6b2f11b4da1fa39bdbfd1d15b8e3d22882a922f4bf29c37a9f662a47", "excl-v2-2026-12-16-4ab72e8b6b2f")
+"""The exclusion list in force (IA-401, 16-dec-2026): the first one, byte for byte, and 46 more domains of betting sites and tipsters
+(``apuestas_o_pronosticos``, blocked), measured in the store of evidence over 60 days - the owner's decision of 16-dec-2026: «SI EXCLUYELOS».
+Their previews are written to sell bets. A domain blocks its subdomains (``source_policy``: the most specific registered domain decides),
+so ``bet365.com`` takes ``news.bet365.com`` and ``1xbet.kz`` takes ``tribuna.1xbet.kz``. 616 rows, 605 domains."""
 
 STATES: Final = ("verificada_autorizada", "verificada_pendiente_derechos", "solo_referencia", "no_comprobada", "bloqueada")
 FAMILIES: Final = ("A", "B", "C", "D", "E")
