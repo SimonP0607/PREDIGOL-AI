@@ -1459,6 +1459,62 @@ def test_a_figure_coordinated_with_a_record_and_a_first_meeting_of_sides_that_me
     assert told is not None and "tells a first meeting" in told
 
 
+def test_a_total_told_with_its_participle_and_an_outlet_named_but_not_cited_ia421() -> None:
+    """IA-421 (14 days of readers' chronicles): «Como local ganó los cuatro partidos disputados» (Lyon W, 16-dic), a record at one ground
+    told as all of its matches there in words IA-386 did not read; «No gana en sus últimos seis partidos y ha perdido los cuatro partidos
+    que ha jugado en casa», whose «últimos» is of the other count; and «Según diadejogo.pt, …» citing two other outlets' news."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def why(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._ground_total_problem(un.fold(text), lang, list(facts)) or ""
+
+    whole = "as all of its matches there"
+    lyon, vitesse = record("home", "Lyon W", 4, 4, 0, 0), record("home", "Vitesse", 4, 0, 0, 4)
+    assert whole in why("Como local ganó los cuatro partidos disputados.", "es", lyon)
+    assert whole in why("Como local ganó los cuatro partidos disputados. Hegerberg marcó 8 goles en 7 partidos recientes.", "es", lyon), (
+        "the «recientes» of the next sentence")
+    assert whole in why("Hegerberg marcó 8 goles en 7 partidos recientes. Como local ganó los cuatro partidos disputados.", "es", lyon)
+    assert whole in why("En sus últimos diez partidos marcó 15 goles. Como local ganó los cuatro partidos disputados y perdió uno.", "es",
+                        lyon), "a frame of another sentence"
+    assert whole in why("Como visitante ha perdido los cinco partidos disputados.", "es", record("away", "Charlton W", 5, 0, 0, 5))
+    assert whole in why("Lleva diez partidos sin perder y en casa ha ganado los cinco que ha disputado.", "es",
+                        record("home", "Rangers", 5, 5, 0, 0))
+    assert whole in why("Como visitantes han ganado los cuatro partidos que han disputado.", "es", record("away", "Goa", 4, 4, 0, 0))
+    assert whole in why("Como local ha ganado dos de los cuatro partidos disputados y ha perdido dos.", "es",
+                        record("home", "Vitesse", 4, 2, 0, 2))
+    assert whole in why("At home they have won all four matches played.", "en", lyon)
+    # the «últimos» of another count of the sentence does not make this one the last ones
+    assert whole in why("No gana en sus últimos seis partidos y ha perdido los cuatro partidos que ha jugado en casa.", "es", vitesse)
+    assert whole in why("Eyüpspor no gana en sus últimos 5 partidos y ha perdido los 5 que ha jugado en casa.", "es",
+                        record("home", "Eyüpspor", 5, 0, 0, 5))
+    # told as the last or the recorded ones, or under a frame of the last matches that holds for all the clause tells: stands
+    assert why("Ha ganado los cinco partidos que ha disputado en casa en el periodo registrado.", "es", record("home", "X", 5, 5, 0, 0)) == ""
+    assert why("Como visitante ha perdido los seis partidos disputados allí en esta muestra.", "es", record("away", "Y", 6, 0, 0, 6)) == ""
+    assert why("Ha ganado los seis encuentros disputados como local en el registro disponible.", "es", record("home", "Z", 6, 6, 0, 0)) == ""
+    assert why("En sus últimos diez partidos ha ganado cinco y ha perdido los cuatro que ha jugado como visitante.", "es",
+               record("away", "W", 4, 0, 0, 4)) == ""
+    assert why("Como local ha ganado sus últimos cuatro partidos y ha perdido los dos últimos fuera.", "es", lyon) == ""
+    assert why("Hegerberg marcó 8 goles en 7 partidos jugados.", "es", lyon) == "", "no ground"
+
+    # an outlet of the match's news named by its address, with none of its news cited
+    deia, record_pt = news(201, "RUMOR", "Ioannidis está fuera del partido, según Paulo Fonseca.", source="diadejogo.pt"), news(
+        202, "PROBABLE", "Manuel Mendonça podría perder su lugar en el once.", source="www.record.pt")
+    relay = news(203, "RUMOR", "Un medio, citando a diadejogo.pt, dice que Ioannidis no juega.", source="www.ukr.net")
+    match = inp(news=(deia, record_pt, relay))
+
+    def outlet(text: str, *refs: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang="es", section="risks", inp=match) or ""
+
+    assert "names an outlet none of the news it cites comes from ('diadejogo.pt')" in outlet(
+        "Según diadejogo.pt y record.pt, Manuel Mendonça podría perder su lugar en el once.", "E:202")
+    assert outlet("Según diadejogo.pt, Ioannidis está fuera del partido, según Paulo Fonseca; es un rumor sin confirmar.", "E:201") == ""
+    assert outlet("Un medio, citando a diadejogo.pt, dice que Ioannidis no juega; es un rumor sin confirmar.", "E:203") == "", (
+        "its claim names it")
+    assert outlet("Según Record, Manuel Mendonça podría perder su lugar en el once.", "E:202") == "", "a name with no dot is a word"
+    assert un._host("www.Record.pt") == "record.pt" and un._host("Marca") is None
+
+
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
     """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
     que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
