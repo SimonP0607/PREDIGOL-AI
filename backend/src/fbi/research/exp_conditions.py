@@ -35,6 +35,13 @@ from fbi.research.protocol import fingerprint
 VERSION: Final = "exp-conditions-v1"
 FOUR_WEEKS: Final = timedelta(days=28)
 SIGNED_ON: Final = date.fromisoformat(exp_protocol.SIGNATURE)
+"""The signature of the plan's eight protocols. A protocol counts its sample from ITS OWN signature (``signed_on``): the three of the triage (IA-399) were
+registered later and count from theirs."""
+
+
+def signed_on(experiment: str) -> date:
+    """The day ``experiment``'s protocol was registered: its sample counts from there."""
+    return date.fromisoformat(EXPERIMENTS[experiment].registered_on)
 
 Counter = Callable[[psycopg.Connection[Any], date], int]
 """How many eligible matches (or cases) there are, played from the given day on (the signature of the protocol)."""
@@ -70,7 +77,7 @@ def register(experiment: str, *, count: Counter, required: int | None = None, ru
 
 
 PLUGINS: Final[tuple[str, ...]] = ("fbi.research.exp_e1", "fbi.research.exp_e2", "fbi.research.exp_e3", "fbi.families.exp_e4", "fbi.research.exp_e6",
-                                   "fbi.families.exp_e7", "fbi.ai.exp_e8")
+                                   "fbi.families.exp_e7", "fbi.ai.exp_e8", "fbi.research.exp_e9", "fbi.research.exp_e10", "fbi.research.exp_e11")
 """The modules that say how an experiment counts and runs (each has a ``register()`` that calls ``register``). The pieces RP-9.1 to RP-9.7 add themselves here, one each;
 they are imported by name when asked (``load_plugins``), so this module imports none of them."""
 
@@ -116,8 +123,8 @@ def check(conn: psycopg.Connection[Any], experiment: str, *, at: datetime, model
     last = next(iter(verdicts.history(conn, experiment)), None)
     fp = fingerprint(protocol)
     if last is not None and last.verdict != "insuficiente" and last.protocol_fingerprint == fp:
-        return Due(experiment, False, "decided", f"ya tiene veredicto de {last.verdict} con este protocolo", spec.count(conn, SIGNED_ON), spec.required)
-    sample = spec.count(conn, SIGNED_ON)
+        return Due(experiment, False, "decided", f"ya tiene veredicto de {last.verdict} con este protocolo", spec.count(conn, signed_on(experiment)), spec.required)
+    sample = spec.count(conn, signed_on(experiment))
     if sample < spec.required:
         return Due(experiment, False, "sample", f"muestra {sample} de {spec.required}: no se mira antes de llegar", sample, spec.required)
     if last is None:
@@ -160,4 +167,5 @@ def run(conn: psycopg.Connection[Any], experiment: str, *, at: datetime, due: Du
                            recorded_by=recorded_by)
 
 
-__all__ = ["FOUR_WEEKS", "PLUGINS", "VERSION", "Due", "NotRegisteredError", "Spec", "check", "due_now", "load_plugins", "register", "registered", "run", "survey", "unregister"]
+__all__ = ["FOUR_WEEKS", "PLUGINS", "VERSION", "Due", "NotRegisteredError", "Spec", "check", "due_now", "load_plugins", "register", "registered", "run", "signed_on",
+           "survey", "unregister"]

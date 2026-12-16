@@ -165,7 +165,7 @@
    "sin_pruebas": 36
   },
   "decision_v1": {
-   "archivos": 128,
+   "archivos": 129,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/compare_probabilities.py",
@@ -275,7 +275,7 @@
    },
    "por_clase": {
     "módulo": 48,
-    "prueba": 57,
+    "prueba": 58,
     "ruta": 10,
     "script": 9,
     "trabajo": 3,
@@ -284,7 +284,7 @@
    "sin_pruebas": 71
   },
   "decision_v2": {
-   "archivos": 106,
+   "archivos": 109,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_decision_v2.py",
@@ -334,6 +334,8 @@
     "backend/src/fbi/plugins/family.py",
     "backend/src/fbi/plugins/registry.py",
     "backend/src/fbi/protosign/records.py",
+    "backend/src/fbi/research/exp_e9.py",
+    "backend/src/fbi/research/exp_protocol.py",
     "backend/src/fbi/research/protocol.py",
     "backend/src/fbi/shadowjobs/__init__.py",
     "backend/src/fbi/shadowjobs/decision_v2.py",
@@ -365,20 +367,20 @@
     "ops": 1,
     "plugins": 5,
     "protosign": 1,
-    "research": 1,
+    "research": 3,
     "scripts": 2,
     "shadowjobs": 5,
     "tracking": 2,
     "valuation": 2
    },
    "por_clase": {
-    "módulo": 42,
-    "prueba": 48,
+    "módulo": 44,
+    "prueba": 49,
     "ruta": 8,
     "script": 2,
     "trabajo": 6
    },
-   "sin_pruebas": 58
+   "sin_pruebas": 60
   },
   "eval_cycle": {
    "archivos": 21,
@@ -691,7 +693,7 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 70,
+   "archivos": 74,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
     "backend/scripts/ia_decision_v2.py",
@@ -726,6 +728,9 @@
     "backend/src/fbi/forecasting/seal.py",
     "backend/src/fbi/forecasting/single_figure.py",
     "backend/src/fbi/intel/leakage.py",
+    "backend/src/fbi/research/exp_e10.py",
+    "backend/src/fbi/research/exp_e11.py",
+    "backend/src/fbi/research/exp_protocol.py",
     "backend/src/fbi/research/protocol.py",
     "backend/src/fbi/research/trace.py"
    ],
@@ -743,16 +748,16 @@
     "familydecisions": 1,
     "forecasting": 5,
     "intel": 1,
-    "research": 2,
+    "research": 5,
     "scripts": 7
    },
    "por_clase": {
-    "módulo": 18,
-    "prueba": 35,
+    "módulo": 21,
+    "prueba": 36,
     "ruta": 10,
     "script": 7
    },
-   "sin_pruebas": 35
+   "sin_pruebas": 38
   },
   "forecast_v2": {
    "archivos": 46,
@@ -1004,7 +1009,7 @@
    "sin_pruebas": 22
   },
   "pick_reviews": {
-   "archivos": 108,
+   "archivos": 111,
    "consumidores": [
     "backend/scripts/ia_baseline.sql",
     "backend/scripts/ia_baseline_report.py",
@@ -1061,6 +1066,8 @@
     "backend/src/fbi/observability/trace.py",
     "backend/src/fbi/picks/user_status.py",
     "backend/src/fbi/protosign/records.py",
+    "backend/src/fbi/research/exp_e9.py",
+    "backend/src/fbi/research/exp_protocol.py",
     "backend/src/fbi/research/protocol.py",
     "web/src/lib/api/v1/types_ai_layer.ts",
     "web/src/live/shadowModel.ts"
@@ -1083,18 +1090,18 @@
     "observability": 1,
     "picks": 1,
     "protosign": 1,
-    "research": 1,
+    "research": 3,
     "scripts": 3,
     "web": 2
    },
    "por_clase": {
-    "módulo": 42,
-    "prueba": 50,
+    "módulo": 44,
+    "prueba": 51,
     "ruta": 11,
     "script": 3,
     "web": 2
    },
-   "sin_pruebas": 58
+   "sin_pruebas": 60
   },
   "shadow_reports": {
    "archivos": 10,
