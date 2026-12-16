@@ -693,7 +693,7 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 74,
+   "archivos": 76,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
     "backend/scripts/ia_decision_v2.py",
@@ -753,7 +753,7 @@
    },
    "por_clase": {
     "módulo": 21,
-    "prueba": 36,
+    "prueba": 38,
     "ruta": 10,
     "script": 7
    },
