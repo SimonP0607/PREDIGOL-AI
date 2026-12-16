@@ -2649,6 +2649,84 @@ async def _owner_stakes() -> None:
     await asyncio.to_thread(_owner_stakes_now)
 
 
+EXA_CUT_MINUTES = 30
+EXA_DAY_HOUR, EXA_DAY_MINUTE = 5, 20
+"""IA-402: the day's report the morning after, at 00:20 in Bogotá (05:20 UTC), when the day's last kick-off has its row in the research
+register - not at the daily backup (04:18) nor during the Monday restore test (06:00-06:41)."""
+
+
+def _exa_send(title: str, text: str) -> bool:
+    """IA-402: one message to the owner's Telegram chat; False (and a log line) when there is no channel or it fails."""
+    from fbi.ai import exa_cuts
+    from fbi.notify.service import ChannelError, channel_from_env
+
+    channel = channel_from_env()
+    if channel is None:
+        log.warning("ai.exa_cuts.no_channel", version=exa_cuts.VERSION)
+        return False
+    try:
+        channel.send(title, text)
+    except ChannelError as exc:
+        log.error("ai.exa_cuts.send_failed", error=str(exc)[:200])
+        return False
+    finally:
+        channel.close()
+    return True
+
+
+@_booked("exa_cut_check")
+def _exa_cut_check_now() -> None:
+    """IA-402 (owner's decision of 16-dec-2026): when Exa's envelope closes the day's searches, the owner hears it once that day, with the
+    matches of the day left without a search (``fbi.ai.exa_cuts``). The run's row counts one when it told him. Never raises."""
+    from fbi.ai import exa_cuts
+    from fbi.ai.calendar import DAY_TZ
+    from fbi.ai.config import AiSettings
+
+    try:
+        at = now()
+        with _connect() as conn:
+            if exa_cuts.sent_today(conn, job=exa_cuts.CUT_JOB, day=at.astimezone(DAY_TZ).date()):
+                job_book.skip("ya avisado hoy")
+                return
+            notice = exa_cuts.cut_notice(conn, at=at, settings=AiSettings.from_env())
+        if notice is None:
+            job_book.skip("sobre abierto")
+            return
+        if _exa_send("Exa: búsquedas cortadas", exa_cuts.text_cut(notice)):
+            job_book.count(1)
+            log.info("ai.exa_cuts.cut_sent", reason=notice.reason, waiting=len(notice.waiting), version=exa_cuts.VERSION)
+    except Exception as exc:
+        log.error("ai.exa_cuts.cut_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _exa_cut_check() -> None:
+    """Every half hour: did Exa's envelope close today's searches (fbi.ai.exa_cuts)."""
+    await asyncio.to_thread(_exa_cut_check_now)
+
+
+@_booked("exa_day_report")
+def _exa_day_report_now() -> None:
+    """IA-402: the closed Bogotá day's research, to the owner: researched, left without a search for money (which), the day's Exa spend and
+    what the missing ones would have cost (``fbi.ai.exa_cuts``). The run's row counts one when it was sent. Never raises."""
+    from fbi.ai import exa_cuts
+
+    try:
+        at = now()
+        with _connect() as conn:
+            report = exa_cuts.day_report(conn, day=exa_cuts.yesterday(at), at=at)
+        if _exa_send("Investigación web del día", exa_cuts.text_day(report)):
+            job_book.count(1)
+            log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
+                     version=exa_cuts.VERSION)
+    except Exception as exc:
+        log.error("ai.exa_cuts.day_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _exa_day_report() -> None:
+    """Daily: the day before's web research and its cuts, to the owner (fbi.ai.exa_cuts)."""
+    await asyncio.to_thread(_exa_day_report_now)
+
+
 OWN_LOOP_JOBS = frozenset({"fixtures_sync", "results_sync", "historical_backfill", "reference_refresh",
                            "catalogue_refresh", "final_prematch", "context_refresh", "context_due", "results_repair",
                            "odds_book_refresh", "live_match_capture", "lineup_watch", "period_stats"})
@@ -3317,6 +3395,10 @@ async def main() -> None:
                       timezone="UTC", id="owner_parlays_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
     scheduler.add_job(_owner_stakes, "cron", day_of_week=OWNER_STAKES_DAY, hour=OWNER_STAKES_HOUR, minute=OWNER_STAKES_MINUTE,
                       timezone="UTC", id="owner_stakes_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    scheduler.add_job(_exa_cut_check, "interval", minutes=EXA_CUT_MINUTES, id="exa_cut_check", max_instances=1, coalesce=True,
+                      misfire_grace_time=EXA_CUT_MINUTES * 60, next_run_time=moment + timedelta(minutes=12))
+    scheduler.add_job(_exa_day_report, "cron", hour=EXA_DAY_HOUR, minute=EXA_DAY_MINUTE, timezone="UTC", id="exa_day_report",
+                      max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
     # PM-13-05 (OPS-010): the memory of each job, by sampling (FBI_WORKER_MEMWATCH=0 turns it off).
