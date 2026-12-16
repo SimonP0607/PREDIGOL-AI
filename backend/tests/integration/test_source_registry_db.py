@@ -48,14 +48,14 @@ def loaded(world: World) -> World:
 
 def test_the_loader_writes_the_directory_once_with_its_counts(world: World) -> None:
     first = source_registry.load_bundled(world.db, at=AT)
-    assert [(r.kind, r.created, r.rows) for r in first] == [("directory", True, 2001), ("exclusion", True, 559)]
+    assert [(r.kind, r.created, r.rows) for r in first] == [("directory", True, 2001), ("exclusion", True, 605)]
     again = source_registry.load_bundled(world.db, at=AT + timedelta(hours=1))
     assert [(r.created, r.rows) for r in again] == [(False, 0), (False, 0)], "idempotent: two loads, no new row"
     db = world.db
     assert db.execute("SELECT count(*) FROM ai.source_registry").fetchone() == (2001,)
     assert dict(db.execute("SELECT state, count(*) FROM ai.source_registry GROUP BY 1").fetchall()) == {
         "verificada_autorizada": 3, "verificada_pendiente_derechos": 1289, "solo_referencia": 71, "no_comprobada": 153, "bloqueada": 485}
-    assert db.execute("SELECT count(*) FROM ai.domain_rules WHERE action = 'block'").fetchone() == (117,)
+    assert db.execute("SELECT count(*) FROM ai.domain_rules WHERE action = 'block'").fetchone() == (163,)
     assert db.execute("SELECT count(*) FROM ai.source_registry_versions").fetchone() == (2,)
     assert source_registry.current_versions(db) == (source_registry.DIRECTORY.version, source_registry.EXCLUSION.version)
     record = db.execute("SELECT record, authority FROM ai.source_registry WHERE source_id = 'reuters'").fetchone()
