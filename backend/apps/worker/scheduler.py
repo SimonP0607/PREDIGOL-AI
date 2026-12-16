@@ -1164,6 +1164,38 @@ async def _family_forecasts() -> None:
     await asyncio.to_thread(_family_forecasts_now)
 
 
+OUTCOME_CAL_HOUR, OUTCOME_CAL_MINUTE = 5, 15
+"""IA-408: a quarter of an hour after the Bogotá day begins (00:00 in Bogotá is 05:00 UTC): the fit of the day AD-B11 applies to a figure
+read that day."""
+
+
+@_booked("outcome_cal_fit")
+def _outcome_cal_fit_now() -> None:
+    """IA-408 (AD-B11, shadow): the day's fit of each calibrator fitted on every outcome that the protocol passed, written to
+    ``intel.outcome_calibrators`` while ``FBI_OUTCOME_CAL`` is ``shadow`` (the default). No reader reads it until the owner signs and a
+    later change, behind its own switch, does. The run's row counts the fits written. Never raises."""
+    from fbi.outcomecal import store
+
+    if store.mode() != "shadow":
+        job_book.skip("FBI_OUTCOME_CAL=off")
+        return
+    try:
+        at = now()
+        with _connect() as conn:
+            fitted = store.fit_day(conn, at=at)
+            written = store.save(conn, fitted, fitted_at=at, code_version=code_version())
+            conn.commit()
+        job_book.count(written)
+        log.info("outcome_cal.fitted", written=written, below_minimum=sum(f.fit is None for f in fitted), version=store.VERSION)
+    except Exception as exc:
+        log.error("outcome_cal.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _outcome_cal_fit() -> None:
+    """Daily: the calibrators fitted on every outcome (fbi.outcomecal), in shadow."""
+    await asyncio.to_thread(_outcome_cal_fit_now)
+
+
 async def _match_knowledge_sweep() -> None:
     """The same over the last year and a bit (daily): the pass above only looks at the matches of the last days."""
     new_run_id()
@@ -3048,6 +3080,8 @@ async def main() -> None:
     else:
         log.warning("worker.family_forecasts_off",
                     hint="FBI_FAMILY_FORECASTS=0: the goals of each half, the corners and the cards are not being forecast")
+    scheduler.add_job(_outcome_cal_fit, "cron", hour=OUTCOME_CAL_HOUR, minute=OUTCOME_CAL_MINUTE, timezone="UTC", id="outcome_cal_fit",
+                      max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     from fbi.ops.synthetic import EVERY_MINUTES as SYNTHETIC_MINUTES
     from fbi.ops.synthetic import config_from_env as synthetic_config
 
