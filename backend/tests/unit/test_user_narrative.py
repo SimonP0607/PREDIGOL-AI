@@ -2165,7 +2165,9 @@ def test_a_sentence_left_pointing_back_at_one_taken_out_goes_too_ia413() -> None
     data = good()
     set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")
     set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
-    assert _salvage(data)[1].ok and len(next(s for s in _salvage(data)[1].content["es"] if s["key"] == "home")["sentences"]) == 1
+    one = _salvage(data)[1]
+    assert one.ok and one.content is not None
+    assert len(next(s for s in one.content["es"] if s["key"] == "home")["sentences"]) == 1
     data = good()
     set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
     set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
