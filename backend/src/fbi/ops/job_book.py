@@ -39,16 +39,18 @@ log = structlog.get_logger(__name__)
 BOOKED_JOB_TYPES: Final = (
     "ai_batch_poll", "ai_cycle", "ai_daily_report", "ai_day_close", "ai_day_follow", "ai_day_start", "ai_learn",
     "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "context_facts", "council_reduced_shadow", "coverage_check",
-    "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "intel_decide", "intel_nightly", "intel_weekly",
+    "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "exa_cut_check", "exa_day_report", "intel_decide", "intel_nightly", "intel_weekly",
     "ladder_shadow", "lifecycle_shadow", "lineup_estimate_shadow", "news_stories", "notifier", "parlay_v6_shadow", "player_forecast_shadow",
-    "owner_parlays_weekly", "research_v2_weekly", "run_watchdog", "scenarios_shadow", "selection_eval_shadow", "selection_settle_shadow",
+    "owner_parlays_weekly", "owner_stakes_weekly", "research_v2_weekly", "run_watchdog", "scenarios_shadow", "selection_eval_shadow", "selection_settle_shadow",
     "signals_ingest", "source_credibility_shadow", "stall_check", "stats_documents",
 )
 """The job types that were outside the book (33 of the 46 jobs of the worker's heartbeat the baseline counted without a row; the other 13
 are ids of jobs that already have one: the in-play pair, the sweeps, the retries and the three nightly fills). ``stall_check`` is the hourly
 reading of the freshness of the learning cycle (RP-1.5): born inside the book; ``coverage_check`` the daily alarm of the readers' chronicle
 coverage and its cost (IA-392), born inside it too; so was ``owner_parlays_weekly``, the owner's private weekly report of his parlays
-(IA-396), whose row carries how many parlays it read and never what they won."""
+(IA-396), whose row carries how many parlays it read and never what they won; so were ``exa_cut_check`` and ``exa_day_report`` (IA-402),
+Exa's cuts told to the owner, whose rows count the messages sent; and ``owner_stakes_weekly`` (IA-405), the units in shadow of the selections
+of the day, to the owner only, whose row counts the settled selections."""
 
 _ID_SUFFIX: Final = re.compile(r"(_sweep|_retry_\d{4}|_\d{4})$")
 _IN_PLAY: Final = {"live_odds": "live_odds_capture", "live_match": "live_match_capture"}

@@ -16,8 +16,9 @@ PINNED = {
     "INT-A08": "a37fdb4265f407c892e11f793ce86a083667ec491f0251fdd4d1f1d3603a1c43",
     "INT-C02": "f954582c9594c509dfc93f4abd9a847292a023d74dc5495daf0eead00bd0cc63",
     "AD-A03": "205e671347e7c9ab21a4fb0ab03d1b6c66a2c4d9e44494f937e3e23707653bae",
-    "AD-B03": "989b82a53fe35ae6712f39ce71d75588a1f868e38b9a2832ba2e393162364bd5",
+    "AD-B03": "26021ed3ba8aed9d0f2d48ea9c4b87bb0d7a93f70de4b228bb35cd0bd6c12fc1",
     "AD-B07": "aac10f7f5cc48dfbf136283f0c76d1c6043556536b137e7df2bd4cbe05299128",
+    "AD-B10": "0a63a09e50643bd1c18d2fb568649fa482d677aba15a6840258ac0816eeae216",
     "AD-K02": "6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1",
     "AD-C08": "7ae65569c4f330956c9437c99a1224f36448d94fdba90d371d7ec6eb144943a4",
     "AD-C09": "f0bd0d90c7747bcab6e48dde47676c64b784d2d18fe9e78635c21efbc2106ed8",
@@ -50,14 +51,15 @@ def test_a_protocol_fixes_everything_before_the_data() -> None:
             value = getattr(p, f.name)
             assert value not in ("", (), None), (p.key, f.name)
         assert p.key.startswith(("INT-", "AD-", "PM-")) and p.version.startswith("proto-")
-        assert p.version.endswith("-v1")
+        assert p.version.endswith("-v1") or (p.key, p.version) == ("AD-B03", "proto-ad-b03-v2")
         # the protocols of the Intelligence plan were registered on 11-nov; those of the plan of the definitive architecture (AD-...) from
-        # its approval on 16-nov (AD-B07, 17-nov, the day it was written: before its LAB run); the LAB lines of the plan PM (IA-154) on
-        # 21-nov, before the lab-export-v2 export they read was taken
+        # its approval on 16-nov (AD-B07, 17-nov, the day it was written: before its LAB run; AD-B03 v2 and AD-B10, 16-dec, IA-403 and
+        # IA-406, before their first measurement); the LAB lines of the plan PM (IA-154) on 21-nov, before the export they read was taken
         if p.key.startswith("INT-"):
             assert p.registered_on == "2026-11-11"
         elif p.key.startswith("AD-"):
-            assert p.registered_on in ("2026-11-16", "2026-11-17")
+            assert p.registered_on in ("2026-11-16", "2026-11-17") or (p.key, p.registered_on) in (("AD-B03", "2026-12-16"),
+                                                                                                    ("AD-B10", "2026-12-16"))
         else:
             assert p.registered_on == "2026-11-21" and p.seed == 20261121
 
@@ -136,11 +138,22 @@ def test_battery_v4_is_registered_before_its_first_run() -> None:
     assert proto.stamp("AD-A03")["fingerprint"] == PINNED["AD-A03"]
 
 
+B03_V1 = "989b82a53fe35ae6712f39ce71d75588a1f868e38b9a2832ba2e393162364bd5"
+"""AD-B03 v1 as it was registered (IA-073): kept, unchanged, beside the v2 that replaced it in the catalogue (IA-403)."""
+
+
 def test_the_stable_seal_is_registered_before_its_first_reading() -> None:
     """AD-B03 (IA-073): the shadow version forecast-v1-seal starts writing with its deploy; the protocol that will judge it is older."""
+    assert proto.B03.version == "proto-ad-b03-v1" and proto.B03.seed == 20261116 and proto.fingerprint(proto.B03) == B03_V1
+
+
+def test_the_stable_seal_v2_judges_what_the_reader_sees_before_the_match_and_replaces_v1() -> None:
+    """AD-B03 v2 (IA-403): registered on 16-dec-2026 before its first measurement; the catalogue offers v2 for the owner's signature."""
     p = proto.require("AD-B03")
-    assert p.version == "proto-ad-b03-v1" and p.seed == 20261116
-    assert proto.stamp("AD-B03")["fingerprint"] == PINNED["AD-B03"]
+    assert p is proto.B03_V2 and p.version == "proto-ad-b03-v2" and p.seed == 20261216 and p.registered_on == "2026-12-16"
+    assert "12, 24 y 48 horas" in p.unit and "más de 6 horas" in p.unit and "1.500 partidos" in p.min_sample
+    assert "límite superior" in p.pass_rule and "ECE" in p.pass_rule and "0,002" in p.pass_rule
+    assert proto.stamp("AD-B03")["fingerprint"] == PINNED["AD-B03"] != B03_V1
 
 
 def test_the_count_calibrator_is_registered_before_its_lab_run() -> None:
@@ -236,3 +249,11 @@ def test_the_activation_gates_that_change_a_selection_rule_are_registered_before
     guard = proto.require("SA-IA270-GUARD")
     assert "0,20" in guard.unit and "nunca toca una probabilidad" in guard.pass_rule and "2.000" in guard.min_sample
     assert "no inferioridad" in proto.require("SA-IA279-ELIG").alternative
+
+
+def test_the_no_price_calibrator_is_registered_before_its_measurement() -> None:
+    """AD-B10 (IA-406): platt for the figures with no price at all, registered on 16-dec before the measurement reads any outcome."""
+    p = proto.require("AD-B10")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b10-v1", "2026-12-16", 20261217)
+    assert "1.500" in p.min_sample and "0,03" in p.pass_rule and "no aplica" in p.pass_rule
+    assert proto.stamp("AD-B10")["fingerprint"] == PINNED["AD-B10"]

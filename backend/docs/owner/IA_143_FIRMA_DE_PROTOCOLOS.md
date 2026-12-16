@@ -58,8 +58,9 @@ firmado y, si no, su comando de firma). Códigos de salida: 0 hecho, 1 rechazado
 | `INT-A08` | `proto-int-a08-v1` | E6: quién juega, en el modelo | 2026-11-11 | `a37fdb4265f4…` | solo la consola C-11 y este comando |
 | `INT-C02` | `proto-int-c02-v1` | Banco de repetición: la variante actual reproduce la sombra | 2026-11-11 | `f954582c9594…` | solo la consola C-11 y este comando |
 | `AD-A03` | `proto-ad-a03-v1` | battery-v4: batería adversaria que separa ataque de variabilidad | 2026-11-16 | `205e671347e7…` | solo la consola C-11 y este comando |
-| `AD-B03` | `proto-ad-b03-v1` | Sello estable: el calibrador campeón con un precio de más de 6 horas | 2026-11-16 | `989b82a53fe3…` | solo la consola C-11 y este comando |
+| `AD-B03` | `proto-ad-b03-v2` | Sello estable v2: la cifra que ve el lector en los días antes del partido, calibrada con un precio de más de 6 horas (IA-403; sustituye a la v1 `989b82a53fe3…`, que no llegaba nunca a su muestra) | 2026-12-16 | `26021ed3ba8a…` | solo la consola C-11 y este comando |
 | `AD-B07` | `proto-ad-b07-v1` | Córners y tarjetas: calibrador de conteos por familia (count-cal-v1) | 2026-11-17 | `aac10f7f5cc4…` | solo la consola C-11 y este comando |
+| `AD-B10` | `proto-ad-b10-v1` | Cifras sin ningún precio: el calibrador del modelo solo (platt) para lo que hoy se oculta al lector (IA-406) | 2026-12-16 | `0a63a09e5064…` | solo la consola C-11 y este comando |
 | `AD-K02` | `proto-ad-k02-v1` | Tablero de validación por mercado y familia (board-v1) | 2026-11-17 | `6eff7d3066cb…` | el tablero `board-v1`: C-03 (seguimiento), C-08 (evaluación posterior), la vista de una selección y `ia_selection_eval` |
 | `AD-C08` | `proto-ad-c08-v1` | Credibilidad de fuentes por tipo de hecho (credibility-v2) | 2026-11-17 | `7ae65569c4f3…` | solo la consola C-11 y este comando |
 | `AD-C09` | `proto-ad-c09-v1` | Medición de la extracción frente a etiquetas humanas de páginas enteras (extract-protocol-v1) | 2026-11-17 | `f0bd0d90c774…` | solo la consola C-11 y este comando |
@@ -91,11 +92,14 @@ docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key IN
 # AD-A03 · battery-v4: batería adversaria que separa ataque de variabilidad
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-A03 --fingerprint 205e671347e7c9ab21a4fb0ab03d1b6c66a2c4d9e44494f937e3e23707653bae --reason "..." --confirm-owner
 
-# AD-B03 · Sello estable: el calibrador campeón con un precio de más de 6 horas
-docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B03 --fingerprint 989b82a53fe35ae6712f39ce71d75588a1f868e38b9a2832ba2e393162364bd5 --reason "..." --confirm-owner
+# AD-B03 · Sello estable v2: la cifra que ve el lector en los días antes del partido (IA-403, sustituye a la v1)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B03 --fingerprint 26021ed3ba8aed9d0f2d48ea9c4b87bb0d7a93f70de4b228bb35cd0bd6c12fc1 --reason "..." --confirm-owner
 
 # AD-B07 · Córners y tarjetas: calibrador de conteos por familia (count-cal-v1)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B07 --fingerprint aac10f7f5cc48dfbf136283f0c76d1c6043556536b137e7df2bd4cbe05299128 --reason "..." --confirm-owner
+
+# AD-B10 · Cifras sin ningún precio: el calibrador del modelo solo (platt) (IA-406)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B10 --fingerprint 0a63a09e50643bd1c18d2fb568649fa482d677aba15a6840258ac0816eeae216 --reason "..." --confirm-owner
 
 # AD-K02 · Tablero de validación por mercado y familia (board-v1)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-K02 --fingerprint 6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1 --reason "..." --confirm-owner
