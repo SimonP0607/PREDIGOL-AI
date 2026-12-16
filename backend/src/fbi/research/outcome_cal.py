@@ -30,13 +30,13 @@ unit), calibrated with a ``logit2`` fitted on every outcome (``judge_market``), 
 
 AD-B14 (``fbi.research.protocol.B14``, IA-410): the corners and yellow cards of ``family-v1`` that AD-B07 left without a calibrator
 (``BRANCH_D``: the total corners, who has more corners and the five yellow-card markets but double chance), on branch B's unit. The
-count that settles each market comes through the families' door (``fbi.families.history``: the rule's count, complete and known). Two
-branches in a fixed order, per market and line: D, this calibrator scored as ``judge`` scores it; E, only where D gives NO PASA with its
-sample, the raw figure scored as ``judge_identity`` scores it (``branch_d``). A market and line has at most one PASA
-(``measure_counts``, ``report_counts``).
+count that settles each market comes through the families' door, read by ``fbi.countcal.outcomes`` and handed in (``fbi.research`` does
+not import ``fbi.families``: that would close the import cycle of ``tests/unit/test_architecture.py``). Two branches in a fixed order, per
+market and line: D, this calibrator scored as ``judge`` scores it; E, only where D gives NO PASA with its sample, the raw figure scored as
+``judge_identity`` scores it (``branch_d``). A market and line has at most one PASA (``measure_counts``, ``report_counts``).
 
-Pure but for the readers (``read_readings``, ``read_counts``, ``measure``, ``measure_identity``, ``measure_market``,
-``measure_counts``): rows in, verdicts out. Nothing is written.
+Pure but for the readers (``read_readings``, ``measure``, ``measure_identity``, ``measure_market``, ``measure_counts``): rows in,
+verdicts out. Nothing is written.
 """
 
 from __future__ import annotations
@@ -53,7 +53,6 @@ import numpy as np
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.families import history
 from fbi.research import noprice_b10, protocol, seal_b03
 from fbi.research.seal_b03 import (
     DAY_TZ,
@@ -886,27 +885,19 @@ def measure_identity(conn: psycopg.Connection[Any], *, until: datetime, priority
     return out
 
 
-def read_counts(conn: psycopg.Connection[Any], measure: str, *, since: datetime, until: datetime) -> dict[int, Counts]:
-    """The counts of ``measure`` of the finished matches from ``since``, through the families' door (reading only): only a complete count
-    whose result was known at ``until`` (``fbi.families.history.load``)."""
-    return {m.fixture_id: Counts(m.home, m.away)
-            for matches in history.load(conn, measure, since=since, cutoff=until).values() for m in matches}
-
-
-def measure_counts(conn: psycopg.Connection[Any], *, until: datetime, priority: Collection[int] = (),
-                   markets: Iterable[str] | None = None) -> dict[str, Any]:
-    """AD-B14 (reading only): the corners and yellow cards with no calibrator, branches D and E, stamped with the protocol."""
+def measure_counts(conn: psycopg.Connection[Any], *, until: datetime, counts: Mapping[str, Mapping[int, Counts]],
+                   priority: Collection[int] = (), markets: Iterable[str] | None = None) -> dict[str, Any]:
+    """AD-B14 (reading only): the corners and yellow cards with no calibrator, branches D and E, stamped with the protocol. ``counts``
+    holds, by settlement measure, the counts of the finished matches from ``FROM_FAMILY`` known at ``until`` (``fbi.countcal.outcomes``
+    reads them through the families' door)."""
     seed = protocol.require(PROTOCOL_COUNTS).seed
-    counts: dict[str, dict[int, Counts]] = {}
     calibrated: list[Verdict] = []
     raw: list[Verdict] = []
     for market in (BRANCH_D if markets is None else markets):
         spec = BRANCH_D[market]
-        measure_key = measure_of(market)
-        if measure_key not in counts:
-            counts[measure_key] = read_counts(conn, measure_key, since=FROM_FAMILY, until=until)
         rows = read_readings(conn, version=FAMILY, market=market, hours=HOURS_B, since=FROM_FAMILY, until=until)
-        d, e = branch_d(market, from_readings(rows, spec, hours=HOURS_B, priority=priority, counts=counts[measure_key]), seed=seed)
+        observed = from_readings(rows, spec, hours=HOURS_B, priority=priority, counts=counts.get(measure_of(market), {}))
+        d, e = branch_d(market, observed, seed=seed)
         calibrated.extend(d)
         raw.extend(e)
     return report_counts(calibrated, raw, measured_at=until)
@@ -1011,7 +1002,6 @@ __all__ = [
     "measure_identity",
     "measure_market",
     "measure_of",
-    "read_counts",
     "read_market_readings",
     "read_readings",
     "report",

@@ -7,7 +7,8 @@
     python -m scripts.ia_outcome_cal --counts               # AD-B14: the corners and yellow cards of family-v1 with no calibrator
 
 The protocols are ``fbi.research.protocol.B11``, ``B12`` (``--identity``), ``B13`` (``--btts``) and ``B14`` (``--counts``), and the
-measurement ``fbi.research.outcome_cal``. The connection is read-only. A verdict turns nothing on: PASA lets the owner sign (AD-K07) that
+measurement ``fbi.research.outcome_cal`` (with ``--counts``, ``fbi.countcal.outcomes``, which reads the counts through the families'
+door). The connection is read-only. A verdict turns nothing on: PASA lets the owner sign (AD-K07) that
 the market and line use ``outcome-cal-v1`` (or, with AD-B14's «sin ajuste», that the model's figure counts as calibrated as it is).
 
 Exit status: 0 measured, 2 usage error.
@@ -26,6 +27,7 @@ from typing import Final
 import psycopg
 
 from fbi.core.config import settings
+from fbi.countcal import outcomes as count_outcomes
 from fbi.intel import day_priority
 from fbi.research import outcome_cal
 
@@ -49,7 +51,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.btts:
             out = outcome_cal.measure_market(conn, until=at, priority=priority)
         elif args.counts:
-            out = outcome_cal.measure_counts(conn, until=at, priority=priority)
+            out = count_outcomes.measure(conn, until=at, priority=priority)
         else:
             out = outcome_cal.measure(conn, until=at, priority=priority)
     text = json.dumps(out, ensure_ascii=False, indent=1, default=str)

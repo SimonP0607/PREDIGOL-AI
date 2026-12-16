@@ -1,5 +1,5 @@
 """IA-410 on the real schema: AD-B14 settles the corners and yellow cards of ``family-v1`` from the counts that come through the families'
-door (``fbi.research.outcome_cal.read_counts``, ``fbi.families.history``), joined to the reading in force 12 hours before the kick-off.
+door (``fbi.countcal.outcomes.read_counts``, ``fbi.families.history``), joined to the reading in force 12 hours before the kick-off.
 
 The hand-built world of the catalogue's tests: ``plain`` has 7-4 corners and 2-1 yellow cards; ``dismissals`` 5-6 corners; ``stats_only``
 has cards but no corners (a statistic nobody gave is unknown, never zero); ``extra_time`` has no count at all. Readings:
@@ -19,6 +19,7 @@ from typing import Any
 import psycopg
 import pytest
 
+from fbi.countcal import outcomes
 from fbi.research import outcome_cal as oc
 
 from .conftest import Seed
@@ -44,12 +45,12 @@ def write(db: psycopg.Connection[Any], seed: Seed, fid: int, market: str, line: 
 
 def test_the_counts_come_through_the_families_door_and_settle_the_reading_in_force(
         db: psycopg.Connection[Any], seed: Seed, world: dict[str, int]) -> None:  # noqa: F811
-    corners = oc.read_counts(db, "corners_ft", since=EARLIER, until=LATER)
+    corners = outcomes.read_counts(db, "corners_ft", since=EARLIER, until=LATER)
     assert corners == {world["plain"]: oc.Counts(7, 4), world["dismissals"]: oc.Counts(5, 6)}, (
         "extra time and the matches with no corners are not counts: they are left out, never read as zero")
-    yellow = oc.read_counts(db, "yellow_ft", since=EARLIER, until=LATER)
+    yellow = outcomes.read_counts(db, "yellow_ft", since=EARLIER, until=LATER)
     assert yellow[world["plain"]] == oc.Counts(2, 1) and world["extra_time"] not in yellow
-    assert oc.read_counts(db, "corners_ft", since=EARLIER, until=KICKOFF + timedelta(hours=5)) == {}, "the result is not known yet"
+    assert outcomes.read_counts(db, "corners_ft", since=EARLIER, until=KICKOFF + timedelta(hours=5)) == {}, "the result is not known yet"
 
     db.execute("INSERT INTO market.markets (key, name, n_outcomes, has_line, is_exclusive) VALUES ('CORNERS_OU', 'CORNERS_OU', 2, true, true), "
                "('YELLOW_OU', 'YELLOW_OU', 2, true, true) ON CONFLICT (key) DO NOTHING")
@@ -67,3 +68,8 @@ def test_the_counts_come_through_the_families_door_and_settle_the_reading_in_for
     ys = oc.read_readings(db, version=oc.FAMILY, market="YELLOW_OU", hours=12, since=EARLIER, until=LATER)
     (y,) = oc.from_readings(ys, oc.BRANCH_D["YELLOW_OU"], hours=12, counts=yellow)
     assert (y.fixture_id, y.outcome, y.p_model) == (world["plain"], "Over", {"Over": 0.7, "Under": 0.3})
+
+    out = outcomes.measure(db, until=LATER, markets=["CORNERS_OU"])
+    assert out["stamp"]["protocol"] == "AD-B14" and out["verdicts"] == {"CORNERS_OU@10.5": "PENDIENTE"}, (
+        "the counts read here reach the measurement: one match is far below the sample")
+    assert out["D"]["CORNERS_OU@10.5"]["without_fit"] == 1 and out["E"] == {}
