@@ -45,6 +45,9 @@ NAMES_THE_TABLE = {
     "research/noprice_b10.py": "IA-406 (AD-B10): the model's own calibrator judged after the matches on the readings of `forecast-v1-seal` that "
                                "had no price at all, against the result; read-only, a measure for the owner's signature, never an input of a "
                                "pick or a decision",
+    "research/outcome_cal.py": "IA-407 (AD-B11): a calibrator fitted on every outcome, judged after the matches on the readings of `forecast-v1`, "
+                               "`forecast-v1-seal` and `family-v1` against the result; read-only, a measure for the owner's signature, never an "
+                               "input of a pick or a decision",
     "api/services/transparency.py": "«Cómo le va a PrediGol» (plan UX, A12): the forecast's calibration after the matches - the last forecast before kick-off against the result; read-only, never an input",
     "scripts/transparency_check.py": "the contrast of that page (A12): the same calibration counted by an independent query at each deploy; read-only",
     "scripts/ia_score_matrix.py": "AD-B04 (IA-074): the score matrix of each match beside what the page states (`forecast-v1`), over a READ ONLY "
