@@ -3007,6 +3007,42 @@ AWAY_BARE: Final = re.compile(r"\bfuera\b(?! de\b)")
 after a streak's count, «fuera» is away. Elsewhere it is too many other things («fuera de la zona») for ``VENUE_AWAY``."""
 STREAK_GROUND_ADJ: Final = re.compile(r"\b(?P<kind>unbeaten|undefeated|winless|winning|losing) (?P<ground>home|away) (?:run|streak|record)\b")
 """«an unbeaten home run», «their winless away run»."""
+STREAK_APPOSED: Final = "IA-417"
+"""IA-417 (the v4 sample of 16-dic-2026 and 14 days of readers' chronicles): «…la solidez en casa del Atalanta, con ocho partidos sin
+perder» of an Atalanta with a defeat in its record at home in the same chronicle (its eight unbeaten were of every ground), and «busca
+salir de una mala racha en casa, con siete partidos sin ganar». IA-359 read the ground only right next to the streak; here it comes first,
+then a comma and «con» / «donde» ("with" / "where") with nothing but the count's words, and the reader takes the streak as one AT that
+ground. It is judged as IA-359 judges a streak at a ground (the side's ``venue_record``, or its cited results there, in order) when the
+ground is the side's own way of playing there - a word of it right before («la solidez», «una mala racha», «sólido», "form", "strong":
+``APPOSED_WHAT``) - so that «ganó 2-0 en casa, con ocho partidos sin perder», a result and the run of every ground, is not taken for one.
+«En casa del X» is X's ground when X is one of today's sides; any other club there makes no claim."""
+APPOSED_WHAT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:solidez|fortaleza|firmeza|fiabilidad|seguridad|regularidad|consistencia|racha|rendimiento|registro|forma"
+                     r"|momento|imbatibilidad|dominio|fortin|feudo|trayectoria|historial|marca|serie|dinamica|tendencia|sequia|crisis|bache"
+                     r"|solid[oa]s?|fuertes?|firmes?|fiables?|intratables?|imbatibles?|invict[oa]s?|imbatid[oa]s?|irregular(?:es)?"
+                     r"|debil(?:es)?|vulnerables?|fragil(?:es)?)\b"),
+    "en": re.compile(r"\b(?:solidity|strength|form|record|run|streak|consistency|resilience|dominance|fortress|momentum|struggles|slump"
+                     r"|troubles|solid|strong|dominant|formidable|imperious|consistent|unbeatable|vulnerable|fragile|weak|poor|shaky"
+                     r"|leaky)\b"),
+}
+"""IA-417: the side's own way of playing at a ground, said right before it («la solidez [del Atalanta] en casa»)."""
+APPOSED_LINK: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?: (?:del?|de la) (?P<name>[^,;:.()]{2,40}?))?\s*,\s*(?:con|donde)\b(?P<tail>[^,;:.()]{0,60})$"),
+    "en": re.compile(r"^(?: of (?P<name>[^,;:.()]{2,40}?))?\s*,\s*(?:with|where)\b(?P<tail>[^,;:.()]{0,60})$"),
+}
+"""IA-417: from the ground to the streak - perhaps whose ground it is («del Atalanta»), a comma, «con» / «donde» and the count's words."""
+APPOSED_TAIL: Final[dict[str, frozenset[str]]] = {
+    "es": STREAK_GAP["es"] | STREAK_GAP_FIRST["es"] | frozenset({"una", "un", "racha", "serie", "marca", "registro", "ya"}),
+    "en": STREAK_GAP["en"] | STREAK_GAP_FIRST["en"] | frozenset({"now", "an"}),
+}
+HOME_OF: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\ben (?:su )?casa(?= (?:del?|de la) )"),
+                                              "en": re.compile(r"\bat the home of(?= )")}
+"""IA-417: «en casa del Atalanta», "at the home of Atalanta" - that side's ground (``VENUE_HOME`` leaves «en casa del…» out)."""
+COUNT_AFTER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"^\s*(?:en (?:sus|los) )?(?:ultimos )?(?P<n>{_N['es']})\b"),
+    "en": re.compile(rf"^\s*(?:in|for) (?:(?:their|its|the) )?(?:last )?(?P<n>{_N['en']})\b"),
+}
+"""IA-417: the count said right after the streak («…donde no ha perdido en sus últimos seis», "…where they are unbeaten in eight")."""
 
 
 def _ground_of(text: str, lang: str, *, after_count: bool) -> tuple[str, re.Match[str]] | None:
@@ -3018,6 +3054,43 @@ def _ground_of(text: str, lang: str, *, after_count: bool) -> tuple[str, re.Matc
         return None
     _, side, m = min(found, key=lambda x: x[0])
     return side, m
+
+
+def _apposed_claim(plain: str, whole: str, lang: str, m: re.Match[str], kind: str,
+                   marks: Sequence[tuple[int, str]]) -> tuple[int, str, str, str, str | None, str] | None:
+    """IA-417 (``STREAK_APPOSED``): the streak ``m`` hung on a ground before it with a comma - «la solidez en casa del Atalanta, con ocho
+    partidos sin perder», "solid at home, where they are unbeaten in eight": (position, kind, ground, what is said, the side named as the
+    ground's own, where its count is said), or None. The ground nearest to the streak is the one read."""
+    words = re.compile(r"[^\W_]+")
+    b0 = max(0, m.start() - 110)
+    before = plain[b0:m.start()]
+    found: list[tuple[int, str, bool, re.Match[str]]] = []
+    for ground, rx, of in (("home", VENUE_HOME[lang], False), ("away", VENUE_AWAY[lang], False), ("home", HOME_OF[lang], True)):
+        found += [(g.start(), ground, of, g) for g in rx.finditer(before)]
+    for _, ground, of, g in sorted(found, key=lambda x: -x[0]):
+        link = APPOSED_LINK[lang].match(before[g.end():])
+        if link is None:
+            continue
+        tail = words.findall(link.group("tail"))
+        if len(tail) > 6 or not all(w in APPOSED_TAIL[lang] or re.fullmatch(_N[lang], w) for w in tail):
+            return None
+        lead = before[max(0, g.start() - 45):g.start()]
+        what = list(APPOSED_WHAT[lang].finditer(lead))
+        if not what or re.search(r"[,;:.()]", lead[what[-1].end():]) or len(words.findall(lead[what[-1].end():])) > 4:
+            return None
+        named: str | None = None
+        if link.group("name") is not None:
+            lo, hi = b0 + g.end() + link.start("name"), b0 + g.end() + link.end("name")
+            inside = sorted({who for pos, who in marks if lo <= pos < hi})
+            if len(inside) != 1:
+                return None  # another club's ground («en casa del Mirandés»), or no side's
+            named = inside[0]
+        elif of:
+            return None
+        after = COUNT_AFTER[lang].match(plain[m.end():])
+        end = m.end() + (after.end() if after is not None else 0)
+        return (m.start(), kind, ground, whole[b0 + g.start():end], named, whole[b0 + g.end() + link.start("tail"):end])
+    return None
 
 
 def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
@@ -3035,7 +3108,8 @@ def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
     sided = {f.params.get("side") for f in cited if f.params.get("side") in ("home", "away")}
     side_words = {w for f in cited if f.params.get("side") in ("home", "away") and isinstance(t := f.params.get("team"), str)
                   for w in words.findall(fold(t))}
-    claims: list[tuple[int, str, str, str, str | None]] = []  # (position, kind, ground, what is said, the side named inside it)
+    claims: list[tuple[int, str, str, str, str | None, str]] = []  # (position, kind, ground, what is said, the side named inside it,
+    #                                                                    where its count is said)
     for m in STREAK_KINDS[lang].finditer(plain):
         kind = next(k for k in ("winless", "unbeaten", "wins", "losses") if m.group(k))
         rest = plain[m.end():m.end() + 70]
@@ -3051,7 +3125,8 @@ def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
             if not re.search(r"[,;:.()]", gap) and all(w in STREAK_GAP[lang] or w in STREAK_OF[lang] or re.fullmatch(_N[lang], w)
                                                        for w in between) \
                     and len(between) <= 6 and (not named_inside or len(inside) == 1):
-                claims.append((m.start(), kind, got[0], whole[m.start():m.end() + got[1].end()], inside[0] if named_inside else None))
+                said = whole[m.start():m.end() + got[1].end()]
+                claims.append((m.start(), kind, got[0], said, inside[0] if named_inside else None, said))
                 continue
         before = plain[max(0, m.start() - 60):m.start()]
         for side, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang])):
@@ -3059,20 +3134,23 @@ def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
                 gap = before[g.end():]
                 if not re.search(r"[,;:.()]", gap) and len(words.findall(gap)) <= 5 \
                         and all(w in STREAK_GAP_FIRST[lang] or re.fullmatch(_N[lang], w) for w in words.findall(gap)):
-                    claims.append((m.start(), kind, side, whole[max(0, m.start() - 60) + g.start():m.end()], None))
+                    said = whole[max(0, m.start() - 60) + g.start():m.end()]
+                    claims.append((m.start(), kind, side, said, None, said))
+        if (apposed := _apposed_claim(plain, whole, lang, m, kind, marks)) is not None:  # IA-417
+            claims.append(apposed)
     if lang == "en":
         for m in STREAK_GROUND_ADJ.finditer(plain):
             kind = {"undefeated": "unbeaten", "winning": "wins", "losing": "losses"}.get(m.group("kind"), m.group("kind"))
-            claims.append((m.start(), kind, m.group("ground"), m.group(0), None))
+            claims.append((m.start(), kind, m.group("ground"), m.group(0), None, m.group(0)))
     excluded = {"winless": lambda o: "W" not in o, "unbeaten": lambda o: "L" not in o, "wins": lambda o: set(o) <= {"W"},
                 "losses": lambda o: set(o) <= {"L"}}
-    for at, kind, ground, said, named_side in claims:
+    for at, kind, ground, said, named_side, counted in claims:
         named = [who for pos, who in marks if pos < at]
         side_of: str | None = named_side or (named[-1] if named else (str(next(iter(sided))) if len(sided) == 1 else None))
         if side_of is None:
             continue
         side = side_of
-        told = re.search(rf"\b({_N[lang]})\b", said) or re.search(
+        told = re.search(rf"\b({_N[lang]})\b", counted) or re.search(
             rf"\b({_N[lang]})[- ](?:partidos?|encuentros?|juegos?|duelos?|games?|matches|match)\b(?: seguidos?| consecutivos?)?(?: de)?\s*$",
             whole[max(0, at - 40):at])
         n_told = None if told is None else (int(told.group(1)) if told.group(1).isdigit() else COUNT_WORDS[lang].get(told.group(1)))
@@ -4903,9 +4981,66 @@ DANGLING: Final[dict[str, re.Pattern[str]]] = {
 """IA-413: the words a sentence starts with when it points back at the one before it."""
 
 
-def _left_dangling(out: Any, drop: dict[str, set[int]], sections: Sequence[str]) -> list[Problem]:
+OWNER_LOST: Final = "IA-417"
+"""IA-417 (the v4 sample of 16-dic-2026 and 14 days of stored chronicles): «Su último resultado fue un empate 4-4 como visitante ante el
+Mirandés…», of Leganés, right after «Dani Díaz es su máximo goleador…» of Real Sociedad II once the sentence that named Leganés was
+taken out - the reader gives Real Sociedad II a result of Leganés; and Al Hilal's «Su último resultado…» right after a sentence of
+Pyramids in the LAB. In a paragraph that tells both sides (every one but the readers' «home» and «away», where «su» is that side), a
+sentence that opens with «Su / Sus», "Its / Their" (``POSSESSIVE``) right after one taken out goes too, in both languages, when the
+side it is about (its facts' and news' side, one only) is not the last side named before it in what is left of its paragraph - or
+nothing before it names a side, or nothing is left before it. It counts as taken out: the one-in-three share of IA-264 applies and what
+is left passes every check again. «Su rival…», "Their opponents…" are the other side by their own words and stay; so does a sentence
+about both sides or about none («Their most recent meeting…» heading the head-to-head)."""
+POSSESSIVE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?:su|sus)\b(?! (?:(?:proximo|proxima|siguiente) )?(?:rival|rivales|oponentes?|adversari[oa]s?|contrincantes?"
+                     r"|contrari[oa]s?|visitantes?|anfitrion(?:es)?|contendientes?)\b)"),
+    "en": re.compile(r"^(?:its|their)\b(?! (?:next )?(?:opponents?|rivals?|visitors|hosts|guests|adversar(?:y|ies))\b)"),
+}
+OWN_PARAGRAPHS: Final = frozenset({"home", "away"})
+"""IA-417: the readers' paragraphs of one side each, where «su» is that side."""
+
+
+def _owner_of(x: Any, inp: NarrativeInput) -> str | None:
+    """IA-417: the one side a sentence is about - its cited facts' and news' side - or None (both, or none)."""
+    refs = [r.strip() for r in x.refs]
+    sides = {f.params.get("side") for f in _facts_cited(refs, inp)} | {n.side for n in inp.news if n.ref in refs}
+    sides &= {"home", "away"}
+    return str(next(iter(sides))) if len(sides) == 1 else None
+
+
+def _last_side_named(xs: Sequence[Any], lang: str, inp: NarrativeInput) -> str | None:
+    """IA-417: the side named last in ``xs`` (by its name, or as «el local», "the visitors"...), or None."""
+    for x in reversed(xs):
+        raw = _clean(x.text)
+        whole = fold(raw)
+        marks = [(a, key) for a, _, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
+        marks += [(m.start(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]
+        if marks:
+            return str(max(marks)[1])
+    return None
+
+
+def _owner_lost(xs: Sequence[Any], j: int, gone: set[int], lang: str, section: str, inp: NarrativeInput) -> str | None:
+    """IA-417 (``OWNER_LOST``): why sentence ``j`` of ``xs``, kept right after one taken out, no longer says whose it is - or None."""
+    if section in OWN_PARAGRAPHS or j >= len(xs) or not POSSESSIVE[lang].search(fold(_clean(xs[j].text))):
+        return None
+    side = _owner_of(xs[j], inp)
+    if side is None:
+        return None
+    before = [x for k, x in enumerate(xs[:j]) if k not in gone]
+    named = _last_side_named(before, lang, inp) if before else None
+    if named == side:
+        return None
+    if not before:
+        return "its possessive is the first word of what is left of its paragraph"
+    if named is None:
+        return "its possessive follows no side named in what is left of its paragraph"
+    return "its possessive follows the other side, named last in what is left of its paragraph"
+
+
+def _left_dangling(out: Any, drop: dict[str, set[int]], sections: Sequence[str], inp: NarrativeInput) -> list[Problem]:
     """IA-413: adds to ``drop`` the sentences left pointing back (``DANGLING``, in either language) at one taken out right before them,
-    one after the other; returns them as taken out."""
+    one after the other; returns them as taken out. IA-417: and those whose «su» / "their" no longer says whose they are (``_owner_lost``)."""
     more: list[Problem] = []
     for section in sections:
         gone = drop.get(section)
@@ -4916,13 +5051,15 @@ def _left_dangling(out: Any, drop: dict[str, set[int]], sections: Sequence[str])
         for i in sorted(gone):
             j = i + 1
             while j < n and j not in gone:
-                hit = next(((lang, xs[j]) for lang, xs in bodies.items() if j < len(xs) and DANGLING[lang].search(fold(_clean(xs[j].text)))),
-                           None)
+                hit = next(((lang, xs[j], "taken out (IA-413): it points back at a sentence taken out right before it")
+                            for lang, xs in bodies.items() if j < len(xs) and DANGLING[lang].search(fold(_clean(xs[j].text)))), None)
+                if hit is None:
+                    hit = next(((lang, xs[j], f"taken out (IA-417): {why}") for lang, xs in bodies.items()
+                                if (why := _owner_lost(xs, j, gone, lang, section, inp)) is not None), None)
                 if hit is None:
                     break
                 gone.add(j)
-                more.append(Problem(f"{hit[0]}.{section}[{j}]", hit[1].text,
-                                    "taken out (IA-413): it points back at a sentence taken out right before it"))
+                more.append(Problem(f"{hit[0]}.{section}[{j}]", hit[1].text, hit[2]))
                 j += 1
     return more
 
@@ -4995,7 +5132,7 @@ def salvage(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequen
                 return refused  # a structural fault (an empty section, too many sentences, a language longer than the other)
             continue
         drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
-    dangling = _left_dangling(out, drop, [s for s in sections if s in inp.sections])  # IA-413
+    dangling = _left_dangling(out, drop, [s for s in sections if s in inp.sections], inp)  # IA-413, IA-417
     total = sum(len(getattr(out.es, s)) for s in sections if s in inp.sections)
     written = {lang: len(getattr(getattr(out, lang), H2H, None) or []) for lang in ("es", "en")}
     if whole_h2h and H2H in inp.sections and not h2h_gone:  # IA-361: every sentence of the head-to-head taken out, in either language
