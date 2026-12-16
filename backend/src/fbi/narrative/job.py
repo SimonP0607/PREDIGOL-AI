@@ -3282,6 +3282,16 @@ HUNG: Final[dict[str, re.Pattern[str]]] = {
     "en": re.compile(rf",\s*with (?P<fig>{_IN_CLAUSE}{{4,140}})"),
 }
 """IA-419: what is hung on the clause before, up to its own end."""
+COORDINATED: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf",\s*(?:y|e) (?:genera|produce|promedia|concede|permite|marca|anota|encaja|recibe|suma|registra|tiene)n? "
+                     rf"(?P<fig>{_IN_CLAUSE}{{4,140}})"),
+    "en": re.compile(rf",\s*and (?:generates?|creates?|averages?|concedes?|allows?|scores?|posts?|has|have) (?P<fig>{_IN_CLAUSE}{{4,140}})"),
+}
+"""IA-420 (14 days of readers' chronicles): the same figure coordinated with the record's own verb («En casa ha ganado tres de sus seis
+últimos partidos, con empates 1 y derrotas 2, y genera 1,6 goles esperados por partido frente a 1,32 concedidos», of an Enppi whose 1,6
+is of every ground) - the ground at the head of the sentence rules both verbs, so the record is the whole sentence before the verb. Only
+with the verb right after «, y» / ", and": «…, y en sus últimos 10 partidos genera 1,8 goles esperados y concede 2,04» says its count
+before the verb (the replay read it so, and it is true)."""
 PER_MATCH: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bpor (?:partido|encuentro)\b|\bde media\b|\bde promedio\b"),
     "en": re.compile(r"\bper (?:match|game)\b|\ba (?:match|game)\b|\bon average\b"),
@@ -3298,7 +3308,8 @@ OWN_COUNT: Final[dict[str, re.Pattern[str]]] = {
 
 
 def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
-    """IA-419 (``HUNG_FIGURE``): a cited figure of every match hung with «, con» / ", with" on the clause of a record at a ground."""
+    """IA-419 (``HUNG_FIGURE``): a cited figure of every match hung with «, con» / ", with" on the clause of a record at a ground - or,
+    IA-420, coordinated with the record's verb («…y genera», "…and averages", ``COORDINATED``)."""
     if not any(f.code == "venue_record" for f in cited) or any(f.code.startswith("h2h") for f in cited):
         return None
     figures = [(f.code, float(v)) for f in cited for k in EVERY_GROUND_FIGURES.get(f.code, ())
@@ -3306,11 +3317,12 @@ def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | 
     if not figures:
         return None
     ground = re.compile(rf"\b(?:{GROUND_ES if lang == 'es' else GROUND_EN})\b")
-    for m in HUNG[lang].finditer(whole):
+    hung = [(m, re.split(r"(?<!\d)[,;:.()](?!\d)", whole[:m.start()])[-1]) for m in HUNG[lang].finditer(whole)]
+    hung += [(m, re.split(r"(?<!\d)[;:.()](?!\d)", whole[:m.start()])[-1]) for m in COORDINATED[lang].finditer(whole)]  # IA-420
+    for m, clause in hung:
         fig = m.group("fig")
         if not PER_MATCH[lang].search(fig) or OWN_COUNT[lang].search(fig):
             continue
-        clause = re.split(r"(?<!\d)[,;:.()](?!\d)", whole[:m.start()])[-1]
         if not ground.search(clause) or not re.search(rf"\b{_N[lang]}\b", clause) or re.search(r"\d+\s*-\s*\d+", clause):
             continue
         for told in re.findall(r"\d+[.,]\d+", fig):
@@ -4137,6 +4149,46 @@ def _latest_meeting_problem(whole: str, lang: str, refs: Sequence[str], cited: S
     return (f"tells as the latest meeting one that is not: it cites meeting {', '.join(map(str, told))}, and the latest is meeting 1 "
             f"({m.group(0)!r})")
 
+FIRST_MEETING: Final = "IA-420"
+"""IA-420 (14 days of readers' chronicles): «Es el primer enfrentamiento registrado entre ambos equipos en los datos disponibles» of a
+Badalona II - Espanyol II that met four months before (0-2), «Es el primer enfrentamiento entre ambos clubes que muestran los registros
+disponibles, tras un amistoso que ganó el Fenerbahçe», "It is the first meeting between the two sides in this count of recent head-to-head
+games, with Al Ahly winning the only previous one" - the model read a head-to-head of ONE meeting as none, and told today's match as
+the first. A first meeting, or that the two never met, is refused when the story has a head-to-head or a meeting; a first meeting OF
+something said in the same clause («de la temporada», «en la fase de grupos», "this season", "in the group stage") is another claim
+and stays. Six sentences in four chronicles; none true."""
+FIRST_MET: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bprimer (?:enfrentamiento|duelo|cruce|choque|partido entre|encuentro entre)\b"
+                     r"|\bnunca se (?:han|habian) (?:enfrentado|medido|cruzado|visto las caras)\b"
+                     r"|\bsin (?:enfrentamientos|precedentes|antecedentes|duelos) (?:previos|directos|anteriores)\b"),
+    "en": re.compile(r"\bfirst (?:meeting|encounter|clash|game between|match between)\b|\bnever (?:met|faced each other|played each other)\b"
+                     r"|\bno (?:previous|prior) (?:meetings?|encounters?)\b"),
+}
+FIRST_OF_WHAT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:de|en) (?:la|esta|el|este) (?:temporada|campana|fase|competicion|liga|copa|edicion|ronda|eliminatoria|serie"
+                     r"|torneo|ano|mes|jornada)\b|\bde la fase de grupos\b|\boficial\b|\bdesde (?:hace|el|la|que)\b|\ben \d{4}\b"),
+    "en": re.compile(r"\b(?:of|in) (?:the|this) (?:season|campaign|stage|competition|league|cup|edition|round|tie|tournament|year|month)\b"
+                     r"|\bthis season\b|\bgroup stage\b|\bofficial\b|\bsince\b|\bin \d{4}\b"),
+}
+"""IA-420: what makes it the first of something else - of the season, of the stage, since a date - and not the first ever."""
+
+
+def _first_meeting_problem(whole: str, lang: str, inp: NarrativeInput) -> str | None:
+    """IA-420 (``FIRST_MEETING``): «primer enfrentamiento», «nunca se han enfrentado», "first meeting", "never met" of two sides the story
+    has a head-to-head or a meeting of."""
+    met = [f for f in inp.facts if f.code in ("h2h", "h2h_meeting")]
+    if not met:
+        return None
+    for m in FIRST_MET[lang].finditer(whole):
+        lo, hi = _clause(whole, lang, m.start())
+        if FIRST_OF_WHAT[lang].search(whole[lo:max(hi, m.end())]) is not None:
+            continue
+        n = next((f.params.get("n") for f in met if f.code == "h2h" and isinstance(f.params.get("n"), int)), None)
+        return (f"tells a first meeting of two sides that have met - the head-to-head has "
+                f"{n if n is not None else 'their'} meeting(s) ({m.group(0)!r})")
+    return None
+
+
 MEETING_RUN: Final = "IA-414"
 """IA-414 (the v4 sample of 16-dic-2026 and 14 days of readers' chronicles): a run against today's rival - «Santa Fe no ha ganado a
 Bucaramanga en sus dos últimos enfrentamientos» of a Santa Fe whose 2-1 two months before the same chronicle tells - that no check read:
@@ -4723,6 +4775,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-381
     if not cited_news and (why := _meeting_run_problem(fold(text), lang, cited, inp, text)) is not None:
         return why  # IA-414
+    if not cited_news and (why := _first_meeting_problem(fold(text), lang, inp)) is not None:
+        return why  # IA-420
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:

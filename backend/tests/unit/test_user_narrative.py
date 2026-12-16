@@ -1419,6 +1419,46 @@ def test_a_figure_of_every_match_hung_on_a_record_at_a_ground_ia419() -> None:
     assert told is not None and "as one of the record at a ground it is hung on" in told
 
 
+def test_a_figure_coordinated_with_a_record_and_a_first_meeting_of_sides_that_met_ia420() -> None:
+    """IA-420 (14 days of readers' chronicles): «En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6
+    goles esperados por partido frente a 1,32 concedidos» of an Enppi whose 1,6 is of every ground (13 sentences more than IA-419's), and «Es
+    el primer enfrentamiento registrado entre ambos equipos» of a Badalona II - Espanyol II that met four months before (6 sentences)."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float, n: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=n)
+
+    def hung(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._hung_figure_problem(un.fold(text), lang, list(facts)) or ""
+
+    enppi = (record("home", "Enppi", 6, 3, 1, 2), xg("home", "Enppi", 1.6, 1.32, 6))
+    es = ("En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6 goles esperados por partido frente "
+          "a 1,32 concedidos.")
+    assert "1,6, the cited xg of every ground" in hung(es, "es", *enppi)
+    assert "the cited xg of every ground" in hung("At home they have won three of their last six, with one draw and two defeats, and average "
+                                                 "1.6 expected goals per match.", "en", *enppi)
+    # with its own count, said before the verb or after the figure, it is told of other matches
+    sociedad = (record("away", "Real Sociedad", 4, 0, 0, 4), xg("away", "Real Sociedad", 1.8, 2.04, 10))
+    assert hung("Como visitante, el registro de Real Sociedad es de cuatro derrotas en cuatro partidos, y en sus últimos 10 partidos genera "
+                "1,8 goles esperados y concede 2,04 por partido.", "es", *sociedad) == ""
+    assert hung("Away, Real Sociedad have 4 defeats in 4 matches, and over their last 10 matches they create 1.8 expected goals and "
+                "concede 2.04 per match.", "en", *sociedad) == ""
+    assert hung(es.replace("concedidos.", "concedidos en sus últimos diez encuentros con estadísticas."), "es", *enppi) == ""
+    # a first meeting of two sides the story has met
+    met = inp(facts=FACTS)
+    assert "tells a first meeting of two sides that have met" in (un._first_meeting_problem(
+        un.fold("Es el primer enfrentamiento registrado entre ambos equipos en los datos disponibles."), "es", met) or "")
+    assert "tells a first meeting" in (un._first_meeting_problem(un.fold("The two sides have never met."), "en", met) or "")
+    assert un._first_meeting_problem(un.fold("Es el primer enfrentamiento de la temporada entre ambos equipos."), "es", met) is None
+    assert un._first_meeting_problem(un.fold("It is the first meeting between the two sides in the group stage."), "en", met) is None
+    alone = inp(facts=tuple(f for f in FACTS if not f.code.startswith("h2h")))
+    assert un._first_meeting_problem(un.fold("Es el primer enfrentamiento entre ambos equipos."), "es", alone) is None, "never met: true"
+    told = un.check_sentence(un.SentenceOut(text="Es el primer enfrentamiento entre ambos equipos.", refs=["P:fixture"]), lang="es",
+                             section="summary", inp=met)
+    assert told is not None and "tells a first meeting" in told
+
+
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
     """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
     que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
