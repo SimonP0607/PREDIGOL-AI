@@ -25,6 +25,7 @@ import pytest
 from psycopg.types.json import Jsonb
 
 from fbi.research import noprice_b10 as nb
+from fbi.research import seal_b03 as sb
 
 from .conftest import Seed
 from .helpers import scalar
@@ -69,10 +70,10 @@ def test_the_needs_price_reading_in_force_with_the_platt_fit_known_at_that_momen
     old = calibrator(db, "platt", {"a": 0.1, "b": 0.5}, 40)
     new = calibrator(db, "platt", {"a": -0.1, "b": 0.7}, 14)
     m1, m2 = match(db, seed, 1, (2, 1)), match(db, seed, 2, (0, 0))
-    reading(db, seed, m1, nb.SEAL, hours=100, over=0.66, champion=None)
-    reading(db, seed, m1, nb.SEAL, hours=30, over=0.6, champion=champion)
-    reading(db, seed, m1, nb.CURRENT, hours=2, over=0.57, champion=champion)
-    reading(db, seed, m2, nb.SEAL, hours=30, over=0.7, champion=None)
+    reading(db, seed, m1, sb.SEAL, hours=100, over=0.66, champion=None)
+    reading(db, seed, m1, sb.SEAL, hours=30, over=0.6, champion=champion)
+    reading(db, seed, m1, sb.CURRENT, hours=2, over=0.57, champion=champion)
+    reading(db, seed, m2, sb.SEAL, hours=30, over=0.7, champion=None)
 
     rows = nb.read(db, until=UNTIL)
     assert {(r["fixture_id"], r["h"]) for r in rows} == {(m1, 12), (m1, 24), (m1, 48), (m1, 72), (m1, 96), (m2, 12), (m2, 24)}
@@ -88,7 +89,7 @@ def test_the_needs_price_reading_in_force_with_the_platt_fit_known_at_that_momen
     assert expected is not None and all(math.isclose(obs[m2].p_platt[s], expected[s]) for s in expected)
     assert obs[m1].priority is True, "the seed's competition is the Premier League (39)"
     out = nb.report(rows, measured_at=UNTIL, priority={39})
-    assert out["observations"] == 2 and out["verdicts"] == {"1X2": nb.PENDIENTE, "OU": nb.PENDIENTE, "BTTS": nb.PENDIENTE}
+    assert out["observations"] == 2 and out["verdicts"] == {"1X2": sb.PENDIENTE, "OU": sb.PENDIENTE, "BTTS": sb.PENDIENTE}
 
 
 def test_the_coverage_of_the_next_hours(db: psycopg.Connection[Any], seed: Seed) -> None:
@@ -98,7 +99,7 @@ def test_the_coverage_of_the_next_hours(db: psycopg.Connection[Any], seed: Seed)
     fid = int(scalar(db.execute(
         "INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_short, status_group) "
         "VALUES (9406999, %s, %s, %s, %s, 'NS', 'scheduled') RETURNING id", (seed.season_id, teams[0], teams[1], KO))))
-    reading(db, seed, fid, nb.SEAL, hours=50, over=0.6, champion=None)
+    reading(db, seed, fid, sb.SEAL, hours=50, over=0.6, champion=None)
     at = KO - timedelta(hours=48)
     cov = nb.coverage(nb.read_coverage(db, at=at))
     assert cov["OU"] == {"partidos": 1, "calibrados_hoy": 0, "sin_precio": 1, "sin_precio_con_platt": 0}, "the platt fit is not known yet"
