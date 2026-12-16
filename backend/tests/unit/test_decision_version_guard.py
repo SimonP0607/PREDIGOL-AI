@@ -51,6 +51,9 @@ READS_BY_ID: dict[tuple[str, str], str] = {
         "the copy of a decision as a selection of the day: it carries the version of the decision it copies",
     ("intel/decision.py", "WHERE d.id = ANY(%s)"):
         "the competitions of the decisions the day's picks already chose, which were chosen from the core layer's own rows",
+    ("ops/owner_stakes.py", "WHERE d.id = ANY(s.decision_ids)"):
+        "the owner's view of the units in shadow (IA-405) reads the legs of each selection of the day by the ids the selection recorded; "
+        "the day's selections are the pipeline's own",
 }
 """Statements that name no layer because the thing they read is one row, asked for by id."""
 
