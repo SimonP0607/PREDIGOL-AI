@@ -19,7 +19,8 @@ Quién decide si dos noticias se contradicen ya está escrito en el código: el 
 - Una frase que llama contradictorias a las noticias que cita («hay informaciones contradictorias», «no coinciden», «las fuentes difieren», «se contradicen», "conflicting reports", "reports conflict", "sources differ") se rechaza si ninguna está marcada CONTRADICTORIA.
 - Se queda si una de ellas lo está.
 - Se queda también si la propia noticia citada cuenta el choque, en el idioma en que la escribió la investigación: «aunque otras fuentes lo dan de baja», «notizie discordanti», una noticia en chino que dice que los dos informes se contradicen.
-- Al modelo se le dice por qué, y en el segundo intento llama rumor al rumor («rumor sin confirmar») en vez de contradicción.
+- Al modelo se le dice por qué en su segundo intento: un rumor se llama rumor («rumor sin confirmar»), no contradicción.
+- Lo que hará el modelo con ese aviso no está medido: tras el despliegue comparo la aceptación y la cobertura de las crónicas de lectores de las 24 horas siguientes con las de los días anteriores.
 
 ## Medido (solo lectura, crónicas guardadas del 2 al 16-dic)
 
