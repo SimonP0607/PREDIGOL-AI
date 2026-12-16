@@ -626,6 +626,95 @@ B03: Final = Protocol(
 )
 
 
+B03_V2: Final = Protocol(
+    key="AD-B03",
+    version="proto-ad-b03-v2",
+    title="Sello estable v2: la cifra que ve el lector en los días antes del partido, calibrada con un precio de más de 6 horas",
+    question=(
+        "Con el sello estable (seal-v1), la cifra vigente en un momento antes del saque está calibrada con el consenso sin margen "
+        "más reciente de los últimos 4 días. Medida en momentos fijos antes del saque (12, 24 y 48 horas), cuando ese precio tenía "
+        "más de 6 horas, ¿la cifra calibrada pronostica mejor que el modelo sin calibrar, está calibrada y no es peor que el propio "
+        "precio que usó?"
+    ),
+    null=(
+        "En algún mercado, la cifra calibrada con el precio de más de 6 horas no baja el log loss del modelo sin calibrar, o algún "
+        "resultado queda con ECE > 0,03, o su log loss pasa en más de 0,002 al del consenso sin margen que usó."
+    ),
+    alternative=(
+        "En cada mercado la cifra calibrada baja el log loss del modelo sin calibrar, todos sus resultados quedan con ECE ≤ 0,03 y "
+        "su log loss no pasa en más de 0,002 al del consenso que usó."
+    ),
+    unit=(
+        "Un partido terminado y un mercado completo de la vista (1X2, más/menos 2,5 y ambos marcan): la lectura de "
+        "forecast-v1-seal vigente en un momento fijo antes del saque (la más reciente con known_at no posterior al momento), "
+        "cuando estaba calibrada y su precio tenía en ese momento más de 6 horas (momento menos market_as_of; con varios "
+        "resultados, el más antiguo). Momentos: 12, 24 y 48 horas antes del saque. Un partido y mercado aporta una sola "
+        "observación: la del momento más cercano al saque que cumpla."
+    ),
+    data=(
+        "Lecturas de forecast-v1-seal (escritas en sombra desde IA-073) de partidos terminados con saque desde el 17-nov-2026 hasta "
+        "el día de la medición y resultado guardado (el marcador del tiempo reglamentario cuando existe). De la misma lectura: la "
+        "cifra calibrada (p), la del modelo sin calibrar (p_model) y el consenso sin margen que usó el calibrador (p_market_used). "
+        "Calibrador: el campeón en vigor en esa lectura; nada se reajusta en este protocolo."
+    ),
+    split=(
+        "Sin ajuste: los campeones se ajustaron con partidos liquidados antes de su known_at (cal-logit2-v1) y una lectura solo usa "
+        "un campeón anterior a ella; todo partido evaluado empezó después: fuera de muestra por construcción."
+    ),
+    primary_metric=(
+        "Por mercado, la media de la diferencia pareada del log loss multiclase (calibrada con el precio de más de 6 horas menos "
+        "el modelo sin calibrar) sobre todas las observaciones, con su intervalo del 95 % por bootstrap de días de Bogotá del "
+        "saque (se remuestrean días completos, 2.000 remuestreos, semilla del protocolo)."
+    ),
+    pass_rule=(
+        "PASA en cada mercado con la muestra mínima si se cumplen las tres: (1) el límite superior del intervalo de la métrica "
+        "primaria es < 0; (2) el ECE de cada resultado (10 tramos de igual anchura) es ≤ 0,03; (3) la media del log loss "
+        "calibrado menos el del consenso que usó es ≤ 0,002. Con eso el dueño puede firmar que el lector vea, en ese mercado, la "
+        "cifra del sello estable (AD-B05)."
+    ),
+    reject_rule=(
+        "NO PASA si falla alguna de las tres: en ese mercado el lector sigue con la regla de 6 horas de forecast-v1 y su cifra sin "
+        "precio fresco sigue oculta (IA-394). Ningún calibrador cambia de rol. Un cambio de momentos, mercados o umbrales es un "
+        "protocolo v3 registrado antes de mirar."
+    ),
+    secondary=(
+        "Por tramo de edad del precio: 6-24 h y 24-96 h (informativo; un tramo con menos de 300 observaciones no se interpreta).",
+        "Por modelo (elo_ologit, poisson, dixon_coles) y por liga de los grupos de prioridad 1 a 3 frente al resto.",
+        "Frente a forecast-v1 vigente en el mismo momento cuando estaba calibrada (un precio fresco que el sello no tomó porque su "
+        "cifra no cambió medio punto): informativo, porque por construcción casi nunca coinciden.",
+        "Cobertura: de los partidos de las próximas 48 horas al medir, cuántos tienen cifra calibrada con forecast-v1 y cuántos "
+        "con el sello estable.",
+        "Por qué v2: el protocolo v1 puntúa solo la última lectura antes del saque, que casi siempre lleva un precio fresco (en los "
+        "partidos del 17-nov al 15-dic, 28 de 2.974 en el 1X2 con un precio de 6 a 24 horas y ninguna de 24 a 96): nunca "
+        "llegaría a su muestra y no mide lo que ve el lector en los días previos. Contado sin mirar ningún resultado.",
+    ),
+    min_sample=(
+        "Por mercado, al menos 1.500 partidos en al menos 5 días de Bogotá (el mínimo de calib-gate-v1). Con menos, el mercado "
+        "queda «pendiente por muestra» y no se interpreta."
+    ),
+    power_note=(
+        "Con n días y desviación típica s de la diferencia diaria, la diferencia mínima detectable es 2,80·s/√n (alfa 0,05 "
+        "bilateral, potencia 0,80). El informe da s medida y la diferencia mínima detectable alcanzada por mercado."
+    ),
+    exclusions=(
+        "Partidos sin resultado guardado, aplazados, suspendidos o anulados.",
+        "Lecturas sin calibrar del sello (sin campeón o sin ningún precio en la ventana de 4 días).",
+        "Momentos en que la lectura vigente del sello usaba un precio de 6 horas o menos: es la regla de hoy y no se evalúa aquí.",
+    ),
+    stopping=(
+        "Una sola evaluación con los datos disponibles al ejecutarla; un mercado «pendiente por muestra» se evalúa una sola vez "
+        "más, el primer día que llegue a ella, sin cambiar nada. Ningún cambio de momentos, mercados o umbrales sin un protocolo "
+        "v3 registrado antes de mirar. Nada se promociona solo: el veredicto lo firma el dueño (AD-K07)."
+    ),
+    segments=("Mercado: 1X2, más/menos 2,5 y ambos marcan.", "Momento: 12, 24 y 48 horas antes del saque.",
+              "Tramo de edad del precio: 6-24 h y 24-96 h.", "Modelo.", "Liga de prioridad frente al resto."),
+    registered_on="2026-12-16",
+    seed=20261216,
+)
+"""IA-403: AD-B03 v2 replaces v1 (kept above, ``B03``, as it was registered) in the catalogue: v1 never reaches its sample (see its
+secondary «Por qué v2»). The owner's order of 16-dec-2026: «TODO DEBE ESTAR CALIBRADO … HAY QUE ARREGLARLO CON URGENCIA»."""
+
+
 B07: Final = Protocol(
     key="AD-B07",
     version="proto-ad-b07-v1",
@@ -1630,7 +1719,7 @@ SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
 
-PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03, B07, K02, C08, C09, K03, K04)}
+PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, K02, C08, C09, K03, K04)}
 
 PM_LAB: Final[dict[str, Protocol]] = {p.key: p for p in (PM1008, PM0807, PM0907, PM1203_OP26, PM1203_OP27, PM1203_OP29, PM1203_OP30)}
 """The LAB lines of the plan PM (IA-154): registered, fingerprinted and pinned like the others, and found by ``require``, but kept OUT of
