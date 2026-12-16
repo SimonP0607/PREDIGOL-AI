@@ -61,6 +61,9 @@ firmado y, si no, su comando de firma). Códigos de salida: 0 hecho, 1 rechazado
 | `AD-B03` | `proto-ad-b03-v2` | Sello estable v2: la cifra que ve el lector en los días antes del partido, calibrada con un precio de más de 6 horas (IA-403; sustituye a la v1 `989b82a53fe3…`, que no llegaba nunca a su muestra) | 2026-12-16 | `26021ed3ba8a…` | solo la consola C-11 y este comando |
 | `AD-B07` | `proto-ad-b07-v1` | Córners y tarjetas: calibrador de conteos por familia (count-cal-v1) | 2026-11-17 | `aac10f7f5cc4…` | solo la consola C-11 y este comando |
 | `AD-B10` | `proto-ad-b10-v1` | Cifras sin ningún precio: el calibrador del modelo solo (platt) para lo que hoy se oculta al lector (IA-406) | 2026-12-16 | `0a63a09e5064…` | solo la consola C-11 y este comando |
+| `AD-B11` | `proto-ad-b11-v1` | Calibrador con todos los resultados (cal-outcome-v1): cifras sin precio y goles por mitad (IA-407) | 2026-12-16 | `fca7e4ccf7eb…` | solo la consola C-11 y este comando |
+| `AD-B12` | `proto-ad-b12-v1` | La cifra del modelo sin ajuste, validada en partidos posteriores a su registro (IA-407) | 2026-12-16 | `6e992e8ec015…` | solo la consola C-11 y este comando |
+| `AD-B13` | `proto-ad-b13-v1` | Ambos marcan con un precio de más de 6 horas: logit2 con todos los resultados, en partidos posteriores a su registro (IA-407) | 2026-12-16 | `2669661e73a7…` | solo la consola C-11 y este comando |
 | `AD-K02` | `proto-ad-k02-v1` | Tablero de validación por mercado y familia (board-v1) | 2026-11-17 | `6eff7d3066cb…` | el tablero `board-v1`: C-03 (seguimiento), C-08 (evaluación posterior), la vista de una selección y `ia_selection_eval` |
 | `AD-C08` | `proto-ad-c08-v1` | Credibilidad de fuentes por tipo de hecho (credibility-v2) | 2026-11-17 | `7ae65569c4f3…` | solo la consola C-11 y este comando |
 | `AD-C09` | `proto-ad-c09-v1` | Medición de la extracción frente a etiquetas humanas de páginas enteras (extract-protocol-v1) | 2026-11-17 | `f0bd0d90c774…` | solo la consola C-11 y este comando |
@@ -100,6 +103,15 @@ docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD
 
 # AD-B10 · Cifras sin ningún precio: el calibrador del modelo solo (platt) (IA-406)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B10 --fingerprint 0a63a09e50643bd1c18d2fb568649fa482d677aba15a6840258ac0816eeae216 --reason "..." --confirm-owner
+
+# AD-B11 · Calibrador con todos los resultados: cifras sin precio y goles por mitad (IA-407)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B11 --fingerprint fca7e4ccf7ebf7c4878ac9f2fb770238b932f6186af27b32942c0b083fd699af --reason "..." --confirm-owner
+
+# AD-B12 · La cifra del modelo sin ajuste, validada en partidos posteriores a su registro (IA-407)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B12 --fingerprint 6e992e8ec015836de3a5ee3bed12045ecb4dc52e3abab941a1e56eb6addb56db --reason "..." --confirm-owner
+
+# AD-B13 · Ambos marcan con un precio de más de 6 horas: logit2 con todos los resultados (IA-407)
+docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-B13 --fingerprint 2669661e73a7d8e4007dc097eb5798deafb0dca43e1c41bcf60386eb49dd4e97 --reason "..." --confirm-owner
 
 # AD-K02 · Tablero de validación por mercado y familia (board-v1)
 docker exec -w /app predigol-worker python -m scripts.ia_protocols sign --key AD-K02 --fingerprint 6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1 --reason "..." --confirm-owner
