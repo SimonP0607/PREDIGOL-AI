@@ -30,7 +30,7 @@ unit), calibrated with a ``logit2`` fitted on every outcome (``judge_market``), 
 
 AD-B14 (``fbi.research.protocol.B14``, IA-410): the corners and yellow cards of ``family-v1`` that AD-B07 left without a calibrator
 (``BRANCH_D``: the total corners, who has more corners and the five yellow-card markets but double chance), on branch B's unit. The
-count that settles each market comes through the families' door, read by ``fbi.outcomecal.counts`` and handed in (``fbi.research`` does
+count that settles each market comes through the families' door, read by ``scripts.ia_outcome_cal`` and handed in (``fbi.research`` does
 not import ``fbi.families``: that would close the import cycle of ``tests/unit/test_architecture.py``). Two branches in a fixed order, per
 market and line: D, this calibrator scored as ``judge`` scores it; E, only where D gives NO PASA with its sample, the raw figure scored as
 ``judge_identity`` scores it (``branch_d``). A market and line has at most one PASA (``measure_counts``, ``report_counts``).
@@ -888,7 +888,7 @@ def measure_identity(conn: psycopg.Connection[Any], *, until: datetime, priority
 def measure_counts(conn: psycopg.Connection[Any], *, until: datetime, counts: Mapping[str, Mapping[int, Counts]],
                    priority: Collection[int] = (), markets: Iterable[str] | None = None) -> dict[str, Any]:
     """AD-B14 (reading only): the corners and yellow cards with no calibrator, branches D and E, stamped with the protocol. ``counts``
-    holds, by settlement measure, the counts of the finished matches from ``FROM_FAMILY`` known at ``until`` (``fbi.outcomecal.counts``
+    holds, by settlement measure, the counts of the finished matches from ``FROM_FAMILY`` known at ``until`` (``scripts.ia_outcome_cal``
     reads them through the families' door)."""
     seed = protocol.require(PROTOCOL_COUNTS).seed
     calibrated: list[Verdict] = []

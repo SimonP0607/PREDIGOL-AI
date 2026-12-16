@@ -7,8 +7,10 @@
     python -m scripts.ia_outcome_cal --counts               # AD-B14: the corners and yellow cards of family-v1 with no calibrator
 
 The protocols are ``fbi.research.protocol.B11``, ``B12`` (``--identity``), ``B13`` (``--btts``) and ``B14`` (``--counts``), and the
-measurement ``fbi.research.outcome_cal`` (with ``--counts``, ``fbi.outcomecal.counts``, which reads the counts through the families'
-door). The connection is read-only. A verdict turns nothing on: PASA lets the owner sign (AD-K07) that
+measurement ``fbi.research.outcome_cal``. With ``--counts`` this script reads the counts that settle the corners and the yellow cards
+through the families' door (``read_counts``) and hands them in: ``fbi.research`` does not import ``fbi.families`` and neither does any
+package the API imports (both would close the import cycle of ``tests/unit/test_architecture.py``), and a module more in ``fbi.families``
+would be a new family version (``fbi.families.versioning`` fingerprints its sources). The connection is read-only. A verdict turns nothing on: PASA lets the owner sign (AD-K07) that
 the market and line use ``outcome-cal-v1`` (or, with AD-B14's «sin ajuste», that the model's figure counts as calibrated as it is).
 
 Exit status: 0 measured, 2 usage error.
@@ -19,19 +21,36 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import psycopg
 
 from fbi.core.config import settings
+from fbi.families import history
 from fbi.intel import day_priority
-from fbi.outcomecal import counts as count_outcomes
 from fbi.research import outcome_cal
 
 READ_ONLY: Final = "-c TimeZone=UTC -c default_transaction_read_only=on -c statement_timeout=900000"
+
+
+def read_counts(conn: psycopg.Connection[Any], measure: str, *, since: datetime, until: datetime) -> dict[int, outcome_cal.Counts]:
+    """AD-B14: the counts of ``measure`` of the finished matches that kicked off from ``since``, as known at ``until``, through the
+    families' door (``fbi.families.history.load``: the rule's count, only once the result is known and, for the cards, only when the team
+    statistics give a complete count; a match without one is not returned, never as zero). Reading only."""
+    return {m.fixture_id: outcome_cal.Counts(m.home, m.away)
+            for matches in history.load(conn, measure, since=since, cutoff=until).values() for m in matches}
+
+
+def measure_counts(conn: psycopg.Connection[Any], *, until: datetime, priority: Collection[int] = (),
+                   markets: Iterable[str] | None = None) -> dict[str, Any]:
+    """AD-B14's whole measurement (reading only): the counts of each measure its markets need, then
+    ``fbi.research.outcome_cal.measure_counts``."""
+    keys = list(outcome_cal.BRANCH_D if markets is None else markets)
+    counts = {m: read_counts(conn, m, since=outcome_cal.FROM_FAMILY, until=until) for m in sorted({outcome_cal.measure_of(k) for k in keys})}
+    return outcome_cal.measure_counts(conn, until=until, counts=counts, priority=priority, markets=keys)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -51,7 +70,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.btts:
             out = outcome_cal.measure_market(conn, until=at, priority=priority)
         elif args.counts:
-            out = count_outcomes.measure(conn, until=at, priority=priority)
+            out = measure_counts(conn, until=at, priority=priority)
         else:
             out = outcome_cal.measure(conn, until=at, priority=priority)
     text = json.dumps(out, ensure_ascii=False, indent=1, default=str)

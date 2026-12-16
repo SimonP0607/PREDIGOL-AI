@@ -1,5 +1,5 @@
 """IA-410 on the real schema: AD-B14 settles the corners and yellow cards of ``family-v1`` from the counts that come through the families'
-door (``fbi.outcomecal.counts.read_counts``, ``fbi.families.history``), joined to the reading in force 12 hours before the kick-off.
+door (``scripts.ia_outcome_cal.read_counts``, ``fbi.families.history``), joined to the reading in force 12 hours before the kick-off.
 
 The hand-built world of the catalogue's tests: ``plain`` has 7-4 corners and 2-1 yellow cards; ``dismissals`` 5-6 corners; ``stats_only``
 has cards but no corners (a statistic nobody gave is unknown, never zero); ``extra_time`` has no count at all. Readings:
@@ -18,8 +18,8 @@ from typing import Any
 
 import psycopg
 import pytest
+from scripts import ia_outcome_cal as outcomes
 
-from fbi.outcomecal import counts as outcomes
 from fbi.research import outcome_cal as oc
 
 from .conftest import Seed
@@ -69,7 +69,7 @@ def test_the_counts_come_through_the_families_door_and_settle_the_reading_in_for
     (y,) = oc.from_readings(ys, oc.BRANCH_D["YELLOW_OU"], hours=12, counts=yellow)
     assert (y.fixture_id, y.outcome, y.p_model) == (world["plain"], "Over", {"Over": 0.7, "Under": 0.3})
 
-    out = outcomes.measure(db, until=LATER, markets=["CORNERS_OU"])
+    out = outcomes.measure_counts(db, until=LATER, markets=["CORNERS_OU"])
     assert out["stamp"]["protocol"] == "AD-B14" and out["verdicts"] == {"CORNERS_OU@10.5": "PENDIENTE"}, (
         "the counts read here reach the measurement: one match is far below the sample")
     assert out["D"]["CORNERS_OU@10.5"]["without_fit"] == 1 and out["E"] == {}
