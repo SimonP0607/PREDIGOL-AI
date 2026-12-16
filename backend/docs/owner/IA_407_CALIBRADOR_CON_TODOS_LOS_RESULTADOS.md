@@ -24,6 +24,31 @@ Ajustar el calibrador con **todos** los resultados de **todos** los partidos ter
 
 Córners y tarjetas siguen por su camino propio (AD-B07, calibrador de conteos): tres de sus cuatro familias ya están validadas y esperan tu firma.
 
+## Resultado de la medición (16-dic, 03:15 UTC)
+
+Una sola evaluación, hecha después de subir el protocolo (03:14 UTC). Se evaluaron partidos del 17-nov al 15-dic.
+
+**Rama A, cifras sin ningún precio:**
+
+| Mercado | Veredicto | Partidos (días) | Calibrada menos sin calibrar (IC 95 %) | ECE calibrada (sin calibrar) | Frente al precio del saque (informativo) |
+|---|---|---|---|---|---|
+| 1X2 | NO PASA | 2.764 (29) | +0,0025 (−0,0025; +0,0070) | 0,026 (0,019) | +0,029 |
+| Más/menos 2,5 | **PASA** | 2.649 (29) | −0,0133 (−0,0190; −0,0075) | 0,011 (0,055) | +0,015 |
+| Ambos marcan | **PASA** | 2.676 (29) | −0,0085 (−0,0143; −0,0035) | 0,008 (0,048) | +0,005 |
+
+En 1X2 la cifra del modelo sin calibrar ya tiene un ECE de 0,019, y el calibrador no la mejora.
+
+**Rama B, goles por mitad** (2.593 partidos en 30 días por mercado y línea; empate no válido, 1.560 y 1.699):
+
+| Mercado | Veredicto | Calibrada menos sin calibrar (IC 95 %) | ECE calibrada (sin calibrar) |
+|---|---|---|---|
+| Mitad con más goles | **PASA** | −0,0030 (−0,0063; −0,0002) | 0,023 (0,039) |
+| Mitad con más goles del visitante | **PASA** | −0,0049 (−0,0084; −0,0016) | 0,016 (0,024) |
+| Mitad con más goles del local | NO PASA (por poco) | −0,0043 (−0,0089; +0,0001) | 0,009 (0,030) |
+| Las otras 20 líneas | NO PASA | intervalos que incluyen el 0 o por encima | sin calibrar, entre 0,009 y 0,036 |
+
+En la mayoría de los mercados por mitad que no pasan, la cifra del modelo sin calibrar ya tiene un ECE de 0,03 o menos. Por eso el calibrador no tiene nada que corregir. Que una cifra sin calibrar valga para el lector necesita su propio protocolo: se mide en partidos posteriores a su registro, porque estos ya se miraron.
+
 ## Orden de medición
 
 `python -m scripts.ia_outcome_cal`: solo lectura; da el veredicto por mercado y línea.
