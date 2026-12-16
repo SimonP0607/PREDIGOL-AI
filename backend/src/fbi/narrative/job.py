@@ -3897,6 +3897,84 @@ def _latest_meeting_problem(whole: str, lang: str, refs: Sequence[str], cited: S
     return (f"tells as the latest meeting one that is not: it cites meeting {', '.join(map(str, told))}, and the latest is meeting 1 "
             f"({m.group(0)!r})")
 
+MEETING_RUN: Final = "IA-414"
+"""IA-414 (the v4 sample of 16-dic-2026 and 14 days of readers' chronicles): a run against today's rival - «Santa Fe no ha ganado a
+Bucaramanga en sus dos últimos enfrentamientos» of a Santa Fe whose 2-1 two months before the same chronicle tells - that no check read:
+IA-385 leaves a run against the rival out, and IA-381 reads only the total of meetings and the latest one. Now it is judged from the cited
+meetings, newest first (``P:h2h.meeting.1`` is the latest), or from the cited record of the meetings (``P:h2h``) when that settles it: no
+win in it for «no ha ganado», all of them won for «ha ganado sus N últimos»; fewer wins than N, or more than its other meetings could
+hold, contradicts the run. The side is the one named
+before the verb and the rival the other one, named right after it; «ganó a X dos veces en los últimos tres» is a count, not a run, and is
+not judged. «Sus últimos enfrentamientos» with no number is two."""
+MEETING_RUN_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?P<neg>no (?:ha |han |habia |habian |le ha |le han |pudo |ha podido |ha logrado )?)?(?P<verb>(?:gan|derrot|super"
+                     rf"|empat)(?:a|o|an|ado|aron|ar|aba|aban)|venc(?:e|en|io|ido|ieron|er)|perd(?:io|ido|ieron|er)|pierden?|cay(?:o|eron)"
+                     rf"|caen?|impus(?:o|ieron)|imponen?)\b (?:a|al|a la|ante|contra|frente a|con) (?:el |la |los |las )?"
+                     rf"(?P<obj>[^,;:.()]{{2,50}}?) (?:en )?(?:sus|los)(?: (?P<m>{_N['es']}))? (?:ultimos|recientes)(?: (?P<m2>{_N['es']}))? "
+                     rf"(?:enfrentamientos|duelos|cruces|partidos|encuentros|choques|precedentes|antecedentes)\b"),
+    "en": re.compile(rf"\b(?P<neg>(?:have|has|had)(?:n't| not) |not |failed to |never )?(?P<verb>beaten|beat|won against|lost to"
+                     rf"|lost against|drawn with|drew with)\b (?:the )?(?P<obj>[^,;:.()]{{2,50}}?) in (?:their|its|the)(?: (?P<m>{_N['en']}))?"
+                     rf" (?:last|recent|latest)(?: (?P<m2>{_N['en']}))? (?:meetings|matches|games|encounters|fixtures|head-to-heads)\b"),
+}
+MEETING_OUTCOME: Final = (("won against", "W"), ("lost against", "L"), ("lost to", "L"), ("drawn with", "D"), ("drew with", "D"),
+                          ("beaten", "W"), ("beat", "W"), ("gan", "W"), ("venc", "W"), ("derrot", "W"), ("super", "W"), ("impus", "W"),
+                          ("impon", "W"), ("perd", "L"), ("pierd", "L"), ("cay", "L"), ("cae", "L"), ("empat", "D"))
+MEETING_OBJ_NOT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:y|e|pero|mientras|no|sin|gana\w*|gano|perd\w*|pierde\w*|empat\w*|lleva\w*|suma\w*|tiene\w*|llega\w*)\b"),
+    "en": re.compile(r"\b(?:and|but|while|whereas|have|has|had|not|won|lost|drew|without)\b"),
+}
+"""IA-414: what the rival's words never hold - a second clause («Mardin no gana en cuatro partidos y Sariyer no gana en sus últimos
+cinco» is two runs of every match, not one against the rival: the replay of 14 days read five of them that way, all wrong)."""
+MEETING_COUNT_TAIL: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"(?:\b{_N['es']} (?:de|veces)|\buna vez|\b{_N['es']} veces(?: en)?)\s*(?:en)?$"),
+    "en": re.compile(rf"(?:\b{_N['en']} (?:of|times)|\bonce|\btwice)\s*$"),
+}
+"""IA-414: «ganó a X dos de los últimos tres», «una vez en los tres últimos», "twice in the last three" - a count, not a run."""
+
+
+def _meeting_run_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-414: a run of the last meetings with today's rival (``MEETING_RUN``) that the cited meetings, or the cited record of them,
+    contradict or do not give."""
+    meetings = {int(m.group(1)): f for f in cited if f.code == "h2h_meeting" and (m := MEETING_NO.fullmatch(f.ref)) is not None}
+    record = next((f for f in cited if f.code == "h2h"), None)
+    marks = [x for x in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+             if x[2] in ("home", "away")]
+    for m in MEETING_RUN_RX[lang].finditer(whole):
+        if MEETING_COUNT_TAIL[lang].search(m.group("obj")) is not None or MEETING_OBJ_NOT[lang].search(m.group("obj")) is not None:
+            continue
+        m_raw = m.group("m") or m.group("m2")
+        last = 2 if m_raw is None else (int(m_raw) if m_raw.isdigit() else COUNT_WORDS[lang].get(m_raw))
+        outcome = next((o for k, o in MEETING_OUTCOME if m.group("verb").startswith(k)), None)
+        if not last or outcome is None:
+            continue
+        before = [side for a, b, side in marks if b <= m.start()]
+        rival = [side for a, b, side in marks if m.start("obj") <= a < m.end("obj")]
+        if not before or not rival or rival[0] == before[-1]:
+            continue  # not a side against today's rival
+        side, other = before[-1], rival[0]
+        neg = m.group("neg") is not None
+        said = whole[m.start():m.end()]
+        seq: list[str] = []
+        while len(seq) + 1 in meetings and len(seq) < last:
+            w = meetings[len(seq) + 1].params.get("winner")
+            seq.append("D" if w == "draw" else "W" if w == side else "L")
+        held: bool | None = None
+        if len(seq) >= last:
+            held = (outcome not in seq) if neg else (set(seq) <= {outcome})
+        elif record is not None and isinstance(n := record.params.get("n"), int) and n >= last:
+            count = {"W": int(record.params.get(f"{side}_wins") or 0), "L": int(record.params.get(f"{other}_wins") or 0),
+                     "D": int(record.params.get("draws") or 0)}[outcome]
+            if (neg and count == 0) or (not neg and count == n):
+                held = True
+            elif (neg and count > n - last) or (not neg and count < last):
+                held = False  # the record has too many of them to leave the last N without one, or too few to fill them
+        if held is False:
+            return f"tells a run against today's rival that the cited meetings contradict ({said!r})"
+        if held is None:
+            return f"tells a run against today's rival that no cited meeting gives ({said!r})"
+    return None
+
+
 # ── IA-346: who hosts today's match ────────────────────────────────────────────────────────────────────────────────────
 
 HOST_TODAY: Final = "IA-346"
@@ -4403,6 +4481,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-381
     if (why := _latest_meeting_problem(fold(text), lang, refs, cited)) is not None:
         return why  # IA-381
+    if not cited_news and (why := _meeting_run_problem(fold(text), lang, cited, inp, text)) is not None:
+        return why  # IA-414
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:

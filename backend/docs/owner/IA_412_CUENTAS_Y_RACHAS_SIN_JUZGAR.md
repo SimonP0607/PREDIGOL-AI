@@ -42,7 +42,7 @@ No se juzga una racha contra el rival, en una competición ni de «un equipo que
 - «las derrotas que ha sufrido fuera», de un registro fuera sin derrotas;
 - «la racha sin derrotas de Chennaiyin en casa», con el nombre entre la racha y el campo;
 - una cifra de todos los partidos dicha de casa («sus 1,36 goles esperados por partido en casa»);
-- el cara a cara contado como racha («no ha ganado a Bucaramanga en sus dos últimos enfrentamientos»);
+- el cara a cara contado como racha («no ha ganado a Bucaramanga en sus dos últimos enfrentamientos»): lo lee IA-414;
 - las frases que quedan sueltas al quitar la anterior («Antes…», «Otro…»).
 
 ## IA-413 · La frase que queda señalando a una que se quitó

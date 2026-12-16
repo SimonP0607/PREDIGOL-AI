@@ -1284,6 +1284,71 @@ def test_counts_and_runs_the_v4_sample_told_wrong_are_judged_ia412() -> None:
     assert "the ground inside the count" in why, why
 
 
+def test_a_run_against_todays_rival_is_judged_from_the_meetings_ia414() -> None:
+    """IA-414: the v4 sample of 16-dic-2026 told «Santa Fe no ha ganado a Bucaramanga en sus dos últimos enfrentamientos» of a Santa Fe
+    whose 2-1 two months before the same chronicle told. A run against today's rival is judged from the cited meetings, newest first, or
+    from the cited record of them when it settles it; a count («dos de los últimos tres», "once") and each side's own runs are not."""
+    buc, sfe = "Bucaramanga", "Santa Fe"
+
+    def meeting(i: int, home: str, away: str, gh: int, ga: int, months: int) -> story.Fact:
+        return F(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", home=home, away=away, goals_home=gh, goals_away=ga, home_was="home",
+                 winner="home" if gh > ga else "away" if ga > gh else "draw", months_ago=months, competition="Liga")
+
+    def record(home: str, away: str, n: int, hw: int, d: int, aw: int) -> story.Fact:
+        return F("P:h2h", "h2h", "h2h", n=n, n_effective=n, home=home, home_wins=hw, draws=d, away=away, away_wins=aw)
+
+    def said(text: str, lang: str, home: str, away: str, *facts: story.Fact) -> str:
+        of = inp(news=(), home=home, away=away, facts=facts)
+        return un._meeting_run_problem(un.fold(text), lang, list(facts), of, text) or ""
+
+    contradict, unsupported = "the cited meetings contradict", "no cited meeting gives"
+    # the v4 sample: Santa Fe won the latest meeting
+    santa_fe = "Santa Fe no ha ganado a Bucaramanga en sus dos últimos enfrentamientos."
+    assert contradict in said(santa_fe, "es", buc, sfe, meeting(1, buc, sfe, 1, 2, 2), meeting(2, buc, sfe, 1, 1, 8))
+    assert said(santa_fe, "es", buc, sfe, meeting(1, buc, sfe, 2, 1, 2), meeting(2, buc, sfe, 1, 1, 8)) == ""
+    assert unsupported in said(santa_fe, "es", buc, sfe, meeting(1, buc, sfe, 2, 1, 2))
+    assert contradict in said("Santa Fe have not beaten Bucaramanga in their last two meetings.", "en", buc, sfe,
+                              meeting(1, buc, sfe, 1, 2, 2), meeting(2, buc, sfe, 1, 1, 8))
+    # a record of the meetings settles it, or contradicts it (real sentences of the readers' chronicles)
+    hon, fer = "Budapest Honved", "Ferencvarosi TC"
+    assert said("Budapest Honved no ha ganado a Ferencvarosi TC en los ocho últimos enfrentamientos, todos ganados por Ferencvarosi.",
+                "es", hon, fer, record(hon, fer, 8, 0, 0, 8)) == ""
+    assert said("Budapest Honved have never beaten Ferencvarosi TC in the last eight meetings, which Ferencvarosi won all.", "en", hon,
+                fer, record(hon, fer, 8, 0, 0, 8)) == ""
+    assert said("West Brom no ha perdido ante Cardiff en los últimos 8 enfrentamientos: ha ganado 3 y empatado 5.", "es", "West Brom",
+                "Cardiff", record("West Brom", "Cardiff", 8, 3, 5, 0)) == ""
+    assert said("Betis ha ganado a Racing en sus dos últimos enfrentamientos, ambos en la Copa del Rey.", "es", "Real Betis",
+                "Racing Santander", record("Real Betis", "Racing Santander", 2, 2, 0, 0)) == ""
+    assert said("AVS have beaten Portimonense in the last two meetings, both 2-1.", "en", "AVS", "Portimonense",
+                meeting(1, "AVS", "Portimonense", 2, 1, 30), meeting(2, "AVS", "Portimonense", 2, 1, 31)) == ""
+    assert contradict in said("Everton W have beaten Arsenal W in their last 2 meetings.", "en", "Everton W", "Arsenal W",
+                              record("Everton W", "Arsenal W", 8, 0, 2, 6))
+    assert contradict in said("Arsenal W no ha ganado a Everton W en sus dos últimos enfrentamientos.", "es", "Everton W", "Arsenal W",
+                              record("Everton W", "Arsenal W", 8, 0, 1, 7))  # seven wins in eight leave no two meetings without one
+    assert unsupported in said("Arsenal W no ha ganado a Everton W en sus dos últimos enfrentamientos.", "es", "Everton W", "Arsenal W",
+                               record("Everton W", "Arsenal W", 8, 0, 2, 6))  # the two draws may be the last two
+    assert unsupported in said("Betis ha ganado a Racing en sus dos últimos enfrentamientos.", "es", "Real Betis", "Racing Santander",
+                               record("Real Betis", "Racing Santander", 5, 3, 1, 1))
+    # a count, each side's own runs (the first replay read these five as runs against the rival, all wrong): not judged
+    assert said("Uxbridge ha ganado a Hanwell Town en dos de los últimos tres enfrentamientos.", "es", "Hanwell Town", "Uxbridge",
+                record("Hanwell Town", "Uxbridge", 3, 0, 1, 2)) == ""
+    assert said("Wadi Degla beat Ceramica Cleopatra once in the last three meetings, and the two sides drew twice.", "en", "Wadi Degla",
+                "Ceramica Cleopatra", record("Wadi Degla", "Ceramica Cleopatra", 3, 1, 2, 0)) == ""
+    assert said("Mardin 1969 no gana en cuatro partidos y Sarıyer no gana en sus últimos cinco partidos como visitante.", "es",  # noqa: RUF001
+                "Mardin 1969", "Sarıyer") == ""  # noqa: RUF001
+    assert said("Al Diriyah lleva cuatro partidos sin ganar y Al-Fayha no gana como visitante en sus últimos cinco encuentros.", "es",
+                "Al Diriyah", "Al-Fayha") == ""
+    assert said("Ambos llegan con forma mixta: Machida con varios empates y Verdy con tres victorias en sus últimos seis partidos.", "es",
+                "Machida Zelvia", "Tokyo Verdy") == ""
+    assert said("Conviene seguir si Rasi Salai United corta su racha frente a un Chonburi que ha ganado 1 de sus últimos 5 partidos en "
+                "casa.", "es", "Chonburi FC", "Rasi Salai United") == ""
+    # wired into the check of every sentence
+    facts = (meeting(1, buc, sfe, 1, 2, 2), meeting(2, buc, sfe, 1, 1, 8))
+    why = un.check_sentence(un.SentenceOut(text=santa_fe, refs=["P:h2h.meeting.1", "P:h2h.meeting.2"]), lang="es", section="h2h",
+                            inp=inp(news=(), home=buc, away=sfe, facts=facts)) or ""
+    assert "run against today's rival" in why, why
+
+
 def test_a_count_at_one_ground_is_told_from_its_record_ia384() -> None:
     """IA-384: 14 days of readers' chronicles told counts of results AT ONE GROUND that nothing cited gives - «Lokomotiva ha ganado dos
     de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa», from forms of every
