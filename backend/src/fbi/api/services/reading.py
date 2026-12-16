@@ -103,6 +103,14 @@ OUTCOMES: Final = {("1X2", "Home"): "home", ("1X2", "Draw"): "draw", ("1X2", "Aw
 MOVE_MIN: Final = 0.02
 """A market's move worth telling: two percentage points of implied probability or more since the opening."""
 STREAK_MIN: Final = 4
+XG_MIN_MATCHES: Final = 3
+"""IA-416: the fewest matches WITH EXPECTED GOALS a side's ``xg`` may be told from - C-13's own minimum for a figure of a team
+(``fbi.stats.team.MIN_MATCHES``, a test holds them equal). The dossier averages the expected goals of the matches that have them among
+the side's last ten, and the fact said its ``n`` were the matches with any statistic: Inter Kashi's 2,18 for and 0,63 against «in 10
+matches» was one match of May (the v4 sample of 16-dic-2026; of the 140 sides with the fact in the next 48 hours, 89 told an ``n`` that
+was not theirs, 11 from one or two matches; in 14 days of readers' chronicles, 94 sentences told expected goals of one or two matches).
+Now ``n`` is the packet's ``stats.<side>.n_xg``, the same ten matches counted, and the fact is told only when those are at least this many
+and at least half of the side's matches with statistics: an average of the few old ones that have them is not the side's now."""
 NEXT_MATCH_DAYS: Final = 7.0
 MAX_PLAYERS: Final = 3
 
@@ -481,9 +489,12 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
                   losses=_int(venue.get("losses")) or 0)
         everything = _obj(d.get("all"))
         xg_for, xg_against = _num(everything.get("xg_for")), _num(everything.get("xg_against"))
-        if xg_for is not None and xg_against is not None:
+        counted = _obj(_obj(content.get("stats")).get(side))  # IA-416: the matches the averages are of, among those with statistics
+        with_xg, with_stats = _int(counted.get("n_xg")), _int(counted.get("n"))
+        if xg_for is not None and xg_against is not None and with_xg is not None and with_stats is not None \
+                and with_xg >= XG_MIN_MATCHES and 2 * with_xg >= with_stats:
             r.add("data", "xg", f"packet:dossier.teams.{side}", side=side, team=team, xg_for=xg_for,
-                  xg_against=xg_against, n=_int(everything.get("n_stats")))
+                  xg_against=xg_against, n=with_xg)
         streaks = _obj(d.get("streaks"))
         if (unbeaten := _int(streaks.get("unbeaten")) or 0) >= STREAK_MIN:
             r.add("data", "streak_unbeaten", f"packet:dossier.teams.{side}", side=side, team=team, n=unbeaten)
@@ -677,6 +688,9 @@ PACKET_SQL = (
     + """,
        jsonb_build_object('teams', p.content->'dossier'->'teams', 'players', p.content->'dossier'->'players',
                           'context', p.content->'dossier'->'context') AS dossier,
+       jsonb_build_object('home', jsonb_build_object('n', p.content->'stats'->'home'->'n', 'n_xg', p.content->'stats'->'home'->'n_xg'),
+                          'away', jsonb_build_object('n', p.content->'stats'->'away'->'n', 'n_xg', p.content->'stats'->'away'->'n_xg'))
+         AS stats,
        CASE WHEN jsonb_typeof(p.content->'evidence') = 'array'
             THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('status', e->'status', 'id', e->'id', 'kind', e->'kind',
                                                                'side', e->'side', 'origin', e->'origin',
@@ -689,7 +703,8 @@ PACKET_SQL = (
 """)
 """The newest packet of the match, only the blocks a reading uses: of the outside evidence, its status, its id, its kind, its
 side, its origin and the md5 of its claim (what tells one item from another) and nothing else - no claim, no source, no link
-reaches this process."""
+reaches this process. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
+(``n_xg``)."""
 
 
 def users_may_see() -> bool:
@@ -897,7 +912,7 @@ def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
     content: dict[str, Any] = {}
     missing: list[str] = []
     if row is not None:
-        content = {b: row[b] for b in (*PACKET_BLOCKS, "dossier", "evidence") if row.get(b) is not None}
+        content = {b: row[b] for b in (*PACKET_BLOCKS, "dossier", "stats", "evidence") if row.get(b) is not None}
         missing = [str(m) for m in row.get("missing") or []]
     # the names a reader knows, even without a packet
     fx = dict(_obj(content.get("fixture")))
