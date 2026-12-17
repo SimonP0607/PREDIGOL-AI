@@ -2978,6 +2978,58 @@ def _meeting_role_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
     return None
 
 
+VENUE_SPLIT: Final = "IA-473"
+"""IA-473 (14 days of readers' chronicles, read against their head-to-head): «Shakhtar ha ganado cinco de los ocho últimos enfrentamientos
+con Kryvbas, con tres empates y ninguna victoria visitante», «Al-Nassr ganó los ocho últimos enfrentamientos con Al-Fayha, sin empates ni
+victorias locales», «…con el antecedente de siete victorias locales en los ocho enfrentamientos entre ambos». The head-to-head counts the
+wins of each SIDE - [home_wins] of today's home side, [away_wins] of today's away side - never where they were won, and the model reads an
+[away_wins] of 0 as «no away wins». A count of the meetings' wins by ground («ninguna victoria visitante», «sin victorias locales», «siete
+victorias locales», "no away wins", "seven home wins") is judged against the meetings the sentence cites: with the head-to-head's count
+cited, they must say where every one of its meetings was played; without it, the cited meetings are what is counted. One meeting's
+«una victoria visitante» is IA-471's, and «ninguna victoria visitante de Vasas» ("no away wins for the visitors") of a side with no win at
+all in the count is true of it. In those 14 days (2.005 chronicles of readers): 16 sentences of 11 matches refused - in 10, one of the
+story's meetings contradicts them («Pisa ha ganado los cuatro últimos enfrentamientos con Sampdoria, sin empates ni victorias
+visitantes», with a 1-0 at Sampdoria); in the other, no fact gives them."""
+VENUE_WINS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:(?P<none>ningun[ao]?|ni una|sin|ni)|(?P<n>(?<![-\u2013:/]){_N['es']}))\s+(?:otr[ao]s?\s+)?(?P<what>victorias?|triunfos?)"
+                     r"\s+(?P<role>locale?s?|visitantes?)\b(?! (?:actual(?:es)?|de hoy)\b)"),
+    "en": re.compile(rf"\b(?:(?P<none>no|zero|nor|without(?: any)?)|(?P<n>(?<![-\u2013:/]){_N['en']}))\s+(?:other\s+)?(?P<role>home|away)\s+"
+                     r"(?P<what>wins?|victories|victory)\b"),
+}
+"""IA-473: never a score's digit - «a 3-0 home win» is one meeting, IA-471's."""
+VENUE_WINS_OF: Final = re.compile(r"\s+(?:de|del|for|by)\s+(?P<art>(?:the\s+)?(?:(?:el|la|los|las)\s+)?)")
+"""IA-473: whose wins they are, named right after: «ninguna victoria visitante de Vasas», "no away wins for the visitors"."""
+
+
+def _venue_split_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-473: the meetings' wins counted by ground (``VENUE_WINS``) that the meetings do not give - or contradict. With the count cited,
+    its meetings are the story's (all of them must say where they were played); without it, the cited meetings."""
+    count = next((f for f in cited if f.code == "h2h"), None)
+    meetings = [f for f in (inp.facts if count is not None else cited) if f.code == "h2h_meeting"]
+    if count is None and not meetings:
+        return None
+    for m in VENUE_WINS[lang].finditer(whole):
+        told = 0 if m.group("none") is not None else COUNT_WORDS[lang].get(m.group("n"), int(m.group("n")) if m.group("n").isdigit() else None)
+        if told is None or told == 1:
+            continue  # «una victoria visitante»: one meeting, IA-471's
+        if told == 0 and count is not None and (o := VENUE_WINS_OF.match(whole, m.end())) is not None:
+            marks = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+            marks += [(r.start(), r.end(), side) for side, rx in SIDE_WORDS[lang].items() for r in rx.finditer(whole)]
+            owner = next((k for a, _, k in marks if a in (o.end(), o.start("art"))), None)  # a name after «de», or "the visitors"
+            if owner in ("home", "away") and count.params.get(f"{owner}_wins") == 0:
+                continue  # «ninguna victoria visitante de Vasas», of a Vasas with no win at all: true of it
+        host = m.group("role").startswith(("local", "home"))
+        total = count.params.get("n") if count is not None else len(meetings)
+        known = [f for f in meetings if f.params.get("home_was") in ("home", "away") and f.params.get("winner") in ("home", "away", "draw")]
+        if not isinstance(total, int) or len(known) < total:
+            return (f"counts the meetings' wins by ground ({m.group(0)!r}), which no fact gives: the head-to-head counts each side's wins "
+                    f"([home_wins] of today's home side, [away_wins] of today's away side), not where they were won")
+        real = sum(1 for f in known if f.params["winner"] != "draw" and ((f.params["winner"] == "home") == (f.params["home_was"] == "home")) == host)
+        if real != told:
+            return f"counts {told} {'home' if host else 'away'} wins in the meetings, and the meetings have {real} ({m.group(0)!r})"
+    return None
+
+
 _THAT: Final = {"es": r"(?:eso|ello|es[ae]|aquell[oa]|lo cual)", "en": r"(?:that|which|this)"}
 EARLIER: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(rf"\bantes\b(?! de \w+r\b)|\bpreviamente\b|\banteriormente\b|\bcon anterioridad\b|\bhabia\b|\bvenia de\b"
@@ -6408,6 +6460,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-463
     if not cited_news and (why := _meetings_told_problem(fold(text), lang, inp)) is not None:
         return why  # IA-468
+    if not cited_news and (why := _venue_split_problem(fold(text), lang, cited, inp, text)) is not None:
+        return why  # IA-473
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:

@@ -4187,3 +4187,48 @@ def test_a_meeting_told_as_a_win_or_a_defeat_of_its_host_or_its_visitor_ia471() 
              winner="away", home_was="away", competition="Premier League")
     assert wrong in _said("El último duelo, hace 5 meses, fue una victoria visitante del Manchester City por 0-3.", "es", city,
                           home="Brentford", away="Manchester City", section="h2h")
+
+
+def test_the_meetings_wins_counted_by_ground_ia473() -> None:
+    """IA-473 (14 days of readers' chronicles): «…con tres empates y ninguna victoria visitante» of a head-to-head whose [away_wins] of 0
+    are the wins of today's away side, not the wins of the visitors; «…siete victorias locales en los ocho enfrentamientos» of the seven
+    wins of today's home side, wherever they were played."""
+    count = F("P:h2h", "h2h", "h2h", n=8, home="Shakhtar", home_wins=5, draws=3, away="Kryvbas", away_wins=0)
+
+    def meeting(i: int, gh: int, ga: int, winner: str, was: str) -> story.Fact:
+        return F(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", home="Shakhtar", away="Kryvbas", goals_home=gh, goals_away=ga, winner=winner,
+                 home_was=was, months_ago=3 * i, competition="Premier League")
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *facts, home="Shakhtar", away="Kryvbas", section="h2h")
+
+    wrong = "counts the meetings' wins by ground"
+    assert wrong in said("Shakhtar ha ganado cinco de los ocho últimos enfrentamientos con Kryvbas, con tres empates y ninguna victoria "
+                         "visitante.", "es", count)
+    assert wrong in said("Shakhtar have won five of the last eight meetings with Kryvbas, with three draws and no away wins.", "en", count)
+    assert wrong in said("Kryvbas no gana desde hace ocho enfrentamientos, sin empates ni victorias locales del Shakhtar.", "es", count), \
+        "Shakhtar won five of them: where, no fact says"
+    assert wrong in said("Shakhtar suma cinco victorias locales en los ocho últimos enfrentamientos con Kryvbas.", "es", count)
+    assert wrong in said("Shakhtar have five home wins in the last eight meetings with Kryvbas.", "en", count)
+    # the meetings it cites are what is counted, when they are all the count has
+    three = replace(count, params={**count.params, "n": 3, "home_wins": 2, "draws": 1})
+    m1, m2, m3 = meeting(1, 2, 0, "home", "home"), meeting(2, 1, 1, "draw", "away"), meeting(3, 3, 1, "home", "home")
+    assert said("Shakhtar ha ganado dos de los tres últimos enfrentamientos con Kryvbas, con un empate y ninguna victoria visitante.", "es",
+                three, m1, m2, m3) == "", "the three meetings: two home wins and a draw"
+    assert said("Shakhtar ha ganado dos de los tres últimos enfrentamientos con Kryvbas, con dos victorias locales.", "es",
+                three, m1, m2, m3) == ""
+    away_win = meeting(3, 3, 1, "home", "away")  # Shakhtar won 3-1 at Kryvbas: an away win
+    assert "counts 0 away wins in the meetings, and the meetings have 1" in said(
+        "Shakhtar ha ganado dos de los tres últimos enfrentamientos con Kryvbas, con un empate y ninguna victoria visitante.", "es",
+        three, m1, m2, away_win)
+    assert "and the meetings have 1" in said("In the last three meetings there were no away wins.", "en", m1, m2, away_win), \
+        "without the count, the cited meetings are what is counted"
+    # not judged
+    assert wrong not in said("El último duelo fue una victoria visitante del Shakhtar.", "es", count, away_win), "one meeting: IA-471's"
+    assert wrong not in said("Shakhtar llega sin victorias como visitante en sus últimos cinco partidos.", "es", count), "its own record"
+    assert said("Shakhtar ha ganado cinco de los ocho últimos enfrentamientos con Kryvbas, con tres empates.", "es", count) == ""
+    assert said("Shakhtar ha ganado cinco de los ocho últimos enfrentamientos, con tres empates y ninguna victoria visitante del Kryvbas.",
+                "es", count) == "", "Kryvbas won none of them: true of it"
+    assert said("Shakhtar have won five of the last eight meetings, with three draws and no away wins for the visitors.", "en", count) == ""
+    assert wrong in said("Kryvbas no tiene ninguna victoria local del Shakhtar en los ocho últimos enfrentamientos.", "es", count), \
+        "Shakhtar won five: where, no fact says"
