@@ -1559,6 +1559,26 @@ def test_a_list_of_results_is_judged_whole_ia430() -> None:
     assert said("Over their last six matches they have one win, two draws and three defeats.", "en", "LLLDDW") == ""
     assert said("Helmond Sport has won its last five matches out of six, with 5 wins and 1 defeat.", "en", "LWWWWW") == "", "two numbers"
 
+
+def test_a_count_told_after_its_number_of_matches_ia431() -> None:
+    """IA-431 (the v4 sample of 16-dic-2026, 17:00 UTC): «La forma en casa de Stellenbosch en sus últimos 6 partidos muestra solo una
+    victoria», of a Stellenbosch with two wins in its last six and in its last five at home - a count said after «en sus últimos N»."""
+    form = _form_fact("home", "Stellenbosch", "LWDLWD")
+    home = F("P:dossier.teams.home", "home", "venue_record", side="home", team="Stellenbosch", n=5, wins=2, draws=1, losses=2)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home, home="Stellenbosch", away="Mamelodi Sundowns")
+
+    wrong = "tells a record of the last 6 that the cited results contradict"
+    assert wrong in said("En sus últimos seis partidos, Stellenbosch solo tiene una victoria.", "es")
+    assert wrong in said("In their last six matches, Stellenbosch have only one win.", "en")
+    assert said("En sus últimos seis partidos, Stellenbosch suma dos victorias.", "es") == ""
+    assert "tells a record at home of the home side" in said(
+        "La forma en casa de Stellenbosch en sus últimos 6 partidos muestra solo una victoria.", "es")
+    assert said("La forma en casa de Stellenbosch en sus últimos 5 partidos muestra dos victorias.", "es") == ""
+    assert said("En sus últimos seis partidos, Stellenbosch no ha logrado más de una victoria.", "es") == "", "a qualified count"
+    assert said("En sus últimos seis partidos de liga, Stellenbosch suma una victoria.", "es") == "", "in one competition"
+
 def test_the_forms_code_letters_are_not_told_in_spanish_ia429() -> None:
     """IA-429 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): «la secuencia L, W, L, D, L, W», «resultados DLWWWL» -
     English letters a Spanish reader takes for others («D» reads as «derrota»)."""
