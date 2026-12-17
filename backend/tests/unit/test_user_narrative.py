@@ -1535,6 +1535,30 @@ def test_a_count_hung_on_the_way_a_side_plays_at_a_ground_ia428() -> None:
         *telford, home="AFC Telford United", away="Worksop Town", section="closing")
 
 
+
+def test_a_list_of_results_is_judged_whole_ia430() -> None:
+    """IA-430 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): «dos victorias, un empate y cuatro derrotas en sus últimos
+    seis partidos» (seven for six), «En sus últimos seis resultados tiene una victoria, una derrota y una victoria» (three), a sequence
+    told in order that is not the side's: every count of the list is judged, not only the one before «en sus últimos N»."""
+    def said(text: str, lang: str, seq: str, *more: story.Fact) -> str:
+        return _said(text, lang, _form_fact("home", "Helmond Sport", seq), *more, home="Helmond Sport", away="Ajax")
+
+    two = F("P:dossier.teams.home", "home", "xg", side="home", team="Helmond Sport", xg_for=1.1, xg_against=1.4, n=2)
+    assert "tells 7 results for its last 6 matches" in said(
+        "Helmond Sport llega con dos victorias, un empate y cuatro derrotas en sus últimos seis partidos.", "es", "LWDLLL", two)
+    assert said("Helmond Sport llega con una victoria, un empate y cuatro derrotas en sus últimos seis partidos.", "es", "LWDLLL") == ""
+    assert "tells 3 results in order for its last 6 matches" in said(
+        "En sus últimos seis resultados tiene una victoria, una derrota y una victoria.", "es", "LWLDLW")
+    order = "Los últimos seis resultados de Helmond Sport son "
+    assert said(order + "una victoria, una derrota, un empate, dos victorias y una derrota.", "es", "WLDWWL") == "", "oldest first"
+    assert said(order + "una derrota, dos victorias, un empate, una derrota y una victoria.", "es", "WLDWWL") == "", "latest first"
+    assert "tells a list of results of the last 6 that the cited results contradict" in said(
+        order + "una derrota, una victoria, dos derrotas y dos empates.", "es", "WLDWWL")
+    assert "tells a list of results of the last 6 that the cited results contradict" in said(
+        "Over their last six matches they have two wins, two draws and two defeats.", "en", "LLLDDW")
+    assert said("Over their last six matches they have one win, two draws and three defeats.", "en", "LLLDDW") == ""
+    assert said("Helmond Sport has won its last five matches out of six, with 5 wins and 1 defeat.", "en", "LWWWWW") == "", "two numbers"
+
 def test_the_forms_code_letters_are_not_told_in_spanish_ia429() -> None:
     """IA-429 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): «la secuencia L, W, L, D, L, W», «resultados DLWWWL» -
     English letters a Spanish reader takes for others («D» reads as «derrota»)."""

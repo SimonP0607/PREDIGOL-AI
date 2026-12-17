@@ -3845,6 +3845,99 @@ def _streak_counted_problem(whole: str, lang: str, cited: Sequence[Fact], compet
     return None
 
 
+RESULT_LIST: Final = "IA-430"
+"""IA-430 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): a list of results told with its number of matches that the
+side's results do not hold - «Helmond Sport llega con dos victorias, un empate y cuatro derrotas en sus últimos seis partidos» (seven
+results for six), «En sus últimos seis resultados tiene una victoria, una derrota y una victoria» (three), «…acumula una derrota, un empate
+y cinco derrotas» (Omonia Aradippou), «una secuencia de una victoria, un empate, tres derrotas y dos victorias» (Itesalat). IA-330 reads
+only the count right before «en sus últimos N»: the rest of the list went unread. Now every count of the list is judged with that N. A list
+that names each result once is counted: each of its counts is the number of those results among the side's last N. One that names a
+result twice is a sequence told in order («una victoria, una derrota, un empate, dos victorias y una derrota»): it is those results, oldest
+first or latest first. A list of more results than N never stands. Its N is said right after it («…en sus últimos seis», "…in six") or
+opens it with nothing else between («Los últimos seis resultados de X son…», "Over their last six matches they have…"). Not judged, as
+IA-330 and IA-384: a list at a ground, in a competition, against the rival, or in a sentence that cites a meeting."""
+LIST_ITEM: Final[dict[str, str]] = {
+    "es": rf"(?:{_N['es']}|ninguna|ningun) (?:sola |solo )?(?:victorias?|triunfos?|derrotas?|empates?)(?: mas)?",
+    "en": rf"(?:{_N['en']}|no) (?:wins?|victories|victory|defeats?|losses|loss|draws?)",
+}
+RESULT_LIST_RX: Final[dict[str, re.Pattern[str]]] = {
+    lang: re.compile(rf"\b{LIST_ITEM[lang]}(?:(?:, | y | e | and |, and ){LIST_ITEM[lang]})+\b") for lang in ("es", "en")}
+"""IA-430: two counts of results or more, one after the other («dos victorias, un empate y cuatro derrotas»)."""
+LIST_PART: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?P<k>{_N['es']}|ninguna|ningun) (?:sola |solo )?(?P<noun>victoria|triunfo|derrota|empate)s?\b"),
+    "en": re.compile(rf"\b(?P<k>{_N['en']}|no) (?P<noun>win|victory|victories|defeat|loss|losses|draw)s?\b"),
+}
+LIST_OUTCOME: Final = {"victoria": "W", "triunfo": "W", "derrota": "L", "empate": "D", "win": "W", "victory": "W", "victories": "W",
+                       "defeat": "L", "loss": "L", "losses": "L", "draw": "D"}
+LIST_N_AFTER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"^\s*(?:(?:partidos|encuentros|resultados|jornadas)\s+)?(?:en|de) (?:sus|los|las|esos) (?:(?:ultimos|ultimas) "
+                     rf"(?P<n>{_N['es']})|(?P<n2>{_N['es']}) (?:ultimos|ultimas))\b|^\s*en (?P<n3>{_N['es']}) (?:partidos|encuentros|jornadas)\b"),
+    "en": re.compile(rf"^\s*(?:(?:matches|games|results)\s+)?(?:in|from|over|out of|across) (?:their|its|the|those) last "
+                     rf"(?P<n>{_N['en']})\b(?P<n2>)|^\s*in (?P<n3>{_N['en']})\b(?! (?:goals?|minutes?|points?)\b)"),
+}
+"""IA-430: the list's number said right after it."""
+LIST_N_BEFORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:ultimos|ultimas) (?P<n>{_N['es']})(?: (?:partidos|encuentros|resultados|jornadas|compromisos))?\b"
+                     rf"(?P<gap>[^.;:()]{{0,60}})$"),
+    "en": re.compile(rf"\blast (?P<n>{_N['en']})(?: (?:matches|games|results|outings|fixtures))?\b(?P<gap>[^.;:()]{{0,60}})$"),
+}
+"""IA-430: the list's number opening it («Los últimos seis resultados de Middlesbrough son…») - nothing between them but words with no
+number, no result, no streak and no new clause."""
+
+
+def _result_list_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-430 (``RESULT_LIST``): a list of results told with its number of matches that the side's cited results do not hold."""
+    if any(f.code.startswith("h2h") or f.code == "first_leg" for f in cited):
+        return None
+    marks = _sides_named(whole, lang, cited)
+    sided = {f.params.get("side") for f in cited if f.code in ("form", "result") and f.params.get("side") in ("home", "away")}
+    for m in RESULT_LIST_RX[lang].finditer(whole):
+        items = [(p.group("k"), LIST_OUTCOME[p.group("noun")]) for p in LIST_PART[lang].finditer(m.group(0))]
+        counts = [0 if k in ("ninguna", "ningun", "no") else (int(k) if k.isdigit() else COUNT_WORDS[lang].get(k)) for k, _ in items]
+        if len(items) < 2 or any(k is None for k in counts):
+            continue
+        rest = whole[m.end():m.end() + 60]
+        after = LIST_N_AFTER[lang].match(rest)
+        raw = None if after is None else (after.group("n") or after.group("n2") or after.group("n3"))
+        if raw is None:
+            before = LIST_N_BEFORE[lang].search(whole[max(0, m.start() - 110):m.start()])
+            if before is None or re.search(rf"\b{_N[lang]}\b", before.group("gap")) or STREAK_KINDS[lang].search(before.group("gap")) \
+                    or CLAUSE_BREAK[lang].search(before.group("gap")) or LIST_PART[lang].search(before.group("gap")):
+                continue
+            raw = before.group("n")
+        last = int(raw) if raw.isdigit() else COUNT_WORDS[lang].get(raw)
+        if not last:
+            continue
+        tail = rest[after.end():] if after is not None else rest
+        lo, hi = _clause(whole, lang, m.start())
+        part = whole[lo:max(hi, m.end())]
+        if RECORD_ELSEWHERE[lang].search(tail[:40]) is not None or GROUND_WORD[lang].search(part) is not None \
+                or VENUE_HOME[lang].search(part) is not None or VENUE_AWAY[lang].search(part) is not None or RUN_IN.search(part):
+            continue
+        said = whole[m.start():m.end() + (after.end() if after is not None else 0)]
+        total = sum(k for k in counts if k is not None)
+        if total > last:
+            return f"tells {total} results for its last {last} matches ({said!r})"
+        named = [who for pos, who in marks if pos < m.start()]
+        side = named[-1] if named else (next(iter(sided)) if len(sided) == 1 else None)
+        if side is None:
+            continue
+        seqs = [sq[-last:] for sq in _last_results(cited, side, last)]
+        outcomes = [o for _, o in items]
+        if len(set(outcomes)) < len(outcomes):  # a sequence told in order
+            told = "".join(o * (k or 0) for (_, o), k in zip(items, counts, strict=True))
+            if len(told) != last:
+                return f"tells {len(told)} results in order for its last {last} matches ({said!r})"
+            if any(told in (sq, sq[::-1]) for sq in seqs):
+                continue
+        elif any(all(sq.count(o) == k for (_, o), k in zip(items, counts, strict=True)) for sq in seqs):
+            continue
+        if seqs:
+            return f"tells a list of results of the last {last} that the cited results contradict ({said!r})"
+        return f"tells a list of results of the last {last} that no cited result gives ({said!r})"
+    return None
+
+
 FORM_LETTERS: Final = "IA-429"
 """IA-429 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): the form's code letters told to a Spanish reader - «la
 secuencia L, W, L, D, L, W» (Viktoria Köln), «Sus últimos seis resultados son L L D L L W», «Leeds llega con resultados DLWWWL» - letters
@@ -5153,6 +5246,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why
     if (why := _record_problem(fold(text), lang, cited)) is not None:
         return why
+    if (why := _result_list_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-430
     if (why := _standing_problem(fold(text), lang, cited)) is not None:
         return why
     if (why := _avoid_problem(fold(text), lang, cited)) is not None:
