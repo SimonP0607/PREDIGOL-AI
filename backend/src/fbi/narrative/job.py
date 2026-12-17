@@ -3475,8 +3475,9 @@ PAIR_FIGURE: Final = "IA-465"
 """IA-465 (the 14th v4 LAB sample, 17-dic-2026): «Bernardo Vilar y B. Davis, con 4 goles en 8 partidos recientes, son las principales
 amenazas ofensivas a seguir» of a Bernardo Vilar with 2 goals in 7 and a B. Davis with 4 in 8 - one player's figures hung on two named
 together («A y B, con…», "A and B, with…"): the reader takes them for both's. Each figure said there must be of both players' cited
-``top_scorer`` facts; «…, con 7 y 4 goles respectivamente» gives each its own and stays, as does «A y B, que ha marcado…» (the singular
-is the second's). 14 days of readers' chronicles: none."""
+``top_scorer`` facts; «…, con 7 y 4 goles (respectivamente)» gives each its own and stays (the LAB of IA-463: «Tiago Araujo y K. Ingason,
+con 2 y 4 goles en sus partidos recientes»), as does «A y B, que ha marcado…» (the singular is the second's). 14 days of readers'
+chronicles: none."""
 PAIR_LINK: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r",?\s*(?:con|que (?:suman|acumulan|llevan|tienen|han (?:marcado|anotado|sumado)))\s"),
     "en": re.compile(r",?\s*(?:with|who (?:have|both have|have each|each have)(?: scored)?)\s"),
@@ -3497,8 +3498,8 @@ def _pair_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | 
             if (link := PAIR_LINK[lang].match(whole, m.end())) is None:
                 continue
             tail = re.split(r"[;:()]|,(?!\d)|\.(?!\d)", whole[link.end():], maxsplit=1)[0]
-            if re.search(r"\brespectiv", tail):
-                continue
+            if re.search(rf"\brespectiv|(?<![\d.,])\b{_N[lang]} (?:y|e|and) {_N[lang]}\b", tail):
+                continue  # each its own: «…, con 7 y 4 goles (respectivamente)»
             for fig in figures(tail, lang):
                 in_a, in_b = stated(fig, owners[a]), stated(fig, owners[b])
                 if in_a != in_b:

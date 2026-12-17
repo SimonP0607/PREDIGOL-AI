@@ -373,7 +373,7 @@ def test_the_v4s_instruction_tells_nothing_of_the_table_ia355() -> None:
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in s
     assert "You are not given the table: PrediGol writes it itself." in s
     assert "the same place, the same distance" not in v4.PLAN_TEXT
-    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "01dc78cd73708dab", (
+    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "a2c4fa9bd7f76343", (
         "IA-355 (12-dic-2026), IA-418 (16-dic-2026), IA-453 and IA-463 (17-dic-2026): the v4's instruction its next sample is read with - a "
         "change here is a change of the v4, made on purpose")
 
@@ -395,7 +395,8 @@ def test_a_head_to_head_of_one_meeting_is_that_meeting_ia453() -> None:
     """IA-453 (the 13th v4 LAB sample, 17-dic-2026): with a head-to-head of one meeting, the model wrote «En sus últimos 1
     enfrentamientos…» attempt after attempt (Bengaluru - East Bengal II, AFC Hornchurch - Harrogate Town). Its count is not sent when the
     meeting is a fact. IA-463: the words IA-453 gave a single meeting («el único enfrentamiento entre ambos») are gone - the model told
-    them of a head-to-head of five (the 14th sample: Deportivo Madryn - Colón)."""
+    them of a head-to-head of five (the 14th sample: Deportivo Madryn - Colón) - and meeting 1 is «su último enfrentamiento»: without
+    words for it, the model wrote «sus últimos 1» again."""
     count = Fact("P:h2h", "h2h", "h2h", {"n": 1, "home": "AFC Hornchurch", "home_wins": 0, "draws": 0, "away": "Harrogate Town",
                                         "away_wins": 1})
     meeting = Fact("P:h2h.meeting.1", "h2h", "h2h_meeting", {"home": "AFC Hornchurch", "away": "Harrogate Town", "goals_home": 0,
@@ -411,3 +412,4 @@ def test_a_head_to_head_of_one_meeting_is_that_meeting_ia453() -> None:
     s = v4.SYSTEM
     assert "sus últimos 1" not in s and "last 1 " not in s, "the words the model copied are gone"
     assert "único" not in s and "their only meeting" not in s, "IA-463: and the words it told of a head-to-head of five"
+    assert "meeting 1 is «su último enfrentamiento» / «their latest meeting»" in s, "IA-463: the latest, whatever the count"

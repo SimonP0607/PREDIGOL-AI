@@ -4009,6 +4009,7 @@ def test_a_figure_of_one_player_hung_on_two_ia465() -> None:
                          "es")
     assert wrong in said("Bernardo Vilar and B. Davis, with 4 goals in 8 recent matches, are the main attacking threats to watch.", "en")
     assert said("Bernardo Vilar y B. Davis, con 2 y 4 goles respectivamente, son las principales amenazas ofensivas a seguir.", "es") == ""
+    assert said("Bernardo Vilar y B. Davis, con 2 y 4 goles en sus partidos recientes, son las amenazas a seguir.", "es") == "", "each its own"
     assert said("Bernardo Vilar y B. Davis, que ha marcado 4 goles en 8 partidos recientes, son las amenazas a seguir.", "es") == ""
 
 
