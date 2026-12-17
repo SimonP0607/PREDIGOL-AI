@@ -283,6 +283,34 @@ describe("the Análisis with key figures", () => {
     );
     expect(level).toContain("Igualado con título");
     expect(level).not.toContain("0 a título");
+    // UX-326 (IA-390): a side in no zone takes its rank from its distance (Colchester, 22.º, in production on 15-dic)
+    const ranked = renderToStaticMarkup(
+      <ReadingView
+        load={load(
+          reading([
+            {
+              code: "stakes_gap_down",
+              params: {
+                team: "Colchester",
+                gap: 0,
+                zone: "relegation",
+                place: "relegation",
+                rank: 22,
+              },
+              ref: "packet:table",
+            },
+            {
+              code: "stakes_zone",
+              params: { team: "Port Vale", zone: "promotion", place: "playoff", rank: 7 },
+              ref: "packet:table",
+            },
+          ]),
+        )}
+        teams={{ home: "Colchester", away: "Port Vale" }}
+      />,
+    );
+    expect(ranked).toContain("22.º");
+    expect(ranked).toContain("7.º");
   });
 
   test("in English", () => {

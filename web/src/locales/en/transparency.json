@@ -112,8 +112,8 @@
       "BTTS": "Both teams to score"
     },
     "calibrated": "Calibrated",
-    "uncalibrated": "Preliminary estimate",
-    "uncalibratedNote": "We show the model's figure and label it «preliminary estimate»: there is no proven calibration yet.",
+    "uncalibrated": "Not published yet",
+    "uncalibratedNote": "This market has no proven calibration yet, so PrediGol does not publish its figure in the matches.",
     "matches_one": "{count} match",
     "matches_other": "{count} matches",
     "calibratedOf": "{calibrated} of {matches} calibrated",

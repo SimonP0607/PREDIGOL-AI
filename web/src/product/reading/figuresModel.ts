@@ -102,6 +102,8 @@ function sideFigures(facts: readonly ReadingFact[], team: string): SideFigures {
     const zoneKey = g ? str(g, "zone") : null;
     if (g && points !== null && zoneKey && !out.gap)
       out.gap = { points, zone: zoneKey, place: str(g, "place"), direction };
+    // UX-326 (IA-390): the distances carry the side's rank too, so a side in no zone still has its place («22.º», not «—»)
+    if (g && out.rank === null) out.rank = num(g, "rank");
   }
   const form = forTeam(facts, "form", team);
   const sequence = form ? str(form, "sequence") : null;

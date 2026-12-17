@@ -766,6 +766,7 @@
       "data_not_fit": "PrediGol does not forecast this competition: its data is not fit for a model yet.",
       "quarantined": "PrediGol made no forecast: the data of this match is under review.",
       "no_forecast_yet": "PrediGol has no forecast for this match yet.",
+      "not_calibrated": "PrediGol does not publish a forecast for this match yet: its figure has not passed calibration.",
       "no_evaluation": "The decision layer has not evaluated any price of this match: without a price there is no value.",
       "no_pick": "No pick was frozen for this match: a forecast, however sure, is not one.",
       "no_family_forecast": "The families have forecast nothing for this match: they forecast the matches about to be played of the competitions whose data is fit for a model."
