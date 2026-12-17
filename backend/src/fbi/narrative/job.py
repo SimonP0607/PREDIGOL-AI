@@ -3579,6 +3579,49 @@ def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | 
     return None
 
 
+RECORD_AND_FIGURE: Final = "IA-469"
+"""IA-469 (the LAB of IA-463, 17-dic-2026): «El partido pondrá a prueba la solidez de ST Mirren en casa, con una sola victoria en sus últimos
+cinco partidos en casa y una media de 2,05 goles esperados en contra» - the 2,05 is of its ten matches with statistics, every ground, joined
+with «y» to the record at home it follows; IA-419 reads a figure hung on the record with «, con», and this one's «con» hangs the record
+itself. Now a cited figure of every match right after «en sus últimos [N] partidos [en casa / fuera]» and «y» ("…in their last five home
+matches and…"), with no count of its own and no side named in it (a new subject: «…y Falkirk encaja 1,17»), is refused. 14 days of
+chronicles: none (a first version read "in their last five matches, and they average…", with no ground, and refused 5 true sentences)."""
+RECORD_THEN: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\ben (?:sus|los) (?:ultimos )?{_N['es']} (?:partidos|encuentros|duelos) (?:{GROUND_ES})\b\s*,?\s*(?:y|e)\s+"
+                     rf"(?P<fig>{_IN_CLAUSE}{{4,120}})"),
+    "en": re.compile(rf"\b(?:in|from|over) (?:their|its|the) (?:last )?{_N['en']} (?:(?:home|away) (?:matches|games)|(?:matches|games)"
+                     rf" (?:{GROUND_EN}))\b\s*,?\s*and\s+(?P<fig>{_IN_CLAUSE}{{4,120}})"),
+}
+EVERY_MATCH_WORDS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bpor (?:partido|encuentro)\b|\bde media\b|\buna media de\b|\bun promedio de\b|\bde promedio\b|\bgoles esperados\b"),
+    "en": re.compile(r"\bper (?:match|game)\b|\ba (?:match|game)\b|\bon average\b|\ban average of\b|\bexpected goals\b|\bxg\b"),
+}
+"""IA-469: a figure per match («una media de…», «goles esperados»), which IA-419's ``PER_MATCH`` reads only with «por partido»."""
+
+
+def _record_and_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-469 (``RECORD_AND_FIGURE``): a cited figure of every match joined with «y» to a record at a ground said right before it."""
+    if not any(f.code == "venue_record" for f in cited) or any(f.code.startswith("h2h") for f in cited):
+        return None
+    figures = [(f.code, float(v)) for f in cited for k in EVERY_GROUND_FIGURES.get(f.code, ())
+               if isinstance(v := f.params.get(k), int | float) and not isinstance(v, bool)]
+    names = {fold(t).strip() for f in cited if isinstance(t := f.params.get("team"), str) and len(t.strip()) >= 3}
+    for m in RECORD_THEN[lang].finditer(whole):
+        fig = m.group("fig")
+        if not EVERY_MATCH_WORDS[lang].search(fig) or OWN_COUNT[lang].search(fig):
+            continue
+        if any(re.search(rf"(?<![^\W_]){re.escape(n)}(?![^\W_])", fig) for n in names):
+            continue  # a new subject: «…y Falkirk encaja 1,17»
+        for told in re.findall(r"\d+[.,]\d+", fig):
+            value = told.replace(",", ".")
+            digits = len(value.partition(".")[2])
+            same = [code for code, v in figures if abs(round(v, digits) - float(value)) < 1e-9]
+            if same:
+                return (f"tells a figure of every match ({told}, the cited {same[0]} of every ground) joined to the record at a ground "
+                        f"before it ({m.group(0)[:160]!r})")
+    return None
+
+
 FIGURE_OF_OTHER: Final = "IA-433"
 """IA-433 (the v4 LAB sample of 17-dic-2026, the 24 matches of 16-dic 23:55 written again with IA-427 to IA-432): «El xG del equipo
 local, de 1,00 por partido frente a los 1,04 encajados por Maniema Union…» - the 1,04 is CR Belouizdad's own expected goals against
@@ -4070,6 +4113,50 @@ RUN_SOME_SIDE: Final[dict[str, re.Pattern[str]]] = {
 }
 """IA-385: «Real Tomayapo recibe a un equipo que no ha perdido en sus últimos cinco partidos» - the run is of the other side, the one not
 named: not judged."""
+RUN_OF_FACED: Final = "IA-467"
+"""IA-467 (the LAB of IA-463, 17-dic-2026): «El partido medirá si Kyoto Sanga… puede convertir su registro en casa en un resultado frente a
+un equipo que no pierde en sus últimos tres partidos» of a Fagiano Okayama that lost 0-3 two matches before - IA-385 and IA-427 leave a run
+of «un equipo que…» unread (it is not the side named last). When the side it faces is named («frente a / ante / contra / recibe a / visita
+a un equipo que…», "against / facing / hosting a side that…", ``FACING_SOME``) and the sentence names only one of today's sides, the run is
+the OTHER side's, and is judged with its cited form, results or streak like any run - only when the sentence cites its form or results:
+one that cites nothing of them may be true, and nothing it cites says otherwise. «Kyoto Sanga, un equipo que…» (the named side
+itself) and a sentence that names both sides stay unread. 14 days of chronicles: no sentence (a first version also judged a run of a side
+faced with none of its facts cited: 2 sentences of one v4 in shadow, both true)."""
+FACING_SOME: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:frente a|ante|contra|recibe a|recibir a|recibira a|visita a|visitar a|visitara a|se mide a|se medira a|medirse a"
+                     r"|mide a|se enfrenta a|se enfrentara a|enfrentarse a|enfrenta a)(?: (?:un|una|el|su))? (?:equipo|conjunto"
+                     r"|cuadro|rival|club|adversario|oponente)(?:es)?,? (?:que|cuyo)\b[^.;,]{0,20}$"),
+    "en": re.compile(r"\b(?:against|face|faces|facing|host|hosts|hosting|visit|visits|visiting|meet|meets|meeting|take on|takes on"
+                     r"|taking on)(?: (?:a|an|the|their|its))? (?:side|team|club|opponents?|rivals?|outfit)s? (?:that|which|who"
+                     r"|whose)\b[^.;,]{0,20}$"),
+}
+"""IA-467: the side a run is about is the one faced: «…frente a un equipo que…», «…recibe a un rival que…», "…against a side that…" - with
+no word between the article and the noun («a Vaduz side that…» names its side: the scan of 14 days found one)."""
+
+
+def _faced_side(lang: str, before: str, marks: Sequence[tuple[int, str]], cited: Sequence[Fact]) -> str | None:
+    """IA-467 (``RUN_OF_FACED``): the side a run of «…frente a un equipo que…» is about - the other one, when the sentence names one side
+    only (``marks``: ``_sides_named``) and cites that other side's form or results; None when the run is not of a side faced,
+    the sentence names both, or it cites nothing of the side faced (not judged: what it says of it may be true, and nothing cited says
+    otherwise)."""
+    if FACING_SOME[lang].search(before) is None:
+        return None
+    sides = {who for _, who in marks}
+    if len(sides) != 1:
+        return None
+    other = "away" if next(iter(sides)) == "home" else "home"
+    if not any(f.params.get("side") == other and f.code in ("form", "result") for f in cited):
+        return None  # a streak cited alone holds «sin perder», not «ha ganado sus últimos tres», and says nothing against it
+    return other
+
+
+def _first_results(cited: Sequence[Fact], side: str) -> str:
+    """IA-467: the side's cited latest outcomes, latest first, as far as they go with none missing (1, 2… - «WL» of results 1 and 2)."""
+    results = {f.params.get("order"): f.params.get("outcome") for f in cited if f.code == "result" and f.params.get("side") == side}
+    out = ""
+    while results.get(len(out) + 1) in ("W", "D", "L"):
+        out += str(results[len(out) + 1])
+    return out
 
 
 def _run_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Sequence[str]) -> str | None:
@@ -4093,12 +4180,14 @@ def _run_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Seq
         clause = re.split(r"[,;:.()]", rest, maxsplit=1)[0]
         if RUN_IN.search(clause) is not None or any(n in clause for n in names):
             continue
-        if VENUE_HOME[lang].search(before) is not None or VENUE_AWAY[lang].search(before) is not None:
-            continue  # «como visitante no ganó en sus últimos cuatro»: the ground said first
-        if RUN_SOME_SIDE[lang].search(before) is not None:
+        faced = _faced_side(lang, before, marks, cited)  # IA-467: «…frente a un equipo que no pierde…» of the side faced
+        own = before[f.start():] if faced is not None and (f := FACING_SOME[lang].search(before)) is not None else before
+        if VENUE_HOME[lang].search(own) is not None or VENUE_AWAY[lang].search(own) is not None:
+            continue  # «como visitante no ganó en sus últimos cuatro»: the ground said first (of a side faced: in its own clause)
+        if faced is None and RUN_SOME_SIDE[lang].search(before) is not None:
             continue
         named = [who for pos, who in marks if pos < m.start()]
-        side = named[-1] if named else (next(iter(sided)) if len(sided) == 1 else None)
+        side = faced or (named[-1] if named else (next(iter(sided)) if len(sided) == 1 else None))
         if side is None:
             continue
         neg = m.group("neg") is not None
@@ -4111,6 +4200,11 @@ def _run_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Seq
         if any(by_results) or by_streak:
             continue
         said = whole[m.start():m.end()]
+        if faced is not None and not by_results:  # IA-467: of a side faced, only what its cited results contradict
+            first = _first_results(cited, side)[:last]
+            if not first or ((outcome not in first) if neg else (set(first) <= {outcome})):
+                continue
+            return f"tells a run of the last {last} that the cited results contradict ({said!r})"
         if by_results:
             return f"tells a run of the last {last} that the cited results contradict ({said!r})"
         return f"tells a run of the last {last} that no cited result gives ({said!r})"
@@ -4196,17 +4290,22 @@ def _streak_counted_problem(whole: str, lang: str, cited: Sequence[Fact], compet
         clause = re.split(r"[,;:.()]", tail, maxsplit=1)[0]
         if RUN_IN.search(clause) is not None or any(n in clause for n in names):
             continue
-        if VENUE_HOME[lang].search(whole[:m.start()]) is not None or VENUE_AWAY[lang].search(whole[:m.start()]) is not None:
-            continue  # a ground said before it: IA-359, IA-417 and IA-425 read it
         near = before[-35:] if told is None else whole[max(0, m.start() - 45):m.start()][:told.start()][-35:]
-        if STREAK_DENIED[lang].search(near) is not None or RUN_SOME_SIDE[lang].search(before) is not None:
+        upto = m.start() if told is None else max(0, m.start() - 45) + told.start()  # IA-467: before the count said first
+        lead = whole[max(0, upto - 80):upto]
+        faced = _faced_side(lang, lead, marks, cited)
+        own = whole[:m.start()] if faced is None or (g := FACING_SOME[lang].search(lead)) is None else \
+            whole[max(0, upto - 80) + g.start():m.start()]
+        if VENUE_HOME[lang].search(own) is not None or VENUE_AWAY[lang].search(own) is not None:
+            continue  # a ground said before it: IA-359, IA-417 and IA-425 read it (of a side faced: in its own clause)
+        if STREAK_DENIED[lang].search(near) is not None or (faced is None and RUN_SOME_SIDE[lang].search(before) is not None):
             continue
         named = [(pos, who) for pos, who in marks if pos < m.start()]
-        if named and STREAK_OF_RIVAL[lang].search(whole[named[-1][0]:m.start()]) is not None:
+        if faced is None and named and STREAK_OF_RIVAL[lang].search(whole[named[-1][0]:m.start()]) is not None:
             continue
-        if not named and STREAK_OF_RIVAL[lang].search(before) is not None:
+        if faced is None and not named and STREAK_OF_RIVAL[lang].search(before) is not None:
             continue
-        side = named[-1][1] if named else (next(iter(sided)) if len(sided) == 1 else None)
+        side = faced or (named[-1][1] if named else (next(iter(sided)) if len(sided) == 1 else None))
         if side is None:
             continue
         seqs = [sq[-last:] for sq in _last_results(cited, side, last)]
@@ -4216,9 +4315,11 @@ def _streak_counted_problem(whole: str, lang: str, cited: Sequence[Fact], compet
                 f.code == code and f.params.get("side") == side and isinstance(f.params.get("n"), int) and f.params["n"] >= last
                 for f in cited):
             continue
+        if faced is not None and not seqs and excluded not in _first_results(cited, side)[:last]:
+            continue  # IA-467: of a side faced, only what its cited results contradict
         said = whole[max(0, m.start() - 45) + told.start():m.end()] if told is not None and after is None else \
             whole[m.start():m.end() + (after.end() if after is not None else 0)]
-        if seqs:
+        if seqs or faced is not None:
             return f"tells a streak of the last {last} that the cited results contradict ({said!r})"
         return f"tells a streak of the last {last} that no cited result or streak gives ({said!r})"
     return None
@@ -5329,6 +5430,37 @@ def _only_meeting_problem(whole: str, lang: str, inp: NarrativeInput) -> str | N
     return None
 
 
+MEETINGS_TOLD: Final = "IA-468"
+"""IA-468 (the LAB of IA-463, 17-dic-2026): «En sus últimos 3 enfrentamientos, Gyori ETO FC ganó 3-2 en su propio campo a Budapest Honved»
+of a head-to-head of ONE meeting - the 3 is «hace 3 meses»'s, so the number check let it pass, and IA-381 reads «se han enfrentado N
+veces», not «en sus últimos N». Now «en sus últimos [N] enfrentamientos», "in their last [N] meetings" stands only with N no greater than
+the story's head-to-head: its count, or its meetings when it has no count (a story with no head-to-head is not judged). Fewer («en sus dos últimos
+enfrentamientos», the latest two of eight) are a part of it and stay for the checks of what they say (IA-414). 14 days of chronicles:
+none."""
+LAST_MEETINGS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:sus|los) (?:(?P<n>{_N['es']}) )?ultimos(?: (?P<n2>{_N['es']}))? (?:enfrentamientos|duelos|cruces|choques|precedentes"
+                     r"|antecedentes|partidos entre (?:ambos|ellos|los dos)|encuentros entre (?:ambos|ellos|los dos))\b"),
+    "en": re.compile(rf"\b(?:their|the) last (?P<n>{_N['en']}) (?:meetings|encounters|head-to-heads?|games between (?:them|the two|the sides)"
+                     r"|matches between (?:them|the two|the sides))\b"),
+}
+
+
+def _meetings_told_problem(whole: str, lang: str, inp: NarrativeInput) -> str | None:
+    """IA-468 (``MEETINGS_TOLD``): «en sus últimos [N] enfrentamientos» of more meetings than the story's head-to-head has."""
+    found = list(LAST_MEETINGS[lang].finditer(whole))
+    met = [f for f in inp.facts if f.code in ("h2h", "h2h_meeting")]
+    if not found or not met:
+        return None  # no head-to-head in the story: other checks read what is said of meetings
+    n = next((f.params.get("n") for f in met if f.code == "h2h" and isinstance(f.params.get("n"), int)), None)
+    have = n if n is not None else sum(1 for f in met if f.code == "h2h_meeting")
+    for m in found:
+        raw = m.group("n") or m.groupdict().get("n2")
+        told = None if raw is None else (int(raw) if raw.isdigit() else COUNT_WORDS[lang].get(raw))
+        if told is not None and told > have:
+            return f"tells {told} meetings of a head-to-head of {have} ({m.group(0)!r})"
+    return None
+
+
 MEETING_RUN: Final = "IA-414"
 """IA-414 (the v4 sample of 16-dic-2026 and 14 days of readers' chronicles): a run against today's rival - «Santa Fe no ha ganado a
 Bucaramanga en sus dos últimos enfrentamientos» of a Santa Fe whose 2-1 two months before the same chronicle tells - that no check read:
@@ -6136,6 +6268,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-420
     if not cited_news and (why := _only_meeting_problem(fold(text), lang, inp)) is not None:
         return why  # IA-463
+    if not cited_news and (why := _meetings_told_problem(fold(text), lang, inp)) is not None:
+        return why  # IA-468
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
@@ -6152,6 +6286,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-415
     if (why := _hung_figure_problem(fold(text), lang, cited)) is not None:
         return why  # IA-419
+    if (why := _record_and_figure_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-469
     if (why := _those_figure_problem(fold(text), lang, cited)) is not None:
         return why  # IA-458
     if (why := _pair_figure_problem(fold(text), lang, cited)) is not None:
