@@ -1,15 +1,20 @@
-"""outcome-cal-v1 in production, in shadow (IA-408): the daily fit of the calibrators AD-B11 passed, and the owner's signature.
+"""outcome-cal-v1 in production, in shadow (IA-408, IA-475): the daily fit of the calibrators AD-B11 and AD-B14 passed, and the owner's
+signature.
 
-``intel.outcome_calibrators`` and ``intel.outcome_calibrator_signatures`` (revision 0194), append-only.
+``intel.outcome_calibrators`` and ``intel.outcome_calibrator_signatures`` (revisions 0194 and 0195), append-only.
 
 * ``TARGETS``   the markets and lines whose AD-B11 verdict was PASA on 16-dec-2026 (03:15 UTC): total goals at 2.5 and both teams to
                 score with no price (branch A, fitted on the readings of ``forecast-v1`` 48 hours before each match), and the highest scoring
-                half of the match and of the away team (branch B, the readings of ``family-v1`` 12 hours before). Only these are fitted: a
-                market and line that did not pass has nothing to sign.
+                half of the match and of the away team (branch B, the readings of ``family-v1`` 12 hours before); and, since IA-475, the two
+                lines AD-B14 passed with the calibrator on 16-dec-2026 (05:04 UTC, «PASA (calibrada)»): the total corners at 9.5 and the
+                away team's yellow cards at 2.5 (branch D, the readings of ``family-v1`` 12 hours before, settled by the match's count). Only
+                these are fitted: a market and line that did not pass has nothing to sign.
 * ``fit_day``   one fit per target for a Bogotá day, with the protocol's rules (``fbi.research.outcome_cal``: 28 days, only matches that
                 kicked off at least 3 hours before the day began, at least 500 matches in 3 days). Written by the worker (``outcome_cal_fit``,
                 every day at 05:15 UTC, a quarter of an hour after the Bogotá day begins) while ``FBI_OUTCOME_CAL`` is ``shadow`` (the
-                default); ``off`` stops it. One row per target and day: a second run the same day writes nothing.
+                default); ``off`` stops it. One row per target and day: a second run the same day writes nothing. The caller hands in the
+                counts that settle branch D (``counts``, by settlement measure: ``scripts.ia_outcome_cal_fit.day_counts`` reads them through
+                the families' door), because the API imports this module and nothing it imports may import ``fbi.families``.
 * ``sign``      the owner's CHAMPION or RETIRED on a market and line; a CHAMPION needs a PASA fit, and the database refuses one too.
 * ``champion``  the fit a market and line may use at a moment: the newest fit known by then, if the newest signature by then is CHAMPION.
 
@@ -40,7 +45,9 @@ CHAMPION: Final = "CHAMPION"
 RETIRED: Final = "RETIRED"
 PASA: Final = "PASA"
 MEASURED_AT: Final = "2026-12-16T03:15:11+00:00"
-"""When AD-B11 was measured (its report's ``measured_at``): the verdict every target carries."""
+"""When AD-B11 was measured (its report's ``measured_at``): the verdict its targets carry."""
+MEASURED_AT_COUNTS: Final = "2026-12-16T05:04:06+00:00"
+"""When AD-B14 was measured (its report's ``measured_at``, ``/root/b14.json``): the verdict the targets of branch D carry."""
 
 
 def mode() -> str:
@@ -54,7 +61,8 @@ class NotPassedError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Target:
-    """A market and line AD-B11 passed: which readings it calibrates and how far before the kick-off they are read."""
+    """A market and line a protocol passed with the calibrator: which readings it calibrates, how far before the kick-off they are read,
+    and the protocol, verdict and moment of the measurement that passed it (the stamp of its fits and of its signatures)."""
 
     branch: str
     source: str
@@ -62,30 +70,59 @@ class Target:
     line: float
     hours: int
     since: datetime
+    protocol_key: str = oc.PROTOCOL
+    verdict: str = PASA
+    measured_at: str = MEASURED_AT
 
     @property
     def spec(self) -> oc.Market:
-        return oc.BRANCH_A[self.market] if self.branch == "A" else oc.BRANCH_B[self.market]
+        return BRANCHES[self.branch][self.market]
 
     @property
     def method(self) -> str:
         return "platt" if self.spec.binary else "platt-ovr"
 
+    @property
+    def stamp(self) -> dict[str, Any]:
+        """What a fit or a signature of this target carries in ``protocol``: the protocol's stamp, its verdict and when it was measured."""
+        return {**protocol.stamp(self.protocol_key), "verdict": self.verdict, "measured_at": self.measured_at}
+
+    @property
+    def counted(self) -> bool:
+        """Branch D: settled by the match's count (``fbi.research.outcome_cal.measure_of``), which the caller hands in."""
+        return self.branch == "D"
+
+
+BRANCHES: Final[Mapping[str, Mapping[str, oc.Market]]] = {"A": oc.BRANCH_A, "B": oc.BRANCH_B, "D": oc.BRANCH_D}
 
 TARGETS: Final[tuple[Target, ...]] = (
     Target("A", oc.FORECAST, "OU", 2.5, oc.TRAIN_HOURS_A, oc.FROM_FORECAST),
     Target("A", oc.FORECAST, "BTTS", 0.0, oc.TRAIN_HOURS_A, oc.FROM_FORECAST),
     Target("B", oc.FAMILY, "HSH", 0.0, oc.HOURS_B, oc.FROM_FAMILY),
     Target("B", oc.FAMILY, "HSH_AWAY", 0.0, oc.HOURS_B, oc.FROM_FAMILY),
+    Target("D", oc.FAMILY, "CORNERS_OU", 9.5, oc.HOURS_B, oc.FROM_FAMILY, oc.PROTOCOL_COUNTS, oc.PASA_CALIBRATED, MEASURED_AT_COUNTS),
+    Target("D", oc.FAMILY, "YELLOW_OU_AWAY", 2.5, oc.HOURS_B, oc.FROM_FAMILY, oc.PROTOCOL_COUNTS, oc.PASA_CALIBRATED, MEASURED_AT_COUNTS),
 )
-"""AD-B11's PASA of 16-dec-2026: A:OU, A:BTTS, B:HSH@0 and B:HSH_AWAY@0 (``docs/owner/IA_407_CALIBRADOR_CON_TODOS_LOS_RESULTADOS.md``)."""
+"""AD-B11's PASA of 16-dec-2026: A:OU, A:BTTS, B:HSH@0 and B:HSH_AWAY@0 (``docs/owner/IA_407_CALIBRADOR_CON_TODOS_LOS_RESULTADOS.md``);
+and AD-B14's «PASA (calibrada)» of the same day: D:CORNERS_OU@9.5 and D:YELLOW_OU_AWAY@2.5
+(``docs/owner/IA_410_CORNERS_Y_AMARILLAS_CON_TODOS_LOS_RESULTADOS.md``). AD-B14's «PASA (sin ajuste)» lines have no calibrator to fit."""
 
 
 def target(market: str, line: float) -> Target:
     for t in TARGETS:
         if t.market == market and t.line == line:
             return t
-    raise KeyError(f"{market}@{line:g} is not a market and line AD-B11 passed")
+    raise KeyError(f"{market}@{line:g} is not a market and line AD-B11 or AD-B14 passed with the calibrator")
+
+
+def count_measures() -> tuple[str, ...]:
+    """The settlement measures the targets of branch D need (``fbi.research.outcome_cal.measure_of``), in order."""
+    return tuple(sorted({oc.measure_of(t.market) for t in TARGETS if t.counted}))
+
+
+def counts_since(known_at: datetime) -> datetime:
+    """From when a fit known at ``known_at`` needs the counts of branch D: the start of its training window (``training``)."""
+    return max(min(t.since for t in TARGETS if t.counted), known_at - oc.WINDOW)
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,13 +151,17 @@ def train_hash(obs: Iterable[oc.Obs]) -> str:
     return hashlib.sha256(",".join(str(i) for i in sorted(o.fixture_id for o in obs)).encode()).hexdigest()
 
 
-def training(conn: psycopg.Connection[Any], t: Target, *, known_at: datetime) -> list[oc.Obs]:
+def training(conn: psycopg.Connection[Any], t: Target, *, known_at: datetime,
+             counts: Mapping[int, oc.Counts] | None = None) -> list[oc.Obs]:
     """The training observations of a fit known at ``known_at`` (reading only): the protocol's unit, kicked off in
-    ``[known_at - 28 days, known_at - 3 hours)``."""
+    ``[known_at - 28 days, known_at - 3 hours)``. A target of branch D is settled by ``counts`` (the match's count of its measure, as
+    known at ``known_at``): a match without one does not count, never as zero, as in AD-B14."""
+    if t.counted and counts is None:
+        raise ValueError(f"{t.market}@{t.line:g} is settled by the match's count: hand in the counts of {oc.measure_of(t.market)}")
     since = max(t.since, known_at - oc.WINDOW)
     rows = oc.read_readings(conn, version=t.source, market=t.market, hours=t.hours, since=since, until=known_at - oc.SETTLE,
-                            line=t.line if t.branch == "A" and t.market == "OU" else None)
-    return [o for o in oc.from_readings(rows, t.spec, hours=t.hours) if o.line == t.line]
+                            line=t.line if t.counted or (t.branch == "A" and t.market == "OU") else None)
+    return [o for o in oc.from_readings(rows, t.spec, hours=t.hours, counts=counts if t.counted else None) if o.line == t.line]
 
 
 def fit_one(t: Target, obs: Sequence[oc.Obs], *, known_at: datetime) -> Fitted:
@@ -129,10 +170,13 @@ def fit_one(t: Target, obs: Sequence[oc.Obs], *, known_at: datetime) -> Fitted:
     return Fitted(t, known_at, oc.fit(obs, t.spec), days[0] if days else None, days[-1] if days else None, train_hash(obs))
 
 
-def fit_day(conn: psycopg.Connection[Any], *, at: datetime) -> list[Fitted]:
-    """Every target's fit for ``at``'s Bogotá day (reading only)."""
+def fit_day(conn: psycopg.Connection[Any], *, at: datetime, counts: Mapping[str, Mapping[int, oc.Counts]]) -> list[Fitted]:
+    """Every target's fit for ``at``'s Bogotá day (reading only). ``counts`` holds, by settlement measure (``count_measures``), the
+    counts of the finished matches from ``counts_since`` as known at the start of the day; a measure it lacks leaves its targets of
+    branch D with nothing to fit."""
     known_at = known_at_of(at)
-    return [fit_one(t, training(conn, t, known_at=known_at), known_at=known_at) for t in TARGETS]
+    return [fit_one(t, training(conn, t, known_at=known_at, counts=counts.get(oc.measure_of(t.market), {}) if t.counted else None),
+                    known_at=known_at) for t in TARGETS]
 
 
 INSERT_SQL: Final = """
@@ -147,7 +191,6 @@ RETURNING id
 
 def save(conn: psycopg.Connection[Any], fitted: Sequence[Fitted], *, fitted_at: datetime, code_version: str | None) -> int:
     """Write the fits that exist (a target below its minimum writes nothing); returns how many rows were written. The caller commits."""
-    stamp = {**protocol.stamp(oc.PROTOCOL), "verdict": PASA, "measured_at": MEASURED_AT}
     written = 0
     with conn.cursor() as cur:
         for f in fitted:
@@ -157,7 +200,7 @@ def save(conn: psycopg.Connection[Any], fitted: Sequence[Fitted], *, fitted_at: 
                 "version": VERSION, "branch": f.target.branch, "source": f.target.source, "market": f.target.market,
                 "line": Decimal(str(f.target.line)), "method": f.target.method, "params": json.dumps(f.params()),
                 "known_at": f.known_at, "fitted_at": max(fitted_at, f.known_at), "train_from": f.train_from, "train_to": f.train_to,
-                "n_train": f.fit.n, "days_train": f.fit.days, "train_hash": f.train_hash, "verdict": PASA, "protocol": json.dumps(stamp),
+                "n_train": f.fit.n, "days_train": f.fit.days, "train_hash": f.train_hash, "verdict": PASA, "protocol": json.dumps(f.target.stamp),
                 "code_version": code_version})
             written += cur.fetchone() is not None
     return written
@@ -187,7 +230,7 @@ def sign(conn: psycopg.Connection[Any], *, market: str, line: float, role: str, 
             if not row or not row[0]:
                 raise NotPassedError(f"{market}@{line:g}: no fit with the verdict PASA has been written yet")
         cur.execute(SIGN_SQL, {"version": VERSION, "market": t.market, "line": Decimal(str(t.line)), "role": role,
-                               "protocol": json.dumps({**protocol.stamp(oc.PROTOCOL), "verdict": PASA, "measured_at": MEASURED_AT}),
+                               "protocol": json.dumps(t.stamp),
                                "signed_by": signed_by, "signature": signature, "at": at})
         out = cur.fetchone()
     if out is None:
@@ -269,5 +312,6 @@ def status(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
     return out
 
 
-__all__ = ["CHAMPION", "MEASURED_AT", "PASA", "RETIRED", "SWITCH", "TARGETS", "VERSION", "Fitted", "NotPassedError", "Stored", "Target",
-           "champion", "fit_day", "fit_one", "known_at_of", "mode", "save", "sign", "status", "target", "train_hash", "training"]
+__all__ = ["BRANCHES", "CHAMPION", "MEASURED_AT", "MEASURED_AT_COUNTS", "PASA", "RETIRED", "SWITCH", "TARGETS", "VERSION", "Fitted",
+           "NotPassedError", "Stored", "Target", "champion", "count_measures", "counts_since", "fit_day", "fit_one", "known_at_of", "mode",
+           "save", "sign", "status", "target", "train_hash", "training"]

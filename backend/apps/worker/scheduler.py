@@ -1171,9 +1171,12 @@ read that day."""
 
 @_booked("outcome_cal_fit")
 def _outcome_cal_fit_now() -> None:
-    """IA-408 (AD-B11, shadow): the day's fit of each calibrator fitted on every outcome that the protocol passed, written to
-    ``intel.outcome_calibrators`` while ``FBI_OUTCOME_CAL`` is ``shadow`` (the default). No reader reads it until the owner signs and a
-    later change, behind its own switch, does. The run's row counts the fits written. Never raises."""
+    """IA-408 (AD-B11, shadow) and IA-475 (AD-B14): the day's fit of each calibrator fitted on every outcome that a protocol passed,
+    written to ``intel.outcome_calibrators`` while ``FBI_OUTCOME_CAL`` is ``shadow`` (the default); the corners and yellow cards of branch
+    D are settled by the match's count, read through the families' door (``scripts.ia_outcome_cal_fit.day_counts``). No reader reads it
+    until the owner signs and a later change, behind its own switch, does. The run's row counts the fits written. Never raises."""
+    from scripts.ia_outcome_cal_fit import day_counts
+
     from fbi.outcomecal import store
 
     if store.mode() != "shadow":
@@ -1182,7 +1185,13 @@ def _outcome_cal_fit_now() -> None:
     try:
         at = now()
         with _connect() as conn:
-            fitted = store.fit_day(conn, at=at)
+            try:
+                counts = day_counts(conn, at=at)
+            except Exception as exc:  # branch D waits for the next day; the fits of AD-B11 do not
+                log.error("outcome_cal.counts_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+                conn.rollback()
+                counts = {}
+            fitted = store.fit_day(conn, at=at, counts=counts)
             written = store.save(conn, fitted, fitted_at=at, code_version=code_version())
             conn.commit()
         job_book.count(written)

@@ -1,4 +1,5 @@
-"""The calibrators fitted on every outcome that AD-B11 passed (IA-408): the day's fit, the owner's signature and their state. SHADOW.
+"""The calibrators fitted on every outcome that AD-B11 and AD-B14 passed (IA-408, IA-475): the day's fit, the owner's signature and their
+state. SHADOW.
 
     python -m scripts.ia_outcome_cal_fit fit                 # today's fit of each target, as a dry run: prints, writes nothing
     python -m scripts.ia_outcome_cal_fit fit --write         # the same, written (only while FBI_OUTCOME_CAL is shadow, the default)
@@ -7,7 +8,9 @@
 
 ``fit`` and ``status`` read through a read-only connection unless ``--write`` is given. ``sign`` is the owner's: it needs
 ``--confirm-owner``, and a CHAMPION needs a fit with the verdict PASA (the database refuses it too). The worker writes the day's fit on its
-own (``outcome_cal_fit``, 05:15 UTC). 0 provider requests; 0 AI; nothing reaches a reader.
+own (``outcome_cal_fit``, 05:15 UTC). The targets of branch D (AD-B14: the total corners at 9.5 and the away team's yellow cards at
+2.5) are settled by the match's count, which ``day_counts`` reads through the families' door (``scripts.ia_outcome_cal.read_counts``),
+for this script and for the worker. 0 provider requests; 0 AI; nothing reaches a reader.
 """
 
 from __future__ import annotations
@@ -22,6 +25,8 @@ import psycopg
 from fbi.core.config import settings
 from fbi.core.version import code_version
 from fbi.outcomecal import store
+from fbi.research import outcome_cal
+from scripts.ia_outcome_cal import read_counts
 
 
 def _connect(*, write: bool) -> psycopg.Connection[Any]:
@@ -30,12 +35,20 @@ def _connect(*, write: bool) -> psycopg.Connection[Any]:
     return conn
 
 
+def day_counts(conn: psycopg.Connection[Any], *, at: datetime) -> dict[str, dict[int, outcome_cal.Counts]]:
+    """IA-475: the counts that settle the targets of branch D for ``at``'s fit (reading only), by settlement measure: the finished matches
+    of its training window (``fbi.outcomecal.store.counts_since``), as known at the start of its Bogotá day."""
+    known_at = store.known_at_of(at)
+    since = store.counts_since(known_at)
+    return {m: read_counts(conn, m, since=since, until=known_at) for m in store.count_measures()}
+
+
 def cmd_fit(args: argparse.Namespace) -> int:
     if args.write and store.mode() != "shadow":
         raise SystemExit(f"{store.SWITCH} is off: nothing is written")
     at = datetime.now(UTC)
     with _connect(write=args.write) as conn:
-        fitted = store.fit_day(conn, at=at)
+        fitted = store.fit_day(conn, at=at, counts=day_counts(conn, at=at))
         written = store.save(conn, fitted, fitted_at=at, code_version=code_version()) if args.write else 0
         if args.write:
             conn.commit()
