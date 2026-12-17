@@ -3494,7 +3494,25 @@ figure with decimals that is one of the cited form or expected-goals figures (``
 to the other side's name - right after the figure, in no more than four words of a figure (``TIE_WORDS``) and «de / del / por», ", of /
 by / for" («los 1,04 encajados por Maniema Union», «frente a 1,0 del Valladolid», "the 1.04 conceded by Leeds"), or right before it with
 "'s" ("Leeds's 1.04") - is refused when none of that side's own figures in the story is that number. A side named by «el local», "the
-hosts" is not read; a figure tied by other words («la defensa del Worksop, que ha recibido 1,33») neither."""
+hosts" is not read; a figure tied by other words («la defensa del Worksop, que ha recibido 1,33») neither - IA-446 reads that one."""
+FIGURE_IN_RELATIVE: Final = "IA-446"
+"""IA-446 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): «…se enfrenta a un Crawley Town que ha encajado 1,33 por partido en el mismo
+periodo» - the 1,33 is York's own goals against (Crawley's are 1,0). IA-433 read a figure tied to a side by «de / del / por» after it,
+never by a clause that opens on the side's name. Now a figure right after «que / quien» and a verb of goals or of a figure per match
+(``REL_VERBS``) that follow a side's name - «un Crawley Town que ha encajado 1,33», «la defensa del Worksop, que ha recibido 1,33», "a
+Crawley side that has conceded 1.33", "Crawley, who have conceded 1.33" (``TIE_REL``) - is that side's, and is refused as in IA-433
+when it is one of the other side's cited figures and none of its own. «el ataque de York, que marcó 2,17» - York's own - stays."""
+TIE_REL: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^,? (?:que|quien|quienes) (?:(?:ha|han|habia|habian|viene|vienen|lleva|llevan|ya|solo|apenas) )*(?:de )?"
+                     r"(?P<verb>[a-z]+)(?: (?:una media de|un promedio de|en promedio|apenas|solo|tan solo))? $"),
+    "en": re.compile(r"^(?:'s? (?:defen[cs]e|attack|backline|side|team)| (?:side|team|outfit))?,? (?:that|which|who) "
+                     r"(?:(?:has|have|had|is|are|was|were|been|only|just) )*(?P<verb>[a-z]+)(?: in)?(?: (?:an average of|on average|just|only))? $"),
+}
+"""IA-446: from the side's name to the figure - «que / quien», "that / which / who", a verb of ``REL_VERBS`` and its auxiliaries."""
+REL_VERBS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?:encaj|recib|conced|permit|marc|anot|gener|promedi|produc|sum|firm|registr|acredit)"),
+    "en": re.compile(r"^(?:conced|allow|let$|scor|averag|generat|creat|ship|post|produc|record)"),
+}
 SIDE_FIGURES: Final = {"form": ("goals_for", "goals_against", "ppg"), "xg": ("xg_for", "xg_against")}
 TIE_WORDS: Final[dict[str, frozenset[str]]] = {
     "es": frozenset({"gol", "goles", "esperados", "xg", "a", "favor", "en", "contra", "por", "partido", "partidos", "encuentro",
@@ -3547,6 +3565,12 @@ def _figure_of_other_problem(whole: str, lang: str, cited: Sequence[Fact], inp: 
                 t = TIE_BEFORE.match(whole[b:m.start()]) if b <= m.start() else None
                 if t is not None and set(t.group("words").split()) <= TIE_WORDS["en"]:
                     tied = str(key), whole[a:m.end()]
+        how = ""
+        if tied is None:
+            for a, b, key in marks:
+                t = TIE_REL[lang].match(whole[b:m.start()]) if b <= m.start() else None
+                if t is not None and REL_VERBS[lang].match(t.group("verb")) is not None:
+                    tied, how = (str(key), whole[a:m.end()]), f" in a clause on its name ({FIGURE_IN_RELATIVE})"
         if tied is None:
             continue
         side, said = tied
@@ -3555,7 +3579,68 @@ def _figure_of_other_problem(whole: str, lang: str, cited: Sequence[Fact], inp: 
         digits = len(told.partition(".")[2])
         theirs = [key for key, v in mine[other] if abs(round(v, digits) - float(told)) < 1e-9]
         if theirs and not any(abs(round(v, digits) - float(told)) < 1e-9 for _, v in every[side]):
-            return f"ties a figure of the {other} side ({m.group(0)}, its cited {theirs[0]}) to the {side} side ({said!r})"
+            return f"ties a figure of the {other} side ({m.group(0)}, its cited {theirs[0]}) to the {side} side ({said!r}){how}"
+    return None
+
+
+RESULT_GOALS: Final = "IA-445"
+"""IA-445 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): «El Torquay encajó dos goles en su última derrota ante el Dover…» of a 2-3 at
+home - Torquay scored two and let in three. «dos» is no checked quantity (``SPELLED``: «los dos equipos») and 2 is the result's own goals
+for, so nothing read which of the two the sentence gives. Now goals let in («encajó dos goles», "conceded two goals") or scored («marcó
+tres goles», "scored three goals") in a cited result - the one whose opponent the sentence names, or the only one it cites - must be that
+result's goals against or for (``RESULT_GOALS_RX``). They are read from the side named last before the verb: the result's opponent as
+its subject (``OPPONENT_SUBJECT``: «el Dover le marcó tres goles», «…ante el Dover, que le marcó tres», "Dover scored three") turns the
+result round - not after «ante / con / contra», "against / to", nor with any other word between («…ante el Wolfsberger AC, donde marcó un
+gol», «…con Aston Villa W, marcando 2 goles»: the side's) - and a player or any other name («Raphinha marcó dos goles») is not read; nor
+is a count per match or of the last matches («1,33 goles por partido», «dos goles en sus últimos tres partidos»)."""
+RESULT_GOALS_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:(?P<lost>(?:encaj|recib|conced|permit)[a-z]*)|(?P<made>(?:marc|anot|hiz|hicier|meti|convirt)[a-z]*)) "
+                     rf"(?P<n>\d+|{'|'.join(sorted(COUNT_WORDS['es'], key=len, reverse=True))}) gol(?:es)?\b"
+                     r"(?! (?:esperados?|por partido|por encuentro|de media|en (?:sus|los) (?:\d+ |[a-z]+ )?ultimos))"),
+    "en": re.compile(r"\b(?:(?P<lost>conced[a-z]*|let(?:s|ting)? in|shipp?[a-z]*|allow[a-z]*)|(?P<made>scor[a-z]*|net(?:s|ted)?)) "
+                     rf"(?P<n>\d+|{'|'.join(sorted(COUNT_WORDS['en'], key=len, reverse=True))}) goals?\b"
+                     r"(?! (?:per (?:match|game)|a (?:match|game)|on average|in (?:its|their|the) last (?:\d+ |[a-z]+ )?(?:matches|games|outings"
+                     r"|fixtures)\b))"),
+}
+OPPONENT_SUBJECT: Final[dict[str, tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]]] = {
+    "es": (re.compile(r", (?:que|quien) (?:(?:le|les|se|lo|la|ya|solo|apenas|tambien) )*"),
+           re.compile(r" (?:(?:le|les|se|lo|la|ya|solo|apenas|tambien) )*"),
+           re.compile(r"\b(?:ante|con|contra|frente a|a|al|de|del|sobre|desde|para|por|sin|tras|en|entre)(?: (?:el|la|los|las))? $")),
+    "en": (re.compile(r", (?:who|which|that) (?:(?:have|has|had|also|then|only|just) )*"),
+           re.compile(r" (?:(?:have|has|had|also|then|only|just) )*"),
+           re.compile(r"\b(?:against|to|at|with|over|by|from|v|vs|versus|on|in|for|of|beat|beating|past)(?: the)? $")),
+}
+"""IA-445: the opponent as the subject of the verb - right after its name, «, que / quien», ", who / which / that"; or with nothing but a
+pronoun between, when no preposition (or a verb whose object it is, in English) comes right before the name."""
+
+
+def _result_goals_problem(whole: str, lang: str, cited: Sequence[Fact], raw: str) -> str | None:
+    """IA-445 (``RESULT_GOALS``): goals let in or scored in a cited result that are not that result's. ``whole`` is the folded sentence
+    and ``raw`` the sentence as written (for the names, ``_name_marks``)."""
+    results = [f for f in cited if f.code == "result"]
+    found = list(RESULT_GOALS_RX[lang].finditer(whole)) if results else []
+    if not found:
+        return None
+    names: dict[Any, str] = {("team", str(f.params.get("team"))): str(f.params.get("team")) for f in results if f.params.get("team")}
+    names |= {("opp", i): str(f.params.get("opponent")) for i, f in enumerate(results) if f.params.get("opponent")}
+    marks = _name_marks(whole, names, raw=raw)
+    named = sorted({key[1] for _, _, key in marks if isinstance(key, tuple) and key[0] == "opp"})
+    pool = [results[i] for i in named] or (results if len(results) == 1 else [])
+    relative, close, after_word = OPPONENT_SUBJECT[lang]
+    for m in found:
+        before = [(a, b, key) for a, b, key in marks if a < m.start()]
+        if not pool or (before and not isinstance(before[-1][2], tuple)):
+            continue  # a player or another name scored («Raphinha marcó dos goles»)
+        a, b, last = before[-1] if before else (0, 0, None)
+        gap = whole[b:m.start()]
+        turned = isinstance(last, tuple) and last[0] == "opp" and (
+            relative.fullmatch(gap) is not None or (close.fullmatch(gap) is not None and after_word.search(whole[:a]) is None))
+        n = int(m.group("n")) if m.group("n").isdigit() else COUNT_WORDS[lang][m.group("n")]
+        key = "goals_against" if (m.group("lost") is not None) != turned else "goals_for"
+        if not any(f.params.get(key) == n for f in pool):
+            f = pool[0]
+            return (f"tells {m.group(0)!r} of a result that is {f.params.get('goals_for')}-{f.params.get('goals_against')} against "
+                    f"{f.params.get('opponent')} (its {key.replace('_', ' ')}: {f.params.get(key)})")
     return None
 
 
@@ -4192,6 +4277,15 @@ SCORED_EVERY: Final[dict[str, re.Pattern[str]]] = {
                      r"(?: \w+)? (?:matches|games|outings|appearances|fixtures)\b"),
 }
 """IA-412: «Watkins, que ha marcado en cada uno de sus partidos recientes» - no fact says it (a player's fact is his goals in his matches)."""
+LAST_ONE: Final = "IA-448"
+"""IA-448 (the v4 LAB samples of 16 and 17-dic-2026): «En sus últimos 1 enfrentamientos…» - one match told as «the last N» with N = 1, in
+seven chronicles of four samples (none in 14 days of stored chronicles). The v4's words already say to tell a single meeting as that match
+(IA-418); now the sentence is refused with that reason, and the model writes it again."""
+LAST_ONE_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:sus|los|las) (?:ultimos|ultimas) 1 (?:enfrentamientos|partidos|encuentros|duelos|cruces|choques|salidas|visitas"
+                     r"|resultados|jornadas)\b"),
+    "en": re.compile(r"\b(?:their|its|the) last 1 (?:meetings|matches|games|encounters|outings|fixtures|results|head-to-heads)\b"),
+}
 
 
 def _ground_before(plain: str, at: int, lang: str) -> str | None:
@@ -5617,7 +5711,9 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     if (why := _hung_figure_problem(fold(text), lang, cited)) is not None:
         return why  # IA-419
     if (why := _figure_of_other_problem(fold(text), lang, cited, inp, text)) is not None:
-        return why  # IA-433
+        return why  # IA-433, IA-446
+    if (why := _result_goals_problem(fold(text), lang, cited, text)) is not None:
+        return why  # IA-445
     if (why := _count_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-384
     if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:
@@ -5630,6 +5726,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-412
     if (m := SCORED_EVERY[lang].search(folded)) is not None:
         return f"tells that a player scored in every match, which no fact gives ({m.group(0)!r})"  # IA-412
+    if (m := LAST_ONE_RX[lang].search(fold(text))) is not None:
+        return f"tells one match as the last 1 ({m.group(0)!r}): a single match is told as that match"  # IA-448
     if not cited_news and (why := _ground_total_problem(fold(text), lang, cited)) is not None:
         return why  # IA-386
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
@@ -5975,12 +6073,23 @@ sentence that opens with «Su / Sus», "Its / Their" (``POSSESSIVE``) right afte
 side it is about (its facts' and news' side, one only) is not the last side named before it in what is left of its paragraph - or
 nothing before it names a side, or nothing is left before it. It counts as taken out: the one-in-three share of IA-264 applies and what
 is left passes every check again. «Su rival…», "Their opponents…" are the other side by their own words and stay; so does a sentence
-about both sides or about none («Their most recent meeting…» heading the head-to-head)."""
+about both sides or about none («Their most recent meeting…» heading the head-to-head). IA-447: and one that opens with the possessive
+after a preposition («En sus últimos 5 partidos…», "In their last four away games…"), unless it names its own side itself."""
 POSSESSIVE: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"^(?:su|sus)\b(?! (?:(?:proximo|proxima|siguiente) )?(?:rival|rivales|oponentes?|adversari[oa]s?|contrincantes?"
-                     r"|contrari[oa]s?|visitantes?|anfitrion(?:es)?|contendientes?)\b)"),
-    "en": re.compile(r"^(?:its|their)\b(?! (?:next )?(?:opponents?|rivals?|visitors|hosts|guests|adversar(?:y|ies))\b)"),
+    "es": re.compile(r"^(?P<lead>(?:en|de|con|desde|tras|durante|entre|para|por|sin) )?(?:su|sus)\b(?! (?:(?:proximo|proxima|siguiente) )?"
+                     r"(?:rival|rivales|oponentes?|adversari[oa]s?|contrincantes?|contrari[oa]s?|visitantes?|anfitrion(?:es)?"
+                     r"|contendientes?)\b)"),
+    "en": re.compile(r"^(?P<lead>(?:in|of|from|over|across|during|with|after|since|for|at) )?(?:its|their)\b(?! (?:next )?(?:opponents?|rivals?"
+                     r"|visitors|hosts|guests|adversar(?:y|ies))\b)"),
 }
+POSSESSIVE_LEAD: Final = "IA-447"
+"""IA-447 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): Maccabi Netanya - Beitar Jerusalem's form paragraph, its first sentence (the one
+that named Maccabi Netanya) taken out, opened with «En sus últimos 5 partidos en casa ha ganado 3, empatado 1 y perdido 1» - Maccabi
+Netanya's - right after the code's «Beitar Jerusalem es 5.º en la tabla», and went on, after «O. Bilu ha marcado 5 goles… con Maccabi
+Netanya», with «En sus últimos 4 partidos como visitante ha ganado 2 y empatado 2» - Beitar's: the reader gives each side the other's
+record. IA-417, IA-423 and IA-434 read «Su / Sus», "Its / Their" only as the first word. The possessive after a preposition that opens the
+sentence (``POSSESSIVE``'s «lead») is read the same, unless the sentence names its own side itself («En sus últimos seis partidos, el
+Leicester ha ganado cuatro»)."""
 OWN_PARAGRAPHS: Final = frozenset({"home", "away"})
 """IA-417: the readers' paragraphs of one side each, where «su» is that side."""
 
@@ -5993,24 +6102,30 @@ def _owner_of(x: Any, inp: NarrativeInput) -> str | None:
     return str(next(iter(sides))) if len(sides) == 1 else None
 
 
+def _sides_marked(x: Any, lang: str, inp: NarrativeInput) -> list[tuple[int, str]]:
+    """IA-417: where sentence ``x`` names a side (by its name, or as «el local», "the visitors"...): (start, side)."""
+    raw = _clean(x.text)
+    whole = fold(raw)
+    marks = [(a, str(key)) for a, _, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
+    marks += [(m.start(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]
+    return marks
+
+
 def _last_side_named(xs: Sequence[Any], lang: str, inp: NarrativeInput) -> str | None:
     """IA-417: the side named last in ``xs`` (by its name, or as «el local», "the visitors"...), or None."""
     for x in reversed(xs):
-        raw = _clean(x.text)
-        whole = fold(raw)
-        marks = [(a, key) for a, _, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
-        marks += [(m.start(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]
-        if marks:
+        if marks := _sides_marked(x, lang, inp):
             return str(max(marks)[1])
     return None
 
 
 def _owner_lost(xs: Sequence[Any], j: int, gone: set[int], lang: str, section: str, inp: NarrativeInput) -> str | None:
-    """IA-417 (``OWNER_LOST``): why sentence ``j`` of ``xs``, kept right after one taken out, no longer says whose it is - or None."""
-    if section in OWN_PARAGRAPHS or j >= len(xs) or not POSSESSIVE[lang].search(fold(_clean(xs[j].text))):
+    """IA-417 (``OWNER_LOST``): why sentence ``j`` of ``xs``, kept right after one taken out, no longer says whose it is - or None.
+    IA-447 (``POSSESSIVE_LEAD``): a possessive after a preposition is read too, unless the sentence names its own side."""
+    if section in OWN_PARAGRAPHS or j >= len(xs) or (opens := POSSESSIVE[lang].search(fold(_clean(xs[j].text)))) is None:
         return None
     side = _owner_of(xs[j], inp)
-    if side is None:
+    if side is None or (opens.group("lead") and side in {s for _, s in _sides_marked(xs[j], lang, inp)}):
         return None
     before = [x for k, x in enumerate(xs[:j]) if k not in gone]
     named = _last_side_named(before, lang, inp) if before else None
