@@ -4036,3 +4036,64 @@ def test_goals_over_the_last_matches_that_their_results_do_not_sum_to_ia466() ->
         "Lorient have not scored more than one goal in their last six matches.", "en", *lorient, home="Strasbourg", away="Lorient")
     assert said("Lorient have not scored more than two goals in their last three matches.", "en", *lorient, home="Strasbourg",
                 away="Lorient") == ""
+
+
+def test_a_run_of_the_side_faced_with_only_one_side_named_ia467() -> None:
+    """IA-467 (the LAB of IA-463, 17-dic-2026): «…frente a un equipo que no pierde en sus últimos tres partidos» of a Fagiano Okayama that
+    lost 0-3 two matches before, in a sentence that names only Kyoto Sanga."""
+    kyoto = _form_fact("home", "Kyoto Sanga", "WWLLLL")
+    fagiano = _form_fact("away", "Fagiano Okayama", "WWDDLD")
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, kyoto, fagiano, home="Kyoto Sanga", away="Fagiano Okayama", section="closing")
+
+    assert "of the last 3 that the cited results contradict" in said(
+        "El partido medirá si Kyoto Sanga puede convertir su registro en casa en un resultado frente a un equipo que no pierde en sus "
+        "últimos tres partidos.", "es")
+    assert "the last 3" in said("The match will show whether Kyoto Sanga can turn their home record into a result against a side that "
+                                "has not lost in their last three matches.", "en")
+    assert said("El partido medirá si Kyoto Sanga puede ganar frente a un equipo que no gana en sus últimos tres partidos.", "es") == ""
+    assert said("Kyoto Sanga, un equipo que no gana en sus últimos cuatro partidos, recibe a Fagiano Okayama.", "es") == "", "its own"
+    assert said("Kyoto Sanga host a Fagiano side that has not won in six matches.", "en") == "", "a side named («a Vaduz side»)"
+
+
+def test_more_meetings_told_than_the_head_to_head_has_ia468() -> None:
+    """IA-468 (the LAB of IA-463, 17-dic-2026): «En sus últimos 3 enfrentamientos, Gyori ETO FC ganó 3-2…» of a head-to-head of ONE
+    meeting (the 3 is «hace 3 meses»)."""
+    h2h = F("P:h2h", "h2h", "h2h", n=1, home="Budapest Honved", home_wins=0, draws=0, away="Gyori ETO FC", away_wins=1)
+    meeting = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Budapest Honved", away="Gyori ETO FC", goals_home=2, goals_away=3,
+                winner="away", home_was="away", months_ago=3, competition="NB I")
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (h2h, meeting)), home="Budapest Honved", away="Gyori ETO FC", section="h2h")
+
+    wrong = "tells 3 meetings of a head-to-head of 1"
+    assert wrong in said("En sus últimos 3 enfrentamientos, Gyori ETO FC ganó 3-2 en su propio campo a Budapest Honved, hace 3 meses en "
+                         "la NB I.", "es")
+    assert wrong in said("In their last 3 meetings, Gyori ETO FC beat Budapest Honved 3-2 at home 3 months ago in the NB I.", "en")
+    assert said("En su último enfrentamiento, hace 3 meses en la NB I, Gyori ETO FC ganó 3-2 en su propio campo a Budapest Honved.",
+                "es") == ""
+    eight = replace(h2h, params={**h2h.params, "n": 8, "home_wins": 3, "draws": 2, "away_wins": 3})
+    assert said("En sus últimos 8 enfrentamientos, Budapest Honved ha ganado 3, empatado 2 y perdido 3 ante Gyori ETO FC.", "es",
+                eight) == ""
+
+
+def test_a_figure_of_every_match_joined_to_a_record_at_a_ground_ia469() -> None:
+    """IA-469 (the LAB of IA-463, 17-dic-2026): «…la solidez de ST Mirren en casa, con una sola victoria en sus últimos cinco partidos en
+    casa y una media de 2,05 goles esperados en contra» - the 2,05 is of its ten matches with statistics, every ground."""
+    record = F("P:dossier.teams.home", "home", "venue_record", side="home", team="ST Mirren", where="home", wins=1, draws=1, losses=3, n=5)
+    xg = F("P:xg.home", "home", "xg", side="home", team="ST Mirren", xg_for=1.27, xg_against=2.05, n=10)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, xg, home="ST Mirren", away="Falkirk", section="closing")
+
+    wrong = "joined to the record at a ground before it"
+    assert wrong in said("El partido pondrá a prueba la solidez de ST Mirren en casa, con una sola victoria en sus últimos cinco partidos "
+                         "en casa y una media de 2,05 goles esperados en contra.", "es")
+    assert wrong in said("The match will test ST Mirren at home, with one win in their last five home matches and an average of 2.05 "
+                         "expected goals against.", "en")
+    assert said("ST Mirren tiene una sola victoria en sus últimos cinco partidos en casa y una media de 2,05 goles esperados en contra en "
+                "sus últimos 10 partidos con estadísticas.", "es") == "", "with its own count"
+    assert _said("ST Mirren have not won in their last five matches, and they average 1.27 expected goals for and 2.05 against.", "en",
+                 record, xg, _form_fact("home", "ST Mirren", "WLLDLL"), home="ST Mirren", away="Falkirk", section="closing") == "", \
+        "no ground: the scan of 14 days"
