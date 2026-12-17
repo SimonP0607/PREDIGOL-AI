@@ -413,3 +413,50 @@ def test_a_head_to_head_of_one_meeting_is_that_meeting_ia453() -> None:
     assert "sus últimos 1" not in s and "last 1 " not in s, "the words the model copied are gone"
     assert "único" not in s and "their only meeting" not in s, "IA-463: and the words it told of a head-to-head of five"
     assert "meeting 1 is «su último enfrentamiento» / «their latest meeting»" in s, "IA-463: the latest, whatever the count"
+
+
+def test_a_closing_that_leans_on_a_scorer_who_will_not_play_ia472() -> None:
+    """IA-472 (the v4 LAB sample of 17-dic-2026, 16:00 UTC): «Los 2 goles de Marc Gual en 7 partidos recientes son la referencia ofensiva
+    del Kairat Almaty», in the closing of a chronicle whose availability paragraph says, from two outlets, that Marc Gual will not play.
+    The closing may not cite news, so it can never say why."""
+    scorer = fact("P:dossier.players.away", "top_scorer", "away", player="Marc Gual", goals=2, n=7)
+
+    def item(i: int, claim: str, status: str = "PROBABLE", kind: str = "injury") -> NewsItem:
+        return NewsItem(i, f"E:{i}", kind, status, "away", claim, "media", "h" * 8, None, True, "Twenteinsite")
+
+    def why(text: str, items: tuple[NewsItem, ...], *more: Fact, lang: str = "es") -> str | None:
+        of = NarrativeInput(1, 1, AT, "s", "Twente", "Kairat Almaty", "Conference League", (scorer, *more), items, {},
+                            version=v4.VERSION, translate=False, edition="advanced")
+        return v4.extra_check(SentenceOut(text=text, refs=["P:dossier.players.away"]), lang, "closing", of)
+
+    out = (item(1, "Marc Gual no estará disponible para el partido ante el Twente por una lesión muscular."),)
+    leans = "the closing leans on Marc Gual"
+    lab = "Los 2 goles de Marc Gual en 7 partidos recientes son la referencia ofensiva del Kairat Almaty."
+    assert leans in (why(lab, out) or "") and "a PROBABLE news item (E:1) says he will not play" in (why(lab, out) or "")
+    assert leans in (why("Marc Gual's 2 goals in 7 recent matches are Kairat Almaty's attacking reference.", out, lang="en") or "")
+    assert leans in (why("El Kairat Almaty confía en los goles de su máximo goleador para competir.", out) or ""), "unnamed, still him"
+    assert leans in (why("Los goles de Marc Gual son la referencia de un Kairat Almaty que en este tramo de la temporada llega sin "
+                         "victorias.", out) or ""), "«sin» far from him tells nothing of him"
+    murrell = fact("P:dossier.players.away", "top_scorer", "away", player="J. Murrell", goals=8, n=15)
+    of = NarrativeInput(1, 1, AT, "s", "Dundee", "Falkirk", "Premiership", (murrell,),
+                        (item(2, "J. Murrell ya estaba ausente en el último partido y no viaja a Dundee."),), {}, version=v4.VERSION,
+                        translate=False, edition="advanced")
+    assert "the closing leans on J. Murrell" in (v4.extra_check(SentenceOut(
+        text="El ataque de Falkirk, liderado por J. Murrell con 8 goles, se enfrenta a un Dundee que encaja poco.",
+        refs=["P:dossier.players.away"]), "es", "closing", of) or "")
+    listed = fact("P:absences.away.1", "absence", "away", player="Marc Gual", status="out", kind="injury")
+    assert (why("Los 2 goles de Marc Gual son la referencia del Kairat Almaty.", (), listed) or "").endswith("the provider lists him out")
+    # the closing tells the absence itself, or he plays
+    assert why("Sin Marc Gual, autor de 2 goles en 7 partidos, el Kairat Almaty tendrá que buscar otra referencia.", out) is None
+    assert why("Without Marc Gual, scorer of 2 in 7, Kairat Almaty need another reference.", out, lang="en") is None
+    assert why("La baja de su máximo goleador obliga al Kairat Almaty a buscar goles en otra parte.", out) is None
+    fit = (item(3, "Marc Gual entrenó con normalidad y se espera que esté disponible ante el Twente."),)
+    assert why(lab, fit) is None, "the Zabiri case: fit"
+    assert why(lab, (item(4, "Marc Gual no estará disponible.", status="RUMOR"),)) is None, "a rumour is not told"
+    assert why(lab, (item(5, "Dani Pacheco no estará disponible."),)) is None, "another player"
+    assert why(lab, (item(6, "Marc Gual no estará disponible.", kind="coach"),)) is None, "press about something else: not who plays"
+    doubt = fact("P:absences.away.1", "absence", "away", player="Marc Gual", status="doubtful", kind="injury")
+    assert why(lab, (), doubt) is None, "a doubt is not an absence"
+    assert v4.extra_check(SentenceOut(text=lab, refs=["P:fixture"]), "es", "closing", NarrativeInput(
+        1, 1, AT, "s", "Twente", "Kairat Almaty", "Conference League", (scorer,), out, {}, version=v4.VERSION, translate=False,
+        edition="advanced")) is None, "a closing that does not cite him"

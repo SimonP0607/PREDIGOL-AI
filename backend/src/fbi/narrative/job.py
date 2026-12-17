@@ -2925,6 +2925,111 @@ def _meeting_problem(whole: str, lang: str, cited: Sequence[Fact], home: str, aw
     return None
 
 
+MEETING_ROLE: Final = "IA-471"
+"""IA-471 (14 days of readers' chronicles, 3 to 17-dic-2026, read against the meetings they cite): «El último duelo fue una victoria
+visitante del City por 0-3…» of a 0-3 at Manchester City's own ground, «…terminó 0-1 con victoria visitante de Bristol Rovers» of a 0-1 Bristol
+Rovers won at home, «una victoria local de Universitario por 2-1» of a 2-1 Universitario won away, "a 0-1 home defeat to Derby" of a 0-1 Derby
+won at home. A win or a defeat told as «local» or «visitante», "home" or "away", says who hosted THAT meeting and whether its host won: a
+«victoria visitante» is a win of its visitor, a «derrota local» a defeat of its host - so it is judged from the meeting itself, named or not.
+IA-336 reads a venue told of a side it can name, and «victoria visitante», «derrota local» were not venues it read. Which meeting: the one of
+the score told with it, then of its «hace N meses»; refused only when every meeting it can be contradicts it. Not judged: a role said of no
+meeting («ninguna victoria visitante», "no away wins"), «la victoria del local» or «del visitante actual» (today's sides, IA-336's), a
+sentence that cites a result or a first leg. In those 14 days (2.005 chronicles of readers and 65 of the v4 in shadow): 23 sentences of
+18 matches refused (16 in Spanish, 7 in English), each read by hand against its meetings: all false or misleading («La última visita…,
+con victoria local 6-1» of a 6-1 won away)."""
+MEETING_ROLE_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?P<what>victoria|triunfo|derrota|goleada)s? (?:(?!(?:del|de|el|la|al|los|las|un|una)\b)\w+ )?"
+                     r"(?P<role>visitantes?|locale?s?)\b(?! (?:actual(?:es)?|de hoy|de este partido)\b)"),
+    "en": re.compile(r"\b(?P<role>home|away) (?P<what>wins?|victory|victories|defeats?|loss|losses)\b"),
+}
+NO_SUCH: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:ningun[ao]?|sin|ni una|nunca|ninguna otra)\s+$"),
+    "en": re.compile(r"\b(?:no|without(?: an?)?|never(?: an?)?|not(?: an?| a single)?|zero|none)\s+(?:other\s+)?$"),
+}
+"""IA-471: a role said of no meeting («ninguna victoria visitante», "no away wins") is a claim about all of them, not one: not judged here."""
+ROLE_WON: Final = frozenset({"victoria", "triunfo", "goleada", "win", "wins", "victory", "victories"})
+
+
+def _meeting_role_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-471: a meeting told as a win or a defeat of its host or of its visitor (``MEETING_ROLE``) that its fact contradicts - its winner played
+    at the other ground. Refused only when every meeting the words can be (``_meetings_told``) contradicts them; a draw or a meeting with no
+    ground contradicts nothing."""
+    meetings = [f for f in cited if f.code == "h2h_meeting"]
+    if not meetings or any(f.code in ("result", "first_leg") for f in cited):
+        return None
+    for m in MEETING_ROLE_RX[lang].finditer(whole):
+        if NO_SUCH[lang].search(whole[max(0, m.start() - 24):m.start()]) is not None:
+            continue
+        lo, hi = _clause(whole, lang, m.start())
+        chosen = _meetings_told(whole[lo:hi], lo, m.start(), m.end(), meetings, lang)
+        host = m.group("role").startswith(("local", "home"))
+        won = m.group("what") in ROLE_WON
+        hosted_winner = host == won  # a host's win or a visitor's defeat: the winner played at home
+        fits = []
+        for f in chosen:
+            winner, was = f.params.get("winner"), f.params.get("home_was")
+            if winner not in ("home", "away") or was not in ("home", "away"):
+                fits.append(True)
+                continue
+            fits.append(((winner == "home") == (was == "home")) == hosted_winner)
+        if fits and not any(fits):
+            return (f"tells a meeting as a {'win' if won else 'defeat'} of its {'host' if host else 'visitor'} that its fact contradicts: "
+                    f"the winner of that meeting played {'away' if hosted_winner else 'at home'} ({m.group(0)!r})")
+    return None
+
+
+VENUE_SPLIT: Final = "IA-473"
+"""IA-473 (14 days of readers' chronicles, read against their head-to-head): «Shakhtar ha ganado cinco de los ocho últimos enfrentamientos
+con Kryvbas, con tres empates y ninguna victoria visitante», «Al-Nassr ganó los ocho últimos enfrentamientos con Al-Fayha, sin empates ni
+victorias locales», «…con el antecedente de siete victorias locales en los ocho enfrentamientos entre ambos». The head-to-head counts the
+wins of each SIDE - [home_wins] of today's home side, [away_wins] of today's away side - never where they were won, and the model reads an
+[away_wins] of 0 as «no away wins». A count of the meetings' wins by ground («ninguna victoria visitante», «sin victorias locales», «siete
+victorias locales», "no away wins", "seven home wins") is judged against the meetings the sentence cites: with the head-to-head's count
+cited, they must say where every one of its meetings was played; without it, the cited meetings are what is counted. One meeting's
+«una victoria visitante» is IA-471's, and «ninguna victoria visitante de Vasas» ("no away wins for the visitors") of a side with no win at
+all in the count is true of it. In those 14 days (2.005 chronicles of readers): 16 sentences of 11 matches refused - in 10, one of the
+story's meetings contradicts them («Pisa ha ganado los cuatro últimos enfrentamientos con Sampdoria, sin empates ni victorias
+visitantes», with a 1-0 at Sampdoria); in the other, no fact gives them."""
+VENUE_WINS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:(?P<none>ningun[ao]?|ni una|sin|ni)|(?P<n>(?<![-\u2013:/]){_N['es']}))\s+(?:otr[ao]s?\s+)?(?P<what>victorias?|triunfos?)"
+                     r"\s+(?P<role>locale?s?|visitantes?)\b(?! (?:actual(?:es)?|de hoy)\b)"),
+    "en": re.compile(rf"\b(?:(?P<none>no|zero|nor|without(?: any)?)|(?P<n>(?<![-\u2013:/]){_N['en']}))\s+(?:other\s+)?(?P<role>home|away)\s+"
+                     r"(?P<what>wins?|victories|victory)\b"),
+}
+"""IA-473: never a score's digit - «a 3-0 home win» is one meeting, IA-471's."""
+VENUE_WINS_OF: Final = re.compile(r"\s+(?:de|del|for|by)\s+(?P<art>(?:the\s+)?(?:(?:el|la|los|las)\s+)?)")
+"""IA-473: whose wins they are, named right after: «ninguna victoria visitante de Vasas», "no away wins for the visitors"."""
+
+
+def _venue_split_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-473: the meetings' wins counted by ground (``VENUE_WINS``) that the meetings do not give - or contradict. With the count cited,
+    its meetings are the story's (all of them must say where they were played); without it, the cited meetings."""
+    count = next((f for f in cited if f.code == "h2h"), None)
+    meetings = [f for f in (inp.facts if count is not None else cited) if f.code == "h2h_meeting"]
+    if count is None and not meetings:
+        return None
+    for m in VENUE_WINS[lang].finditer(whole):
+        told = 0 if m.group("none") is not None else COUNT_WORDS[lang].get(m.group("n"), int(m.group("n")) if m.group("n").isdigit() else None)
+        if told is None or told == 1:
+            continue  # «una victoria visitante»: one meeting, IA-471's
+        if told == 0 and count is not None and (o := VENUE_WINS_OF.match(whole, m.end())) is not None:
+            marks = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+            marks += [(r.start(), r.end(), side) for side, rx in SIDE_WORDS[lang].items() for r in rx.finditer(whole)]
+            owner = next((k for a, _, k in marks if a in (o.end(), o.start("art"))), None)  # a name after «de», or "the visitors"
+            if owner in ("home", "away") and count.params.get(f"{owner}_wins") == 0:
+                continue  # «ninguna victoria visitante de Vasas», of a Vasas with no win at all: true of it
+        host = m.group("role").startswith(("local", "home"))
+        total = count.params.get("n") if count is not None else len(meetings)
+        known = [f for f in meetings if f.params.get("home_was") in ("home", "away") and f.params.get("winner") in ("home", "away", "draw")]
+        if not isinstance(total, int) or len(known) < total:
+            return (f"counts the meetings' wins by ground ({m.group(0)!r}), which no fact gives: the head-to-head counts each side's wins "
+                    f"([home_wins] of today's home side, [away_wins] of today's away side), not where they were won")
+        real = sum(1 for f in known if f.params["winner"] != "draw" and ((f.params["winner"] == "home") == (f.params["home_was"] == "home")) == host)
+        if real != told:
+            return f"counts {told} {'home' if host else 'away'} wins in the meetings, and the meetings have {real} ({m.group(0)!r})"
+    return None
+
+
 _THAT: Final = {"es": r"(?:eso|ello|es[ae]|aquell[oa]|lo cual)", "en": r"(?:that|which|this)"}
 EARLIER: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(rf"\bantes\b(?! de \w+r\b)|\bpreviamente\b|\banteriormente\b|\bcon anterioridad\b|\bhabia\b|\bvenia de\b"
@@ -3429,6 +3534,89 @@ def _per_match_at_ground_problem(whole: str, lang: str, cited: Sequence[Fact]) -
                         f"({m.group(0)!r})")
     return None
 
+
+OTHER_GROUND: Final = "IA-470"
+"""IA-470 (the v4 LAB sample of 17-dic-2026, 16:00 UTC): «Cove Rangers ha encajado 2,50 goles por partido en sus últimos 6, así que su
+defensa en casa será puesta a prueba frente a los 0,67 goles por partido de East Fife», of a Cove Rangers that plays away, and «Hay que
+seguir la forma de Wimborne Town como visitante y la falta de victorias de Sholing fuera de casa», of a Wimborne Town at home. The story
+gives each side's record at the ground it plays today (``venue_record``: the home side's at home, the away side's away) and never the
+other one, so a side's form, record, run or quality told at the ground where it does NOT play today (``GROUND_NOUN`` with that ground
+right after it, or "away form" with it before) is given by no fact: mostly the model swapping the sides. Not judged: a count between the
+word and the ground («una racha de tres victorias fuera de casa», IA-359's and IA-384's), a result told with its score in the clause
+(«perdió 0-2 como visitante ante X»), both grounds together («en casa y fuera»), a sentence about the meetings (IA-336) or one that
+cites a news item, «la defensa local» (the home side's, by its name), and a sentence that cites a result of that side at that ground
+(«El rendimiento de Celtic como visitante… ha sido irregular, con una derrota ante Heart Of Midlothian», citing that defeat away: its
+record rests on the results told). In 14 days of chronicles (2.005 of readers and 65 of the v4 in shadow, 3 to 17-dic-2026) this
+refuses one sentence more than before: "Blackpool's home record is not part of this match, as the venue record covers only their away
+matches" (a sentence about the data)."""
+GROUND_NOUN: Final[dict[str, str]] = {
+    "es": (r"(?:forma|rendimiento|registro|balance|racha|solidez|fortaleza|debilidad|defensa|ataque|fragilidad|imbatibilidad|efectividad"
+           r"|numeros|estadisticas|resultados|dinamica|momento|trayectoria|fiabilidad|seguridad|eficacia|poderio|historial)"),
+    "en": (r"(?:form|record|run|streak|defen[cs]e|attack|resilience|solidity|strength|weakness|numbers|results|momentum|performances?"
+           r"|returns|fortress|frailty)"),
+}
+OTHER_GROUND_RX: Final[dict[str, tuple[re.Pattern[str], ...]]] = {
+    "es": (re.compile(rf"\b(?P<noun>{GROUND_NOUN['es']})\b(?P<mid>(?: [^ .;:,()]+){{0,4}}?) (?P<ground>fuera de casa|fuera(?! de\b| del\b)"
+                      r"|como visitantes?|de visitante|lejos de casa|a domicilio|en campo (?:contrario|ajeno|rival)"
+                      r"|en (?:su )?casa(?! del?\b| de la\b| de los\b)|como locale?s?|de local|ante su (?:publico|aficion|gente)"
+                      r"|en su (?:estadio|campo|feudo|cancha))\b"),),
+    "en": (re.compile(rf"\b(?P<ground>home|away) (?P<noun>{GROUND_NOUN['en']})\b"),
+           re.compile(rf"\b(?P<noun>{GROUND_NOUN['en']})\b(?P<mid>(?: [^ .;:,()]+){{0,3}}?) (?P<ground>away from home|on the road|at home"
+                      r"|on home soil|on (?:its|their) travels|in front of (?:its|their) (?:own )?(?:fans|crowd|supporters)"
+                      r"|away(?! (?:side|team|goals?|fans|end|kit|support|win|victory|defeat|loss|draw)s?\b))\b")),
+}
+"""IA-470: the side's quality and its ground: «la forma de X como visitante», «su defensa en casa», «la solidez a domicilio de X»,
+"X's away form", "their record on the road". «En casa de X» is X's ground (``HOSTED_BY``), never a quality of the side named before."""
+GROUND_PAIRED: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^\s*,?\s*(?:y|e|o|u|ni|como)\s+(?:(?:en|de|lo|el|la)\s+)?(?:casa|fuera|local|visitante|domicilio|campo)\b"),
+    "en": re.compile(r"^\s*,?\s*(?:and|or|nor)\s+(?:at\s+)?(?:home|away|on the road)\b"),
+}
+GROUND_PAIRED_BEFORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:casa|fuera|local|visitante|domicilio)\s*,?\s*(?:y|e|o|u|ni)\s+$"),
+    "en": re.compile(r"\b(?:home|away|road)\s*,?\s*(?:and|or|nor)\s+(?:at\s+)?$"),
+}
+"""IA-470: both grounds together - «en casa y fuera», "home and away" - are no claim about one."""
+OWNER_AFTER: Final = re.compile(r"\s+(?:de|del|de la|de los|de las|of)\s+(?:the\s+)?(?:(?:el|la|los|las)\s+)?")
+
+
+def _other_ground_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-470: a side's form, record or quality told at the ground where it does not play today (``OTHER_GROUND``). Whose it is: a side
+    named between the word and the ground («la forma de X como visitante»), or right after the ground with «de» («la solidez a domicilio
+    de X»), or the last side named before the word («su defensa en casa», "Celtic's away form"); nobody sure, nothing judged."""
+    if any(f.code == "match_intro" and f.params.get("neutral") is True for f in inp.facts):
+        return None
+    if any(f.code.startswith("h2h") for f in cited):
+        return None
+    names = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+    roles = [(m.start(), m.end(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]
+    marks = sorted(names + roles)
+    count = re.compile(rf"\b{_N[lang]}\b")
+    for rx in OTHER_GROUND_RX[lang]:
+        for m in rx.finditer(whole):
+            mid = m.groupdict().get("mid") or ""
+            if count.search(mid) is not None:
+                continue
+            if GROUND_PAIRED[lang].match(whole[m.end():]) is not None or GROUND_PAIRED_BEFORE[lang].search(
+                    whole[max(0, m.start("ground") - 30):m.start("ground")]) is not None:
+                continue
+            lo, hi = _clause(whole, lang, m.start())
+            if SCORE.search(whole[lo:hi]) is not None:
+                continue
+            first = min(m.start("noun"), m.start("ground"))
+            inside = [k for a, _, k in marks if m.end("noun") <= a < m.start("ground")] if mid else []
+            after = [k for a, _, k in marks if a >= m.end() and (o := OWNER_AFTER.match(whole, m.end())) is not None and a == o.end()]
+            before = [k for a, _, k in marks if a < first]
+            owner = inside[-1] if inside else after[0] if after else before[-1] if before else None
+            if owner not in ("home", "away"):
+                continue
+            ground = "away" if GROUND_AWAY_WORD.search(m.group("ground")) else "home"
+            if ground == owner or any(f.code == "result" and f.params.get("side") == owner and f.params.get("venue") == ground for f in cited):
+                continue  # its own ground, or a result of the side at that ground told with it (its record rests on that result)
+            where = "away" if ground == "away" else "at home"
+            today = "at home" if owner == "home" else "away"
+            return (f"tells the {owner} side's {m.group('noun')} {where} ({m.group(0).strip()!r}), which no fact gives: today it plays "
+                    f"{today}, and the story has its record there only")
+    return None
 
 
 THOSE_FIGURE: Final = "IA-458"
@@ -6247,6 +6435,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return f"tells what the data do not say ({m.group(0)!r})"  # IA-333
     if (why := _meeting_problem(fold(text), lang, cited, inp.home, inp.away, text)) is not None:
         return why  # IA-336
+    if (why := _meeting_role_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-471
     played_in = tuple({str(c) for f in cited if f.code == "result" and (c := f.params.get("competition"))} | {inp.competition})
     if (why := _order_problem(fold(text), lang, cited, inp.home, inp.away, played_in)) is not None:
         return why  # IA-337
@@ -6270,6 +6460,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-463
     if not cited_news and (why := _meetings_told_problem(fold(text), lang, inp)) is not None:
         return why  # IA-468
+    if not cited_news and (why := _venue_split_problem(fold(text), lang, cited, inp, text)) is not None:
+        return why  # IA-473
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
@@ -6282,6 +6474,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-359
     if not cited_news and (why := _own_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-415
+    if not cited_news and (why := _other_ground_problem(fold(text), lang, cited, inp, text)) is not None:
+        return why  # IA-470
     if (why := _per_match_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-415
     if (why := _hung_figure_problem(fold(text), lang, cited)) is not None:

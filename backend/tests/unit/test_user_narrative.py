@@ -4097,3 +4097,138 @@ def test_a_figure_of_every_match_joined_to_a_record_at_a_ground_ia469() -> None:
     assert _said("ST Mirren have not won in their last five matches, and they average 1.27 expected goals for and 2.05 against.", "en",
                  record, xg, _form_fact("home", "ST Mirren", "WLLDLL"), home="ST Mirren", away="Falkirk", section="closing") == "", \
         "no ground: the scan of 14 days"
+
+
+def test_a_side_told_at_the_ground_where_it_does_not_play_today_ia470() -> None:
+    """IA-470 (the v4 LAB sample of 17-dic-2026, 16:00 UTC): «…así que su defensa en casa será puesta a prueba…» of a Cove Rangers that
+    plays away, «Hay que seguir la forma de Wimborne Town como visitante…» of a Wimborne Town at home. The story has each side's record
+    at the ground it plays today only."""
+    cove = (_form_fact("home", "East Fife", "WDLWW"), _form_fact("away", "Cove Rangers", "LLDLW"))
+
+    def said(text: str, lang: str = "es", home: str = "East Fife", away: str = "Cove Rangers", *more: story.Fact) -> str:
+        return _said(text, lang, *cove, *more, home=home, away=away, section="closing")
+
+    wrong = "and the story has its record there only"
+    assert wrong in said("Cove Rangers llega en mala forma, así que su defensa en casa será puesta a prueba.")
+    assert "the away side's defensa at home" in said("Cove Rangers llega en mala forma, así que su defensa en casa será puesta a prueba.")
+    assert wrong in said("Hay que seguir la forma de Cove Rangers en casa y la de East Fife.")
+    assert wrong in said("Hay que seguir la solidez a domicilio de East Fife.")
+    assert wrong in said("El rendimiento de East Fife como visitante ha sido irregular.")
+    assert wrong in said("Cove Rangers' home form has been poor.", "en")
+    assert wrong in said("East Fife's record on the road has been poor.", "en")
+    assert wrong in said("East Fife's home form is not the same as their away form.", "en"), "Al-Ahli: their away form"
+    # what the facts can give, or what is not a claim about one ground
+    assert wrong not in said("Hay que seguir la forma de Cove Rangers como visitante y la solidez de East Fife en casa.")
+    assert wrong not in said("La solidez en casa de East Fife será clave.")
+    assert wrong not in said("Cove Rangers' away form and East Fife's home form decide it.", "en")
+    assert wrong not in said("Su defensa en casa será puesta a prueba.", "es"), "nobody named: nothing judged"
+    assert wrong not in said("Cove Rangers busca una racha de tres victorias fuera de casa.", "es"), "a count: IA-359's and IA-384's"
+    assert wrong not in said("La forma de East Fife en casa y fuera es buena.", "es"), "both grounds"
+    assert wrong not in said("East Fife's home and away form is good.", "en")
+    assert wrong not in said("El rendimiento en casa del Cove Rangers fue malo cuando East Fife lo visitó.", "es"), "«en casa del X»"
+    scored = "Los resultados de East Fife como visitante incluyen un 0-2 en Arbroath."
+    assert un._other_ground_problem(un.fold(scored), "es", cove, inp(news=(), home="East Fife", away="Cove Rangers", facts=cove),
+                                    scored) is None, "a result with its score"
+    assert wrong not in said("The away side's form will be tested.", "en")
+    away_loss = F("P:results.home.2", "home", "result", side="home", team="East Fife", opponent="Arbroath", venue="away", goals_for=1,
+                  goals_against=3, outcome="L", competition="League Two", order=2)
+    assert wrong not in said("El rendimiento de East Fife como visitante ha sido irregular, con una derrota ante Arbroath.", "es",
+                             "East Fife", "Cove Rangers", away_loss), "the Celtic case of 14 days: its result away, told with it"
+    assert wrong in said("El rendimiento de East Fife como visitante ha sido irregular.", "es", "East Fife", "Cove Rangers",
+                         replace(away_loss, params={**away_loss.params, "venue": "home"})), "a result at home tells nothing away"
+    neutral = F("P:fixture", "summary", "match_intro", competition="Scottish Cup", round="Final", neutral=True)
+    assert wrong not in said("El rendimiento de East Fife como visitante ha sido irregular.", "es", "East Fife", "Cove Rangers", neutral), \
+        "a neutral ground: neither side at home"
+
+
+def test_a_meeting_told_as_a_win_or_a_defeat_of_its_host_or_its_visitor_ia471() -> None:
+    """IA-471 (14 days of readers' chronicles): «El último duelo fue una victoria visitante del City por 0-3» of a 0-3 at Manchester City's
+    ground, «una victoria local de Universitario por 2-1» of a 2-1 Universitario won away, "a 0-1 home defeat to Derby" of a 0-1 Derby won
+    at home. ``goals_home``/``goals_away`` and ``winner`` are today's sides'; ``home_was`` is where today's home side played it."""
+    def told(text: str, lang: str, *meetings: tuple[int, int, int, str, str | None], home: str = "Brentford",
+             away: str = "Manchester City", more: tuple[story.Fact, ...] = ()) -> str | None:
+        cited = [F(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", home=home, away=away, months_ago=m, goals_home=gh, goals_away=ga, winner=w,
+                   home_was=hw, competition="Premier League") for i, (m, gh, ga, w, hw) in enumerate(meetings, 1)]
+        return un._meeting_role_problem(un.fold(text), lang, [*cited, *more])
+
+    at_city = (5, 0, 3, "away", "away")  # Brentford 0-3 City, at City's ground: the host won
+    at_brentford = (17, 1, 2, "away", "home")  # Brentford 1-2 City, at Brentford: the visitor won
+    wrong = "that its fact contradicts"
+    assert wrong in (told("El último duelo fue una victoria visitante del City por 0-3.", "es", at_city) or "")
+    assert "a win of its visitor" in (told("El último duelo fue una victoria visitante del City por 0-3.", "es", at_city) or "")
+    assert wrong in (told("The last meeting was a 0-3 away win for City.", "en", at_city) or "")
+    assert wrong in (told("Hace 17 meses, el City ganó 1-2 con una victoria local.", "es", at_city, at_brentford) or ""), "its 1-2"
+    assert wrong in (told("El Brentford sufrió una derrota local por 0-3 hace 5 meses.", "es", at_city) or ""), "Brentford was away"
+    universitario = (8, 2, 1, "home", "away")  # Universitario 2-1 away
+    assert wrong in (told("El último cruce fue una victoria local de Universitario por 2-1.", "es", universitario, home="Universitario",
+                          away="Cusco") or "")
+    derby = (4, 0, 1, "away", "away")  # Bristol City 0-1 Derby, at Derby
+    assert wrong in (told("Their latest meeting was a 0-1 home defeat to Derby.", "en", derby, home="Bristol City", away="Derby") or "")
+    # what the facts show
+    assert told("El último duelo fue una victoria local del City por 0-3.", "es", at_city) is None
+    assert told("Hace 17 meses, el City logró una victoria visitante por 1-2.", "es", at_city, at_brentford) is None
+    assert told("The last meeting was a 0-3 home win for City.", "en", at_city) is None
+    assert told("Their latest meeting was a 0-1 home win for Derby.", "en", derby, home="Bristol City", away="Derby") is None
+    assert told("Bristol City suffered a 0-1 away defeat at Derby.", "en", derby, home="Bristol City", away="Derby") is None
+    assert told("El Dortmund sufrió una derrota local por 0-2 ante el Bayern.", "es", (3, 0, 2, "away", "home"), home="Dortmund",
+                away="Bayern") is None
+    assert told("Eastbourne logró una victoria visitante 1-0.", "es", (6, 1, 0, "home", "away"), home="Eastbourne", away="Dover") is None
+    # not judged
+    assert told("No hay ninguna victoria visitante en los últimos enfrentamientos.", "es", at_city) is None, "a role of no meeting"
+    assert told("There have been no away wins in their meetings.", "en", at_city) is None
+    assert told("El empate 1-1 fue una victoria moral del visitante actual.", "es", (5, 1, 1, "draw", "away")) is None, "a draw"
+    assert told("La victoria visitante del City por 0-3 llegó tras una derrota con el Arsenal.", "es", at_city,
+                more=(F("P:results.away.1", "away", "result", side="away", team="Manchester City", opponent="Arsenal"),)) is None, \
+        "a sentence that cites a result is IA-336's"
+    unknown = (5, 0, 3, "away", None)
+    assert told("El último duelo fue una victoria visitante del City por 0-3.", "es", unknown) is None, "no ground known"
+    # through the sentence's checks
+    city = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Brentford", away="Manchester City", months_ago=5, goals_home=0, goals_away=3,
+             winner="away", home_was="away", competition="Premier League")
+    assert wrong in _said("El último duelo, hace 5 meses, fue una victoria visitante del Manchester City por 0-3.", "es", city,
+                          home="Brentford", away="Manchester City", section="h2h")
+
+
+def test_the_meetings_wins_counted_by_ground_ia473() -> None:
+    """IA-473 (14 days of readers' chronicles): «…con tres empates y ninguna victoria visitante» of a head-to-head whose [away_wins] of 0
+    are the wins of today's away side, not the wins of the visitors; «…siete victorias locales en los ocho enfrentamientos» of the seven
+    wins of today's home side, wherever they were played."""
+    count = F("P:h2h", "h2h", "h2h", n=8, home="Shakhtar", home_wins=5, draws=3, away="Kryvbas", away_wins=0)
+
+    def meeting(i: int, gh: int, ga: int, winner: str, was: str) -> story.Fact:
+        return F(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", home="Shakhtar", away="Kryvbas", goals_home=gh, goals_away=ga, winner=winner,
+                 home_was=was, months_ago=3 * i, competition="Premier League")
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *facts, home="Shakhtar", away="Kryvbas", section="h2h")
+
+    wrong = "counts the meetings' wins by ground"
+    assert wrong in said("Shakhtar ha ganado cinco de los ocho últimos enfrentamientos con Kryvbas, con tres empates y ninguna victoria "
+                         "visitante.", "es", count)
+    assert wrong in said("Shakhtar have won five of the last eight meetings with Kryvbas, with three draws and no away wins.", "en", count)
+    assert wrong in said("Kryvbas no gana desde hace ocho enfrentamientos, sin empates ni victorias locales del Shakhtar.", "es", count), \
+        "Shakhtar won five of them: where, no fact says"
+    assert wrong in said("Shakhtar suma cinco victorias locales en los ocho últimos enfrentamientos con Kryvbas.", "es", count)
+    assert wrong in said("Shakhtar have five home wins in the last eight meetings with Kryvbas.", "en", count)
+    # the meetings it cites are what is counted, when they are all the count has
+    three = replace(count, params={**count.params, "n": 3, "home_wins": 2, "draws": 1})
+    m1, m2, m3 = meeting(1, 2, 0, "home", "home"), meeting(2, 1, 1, "draw", "away"), meeting(3, 3, 1, "home", "home")
+    assert said("Shakhtar ha ganado dos de los tres últimos enfrentamientos con Kryvbas, con un empate y ninguna victoria visitante.", "es",
+                three, m1, m2, m3) == "", "the three meetings: two home wins and a draw"
+    assert said("Shakhtar ha ganado dos de los tres últimos enfrentamientos con Kryvbas, con dos victorias locales.", "es",
+                three, m1, m2, m3) == ""
+    away_win = meeting(3, 3, 1, "home", "away")  # Shakhtar won 3-1 at Kryvbas: an away win
+    assert "counts 0 away wins in the meetings, and the meetings have 1" in said(
+        "Shakhtar ha ganado dos de los tres últimos enfrentamientos con Kryvbas, con un empate y ninguna victoria visitante.", "es",
+        three, m1, m2, away_win)
+    assert "and the meetings have 1" in said("In the last three meetings there were no away wins.", "en", m1, m2, away_win), \
+        "without the count, the cited meetings are what is counted"
+    # not judged
+    assert wrong not in said("El último duelo fue una victoria visitante del Shakhtar.", "es", count, away_win), "one meeting: IA-471's"
+    assert wrong not in said("Shakhtar llega sin victorias como visitante en sus últimos cinco partidos.", "es", count), "its own record"
+    assert said("Shakhtar ha ganado cinco de los ocho últimos enfrentamientos con Kryvbas, con tres empates.", "es", count) == ""
+    assert said("Shakhtar ha ganado cinco de los ocho últimos enfrentamientos, con tres empates y ninguna victoria visitante del Kryvbas.",
+                "es", count) == "", "Kryvbas won none of them: true of it"
+    assert said("Shakhtar have won five of the last eight meetings, with three draws and no away wins for the visitors.", "en", count) == ""
+    assert wrong in said("Kryvbas no tiene ninguna victoria local del Shakhtar en los ocho últimos enfrentamientos.", "es", count), \
+        "Shakhtar won five: where, no fact says"
