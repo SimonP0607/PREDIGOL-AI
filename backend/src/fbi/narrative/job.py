@@ -3130,10 +3130,15 @@ APPOSED_WHAT: Final[dict[str, re.Pattern[str]]] = {
 }
 """IA-417: the side's own way of playing at a ground, said right before it («la solidez [del Atalanta] en casa»)."""
 APPOSED_LINK: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"^(?: (?:del?|de la) (?P<name>[^,;:.()]{2,40}?))?\s*,\s*(?:con|donde)\b(?P<tail>[^,;:.()]{0,60})$"),
-    "en": re.compile(r"^(?: of (?P<name>[^,;:.()]{2,40}?))?\s*,\s*(?:with|where)\b(?P<tail>[^,;:.()]{0,60})$"),
+    "es": re.compile(r"^(?: (?:del?|de la) (?P<name>[^,;:.()]{2,40}?))?\s*(?:,\s*(?:con|donde)\b|,?\s*que (?:(?:lo|la|le|les|los|las) )?"
+                     r"(?:ha|han|habia|habian) (?:llevado|permitido|valido|dado|sostenido|aupado) (?:a|para)?(?: (?:sumar|encadenar|acumular"
+                     r"|llegar a|alcanzar))?)(?P<tail>[^,;:.()]{0,60})$"),
+    "en": re.compile(r"^(?: of (?P<name>[^,;:.()]{2,40}?))?\s*(?:,\s*(?:with|where)\b|,?\s*(?:that|which) (?:has|have|had) (?:taken|carried"
+                     r"|led|brought|helped) (?:them|it) (?:to|reach))(?P<tail>[^,;:.()]{0,60})$"),
 }
-"""IA-417: from the ground to the streak - perhaps whose ground it is («del Atalanta»), a comma, «con» / «donde» and the count's words."""
+"""IA-417: from the ground to the streak - perhaps whose ground it is («del Atalanta»), a comma, «con» / «donde» and the count's words.
+IA-460 (the 13th v4 LAB sample, 17-dic-2026): also «que lo ha llevado a» ("that has taken them to") - «…la solidez en casa que lo ha
+llevado a 10 partidos sin perder» of a Bursaspor whose ten unbeaten were of every ground."""
 APPOSED_TAIL: Final[dict[str, frozenset[str]]] = {
     "es": STREAK_GAP["es"] | STREAK_GAP_FIRST["es"] | frozenset({"una", "un", "racha", "serie", "marca", "registro", "ya",
                                                                 "su", "buena", "gran", "larga", "mala"}),  # IA-428: «…con su racha de diez»
@@ -3346,12 +3351,14 @@ OWN_OUTCOME: Final = {"derrotas": "L", "victorias": "W", "triunfos": "W", "empat
 PER_MATCH_AT_GROUND: Final[dict[str, tuple[re.Pattern[str], ...]]] = {
     "es": (re.compile(rf"(?P<fig>\d+(?:[.,]\d+)?) (?:gol(?:es)? esperados?|gol(?:es)?)(?: (?:a favor|en contra|generados?|concedidos?|recibidos?|marcados?"
                       rf"|anotados?|encajados?))? (?:por partido|por encuentro|de media)(?: (?:en|sus|los|ultimos|partidos|encuentros|disputados"
-                      rf"|jugados|{_N['es']}))* (?P<ground>{GROUND_ES})\b"),
+                      rf"|jugados|{_N['es']}))*(?: que (?:acumula|suma|registra|promedia|tiene|lleva|concede|encaja|recibe|marca|anota|genera"
+                      rf"|permite)n?)? (?P<ground>{GROUND_ES})\b"),  # IA-461: «… por partido que acumula como local»
            re.compile(rf"^\s*(?P<ground>{GROUND_ES}),? (?:(?!(?:y|e|pero|mientras|aunque)\b)[^\W\d_]+ ){{0,3}}(?:genera|produce|promedia"
                       rf"|concede|permite|marca|anota|encaja|recibe|suma|registra)n? (?:una media de |un promedio de )?(?P<fig>\d+(?:[.,]\d+)?) "
                       rf"(?:gol(?:es)? esperados?|gol(?:es)?)\b")),
     "en": (re.compile(rf"(?P<fig>\d+(?:\.\d+)?) (?:expected goals?|xg|goals?)(?: (?:for|against|scored|conceded))? (?:per (?:match|game)"
-                      rf"|a (?:match|game)|on average)(?: (?:in|their|its|the|last|matches|games|{_N['en']}))* (?P<ground>{GROUND_EN})\b"),
+                      rf"|a (?:match|game)|on average)(?: (?:in|their|its|the|last|matches|games|{_N['en']}))*(?: (?:that|which) (?:it|they) "
+                      rf"(?:has|have|had)? ?(?:conceded|scored|allowed|averaged|posted|let in))? (?P<ground>{GROUND_EN})\b"),  # IA-461
            re.compile(rf"^\s*(?P<ground>{GROUND_EN}),? (?:(?!(?:and|but|while|though)\b)[a-z]+ ){{0,3}}(?:generates?|creates?|averages?"
                       rf"|concedes?|allows?|scores?|posts?) (?:an average of )?(?P<fig>\d+(?:\.\d+)?) (?:expected goals?|xg|goals?)\b")),
 }
@@ -3360,7 +3367,9 @@ home") or opening the sentence with no other clause before the figure («En casa
 average 1.36 goals"). The first replay read «…ganó 5 de sus 6 partidos como visitante y promedia 2,34 goles esperados por partido en sus
 últimos 10» as one: two clauses, and the figure is told of every match (10 sentences of 14 days, all true). IA-435 (the v4 LAB sample
 of 17-dic-2026, 04:45 UTC): also the singular, «…un Osijek que ha promediado 1,0 gol por partido como visitante» of an Osijek whose 1,0
-is its figure of every match - «goles» did not read «gol» ("goals", "goal")."""
+is its figure of every match - «goles» did not read «gol» ("goals", "goal"). IA-461 (the 13th v4 LAB sample, 17-dic-2026): «…reducir los
+2,33 goles encajados por partido que acumula como local» of a Nyiregyhaza whose 2,33 is its figure of every match - the ground told after
+«que acumula», «que suma», "that they have conceded"."""
 EVERY_GROUND_FIGURES: Final = {"xg": ("xg_for", "xg_against"), "form": ("goals_for", "goals_against")}
 
 
@@ -3413,6 +3422,46 @@ def _per_match_at_ground_problem(whole: str, lang: str, cited: Sequence[Fact]) -
                         f"({m.group(0)!r})")
     return None
 
+
+
+THOSE_FIGURE: Final = "IA-458"
+"""IA-458 (the 13th v4 LAB sample, 17-dic-2026): «En sus últimos cinco partidos como visitante el Egnatia ha empatado tres y perdido dos,
+sin victorias; sus goles esperados son 1,36 a favor y 1,20 en contra por partido en esos cinco» - the 1,36 and 1,20 are of the five of its
+last matches with statistics, of every ground. IA-419 takes «en esos cinco» for the figure's own count. Now a cited figure of every match
+(``EVERY_GROUND_FIGURES``) told «en esos [N]» / "in those [N]" after the record of a ground it cites - with no number, or with the record's
+own - is refused: «esos» are the matches of that ground."""
+THOSE_MATCHES: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:en|de|durante) (?:esos|estos|dichos|aquellos)(?: mismos)?(?: (?P<n>{_N['es']}))?(?: mismos)?"
+                     rf"(?: (?:partidos|encuentros|duelos|juegos|compromisos))?\b"),
+    "en": re.compile(rf"\b(?:in|over|from|across|during) (?:those|these|the same)(?: (?P<n>{_N['en']}))?(?: (?:matches|games|outings"
+                     rf"|fixtures))?\b"),
+}
+
+
+def _those_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-458 (``THOSE_FIGURE``): a cited figure of every match told «en esos [N]» after the record of a ground the sentence cites."""
+    records = [f for f in cited if f.code == "venue_record"]
+    figures = [(f.code, float(v)) for f in cited for k in EVERY_GROUND_FIGURES.get(f.code, ())
+               if isinstance(v := f.params.get(k), int | float) and not isinstance(v, bool)]
+    if not records or not figures:
+        return None
+    ground = re.compile(rf"\b(?:{GROUND_ES if lang == 'es' else GROUND_EN})\b")
+    for t in THOSE_MATCHES[lang].finditer(whole):
+        raw = t.group("n")
+        n = (int(raw) if raw.isdigit() else COUNT_WORDS[lang].get(raw)) if raw else None
+        if raw and n is None:
+            continue
+        if n is not None and not any(f.params.get("n") == n for f in records):
+            continue
+        before = whole[:t.start()]
+        for m in DECIMAL.finditer(before):
+            told = m.group(0).replace(",", ".")
+            digits = len(told.partition(".")[2])
+            same = [code for code, v in figures if abs(round(v, digits) - float(told)) < 1e-9]
+            if same and ground.search(before[:m.start()]) is not None:
+                return (f"ties a figure of every match ({m.group(0)}, the cited {same[0]}) to the matches of its record at a ground "
+                        f"({t.group(0)!r}) ({THOSE_FIGURE})")
+    return None
 
 
 HUNG_FIGURE: Final = "IA-419"
@@ -4304,6 +4353,29 @@ STREAK_BARE: Final[dict[str, re.Pattern[str]]] = {
                      r"(?:matches|games|fixtures|outings)\b"),
 }
 """IA-412: «llegan sin ganar en sus últimos encuentros», "without a win in their recent matches" - a streak with no number."""
+RUN_NOUN: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:su|una|la) (?:mala |buena |gran |larga )?(?:serie|racha|seguidilla|cadena) (?:negativa |positiva )?"
+                     r"de (?P<noun>derrotas|victorias|triunfos|empates|partidos sin ganar|partidos sin perder|encuentros sin ganar"
+                     r"|encuentros sin perder)\b(?! (?:y|e|o|ni) (?:derrotas|victorias|triunfos|empates))"),
+    "en": re.compile(r"\b(?:its|their|a|the) (?:poor |good |long )?(?:run|streak|string) of (?P<noun>defeats|losses|wins|victories|draws"
+                     r"|games without a win|matches without a win)\b(?! (?:and|or|nor) (?:defeats|losses|wins|victories|draws))"
+                     r"|\b(?:its|their|a|the) (?P<noun2>losing|winning|winless|unbeaten) (?:run|streak)\b"),
+}
+RUN_NOUN_NOT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:no|ni|ninguno|ninguna|sin|nunca|tampoco|lejos de)\b[^,;:.]{0,50}$|\b(?:un|una|el|al|ante un|ante una|frente a un"
+                     r"|frente a una|contra un|contra una) (?:equipo|rival|conjunto|oponente|adversario|contrario)s? (?:que llega |que viene )?"
+                     r"(?:en|con)(?: (?:plena|una|buena|mala))? $"),
+    "en": re.compile(r"\b(?:no|not|neither|nor|never|without|n't)\b[^,;:.]{0,50}$|\b(?:a|an|the) (?:side|team|opponent|rival)s? (?:on|in|with)"
+                     r" $"),
+}
+"""IA-459: what leaves a run told by its noun unjudged - a negation before it in its clause («no muestran una racha de victorias»,
+«Ninguno de los dos llega con una racha de victorias», "have not been in a losing run": not on such a run, which is a weaker claim), or
+an opponent with no name («frente a un rival en racha de victorias», "against a side on a winning run"). Nor a demonstrative («antes de
+esa racha»), which points back to a run already told, nor a mixed run («una racha de empates y derrotas»)."""
+"""IA-459 (the 13th v4 LAB sample, 17-dic-2026): «Dulwich Hamlet busca cortar su serie de derrotas…» of a Dulwich Hamlet whose last two
+were a draw and a defeat. A run told by its noun with no number - «su serie de derrotas», «una racha de victorias», "their losing run" -
+is two at least, and is judged as IA-412 judges «no ha ganado en sus últimos partidos». With a number («su racha de cuatro derrotas»)
+the run checks of IA-385 and IA-427 read it."""
 NEITHER_BOTH: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:ninguno|ambos|los dos|dos equipos que|ambos equipos)\b[^.;:]{0,40}$"),
     "en": re.compile(r"\b(?:neither|both|the two)\b[^.;:]{0,40}$"),
@@ -4429,6 +4501,13 @@ def _run_unnumbered_problem(whole: str, lang: str, cited: Sequence[Fact], compet
     for m in STREAK_BARE[lang].finditer(whole):
         verb = m.group("verb")
         claims.append((m, "not W" if re.match(r"gan|win|victory|conocer la victoria", verb) else "not L"))
+    for m in RUN_NOUN[lang].finditer(whole):  # IA-459: «su serie de derrotas», "their losing run"
+        if RUN_NOUN_NOT[lang].search(whole[max(0, m.start() - 60):m.start()]) is not None:
+            continue
+        noun = m.group("noun") or m.groupdict().get("noun2") or ""
+        claims.append((m, "not W" if re.search(r"sin ganar|winless|without a win", noun) else "not L" if re.search(r"sin perder|unbeaten", noun)
+                       else "all " + ("L" if re.search(r"derrota|defeat|loss|losing", noun) else "W" if re.search(r"victori|triunf|win", noun)
+                                      else "D")))
     for m, what in claims:
         rest, before = whole[m.end():m.end() + 70], whole[max(0, m.start() - 60):m.start()]
         if RECORD_ELSEWHERE[lang].search(rest[:40]) is not None and _count_ground(rest, lang) is None:
@@ -4892,6 +4971,12 @@ def _total_meetings_problem(whole: str, lang: str) -> str | None:
             return (f"tells how many times the two have met, which no fact gives - the head-to-head is their last meetings "
                     f"({m.group(0)!r})")
     return None
+
+
+CITED_NAME_DIGITS: Final = "IA-462"
+"""IA-462 (the 13th v4 LAB sample, 17-dic-2026): «…y antes ganó 2-1 en casa al FC Basel 1893» was taken out for «numbers not in what it
+cites: 1893». IA-439 let a sentence say the digits of today's two sides' names; those of a side a cited fact names (an opponent of a
+result, the sides of a meeting) are its own too."""
 
 
 NEXT_OPPONENT: Final = "IA-444"
@@ -5818,6 +5903,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         _param_numbers(n.claim, allowed)
     for name in (inp.home, inp.away):  # IA-439 (``NAME_DIGITS``): «Iberia 1999» of FC Iberia 1999, «Basilea 1893» of FC Basel 1893
         _param_numbers(name, allowed)
+    for f in cited:  # IA-462 (``CITED_NAME_DIGITS``): «…ganó 2-1 al FC Basel 1893» - the digits of a side a cited fact names
+        for key in TEAM_KEYS:
+            for name in _names(f.params.get(key)):
+                _param_numbers(name, allowed)
     for f in cited:  # IA-306: a meeting of two years or more is told in whole years (see ``tidy``)
         if f.code == "h2h_meeting" and isinstance(m := f.params.get("months_ago"), int) and m >= YEARS_FROM:
             allowed.add(float(m // 12))
@@ -5891,6 +5980,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-415
     if (why := _hung_figure_problem(fold(text), lang, cited)) is not None:
         return why  # IA-419
+    if (why := _those_figure_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-458
     if (why := _figure_of_other_problem(fold(text), lang, cited, inp, text)) is not None:
         return why  # IA-433, IA-446
     if (why := _result_goals_problem(fold(text), lang, cited, text)) is not None:

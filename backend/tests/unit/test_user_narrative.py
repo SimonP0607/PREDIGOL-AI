@@ -3876,3 +3876,79 @@ def test_a_result_told_as_frequent_of_both_sides_ia457() -> None:
                          "apuntan a un duelo cerrado.", "es")
     assert wrong in said("Both sides have drawn often recently.", "en")
     assert "as frequent" not in said("Ambos equipos han perdido con frecuencia en sus últimos seis partidos.", "es"), "three and two"
+
+
+def test_a_figure_of_every_match_told_in_those_matches_of_a_ground_ia458() -> None:
+    """IA-458 (the 13th v4 LAB sample, 17-dic-2026): «…el Egnatia ha empatado tres y perdido dos, sin victorias; sus goles esperados son
+    1,36 a favor y 1,20 en contra por partido en esos cinco» - the expected goals are of its five matches with statistics, every ground."""
+    record = F("P:dossier.teams.away", "away", "venue_record", side="away", team="Egnatia Rrogozhine", where="away", wins=0, draws=3,
+               losses=2, n=5)
+    xg = F("P:xg.away", "away", "xg", side="away", team="Egnatia Rrogozhine", xg_for=1.36, xg_against=1.2, n=5)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, xg, home="SC Braga", away="Egnatia Rrogozhine", section="form")
+
+    wrong = "to the matches of its record at a ground"
+    assert wrong in said("En sus últimos cinco partidos como visitante el Egnatia Rrogozhine ha empatado tres y perdido dos, sin victorias; "
+                         "sus goles esperados son 1,36 a favor y 1,20 en contra por partido en esos cinco.", "es")
+    assert wrong in said("In its last five away matches Egnatia Rrogozhine drew three and lost two; its expected goals are 1.36 for and 1.20 "
+                         "against per match in those five.", "en")
+    assert said("En sus últimos cinco partidos como visitante el Egnatia Rrogozhine ha empatado tres y perdido dos; sus goles esperados "
+                "son 1,36 a favor y 1,20 en contra por partido en sus últimos cinco partidos con estadísticas.", "es") == ""
+
+
+def test_a_run_told_by_its_noun_with_no_number_ia459() -> None:
+    """IA-459 (the 13th v4 LAB sample, 17-dic-2026): «Dulwich Hamlet busca cortar su serie de derrotas…» - its last two were a draw and a
+    defeat."""
+    form = F("P:form.home", "home", "form", side="home", team="Dulwich Hamlet", sequence="LLDWDL", n=6, wins=1, draws=2, losses=3, ppg=0.83,
+             goals_for=1.83, goals_against=2.33)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home="Dulwich Hamlet", away="Ramsgate", section="closing")
+
+    wrong = "tells a run of the last matches of the home side"
+    assert wrong in said("Dulwich Hamlet busca cortar su serie de derrotas y mejorar su registro en casa.", "es")
+    assert wrong in said("Dulwich Hamlet look to end their losing run.", "en")
+    assert said("Dulwich Hamlet busca cortar su mala racha: una victoria en sus últimos seis partidos.", "es") == ""
+
+
+def test_the_solidity_at_a_ground_that_took_it_to_a_run_ia460() -> None:
+    """IA-460 (the 13th v4 LAB sample, 17-dic-2026): «…la solidez en casa que lo ha llevado a 10 partidos sin perder» of a Bursaspor whose
+    ten unbeaten were of every ground (four at home)."""
+    record = F("P:dossier.teams.home", "home", "venue_record", side="home", team="Bursaspor", where="home", wins=4, draws=0, losses=0, n=4)
+    run = F("P:dossier.teams.home.streak", "home", "streak_unbeaten", side="home", team="Bursaspor", n=10)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, run, home="Bursaspor", away="Umraniyespor", section="closing")
+
+    wrong = "tells a streak at home of the home side"
+    assert wrong in said("Conviene observar si Bursaspor mantiene la solidez en casa que lo ha llevado a 10 partidos sin perder.", "es")
+    assert wrong in said("Bursaspor's strength at home, which has taken them to 10 games unbeaten, is the point to watch.", "en")
+    assert said("Bursaspor lleva 10 partidos sin perder y ha ganado sus últimos 4 partidos en casa.", "es") == ""
+
+
+def test_a_figure_of_every_match_that_a_side_holds_at_a_ground_ia461() -> None:
+    """IA-461 (the 13th v4 LAB sample, 17-dic-2026): «…reducir los 2,33 goles encajados por partido que acumula como local» - the 2,33 is
+    Nyiregyhaza's figure of every match."""
+    form = F("P:form.home", "home", "form", side="home", team="Nyiregyhaza", sequence="LDLLWL", n=6, wins=1, draws=1, losses=4, ppg=0.67,
+             goals_for=1.83, goals_against=2.33)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home="Nyiregyhaza", away="Vasas", section="closing")
+
+    wrong = "tells a figure of every match (2"
+    assert wrong in said("Conviene observar si Nyiregyhaza logra reducir los 2,33 goles encajados por partido que acumula como local.", "es")
+    assert wrong in said("It is worth watching whether Nyiregyhaza can cut the 2.33 goals per match that they have conceded at home.", "en")
+    assert said("Conviene observar si Nyiregyhaza logra reducir los 2,33 goles encajados por partido que acumula en sus últimos seis.",
+                "es") == ""
+
+
+def test_the_digits_of_a_cited_opponents_name_ia462() -> None:
+    """IA-462 (the 13th v4 LAB sample, 17-dic-2026): a sentence of Grasshoppers' results was taken out for «numbers not in what it cites:
+    1893» - the FC Basel 1893 it beat 2-1, named in other words than the provider's («el Basilea 1893»)."""
+    result = F("P:results.home.3", "home", "result", side="home", team="Grasshoppers", opponent="FC Basel 1893", venue="home", goals_for=2,
+               goals_against=1, outcome="W", order=3)
+    assert _said("Antes, Grasshoppers ganó 2-1 en casa al Basilea 1893.", "es", result, home="Grasshoppers", away="FC Luzern",
+                 section="form") == ""
+    assert "numbers not in what it cites: 1894" in _said("Antes, Grasshoppers ganó 2-1 en casa al Basilea 1894.", "es", result,
+                                                         home="Grasshoppers", away="FC Luzern", section="form")
