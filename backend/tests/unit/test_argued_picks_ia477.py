@@ -83,7 +83,7 @@ def test_a_stop_of_the_decision_keeps_its_selection_out(reason: str) -> None:
 
 
 def test_the_value_and_the_evaluation_reasons_of_a_decision_are_not_stops() -> None:
-    free = {"ev_cal_below", "price_stale", "price_not_fresh", "edge_not_validated", "correlated_same_match"}
+    free = {"ev_cal_below", "price_stale", "price_not_fresh", "edge_not_validated", "correlated_same_match", "risk"}
     assert free | argued.DECISION_STOPS == set(state_v2.REASON_EFFECT), "every reason a decision can carry is either a stop or named as free"
     kept, stops = argued.calibrated([row(1)], [decision(1, reasons=tuple(sorted(free)))])
     assert len(kept) == 1 and not stops
@@ -138,8 +138,18 @@ def test_without_an_argument_there_is_no_pick_of_the_day(argument: argued.Argume
 
 def test_the_conflicts_about_the_raw_figure_do_not_stop_a_pick_judged_with_the_calibrated_one() -> None:
     x, band = one()
-    both = argued.Argument("en_conflicto", ("cifra_distinta", "modelos_en_desacuerdo"), 1, True, "Hecho.", 1)
+    both = argued.Argument("en_conflicto", ("cifra_distinta", "modelos_en_desacuerdo"), 2, True, "Hecho.", 1)
     assert argued.stop_of(x, band, ai=view(x), argument=both, news=argued.News()) is None
+
+
+def test_an_argument_that_a_contrary_fact_cancels_out_is_not_a_pick_of_the_day() -> None:
+    x, band = one()
+    cancelled = argued.Argument("en_conflicto", ("cifra_distinta",), 1, True, "Perdió 3 de 15. En contra: el rival ganó 7 de 8 en casa.", 1)
+    assert argued.score(cancelled, argued.News()) < argued.MIN_SCORE
+    assert argued.stop_of(x, band, ai=view(x), argument=cancelled, news=argued.News()) == "argument_offset"
+    assert argued.stop_of(x, band, ai=view(x), argument=cancelled, news=argued.News(confirms=1)) is None, "a piece of news in its favour tips it"
+    alone = argued.Argument("explicable", (), 1, False, "Ganó 6 de 8.", 1)
+    assert argued.stop_of(x, band, ai=view(x), argument=alone, news=argued.News()) is None, "one fact with nothing against it is an argument"
 
 
 def test_news_against_stops_any_band_and_band_b_needs_news_in_its_favour() -> None:

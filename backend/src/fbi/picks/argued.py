@@ -21,8 +21,8 @@ every stop has a name (``calibrated``, ``gated``, ``stop_of``):
     figure      PrediGol Intelligence decided the selection and has a CALIBRATED probability for it (``intel.decisions.p_cal``): the
                 number the pick is judged with, frozen with and shown with. No calibrated probability, no pick.
     decision    none of the decision's own stops (``DECISION_STOPS``: the data, the model, the market, a key absence on the chosen
-                side, a review against, an interval too wide to trust). ``ev_cal_below`` and ``edge_not_validated`` are NOT stops: the
-                first is judged here at the price of now, the second is why the set is «en evaluación».
+                side, a review against). ``ev_cal_below`` and ``edge_not_validated`` are NOT stops: the first is judged here at the
+                price of now, the second is why the set is «en evaluación»; nor is ``risk`` (see ``DECISION_STOPS``).
     value       the value gate of every pick of the day (``fbi.parlays.engine.assess``) with the calibrated probability at the best
                 price NOW: two houses or more, at most three hours old, not an outlier, and worth more than its fair price.
     band        1.30-2.20 (``A``); above 2.20 up to 3.00 (``B``) only with a piece of news in its favour, confirmed or probable; under
@@ -32,6 +32,8 @@ every stop has a name (``calibrated``, ``gated``, ``stop_of``):
     argument    an explanation kept for the selection with a football fact in its favour that a reader can be told
                 (``fbi.picks.why``), and none of ``EXPLANATION_STOPS``.
     news        no piece of news against the chosen side, confirmed or probable (``fbi.picks.news_link``).
+    weight      what is in its favour weighs more than what is against it (``score`` of ``MIN_SCORE`` or more): one fact in favour with
+                a contrary fact beside it, and no news in favour, is not a pick of the day.
 
 THE ORDER (``order_key``): band A before B; the owner's competitions first (``fbi.intel.day_priority``); then the size of the argument
 (``score``: the facts in favour, plus the news in favour, minus a contrary fact); then the calibrated expected value. Five at most, one per
@@ -99,11 +101,14 @@ MAX_PER_COMPETITION: Final = 2
 """As PrediGol Intelligence's own day (``fbi.intel.decision.MAX_PER_COMPETITION``): five picks of one league are one opinion."""
 DECISION_STOPS: Final = frozenset({
     "data", "model", "no_price", "thin_market", "price_outlier", "not_calibrated", "ev_unknown", "context_stop", "key_absence_confirmed",
-    "key_absence_reported", "ai_reject", "ai_downgrade", "risk"})
-"""The reasons of a decision (``fbi.intel.state_v2.REASON_EFFECT``) that keep its selection from being a pick of the day. ``risk`` under a
-price of 3.00 and a positive calibrated value is the model's interval wider than 25 points. Not here, on purpose: ``ev_cal_below`` (judged
-here at the price of now), ``price_stale`` and ``price_not_fresh`` (the value gate reads the price of now), ``edge_not_validated`` (the
-reason the set is in evaluation) and ``correlated_same_match`` (the set holds one pick per match)."""
+    "key_absence_reported", "ai_reject", "ai_downgrade"})
+"""The reasons of a decision (``fbi.intel.state_v2.REASON_EFFECT``) that keep its selection from being a pick of the day. Not here, on
+purpose: ``ev_cal_below`` (judged here at the price of now), ``price_stale`` and ``price_not_fresh`` (the value gate reads the price of
+now), ``edge_not_validated`` (the reason the set is in evaluation), ``correlated_same_match`` (the set holds one pick per match) and
+``risk``. Of the three things ``risk`` means (``fbi.intel.decision``, filter 7), a price above 3.00 is the band's stop and a calibrated
+probability under 0.30 cannot be worth a price of 3.00 or less; what is left is the RAW model's interval being wider than 25 points, which
+is the rule and not the exception - read on 17 Dec 2026 over the next day's decisions, 173 of the 195 priced 1.30-3.00 (median width 35
+points) - and is not the doubt of the calibrated figure this rule judges with (IA-476)."""
 EXPLANATION_STOPS: Final = frozenset({"revision_la_rebaja", "datos_viejos"})
 """The conflicts of a kept explanation (``fbi.chronicle.pick_explanation``) that stop it. ``cifra_distinta`` and ``modelos_en_desacuerdo``
 are about the raw figure the scan chose the selection with; this rule judges and shows the calibrated one."""
@@ -111,6 +116,10 @@ REVIEW_STOPS: Final = frozenset({"REJECT", "DOWNGRADE"})
 NEWS_LEVELS: Final = frozenset({"confirmada", "probable"})
 """The levels of a piece of news that count for or against a pick (``fbi.picks.news_link.LEVEL``): a rumour is told, never counted."""
 MAX_NEWS_IN_SCORE: Final = 2
+MIN_SCORE: Final = 1
+"""The least an argument must weigh (``score``) for its selection to be a pick of the day: more in its favour than against it. Read on
+17 Dec 2026 over the next day's candidates, the only two selections that passed every other stage each held ONE fact in favour and a
+contrary fact of at least its weight («perdió 3 de 15» against «el rival ganó 7 de 8 en casa»): an argument that cancels out is not one."""
 CFG: Final = GateConfig(allow_unqualified=True)
 """The value gate of the owner's preview, as ``daily-set-v5`` builds it for the evaluation set."""
 Key = tuple[int, str, str, Decimal]
@@ -259,6 +268,8 @@ def stop_of(x: Ranked, band: Band, *, ai: AiView, argument: Argument | None, new
         return "news_against"
     if band == "B" and news.confirms == 0:
         return "band_b_without_news"
+    if score(argument, news) < MIN_SCORE:
+        return "argument_offset"
     return None
 
 
@@ -431,6 +442,6 @@ def build(conn: psycopg.Connection[Any], *, at: datetime) -> tuple[int, int]:
     return created, added
 
 
-__all__ = ["ARGUED", "BAND_A", "DECISION_STOPS", "EXPLANATION_STOPS", "MAX_PER_COMPETITION", "NEWS_LEVELS", "REVIEW_STOPS", "RULE_VERSION",
+__all__ = ["ARGUED", "BAND_A", "DECISION_STOPS", "EXPLANATION_STOPS", "MAX_PER_COMPETITION", "MIN_SCORE", "NEWS_LEVELS", "REVIEW_STOPS", "RULE_VERSION",
            "SWITCH", "Argument", "News", "Option", "Read", "arguments", "band_of", "build", "calibrated", "choose", "enabled", "frozen",
            "gated", "groups_of", "news_of", "order_key", "read", "score", "stop_of", "taken"]

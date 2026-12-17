@@ -27,12 +27,13 @@ Con `FBI_DAY_PICKS_RULE=argued`, el set de **evaluación** del día se elige con
 | Etapa | Qué exige |
 | --- | --- |
 | Cifra | Intelligence decidió la selección y tiene su probabilidad **calibrada**. Es la que juzga el pick, la que se congela y la que enseña la tarjeta. Sin cifra calibrada no hay pick |
-| Decisión | Ninguna parada de la propia decisión: datos, modelo, mercado, baja clave del lado elegido, revisión en contra o un intervalo demasiado ancho |
+| Decisión | Ninguna parada de la propia decisión: datos, modelo, mercado, baja clave del lado elegido o revisión en contra |
 | Valor | Con la cifra calibrada y la mejor cuota de **ahora**: precio de dos casas o más, de tres horas como mucho, que no sea un precio suelto, y que valga más que su precio justo |
 | Banda | De 1,30 a 2,20 (banda A). De 2,20 a 3,00 (banda B), solo con una noticia a su favor, confirmada o probable. Por debajo de 1,30 o por encima de 3,00 no es pick del día |
 | Investigación | El partido tuvo su pasada del día y se buscó en la web; el día se leyó entero; la última revisión no es REJECT ni DOWNGRADE |
 | Argumento | Una explicación guardada con al menos un hecho futbolístico a favor que se le pueda contar a un lector, y sin datos viejos ni revisión que la rebajara |
 | Noticias | Ninguna noticia en contra del lado elegido, confirmada o probable |
+| Peso | Lo que hay a favor pesa más que lo que hay en contra: un solo dato a favor con un dato en contra al lado, y sin noticia a favor, no es pick del día |
 
 **El orden:** primero la banda A; después tus competiciones (`comp-priority-v1`: la Champions y las ligas de Inglaterra, España, Alemania, Francia, Portugal e Italia; después las copas continentales; después las selecciones); después el tamaño del argumento (hechos a favor, más noticias a favor, menos un hecho en contra); después el valor con la cifra calibrada. Cinco como mucho, uno por partido y dos por competición. **Nunca se rellena:** un día sin ninguna selección que lo cumpla no tiene pick.
 
@@ -60,6 +61,12 @@ Protocolo preinscrito **`SA-IA477-PICKS`** (huella `b2b93754…`), registrado an
 - La tasa de acierto no es la medida principal porque necesita miles de picks para ver una diferencia de dos puntos.
 
 Esto no afirma rentabilidad. Lo que hace la regla es dejar de elegir por la diferencia con el mercado y exigir investigación y argumento.
+
+## Qué esperar los primeros días
+
+**Pocos picks, y muchos días ninguno.** Ensayo en solo lectura del 17-dic a las 23:53 UTC sobre los partidos del día siguiente (con el precio de hasta 12 horas, solo para poder mirar las etapas siguientes): de 1.144 candidatos, 67 selecciones de 26 partidos pasaban la cifra, el valor y la banda; de esas, 57 no tenían ningún dato a favor, 5 tenían datos viejos, 2 tenían noticia en contra y 1 era de banda B sin noticia a favor. Las 2 restantes eran hándicaps de cuarto en la liga saudí y en la segunda de Egipto, cada una con un dato a favor y otro en contra del mismo peso: tampoco son pick.
+
+La causa no es la regla, sino de dónde salen los candidatos: solo entran las selecciones que marcó el escáner antiguo (ver abajo). Mientras eso no cambie, la regla nueva sirve sobre todo para que no salgan picks sin argumento.
 
 ## Lo que todavía no hace
 
