@@ -6023,7 +6023,8 @@ neither. A side's paragraph or the lead cannot go: that chronicle is taken back 
 code's own - the table of IA-351, the worth of a second leg - keeps it, and so is never left empty: ``code_told``.)"""
 
 
-def _without_emptied(out: NarrativeOut, inp: NarrativeInput, refused: Verdict) -> Verdict:
+def _without_emptied(out: Any, inp: NarrativeInput, refused: Verdict, *, sections: Sequence[str] = SECTIONS,
+                     extra: ExtraCheck | None = None, may_go: frozenset[str] = MAY_GO) -> Verdict:
     """IA-340: a chronicle already shown that ``salvage`` cannot keep only because a paragraph would be left with no sentence (a
     head-to-head of one sentence, and that one told wrong) is the same chronicle without that paragraph, when the paragraph is one a
     chronicle can go without (``MAY_GO``, or a lead the code writes in: ``code_told``) and no more than one in ``SALVAGE_SHARE`` of all its sentences
@@ -6033,19 +6034,19 @@ def _without_emptied(out: NarrativeOut, inp: NarrativeInput, refused: Verdict) -
     for p in refused.problems:
         if (m := _INDEXED.match(p.where)) is not None:
             drop.setdefault(m.group("section"), set()).add(int(m.group("i")))
-    told = [s for s in SECTIONS if s in inp.sections]
+    told = [s for s in sections if s in inp.sections]
     total = sum(len(getattr(out.es, s)) for s in told)
     emptied = [s for s in told if len(drop.get(s, ())) >= max(len(getattr(out.es, s)), len(getattr(out.en, s)))]
-    may_go = MAY_GO | ({SECTIONS[0]} if code_told(inp)["es"] else frozenset())
+    may_go = may_go | ({sections[0]} if code_told(inp)["es"] else frozenset())  # IA-432: a lead the code writes in (v3 and v4)
     if (not emptied or not set(emptied) <= may_go or len(emptied) == len(told)
             or sum(len(v) for k, v in drop.items() if k in told) * SALVAGE_SHARE > total):
         return refused
     less = replace(inp, caps={k: v for k, v in inp.caps.items() if k not in emptied},
                    asked=None if inp.asked is None else {k: v for k, v in inp.asked.items() if k not in emptied})
     shorter = out.model_copy(update={lang: getattr(out, lang).model_copy(update={s: [] for s in emptied}) for lang in ("es", "en")})
-    again = validate(shorter, less)
+    again = validate(shorter, less, sections=sections, extra=extra)
     if not again.ok:
-        again = salvage(shorter, less, again, trim_over=True)
+        again = salvage(shorter, less, again, sections=sections, extra=extra, trim_over=True)
     if not again.ok:
         return refused
     gone = [Problem(p.where, p.text, f"taken out with its paragraph (IA-340): {p.why}") for p in refused.problems
@@ -6053,26 +6054,33 @@ def _without_emptied(out: NarrativeOut, inp: NarrativeInput, refused: Verdict) -
     return Verdict(again.content, [], again.translations, again.dropped + gone)
 
 
-def rechecked(content: Mapping[str, Any], inp: NarrativeInput) -> tuple[str, Verdict | None]:
+def rechecked(content: Mapping[str, Any], inp: NarrativeInput, spec: Spec | None = None) -> tuple[str, Verdict | None]:
     """IA-340, pure: what today's checks make of a stored chronicle, judged as the answer it was (``_stored_out``, made right as an
     answer is: ``normalize_v3``) - («stands», None); («rechecked», the same chronicle without what no longer stands: ``salvage`` and
     ``_without_emptied``, nothing rewritten); («withdrawn», why it cannot be kept: too much of it falls, or a paragraph it cannot go
-    without); («unreadable», None). What the code writes itself (``code_told``) is written again."""
-    out = _stored_out(content)
+    without); («unreadable», None). What the code writes itself (``code_told``) is written again. IA-432: ``spec`` - a chronicle of
+    another version (the v4), read back and judged with its own paragraphs, checks and words (``Spec.stored``); None - the v3."""
+    own = spec is not None and spec.stored is not None
+    out = spec.stored(content) if own and spec is not None and spec.stored is not None else _stored_out(content)
     if out is None:
         return "unreadable", None
-    out = normalize_v3(out)
-    verdict = validate(out, inp)
+    if own and spec is not None:
+        out = spec.normalize(out) if spec.normalize is not None else out
+        sections, extra, may_go = spec.sections, spec.extra, spec.may_go
+    else:
+        out = normalize_v3(out)
+        sections, extra, may_go = SECTIONS, None, MAY_GO
+    verdict = validate(out, inp, sections=sections, extra=extra)
     if not verdict.ok:
-        verdict = salvage(out, inp, verdict, trim_over=True)
+        verdict = salvage(out, inp, verdict, sections=sections, extra=extra, trim_over=True)
     if not verdict.ok:
-        verdict = _without_emptied(out, inp, verdict)
+        verdict = _without_emptied(out, inp, verdict, sections=sections, extra=extra, may_go=may_go)
     if verdict.ok and verdict.content is not None:
         return ("stands", None) if _text_of(verdict.content) == _text_of(content) else ("rechecked", verdict)
     return "withdrawn", verdict
 
 
-def recheck(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -> str | None:
+def recheck(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime, spec: Spec | None = None) -> str | None:
     """IA-340: THE CHRONICLE A READER IS SHOWN, CHECKED AGAIN WITH TODAY'S CHECKS. A check added today used to guard only the chronicles
     written from today on: the ones already shown stayed as they were until their story changed, and after kick-off for good (IA-261) -
     on 10-dic-2026 a chronicle that told a tie backwards («O'Higgins necesita ganar por al menos dos goles» after losing 2-5) was on a
@@ -6088,17 +6096,17 @@ def recheck(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime)
         row = cur.fetchone()
     content = row["content"] if row is not None and isinstance(row["content"], Mapping) else None
     if row is None:
-        return _carried(conn, inp, at=at)  # IA-353: no chronicle of this story - the one of the story before it, when only the table changed
+        return _carried(conn, inp, at=at, spec=spec)  # IA-353: no chronicle of this story - the one of the story before it, when only the table changed
     if content is None or content.get(WITHDRAWN):
         return None
-    state, verdict = rechecked(content, inp)
+    state, verdict = rechecked(content, inp, spec)
     if verdict is None:
         return None
     trace = {RECHECKED: {"of": int(row["id"]), "at": at.isoformat()}, **({TOLD: inp.told} if inp.table_by_code else {})}
     if state == "rechecked":
         assert verdict.content is not None
         kept = Verdict({**verdict.content, **trace}, [], [], verdict.dropped)
-        if rechecked(kept.content or {}, inp)[0] != "stands":  # never a row that the next look would change again
+        if rechecked(kept.content or {}, inp, spec)[0] != "stands":  # never a row that the next look would change again
             log.error("user_narrative.recheck_unstable", fixture_id=inp.fixture_id, narrative_id=int(row["id"]))
             return None
         problems = verdict.dropped
@@ -6110,7 +6118,7 @@ def recheck(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime)
     return state
 
 
-def carry(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -> str | None:
+def carry(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime, spec: Spec | None = None) -> str | None:
     """IA-353: THE TABLE DOES NOT WRITE A CHRONICLE AGAIN. A chronicle is shown only while the story it was written from is the story the
     data tell now, and a side's place in the table is part of the story: a result of ANOTHER match of the league moved a distance to a
     zone, the chronicle stopped being shown and the model was asked for it again - two hours after it was written at the soonest
@@ -6128,6 +6136,9 @@ def carry(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -
     every story of a table changed at once, and the chronicles already shown are those stories' own - judged again as any other, so
     what their model told of the table goes (``_table_problem``) and the code writes it.
 
+    IA-432: ``spec`` - a chronicle of another version (the v4, ``fbi.narrative.v4.SPEC``), read back and judged with its own
+    paragraphs and checks; None - the v3.
+
     Returns «carried» or None (nothing to carry: the model writes the story at its turn)."""
     if not inp.table_by_code:
         return None
@@ -6140,7 +6151,7 @@ def carry(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -
     content = row["content"] if row is not None and isinstance(row["content"], Mapping) else None
     if row is None or content is None or content.get(WITHDRAWN):
         return None
-    state, verdict = rechecked(content, inp)
+    state, verdict = rechecked(content, inp, spec)
     if state == "stands":
         body, dropped = {k: v for k, v in content.items() if k not in (RECHECKED, CARRIED)}, []
     elif state == "rechecked" and verdict is not None and verdict.content is not None:
@@ -6148,7 +6159,7 @@ def carry(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -
     else:
         return None  # unreadable, or it cannot be kept under today's checks: the story is written again
     kept = Verdict({**body, TOLD: inp.told, CARRIED: {"of": int(row["id"]), "at": at.isoformat()}}, [], [], dropped)
-    if rechecked(kept.content or {}, inp)[0] != "stands":  # never a row that the next look would change again
+    if rechecked(kept.content or {}, inp, spec)[0] != "stands":  # never a row that the next look would change again
         log.error("user_narrative.carry_unstable", fixture_id=inp.fixture_id, narrative_id=int(row["id"]))
         return None
     _store(conn, inp, at=at, status="ok", verdict=kept, provider=None, model=RECHECK_MODEL, attempts=1, usage=[], cost=Decimal(0),
@@ -6156,12 +6167,12 @@ def carry(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -
     return "carried"
 
 
-def _carried(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -> str | None:
+def _carried(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime, spec: Spec | None = None) -> str | None:
     """``carry``, never in the way of what there was before it: in a savepoint of its own, and whatever goes wrong with it is logged and
     the match goes on as if there were nothing to carry - the model writes it at its turn."""
     try:
         with conn.transaction():
-            return carry(conn, inp, at=at)
+            return carry(conn, inp, at=at, spec=spec)
     except Exception as exc:  # the carry is a saving, never a condition
         log.error("user_narrative.carry_failed", fixture_id=inp.fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])
         return None
@@ -6256,6 +6267,12 @@ class Spec:
     whole_h2h: bool = False
     """IA-361 (``H2H_DROPPED``): ``salvage`` drops a head-to-head paragraph left with no sentence, empty or uneven (the v3). A chronicle
     already shown keeps its own rule for it (IA-340, ``_without_emptied``)."""
+    stored: Callable[[Mapping[str, Any]], Any] | None = None
+    """IA-432: a stored chronicle of this version read back as the answer it was (the v4's paragraphs); None - the v3's
+    (``_stored_out``). What ``rechecked`` judges again, for ``carry`` (IA-353) and ``recheck`` (IA-340)."""
+    may_go: frozenset[str] = MAY_GO
+    """IA-432: the paragraphs a stored chronicle of this version can be kept without when every sentence of theirs falls (IA-340's
+    ``MAY_GO``: the v3's head-to-head and risks)."""
 
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3,

@@ -45,7 +45,7 @@ import httpx
 import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from fbi.ai import user_budget
 from fbi.ai.brief import descriptive_factor
@@ -103,6 +103,25 @@ class NarrativeOutV4(BaseModel):
     es: LanguageOutV4
     en: LanguageOutV4
     news: list[job.NewsOut] = []
+
+
+MAY_GO: Final = frozenset({"availability", "press", "h2h", "risks"})
+"""IA-432: the paragraphs a stored v4 can be kept without when every sentence of theirs falls - many stories have none of them
+(``plan``). The context (unless the code writes in it), the form and the closing cannot go: that chronicle is written again."""
+
+
+def stored_out(content: Mapping[str, Any]) -> NarrativeOutV4 | None:
+    """IA-432: a stored v4 read back as the answer it was - the sentences its model wrote, the code's own left out (``job.BY_CODE``):
+    what ``job.rechecked`` judges again when its table alone changed (``job.carry``, IA-353) or its checks changed (IA-340)."""
+    try:
+        langs: dict[str, LanguageOutV4] = {}
+        for lang in ("es", "en"):
+            by_key = {str(sec.get("key")): sec.get("sentences") or [] for sec in content.get(lang) or [] if isinstance(sec, Mapping)}
+            langs[lang] = LanguageOutV4(**{key: [SentenceOut(text=str(x["text"]), refs=[str(r) for r in x["refs"]])
+                                                 for x in by_key.get(key, []) if x.get("by") != job.BY_CODE] for key in SECTIONS})
+        return NarrativeOutV4(es=langs["es"], en=langs["en"])
+    except (KeyError, TypeError, ValidationError):
+        return None
 
 
 def _language_schema() -> dict[str, Any]:
@@ -441,7 +460,7 @@ def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
 
 SPEC: Final = job.Spec(VERSION, SYSTEM, SCHEMA, NarrativeOutV4, SECTIONS, extra_check, "submit_chronicle", trim_over=True,
                        normalize=normalize,
-                       retry_invalid=True)
+                       retry_invalid=True, stored=stored_out, may_go=MAY_GO)
 
 
 # ── the shadow pass ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -465,7 +484,9 @@ an input already answered is still never paid for again (``job.ANSWERED_SQL``)."
 NEAR: Final = timedelta(hours=3)
 NEAR_RECHECK: Final = timedelta(minutes=20)
 
-TRIED_TODAY_SQL: Final = "SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %s AND created_at >= %s AND version = %s"
+TRIED_TODAY_SQL: Final = ("SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %s AND created_at >= %s AND version = %s"
+                          " AND model IS DISTINCT FROM 'recheck'")
+"""The day's calls for a match - IA-432: a chronicle carried to a new table (``job.carry``) is no call, as in v3's own count."""
 
 
 def run_shadow(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, cap: Decimal, today: datetime, report: RunReport,
@@ -524,6 +545,8 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         tried = int((cur.fetchone() or (0,))[0])
     if answered is not None and answered[0] in ("ok", "rejected", "invalid_output"):
         return "already_answered"
+    if job._carried(conn, inp, at=at, spec=SPEC) is not None:
+        return "carried"  # IA-432 (IA-353 for the v4): only the table changed since a v4 of this match - no call, nothing paid
     if tried >= job.MAX_PER_DAY:
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
