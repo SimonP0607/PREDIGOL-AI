@@ -3779,3 +3779,100 @@ def test_a_figure_of_the_side_that_scorers_of_both_sides_face_ia452() -> None:
     assert said("Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores recientes, se enfrentan a un equipo que ha "
                 "encajado 1,17 goles por partido en sus últimos seis.", "es",
                 "P:dossier.players.home", "P:dossier.players.away", "P:form.away") == "", "both sides concede 1,17"
+
+
+def test_the_last_one_in_the_singular_and_before_the_numbers_ia453() -> None:
+    """IA-453: «En su último 1 enfrentamiento», "In their last 1 meeting" (the 13th v4 LAB sample) - and read before the numbers, so the
+    model is told why («numbers not in what it cites: 1» told it nothing)."""
+    meeting = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Bengaluru", away="East Bengal II", goals_home=3, goals_away=3,
+                winner="draw", home_was="away", months_ago=8, competition="Indian Super League", after_extra_time=None)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, meeting, home="Bengaluru", away="East Bengal II", section="h2h")
+
+    wrong = "tells one match as the last 1"
+    assert wrong in said("In their last 1 meeting, which ended 3-3 at East Bengal II's ground 8 months ago, neither side won.", "en")
+    assert wrong in said("En su último 1 enfrentamiento, empataron 3-3 en el campo de East Bengal II hace 8 meses.", "es")
+    assert wrong in said("En sus últimos 1 enfrentamientos, el único encuentro reciente fue un empate 3-3 en el campo de East Bengal II "
+                         "hace 8 meses.", "es"), "told why, not «numbers not in what it cites: 1»"
+    assert said("El único enfrentamiento entre ambos, hace 8 meses en la Indian Super League, terminó 3-3 en el campo de East Bengal "
+                "II.", "es") == ""
+
+
+def test_todays_opponent_named_as_the_opponent_of_a_next_match_ia454() -> None:
+    """IA-454 (the 13th v4 LAB sample, 17-dic-2026): «Después, Bursaspor jugará como visitante ante Ümraniyespor en la Türkiye Kupasi
+    dentro de 4 días…» - both next matches are away; the calendar never says against whom."""
+    home = F("P:schedule.home.next", "context", "next_match", side="home", team="Bursaspor", competition="Türkiye Kupasi", days_after=4,
+             home=False)
+    away = F("P:schedule.away.next", "context", "next_match", side="away", team="Ümraniyespor", competition="Türkiye Kupasi",
+             days_after=4, home=False)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, home, away, home="Bursaspor", away="Ümraniyespor", section="context")
+
+    wrong = "as the opponent of a next match"
+    assert wrong in said("Después, Bursaspor jugará como visitante ante Ümraniyespor en la Türkiye Kupasi dentro de 4 días, y "
+                         "Ümraniyespor también visitará en esa competición en 4 días.", "es")
+    assert wrong in said("Bursaspor visitan después al Ümraniyespor cuatro días después de este partido.", "es")
+    assert wrong in said("Next, Bursaspor will play away against Ümraniyespor in the Türkiye Kupasi in 4 days.", "en")
+    assert said("Bursaspor juega después en la Türkiye Kupasi, dentro de 4 días y como visitante, y Ümraniyespor también visitará en esa "
+                "competición en 4 días.", "es") == ""
+    assert said("Tras recibir hoy a Ümraniyespor, Bursaspor jugará como visitante en la Türkiye Kupasi dentro de 4 días.", "es") == ""
+    assert said("After hosting Ümraniyespor today, Bursaspor play away in the Türkiye Kupasi in 4 days.", "en") == ""
+
+
+def test_the_away_side_called_todays_host_ia455() -> None:
+    """IA-455 (the 13th v4 LAB sample, 17-dic-2026): «Es la vuelta de la final de la Copa Colombia, con América de Cali como anfitrión
+    tras ganar la ida 1-0 en su estadio» - Once Caldas hosts the second leg."""
+    intro = F("P:fixture", "context", "match_intro", competition="Copa Colombia", round="Final", neutral=None)
+    leg = F("P:dossier.context.second_leg", "context", "first_leg", home_goals=0, away_goals=1)
+    of = replace(inp(news=(), home="Once Caldas", away="America de Cali", competition="Copa Colombia", facts=(intro, leg)),
+                 tie={"kind": "second_leg", "round_size": 2})
+
+    def said(text: str, lang: str) -> str:
+        out = un.SentenceOut(text=text, refs=["P:fixture", "P:dossier.context.second_leg"])
+        return un.check_sentence(out, lang=lang, section="context", inp=of) or ""
+
+    wrong = "as today's host"
+    assert wrong in said("Es la vuelta de la final de la Copa Colombia, con America de Cali como anfitrión tras ganar la ida 1-0 en su "
+                         "estadio.", "es")
+    assert wrong in said("It is the second leg of the Copa Colombia final, with America de Cali as hosts after winning the first leg 1-0 "
+                         "at their ground.", "en")
+    assert said("La ida la ganó America de Cali como anfitrión, 1-0.", "es") == "", "a past match"
+    assert said("Once Caldas, como anfitrión, recibe a America de Cali en la vuelta de la final.", "es") == ""
+
+
+def test_the_only_match_of_a_final_of_two_legs_ia456() -> None:
+    """IA-456 (the 13th v4 LAB sample, 17-dic-2026): «La final se juega como partido de vuelta de la eliminatoria, y es el único partido
+    de la final» of the second leg of the Primera Nacional's final (the first leg was 1-1)."""
+    intro = F("P:fixture", "context", "match_intro", competition="Primera Nacional", round="Final", neutral=None)
+    leg = F("P:dossier.context.second_leg", "context", "first_leg", home_goals=1, away_goals=1)
+
+    def said(text: str, lang: str, kind: str) -> str:
+        of = replace(inp(news=(), home="Deportivo Madryn", away="Colon Santa Fe", competition="Primera Nacional",
+                         facts=(intro, leg) if kind == "second_leg" else (intro,)), tie={"kind": kind, "round_size": 2})
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture"]), lang=lang, section="context", inp=of) or ""
+
+    wrong = "says the round is settled in one match"
+    assert wrong in said("La final se juega como partido de vuelta de la eliminatoria, y es el único partido de la final.", "es",
+                         "second_leg")
+    assert wrong in said("It is the second leg and the only match of the final.", "en", "second_leg")
+    assert said("Es el único partido de la final, en el campo de Deportivo Madryn.", "es", "single_match") == "", "a final of one match"
+
+
+def test_a_result_told_as_frequent_of_both_sides_ia457() -> None:
+    """IA-457 (the 13th v4 LAB sample, 17-dic-2026): «Ambos equipos han empatado con frecuencia recientemente…» of a Baladiyyat Al
+    Mehalla with no draw in its last six."""
+    home = F("P:form.home", "home", "form", side="home", team="Baladiyyat Al Mehalla", sequence="WLLWWL", n=6, wins=3, draws=0,
+             losses=3, ppg=1.5, goals_for=0.67, goals_against=0.67)
+    away = F("P:form.away", "away", "form", side="away", team="El Seka El Hadid", sequence="LLDDDW", n=6, wins=1, draws=3, losses=2,
+             ppg=1.0, goals_for=0.83, goals_against=1.33)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, home, away, home="Baladiyyat Al Mehalla", away="El Seka El Hadid", section="closing")
+
+    wrong = "tells both sides' draws as frequent"
+    assert wrong in said("Ambos equipos han empatado con frecuencia recientemente, y sus promedios de 0,67 y 0,83 goles por partido "
+                         "apuntan a un duelo cerrado.", "es")
+    assert wrong in said("Both sides have drawn often recently.", "en")
+    assert "as frequent" not in said("Ambos equipos han perdido con frecuencia en sus últimos seis partidos.", "es"), "three and two"

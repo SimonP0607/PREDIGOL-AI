@@ -182,11 +182,26 @@ def _older_result(f: Fact) -> bool:
     return f.code == "result" and m is not None and int(m.group(1)) > RESULTS_PER_SIDE
 
 
+ONE_MEETING: Final = "IA-453"
+"""IA-453 (the 13th v4 LAB sample, 17-dic-2026, 11:50 UTC): of 24 matches, the two whose head-to-head is ONE meeting (Bengaluru - East
+Bengal II, AFC Hornchurch - Harrogate Town) were refused in both arms, attempt after attempt, for «En sus últimos 1 enfrentamientos…» /
+"In their last 1 meetings…" - the words v4 gives the count (``V4_WORDS``: «en sus últimos [n] enfrentamientos») filled with n = 1, even
+with the same words saying to tell one meeting as that match, and even after IA-448 refused it with that reason. The count of one meeting
+says nothing its meeting does not (who won, the draw): with the meeting among the facts, v4's model is sent the meeting alone - in a
+paragraph of one sentence (the second was a count again, or «Ese resultado es el único que se conoce… y solo describe ese partido»)."""
+
+
+def _one_meeting_count(f: Fact, facts: tuple[Fact, ...]) -> bool:
+    """IA-453 (``ONE_MEETING``): the head-to-head's count of a single meeting, when that meeting is itself a fact."""
+    return f.code == "h2h" and f.params.get("n") == 1 and any(g.code == "h2h_meeting" for g in facts)
+
+
 def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[str, int]) -> tuple[tuple[Fact, ...], dict[str, int], str]:
     """The facts placed in v4's paragraphs, the most sentences each paragraph may have, and the edition. IA-355: ``context`` asks the
     model for what the match is, the first leg's score and what comes next (``next_match``, ``referee``) - never for the table, what
-    the match would change in it or the worth of a second leg, which the code writes (``BY_CODE``). Pure."""
-    placed = tuple(replace(f, section=section_of(f.code)) for f in facts if not _older_result(f))
+    the match would change in it or the worth of a second leg, which the code writes (``BY_CODE``). IA-453: a head-to-head of one meeting
+    is that meeting (``ONE_MEETING``). Pure."""
+    placed = tuple(replace(f, section=section_of(f.code)) for f in facts if not _older_result(f) and not _one_meeting_count(f, facts))
     codes = [f.code for f in placed]
     told = [c for c in codes if c not in BY_CODE]
     caps: dict[str, int] = {}
@@ -203,7 +218,7 @@ def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[s
     if press:
         caps["press"] = min(3, press)
     if "h2h_meeting" in codes:
-        caps["h2h"] = 2
+        caps["h2h"] = 2 if codes.count("h2h_meeting") > 1 or "h2h" in codes else 1  # IA-453: one meeting, one sentence
     if "risks" in v3_caps:
         caps["risks"] = 3
     caps["closing"] = 2
@@ -333,19 +348,22 @@ the model's own reading of what the code gives it - 12 attempts in 10 matches to
 («así que…»: it is a DESCRIPTIVE factor). Each refused attempt costs a call, and one left in a paragraph that cannot do without it costs
 the chronicle (2 of the 4 refused). The v4's words for those facts now say it as the checks read it - «en sus últimos [n]…» - and that the
 record of a ground never goes in one sentence with a figure of every match (the second sample's ~10 sentences that read as the ground's
-goals). Only v4 (the LAB): the readers' v3 keeps its words, so no readers' chronicle is written again for this."""
+goals). Only v4 (the LAB): the readers' v3 keeps its words, so no readers' chronicle is written again for this. IA-453: a single meeting
+is told as their only one - its words, not «never "the last 1"», which the model copied (``ONE_MEETING``)."""
 V4_WORDS: Final[tuple[tuple[str, str], ...]] = (
     ("- h2h: the head-to-head in 90 minutes: [n] meetings, [home_wins] wins of [home], [draws] draws, [away_wins] wins of [away]",
      "- h2h: their LAST [n] meetings in 90 minutes - PrediGol has only these, never every meeting they ever played: [home_wins] wins of "
      "[home], [draws] draws, [away_wins] wins of [away]. Say «en sus últimos [n] enfrentamientos» / «in their last [n] meetings»; never «se "
-     "han enfrentado [n] veces» / «have met [n] times». With [n] 1 it is the one meeting of h2h_meeting: tell that meeting, never this "
-     "count («en sus últimos 1 enfrentamientos»)"),
+     "han enfrentado [n] veces» / «have met [n] times»"),
     ("- venue_record: the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
      "other: [wins], [draws] and [losses] in [n] matches",
      "- venue_record: the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
      "other: [wins], [draws] and [losses] in its LAST [n] matches there, never all of them. Say «en sus últimos [n] partidos en casa» / «in "
      "its last [n] home matches»; never «sus [n] partidos en casa» / «all [n] of its home matches». Never in one sentence with a figure of "
      "every match (form's goals, xg): the reader would take it for one of that ground"),
+    ("one of the last meetings between the two, 1 being the latest, ",  # IA-453
+     "one of their last meetings, 1 being the latest - when it is the only meeting given, it is their only one: «el único enfrentamiento "
+     "entre ambos» / «their only meeting» - "),
     ("- h2h: the last meetings between the two with their score, and what they show.\n",
      "- h2h: the last meetings between the two with their score, latest first, and what they show - never as a cause of today's match («así "
      "que», «por eso», «so», «therefore»): the head-to-head only describes.\n"),

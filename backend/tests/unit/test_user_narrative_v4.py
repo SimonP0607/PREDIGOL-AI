@@ -373,9 +373,9 @@ def test_the_v4s_instruction_tells_nothing_of_the_table_ia355() -> None:
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in s
     assert "You are not given the table: PrediGol writes it itself." in s
     assert "the same place, the same distance" not in v4.PLAN_TEXT
-    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "226e92e0bac4ff3d", (
-        "IA-355 (12-dic-2026), IA-418 (16-dic-2026): the v4's instruction its next sample is read with - a change here is a change of the "
-        "v4, made on purpose")
+    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "6593e30d98eac5b7", (
+        "IA-355 (12-dic-2026), IA-418 (16-dic-2026), IA-453 (17-dic-2026): the v4's instruction its next sample is read with - a change here "
+        "is a change of the v4, made on purpose")
 
 
 def test_the_v4_tells_the_last_ones_as_its_checks_read_them_ia418() -> None:
@@ -389,3 +389,24 @@ def test_the_v4_tells_the_last_ones_as_its_checks_read_them_ia418() -> None:
     assert all(was not in s for was, _ in v4.V4_WORDS), "the old words are gone from the v4"
     assert all(now not in job.SYSTEM for _, now in v4.V4_WORDS), "the readers' v3 keeps its words"
     assert v4.V4_WORDS[0][0] in job.SYSTEM and v4.V4_WORDS[1][0] in job.SYSTEM
+
+
+def test_a_head_to_head_of_one_meeting_is_that_meeting_ia453() -> None:
+    """IA-453 (the 13th v4 LAB sample, 17-dic-2026): with a head-to-head of one meeting, the model wrote «En sus últimos 1
+    enfrentamientos…» attempt after attempt (Bengaluru - East Bengal II, AFC Hornchurch - Harrogate Town). Its count is not sent when the
+    meeting is a fact, and the v4's words tell a single meeting as their only one."""
+    count = Fact("P:h2h", "h2h", "h2h", {"n": 1, "home": "AFC Hornchurch", "home_wins": 0, "draws": 0, "away": "Harrogate Town",
+                                        "away_wins": 1})
+    meeting = Fact("P:h2h.meeting.1", "h2h", "h2h_meeting", {"home": "AFC Hornchurch", "away": "Harrogate Town", "goals_home": 0,
+                                                            "goals_away": 3, "winner": "away", "home_was": "away", "months_ago": 2,
+                                                            "competition": "National League"})
+    placed, caps, _ = v4.plan((count, meeting), (), {})
+    assert [f.ref for f in placed] == ["P:h2h.meeting.1"] and caps["h2h"] == 1, "one meeting, one sentence"
+    two = replace(count, params={**count.params, "n": 2, "home_wins": 1})
+    placed, caps, _ = v4.plan((two, meeting), (), {})
+    assert [f.ref for f in placed] == ["P:h2h", "P:h2h.meeting.1"] and caps["h2h"] == 2, "a count of two meetings is sent"
+    placed, _, _ = v4.plan((count,), (), {})
+    assert [f.ref for f in placed] == ["P:h2h"], "with no meeting among the facts, the count is all there is"
+    s = v4.SYSTEM
+    assert "«el único enfrentamiento entre ambos» / «their only meeting»" in s
+    assert "sus últimos 1" not in s and "last 1 " not in s, "the words the model copied are gone"
