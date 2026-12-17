@@ -10,6 +10,8 @@ import { t } from "@/lib/i18n";
 import { fmtLine } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { rankedRows } from "./standings";
+import { marksIn } from "./zoneMarkModel";
+import { MarksLegend, RowMark } from "./zoneMarks";
 
 /** Widths of the figure columns. The tables are `table-fixed`: the header row is the first row, so it is what sets them. */
 const COLUMN_WIDTHS = {
@@ -46,15 +48,46 @@ export function StandingsHead({ size }: { size: keyof typeof COLUMN_WIDTHS }) {
   );
 }
 
-/** One table of the full view, named for assistive technology, with the two teams of the match highlighted. */
+/**
+ * One table of the full view, named for assistive technology, with the two teams of the match highlighted. With `marks` (the
+ * Match Center, as láminas int-02 and P11 draw it; UX-326), each row carries its zone mark and a legend follows: by the season's
+ * rules when the table says its zones were reviewed (`reviewed`, IA-391), else by the provider's words. A competition's page
+ * (lámina I07) draws none.
+ */
 export function FullTable({
   rows,
   mine,
   label,
+  marks = false,
+  reviewed = false,
 }: {
   rows: TableRow[];
   mine: ReadonlySet<number>;
   label: string;
+  marks?: boolean;
+  reviewed?: boolean;
+}) {
+  const legend = marks ? marksIn(rows, reviewed) : [];
+  return (
+    <>
+      <FullTableBody rows={rows} mine={mine} label={label} marks={marks} reviewed={reviewed} />
+      <MarksLegend marks={legend} reviewed={reviewed} testId="table-marks" className="mt-2" />
+    </>
+  );
+}
+
+function FullTableBody({
+  rows,
+  mine,
+  label,
+  marks,
+  reviewed,
+}: {
+  rows: TableRow[];
+  mine: ReadonlySet<number>;
+  label: string;
+  marks: boolean;
+  reviewed: boolean;
 }) {
   return (
     <table className="w-full table-fixed text-xs">
@@ -66,7 +99,16 @@ export function FullTable({
             key={row.team_id}
             className={cn(mine.has(row.team_id) && "bg-primary/8 font-semibold")}
           >
-            <td className="numeric py-1 text-muted-foreground">{rank}</td>
+            <td className="numeric py-1 text-muted-foreground">
+              {marks ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <RowMark row={row} reviewed={reviewed} size="compact" />
+                  {rank}
+                </span>
+              ) : (
+                rank
+              )}
+            </td>
             <td className="py-1 pr-2">
               <TeamName name={row.team} logo={row.team_logo} size={16} wrap />
             </td>

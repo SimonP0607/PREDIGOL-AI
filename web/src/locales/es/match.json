@@ -766,6 +766,7 @@
       "data_not_fit": "PrediGol no pronostica esta competición: sus datos todavía no sirven para un modelo.",
       "quarantined": "PrediGol no hizo pronóstico: los datos de este partido están en revisión.",
       "no_forecast_yet": "PrediGol todavía no tiene pronóstico para este partido.",
+      "not_calibrated": "PrediGol todavía no publica pronóstico de este partido: su cifra no ha pasado la calibración.",
       "no_evaluation": "La capa de decisión no evaluó ningún precio de este partido: sin precio no hay valor.",
       "no_pick": "No se congeló ningún pick para este partido: un pronóstico, por seguro que sea, no lo es.",
       "no_family_forecast": "Las familias no han pronosticado nada de este partido: pronostican los partidos por jugarse de las competiciones con datos aptos para un modelo."
