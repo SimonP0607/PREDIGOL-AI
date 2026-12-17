@@ -3337,21 +3337,23 @@ OWN_AT_GROUND: Final[dict[str, re.Pattern[str]]] = {
 OWN_OUTCOME: Final = {"derrotas": "L", "victorias": "W", "triunfos": "W", "empates": "D", "defeats": "L", "losses": "L", "wins": "W",
                       "victories": "W", "draws": "D"}
 PER_MATCH_AT_GROUND: Final[dict[str, tuple[re.Pattern[str], ...]]] = {
-    "es": (re.compile(rf"(?P<fig>\d+(?:[.,]\d+)?) (?:goles esperados|goles)(?: (?:a favor|en contra|generados|concedidos|recibidos|marcados"
-                      rf"|anotados|encajados))? (?:por partido|por encuentro|de media)(?: (?:en|sus|los|ultimos|partidos|encuentros|disputados"
+    "es": (re.compile(rf"(?P<fig>\d+(?:[.,]\d+)?) (?:gol(?:es)? esperados?|gol(?:es)?)(?: (?:a favor|en contra|generados?|concedidos?|recibidos?|marcados?"
+                      rf"|anotados?|encajados?))? (?:por partido|por encuentro|de media)(?: (?:en|sus|los|ultimos|partidos|encuentros|disputados"
                       rf"|jugados|{_N['es']}))* (?P<ground>{GROUND_ES})\b"),
            re.compile(rf"^\s*(?P<ground>{GROUND_ES}),? (?:(?!(?:y|e|pero|mientras|aunque)\b)[^\W\d_]+ ){{0,3}}(?:genera|produce|promedia"
                       rf"|concede|permite|marca|anota|encaja|recibe|suma|registra)n? (?:una media de |un promedio de )?(?P<fig>\d+(?:[.,]\d+)?) "
-                      rf"(?:goles esperados|goles)\b")),
-    "en": (re.compile(rf"(?P<fig>\d+(?:\.\d+)?) (?:expected goals|xg|goals)(?: (?:for|against|scored|conceded))? (?:per (?:match|game)"
+                      rf"(?:gol(?:es)? esperados?|gol(?:es)?)\b")),
+    "en": (re.compile(rf"(?P<fig>\d+(?:\.\d+)?) (?:expected goals?|xg|goals?)(?: (?:for|against|scored|conceded))? (?:per (?:match|game)"
                       rf"|a (?:match|game)|on average)(?: (?:in|their|its|the|last|matches|games|{_N['en']}))* (?P<ground>{GROUND_EN})\b"),
            re.compile(rf"^\s*(?P<ground>{GROUND_EN}),? (?:(?!(?:and|but|while|though)\b)[a-z]+ ){{0,3}}(?:generates?|creates?|averages?"
-                      rf"|concedes?|allows?|scores?|posts?) (?:an average of )?(?P<fig>\d+(?:\.\d+)?) (?:expected goals|xg|goals)\b")),
+                      rf"|concedes?|allows?|scores?|posts?) (?:an average of )?(?P<fig>\d+(?:\.\d+)?) (?:expected goals?|xg|goals?)\b")),
 }
 """IA-415: a figure per match with its ground right after it («1,36 goles esperados por partido en casa», "1.36 expected goals per match at
 home") or opening the sentence with no other clause before the figure («En casa, el Lecce genera 1,36 goles esperados», "At home they
 average 1.36 goals"). The first replay read «…ganó 5 de sus 6 partidos como visitante y promedia 2,34 goles esperados por partido en sus
-últimos 10» as one: two clauses, and the figure is told of every match (10 sentences of 14 days, all true)."""
+últimos 10» as one: two clauses, and the figure is told of every match (10 sentences of 14 days, all true). IA-435 (the v4 LAB sample
+of 17-dic-2026, 04:45 UTC): also the singular, «…un Osijek que ha promediado 1,0 gol por partido como visitante» of an Osijek whose 1,0
+is its figure of every match - «goles» did not read «gol» ("goals", "goal")."""
 EVERY_GROUND_FIGURES: Final = {"xg": ("xg_for", "xg_against"), "form": ("goals_for", "goals_against")}
 
 
@@ -4105,9 +4107,13 @@ secuencia L, W, L, D, L, W» (Viktoria Köln), «Sus últimos seis resultados so
 of English words (W win, D draw, L loss) that a Spanish reader takes for others: «D» reads as «derrota». In 14 days, 21 of the 65 v4
 chronicles and 22 readers' chronicles (none after 12-dic) showed them. Refused in Spanish only: "WWDLW" is how English readers see a
 form."""
-LETTER_RUN: Final = re.compile(r"(?<![A-Za-z0-9])[WDL](?:(?:, ?| ?- ?| ?\u2013 ?| )[WDL]){2,}(?![A-Za-z0-9])"
-                               r"|(?<![A-Za-z0-9])[WDL]{3,}(?![A-Za-z0-9])")
-"""IA-429: three of the code's letters or more, apart («L, W, D», «W-D-L», «L L D») or together («DLWWWL»)."""
+LETTER_RUN: Final = re.compile(r"(?<![A-Za-z0-9])[WDLGEP](?:(?:, ?| ?- ?| ?\u2013 ?| )[WDLGEP]){2,}(?![A-Za-z0-9])"
+                               r"|(?<![A-Za-z0-9])[WDLGEP]{3,}(?![A-Za-z0-9])")
+"""IA-429: three of the code's letters or more, apart («L, W, D», «W-D-L», «L L D») or together («DLWWWL»). IA-436 (14 days of stored
+chronicles and the v4 LAB sample of 17-dic-2026): also the Spanish letters, alone or mixed with the English ones («una secuencia de
+GGPPGG», «G, E, P, G, G, G», «la secuencia L G G G P G», «V D E D V E»): 25 sentences of 14 days (15 readers', 10 of the 65 v4), 11 of
+them not the side's form read either way («G G G G E P» of a form PGGGGE) or mixing letters («D» for «derrota» or for "draw"). The form
+is told with words, which IA-430 reads in order."""
 
 
 # ── IA-412: what the v4 sample of 16-dic-2026 told wrong, also in v3 ─────────────────────────────────────────────────────
@@ -5322,6 +5328,69 @@ def _direction_problem(folded: str, lang: str, cited: Sequence[Fact]) -> str | N
     return None
 
 
+PLAYER_PLACE: Final = "IA-437"
+"""IA-437 (the v4 LAB sample of 17-dic-2026 and 14 days of stored chronicles): a player's place on the pitch that no fact gives, in a
+sentence about absences - «La condición física de N. Mujakic marcará el centro del campo y la defensa del Erzurumspor FK», «…el ataque de
+Cardiff podría perder a uno de sus jugadores clave» (of G. Osho, a defender), «su defensa clave F. Downes» (a midfielder), «Portsmouth no
+cuenta con … Swanson y Meghoma, lo que puede pesar en su ataque» (Swanson, a full-back). The provider gives an absent player's name,
+status and reason, never his position: the model guesses it from the name, and often wrongly. In 14 days, 22 sentences of readers'
+chronicles and 11 of the 65 v4 tied an absence to a line of the team, and about half were unsupported. Now a sentence that cites an
+absence and names a line or a position (``PITCH_WORDS``) is refused, unless the line is tied to a side with no cited absence («el
+ataque de Wrexham … frente a un Norwich sin Schwartau»), the sentence cites a news item, which may say it in its own language («según
+Gazzetta, las opciones del mediocampo…», «según Sport.fr, Belazzoug figura como portero»), or the line is the attack of a side whose
+absent player is its cited scorer. Replayed on 14 days: it refuses 16 sentences of 9 readers' chronicles and 15 of 6 of the 65 v4, all
+of them a line or a position told of an absent player; it leaves the 8 that cite a news item."""
+PITCH_WORDS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:centro del campo|medio ?campo|mediocampistas?|centrocampistas?|mediocentros?|pivotes?|volantes?"
+                     r"|delanter(?:o|os|a|as)|porteros?|guardametas?|arqueros?|zagueros?|zaga|defensas? centrales?|laterales?"
+                     r"|eje de la defensa|linea (?:defensiva|ofensiva)|ataque|defensa|ofensiv(?:o|a|os|as)|defensiv(?:o|a|os|as))\b"),
+    "en": re.compile(r"\b(?:midfield(?:ers?)?|strikers?|forwards?|goalkeepers?|keepers?|cent(?:re|er)-backs?|full-backs?|wingers?"
+                     r"|playmakers?|defenders?|attack|defen[cs]e|attacking|defensive|back line|front line)\b"),
+}
+ATTACK_LINES: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:ataque|delanter(?:o|os|a|as)|ofensiv(?:o|a|os|as)|linea ofensiva)\b"),
+    "en": re.compile(r"\b(?:attack|attacking|strikers?|forwards?|front line)\b"),
+}
+"""IA-437: the lines a scorer's goals speak for («el ataque de X, sin su goleador»)."""
+LINE_OF: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^\s*(?:(?P<adj>local(?:es)?|visitantes?)\b|del (?:equipo |conjunto )?(?P<word>local|visitante)\b"
+                     r"|(?:de|del)(?: (?:la|el|los|las))? (?=\S))"),
+    "en": re.compile(r"^\s*of(?: the)? (?=\S)"),
+}
+"""IA-437: the words right after a line that say whose it is: «el ataque local», «la defensa del visitante», «el ataque de Cardiff»."""
+
+
+def _player_place_problem(whole: str, lang: str, cited: Sequence[Fact], cited_news: Sequence[NewsItem], inp: NarrativeInput,
+                          raw: str) -> str | None:
+    """IA-437 (``PLAYER_PLACE``): a line or a position on the pitch in a sentence that cites an absence, which no fact gives."""
+    absent = [f for f in cited if f.code == "absence"]
+    if not absent or cited_news:  # a news item cited may say it, in its own language («según Sport.fr, Belazzoug figura como portero»)
+        return None
+    sides = {str(f.params.get("side")) for f in absent}
+    players = {fold(str(f.params.get("player") or "")) for f in absent}
+    scorers = {fold(str(f.params.get("player") or "")) for f in cited if f.code == "top_scorer"}
+    marks = [(a, b, str(key)) for a, b, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw)
+             if key in ("home", "away")]
+    for m in PITCH_WORDS[lang].finditer(whole):
+        side: str | None = None
+        after = LINE_OF[lang].match(whole[m.end():])
+        if after is not None:
+            said = after.groupdict().get("adj") or after.groupdict().get("word")
+            if said:
+                side = "home" if said.startswith("local") else "away"
+            else:
+                at = m.end() + after.end()
+                side = next((key for a, _, key in marks if a == at), None)
+        if side is None and lang == "en":
+            side = next((key for _, b, key in marks if re.match(r"^'s? (?:[a-z]+ ){0,2}$", whole[b:m.start()])), None)
+        if side is not None and side not in sides:
+            continue  # the line of the side with no absence told («el ataque de Wrexham … frente a un Norwich sin Schwartau»)
+        if ATTACK_LINES[lang].fullmatch(m.group(0)) and players & scorers:
+            continue  # the attack of a side whose absent player is its cited scorer
+        return f"tells a player's place on the pitch ({m.group(0)!r}), which no fact gives: the provider gives an absence's name and reason"
+    return None
+
+
 def _facts_cited(refs: Sequence[str], inp: NarrativeInput) -> list[Fact]:
     return [f for f in inp.facts if any(f.ref == r or f.ref.startswith(r + ".") for r in refs)]
 
@@ -5367,6 +5436,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         if any(f.params.get("status") == "doubtful" for f in absences) and DOUBT_WORDS[lang].search(folded) is None:
             return "a player in doubt told as a certain absence"
     cited_news = [news[r] for r in refs if r in news]
+    if (why := _player_place_problem(fold(text), lang, cited, cited_news, inp, text)) is not None:
+        return why  # IA-437
     if (why := _uncited_outlet_problem(fold(text), cited_news, inp)) is not None:
         return why  # IA-421
     if (why := _table_problem(folded, lang, cited, cited_news, inp)) is not None:

@@ -325,8 +325,8 @@ def test_the_sources_are_the_outlets_of_the_news_it_cites_once_and_none_when_it_
     for lang in ("es", "en"):
         none[lang]["home"][2] = S("Su plantel llega sin otras novedades." if lang == "es" else "The squad has no other news.",
                                   "P:form.home")
-        none[lang]["risks"] = [S("Hay un rumor sin confirmar sobre el portero titular." if lang == "es" else
-                                 "There is an unconfirmed rumour about the first-choice goalkeeper.", "P:absences.home.1")]
+        none[lang]["risks"] = [S("La baja de Lisandro Martínez es la novedad del Manchester United." if lang == "es" else
+                                 "Lisandro Martínez's absence is the news at Manchester United.", "P:absences.home.1")]
     v = verdict(none)
     assert v.ok, [p.as_json() for p in v.problems]
     assert v.content is not None and v.content["sources"] == []
@@ -1809,6 +1809,72 @@ def test_a_paragraph_opened_by_the_possessive_of_one_side_ia434() -> None:
     data["es"]["h2h"][0] = S("Sus últimos 8 duelos dejan 2 victorias del Manchester United, 3 empates y 3 del Liverpool.", "P:h2h")
     data["en"]["h2h"][0] = S("Their last 8 meetings brought 2 Manchester United wins, 3 draws and 3 for Liverpool.", "P:h2h")
     assert opened(data) == []
+
+
+def test_a_figure_of_every_match_told_away_with_the_singular_goal_ia435() -> None:
+    """IA-435 (the v4 LAB sample of 17-dic-2026, 04:45 UTC): «…frente a un Osijek que ha promediado 1,0 gol por partido como visitante»
+    - the 1,0 is Osijek's figure of every match; IA-415 read «goles», not «gol»."""
+    form = F("P:form.away", "away", "form", side="away", team="NK Osijek", sequence="WLLWLW", n=6, wins=3, draws=0, losses=3,
+             goals_for=1.0, goals_against=1.83)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home="Istra 1961", away="NK Osijek", section="risks")
+
+    wrong = "tells a figure of every match (1"
+    assert wrong in said("La forma del Istra 1961 en casa se mide con un Osijek que ha promediado 1,0 gol por partido como visitante.", "es")
+    assert wrong in said("Istra 1961 face an Osijek side that has averaged 1.0 goal per match away from home.", "en")
+    assert wrong in said("El Osijek ha marcado 1,0 goles por partido como visitante.", "es"), "the plural, as before"
+    assert said("El Osijek ha marcado 1,0 gol por partido en sus últimos seis partidos.", "es") == ""
+
+
+def test_the_forms_spanish_letters_are_not_told_either_ia436() -> None:
+    """IA-436 (14 days of stored chronicles and the v4 LAB sample of 17-dic-2026): «una secuencia de GGPPGG», «G G G G E P» of a form
+    PGGGGE, «la secuencia L G G G P G» - letters again, Spanish or mixed, five of 19 not the side's form."""
+    leeds = _form_fact("home", "Leeds", "WWLLWW")
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, leeds, home="Leeds", away="Ipswich")
+
+    letters = "shows the form's code letters"
+    assert letters in said("Leeds llega con una secuencia de GGPPGG en sus últimos seis partidos.", "es")
+    assert letters in said("Sus últimos seis resultados son G, G, P, P, G, G.", "es")
+    assert letters in said("Leeds llega con la secuencia L G G P G G en sus últimos seis partidos.", "es"), "mixed"
+    assert said("Leeds llega con cuatro victorias y dos derrotas en sus últimos seis partidos.", "es") == ""
+    assert said("Leeds arrive with four wins and two defeats in their last six matches.", "en") == ""
+
+
+def test_a_players_place_on_the_pitch_that_no_fact_gives_ia437() -> None:
+    """IA-437 (the v4 LAB sample of 17-dic-2026 and 14 days of stored chronicles): «La condición física de N. Mujakic marcará el centro del
+    campo y la defensa del Erzurumspor FK», «…el ataque de Cardiff podría perder a uno de sus jugadores clave» (of a defender) - the
+    provider gives an absence's name, status and reason, never the player's position."""
+    home, away = "Başakşehir", "Erzurumspor FK"
+    mujakic = F("P:absences.away.2", "away", "absence", side="away", team=away, player="N. Mujakic", status="doubtful",
+                reason="Muscle Injury", kind="injury", key=True)
+    bayram = F("P:absences.home.2", "home", "absence", side="home", team=home, player="E. Bayram", status="out",
+               reason="Knee Injury", kind="injury", key=True)
+    scorer = F("P:dossier.players.home", "home", "top_scorer", side="home", team=home, player="E. Bayram", goals=5, matches=10)
+
+    def said(text: str, lang: str, *facts: story.Fact, news_items: tuple[un.NewsItem, ...] = ()) -> str:
+        cited = facts or (mujakic,)
+        of = inp(news=news_items, home=home, away=away, facts=cited)
+        refs = sorted({f.ref for f in cited} | {n.ref for n in news_items})
+        return un.check_sentence(un.SentenceOut(text=text, refs=refs), lang=lang, section="risks", inp=of) or ""
+
+    place = "tells a player's place on the pitch"
+    assert place in said("La condición física de N. Mujakic, que es duda, marcará el centro del campo y la defensa del Erzurumspor FK.", "es")
+    assert place in said("N. Mujakic es duda, por lo que el ataque del Erzurumspor FK podría perder a uno de sus jugadores.", "es")
+    assert place in said("N. Mujakic is a doubt, so Erzurumspor FK's defence could be without a key player.", "en")
+    assert place in said("Erzurumspor FK, con N. Mujakic en duda, puede perder presencia ofensiva.", "es")
+    # no line said, the other side's line, a news item that says it, the attack of a side without its scorer
+    assert said("N. Mujakic es duda por una lesión muscular en el Erzurumspor FK.", "es") == ""
+    assert said("Conviene observar el ataque de Başakşehir frente a un Erzurumspor FK con N. Mujakic en duda.", "es") == ""
+    gazzetta = un.NewsItem(301, "E:301", "lineup", "PROBABLE", "away", "Según Gazzetta, Mujakic es duda y el centro del campo cambia.",
+                           "media", "c" * 64, None, False, "Gazzetta")
+    assert said("Según Gazzetta, N. Mujakic es duda y el centro del campo del Erzurumspor FK puede cambiar.", "es", mujakic,
+                news_items=(gazzetta,)) == ""
+    assert said("Sin E. Bayram, que ha marcado 5 goles en 10 partidos, el ataque de Başakşehir pierde sus goles.", "es", bayram,
+                scorer) == ""
+    assert place in said("Sin E. Bayram, la defensa de Başakşehir pierde a un jugador clave.", "es", bayram, scorer), "not the attack"
 
 
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
