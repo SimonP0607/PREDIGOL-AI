@@ -15,6 +15,10 @@ Counted per SELECTION (match, market, selection, line): a selection several mode
 its furthest pick reached. The stages up to value mirror the value gate check by check (``first_stop``; a test holds it
 to ``fbi.picks.daily.passing``), and the ones after it are the daily set's own objects (``RISK``, ``CONTEXT``,
 ``AiView``), so the funnel cannot describe a rule the set does not apply. Nothing here touches the database.
+
+IA-477: while ``FBI_DAY_PICKS_RULE=argued`` the EVALUATION set is chosen by ``daily-set-v8`` (``fbi.picks.argued``), whose own stops are
+read with ``argued.read`` and logged at every pass (``daily.argued``). This funnel then describes ``daily-set-v5`` for the evaluation
+source too - the rule of the set of qualified picks - until it learns the other rule's stages.
 """
 
 from __future__ import annotations

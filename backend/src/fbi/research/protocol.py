@@ -2129,9 +2129,68 @@ SA_IA279: Final = Protocol(
     seed=20261205,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279)}
+SA_IA477: Final = Protocol(
+    key="SA-IA477-PICKS",
+    version="proto-sa-ia477-picks-v1",
+    title="Pick del día por argumento (daily-set-v8): evaluación en la vista del dueño",
+    question=(
+        "Los picks del día elegidos por argumento (fbi.picks.argued: cifra calibrada, cuota al menos justa, bandas de cuota del dueño, "
+        "partido investigado, hechos a favor y noticias) ¿valen al cierre al menos lo que se pagó por ellos y aciertan al menos como espera "
+        "el mercado? La regla anterior (daily-set-v5: 326 picks del 11-oct al 17-dic-2026) ya se miró: valían -3,1 % contra el consenso sin "
+        "margen de cierre (error típico 0,3), acertaron 41,0 % donde el mercado esperaba 42,0 % y el modelo sin calibrar 55,7 %. Este "
+        "protocolo solo cuenta picks elegidos por daily-set-v8 después de su registro."
+    ),
+    null="El valor medio al cierre de los picks de daily-set-v8 es menor o igual que 0: elegir por argumento no va por delante del mercado.",
+    alternative="Ese valor medio es mayor que 0: el mercado se mueve, de media, hacia lo que la regla eligió.",
+    unit="Un pick del día del set de evaluación con inputs.rule_version = daily-set-v8, liquidado ganado o perdido, con su valor al cierre.",
+    data=(
+        "Filas de picks.daily_set_items del set de evaluación con inputs.rule_version = 'daily-set-v8', elegidas el 18-dic-2026 a las 05:00 "
+        "UTC o después (00:00 de Bogotá, tras este registro), liquidadas ganadas o perdidas (media ganada y media perdida cuentan 0,5; nula, "
+        "devuelta y pendiente se excluyen). Cuota, probabilidad calibrada y probabilidad del mercado: las congeladas en la fila. Valor al "
+        "cierre de cada pick: su cuota congelada por el último consenso sin margen antes del saque, menos 1 (el consenso sale de "
+        "picks.pick_line_value: (1 + lv_devigged) / cuota del pick original). Nada calculado después de elegir el pick, salvo ese consenso de "
+        "cierre y el resultado."
+    ),
+    split="Prospectivo: solo picks elegidos después del registro; ninguno de daily-set-v5 entra.",
+    primary_metric=(
+        "V = media del valor al cierre de los picks. Intervalos al 95 % por bootstrap agrupado por día de Bogotá (2.000 remuestreos, "
+        "semilla fija): los picks de un mismo día comparten jornada y noticias."
+    ),
+    pass_rule=(
+        "PASA si el extremo inferior del intervalo de V es mayor que 0. Pasar no publica nada: solo permite proponer al dueño el siguiente "
+        "protocolo, el de la puerta de publicación, que sigue siendo suya (FBI_PICKS_SOURCE) y exige además el resultado frente al mercado."
+    ),
+    reject_rule=(
+        "NO PASA si el extremo superior del intervalo de V es menor que 0: la regla va por detrás del mercado, como la anterior, y se "
+        "revisa con un protocolo v2 antes de cambiar nada. INCONCLUSO en otro caso: una sola ampliación a 400 picks y, si sigue "
+        "inconcluso, la regla sigue en evaluación sin afirmar ventaja."
+    ),
+    secondary=(
+        "Tasa de acierto menos probabilidad media del mercado, y probabilidad calibrada media menos tasa de acierto.",
+        "V y acierto por banda (A: 1,30-2,20; B: 2,20-3,00), por grupo de prioridad de la competición y por tamaño del argumento.",
+        "V de los picks con noticia a favor confirmada o probable frente a los que no la tienen: es la hipótesis del dueño (la ventaja "
+        "viene de las noticias).",
+        "Beneficio a unidad fija, solo descriptivo: con esta muestra no separa la suerte de la ventaja.",
+        "Días sin ningún pick y por qué se detuvo cada selección (el registro daily.argued de cada pasada).",
+    ),
+    min_sample="200 picks liquidados con valor al cierre y al menos 30 días de Bogotá con algún pick.",
+    power_note=(
+        "El valor al cierre de un pick de daily-set-v5 tuvo una desviación típica de 5,8 puntos. Con 200 picks el error típico de V ronda "
+        "0,4 puntos: basta para ver un valor medio de +1,0 o más, no uno menor. La tasa de acierto necesita miles de picks para una "
+        "diferencia de 2 puntos, por eso no es la medida principal."
+    ),
+    exclusions=("Picks sin consenso de cierre.", "Partidos suspendidos o sin resultado del proveedor."),
+    stopping="Una sola evaluación el primer día con la muestra mínima (o la ampliación única); no se repite cambiando la ventana.",
+    segments=("Todas las competiciones.", "Por banda de cuota y por grupo de prioridad (secundario)."),
+    registered_on="2026-12-17",
+    seed=20261217,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
-protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them."""
+protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
+the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
+pick exists."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, K02, C08, C09, K03,
                                                             K04)}
