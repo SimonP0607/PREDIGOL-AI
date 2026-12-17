@@ -25,7 +25,10 @@ class ForecastOutcome(Contract):
     selection: str
     probability: Decimal = Field(description="What PrediGol states: the model's own probability while the forecast is "
                                              "UNCALIBRATED, the champion calibrator's output when it is CALIBRATED.")
-    low: Decimal | None = Field(description="The low end of the interval the model measured (null: it measured none).")
+    low: Decimal | None = Field(description="The low end of the interval the model measured (null: it measured none). Admin preview only "
+                                            "(IA-476): a reader gets null, because the interval stored is the model's own passed through "
+                                            "the calibrator with the same price - how far the calibrated number moves when the model's "
+                                            "does - and not the uncertainty of the number a reader reads.")
     high: Decimal | None
     likely: bool = Field(description="The most probable outcome of its market.")
     fair_odds: Decimal | None = Field(

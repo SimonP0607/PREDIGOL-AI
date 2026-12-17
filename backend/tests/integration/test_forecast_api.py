@@ -73,11 +73,15 @@ def test_a_user_gets_nothing_until_the_owner_decides_and_then_only_the_forecast(
         assert sum(float(o["probability"]) for o in outcomes) == pytest.approx(1.0, abs=1e-5), market
         assert [o["selection"] for o in outcomes] == list(next(s for (k, _), s in SHEET.items() if k == market))
         assert sum(1 for o in outcomes if o["likely"]) == 1 and max(outcomes, key=lambda o: float(o["probability"]))["likely"]
-        assert all(o["low"] is not None and float(o["low"]) <= float(o["probability"]) <= float(o["high"]) for o in outcomes)
+        assert all(o["low"] is None and o["high"] is None for o in outcomes), (
+            "IA-476: the stored interval is the model's passed through the calibrator, not the uncertainty of what a reader reads")
         assert all(o["fair_odds"] is None and o["model_probability"] is None for o in outcomes), (
             "a user is never shown a number that reads as odds to take")
     assert all(m["model"] is None for m in markets.values()), "an internal model's name is not a reader's word (A9)"
     assert body["meta"]["data_as_of"] is not None
+    preview = client(db, "SUPER_ADMIN", monkeypatch, users=True).get(url(fid, preview=True)).json()
+    assert all(o["low"] is not None and float(o["low"]) <= float(o["probability"]) <= float(o["high"])
+               for o in markets_of(preview)["OU"]["outcomes"]), "IA-476: the Admin Console's preview keeps the stored interval"
 
     # the preview is not a user's to ask for, whether or not users see the forecast
     for users in (False, True):
