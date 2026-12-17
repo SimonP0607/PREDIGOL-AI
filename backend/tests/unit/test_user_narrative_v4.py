@@ -460,3 +460,15 @@ def test_a_closing_that_leans_on_a_scorer_who_will_not_play_ia472() -> None:
     assert v4.extra_check(SentenceOut(text=lab, refs=["P:fixture"]), "es", "closing", NarrativeInput(
         1, 1, AT, "s", "Twente", "Kairat Almaty", "Conference League", (scorer,), out, {}, version=v4.VERSION, translate=False,
         edition="advanced")) is None, "a closing that does not cite him"
+
+
+def test_the_v4_names_its_players_as_the_facts_do_ia474() -> None:
+    """IA-474 on the v4's paragraphs: the same rewrite, whatever the sections."""
+    facts = (fact("P:absences.home.1", "absence", "home", player="V. Osimhen", status="out", kind="injury"),)
+    of = NarrativeInput(1, 1, AT, "s", "Napoli", "Inter", "Serie A", facts, (), {}, version=v4.VERSION, translate=False, edition="basic")
+    body: dict[str, list[dict[str, Any]]] = {k: [] for k in v4.SECTIONS}
+    out = v4.NarrativeOutV4.model_validate({lang: {**body, "availability": [S(text, "P:absences.home.1")]}
+                                            for lang, text in (("es", "Victor Osimhen es baja."), ("en", "Victor Osimhen is out."))})
+    new = job.fact_names(out, of)
+    assert new.es.availability[0].text == "V. Osimhen es baja." and new.en.availability[0].text == "V. Osimhen is out."
+    assert new.es.availability[0].refs == ["P:absences.home.1"], "only the text changes"

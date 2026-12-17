@@ -4232,3 +4232,44 @@ def test_the_meetings_wins_counted_by_ground_ia473() -> None:
     assert said("Shakhtar have won five of the last eight meetings, with three draws and no away wins for the visitors.", "en", count) == ""
     assert wrong in said("Kryvbas no tiene ninguna victoria local del Shakhtar en los ocho últimos enfrentamientos.", "es", count), \
         "Shakhtar won five: where, no fact says"
+
+
+def test_a_first_name_no_fact_gives_is_written_as_the_facts_write_him_ia474() -> None:
+    """IA-474 (14 days of readers' chronicles): «Victoria Osimhen and Ross Sallai are out» of a V. Osimhen and an R. Sallai, «Los jugadores
+    clave de Luton Kyle Palmer y Mason Andersen…» of Kasey Palmer and Magnus Andersen - first names no fact gives, many not his."""
+    facts = (F("P:absences.home.1", "home", "absence", side="home", team="Napoli", player="V. Osimhen", status="out", reason="Knee",
+               kind="injury", key=True),
+             F("P:absences.home.2", "home", "absence", side="home", team="Napoli", player="R. Sallai", status="out", reason="Hamstring",
+               kind="injury", key=False),
+             F("P:absences.home", "home", "key_absences", side="home", team="Napoli", count=1, players=["V. Osimhen"]),
+             F("P:dossier.players.away", "away", "top_scorer", side="away", team="Falkirk", player="J. Murrell", goals=8),
+             F("P:absences.away.1", "away", "absence", side="away", team="Falkirk", player="Pablo Fornals", status="out", reason="Calf",
+               kind="injury", key=False),
+             F("P:absences.away.2", "away", "absence", side="away", team="Falkirk", player="A. Nusa", status="out", reason="Knee",
+               kind="injury", key=False))
+    of = inp(facts=facts, news=(news(1, "PROBABLE", "Jacob Murrell ya estaba ausente en el Falkirk."),))
+
+    def told(es: str, en: str) -> tuple[str, str]:
+        out = un.NarrativeOut.model_validate({lang: {"summary": [S(text)], "home": [], "away": [], "h2h": [], "risks": []}
+                                              for lang, text in (("es", es), ("en", en))})
+        new = un.fact_names(out, of)
+        return new.es.summary[0].text, new.en.summary[0].text
+
+    assert told("Victoria Osimhen y Ross Sallai son baja.", "Victoria Osimhen and Ross Sallai are out.") == (
+        "V. Osimhen y R. Sallai son baja.", "V. Osimhen and R. Sallai are out.")
+    assert told("La rodilla de Victor Osimhen preocupa.", "Victor Osimhen's knee is a worry.") == (
+        "La rodilla de V. Osimhen preocupa.", "V. Osimhen's knee is a worry.")
+    assert told("Jacob Murrell marcó 8 goles.", "Jacob Murrell scored 8 goals.") == (
+        "Jacob Murrell marcó 8 goles.", "Jacob Murrell scored 8 goals."), "a news item gives that very name"
+    assert told("Pablo Fornals es baja.", "Pablo Fornals is out.") == ("Pablo Fornals es baja.", "Pablo Fornals is out."), "the facts' own"
+    assert told("V. Osimhen es baja; Sallai volverá.", "V. Osimhen is out; Sallai returns.") == (
+        "V. Osimhen es baja; Sallai volverá.", "V. Osimhen is out; Sallai returns."), "nothing to write"
+    assert told("Ver a Osimhen será difícil; Ross Sallai, también.", "Alongside Nusa, Ross Sallai is out.") == (
+        "Ver a Osimhen será difícil; R. Sallai, también.", "Alongside Nusa, R. Sallai is out."), \
+        "«a» stands between, and «Alongside» is no first name"
+    assert told("Alassane Nusa es baja.", "Alassane Nusa is out.") == ("A. Nusa es baja.", "A. Nusa is out.")
+    assert told("Delantero Osimhen, Ross Sallai.", "Then Sallai returns, Victoria Osimhen too.") == (
+        "Delantero Osimhen, R. Sallai.", "Then Sallai returns, V. Osimhen too.")
+    plain = un.NarrativeOut.model_validate({lang: {"summary": [S("Napoli recibe al Falkirk.")], "home": [], "away": [], "h2h": [],
+                                                   "risks": []} for lang in ("es", "en")})
+    assert un.fact_names(plain, inp(facts=(), news=())) is plain, "no player named by an initial: the same answer"
