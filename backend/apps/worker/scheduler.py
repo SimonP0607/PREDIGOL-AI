@@ -2739,7 +2739,8 @@ async def _exa_cut_check() -> None:
 @_booked("exa_day_report")
 def _exa_day_report_now() -> None:
     """IA-402: the closed Bogotá day's research, to the owner: researched, left without a search for money (which), the day's Exa spend and
-    what the missing ones would have cost (``fbi.ai.exa_cuts``). The run's row counts one when it was sent. Never raises."""
+    what the missing ones would have cost (``fbi.ai.exa_cuts``); IA-440: and the researched ones left without their search before kick-off
+    (which). The run's row counts one when it was sent. Never raises."""
     from fbi.ai import exa_cuts
 
     try:
@@ -2749,7 +2750,7 @@ def _exa_day_report_now() -> None:
         if _exa_send("Investigación web del día", exa_cuts.text_day(report)):
             job_book.count(1)
             log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
-                     version=exa_cuts.VERSION)
+                     refreshed=report.refreshed, no_refresh=len(report.no_refresh), version=exa_cuts.VERSION)
     except Exception as exc:
         log.error("ai.exa_cuts.day_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 

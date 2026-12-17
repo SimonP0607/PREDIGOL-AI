@@ -151,6 +151,18 @@ def test_the_rows_of_a_match_are_read_together() -> None:
     assert (never.searched, never.searched_at, never.searches, never.sources_read, never.passes) == (False, None, 0, 0, ("none",))
 
 
+def test_a_match_keeps_apart_whether_its_pass_before_kick_off_read_the_web_and_why_not_ia440() -> None:
+    dawn_only = reg.match_of([a_row(7, "first", searched=True, searches=2, pages=3),
+                              a_row(7, "pre", searched=False, reason="presupuesto_de_la_pasada", at=T0 + timedelta(hours=4)),
+                              a_row(7, "final", searched=False, reason="pasada_sin_busqueda", at=T0 + timedelta(hours=7))])
+    assert dawn_only.searched and not dawn_only.refreshed and dawn_only.refresh_reasons == ("presupuesto_de_la_pasada",)
+    assert dawn_only.reasons == ("presupuesto_de_la_pasada", "pasada_sin_busqueda"), "the reasons of every pass, as before"
+    again = reg.match_of([a_row(7, "first", searched=True, searches=1), a_row(7, "pre", searched=True, searches=1, at=T0 + timedelta(hours=4))])
+    assert again.refreshed and again.refresh_reasons == ()
+    no_pre = reg.match_of([a_row(9, "first", searched=False, reason="sin_cupo")])
+    assert not no_pre.refreshed and no_pre.refresh_reasons == (), "the reason of the first pass is not the one before kick-off"
+
+
 def test_the_day_counts_each_unsearched_match_once_by_the_reason_of_its_last_row() -> None:
     matches = (reg.match_of([a_row(1, "first", searched=False, reason="sin_cupo"), a_row(1, "final", searched=False, reason="pasada_sin_busqueda")]),
                reg.match_of([a_row(2, "first", searched=False, reason="sin_cupo")]),
