@@ -91,7 +91,10 @@ def test_the_day_counts_are_read_through_the_families_door_for_the_training_wind
 def test_the_worker_and_the_script_hand_in_the_counts() -> None:
     worker = (ROOT / "apps" / "worker" / "scheduler.py").read_text(encoding="utf-8")
     assert re.search(r"from scripts\.ia_outcome_cal_fit import day_counts\n", worker)
-    assert "store.fit_day(conn, at=at, counts=day_counts(conn, at=at))" in worker
+    job = worker[worker.index("def _outcome_cal_fit_now"):worker.index("async def _outcome_cal_fit")]
+    assert "counts = day_counts(conn, at=at)" in job and "store.fit_day(conn, at=at, counts=counts)" in job
+    assert job.index("counts = day_counts(conn, at=at)") < job.index("except Exception") < job.index("counts = {}"), (
+        "a failure reading the counts leaves branch D for the next day and still fits AD-B11's targets")
     script = (ROOT / "scripts" / "ia_outcome_cal_fit.py").read_text(encoding="utf-8")
     assert "store.fit_day(conn, at=at, counts=day_counts(conn, at=at))" in script
 

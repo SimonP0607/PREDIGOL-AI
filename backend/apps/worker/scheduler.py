@@ -1185,7 +1185,13 @@ def _outcome_cal_fit_now() -> None:
     try:
         at = now()
         with _connect() as conn:
-            fitted = store.fit_day(conn, at=at, counts=day_counts(conn, at=at))
+            try:
+                counts = day_counts(conn, at=at)
+            except Exception as exc:  # branch D waits for the next day; the fits of AD-B11 do not
+                log.error("outcome_cal.counts_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+                conn.rollback()
+                counts = {}
+            fitted = store.fit_day(conn, at=at, counts=counts)
             written = store.save(conn, fitted, fitted_at=at, code_version=code_version())
             conn.commit()
         job_book.count(written)
