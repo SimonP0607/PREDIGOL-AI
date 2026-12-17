@@ -53,6 +53,20 @@ def test_what_the_facts_say_in_both_languages_ia343() -> None:
     assert basic.told(story()).content == c, "the same story, the same chronicle"
 
 
+def test_a_record_at_a_ground_is_told_as_the_last_matches_there_ia426() -> None:
+    """IA-426: «En casa, Ajax tiene 6 victorias en 6 partidos» read as every home match of the season; the record is the side's last
+    matches at that ground (among its last ten), as IA-386 asks of a model's chronicle."""
+    facts = (*FACTS, F("P:dossier.teams.home", "home", "venue_record", side="home", team=MU, n=4, wins=2, draws=1, losses=1),
+             F("P:dossier.teams.away", "away", "venue_record", side="away", team=LIV, n=5, wins=5, draws=0, losses=0))
+    verdict = basic.told(story(facts=facts))
+    assert verdict.ok and verdict.content is not None and not verdict.dropped, verdict.problems
+    c = verdict.content
+    assert f"En sus últimos 4 partidos en casa, {MU} tiene 2 victorias, 1 empate y 1 derrota." in text(c, "es", "home")
+    assert f"In its last 4 home matches, {MU} has 2 wins, 1 draw and 1 defeat." in text(c, "en", "home")
+    assert f"En sus últimos 5 partidos como visitante, {LIV} tiene 5 victorias." in text(c, "es", "away")
+    assert f"In its last 5 away matches, {LIV} has 5 wins." in text(c, "en", "away")
+
+
 def test_it_is_checked_like_an_answer_and_a_refused_sentence_goes_ia343(monkeypatch: Any) -> None:
     real = basic._latest
 

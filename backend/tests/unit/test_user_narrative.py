@@ -325,8 +325,8 @@ def test_the_sources_are_the_outlets_of_the_news_it_cites_once_and_none_when_it_
     for lang in ("es", "en"):
         none[lang]["home"][2] = S("Su plantel llega sin otras novedades." if lang == "es" else "The squad has no other news.",
                                   "P:form.home")
-        none[lang]["risks"] = [S("Hay un rumor sin confirmar sobre el portero titular." if lang == "es" else
-                                 "There is an unconfirmed rumour about the first-choice goalkeeper.", "P:absences.home.1")]
+        none[lang]["risks"] = [S("La baja de Lisandro Martínez es la novedad del Manchester United." if lang == "es" else
+                                 "Lisandro Martínez's absence is the news at Manchester United.", "P:absences.home.1")]
     v = verdict(none)
     assert v.ok, [p.as_json() for p in v.problems]
     assert v.content is not None and v.content["sources"] == []
@@ -1184,6 +1184,833 @@ def test_a_run_of_the_last_matches_is_told_from_the_results_ia385() -> None:
     assert contradicted in told, told
 
 
+def test_counts_and_runs_the_v4_sample_told_wrong_are_judged_ia412() -> None:
+    """IA-412: the v4 sample of 16-dic-2026, read by hand, told counts and runs no check read - the ground said before or inside the count
+    («Al-Fateh no ha ganado en casa en los últimos cinco» of a record at home with a win; «tras no ganar como local en sus últimos cinco»),
+    a run with no number («Häcken W no ha ganado en sus últimos partidos» of a side whose last match was a win) and «ha marcado en cada uno
+    de sus partidos» (ten goals in ten matches). Judged as IA-384's at a ground, as two results at least with no number, never told."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def form(side: str, team: str, seq: str) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"))
+
+    def result(side: str, team: str, order: int, venue: str, outcome: str) -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, order=order, venue=venue, outcome=outcome,
+                 opponent="Rival FC", competition="Liga", goals_for=1 if outcome != "L" else 0, goals_against=1 if outcome != "W" else 0)
+
+    def streak(side: str, team: str, kind: str, n: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, kind, side=side, team=team, n=n)
+
+    def ground(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._ground_first_problem(un.fold(text), lang, list(facts)) or ""
+
+    def bare(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._run_unnumbered_problem(un.fold(text), lang, list(facts), ("Liga",)) or ""
+
+    told = "tells a record"
+    # the ground inside or before the count: refused when its record there does not give it (the v4 sample and its kind)
+    assert told in ground("Al-Fateh no ha ganado en casa en los últimos cinco partidos.", "es", record("home", "Al-Fateh", 5, 1, 2, 2))
+    assert told in ground("Otro punto a seguir es si el Lecce logra un resultado, tras no ganar como local en sus últimos cinco encuentros.",
+                          "es", record("home", "Lecce", 5, 1, 2, 2))
+    assert told in ground("Hajer have not won at home in their last five matches.", "en", record("home", "Hajer", 5, 1, 1, 3))
+    assert told in ground("West Ham no ha ganado en casa en sus últimos cinco partidos disputados allí y ha recibido gol en cada uno de sus "
+                          "últimos seis encuentros.", "es", form("home", "West Ham", "LDLWDL"), record("home", "West Ham", 5, 1, 1, 3))
+    assert told in ground("Al Ain has lost its most recent match, 1-2 away to Al-Jazira, and has not won away in its last six venue-based "
+                          "results shown.", "en", record("away", "Al Ain", 6, 2, 2, 2), result("away", "Al Ain", 1, "away", "L"))
+    # «fuera de casa» and "away from home" are away (the first replay read their «casa» / "home" as home: four true sentences refused)
+    assert ground("Charlton no ha ganado fuera de casa en sus últimos cinco partidos, con un empate y cuatro derrotas.", "es",
+                  record("away", "Charlton", 5, 0, 1, 4)) == ""
+    assert ground("Udinese has not won away from home in its last five matches, with three draws and two defeats there.", "en",
+                  record("away", "Udinese", 5, 0, 3, 2)) == ""
+    assert ground("Their form over six matches is two wins, one draw and three defeats, and they have not won away from home in their "
+                  "last four matches, with one draw and three defeats.", "en", form("away", "Cardiff", "DWLLLW"),
+                  record("away", "Cardiff", 4, 0, 1, 3)) == ""
+    assert told in ground("Como local ha ganado cuatro de los últimos cinco partidos.", "es", record("home", "Gent", 5, 3, 1, 1))
+    assert told in ground("At home they have won four of their last five matches.", "en", record("home", "Gent", 5, 3, 1, 1))
+    assert "no cited record" in ground("Away, it has won its last 4 matches.", "en", form("away", "Mainz", "WWDWDW"))
+    # ... and stands when it does (real sentences of the readers' chronicles)
+    assert ground("Al-Fateh no ha ganado en casa en los últimos cinco partidos.", "es", record("home", "Al-Fateh", 5, 0, 2, 3)) == ""
+    assert ground("Como local ganó cuatro de los últimos cinco partidos y empató uno, sin perder ninguno.", "es",
+                  record("home", "Qarabag", 5, 4, 1, 0)) == ""
+    assert ground("Como local, Cobresal ganó tres de los últimos cinco partidos y empató dos, sin derrotas.", "es",
+                  record("home", "Cobresal", 5, 3, 2, 0)) == ""
+    assert ground("En sus últimos seis partidos ha ganado dos, empatado dos y perdido dos, y como visitante ha ganado dos de los últimos "
+                  "cuatro.", "es", form("away", "Sivasspor", "WDLWDL"), record("away", "Sivasspor", 4, 2, 1, 1)) == ""
+    assert ground("At home, Hajer have won four of their last five matches.", "en", record("home", "Hajer", 5, 4, 1, 0)) == ""
+    # the ground of today's match, a ground with something else between, a count said after its ground (IA-384's): not judged here
+    assert ground("El City llega como visitante con cuatro victorias en sus últimos seis partidos.", "es",
+                  form("away", "Manchester City", "WWLWLW")) == ""
+    assert ground("Reddis juega en casa ante un Racing Santander que ha ganado cinco de sus últimos seis partidos.", "es",
+                  form("away", "Racing Santander", "WWLWWW")) == ""
+    assert ground("El Geish no gana desde hace diez partidos, y su balance como visitante incluye una derrota en los últimos cuatro.", "es",
+                  record("away", "El Geish", 4, 0, 1, 3)) == ""
+    assert ground("Lokomotiva ha ganado dos de sus últimos seis en casa.", "es", record("home", "Lokomotiva", 6, 3, 1, 2)) == ""
+    # a run with no number: two at least
+    run = "tells a run of the last matches"
+    assert run in bare("Häcken W no ha ganado en sus últimos partidos.", "es", result("away", "Häcken W", 1, "away", "W"),
+                       result("away", "Häcken W", 2, "home", "L"))
+    assert run in bare("Whitby Town ha perdido sus últimos partidos, con una derrota en casa como resultado más reciente.", "es",
+                       result("home", "Whitby Town", 1, "home", "L"))
+    assert run in bare("El Gouna FC llega tras perder sus últimos partidos.", "es", result("home", "El Gouna FC", 1, "away", "L"))
+    assert run in bare("Ninguno de los dos equipos ha ganado en sus últimos partidos.", "es", form("home", "Brugge", "WLDDLD"),
+                       form("away", "Westerlo", "LLDDDW"))
+    assert run in bare("Millwall have lost their recent matches.", "en", form("home", "Millwall", "LLDWLW"))
+    assert bare("Ninguno de los dos equipos ha ganado en sus últimos partidos: Petrojet lleva seis sin ganar y el Abu Qair Semad diez.", "es",
+                streak("home", "Petrojet", "streak_winless", 6), F("P:dossier.teams.away", "away", "streak_winless", side="away",
+                                                                  team="Abu Qair Semad", n=10)) == ""
+    assert bare("Al-Gharafa B llega sin ganar en sus últimos partidos y lleva ocho encuentros sin victoria.", "es",
+                streak("home", "Al-Gharafa B", "streak_winless", 8)) == ""
+    assert bare("Whitby Town ha perdido sus últimos partidos.", "es", form("home", "Whitby Town", "WDWLL")) == ""
+    assert bare("Lokomotiva no ha ganado sus últimos partidos como visitante y en su registro tiene 0 victorias en 2 partidos.", "es",
+                record("away", "Lokomotiva", 2, 0, 1, 1)) == ""
+    assert run in bare("Lokomotiva no ha ganado sus últimos partidos como visitante.", "es", record("away", "Lokomotiva", 3, 1, 1, 1))
+    # against the rival, in a competition, of a meeting: not judged
+    meeting = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Betis", away="Racing", goals_home=2, goals_away=1, winner="home",
+                home_was="home", months_ago=7, competition="Copa del Rey")
+    assert bare("Betis ha ganado sus últimos partidos ante el Racing.", "es", form("home", "Betis", "LLLLLL"), meeting) == ""
+    assert bare("Betis perdió sus últimos partidos de liga.", "es", form("home", "Betis", "WWWWWW")) == ""
+    # «ha marcado en cada uno de sus partidos»: no fact says it, wired into the check of every sentence
+    hil = F("P:form.home", "home", "form", side="home", team="Al-Hilal", sequence="WWWDW", n=5, wins=4, draws=1, losses=0)
+    of = inp(news=(), home="Al-Hilal", away="Abha", facts=(hil,))
+    why = un.check_sentence(un.SentenceOut(text="Conviene observar si Watkins, que ha marcado en cada uno de sus partidos recientes, mantiene "
+                                                "el ritmo de Al-Hilal.", refs=["P:form.home"]), lang="es", section="closing", inp=of) or ""
+    assert "scored in every match" in why, why
+    fat = record("home", "Al-Fateh", 5, 1, 2, 2)
+    of = inp(news=(), home="Al-Fateh", away="Al Kholood", facts=(fat,))
+    why = un.check_sentence(un.SentenceOut(text="Al-Fateh no ha ganado en casa en los últimos cinco partidos.",
+                                           refs=["P:dossier.teams.home"]), lang="es", section="home", inp=of) or ""
+    assert "the ground inside the count" in why, why
+
+
+def test_a_run_against_todays_rival_is_judged_from_the_meetings_ia414() -> None:
+    """IA-414: the v4 sample of 16-dic-2026 told «Santa Fe no ha ganado a Bucaramanga en sus dos últimos enfrentamientos» of a Santa Fe
+    whose 2-1 two months before the same chronicle told. A run against today's rival is judged from the cited meetings, newest first, or
+    from the cited record of them when it settles it; a count («dos de los últimos tres», "once") and each side's own runs are not."""
+    buc, sfe = "Bucaramanga", "Santa Fe"
+
+    def meeting(i: int, home: str, away: str, gh: int, ga: int, months: int) -> story.Fact:
+        return F(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", home=home, away=away, goals_home=gh, goals_away=ga, home_was="home",
+                 winner="home" if gh > ga else "away" if ga > gh else "draw", months_ago=months, competition="Liga")
+
+    def record(home: str, away: str, n: int, hw: int, d: int, aw: int) -> story.Fact:
+        return F("P:h2h", "h2h", "h2h", n=n, n_effective=n, home=home, home_wins=hw, draws=d, away=away, away_wins=aw)
+
+    def said(text: str, lang: str, home: str, away: str, *facts: story.Fact) -> str:
+        of = inp(news=(), home=home, away=away, facts=facts)
+        return un._meeting_run_problem(un.fold(text), lang, list(facts), of, text) or ""
+
+    contradict, unsupported = "the cited meetings contradict", "no cited meeting gives"
+    # the v4 sample: Santa Fe won the latest meeting
+    santa_fe = "Santa Fe no ha ganado a Bucaramanga en sus dos últimos enfrentamientos."
+    assert contradict in said(santa_fe, "es", buc, sfe, meeting(1, buc, sfe, 1, 2, 2), meeting(2, buc, sfe, 1, 1, 8))
+    assert said(santa_fe, "es", buc, sfe, meeting(1, buc, sfe, 2, 1, 2), meeting(2, buc, sfe, 1, 1, 8)) == ""
+    assert unsupported in said(santa_fe, "es", buc, sfe, meeting(1, buc, sfe, 2, 1, 2))
+    assert contradict in said("Santa Fe have not beaten Bucaramanga in their last two meetings.", "en", buc, sfe,
+                              meeting(1, buc, sfe, 1, 2, 2), meeting(2, buc, sfe, 1, 1, 8))
+    # a record of the meetings settles it, or contradicts it (real sentences of the readers' chronicles)
+    hon, fer = "Budapest Honved", "Ferencvarosi TC"
+    assert said("Budapest Honved no ha ganado a Ferencvarosi TC en los ocho últimos enfrentamientos, todos ganados por Ferencvarosi.",
+                "es", hon, fer, record(hon, fer, 8, 0, 0, 8)) == ""
+    assert said("Budapest Honved have never beaten Ferencvarosi TC in the last eight meetings, which Ferencvarosi won all.", "en", hon,
+                fer, record(hon, fer, 8, 0, 0, 8)) == ""
+    assert said("West Brom no ha perdido ante Cardiff en los últimos 8 enfrentamientos: ha ganado 3 y empatado 5.", "es", "West Brom",
+                "Cardiff", record("West Brom", "Cardiff", 8, 3, 5, 0)) == ""
+    assert said("Betis ha ganado a Racing en sus dos últimos enfrentamientos, ambos en la Copa del Rey.", "es", "Real Betis",
+                "Racing Santander", record("Real Betis", "Racing Santander", 2, 2, 0, 0)) == ""
+    assert said("AVS have beaten Portimonense in the last two meetings, both 2-1.", "en", "AVS", "Portimonense",
+                meeting(1, "AVS", "Portimonense", 2, 1, 30), meeting(2, "AVS", "Portimonense", 2, 1, 31)) == ""
+    assert contradict in said("Everton W have beaten Arsenal W in their last 2 meetings.", "en", "Everton W", "Arsenal W",
+                              record("Everton W", "Arsenal W", 8, 0, 2, 6))
+    assert contradict in said("Arsenal W no ha ganado a Everton W en sus dos últimos enfrentamientos.", "es", "Everton W", "Arsenal W",
+                              record("Everton W", "Arsenal W", 8, 0, 1, 7))  # seven wins in eight leave no two meetings without one
+    assert unsupported in said("Arsenal W no ha ganado a Everton W en sus dos últimos enfrentamientos.", "es", "Everton W", "Arsenal W",
+                               record("Everton W", "Arsenal W", 8, 0, 2, 6))  # the two draws may be the last two
+    assert unsupported in said("Betis ha ganado a Racing en sus dos últimos enfrentamientos.", "es", "Real Betis", "Racing Santander",
+                               record("Real Betis", "Racing Santander", 5, 3, 1, 1))
+    # a count, each side's own runs (the first replay read these five as runs against the rival, all wrong): not judged
+    assert said("Uxbridge ha ganado a Hanwell Town en dos de los últimos tres enfrentamientos.", "es", "Hanwell Town", "Uxbridge",
+                record("Hanwell Town", "Uxbridge", 3, 0, 1, 2)) == ""
+    assert said("Wadi Degla beat Ceramica Cleopatra once in the last three meetings, and the two sides drew twice.", "en", "Wadi Degla",
+                "Ceramica Cleopatra", record("Wadi Degla", "Ceramica Cleopatra", 3, 1, 2, 0)) == ""
+    assert said("Mardin 1969 no gana en cuatro partidos y Sarıyer no gana en sus últimos cinco partidos como visitante.", "es",  # noqa: RUF001
+                "Mardin 1969", "Sarıyer") == ""  # noqa: RUF001
+    assert said("Al Diriyah lleva cuatro partidos sin ganar y Al-Fayha no gana como visitante en sus últimos cinco encuentros.", "es",
+                "Al Diriyah", "Al-Fayha") == ""
+    assert said("Ambos llegan con forma mixta: Machida con varios empates y Verdy con tres victorias en sus últimos seis partidos.", "es",
+                "Machida Zelvia", "Tokyo Verdy") == ""
+    assert said("Conviene seguir si Rasi Salai United corta su racha frente a un Chonburi que ha ganado 1 de sus últimos 5 partidos en "
+                "casa.", "es", "Chonburi FC", "Rasi Salai United") == ""
+    # wired into the check of every sentence
+    facts = (meeting(1, buc, sfe, 1, 2, 2), meeting(2, buc, sfe, 1, 1, 8))
+    why = un.check_sentence(un.SentenceOut(text=santa_fe, refs=["P:h2h.meeting.1", "P:h2h.meeting.2"]), lang="es", section="h2h",
+                            inp=inp(news=(), home=buc, away=sfe, facts=facts)) or ""
+    assert "run against today's rival" in why, why
+
+
+def test_a_streak_hung_on_a_ground_with_a_comma_is_a_streak_there_ia417() -> None:
+    """IA-417: «…la solidez en casa del Atalanta, con ocho partidos sin perder» of an Atalanta with a defeat in its home record (the v4 sample
+    of 16-dic-2026: its eight unbeaten were of every ground) and «una mala racha en casa, con siete partidos sin ganar» of a Petrojet that won
+    one of its last five at home (14 days of readers' chronicles) are streaks at that ground, judged as IA-359 judges one."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def streak(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._streak_venue_problem(un.fold(text), lang, list(facts)) or ""
+
+    ata = "Lo que define el partido es la solidez en casa del Atalanta, con ocho partidos sin perder, frente a un Cagliari irregular."
+    assert "tells a streak at home of the home side" in streak(ata, "es", record("home", "Atalanta", 5, 3, 1, 1))
+    assert streak(ata, "es", record("home", "Atalanta", 8, 5, 3, 0)) == ""
+    pet = "Petrojet, por su parte, busca salir de una mala racha en casa, con siete partidos sin ganar en su historial reciente."
+    assert "tells a streak at home" in streak(pet, "es", record("home", "Petrojet", 5, 1, 3, 1))
+    assert streak(pet, "es", record("home", "Petrojet", 8, 0, 4, 4)) == ""
+    solid = "Atalanta have been solid at home, where they are unbeaten in eight."
+    assert "tells a streak at home" in streak(solid, "en", record("home", "Atalanta", 5, 3, 1, 1))
+    assert streak("Atalanta have been solid at home, with eight games unbeaten.", "en", record("home", "Atalanta", 8, 6, 2, 0)) == ""
+    assert streak("Su fortaleza como local, donde no ha perdido en sus últimos cuatro partidos, es su arma.", "es",
+                  record("home", "Atalanta", 5, 4, 1, 0)) == "", "the count said after the streak"
+    # a result at a ground beside the run of every ground, and another club's ground, make no such claim
+    assert streak("El Atalanta ganó 2-0 en casa, con ocho partidos sin perder.", "es", record("home", "Atalanta", 5, 3, 1, 1)) == ""
+    assert streak("Recuerda la solidez en casa del Mirandés, con ocho partidos sin perder.", "es", record("home", "Atalanta", 5, 3, 1, 1)) == ""
+
+
+def test_a_figure_of_every_match_hung_on_a_record_at_a_ground_ia419() -> None:
+    """IA-419: «Como visitante ha ganado dos de sus cinco partidos y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por
+    partido» of a Kawasaki Frontale whose 1,49 and 1,24 are of its last seven matches with expected goals, at both grounds - the reader
+    takes them for its five away matches. 14 days of readers' chronicles told 18 such sentences in 13 chronicles; with their own count
+    («en los últimos diez», "over ten matches") they are told of other matches and stay."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=7)
+
+    def form(side: str, team: str, gf: float, ga: float) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence="WLWLWL", n=6, wins=3, draws=0, losses=3, goals_for=gf,
+                 goals_against=ga)
+
+    def hung(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._hung_figure_problem(un.fold(text), lang, list(facts)) or ""
+
+    kaw = (record("away", "Kawasaki Frontale", 5, 2, 0, 3), xg("away", "Kawasaki Frontale", 1.49, 1.24))
+    es = "Como visitante ha ganado dos de sus cinco partidos y ha perdido tres, con 1,49 goles esperados a favor y 1,24 en contra por partido."
+    en = "Away from home they have won two of their five matches and lost three, with 1.49 expected goals for and 1.24 against per match."
+    assert "1,49, the cited xg of every ground" in hung(es, "es", *kaw)
+    assert "1.49, the cited xg of every ground" in hung(en, "en", *kaw)
+    assert "the cited form of every ground" in hung("Ha ganado 5 de 6 partidos en casa, con 1,17 goles a favor y 1,0 en contra por partido en "
+                                                    "ese tramo.", "es", record("home", "New England", 6, 5, 0, 1),
+                                                    form("home", "New England", 1.17, 1.0))
+    assert hung("Como visitante ha ganado dos, empatado uno y perdido uno en sus últimos cuatro partidos fuera, con 1,49 goles esperados a "
+                "favor y 1,24 en contra por partido, y Grodowski suma 2 goles.", "es", *kaw), "the record's own commas"
+    # with a count of its own, of the run, or after a result, or a figure nobody cited: not this check's
+    assert hung(es.replace("por partido.", "por partido en los últimos siete."), "es", *kaw) == ""
+    assert hung(en.replace("per match.", "per match over seven matches."), "en", *kaw) == ""
+    assert hung(es.replace("por partido.", "por partido en siete partidos con estadísticas."), "es", *kaw) == ""
+    assert hung("Lleva ocho partidos sin perder y en casa ha ganado cuatro, con 1,49 goles esperados a favor por partido en su racha "
+                "reciente.", "es", *kaw) == ""
+    assert hung("Ganó 3-0 al Portimonense en casa y 2-0 al Vizela como visitante, con 1,49 goles esperados a favor por partido.", "es",
+                *kaw) == ""
+    assert hung(es.replace("1,49", "1,52").replace("1,24", "1,30"), "es", *kaw) == ""
+    assert hung(es, "es", kaw[1]) == "", "no record at a ground cited"
+    # it is one of the checks of every sentence
+    told = un.check_sentence(un.SentenceOut(text=es, refs=["P:dossier.teams.away"]), lang="es", section="away",
+                             inp=inp(facts=FACTS + kaw))
+    assert told is not None and "as one of the record at a ground it is hung on" in told
+
+
+def test_a_ground_that_opens_the_sentence_frames_its_streak_and_its_figures_ia425() -> None:
+    """IA-425 (readers' chronicles of 16-dic-2026): «Como visitante, el equipo suma dos victorias y cuatro empates en ocho partidos, sin
+    derrotas» of a SC Delhi with two defeats in its eight away (its «sin derrotas» was of every ground), and «Como visitante tiene un
+    registro de una victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles esperados…», expected goals of every match: the
+    ground opens the sentence and frames its first predicate."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def run(side: str, team: str, n: int, kind: str = "streak_unbeaten") -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, kind, side=side, team=team, n=n)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=9)
+
+    def said(text: str, lang: str, *facts: story.Fact, home: str = "Odisha", away: str = "SC Delhi") -> str:
+        of = inp(news=(), home=home, away=away, facts=facts)
+        return un.check_sentence(un.SentenceOut(text=text, refs=sorted({f.ref for f in facts})), lang=lang, section="away", inp=of) or ""
+
+    delhi = (record("away", "SC Delhi", 8, 2, 4, 2), run("away", "SC Delhi", 6))
+    assert "tells a streak away" in said("Como visitante, el equipo suma dos victorias y cuatro empates en ocho partidos, sin derrotas.",
+                                         "es", *delhi)
+    assert "tells a streak away" in said("Away from home, the side has two wins and four draws in eight matches, unbeaten.", "en", *delhi)
+    clean = (record("away", "SC Delhi", 8, 4, 4, 0), run("away", "SC Delhi", 6))
+    assert said("Como visitante, el equipo suma cuatro victorias y cuatro empates en ocho partidos, sin derrotas.", "es", *clean) == ""
+    assert said("Como visitante ganó dos de sus últimos ocho partidos, y lleva seis partidos sin perder.", "es", *delhi) == "", "a new predicate"
+    assert said("Lleva seis partidos sin perder, y como visitante suma dos victorias y cuatro empates en ocho partidos.", "es", *delhi) == ""
+    home = (record("home", "Odisha", 6, 4, 1, 1), run("home", "Odisha", 5))
+    assert said("At home they have four wins, one draw and one defeat in six matches, and have not lost in five matches.", "en", *home) == ""
+    assert said("Away from home they have won two of eight matches, with four draws and two defeats, although they have gone six matches "
+                "unbeaten.", "en", *delhi) == "", "a clause of its own"
+    assert "tells a streak at home" in said("At home they have won four of their last six matches, with one draw and no defeats in that "
+                                            "stretch.", "en", *home)
+    cov = (record("away", "Coventry", 5, 1, 1, 3), xg("away", "Coventry", 1.22, 1.14))
+    hung = "as one of the record at a ground it is hung on"
+    assert hung in said("Como visitante tiene un registro de una victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles "
+                        "esperados a favor y 1,14 en contra por partido.", "es", *cov, away="Coventry")
+    assert hung in said("Away it has a record of one win, one draw and three defeats in five matches, with 1.22 expected goals for and "
+                        "1.14 against per match.", "en", *cov, away="Coventry")
+    assert said("Como visitante tiene una victoria, un empate y tres derrotas en cinco partidos, con 1,22 goles esperados a favor y 1,14 en "
+                "contra por partido en sus últimos nueve.", "es", *cov, away="Coventry") == "", "with a count of its own"
+
+
+
+def _form_fact(side: str, team: str, seq: str) -> story.Fact:
+    return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"), draws=seq.count("D"),
+             losses=seq.count("L"))
+
+
+def _said(text: str, lang: str, *facts: story.Fact, home: str, away: str, section: str = "home") -> str:
+    of = inp(news=(), home=home, away=away, facts=facts)
+    return un.check_sentence(un.SentenceOut(text=text, refs=sorted({f.ref for f in facts})), lang=lang, section=section, inp=of) or ""
+
+
+def test_a_streak_of_every_ground_told_with_its_number_ia427() -> None:
+    """IA-427 (the v4 control sample of 16-dic-2026 and 14 days of readers' chronicles): «Las cifras de forma muestran a El Dakhleya sin
+    ganar en sus últimos seis partidos» of a form with a win, «Peterborough no gana desde hace seis partidos…», «el visitante sin derrotas
+    en sus últimos seis» of a form with a defeat - a streak of every ground told with its number, unread until now."""
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *facts, home="El Dakhleya", away="La Viena")
+
+    def run(side: str, team: str, n: int, kind: str = "streak_unbeaten") -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, kind, side=side, team=team, n=n)
+
+    dakh = _form_fact("home", "El Dakhleya", "LLDWDL")
+    viena = _form_fact("away", "La Viena", "WWDWLW")
+    wrong = "tells a streak of the last 6 that the cited results contradict"
+    assert wrong in said("Las cifras de forma muestran a El Dakhleya sin ganar en sus últimos seis partidos.", "es", dakh)
+    assert wrong in said("El Dakhleya lleva seis partidos sin ganar.", "es", dakh)
+    assert wrong in said("El Dakhleya no gana desde hace seis partidos, con una sola victoria en ese tramo.", "es", dakh)
+    assert wrong in said("El Dakhleya have gone six matches without a win.", "en", dakh)
+    assert wrong in said("El Dakhleya are winless in their last six matches.", "en", dakh)
+    assert wrong in said("La Viena es mejor que el del local, que no gana desde hace seis partidos.", "es", dakh, viena), "«del local»"
+    assert "tells a streak of the last 2 that the cited results contradict" in said("La Viena llega invicta en sus últimos dos partidos.",
+                                                                                    "es", viena)
+    assert said("El Dakhleya no gana desde hace dos partidos.", "es", dakh) == "", "its last two: a draw and a defeat"
+    assert said("El Dakhleya lleva seis partidos sin ganar.", "es", _form_fact("home", "El Dakhleya", "LLDDDL")) == ""
+    assert said("La Viena lleva seis partidos sin perder.", "es", viena, run("away", "La Viena", 6)) == "", "its streak of six"
+    six = F("P:dossier.teams.away", "away", "xg", side="away", team="La Viena", xg_for=1.2, xg_against=1.0, n=6)
+    assert "tells a streak of the last 6 that no cited result or streak gives" in said("La Viena lleva seis partidos sin perder.", "es",
+                                                                                       run("away", "La Viena", 4), six)
+    assert said("El Dakhleya no ha tenido una racha sin ganar en sus últimos seis partidos.", "es", dakh) == "", "denied"
+    assert said("El Dakhleya suma una sola actuación sin perder en sus últimos seis partidos.", "es",
+                _form_fact("home", "El Dakhleya", "LLLDLL")) == "", "one of the last six: a count, not a streak"
+    assert said("El Dakhleya recibe a un rival que llega invicto en sus últimos seis partidos.", "es", dakh) == "", "the rival's"
+    assert said("La Viena hosts a side unbeaten in its last six matches.", "en", dakh) == "", "some side's"
+    assert said("El Dakhleya llega sin ganar en sus últimos seis partidos de liga.", "es", dakh) == "", "in one competition"
+    assert wrong not in said("En casa, El Dakhleya lleva seis partidos sin ganar.", "es", dakh), "a streak at a ground is IA-359's"
+
+
+def test_a_count_hung_on_the_way_a_side_plays_at_a_ground_ia428() -> None:
+    """IA-428 (the v4 control sample of 16-dic-2026): «El momento fuera de casa de Vitesse ha sido flojo, con cinco derrotas en sus últimos
+    seis partidos» of a Vitesse with three defeats in five away (its five were of every ground), and «…mantiene su buen rendimiento en
+    casa, con su racha de diez partidos sin perder» of an AFC Telford with ten unbeaten of every ground."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    vitesse = (_form_fact("away", "Vitesse", "LLLWLL"), record("away", "Vitesse", 5, 1, 1, 3))
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *facts, home="Almere City", away="Vitesse", section="away")
+
+    assert "tells a record away of the away side" in said("El momento fuera de casa de Vitesse ha sido flojo, con cinco derrotas en sus "
+                                                          "últimos seis partidos.", "es", *vitesse)
+    assert "tells a record away of the away side" in said("Vitesse's away form has been poor, with five defeats in their last six "
+                                                          "matches.", "en", *vitesse)
+    assert said("El momento fuera de casa de Vitesse ha sido flojo, con tres derrotas en sus últimos cinco partidos.", "es", *vitesse) == ""
+    assert said("Vitesse ha sido flojo, con cinco derrotas en sus últimos seis partidos.", "es", *vitesse) == "", "no ground"
+    assert said("El rendimiento en casa del Mirandés fue bueno, con cinco derrotas de Vitesse en sus últimos seis partidos.", "es",
+                *vitesse) == "", "another club's ground"
+    telford = (record("home", "AFC Telford United", 4, 2, 2, 0),
+               F("P:dossier.teams.home", "home", "streak_unbeaten", side="home", team="AFC Telford United", n=10))
+    assert "tells a streak at home of the home side" in _said(
+        "Conviene observar si el AFC Telford United mantiene su buen rendimiento en casa, con su racha de diez partidos sin perder.", "es",
+        *telford, home="AFC Telford United", away="Worksop Town", section="closing")
+
+
+
+def test_a_list_of_results_is_judged_whole_ia430() -> None:
+    """IA-430 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): «dos victorias, un empate y cuatro derrotas en sus últimos
+    seis partidos» (seven for six), «En sus últimos seis resultados tiene una victoria, una derrota y una victoria» (three), a sequence
+    told in order that is not the side's: every count of the list is judged, not only the one before «en sus últimos N»."""
+    def said(text: str, lang: str, seq: str, *more: story.Fact) -> str:
+        return _said(text, lang, _form_fact("home", "Helmond Sport", seq), *more, home="Helmond Sport", away="Ajax")
+
+    two = F("P:dossier.teams.home", "home", "xg", side="home", team="Helmond Sport", xg_for=1.1, xg_against=1.4, n=2)
+    assert "tells 7 results for its last 6 matches" in said(
+        "Helmond Sport llega con dos victorias, un empate y cuatro derrotas en sus últimos seis partidos.", "es", "LWDLLL", two)
+    assert said("Helmond Sport llega con una victoria, un empate y cuatro derrotas en sus últimos seis partidos.", "es", "LWDLLL") == ""
+    assert "tells 3 results in order for its last 6 matches" in said(
+        "En sus últimos seis resultados tiene una victoria, una derrota y una victoria.", "es", "LWLDLW")
+    order = "Los últimos seis resultados de Helmond Sport son "
+    assert said(order + "una victoria, una derrota, un empate, dos victorias y una derrota.", "es", "WLDWWL") == "", "oldest first"
+    assert said(order + "una derrota, dos victorias, un empate, una derrota y una victoria.", "es", "WLDWWL") == "", "latest first"
+    assert "tells a list of results of the last 6 that the cited results contradict" in said(
+        order + "una derrota, una victoria, dos derrotas y dos empates.", "es", "WLDWWL")
+    assert "tells a list of results of the last 6 that the cited results contradict" in said(
+        "Over their last six matches they have two wins, two draws and two defeats.", "en", "LLLDDW")
+    assert said("Over their last six matches they have one win, two draws and three defeats.", "en", "LLLDDW") == ""
+    assert said("Helmond Sport has won its last five matches out of six, with 5 wins and 1 defeat.", "en", "LWWWWW") == "", "two numbers"
+
+
+def test_a_count_told_after_its_number_of_matches_ia431() -> None:
+    """IA-431 (the v4 sample of 16-dic-2026, 17:00 UTC): «La forma en casa de Stellenbosch en sus últimos 6 partidos muestra solo una
+    victoria», of a Stellenbosch with two wins in its last six and in its last five at home - a count said after «en sus últimos N»."""
+    form = _form_fact("home", "Stellenbosch", "LWDLWD")
+    home = F("P:dossier.teams.home", "home", "venue_record", side="home", team="Stellenbosch", n=5, wins=2, draws=1, losses=2)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home, home="Stellenbosch", away="Mamelodi Sundowns")
+
+    wrong = "tells a record of the last 6 that the cited results contradict"
+    assert wrong in said("En sus últimos seis partidos, Stellenbosch solo tiene una victoria.", "es")
+    assert wrong in said("In their last six matches, Stellenbosch have only one win.", "en")
+    assert said("En sus últimos seis partidos, Stellenbosch suma dos victorias.", "es") == ""
+    assert "tells a record at home of the home side" in said(
+        "La forma en casa de Stellenbosch en sus últimos 6 partidos muestra solo una victoria.", "es")
+    assert said("La forma en casa de Stellenbosch en sus últimos 5 partidos muestra dos victorias.", "es") == ""
+    assert said("En sus últimos seis partidos, Stellenbosch no ha logrado más de una victoria.", "es") == "", "a qualified count"
+    assert said("En sus últimos seis partidos de liga, Stellenbosch suma una victoria.", "es") == "", "in one competition"
+
+def test_the_forms_code_letters_are_not_told_in_spanish_ia429() -> None:
+    """IA-429 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): «la secuencia L, W, L, D, L, W», «resultados DLWWWL» -
+    English letters a Spanish reader takes for others («D» reads as «derrota»)."""
+    leeds = _form_fact("home", "Leeds", "DLWWWL")
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, leeds, home="Leeds", away="Ipswich")
+
+    letters = "shows the form's code letters"
+    assert letters in said("Leeds llega con la secuencia D, L, W, W, W, L en sus últimos seis partidos.", "es")
+    assert letters in said("Leeds llega con resultados DLWWWL en sus últimos seis partidos.", "es")
+    assert said("Leeds arrive with results DLWWWL in their last six matches.", "en") == "", "English readers read a form so"
+    assert said("Leeds llega con tres victorias, un empate y dos derrotas en sus últimos seis partidos.", "es") == ""
+
+
+def test_a_figure_of_one_side_tied_to_the_other_side_ia433() -> None:
+    """IA-433 (the v4 LAB sample of 17-dic-2026): «El xG del equipo local, de 1,00 por partido frente a los 1,04 encajados por Maniema
+    Union…» - the 1,04 is CR Belouizdad's own expected goals against; Maniema Union's are 0,68."""
+    home, away = "CR Belouizdad", "Maniema Union"
+    xg_home = F("P:dossier.teams.home", "home", "xg", side="home", team=home, xg_for=1.0, xg_against=1.04, n=8)
+    xg_away = F("P:dossier.teams.away", "away", "xg", side="away", team=away, xg_for=1.29, xg_against=0.68, n=5)
+    form_home = F("P:form.home", "home", "form", side="home", team=home, sequence="LDDWLW", n=6, wins=2, draws=2, losses=2,
+                  goals_for=1.67, goals_against=0.83)
+    form_away = F("P:form.away", "away", "form", side="away", team=away, sequence="WLWWWL", n=6, wins=4, draws=0, losses=2,
+                  goals_for=2.0, goals_against=0.83)
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (xg_home, xg_away)), home=home, away=away, section="risks")
+
+    wrong = "ties a figure of the home side (1,04, its cited xg_against) to the away side"
+    assert wrong in said("El xG del equipo local, de 1,00 por partido frente a los 1,04 encajados por Maniema Union, será una medida útil "
+                         "del ataque de CR Belouizdad.", "es")
+    assert "ties a figure of the home side (1.04, its cited xg_against) to the away side" in said(
+        "The home side's xG of 1.00 per match against the 1.04 conceded by Maniema Union will be a useful measure.", "en")
+    assert "ties a figure of the away side (1.29, its cited xg_for) to the home side" in said(
+        "CR Belouizdad's 1.29 expected goals per match will be tested.", "en")
+    assert "ties a figure of the away side (2,0, its cited goals_for) to the home side" in said(
+        "El ataque de Maniema Union se medirá con los 2,0 goles por partido de CR Belouizdad.", "es", form_home, form_away)
+    # the side's own figure, a figure both sides have, a figure tied by other words: they stay
+    assert said("El xG del local, de 1,00 por partido, frente a los 0,68 encajados por Maniema Union, será la medida.", "es") == ""
+    assert said("The home side's 1.00 per match against Maniema Union's 0.68 conceded will be the measure.", "en") == ""
+    assert said("CR Belouizdad ha marcado 1,67 goles por partido, frente a 2,0 de Maniema Union.", "es", form_home, form_away) == ""
+    assert said("Los dos encajan 0,83 goles por partido: los 0,83 de Maniema Union igualan a los del local.", "es", form_home,
+                form_away) == "", "both sides' figure"
+    assert said("La defensa de Maniema Union, que ha encajado 0,68 goles esperados por partido, recibe al ataque de CR Belouizdad.",
+                "es") == ""
+
+def test_a_figure_coordinated_with_a_record_and_a_first_meeting_of_sides_that_met_ia420() -> None:
+    """IA-420 (14 days of readers' chronicles): «En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6
+    goles esperados por partido frente a 1,32 concedidos» of an Enppi whose 1,6 is of every ground (13 sentences more than IA-419's), and «Es
+    el primer enfrentamiento registrado entre ambos equipos» of a Badalona II - Espanyol II that met four months before (6 sentences)."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float, n: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=n)
+
+    def hung(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._hung_figure_problem(un.fold(text), lang, list(facts)) or ""
+
+    enppi = (record("home", "Enppi", 6, 3, 1, 2), xg("home", "Enppi", 1.6, 1.32, 6))
+    es = ("En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6 goles esperados por partido frente "
+          "a 1,32 concedidos.")
+    assert "1,6, the cited xg of every ground" in hung(es, "es", *enppi)
+    assert "the cited xg of every ground" in hung("At home they have won three of their last six, with one draw and two defeats, and average "
+                                                 "1.6 expected goals per match.", "en", *enppi)
+    # with its own count, said before the verb or after the figure, it is told of other matches
+    sociedad = (record("away", "Real Sociedad", 4, 0, 0, 4), xg("away", "Real Sociedad", 1.8, 2.04, 10))
+    assert hung("Como visitante, el registro de Real Sociedad es de cuatro derrotas en cuatro partidos, y en sus últimos 10 partidos genera "
+                "1,8 goles esperados y concede 2,04 por partido.", "es", *sociedad) == ""
+    assert hung("Away, Real Sociedad have 4 defeats in 4 matches, and over their last 10 matches they create 1.8 expected goals and "
+                "concede 2.04 per match.", "en", *sociedad) == ""
+    assert hung(es.replace("concedidos.", "concedidos en sus últimos diez encuentros con estadísticas."), "es", *enppi) == ""
+    # a first meeting of two sides the story has met
+    met = inp(facts=FACTS)
+    assert "tells a first meeting of two sides that have met" in (un._first_meeting_problem(
+        un.fold("Es el primer enfrentamiento registrado entre ambos equipos en los datos disponibles."), "es", met) or "")
+    assert "tells a first meeting" in (un._first_meeting_problem(un.fold("The two sides have never met."), "en", met) or "")
+    assert un._first_meeting_problem(un.fold("Es el primer enfrentamiento de la temporada entre ambos equipos."), "es", met) is None
+    assert un._first_meeting_problem(un.fold("It is the first meeting between the two sides in the group stage."), "en", met) is None
+    alone = inp(facts=tuple(f for f in FACTS if not f.code.startswith("h2h")))
+    assert un._first_meeting_problem(un.fold("Es el primer enfrentamiento entre ambos equipos."), "es", alone) is None, "never met: true"
+    told = un.check_sentence(un.SentenceOut(text="Es el primer enfrentamiento entre ambos equipos.", refs=["P:fixture"]), lang="es",
+                             section="summary", inp=met)
+    assert told is not None and "tells a first meeting" in told
+
+
+def test_a_total_told_with_its_participle_and_an_outlet_named_but_not_cited_ia421() -> None:
+    """IA-421 (14 days of readers' chronicles): «Como local ganó los cuatro partidos disputados» (Lyon W, 16-dic), a record at one ground
+    told as all of its matches there in words IA-386 did not read; «No gana en sus últimos seis partidos y ha perdido los cuatro partidos
+    que ha jugado en casa», whose «últimos» is of the other count; and «Según diadejogo.pt, …» citing two other outlets' news."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def why(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._ground_total_problem(un.fold(text), lang, list(facts)) or ""
+
+    whole = "as all of its matches there"
+    lyon, vitesse = record("home", "Lyon W", 4, 4, 0, 0), record("home", "Vitesse", 4, 0, 0, 4)
+    assert whole in why("Como local ganó los cuatro partidos disputados.", "es", lyon)
+    assert whole in why("Como local ganó los cuatro partidos disputados. Hegerberg marcó 8 goles en 7 partidos recientes.", "es", lyon), (
+        "the «recientes» of the next sentence")
+    assert whole in why("Hegerberg marcó 8 goles en 7 partidos recientes. Como local ganó los cuatro partidos disputados.", "es", lyon)
+    assert whole in why("En sus últimos diez partidos marcó 15 goles. Como local ganó los cuatro partidos disputados y perdió uno.", "es",
+                        lyon), "a frame of another sentence"
+    assert whole in why("Como visitante ha perdido los cinco partidos disputados.", "es", record("away", "Charlton W", 5, 0, 0, 5))
+    assert whole in why("Lleva diez partidos sin perder y en casa ha ganado los cinco que ha disputado.", "es",
+                        record("home", "Rangers", 5, 5, 0, 0))
+    assert whole in why("Como visitantes han ganado los cuatro partidos que han disputado.", "es", record("away", "Goa", 4, 4, 0, 0))
+    assert whole in why("Como local ha ganado dos de los cuatro partidos disputados y ha perdido dos.", "es",
+                        record("home", "Vitesse", 4, 2, 0, 2))
+    assert whole in why("At home they have won all four matches played.", "en", lyon)
+    # the «últimos» of another count of the sentence does not make this one the last ones
+    assert whole in why("No gana en sus últimos seis partidos y ha perdido los cuatro partidos que ha jugado en casa.", "es", vitesse)
+    assert whole in why("Eyüpspor no gana en sus últimos 5 partidos y ha perdido los 5 que ha jugado en casa.", "es",
+                        record("home", "Eyüpspor", 5, 0, 0, 5))
+    # told as the last or the recorded ones, or under a frame of the last matches that holds for all the clause tells: stands
+    assert why("Ha ganado los cinco partidos que ha disputado en casa en el periodo registrado.", "es", record("home", "X", 5, 5, 0, 0)) == ""
+    assert why("Como visitante ha perdido los seis partidos disputados allí en esta muestra.", "es", record("away", "Y", 6, 0, 0, 6)) == ""
+    assert why("Ha ganado los seis encuentros disputados como local en el registro disponible.", "es", record("home", "Z", 6, 6, 0, 0)) == ""
+    assert why("En sus últimos diez partidos ha ganado cinco y ha perdido los cuatro que ha jugado como visitante.", "es",
+               record("away", "W", 4, 0, 0, 4)) == ""
+    assert why("Como local ha ganado sus últimos cuatro partidos y ha perdido los dos últimos fuera.", "es", lyon) == ""
+    assert why("Hegerberg marcó 8 goles en 7 partidos jugados.", "es", lyon) == "", "no ground"
+
+    # an outlet of the match's news named by its address, with none of its news cited
+    deia, record_pt = news(201, "RUMOR", "Ioannidis está fuera del partido, según Paulo Fonseca.", source="diadejogo.pt"), news(
+        202, "PROBABLE", "Manuel Mendonça podría perder su lugar en el once.", source="www.record.pt")
+    relay = news(203, "RUMOR", "Un medio, citando a diadejogo.pt, dice que Ioannidis no juega.", source="www.ukr.net")
+    match = inp(news=(deia, record_pt, relay))
+
+    def outlet(text: str, *refs: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang="es", section="risks", inp=match) or ""
+
+    assert "names an outlet none of the news it cites comes from ('diadejogo.pt')" in outlet(
+        "Según diadejogo.pt y record.pt, Manuel Mendonça podría perder su lugar en el once.", "E:202")
+    assert outlet("Según diadejogo.pt, Ioannidis está fuera del partido, según Paulo Fonseca; es un rumor sin confirmar.", "E:201") == ""
+    assert outlet("Un medio, citando a diadejogo.pt, dice que Ioannidis no juega; es un rumor sin confirmar.", "E:203") == "", (
+        "its claim names it")
+    assert outlet("Según Record, Manuel Mendonça podría perder su lugar en el once.", "E:202") == "", "a name with no dot is a word"
+    assert un._host("www.Record.pt") == "record.pt" and un._host("Marca") is None
+
+
+def test_todays_ground_a_count_beside_a_record_and_a_possessive_of_the_other_side_ia423() -> None:
+    """IA-423 (the v4 LAB sample of 16-dic-2026, 17:00 UTC): of the second leg of Colombia's final at Bucaramanga's ground, «Es la final
+    de vuelta…, disputada en el campo de Santa Fe, donde Bucaramanga ganó la ida 2-0 en el campo de Santa Fe» and «…obliga a Santa Fe a
+    responder en su propio campo»; «…frente a un Bishop's Stortford que llega con dos derrotas en sus últimos tres partidos», unjudged
+    because the streak's reference also cites the record at a ground; and «Su último resultado…» of Göztepe right after Amed."""
+    def said(text: str, lang: str = "es", **tie: Any) -> str:
+        of = inp(news=(), home="Bucaramanga", away="Santa Fe", competition="Primera A", tie=tie,
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Primera A", round="Clausura - Final"),))
+        return un._ground_problem(un.fold(text), lang, of, text) or ""
+
+    final = {"kind": "second_leg"}
+    assert "puts today's match at Santa Fe's ground" in said(
+        "Es la final de vuelta de la Primera A Clausura, disputada en el campo de Santa Fe, donde Bucaramanga ganó la ida 2-0 en el campo "
+        "de Santa Fe.", **final)
+    assert "tells Santa Fe to play today on its own ground" in said(
+        "La ventaja de 2-0 de Bucaramanga obliga a Santa Fe a responder en su propio campo en el partido decisivo.", **final)
+    assert "tells Santa Fe to play today on its own ground" in said(
+        "Bucaramanga's 2-0 lead forces Santa Fe to respond on their own ground in the decisive match.", "en", **final)
+    # another match's ground, told with its own words, stays
+    assert said("La ida, disputada en el estadio de Santa Fe, la ganó Bucaramanga 2-0.", **final) == ""
+    assert said("El último enfrentamiento, disputado en el campo de Santa Fe hace dos meses, terminó 2-1.", **final) == ""
+    assert said("Santa Fe ganó 2-1 en su propio campo hace dos meses.", **final) == ""
+    assert said("La vuelta, disputada en el campo de Santa Fe, decidirá el título.") == "", "the return leg of a first leg"
+    assert said("Bucaramanga recibe a Santa Fe, que responderá en su propio campo en la vuelta.") == "", "the return leg of a first leg"
+
+    # a count of all the last matches, in a sentence that also cites a record at a ground
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def form(side: str, team: str, seq: str) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"))
+
+    cited = [record("away", "Worcester City", 4, 3, 0, 1),
+             F("P:dossier.teams.away", "away", "streak_unbeaten", side="away", team="Worcester City", n=4),
+             form("home", "Bishop's Stortford", "DLWWLD")]
+    beside = ("El partido se decidirá por si el Worcester City mantiene su racha de cuatro partidos sin perder frente a un Bishop's "
+              "Stortford que llega con dos derrotas en sus últimos tres partidos.")
+    assert "that the cited results contradict" in (un._record_problem(un.fold(beside), "es", cited) or "")
+    assert un._record_problem(un.fold(beside.replace("dos derrotas", "una derrota")), "es", cited) is None
+    assert un._record_problem(un.fold("Como visitante, el Worcester City ha ganado tres de sus últimos cuatro."), "es", cited) is None, (
+        "a count at a ground is IA-384's")
+    assert un._record_problem(un.fold("It is worth following whether Worcester City keep their away record, with 3 wins in their last 4 "
+                                      "matches at this venue."), "en", cited) is None
+    assert un._record_problem(un.fold("El rendimiento visitante del Worcester City, con tres victorias en sus últimos cuatro partidos "
+                                      "allí, es la clave."), "es", cited) is None
+    assert "contradict" in (un._record_problem(un.fold(
+        "Bishop's Stortford have lost two of their last three matches and have not won most of their recent home games."), "en", cited)
+        or ""), "the ground of the next predicate is not this count's"
+
+    # «su» of the other side, named last, in a paragraph that tells both
+    data = good()
+    data["es"]["summary"] = [S("El Liverpool visita al Manchester United en la jornada 9 de la Premier League.", "P:fixture"),
+                             S("Su último resultado fue un 3-0 al Everton como visitante.", "P:results.away.1")]
+    data["en"]["summary"] = [S("Liverpool visit Manchester United on matchday 9 of the Premier League.", "P:fixture"),
+                             S("Their latest result was a 3-0 win at Everton.", "P:results.away.1")]
+    refused = un.validate(un.NarrativeOut.model_validate(data), inp())
+    assert [p.where for p in refused.problems if "(IA-423)" in p.why] == ["es.summary[1]", "en.summary[1]"]
+    data["es"]["summary"][0] = S("El Manchester United recibe al Liverpool en la jornada 9 de la Premier League.", "P:fixture")
+    data["en"]["summary"][0] = S("Manchester United host Liverpool on matchday 9 of the Premier League.", "P:fixture")
+    assert not [p for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if "(IA-423)" in p.why], (
+        "the side named last is the possessive's own")
+
+
+def test_a_paragraph_opened_by_the_possessive_of_one_side_ia434() -> None:
+    """IA-434 (the v4 LAB sample of 17-dic-2026): Almería - Valladolid's form paragraph, about both sides, opened with «Su último resultado
+    fue un empate 3-3 en casa ante el Albacete…» of Almería, right after a lead that named Valladolid last."""
+    def opened(data: dict[str, Any]) -> list[str]:
+        return [p.where for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if "(IA-434)" in p.why]
+
+    data = good()  # its head-to-head ends naming Liverpool: «…lo ganó el Liverpool por 1-2 como visitante»
+    data["es"]["risks"][0] = S("Su baja más sensible es Lisandro Martínez, lesionado en el isquiotibial.", "P:absences.home.1")
+    data["en"]["risks"][0] = S("Their most sensitive absence is Lisandro Martínez, with a hamstring injury.", "P:absences.home.1")
+    assert opened(data) == ["es.risks[0]", "en.risks[0]"]
+    data["es"]["risks"][0] = S("Su duda es Mohamed Salah, por unas molestias.", "P:absences.away.1")
+    data["en"]["risks"][0] = S("Their doubt is Mohamed Salah, with a knock.", "P:absences.away.1")
+    assert opened(data) == [], "Liverpool's, the side named last before it"
+    data = good()  # nothing before the lead
+    data["es"]["summary"] = [S("Su último resultado fue un 3-0 al Everton como visitante.", "P:results.away.1"), good()["es"]["summary"][0]]
+    data["en"]["summary"] = [S("Their latest result was a 3-0 win at Everton.", "P:results.away.1"), good()["en"]["summary"][0]]
+    assert opened(data) == ["es.summary[0]", "en.summary[0]"]
+    data = good()  # a side's own paragraph, and a sentence about both sides
+    data["es"]["home"][0] = S("Su último resultado fue una victoria 2-1 ante el Fulham en casa.", "P:results.home.1")
+    data["en"]["home"][0] = S("Their latest result was a 2-1 home win over Fulham.", "P:results.home.1")
+    data["es"]["h2h"][0] = S("Sus últimos 8 duelos dejan 2 victorias del Manchester United, 3 empates y 3 del Liverpool.", "P:h2h")
+    data["en"]["h2h"][0] = S("Their last 8 meetings brought 2 Manchester United wins, 3 draws and 3 for Liverpool.", "P:h2h")
+    assert opened(data) == []
+
+
+def test_a_figure_of_every_match_told_away_with_the_singular_goal_ia435() -> None:
+    """IA-435 (the v4 LAB sample of 17-dic-2026, 04:45 UTC): «…frente a un Osijek que ha promediado 1,0 gol por partido como visitante»
+    - the 1,0 is Osijek's figure of every match; IA-415 read «goles», not «gol»."""
+    form = F("P:form.away", "away", "form", side="away", team="NK Osijek", sequence="WLLWLW", n=6, wins=3, draws=0, losses=3,
+             goals_for=1.0, goals_against=1.83)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home="Istra 1961", away="NK Osijek", section="risks")
+
+    wrong = "tells a figure of every match (1"
+    assert wrong in said("La forma del Istra 1961 en casa se mide con un Osijek que ha promediado 1,0 gol por partido como visitante.", "es")
+    assert wrong in said("Istra 1961 face an Osijek side that has averaged 1.0 goal per match away from home.", "en")
+    assert wrong in said("El Osijek ha marcado 1,0 goles por partido como visitante.", "es"), "the plural, as before"
+    assert said("El Osijek ha marcado 1,0 gol por partido en sus últimos seis partidos.", "es") == ""
+
+
+def test_the_forms_spanish_letters_are_not_told_either_ia436() -> None:
+    """IA-436 (14 days of stored chronicles and the v4 LAB sample of 17-dic-2026): «una secuencia de GGPPGG», «G G G G E P» of a form
+    PGGGGE, «la secuencia L G G G P G» - letters again, Spanish or mixed, five of 19 not the side's form."""
+    leeds = _form_fact("home", "Leeds", "WWLLWW")
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, leeds, home="Leeds", away="Ipswich")
+
+    letters = "shows the form's code letters"
+    assert letters in said("Leeds llega con una secuencia de GGPPGG en sus últimos seis partidos.", "es")
+    assert letters in said("Sus últimos seis resultados son G, G, P, P, G, G.", "es")
+    assert letters in said("Leeds llega con la secuencia L G G P G G en sus últimos seis partidos.", "es"), "mixed"
+    assert said("Leeds llega con cuatro victorias y dos derrotas en sus últimos seis partidos.", "es") == ""
+    assert said("Leeds arrive with four wins and two defeats in their last six matches.", "en") == ""
+
+
+def test_the_matchdays_ordinal_is_its_number_in_both_languages_ia438() -> None:
+    """IA-438 (readers' chronicles of 10 to 17-dic-2026): «Partido de la sexta jornada de la UEFA Europa Conference League…» / "Match of
+    matchday 6 of the UEFA Europa Conference League…" was refused as other numbers - the lead's only sentence, so the whole chronicle."""
+    def same(es: str, en: str) -> bool:
+        return un._same_numbers(es, en, inp())
+
+    assert same("Manchester United recibe al Liverpool en la novena jornada de la Premier League.",
+                "Manchester United host Liverpool on matchday 9 of the Premier League.")
+    assert same("Manchester United recibe al Liverpool en la jornada 9 de la Premier League.",
+                "Manchester United host Liverpool on the ninth matchday of the Premier League.")
+    assert same("El partido corresponde a la sexta jornada de la fase de liga.", "The match is a sixth-day league phase fixture.")
+    assert same("Partido de la sexta jornada.", "Sixth-matchday fixture.")
+    assert not same("Manchester United recibe al Liverpool en la décima jornada de la Premier League.",
+                    "Manchester United host Liverpool on matchday 9 of the Premier League."), "another number is still refused"
+    assert same("Juega en la Segunda División desde la segunda vuelta.", "They play in the Segunda División since the second half of the "
+                "season."), "an ordinal of no matchday is no number, as before"
+
+
+def test_the_digits_of_a_sides_own_name_written_short_ia439() -> None:
+    """IA-439 (Conference League, 17-dic-2026): «Iberia 1999 perdió 0-1 en casa ante el Crvena Zvezda…» of FC Iberia 1999 was refused for
+    «numbers not in what it cites: 1999» - the name taken out only as the facts write it."""
+    last = F("P:results.away.1", "away", "result", side="away", team="FC Iberia 1999", opponent="Crvena Zvezda", venue="home",
+             goals_for=0, goals_against=1, outcome="L", competition="UEFA Europa Conference League", order=1)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, last, home="FK Jablonec", away="FC Iberia 1999", section="away")
+
+    assert said("Iberia 1999 perdió 0-1 en casa ante el Crvena Zvezda en su último partido.", "es") == ""
+    assert said("Iberia 1999 lost 0-1 at home to Crvena Zvezda in their latest match.", "en") == ""
+    assert "numbers not in what it cites: 1998" in said("Iberia 1998 perdió 0-1 en casa ante el Crvena Zvezda en su último partido.",
+                                                        "es"), "a number of no name stays refused"
+
+
+def test_a_probable_item_put_in_its_outlets_mouth_with_a_verb_is_attributed_ia441() -> None:
+    """IA-441 (Copa del Rey, 17-dic-2026): «Sports Mole indica que…», «Sport señala que…» were refused as «a probable item told as a fact»,
+    and the chronicle of Real Madrid with them: the outlet named with its verb is the attribution the rule asks for."""
+    claim = "Mohamed Salah está en duda por unas molestias en el tobillo."
+    probable = inp(news=(news(102, "PROBABLE", claim, source="Sports Mole"),))
+
+    def verdict_of(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["E:102"]), lang=lang, section="risks", inp=probable)
+
+    told = "a probable item told as a fact (attribute it)"
+    assert verdict_of(claim) == told, "without its outlet it is told as a fact"
+    assert verdict_of("Sports Mole indica que Mohamed Salah está en duda por unas molestias en el tobillo.") is None
+    assert verdict_of("Sports Mole señala que Mohamed Salah está en duda por unas molestias en el tobillo.") is None
+    assert verdict_of("Sports Mole says Mohamed Salah is a doubt with an ankle problem.", "en") is None
+    assert verdict_of("Mohamed Salah is a doubt with an ankle problem.", "en") == told
+    assert verdict_of("El Liverpool no cuenta con Mohamed Salah, en duda por unas molestias en el tobillo.") == told, "«no cuenta con» is no outlet"
+    assert verdict_of("Se confirma que Mohamed Salah está en duda por unas molestias en el tobillo.") == told, "nor is «se confirma»"
+    said = inp(news=(news(103, "PROBABLE", "Wesley Saïd está en duda por una lesión en el muslo.", source="Sports Mole"),))
+    named = un.SentenceOut(text="Wesley Saïd is a doubt with a thigh injury.", refs=["E:103"])
+    assert un.check_sentence(named, lang="en", section="risks", inp=said) == told, "«Saïd» folds to «said», and is no outlet"
+
+
+def test_a_players_place_on_the_pitch_that_no_fact_gives_ia437() -> None:
+    """IA-437 (the v4 LAB sample of 17-dic-2026 and 14 days of stored chronicles): «La condición física de N. Mujakic marcará el centro del
+    campo y la defensa del Erzurumspor FK», «…el ataque de Cardiff podría perder a uno de sus jugadores clave» (of a defender) - the
+    provider gives an absence's name, status and reason, never the player's position."""
+    home, away = "Başakşehir", "Erzurumspor FK"
+    mujakic = F("P:absences.away.2", "away", "absence", side="away", team=away, player="N. Mujakic", status="doubtful",
+                reason="Muscle Injury", kind="injury", key=True)
+    bayram = F("P:absences.home.2", "home", "absence", side="home", team=home, player="E. Bayram", status="out",
+               reason="Knee Injury", kind="injury", key=True)
+    scorer = F("P:dossier.players.home", "home", "top_scorer", side="home", team=home, player="E. Bayram", goals=5, matches=10)
+
+    def said(text: str, lang: str, *facts: story.Fact, news_items: tuple[un.NewsItem, ...] = ()) -> str:
+        cited = facts or (mujakic,)
+        of = inp(news=news_items, home=home, away=away, facts=cited)
+        refs = sorted({f.ref for f in cited} | {n.ref for n in news_items})
+        return un.check_sentence(un.SentenceOut(text=text, refs=refs), lang=lang, section="risks", inp=of) or ""
+
+    place = "tells a player's place on the pitch"
+    assert place in said("La condición física de N. Mujakic, que es duda, marcará el centro del campo y la defensa del Erzurumspor FK.", "es")
+    assert place in said("N. Mujakic es duda, por lo que el ataque del Erzurumspor FK podría perder a uno de sus jugadores.", "es")
+    assert place in said("N. Mujakic is a doubt, so Erzurumspor FK's defence could be without a key player.", "en")
+    assert place in said("Erzurumspor FK, con N. Mujakic en duda, puede perder presencia ofensiva.", "es")
+    # no line said, the other side's line, a news item that says it, the attack of a side without its scorer
+    assert said("N. Mujakic es duda por una lesión muscular en el Erzurumspor FK.", "es") == ""
+    assert said("Conviene observar el ataque de Başakşehir frente a un Erzurumspor FK con N. Mujakic en duda.", "es") == ""
+    gazzetta = un.NewsItem(301, "E:301", "lineup", "PROBABLE", "away", "Según Gazzetta, Mujakic es duda y el centro del campo cambia.",
+                           "media", "c" * 64, None, False, "Gazzetta")
+    assert said("Según Gazzetta, N. Mujakic es duda y el centro del campo del Erzurumspor FK puede cambiar.", "es", mujakic,
+                news_items=(gazzetta,)) == ""
+    assert said("Sin E. Bayram, que ha marcado 5 goles en 10 partidos, el ataque de Başakşehir pierde sus goles.", "es", bayram,
+                scorer) == ""
+    assert place in said("Sin E. Bayram, la defensa de Başakşehir pierde a un jugador clave.", "es", bayram, scorer), "not the attack"
+
+
+def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
+    """IA-415: the v4 sample of 16-dic-2026 told «la racha sin derrotas de Chennaiyin en casa» (a defeat in its last six there), «las derrotas
+    que ha sufrido fuera» of a Häcken W with none away, and «sus 1,36 goles esperados por partido en casa» of a Lecce whose 1,36 is its
+    figure of every match. 14 days of readers' chronicles told the last one 9 times (Fortuna Sittard, Athletic, Pafos…)."""
+    def record(side: str, team: str, n: int, w: int, d: int, lost: int) -> story.Fact:
+        return F(f"P:dossier.teams.{side}", side, "venue_record", side=side, team=team, n=n, wins=w, draws=d, losses=lost)
+
+    def result(side: str, team: str, order: int, venue: str, outcome: str) -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, order=order, venue=venue, outcome=outcome,
+                 opponent="Rival FC", competition="Liga", goals_for=1 if outcome != "L" else 0, goals_against=1 if outcome != "W" else 0)
+
+    def xg(side: str, team: str, xg_for: float, xg_against: float) -> story.Fact:
+        return F(f"P:xg.{side}", side, "xg", side=side, team=team, xg_for=xg_for, xg_against=xg_against, n=10)
+
+    def form(side: str, team: str, seq: str, gf: float, ga: float) -> story.Fact:
+        return F(f"P:form.{side}", side, "form", side=side, team=team, sequence=seq, n=len(seq), wins=seq.count("W"),
+                 draws=seq.count("D"), losses=seq.count("L"), goals_for=gf, goals_against=ga)
+
+    def streak(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._streak_venue_problem(un.fold(text), lang, list(facts)) or ""
+
+    def own(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._own_at_ground_problem(un.fold(text), lang, list(facts)) or ""
+
+    def figure(text: str, lang: str, *facts: story.Fact) -> str:
+        return un._per_match_at_ground_problem(un.fold(text), lang, list(facts)) or ""
+
+    # the side's name between a streak and its ground (IA-359 widened)
+    che = "El partido medirá la racha sin derrotas de Chennaiyin en casa ante un Inter Kashi que encaja mucho."
+    assert "tells a streak at home of the home side" in streak(che, "es", record("home", "Chennaiyin", 6, 3, 2, 1))
+    assert streak(che, "es", record("home", "Chennaiyin", 6, 3, 3, 0)) == ""
+    assert "tells a streak at home of the home side" in streak("It will test the unbeaten run of Chennaiyin at home.", "en",
+                                                               record("home", "Chennaiyin", 6, 3, 2, 1))
+    assert "of the away side" in streak("Se verá la racha sin derrotas de Inter Kashi en casa.", "es", record("home", "Chennaiyin", 6, 3, 2, 1),
+                                        record("away", "Inter Kashi", 4, 1, 1, 2))  # its record away does not tell its home
+    assert streak("Lleva cinco partidos sin perder en sus últimos cinco partidos de liga en casa.", "es",
+                  record("home", "Sporting Clube de Portugal", 5, 3, 2, 0)) == ""
+    # defeats, wins or draws told as the side's own at a ground
+    hac = "Conviene seguir si Häcken W evita las derrotas que ha sufrido fuera."
+    assert "does not have" in own(hac, "es", record("away", "Häcken W", 3, 1, 2, 0))
+    assert own(hac, "es", record("away", "Häcken W", 3, 1, 1, 1)) == ""
+    assert "does not have" in own("Häcken W will try to avoid the defeats it has suffered away.", "en", record("away", "Häcken W", 3, 1, 2, 0))
+    assert "no cited record" in own("Conviene seguir si Häcken W corrige sus derrotas como visitante.", "es",
+                                    form("away", "Häcken W", "WLWDLW", 1.5, 1.2))
+    assert own("Conviene seguir si Häcken W evita las derrotas fuera de casa.", "es", record("away", "Häcken W", 3, 1, 2, 0)) == ""
+    assert own("Häcken W sumó sus victorias en casa.", "es", result("away", "Häcken W", 1, "home", "W")) == ""
+    # a figure of every match told at one ground (the readers' chronicles) ...
+    assert "the cited xg of every ground" in figure("El Lecce llega con sus 1,36 goles esperados por partido en casa.", "es",
+                                                    xg("home", "Lecce", 1.36, 1.2))
+    assert "as one at home" in figure("Fortuna Sittard ha encajado 1,73 goles esperados por partido en casa en sus últimos diez partidos.",
+                                      "es", xg("home", "Fortuna Sittard", 1.15, 1.73))
+    assert "as one at home" in figure("El Athletic ha ganado dos de sus tres partidos en casa y promedia 1,96 goles esperados por partido "
+                                      "como local.", "es", record("home", "Athletic Club", 3, 2, 0, 1), xg("home", "Athletic Club", 1.96, 1.2))
+    assert "as one away" in figure("Pafos have conceded 2.88 expected goals per match away in their last 10 matches with statistics.", "en",
+                                   xg("away", "Pafos", 1.07, 2.88))
+    assert "the cited form of every ground" in figure("El registro fuera de casa de Lorient mostrará si puede mantener los 0,83 goles "
+                                                      "recibidos por partido como visitante.", "es", form("away", "Lorient", "WDLWDL", 0.67, 0.83))
+    assert "as one at home" in figure("En casa, el Lecce genera 1,4 goles esperados por partido.", "es", xg("home", "Lecce", 1.36, 1.2))
+    # ... and not a record at a ground beside a figure of every match (the first replay read these 10 as one: all true)
+    assert figure("Al-Qadisiyah FC ganó 5 de sus 6 partidos como visitante y promedia 2,34 goles esperados por partido en sus últimos 10.",
+                  "es", record("away", "Al-Qadisiyah FC", 6, 5, 1, 0), xg("away", "Al-Qadisiyah FC", 2.34, 1.42)) == ""
+    assert figure("Real Madrid has won all five of its away matches and averages 2.89 expected goals per match in its last ten with "
+                  "statistics.", "en", xg("away", "Real Madrid", 2.89, 1.05)) == ""
+    assert figure("Córdoba ha ganado sus cuatro partidos en casa esta temporada y promedia 3 goles por partido en su forma reciente.", "es",
+                  form("home", "Cordoba", "DWDWWW", 3.0, 1.17)) == ""
+    assert figure("Chippa United tiene 1 victoria, 3 empates y 2 derrotas en sus últimos 6 partidos en casa, y promedia 0,68 goles esperados "
+                  "a favor y 0,93 en contra en sus últimos 10 partidos.", "es", xg("home", "Chippa United", 0.68, 0.93)) == ""
+    assert figure("El Lecce marca 2,10 goles por partido en casa.", "es", xg("home", "Lecce", 1.36, 1.2)) == ""  # not a cited figure
+    # wired into the check of every sentence
+    lecce = xg("home", "Lecce", 1.36, 1.2)
+    why = un.check_sentence(un.SentenceOut(text="El Lecce llega con sus 1,36 goles esperados por partido en casa.", refs=["P:xg.home"]),
+                            lang="es", section="home", inp=inp(news=(), home="Lecce", away="Inter", facts=(lecce,))) or ""
+    assert "a figure of every match" in why, why
+    hk = record("away", "Häcken W", 3, 1, 2, 0)
+    why = un.check_sentence(un.SentenceOut(text=hac, refs=["P:dossier.teams.away"]), lang="es", section="closing",
+                            inp=inp(news=(), home="Lyon W", away="Häcken W", facts=(hk,))) or ""
+    assert "does not have" in why, why
+
+
 def test_a_count_at_one_ground_is_told_from_its_record_ia384() -> None:
     """IA-384: 14 days of readers' chronicles told counts of results AT ONE GROUND that nothing cited gives - «Lokomotiva ha ganado dos
     de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa», from forms of every
@@ -1886,7 +2713,31 @@ def test_a_contradiction_named_with_its_reports_is_called_one_ia048(lang: str, t
     that stood between them («Reports on Mohamed Salah conflict»)."""
     contradictory = inp(news=(news(101, "CONFIRMED", INJURY, title=TITLE), news(102, "PROBABLE", DOUBT), news(104, "CONTRADICTORY", RUMOUR)))
     assert un.check_sentence(un.SentenceOut(text=text, refs=["E:104"]), lang=lang, section="risks", inp=contradictory) is None
-    assert _risk(text, lang) is None, "a rumour is called one by the same words"
+    assert "none of them is CONTRADICTORY" in (_risk(text, lang) or ""), "IA-424: a rumour is never called a contradiction"
+
+
+def test_news_are_called_contradictory_only_when_one_of_them_is_ia424() -> None:
+    """IA-424 (14 days of readers' chronicles to 16-dic-2026): «hay informaciones contradictorias» of items that agree, of different
+    players or of a single item - a clash no source reports. Whether items contradict each other is the classifier's to say
+    (``CONTRADICTORY``); a cited claim that tells the clash itself («aunque otras fuentes lo dan de baja») is only reported."""
+    table = "Según la tabla de bajas, Juan Bernat aparece como baja del Eibar."
+    radio = "Beteve indica que el Eibar no contará con Juan Bernat."
+    clash = "Según el club, Juan Bernat entrenó con normalidad, aunque otras fuentes lo dan de baja."
+    items = inp(news=(news(201, "RUMOR", table), news(202, "RUMOR", radio), news(203, "CONTRADICTORY", table), news(204, "RUMOR", clash),
+                      news(205, "PROBABLE", radio)))
+
+    def why(text: str, *refs: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="risks", inp=items)
+
+    said = "but none of them is CONTRADICTORY"
+    assert said in (why("Hay informaciones contradictorias sobre la baja de Juan Bernat, rumores sin confirmar.", "E:201", "E:202") or "")
+    assert said in (why("There are conflicting reports on Juan Bernat, unconfirmed rumours.", "E:201", "E:202", lang="en") or "")
+    assert said in (why("Las informaciones sobre Juan Bernat no coinciden, según Beteve.", "E:205") or "")
+    assert said in (why("Reports on Juan Bernat conflict, according to Beteve.", "E:205", lang="en") or "")
+    assert why("Hay informaciones contradictorias sobre la baja de Juan Bernat.", "E:201", "E:203") is None, "one is CONTRADICTORY"
+    assert why("Las fuentes difieren sobre Juan Bernat: un rumor sin confirmar lo da de baja.", "E:204") is None, "the claim tells it"
+    assert why("Un rumor sin confirmar da de baja a Juan Bernat.", "E:201", "E:202") is None, "a rumour called a rumour"
+    assert why("Según Beteve, el Eibar no contará con Juan Bernat.", "E:205") is None
 
 
 @pytest.mark.parametrize(("lang", "text"), [
@@ -2044,6 +2895,99 @@ def test_a_section_left_empty_or_too_many_sentences_taken_out_is_still_refused_i
     for section, i in (("summary", 0), ("home", 0), ("h2h", 0), ("risks", 0), ("away", 0)):
         set_text(many, "es", section, i, "Es seguro que pasa algo en este partido.", many["es"][section][i]["refs"])
     assert not _salvage(many)[1].ok, "more than a third of the sentences is no longer the same chronicle"
+
+
+def test_a_sentence_left_pointing_back_at_one_taken_out_goes_too_ia413() -> None:
+    """IA-413: in 14 days of readers' chronicles, 46 kept by IA-264 had a sentence left pointing back at one taken out right before it -
+    «Antes perdió 0-2 como visitante…» once the side's latest results went, «Otro rumor sin confirmar…» once the first rumour went. It goes
+    too, in both languages, and counts as taken out (the one-in-three share applies)."""
+    data = good()
+    set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")  # a forbidden word: taken out
+    set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    refused, kept = _salvage(data)
+    assert not refused.ok and kept.ok, [p.as_json() for p in kept.problems]
+    assert kept.content is not None
+    for lang in ("es", "en"):
+        home = next(s for s in kept.content[lang] if s["key"] == "home")["sentences"]
+        assert len(home) == 1, f"{lang}: the sentence taken out and the one pointing back at it go, the first stays"
+    assert any("taken out (IA-413)" in p.why for p in kept.dropped), "the one pointing back is recorded as taken out"
+    # pointing back in one language is enough; nothing taken out before it: it stays
+    data = good()
+    set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    one = _salvage(data)[1]
+    assert one.ok and one.content is not None
+    assert len(next(s for s in one.content["es"] if s["key"] == "home")["sentences"]) == 1
+    data = good()
+    set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    assert verdict(data).ok, "a sentence that points back at one still there is fine"
+    # the share of IA-264 counts it: three taken out and the one pointing back is more than a third of eleven
+    data = good()
+    set_text(data, "es", "home", 1, "Es seguro que Lisandro Martínez se pierde el partido.")
+    set_text(data, "es", "home", 2, "Además, Marca confirma que se pierde el partido.")
+    set_text(data, "en", "home", 2, "Also, Marca confirms he will miss the match.")
+    set_text(data, "es", "away", 1, "Es seguro que Salah es duda.", ["P:absences.away.1", "P:absences.away.2"])
+    set_text(data, "es", "h2h", 1, "Es seguro que el último cruce lo ganó el Liverpool.", ["P:h2h.meeting.1"])
+    refused, kept = _salvage(data)
+    assert not kept.ok and kept is refused, "with the sentence pointing back, more than a third of the chronicle goes"
+    data["es"]["home"][2]["text"] = "Marca confirma que se pierde el partido."
+    data["en"]["home"][2]["text"] = "Marca confirms he will miss the match."
+    assert _salvage(data)[1].ok, "without it, three of eleven is within the share"
+
+
+def test_a_possessive_left_after_the_other_side_goes_too_ia417() -> None:
+    """IA-417: «Su último resultado fue un empate 4-4 como visitante…» of Leganés stayed right after a sentence of Real Sociedad II once the
+    one that named Leganés was taken out (v4, 5-dic-2026), and Al Hilal's «Su último resultado…» right after Pyramids in the LAB of 16-dic.
+    In a paragraph that tells both sides, a sentence that opens with «Su / Sus», "Its / Their" right after one taken out goes too when
+    the side it is about is not the last side named before it, or nothing is left before it; in a side's own paragraph «su» is that side."""
+    gone_es = S("Es seguro que el Manchester United pierde a Lisandro Martínez.", "P:absences.home.1")  # a forbidden word: taken out
+    gone_en = S("Manchester United will surely be without Lisandro Martínez.", "P:absences.home.1")
+    his_es = S("Su baja más importante es Lisandro Martínez, lesionado en el isquiotibial.", "P:absences.home.1")
+    his_en = S("Their most important absence is Lisandro Martínez, with a hamstring injury.", "P:absences.home.1")
+
+    def risks(kept: un.Verdict, lang: str) -> list[str]:
+        assert kept.content is not None
+        return [x["text"] for x in next(s for s in kept.content[lang] if s["key"] == "risks")["sentences"]]
+
+    # right after Liverpool, named last: the reader would give Liverpool the absence of Manchester United's
+    data = good()
+    data["es"]["risks"][1], data["en"]["risks"][1] = dict(gone_es), dict(gone_en)
+    data["es"]["risks"][2], data["en"]["risks"][2] = dict(his_es), dict(his_en)
+    refused, kept = _salvage(data)
+    assert not refused.ok and kept.ok, [p.as_json() for p in kept.problems]
+    assert risks(kept, "es") == [good()["es"]["risks"][0]["text"]] and len(risks(kept, "en")) == 1, "it goes in both languages"
+    assert any(p.why.startswith("taken out (IA-417): its possessive follows the other side") for p in kept.dropped)
+    # the same side named last: it stays
+    data["es"]["risks"][0] = S("La baja de Lisandro Martínez es la más sensible del Manchester United.", "P:absences.home")
+    data["en"]["risks"][0] = S("Lisandro Martínez's absence is the most sensitive for Manchester United.", "P:absences.home")
+    refused, kept = _salvage(data)
+    assert kept.ok and len(risks(kept, "es")) == 2, [p.as_json() for p in kept.problems]
+    # nothing left before it: it goes
+    data = good()
+    data["es"]["risks"][0], data["en"]["risks"][0] = dict(gone_es), dict(gone_en)
+    data["es"]["risks"][1], data["en"]["risks"][1] = dict(his_es), dict(his_en)
+    kept = _salvage(data)[1]
+    assert kept.ok and risks(kept, "es") == [good()["es"]["risks"][2]["text"]], [p.as_json() for p in kept.problems]
+    assert any("first word of what is left of its paragraph" in p.why for p in kept.dropped)
+    # «su rival» is the other side by its own words
+    data = good()
+    data["es"]["risks"][1], data["en"]["risks"][1] = dict(gone_es), dict(gone_en)
+    data["es"]["risks"][2] = S("Su rival, el Manchester United, no tendrá a Lisandro Martínez.", "P:absences.home.1")
+    data["en"]["risks"][2] = S("Their opponents, Manchester United, will be without Lisandro Martínez.", "P:absences.home.1")
+    kept = _salvage(data)[1]
+    assert kept.ok and len(risks(kept, "es")) == 2, [p.as_json() for p in kept.problems]
+    # in the side's own paragraph «su» is that side, whatever was taken out before it
+    data = good()
+    data["es"]["home"][0] = S("Es seguro que el Manchester United ganó 2-1 al Fulham en casa.", "P:results.home.1")
+    kept = _salvage(data)[1]
+    assert kept.ok and kept.content is not None, [p.as_json() for p in kept.problems]
+    home = next(s for s in kept.content["es"] if s["key"] == "home")["sentences"]
+    assert home[0]["text"].startswith("Su baja más importante"), "the side's paragraph keeps its «su»"
+    # a sentence about both sides or none is not judged by it
+    both = un.SentenceOut(text="Sus dos últimos cruces terminaron con victoria del Liverpool.", refs=["P:h2h.meeting.1"])
+    assert un._owner_lost([both], 0, set(), "es", "h2h", inp()) is None
 
 
 def test_a_structural_fault_is_never_salvaged_ia264() -> None:
@@ -2535,7 +3479,8 @@ def test_a_chronicle_whose_faults_are_all_in_its_head_to_head_keeps_without_it_i
     def keep(data: dict[str, Any], **flags: Any) -> tuple[un.Verdict, un.Verdict]:
         out = un.NarrativeOut.model_validate(data)
         refused = un.validate(out, inp())
-        return refused, un.salvage(out, inp(), refused, **({"trim_over": un.V3.trim_over, "whole_h2h": un.V3.whole_h2h} | flags))
+        opts: dict[str, Any] = {"trim_over": un.V3.trim_over, "whole_h2h": un.V3.whole_h2h} | flags  # IA-422 (mypy 2.5)
+        return refused, un.salvage(out, inp(), refused, **opts)
 
     assert un.V3.whole_h2h and not un.Spec("v", "s", {}, un.NarrativeOut, un.SECTIONS).whole_h2h, "the readers' chronicle only"
     data = good()
@@ -2580,3 +3525,575 @@ def test_a_chronicle_whose_faults_are_all_in_its_head_to_head_keeps_without_it_i
     for i in (0, 1):
         set_text(no_away, "es", "away", i, "Es seguro que el Liverpool gana fuera.", no_away["es"]["away"][i]["refs"])
     assert not keep(no_away)[1].ok
+
+
+def test_todays_ground_told_before_tras_and_the_first_leg_after_it_ia442() -> None:
+    """IA-442 (the v4 LAB sample of 17-dic-2026): «…el partido de vuelta de la eliminatoria, disputado en el campo de Colon Santa Fe tras el
+    empate 1-1 de la ida» - the second leg was at Deportivo Madryn's ground; the first leg after «tras» made IA-423 read the ground as its."""
+    def said(text: str, lang: str = "es") -> str:
+        of = inp(news=(), home="Deportivo Madryn", away="Colon Santa Fe", competition="Primera Nacional", tie={"kind": "second_leg"},
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Primera Nacional", round="Final"),))
+        return un._ground_problem(un.fold(text), lang, of, text) or ""
+
+    assert "puts today's match at Colon Santa Fe's ground" in said(
+        "Es la final de la Primera Nacional, el partido de vuelta de la eliminatoria, disputado en el campo de Colon Santa Fe tras el empate "
+        "1-1 de la ida.")
+    assert "puts today's match at Colon Santa Fe's ground" in said(
+        "It is the final of the Primera Nacional, the second leg, played at Colon Santa Fe's ground after the 1-1 draw of the first leg.", "en")
+    # the first leg's ground, told as the first leg's, stays
+    assert said("La ida, disputada en el campo de Colon Santa Fe tras un largo parón, terminó 1-1.") == ""
+    assert said("Es la vuelta de la final, tras el empate 1-1 de la ida en el campo de Colon Santa Fe.") == ""
+
+
+def test_the_latest_meeting_told_with_another_meetings_score_ia443() -> None:
+    """IA-443 (the v4 LAB sample of 17-dic-2026): «El último duelo, hace más de 2 años en la 2. Bundesliga, lo ganó el Elversberg 4-2 en su
+    campo; hace 21 meses, Hamburger SV y Elversberg empataron 0-0 en Hamburgo» - the 4-2 is meeting 2; the latest is the 0-0."""
+    meetings = (F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Hamburger SV", away="SV Elversberg", goals_home=0, goals_away=0,
+                  winner="draw", home_was="away", months_ago=21, competition="2. Bundesliga"),
+                F("P:h2h.meeting.2", "h2h", "h2h_meeting", home="SV Elversberg", away="Hamburger SV", goals_home=4, goals_away=2,
+                  winner="home", home_was="home", months_ago=26, competition="2. Bundesliga"))
+    refs = [f.ref for f in meetings]
+
+    def said(text: str, lang: str = "es") -> str:
+        return un._latest_meeting_problem(un.fold(text), lang, refs, meetings) or ""
+
+    assert "the '4-2' of meeting 2" in said("El último duelo, hace más de 2 años en la 2. Bundesliga, lo ganó el Elversberg 4-2 en su campo; "
+                                            "hace 21 meses, Hamburger SV y Elversberg empataron 0-0 en Hamburgo.")
+    assert "the '4-2' of meeting 2" in said("The latest meeting, over two years ago, was a 4-2 Elversberg win at home; 21 months ago they "
+                                            "drew 0-0 in Hamburg.", "en")
+    assert said("El último duelo terminó 0-0 en Hamburgo hace 21 meses; antes, el Elversberg ganó 4-2 en su campo.") == ""
+    assert said("El más reciente terminó 0-0, y antes el Elversberg ganó 4-2 en su campo.") == "", "each score in its own clause"
+    assert said("El último duelo fue hace 21 meses en Hamburgo, y antes el Elversberg ganó 4-2.") == "", "no score in the latest's clause"
+    # the latest before another one, and the latest of a kind, are other claims (two readers' chronicles of 14 days)
+    assert said("Empataron 0-0 en Hamburgo hace 21 meses, y el más reciente antes de ese, un 4-2, lo ganó el Elversberg.") == ""
+    assert said("They drew 0-0 in Hamburg 21 months ago, and the most recent meeting before that was a 4-2 Elversberg win.", "en") == ""
+    assert said("Empataron 0-0 en Hamburgo, y la victoria más reciente fue el 4-2 del Elversberg en su campo.") == ""
+    assert said("They drew 0-0 in Hamburg; the most recent win was Elversberg's 4-2 at home.", "en") == ""
+
+
+def test_the_opponent_of_a_next_match_that_no_fact_gives_ia444() -> None:
+    """IA-444 (the v4 LAB sample of 17-dic-2026): «Morecambe jugará después en campo de Spennymoor Town en 7 días» - a next match says
+    when, where and in which competition, never against whom."""
+    nxt = F("P:schedule.home.next", "context", "next_match", side="home", team="Morecambe", competition="National League - North",
+            days_after=7, home=False)
+    result = F("P:results.home.2", "home", "result", side="home", team="Morecambe", opponent="Spennymoor Town", venue="away",
+               goals_for=1, goals_against=0, outcome="W", competition="National League - North", order=2)
+    of = inp(news=(), home="Morecambe", away="Harborough Town", competition="National League - North", facts=(nxt, result))
+
+    def said(text: str, *cited: story.Fact) -> str:
+        return un._next_opponent_problem(text, cited or (nxt,), of) or ""
+
+    assert "names the opponent of a next match ('Spennymoor Town')" in said(
+        "Morecambe jugará después en campo de Spennymoor Town en 7 días, mientras que Harborough Town recibirá a un rival en casa en 7 días.")
+    assert "('Spennymoor Town')" in said("Morecambe's next match is away at Spennymoor Town in seven days.")
+    assert said("Morecambe jugará su próximo partido como visitante dentro de 7 días, en la National League North.") == ""
+    assert said("Morecambe, que ganó 1-0 en el campo de Spennymoor Town, jugará fuera dentro de 7 días.", nxt, result) == "", (
+        "a side a cited result carries")
+    assert un._next_opponent_problem("Morecambe ganó 1-0 en el campo de Spennymoor Town.", (result,), of) is None, "no next match cited"
+
+
+def test_goals_let_in_or_scored_in_a_cited_result_are_that_results_ia445() -> None:
+    """IA-445 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): «El Torquay encajó dos goles en su última derrota ante el Dover…» of a 2-3 at
+    home - Torquay scored two and let in three; «dos» is no checked quantity and 2 is the result's own goals for."""
+    lost = F("P:results.home.1", "home", "result", side="home", team="Torquay", opponent="Dover", venue="home", goals_for=2,
+             goals_against=3, outcome="L", competition="National League - South", order=1)
+    scorer = F("P:dossier.players.home", "home", "top_scorer", side="home", team="Torquay", player="Aaron Jarvis", goals=6, minutes=812,
+               matches=10)
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (lost,)), home="Torquay", away="Tonbridge Angels")
+
+    wrong = "of a result that is 2-3 against Dover"
+    assert wrong in said("El Torquay encajó dos goles en su última derrota ante el Dover, así que su defensa es el otro punto a seguir.", "es")
+    assert wrong in said("Torquay conceded two goals in their last defeat, against Dover, so their defence is the other thing to watch.", "en")
+    assert wrong in said("El Torquay perdió 2-3 en casa ante el Dover, que le marcó dos goles.", "es"), "read from the Dover's side"
+    assert wrong in said("Dover scored two goals at Torquay in a 2-3 home defeat.", "en")
+    assert wrong in said("En su última derrota, ante el Dover, encajó dos goles.", "es"), "the Dover after «ante» is no subject"
+    assert wrong in said("En su última derrota ante el Dover encajó dos goles.", "es")
+    assert said("El Torquay perdió 2-3 en casa ante el Dover, donde marcó dos goles.", "es") == "", "the side's, after «donde»"
+    assert said("Torquay lost 2-3 at home to Dover, scoring two goals.", "en") == ""
+    assert said("El Torquay encajó tres goles en su última derrota ante el Dover.", "es") == ""
+    assert said("El Torquay perdió 2-3 en casa ante el Dover, que le marcó tres goles.", "es") == ""
+    assert said("Torquay scored two goals in their last defeat, against Dover.", "en") == ""
+    assert said("Aaron Jarvis marcó dos goles en la derrota 2-3 ante el Dover.", "es", lost, scorer) == "", "a player's, not the result's"
+    assert said("El Torquay encajó dos goles en sus últimos tres partidos.", "es") == "", "no result's"
+
+
+def test_a_figure_tied_to_a_side_by_a_clause_on_its_name_ia446() -> None:
+    """IA-446 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): «…se enfrenta a un Crawley Town que ha encajado 1,33 por partido» - the
+    1,33 is York's own goals against; Crawley's are 1,0. IA-433 read only «de / del / por» after the figure."""
+    york = F("P:form.home", "home", "form", side="home", team="York", sequence="WDLWWL", n=6, ppg=1.67, goals_for=2.17,
+             goals_against=1.33, wins=3, draws=1, losses=2)
+    crawley = F("P:form.away", "away", "form", side="away", team="Crawley Town", sequence="WDDLWD", n=6, ppg=1.5, goals_for=1.0,
+                goals_against=1.0, wins=2, draws=3, losses=1)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, york, crawley, home="York", away="Crawley Town", section="risks")
+
+    wrong = "ties a figure of the home side (1"
+    assert wrong in said("Conviene observar cómo el ataque de York, que marcó 2,17 goles por partido en sus últimos seis, se enfrenta a un "
+                         "Crawley Town que ha encajado 1,33 por partido en el mismo periodo.", "es")
+    assert wrong in said("It is worth watching how York's attack, which scored 2.17 goals per game in its last six, fares against a "
+                         "Crawley Town side that has conceded 1.33 per game over the same stretch.", "en")
+    assert wrong in said("La defensa del Crawley Town, que ha recibido 1,33 por partido, se medirá con York.", "es")
+    assert said("Conviene observar cómo el ataque de York, que marcó 2,17 goles por partido en sus últimos seis, se enfrenta a un "
+                "Crawley Town que ha encajado 1,00 por partido en el mismo periodo.", "es") == "", "Crawley's own"
+    assert said("York's attack faces Crawley Town, who have conceded 1.00 per game.", "en") == ""
+
+
+def test_a_possessive_after_a_preposition_that_opens_the_sentence_ia447() -> None:
+    """IA-447 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): Maccabi Netanya - Beitar Jerusalem's form paragraph opened with «En sus
+    últimos 5 partidos en casa…» of Maccabi Netanya right after «Beitar Jerusalem es 5.º», and told Beitar's «En sus últimos 4 partidos
+    como visitante…» right after a sentence that named Maccabi Netanya."""
+    def problems(data: dict[str, Any], code: str) -> list[str]:
+        return [p.where for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if f"({code})" in p.why]
+
+    data = good()  # its head-to-head ends naming Liverpool: «…lo ganó el Liverpool por 1-2 como visitante»
+    data["es"]["risks"][0] = S("En sus últimos 5 partidos ha ganado 3, empatado 1 y perdido 1.", "P:form.home")
+    data["en"]["risks"][0] = S("In their last 5 matches they have won 3, drawn 1 and lost 1.", "P:form.home")
+    assert problems(data, "IA-434") == ["es.risks[0]", "en.risks[0]"]
+    data["es"]["risks"][0] = S("En sus últimos 5 partidos, el Manchester United ha ganado 3, empatado 1 y perdido 1.", "P:form.home")
+    data["en"]["risks"][0] = S("In their last 5 matches, Manchester United have won 3, drawn 1 and lost 1.", "P:form.home")
+    assert problems(data, "IA-434") == [], "it names its own side"
+    data = good()  # «…pueden pesar en el Liverpool», then Manchester United's record
+    data["es"]["risks"][1] = S("En sus últimos 5 partidos ha ganado 3, empatado 1 y perdido 1.", "P:form.home")
+    data["en"]["risks"][1] = S("In their last 5 matches they have won 3, drawn 1 and lost 1.", "P:form.home")
+    assert problems(data, "IA-423") == ["es.risks[1]", "en.risks[1]"]
+    data["es"]["risks"][1] = S("En sus últimos 5 partidos el Liverpool no ha perdido.", "P:form.away")
+    data["en"]["risks"][1] = S("In their last 5 matches Liverpool have not lost.", "P:form.away")
+    assert problems(data, "IA-423") == []
+
+
+def test_one_match_told_as_the_last_one_ia448() -> None:
+    """IA-448 (the v4 LAB samples of 16 and 17-dic-2026): «En sus últimos 1 enfrentamientos…» - one match told as «the last N»."""
+    h2h = F("P:h2h", "h2h", "h2h", n=1, home="York", home_wins=1, draws=0, away="Crawley Town", away_wins=0)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, h2h, home="York", away="Crawley Town", section="h2h")
+
+    assert "tells one match as the last 1" in said("En sus últimos 1 enfrentamientos, York ganó 1.", "es")
+    assert "tells one match as the last 1" in said("In their last 1 meetings, York won 1.", "en")
+    assert "last 1" not in said("En el único enfrentamiento entre los dos, ganó York.", "es")
+    assert "last 1" not in said("In their only meeting, York won.", "en")
+
+
+def test_the_spanish_v_among_the_forms_letters_ia449() -> None:
+    """IA-449 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «una secuencia de GVVDVV» of a form LWWLWW and «EDDEVE» of LDDLWD passed:
+    the letters IA-436 refuses lacked the «V» of «victoria»."""
+    form = F("P:form.home", "home", "form", side="home", team="Cleethorpes Town", sequence="LWWLWW", n=6, ppg=2.0, goals_for=2.33,
+             goals_against=1.33, wins=4, draws=0, losses=2)
+
+    def said(text: str) -> str:
+        return _said(text, "es", form, home="Cleethorpes Town", away="Leek Town")
+
+    assert "shows the form's code letters ('GVVDVV')" in said(
+        "En sus últimos seis partidos, Cleethorpes Town suma una secuencia de GVVDVV, con cuatro victorias y dos derrotas.")
+    assert "shows the form's code letters ('V, V, D')" in said("Cleethorpes Town suma V, V, D en sus últimos tres partidos.")
+    assert "code letters" not in said("En sus últimos seis partidos, Cleethorpes Town suma cuatro victorias y dos derrotas.")
+    vvv = F("P:form.home", "home", "form", side="home", team="VVV Venlo", sequence="WWLDWW", n=6, ppg=2.17, goals_for=1.5,
+            goals_against=0.83, wins=4, draws=1, losses=1)
+    assert "code letters" not in _said("El VVV ha ganado cuatro de sus últimos seis partidos.", "es", vvv, home="VVV Venlo",
+                                       away="Den Bosch"), "a word of a name: VVV Venlo"
+    assert "code letters" not in _said("Las alineaciones probables de Feyenoord y de GVVV son rumores sin confirmar.", "es", vvv,
+                                       home="Feyenoord", away="GVVV Veenendaal"), "a word of a name: GVVV Veenendaal"
+
+
+def test_a_figure_tied_to_the_opponent_with_no_name_ia450() -> None:
+    """IA-450 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «…Ironi Tiberias… frente a una defensa que ha encajado 1,33 por encuentro»
+    - the defence is Ironi Kiryat Shmona's (0,83); the 1,33 is Ironi Tiberias's own goals against."""
+    home = F("P:form.home", "home", "form", side="home", team="Ironi Tiberias", sequence="DDDWLD", n=6, ppg=1.17, goals_for=1.17,
+             goals_against=1.33, wins=1, draws=4, losses=1)
+    away = F("P:form.away", "away", "form", side="away", team="Ironi Kiryat Shmona", sequence="DWLLDD", n=6, ppg=1.0, goals_for=0.67,
+             goals_against=0.83, wins=1, draws=3, losses=2)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, home, away, home="Ironi Tiberias", away="Ironi Kiryat Shmona", section="risks")
+
+    wrong = "ties a figure of the home side (1"
+    assert wrong in said("Conviene observar si Ironi Tiberias mantiene su producción ofensiva de 1,17 goles por partido frente a una "
+                         "defensa que ha encajado 1,33 por encuentro.", "es")
+    assert wrong in said("It is worth watching whether Ironi Tiberias keep scoring 1.17 goals per game against a defence that has "
+                         "conceded 1.33 per match.", "en")
+    assert said("Conviene observar si Ironi Tiberias mantiene su producción ofensiva de 1,17 goles por partido frente a una defensa que "
+                "ha encajado 0,83 por encuentro.", "es") == "", "Ironi Kiryat Shmona's own"
+
+
+def test_a_player_told_absent_whom_nothing_cited_gives_ia451() -> None:
+    """IA-451 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «…si el Trabzonspor puede sobrellevar la ausencia de Mohamed Salah, que ha
+    marcado 4 goles en 9 partidos recientes» - it cites his goals; no fact gives him out and the news that do are rumours."""
+    scorer = F("P:dossier.players.away", "away", "top_scorer", side="away", team="Trabzonspor", player="Mohamed Salah", goals=4,
+               minutes=723, matches=9)
+    out = F("P:absences.away.1", "away", "absence", side="away", team="Trabzonspor", player="Fabinho", status="out", reason="Injury",
+            kind="injury", key=True)
+    rumour = news(201, "RUMOR", "Según Fanatik, Mohamed Salah no viajará a Belgrado por una lesión.", source="Fanatik")
+    of = inp(news=(rumour,), home="FK Crvena Zvezda", away="Trabzonspor", competition="UEFA Europa Conference League", facts=(scorer, out))
+
+    def said(text: str, lang: str, *refs: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="risks", inp=of) or ""
+
+    wrong = "tells the absence of 'Mohamed Salah'"
+    assert wrong in said("Los puntos a seguir son si el Trabzonspor puede sobrellevar la ausencia de Mohamed Salah, que ha marcado 4 "
+                         "goles en 9 partidos recientes.", "es", "P:dossier.players.away")
+    assert wrong in said("The key is whether Trabzonspor can cope with the absence of Mohamed Salah, who has scored 4 goals in 9 recent "
+                         "matches.", "en", "P:dossier.players.away")
+    assert wrong in said("Trabzonspor will feel Salah's absence.", "en", "P:dossier.players.away")
+    assert "absence of" not in said("La baja de Fabinho pesa en el Trabzonspor.", "es", "P:absences.away.1")
+    assert "absence of" not in said("Según Fanatik, un rumor sin confirmar, la ausencia de Mohamed Salah pesaría en el Trabzonspor.", "es",
+                                    "E:201"), "a cited news item: the news checks judge it"
+
+
+def test_a_figure_of_the_side_that_scorers_of_both_sides_face_ia452() -> None:
+    """IA-452 (the v4 LAB sample of 17-dic-2026, 10:45 UTC): «Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores
+    recientes, se enfrentan a un equipo que ha encajado 1,67 goles por partido en sus últimos seis» - the 1,67 is FC Copenhagen's own
+    goals against and A. Cornelius plays for it; the side he faces, Universitatea Craiova, concede 1,17."""
+    home = F("P:form.home", "home", "form", side="home", team="Universitatea Craiova", sequence="DWLWWW", n=6, ppg=2.17, goals_for=2.17,
+             goals_against=1.17, wins=4, draws=1, losses=1)
+    away = F("P:form.away", "away", "form", side="away", team="FC Copenhagen", sequence="LDLDDL", n=6, ppg=0.5, goals_for=0.5,
+             goals_against=1.67, wins=0, draws=3, losses=3)
+    baiaram = F("P:dossier.players.home", "home", "top_scorer", side="home", team="Universitatea Craiova", player="Ștefan Baiaram",
+                goals=4, minutes=530, matches=8)
+    cornelius = F("P:dossier.players.away", "away", "top_scorer", side="away", team="FC Copenhagen", player="A. Cornelius", goals=2,
+                  minutes=418, matches=6)
+    of = inp(news=(), home="Universitatea Craiova", away="FC Copenhagen", competition="UEFA Europa Conference League",
+             facts=(home, away, baiaram, cornelius))
+
+    def said(text: str, lang: str, *refs: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="risks", inp=of) or ""
+
+    both = "to the side that scorers of both sides face"
+    assert both in said("Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores recientes, se enfrentan a un equipo "
+                        "que ha encajado 1,67 goles por partido en sus últimos seis.", "es",
+                        "P:dossier.players.home", "P:dossier.players.away", "P:form.away")
+    assert both in said("It is worth watching how Ștefan Baiaram and A. Cornelius, the two recent scorers, face a side that has "
+                        "conceded 1.67 goals per game in its last six.", "en",
+                        "P:dossier.players.home", "P:dossier.players.away", "P:form.away")
+    one = "ties a figure of the home side (1,17"
+    assert one in said("Ștefan Baiaram, con 4 goles en 8 partidos recientes, se enfrenta a una defensa que ha encajado 1,17 goles por "
+                       "partido.", "es", "P:dossier.players.home", "P:form.home"), "Baiaram faces Copenhagen, not his own side"
+    assert said("Ștefan Baiaram, con 4 goles en 8 partidos recientes, se enfrenta a una defensa que ha encajado 1,67 goles por partido.",
+                "es", "P:dossier.players.home", "P:form.away") == "", "FC Copenhagen's own: the side he faces"
+    level = F("P:form.away", "away", "form", side="away", team="FC Copenhagen", sequence="LDLDDL", n=6, ppg=0.5, goals_for=0.5,
+              goals_against=1.17, wins=0, draws=3, losses=3)
+    of = inp(news=(), home="Universitatea Craiova", away="FC Copenhagen", competition="UEFA Europa Conference League",
+             facts=(home, level, baiaram, cornelius))
+    assert said("Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores recientes, se enfrentan a un equipo que ha "
+                "encajado 1,17 goles por partido en sus últimos seis.", "es",
+                "P:dossier.players.home", "P:dossier.players.away", "P:form.away") == "", "both sides concede 1,17"
+
+
+def test_the_last_one_in_the_singular_and_before_the_numbers_ia453() -> None:
+    """IA-453: «En su último 1 enfrentamiento», "In their last 1 meeting" (the 13th v4 LAB sample) - and read before the numbers, so the
+    model is told why («numbers not in what it cites: 1» told it nothing)."""
+    meeting = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Bengaluru", away="East Bengal II", goals_home=3, goals_away=3,
+                winner="draw", home_was="away", months_ago=8, competition="Indian Super League", after_extra_time=None)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, meeting, home="Bengaluru", away="East Bengal II", section="h2h")
+
+    wrong = "tells one match as the last 1"
+    assert wrong in said("In their last 1 meeting, which ended 3-3 at East Bengal II's ground 8 months ago, neither side won.", "en")
+    assert wrong in said("En su último 1 enfrentamiento, empataron 3-3 en el campo de East Bengal II hace 8 meses.", "es")
+    assert wrong in said("En sus últimos 1 enfrentamientos, el único encuentro reciente fue un empate 3-3 en el campo de East Bengal II "
+                         "hace 8 meses.", "es"), "told why, not «numbers not in what it cites: 1»"
+    assert said("El único enfrentamiento entre ambos, hace 8 meses en la Indian Super League, terminó 3-3 en el campo de East Bengal "
+                "II.", "es") == ""
+
+
+def test_todays_opponent_named_as_the_opponent_of_a_next_match_ia454() -> None:
+    """IA-454 (the 13th v4 LAB sample, 17-dic-2026): «Después, Bursaspor jugará como visitante ante Ümraniyespor en la Türkiye Kupasi
+    dentro de 4 días…» - both next matches are away; the calendar never says against whom."""
+    home = F("P:schedule.home.next", "context", "next_match", side="home", team="Bursaspor", competition="Türkiye Kupasi", days_after=4,
+             home=False)
+    away = F("P:schedule.away.next", "context", "next_match", side="away", team="Ümraniyespor", competition="Türkiye Kupasi",
+             days_after=4, home=False)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, home, away, home="Bursaspor", away="Ümraniyespor", section="context")
+
+    wrong = "as the opponent of a next match"
+    assert wrong in said("Después, Bursaspor jugará como visitante ante Ümraniyespor en la Türkiye Kupasi dentro de 4 días, y "
+                         "Ümraniyespor también visitará en esa competición en 4 días.", "es")
+    assert wrong in said("Bursaspor visitan después al Ümraniyespor cuatro días después de este partido.", "es")
+    assert wrong in said("Next, Bursaspor will play away against Ümraniyespor in the Türkiye Kupasi in 4 days.", "en")
+    assert said("Bursaspor juega después en la Türkiye Kupasi, dentro de 4 días y como visitante, y Ümraniyespor también visitará en esa "
+                "competición en 4 días.", "es") == ""
+    assert said("Tras recibir hoy a Ümraniyespor, Bursaspor jugará como visitante en la Türkiye Kupasi dentro de 4 días.", "es") == ""
+    assert said("After hosting Ümraniyespor today, Bursaspor play away in the Türkiye Kupasi in 4 days.", "en") == ""
+
+
+def test_the_away_side_called_todays_host_ia455() -> None:
+    """IA-455 (the 13th v4 LAB sample, 17-dic-2026): «Es la vuelta de la final de la Copa Colombia, con América de Cali como anfitrión
+    tras ganar la ida 1-0 en su estadio» - Once Caldas hosts the second leg."""
+    intro = F("P:fixture", "context", "match_intro", competition="Copa Colombia", round="Final", neutral=None)
+    leg = F("P:dossier.context.second_leg", "context", "first_leg", home_goals=0, away_goals=1)
+    of = replace(inp(news=(), home="Once Caldas", away="America de Cali", competition="Copa Colombia", facts=(intro, leg)),
+                 tie={"kind": "second_leg", "round_size": 2})
+
+    def said(text: str, lang: str) -> str:
+        out = un.SentenceOut(text=text, refs=["P:fixture", "P:dossier.context.second_leg"])
+        return un.check_sentence(out, lang=lang, section="context", inp=of) or ""
+
+    wrong = "as today's host"
+    assert wrong in said("Es la vuelta de la final de la Copa Colombia, con America de Cali como anfitrión tras ganar la ida 1-0 en su "
+                         "estadio.", "es")
+    assert wrong in said("It is the second leg of the Copa Colombia final, with America de Cali as hosts after winning the first leg 1-0 "
+                         "at their ground.", "en")
+    assert said("La ida la ganó America de Cali como anfitrión, 1-0.", "es") == "", "a past match"
+    assert said("Once Caldas, como anfitrión, recibe a America de Cali en la vuelta de la final.", "es") == ""
+
+
+def test_the_only_match_of_a_final_of_two_legs_ia456() -> None:
+    """IA-456 (the 13th v4 LAB sample, 17-dic-2026): «La final se juega como partido de vuelta de la eliminatoria, y es el único partido
+    de la final» of the second leg of the Primera Nacional's final (the first leg was 1-1)."""
+    intro = F("P:fixture", "context", "match_intro", competition="Primera Nacional", round="Final", neutral=None)
+    leg = F("P:dossier.context.second_leg", "context", "first_leg", home_goals=1, away_goals=1)
+
+    def said(text: str, lang: str, kind: str) -> str:
+        of = replace(inp(news=(), home="Deportivo Madryn", away="Colon Santa Fe", competition="Primera Nacional",
+                         facts=(intro, leg) if kind == "second_leg" else (intro,)), tie={"kind": kind, "round_size": 2})
+        return un.check_sentence(un.SentenceOut(text=text, refs=["P:fixture"]), lang=lang, section="context", inp=of) or ""
+
+    wrong = "says the round is settled in one match"
+    assert wrong in said("La final se juega como partido de vuelta de la eliminatoria, y es el único partido de la final.", "es",
+                         "second_leg")
+    assert wrong in said("It is the second leg and the only match of the final.", "en", "second_leg")
+    assert said("Es el único partido de la final, en el campo de Deportivo Madryn.", "es", "single_match") == "", "a final of one match"
+
+
+def test_a_result_told_as_frequent_of_both_sides_ia457() -> None:
+    """IA-457 (the 13th v4 LAB sample, 17-dic-2026): «Ambos equipos han empatado con frecuencia recientemente…» of a Baladiyyat Al
+    Mehalla with no draw in its last six."""
+    home = F("P:form.home", "home", "form", side="home", team="Baladiyyat Al Mehalla", sequence="WLLWWL", n=6, wins=3, draws=0,
+             losses=3, ppg=1.5, goals_for=0.67, goals_against=0.67)
+    away = F("P:form.away", "away", "form", side="away", team="El Seka El Hadid", sequence="LLDDDW", n=6, wins=1, draws=3, losses=2,
+             ppg=1.0, goals_for=0.83, goals_against=1.33)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, home, away, home="Baladiyyat Al Mehalla", away="El Seka El Hadid", section="closing")
+
+    wrong = "tells both sides' draws as frequent"
+    assert wrong in said("Ambos equipos han empatado con frecuencia recientemente, y sus promedios de 0,67 y 0,83 goles por partido "
+                         "apuntan a un duelo cerrado.", "es")
+    assert wrong in said("Both sides have drawn often recently.", "en")
+    assert "as frequent" not in said("Ambos equipos han perdido con frecuencia en sus últimos seis partidos.", "es"), "three and two"
+
+
+def test_a_figure_of_every_match_told_in_those_matches_of_a_ground_ia458() -> None:
+    """IA-458 (the 13th v4 LAB sample, 17-dic-2026): «…el Egnatia ha empatado tres y perdido dos, sin victorias; sus goles esperados son
+    1,36 a favor y 1,20 en contra por partido en esos cinco» - the expected goals are of its five matches with statistics, every ground."""
+    record = F("P:dossier.teams.away", "away", "venue_record", side="away", team="Egnatia Rrogozhine", where="away", wins=0, draws=3,
+               losses=2, n=5)
+    xg = F("P:xg.away", "away", "xg", side="away", team="Egnatia Rrogozhine", xg_for=1.36, xg_against=1.2, n=5)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, xg, home="SC Braga", away="Egnatia Rrogozhine", section="form")
+
+    wrong = "to the matches of its record at a ground"
+    assert wrong in said("En sus últimos cinco partidos como visitante el Egnatia Rrogozhine ha empatado tres y perdido dos, sin victorias; "
+                         "sus goles esperados son 1,36 a favor y 1,20 en contra por partido en esos cinco.", "es")
+    assert wrong in said("In its last five away matches Egnatia Rrogozhine drew three and lost two; its expected goals are 1.36 for and 1.20 "
+                         "against per match in those five.", "en")
+    assert said("En sus últimos cinco partidos como visitante el Egnatia Rrogozhine ha empatado tres y perdido dos; sus goles esperados "
+                "son 1,36 a favor y 1,20 en contra por partido en sus últimos cinco partidos con estadísticas.", "es") == ""
+
+
+def test_a_run_told_by_its_noun_with_no_number_ia459() -> None:
+    """IA-459 (the 13th v4 LAB sample, 17-dic-2026): «Dulwich Hamlet busca cortar su serie de derrotas…» - its last two were a draw and a
+    defeat."""
+    form = F("P:form.home", "home", "form", side="home", team="Dulwich Hamlet", sequence="LLDWDL", n=6, wins=1, draws=2, losses=3, ppg=0.83,
+             goals_for=1.83, goals_against=2.33)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home="Dulwich Hamlet", away="Ramsgate", section="closing")
+
+    wrong = "tells a run of the last matches of the home side"
+    assert wrong in said("Dulwich Hamlet busca cortar su serie de derrotas y mejorar su registro en casa.", "es")
+    assert wrong in said("Dulwich Hamlet look to end their losing run.", "en")
+    assert said("Dulwich Hamlet busca cortar su mala racha: una victoria en sus últimos seis partidos.", "es") == ""
+
+
+def test_the_solidity_at_a_ground_that_took_it_to_a_run_ia460() -> None:
+    """IA-460 (the 13th v4 LAB sample, 17-dic-2026): «…la solidez en casa que lo ha llevado a 10 partidos sin perder» of a Bursaspor whose
+    ten unbeaten were of every ground (four at home)."""
+    record = F("P:dossier.teams.home", "home", "venue_record", side="home", team="Bursaspor", where="home", wins=4, draws=0, losses=0, n=4)
+    run = F("P:dossier.teams.home.streak", "home", "streak_unbeaten", side="home", team="Bursaspor", n=10)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, run, home="Bursaspor", away="Umraniyespor", section="closing")
+
+    wrong = "tells a streak at home of the home side"
+    assert wrong in said("Conviene observar si Bursaspor mantiene la solidez en casa que lo ha llevado a 10 partidos sin perder.", "es")
+    assert wrong in said("Bursaspor's strength at home, which has taken them to 10 games unbeaten, is the point to watch.", "en")
+    assert said("Bursaspor lleva 10 partidos sin perder y ha ganado sus últimos 4 partidos en casa.", "es") == ""
+
+
+def test_a_figure_of_every_match_that_a_side_holds_at_a_ground_ia461() -> None:
+    """IA-461 (the 13th v4 LAB sample, 17-dic-2026): «…reducir los 2,33 goles encajados por partido que acumula como local» - the 2,33 is
+    Nyiregyhaza's figure of every match."""
+    form = F("P:form.home", "home", "form", side="home", team="Nyiregyhaza", sequence="LDLLWL", n=6, wins=1, draws=1, losses=4, ppg=0.67,
+             goals_for=1.83, goals_against=2.33)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, form, home="Nyiregyhaza", away="Vasas", section="closing")
+
+    wrong = "tells a figure of every match (2"
+    assert wrong in said("Conviene observar si Nyiregyhaza logra reducir los 2,33 goles encajados por partido que acumula como local.", "es")
+    assert wrong in said("It is worth watching whether Nyiregyhaza can cut the 2.33 goals per match that they have conceded at home.", "en")
+    assert said("Conviene observar si Nyiregyhaza logra reducir los 2,33 goles encajados por partido que acumula en sus últimos seis.",
+                "es") == ""
+
+
+def test_the_digits_of_a_cited_opponents_name_ia462() -> None:
+    """IA-462 (the 13th v4 LAB sample, 17-dic-2026): a sentence of Grasshoppers' results was taken out for «numbers not in what it cites:
+    1893» - the FC Basel 1893 it beat 2-1, named in other words than the provider's («el Basilea 1893»)."""
+    result = F("P:results.home.3", "home", "result", side="home", team="Grasshoppers", opponent="FC Basel 1893", venue="home", goals_for=2,
+               goals_against=1, outcome="W", order=3)
+    assert _said("Antes, Grasshoppers ganó 2-1 en casa al Basilea 1893.", "es", result, home="Grasshoppers", away="FC Luzern",
+                 section="form") == ""
+    assert "numbers not in what it cites: 1894" in _said("Antes, Grasshoppers ganó 2-1 en casa al Basilea 1894.", "es", result,
+                                                         home="Grasshoppers", away="FC Luzern", section="form")
+
+
+def test_an_only_meeting_of_a_head_to_head_of_several_ia463() -> None:
+    """IA-463 (the 14th v4 LAB sample, 17-dic-2026): «Su único enfrentamiento reciente fue el empate 1-1 en Colon Santa Fe, y antes Colon
+    Santa Fe ganó 2-1 en Madryn hace 5 meses» of a head-to-head of five meetings."""
+    h2h = F("P:h2h", "h2h", "h2h", n=5, home="Deportivo Madryn", home_wins=1, draws=2, away="Colon Santa Fe", away_wins=2)
+    latest = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Deportivo Madryn", away="Colon Santa Fe", goals_home=1, goals_away=1,
+               winner="draw", home_was="away", months_ago=1, competition="Primera Nacional")
+    before = F("P:h2h.meeting.2", "h2h", "h2h_meeting", home="Deportivo Madryn", away="Colon Santa Fe", goals_home=1, goals_away=2,
+               winner="away", home_was="home", months_ago=5, competition="Primera Nacional")
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (h2h, latest, before)), home="Deportivo Madryn", away="Colon Santa Fe", section="h2h")
+
+    wrong = "tells an only meeting of two sides whose head-to-head has 5"
+    assert wrong in said("Su único enfrentamiento reciente fue el empate 1-1 en el campo de Colon Santa Fe, y antes Colon Santa Fe ganó "
+                         "2-1 en el campo de Deportivo Madryn hace 5 meses.", "es")
+    assert wrong in said("Their only recent meeting was a 1-1 draw at Colon Santa Fe.", "en")
+    assert said("El único enfrentamiento de esta temporada terminó 1-1 en el campo de Colon Santa Fe.", "es") == "", "of the season"
+    two = replace(h2h, params={**h2h.params, "n": 2, "home_wins": 0, "draws": 1, "away_wins": 1})
+    assert said("Los dos únicos enfrentamientos registrados dan una victoria a Colon Santa Fe y un empate.", "es", two, latest, before) == ""
+    one = replace(h2h, params={**h2h.params, "n": 1, "home_wins": 0, "draws": 1, "away_wins": 0})
+    assert said("En el único duelo registrado entre ambos, empataron 1-1 en el campo de Colon Santa Fe.", "es", one, latest) == ""
+
+
+def test_a_run_of_wins_or_defeats_told_with_its_count_before_it_ia464() -> None:
+    """IA-464 (the 14th v4 LAB sample, 17-dic-2026): «…si Cheshunt logra cortar su racha de seis derrotas seguidas fuera de casa» of a
+    Cheshunt that lost its last six, five of them away (its record away: 0-0-5 in five)."""
+    record = F("P:dossier.teams.away", "away", "venue_record", side="away", team="Cheshunt", where="away", wins=0, draws=0, losses=5, n=5)
+    form = _form_fact("away", "Cheshunt", "LLLLLL")
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, form, home="Maldon & Tiptree", away="Cheshunt", section="closing")
+
+    wrong = "tells a streak away of the away side that no cited record of its matches there gives"
+    assert wrong in said("Otro punto a seguir es si Cheshunt logra cortar su racha de seis derrotas seguidas fuera de casa.", "es")
+    assert wrong in said("Another point is whether Cheshunt can end their run of six straight defeats away from home.", "en")
+    assert said("Otro punto a seguir es si Cheshunt logra cortar su racha de cinco derrotas seguidas fuera de casa.", "es") == ""
+    assert said("Another point is whether Cheshunt can end their run of five defeats in a row away from home.", "en") == ""
+
+
+def test_a_figure_of_one_player_hung_on_two_ia465() -> None:
+    """IA-465 (the 14th v4 LAB sample, 17-dic-2026): «Bernardo Vilar y B. Davis, con 4 goles en 8 partidos recientes, son las principales
+    amenazas ofensivas a seguir» of a Bernardo Vilar with 2 goals in 7 and a B. Davis with 4 in 8."""
+    vilar = F("P:dossier.players.home", "home", "top_scorer", side="home", team="Prachuap", player="Bernardo Vilar", goals=2, minutes=628,
+              matches=7)
+    davis = F("P:dossier.players.away", "away", "top_scorer", side="away", team="Uthai Thani", player="B. Davis", goals=4, minutes=693,
+              matches=8)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, vilar, davis, home="Prachuap", away="Uthai Thani", section="closing")
+
+    wrong = "hangs on two players a figure of one: 4 is b. davis's alone"
+    assert wrong in said("Bernardo Vilar y B. Davis, con 4 goles en 8 partidos recientes, son las principales amenazas ofensivas a seguir.",
+                         "es")
+    assert wrong in said("Bernardo Vilar and B. Davis, with 4 goals in 8 recent matches, are the main attacking threats to watch.", "en")
+    assert said("Bernardo Vilar y B. Davis, con 2 y 4 goles respectivamente, son las principales amenazas ofensivas a seguir.", "es") == ""
+    assert said("Bernardo Vilar y B. Davis, con 2 y 4 goles en sus partidos recientes, son las amenazas a seguir.", "es") == "", "each its own"
+    assert said("Bernardo Vilar y B. Davis, que ha marcado 4 goles en 8 partidos recientes, son las amenazas a seguir.", "es") == ""
+
+
+def test_goals_over_the_last_matches_that_their_results_do_not_sum_to_ia466() -> None:
+    """IA-466 (the 14th v4 LAB sample, 17-dic-2026, and v4's shadow chronicles): «Horoya llega con una derrota 0-3 en casa y solo un gol
+    marcado en sus dos últimos partidos fuera de casa» of a Horoya whose last two away were 0-0 and 0-1; «Lorient have not scored more
+    than one goal in their last six matches» of a Lorient with a 2-0 among its last three."""
+    def result(side: str, team: str, order: int, opponent: str, venue: str, gf: int, ga: int) -> story.Fact:
+        return F(f"P:results.{side}.{order}", side, "result", side=side, team=team, opponent=opponent, venue=venue, goals_for=gf,
+                 goals_against=ga, outcome="W" if gf > ga else "D" if gf == ga else "L", order=order)
+
+    horoya = (result("away", "Horoya", 1, "Pyramids FC", "home", 0, 3), result("away", "Horoya", 2, "Al Hilal Omdurman", "away", 0, 0),
+              result("away", "Horoya", 3, "Al Merreikh", "away", 0, 1))
+
+    def said(text: str, lang: str, *facts: story.Fact, home: str = "Maghreb Fes", away: str = "Horoya") -> str:
+        return _said(text, lang, *(facts or horoya), home=home, away=away, section="closing")
+
+    assert "tells 1 goal(s) scored over the away side's last 2 matches there, whose results give 0" in said(
+        "Horoya llega con una derrota 0-3 en casa y solo un gol marcado en sus dos últimos partidos fuera de casa.", "es")
+    assert said("Horoya llega con una derrota 0-3 en casa y solo un gol encajado en sus dos últimos partidos fuera de casa.", "es") == ""
+    lorient = (result("away", "Lorient", 1, "Paris Saint Germain", "away", 0, 2), result("away", "Lorient", 2, "Rennes", "home", 1, 1),
+               result("away", "Lorient", 3, "Le Havre", "away", 2, 0), _form_fact("away", "Lorient", "WLDWDL"))
+    assert "tells at most 1 goal(s) scored in each of the away side's last 6 matches, and one of them has 2" in said(
+        "Lorient have not scored more than one goal in their last six matches.", "en", *lorient, home="Strasbourg", away="Lorient")
+    assert said("Lorient have not scored more than two goals in their last three matches.", "en", *lorient, home="Strasbourg",
+                away="Lorient") == ""
+
+
+def test_a_run_of_the_side_faced_with_only_one_side_named_ia467() -> None:
+    """IA-467 (the LAB of IA-463, 17-dic-2026): «…frente a un equipo que no pierde en sus últimos tres partidos» of a Fagiano Okayama that
+    lost 0-3 two matches before, in a sentence that names only Kyoto Sanga."""
+    kyoto = _form_fact("home", "Kyoto Sanga", "WWLLLL")
+    fagiano = _form_fact("away", "Fagiano Okayama", "WWDDLD")
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, kyoto, fagiano, home="Kyoto Sanga", away="Fagiano Okayama", section="closing")
+
+    assert "of the last 3 that the cited results contradict" in said(
+        "El partido medirá si Kyoto Sanga puede convertir su registro en casa en un resultado frente a un equipo que no pierde en sus "
+        "últimos tres partidos.", "es")
+    assert "the last 3" in said("The match will show whether Kyoto Sanga can turn their home record into a result against a side that "
+                                "has not lost in their last three matches.", "en")
+    assert said("El partido medirá si Kyoto Sanga puede ganar frente a un equipo que no gana en sus últimos tres partidos.", "es") == ""
+    assert said("Kyoto Sanga, un equipo que no gana en sus últimos cuatro partidos, recibe a Fagiano Okayama.", "es") == "", "its own"
+    assert said("Kyoto Sanga host a Fagiano side that has not won in six matches.", "en") == "", "a side named («a Vaduz side»)"
+
+
+def test_more_meetings_told_than_the_head_to_head_has_ia468() -> None:
+    """IA-468 (the LAB of IA-463, 17-dic-2026): «En sus últimos 3 enfrentamientos, Gyori ETO FC ganó 3-2…» of a head-to-head of ONE
+    meeting (the 3 is «hace 3 meses»)."""
+    h2h = F("P:h2h", "h2h", "h2h", n=1, home="Budapest Honved", home_wins=0, draws=0, away="Gyori ETO FC", away_wins=1)
+    meeting = F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Budapest Honved", away="Gyori ETO FC", goals_home=2, goals_away=3,
+                winner="away", home_was="away", months_ago=3, competition="NB I")
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (h2h, meeting)), home="Budapest Honved", away="Gyori ETO FC", section="h2h")
+
+    wrong = "tells 3 meetings of a head-to-head of 1"
+    assert wrong in said("En sus últimos 3 enfrentamientos, Gyori ETO FC ganó 3-2 en su propio campo a Budapest Honved, hace 3 meses en "
+                         "la NB I.", "es")
+    assert wrong in said("In their last 3 meetings, Gyori ETO FC beat Budapest Honved 3-2 at home 3 months ago in the NB I.", "en")
+    assert said("En su último enfrentamiento, hace 3 meses en la NB I, Gyori ETO FC ganó 3-2 en su propio campo a Budapest Honved.",
+                "es") == ""
+    eight = replace(h2h, params={**h2h.params, "n": 8, "home_wins": 3, "draws": 2, "away_wins": 3})
+    assert said("En sus últimos 8 enfrentamientos, Budapest Honved ha ganado 3, empatado 2 y perdido 3 ante Gyori ETO FC.", "es",
+                eight) == ""
+
+
+def test_a_figure_of_every_match_joined_to_a_record_at_a_ground_ia469() -> None:
+    """IA-469 (the LAB of IA-463, 17-dic-2026): «…la solidez de ST Mirren en casa, con una sola victoria en sus últimos cinco partidos en
+    casa y una media de 2,05 goles esperados en contra» - the 2,05 is of its ten matches with statistics, every ground."""
+    record = F("P:dossier.teams.home", "home", "venue_record", side="home", team="ST Mirren", where="home", wins=1, draws=1, losses=3, n=5)
+    xg = F("P:xg.home", "home", "xg", side="home", team="ST Mirren", xg_for=1.27, xg_against=2.05, n=10)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, record, xg, home="ST Mirren", away="Falkirk", section="closing")
+
+    wrong = "joined to the record at a ground before it"
+    assert wrong in said("El partido pondrá a prueba la solidez de ST Mirren en casa, con una sola victoria en sus últimos cinco partidos "
+                         "en casa y una media de 2,05 goles esperados en contra.", "es")
+    assert wrong in said("The match will test ST Mirren at home, with one win in their last five home matches and an average of 2.05 "
+                         "expected goals against.", "en")
+    assert said("ST Mirren tiene una sola victoria en sus últimos cinco partidos en casa y una media de 2,05 goles esperados en contra en "
+                "sus últimos 10 partidos con estadísticas.", "es") == "", "with its own count"
+    assert _said("ST Mirren have not won in their last five matches, and they average 1.27 expected goals for and 2.05 against.", "en",
+                 record, xg, _form_fact("home", "ST Mirren", "WLLDLL"), home="ST Mirren", away="Falkirk", section="closing") == "", \
+        "no ground: the scan of 14 days"

@@ -356,7 +356,7 @@ def summarize(samples: list[Sample], seconds: float) -> dict[str, Any]:
         "latency_ms": stats(lat) | {"mean": round(statistics.fmean(lat), 1) if lat else 0},
         "mb_transferred": round(sum(s.nbytes for s in samples) / 1e6, 1),
         "pages": {p: stats(v) for p, v in sorted(by_page.items())},
-        "slowest_paths": sorted(({"path": p} | stats(v) for p, v in by_path.items()), key=lambda r: -r["p95"])[:6],
+        "slowest_paths": sorted(({"path": p} | stats(v) for p, v in by_path.items()), key=lambda r: -float(r["p95"]))[:6],
     }
 
 

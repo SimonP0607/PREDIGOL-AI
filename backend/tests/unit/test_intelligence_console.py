@@ -120,9 +120,11 @@ def test_enforce_alone_is_not_a_veto_in_force() -> None:
                              ai_enforcement=enforcement(False), published_picks=0, switches=[], worker_ledger=svc.NO_DATA)
     assert shadow.ai_mode.reads_as == "enforce" and not shadow.ai_mode.at_default
     with pytest.raises(ValueError, match="should be sin_comprobar"):
-        contract.Shadow(**(shadow.__dict__ | {"published_picks": contract.ReadFailure(error="QueryCanceled")}))
+        failed: dict[str, Any] = shadow.__dict__ | {"published_picks": contract.ReadFailure(error="QueryCanceled")}  # IA-422 (mypy 2.5)
+        contract.Shadow(**failed)
     with pytest.raises(ValueError, match="should be no_se_cumple"):
-        contract.Shadow(**(shadow.__dict__ | {"breaks": ["ai_enforced"]}))
+        broken: dict[str, Any] = shadow.__dict__ | {"breaks": ["ai_enforced"]}
+        contract.Shadow(**broken)
 
 
 # ── the blocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────────

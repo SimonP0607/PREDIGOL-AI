@@ -166,6 +166,24 @@ def test_the_v3_asks_again_after_a_wrong_shape_and_keeps_its_prompt_ia314() -> N
     assert "two keys" in v4.SPEC.shape_hint and v4.SYSTEM.rstrip().endswith(v4.OUTPUT_TEXT)
 
 
+def test_a_sentence_names_neither_predigol_nor_the_text_above_ia423() -> None:
+    """IA-423 (the LAB sample of 16-dic-2026, 17:00 UTC): «Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y
+    solo describe el antecedente directo…» - from IA-418's words for the head-to-head - and «…el de Leiston como visitante, ambos
+    expuestos arriba»."""
+    inp = _inp(())
+
+    def why(text: str, section: str = "h2h", lang: str = "es") -> str | None:
+        return v4.extra_check(SentenceOut(text=text, refs=["P:h2h" if section == "h2h" else "P:form.home"]), lang, section, inp)
+
+    meta = "a sentence about the data, not about the match"
+    assert why("Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y solo describe el antecedente directo.") == meta
+    assert why("Conviene seguir el rendimiento de Halesowen Town en casa y el de Leiston como visitante, ambos expuestos arriba.",
+               section="closing") == meta
+    assert why("It is the only meeting PrediGol has between the two sides.", lang="en") == meta
+    assert why("Both records, set out above, are the ones to follow.", section="closing", lang="en") == meta
+    assert why("Arriba en la tabla, el Leiston busca su tercera victoria seguida.", section="closing") is None, "football, not the text"
+
+
 def test_what_the_owners_sample_showed_is_checked_or_fixed_ia301() -> None:
     """IA-301 (the owner's sample of 6-dic-2026): a sentence about the data («no aparecen en el registro de sede que se muestra») and
     «2.17 goles» in Spanish. A form sentence without its team («Lleva siete partidos sin ganar») is asked against in the prompt."""
@@ -355,5 +373,43 @@ def test_the_v4s_instruction_tells_nothing_of_the_table_ia355() -> None:
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in s
     assert "You are not given the table: PrediGol writes it itself." in s
     assert "the same place, the same distance" not in v4.PLAN_TEXT
-    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "a7cc3c4aa44fb695", (
-        "IA-355 (12-dic-2026): the v4's instruction its next sample is read with - a change here is a change of the v4, made on purpose")
+    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "a2c4fa9bd7f76343", (
+        "IA-355 (12-dic-2026), IA-418 (16-dic-2026), IA-453 and IA-463 (17-dic-2026): the v4's instruction its next sample is read with - a "
+        "change here is a change of the v4, made on purpose")
+
+
+def test_the_v4_tells_the_last_ones_as_its_checks_read_them_ia418() -> None:
+    """IA-418: in the two LAB samples of 16-dic-2026 (48 matches), 12 attempts in 10 matches told a side's record at a ground as all its
+    matches there and 11 in 9 how many times the two have met - both refused (IA-386, IA-381) - and 4 in 3 made the head-to-head a cause.
+    The v4's words for those facts say «en sus últimos [n]…»; the readers' v3 keeps its own (no chronicle of theirs is written again)."""
+    s = v4.SYSTEM
+    assert "«en sus últimos [n] enfrentamientos»" in s and "never «se han enfrentado [n] veces»" in s
+    assert "in its LAST [n] matches there, never all of them" in s and "never «sus [n] partidos en casa»" in s
+    assert "Never in one sentence with a figure of every match" in s and "the head-to-head only describes" in s
+    assert all(was not in s for was, _ in v4.V4_WORDS), "the old words are gone from the v4"
+    assert all(now not in job.SYSTEM for _, now in v4.V4_WORDS), "the readers' v3 keeps its words"
+    assert v4.V4_WORDS[0][0] in job.SYSTEM and v4.V4_WORDS[1][0] in job.SYSTEM
+
+
+def test_a_head_to_head_of_one_meeting_is_that_meeting_ia453() -> None:
+    """IA-453 (the 13th v4 LAB sample, 17-dic-2026): with a head-to-head of one meeting, the model wrote «En sus últimos 1
+    enfrentamientos…» attempt after attempt (Bengaluru - East Bengal II, AFC Hornchurch - Harrogate Town). Its count is not sent when the
+    meeting is a fact. IA-463: the words IA-453 gave a single meeting («el único enfrentamiento entre ambos») are gone - the model told
+    them of a head-to-head of five (the 14th sample: Deportivo Madryn - Colón) - and meeting 1 is «su último enfrentamiento»: without
+    words for it, the model wrote «sus últimos 1» again."""
+    count = Fact("P:h2h", "h2h", "h2h", {"n": 1, "home": "AFC Hornchurch", "home_wins": 0, "draws": 0, "away": "Harrogate Town",
+                                        "away_wins": 1})
+    meeting = Fact("P:h2h.meeting.1", "h2h", "h2h_meeting", {"home": "AFC Hornchurch", "away": "Harrogate Town", "goals_home": 0,
+                                                            "goals_away": 3, "winner": "away", "home_was": "away", "months_ago": 2,
+                                                            "competition": "National League"})
+    placed, caps, _ = v4.plan((count, meeting), (), {})
+    assert [f.ref for f in placed] == ["P:h2h.meeting.1"] and caps["h2h"] == 1, "one meeting, one sentence"
+    two = replace(count, params={**count.params, "n": 2, "home_wins": 1})
+    placed, caps, _ = v4.plan((two, meeting), (), {})
+    assert [f.ref for f in placed] == ["P:h2h", "P:h2h.meeting.1"] and caps["h2h"] == 2, "a count of two meetings is sent"
+    placed, _, _ = v4.plan((count,), (), {})
+    assert [f.ref for f in placed] == ["P:h2h"], "with no meeting among the facts, the count is all there is"
+    s = v4.SYSTEM
+    assert "sus últimos 1" not in s and "last 1 " not in s, "the words the model copied are gone"
+    assert "único" not in s and "their only meeting" not in s, "IA-463: and the words it told of a head-to-head of five"
+    assert "meeting 1 is «su último enfrentamiento» / «their latest meeting»" in s, "IA-463: the latest, whatever the count"

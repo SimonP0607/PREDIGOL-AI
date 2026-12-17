@@ -59,6 +59,36 @@ def test_a_long_list_names_the_first_forty_and_counts_the_rest() -> None:
         assert len(text) < 4096, "one Telegram message"
 
 
+def test_the_day_also_says_the_researched_matches_left_without_their_search_before_kick_off_ia440() -> None:
+    """16-dec-2026: 48 of 49 researched and 1 cut, all the v1 message said; 23 of the 48 had no search before kick-off, 22 for Claude's budget."""
+    late = (line(3, 18, "presupuesto de la pasada", "B"), line(4, 20, "cerca del límite"))
+    r = ec.DayReport(date(2026, 12, 19), 49, 48, (line(1, 23, "cerca del límite", "C"),), 0, 0, Decimal("1.34"), refreshed=25, no_refresh=late)
+    text = ec.text_day(r)
+    assert "Partidos con cuota: 49 · investigados: 48 · sin investigar por presupuesto o tope: 1" in text
+    assert "\nCon búsqueda antes del partido: 25 · sin ella por presupuesto o tope: 2\nExa gastó US$ 1,34 ese día." in text
+    assert text.count(ec.CLAUDE_NOTE) == 1 and text.index(ec.CLAUDE_NOTE) < text.index("Sin investigar por presupuesto o tope:"), "in the head"
+    assert text.endswith("Sin investigar por presupuesto o tope:\n· Primera A: Local 1 - Visita 1 (18:00, nivel C, cerca del límite)\n\n"
+                         "Investigados, pero sin búsqueda antes del partido por presupuesto o tope:\n"
+                         "· Primera A: Local 3 - Visita 3 (13:00, nivel B, presupuesto de la pasada)\n"
+                         "· Primera A: Local 4 - Visita 4 (15:00, nivel A, cerca del límite)")
+    only_late = ec.text_day(dataclasses.replace(r, cut=(), no_refresh=(line(4, 20, "tope de partidos"),)))
+    assert "Ningún partido se quedó sin investigar por presupuesto.\n\nInvestigados, pero sin búsqueda" in only_late
+    assert ec.CLAUDE_NOTE not in only_late, "the cap of the pass is not Claude's money"
+    assert set(ec.CLAUDE) <= set(ec.MONEY.values()) and "sobre de Exa agotado" not in ec.CLAUDE and "tope de partidos" not in ec.CLAUDE
+
+
+def test_both_lists_name_forty_matches_at_most_and_a_day_without_a_pass_before_kick_off_says_nothing_of_it_ia440() -> None:
+    r = ec.DayReport(date(2026, 12, 19), 60, 50, tuple(line(n, 23) for n in range(38)), 0, 0, Decimal("1.5"), refreshed=5,
+                     no_refresh=tuple(line(n, 23, "presupuesto de la pasada") for n in range(100, 105)))
+    text = ec.text_day(r)
+    assert sum(1 for x in text.splitlines() if x.startswith("· ")) == ec.MAX_LINES and text.endswith("… y 3 más.")
+    assert len(text) < 4096, "one Telegram message"
+    full = ec.text_day(dataclasses.replace(r, cut=tuple(line(n, 23) for n in range(45))))
+    assert full.endswith("Investigados, pero sin búsqueda antes del partido por presupuesto o tope:\n… y 5 más."), "counted, never lost"
+    before = ec.text_day(ec.DayReport(date(2026, 12, 19), 50, 50, (), 0, 0, Decimal(2)))
+    assert "antes del partido" not in before and ec.CLAUDE_NOTE not in before
+
+
 def test_the_cut_says_which_envelope_closed_when_and_what_is_left_waiting() -> None:
     text = ec.text_cut(notice(waiting=(line(1, 23), line(2, 1))))
     assert text.splitlines()[:4] == ["Exa: se agotó el sobre de Exa de hoy a las 15:30 de Bogotá.",

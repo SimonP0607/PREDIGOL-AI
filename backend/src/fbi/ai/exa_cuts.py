@@ -1,4 +1,4 @@
-"""Exa's cuts, told to the owner (IA-402): ``exa-cuts-v1``.
+"""Exa's cuts, told to the owner (IA-402, IA-440): ``exa-cuts-v2``.
 
 The owner's decision of 16-dec-2026: every match is researched, by priority, as far as the month's money goes, and «que me avises en el
 telegram cuando se cortan y cuántos partidos faltaron y qué partidos eran» - so that the budget a full coverage needs can be measured. Two
@@ -10,6 +10,14 @@ messages to his Telegram chat (``fbi.notify.service.channel_from_env``), plain t
 * THE DAY (``day_report``), the morning after (00:20 Bogotá): of the matches the research register holds for the day (RP-5.3, IA-237), how
   many were researched, which were left without a search for want of money or of a place in the caps (``MONEY``), how many had no pass, what
   the day spent in Exa and what a researched match cost it - so the extra a full day would have needed can be estimated.
+
+IA-440 (``exa-cuts-v2``): the day also says the second cut, the one that left a match researched at dawn without its search before kick-off
+(the ``pre`` pass, when the late news and the line-ups come): how many matches had it, and which were left without it for money or a place in
+the caps. A match counts there only when it was researched that day, so no match is in both lists. On 16-dec-2026, 48 of 49 matches were
+researched and 1 was cut, which is what the v1 message said; 23 of the 48 had no search before kick-off (one of level A), which it did not
+say. 22 of them were cut by the production budget (``near_budget``: the day near its ceiling takes the paid depth from the matches without a
+candidate first, 8; ``pass_budget``: the share of the day this pass may reach, 14) and 1 by the cap of the pass. The production budget is
+Claude's money, not Exa's: the message says so in one line (``CLAUDE_NOTE``), so the owner knows which budget a fuller coverage needs.
 
 It reads only: the research register (``ai.research_coverage``), the day's universe and Exa's envelope (``fbi.ai.budget_v3``), the names of
 the matches. It writes nothing but the job's own row, calls no model and changes no budget: a cut is told, never undone here.
@@ -31,7 +39,7 @@ from fbi.ai.calendar import DAY_TZ, day_bounds
 from fbi.ai.config import AiSettings
 from fbi.ai.day import universe
 
-VERSION: Final = "exa-cuts-v1"
+VERSION: Final = "exa-cuts-v2"
 CUT_JOB: Final = "exa_cut_check"
 DAY_JOB: Final = "exa_day_report"
 MONEY: Final[Mapping[str, str]] = {
@@ -42,6 +50,12 @@ MONEY: Final[Mapping[str, str]] = {
     "cerca_del_presupuesto": "cerca del límite",
 }
 """The register's reasons that mean money (or the caps that stand for it), and how the message says them."""
+CLAUDE: Final = ("presupuesto agotado", "presupuesto de la pasada", "cerca del límite")
+"""IA-440: the words of ``MONEY`` that are the production budget's (``fbi.ai.usage.budget``: its state, its share for the pass, its margin), which
+is Claude's money: Exa's envelope is ``sobre de Exa agotado`` and the cap of the pass ``tope de partidos``."""
+CLAUDE_NOTE: Final = ("«cerca del límite», «presupuesto de la pasada» y «presupuesto agotado» son del presupuesto diario de Claude, no del de "
+                      "Exa.")
+"""IA-440: said once, in the head of the morning message, when a listed match was cut for one of those words."""
 NO_PASS: Final = "sin_pasada"
 """The register's reason of a match that was to be played and no pass reached (a postponed one counts among the other reasons)."""
 CLOSED: Final = ("day_cap", "month_spent")
@@ -82,7 +96,10 @@ class Line:
 @dataclass(frozen=True, slots=True)
 class DayReport:
     """A closed day: ``with_market`` (the register's indicator), ``searched``, ``cut`` (left without a search for money or a place in the caps),
-    ``no_pass`` (no pass reached them, or no row yet), ``other`` (every other reason) and what Exa spent that Bogotá day."""
+    ``no_pass`` (no pass reached them, or no row yet), ``other`` (every other reason) and what Exa spent that Bogotá day.
+
+    IA-440: ``refreshed``, of the matches researched, how many were searched again before kick-off (a ``pre`` pass read the web), and
+    ``no_refresh``, the researched ones whose ``pre`` pass was cut for money or a place in the caps, by kick-off."""
 
     day: date
     with_market: int
@@ -91,6 +108,8 @@ class DayReport:
     no_pass: int
     other: int
     spent_usd: Decimal
+    refreshed: int = 0
+    no_refresh: tuple[Line, ...] = ()
 
     @property
     def per_match_usd(self) -> Decimal | None:
@@ -134,9 +153,13 @@ def day_report(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day
     """What the research register says of a closed Bogotá day, and what Exa spent on it. Reading only."""
     d = coverage_registry.day_of(conn, day=day, at=at)
     cut: list[tuple[int, str, str]] = []
+    no_refresh: list[tuple[int, str, str]] = []
     no_pass = other = 0
     for m in d.matches:
         if m.searched:
+            late = None if m.refreshed else money_reason(m.refresh_reasons)
+            if late is not None:
+                no_refresh.append((m.fixture_id, m.level, late))
             continue
         why = money_reason(m.reasons)
         if why is not None:
@@ -145,31 +168,50 @@ def day_report(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day
             no_pass += 1
         else:
             other += 1
-    names = _names(conn, [f for f, _, _ in cut])
-    lines = tuple(Line(f, str(names[f]["competition"]), str(names[f]["home"]), str(names[f]["away"]), names[f]["kickoff_at"], level, why)
-                  for f, level, why in sorted(cut, key=lambda c: (names[c[0]]["kickoff_at"], c[0])) if f in names)
+    names = _names(conn, [f for f, _, _ in (*cut, *no_refresh)])
+
+    def lines(of: list[tuple[int, str, str]]) -> tuple[Line, ...]:
+        return tuple(Line(f, str(names[f]["competition"]), str(names[f]["home"]), str(names[f]["away"]), names[f]["kickoff_at"], level, why)
+                     for f, level, why in sorted(of, key=lambda c: (names[c[0]]["kickoff_at"], c[0])) if f in names)
+
     start, end = day_bounds(day)
     spent = sum(budget_v3.costs_by_day(conn, "exa", start, end).values(), Decimal(0))
-    return DayReport(day, d.with_market, d.searched, lines, no_pass + len(d.missing), other, spent)
+    return DayReport(day, d.with_market, d.searched, lines(cut), no_pass + len(d.missing), other, spent,
+                     refreshed=sum(m.refreshed for m in d.matches), no_refresh=lines(no_refresh))
+
+
+def _listed(title: str, of: tuple[Line, ...], room: int) -> list[str]:
+    """A list of the message (pure): its title, up to ``room`` matches by name and the rest counted."""
+    shown = [line.text() for line in of[:room]]
+    return ["", title, *shown, *([f"… y {len(of) - len(shown)} más."] if len(of) > len(shown) else [])]
 
 
 def text_day(r: DayReport) -> str:
-    """The morning message (pure): the day's figures, the estimate, and the matches left without a search for money, by kick-off."""
+    """The morning message (pure): the day's figures, the estimate, the matches left without a search for money, and (IA-440) the researched
+    ones left without their search before kick-off, each list by kick-off. Both lists together name ``MAX_LINES`` matches at most: the first
+    keeps its room and the second takes what is left. The counts of both and ``CLAUDE_NOTE`` go in the head: the channel keeps the first
+    4.000 characters of a message (``fbi.notify.service``), so only the end of a long list can be lost."""
     head = [f"Investigación web del {r.day.strftime('%d-%m-%Y')} (día de Bogotá)",
             f"Partidos con cuota: {r.with_market} · investigados: {r.searched} · sin investigar por presupuesto o tope: {len(r.cut)} · "
-            f"sin pasada: {r.no_pass} · otros motivos: {r.other}",
-            f"Exa gastó US$ {_money(r.spent_usd)} ese día."]
+            f"sin pasada: {r.no_pass} · otros motivos: {r.other}"]
+    if r.refreshed or r.no_refresh:
+        head.append(f"Con búsqueda antes del partido: {r.refreshed} · sin ella por presupuesto o tope: {len(r.no_refresh)}")
+    head.append(f"Exa gastó US$ {_money(r.spent_usd)} ese día.")
     per, extra = r.per_match_usd, r.extra_usd
     if per is not None and extra is not None and r.cut:
         head.append(f"Un partido investigado costó unos US$ {per:.3f}".replace(".", ",")
                     + f": cubrir los {len(r.cut)} que faltaron habría costado unos US$ {_money(extra)} más.")
+    if any(line.why in CLAUDE for line in (*r.cut, *r.no_refresh)):
+        head.append(CLAUDE_NOTE)
     if not r.cut:
         head.append("Ningún partido se quedó sin investigar por presupuesto.")
-        return "\n".join(head)
-    body = [line.text() for line in r.cut[:MAX_LINES]]
-    if len(r.cut) > MAX_LINES:
-        body.append(f"… y {len(r.cut) - MAX_LINES} más.")
-    return "\n".join([*head, "", "Sin investigar por presupuesto o tope:", *body])
+        if not r.no_refresh:
+            return "\n".join(head)
+    body = _listed("Sin investigar por presupuesto o tope:", r.cut, MAX_LINES) if r.cut else []
+    if r.no_refresh:
+        body += _listed("Investigados, pero sin búsqueda antes del partido por presupuesto o tope:", r.no_refresh,
+                        max(0, MAX_LINES - len(r.cut)))
+    return "\n".join([*head, *body])
 
 
 def cut_notice(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings) -> CutNotice | None:
@@ -215,5 +257,5 @@ def yesterday(at: datetime) -> date:
     return at.astimezone(DAY_TZ).date() - timedelta(days=1)
 
 
-__all__ = ["CLOSED", "CUT_JOB", "DAY_JOB", "MAX_LINES", "MONEY", "NO_PASS", "VERSION", "CutNotice", "DayReport", "Line", "cut_notice", "day_report",
-           "money_reason", "sent_today", "text_cut", "text_day", "yesterday"]
+__all__ = ["CLAUDE", "CLAUDE_NOTE", "CLOSED", "CUT_JOB", "DAY_JOB", "MAX_LINES", "MONEY", "NO_PASS", "VERSION", "CutNotice", "DayReport", "Line",
+           "cut_notice", "day_report", "money_reason", "sent_today", "text_cut", "text_day", "yesterday"]

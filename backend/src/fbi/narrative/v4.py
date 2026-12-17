@@ -45,7 +45,7 @@ import httpx
 import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from fbi.ai import user_budget
 from fbi.ai.brief import descriptive_factor
@@ -103,6 +103,25 @@ class NarrativeOutV4(BaseModel):
     es: LanguageOutV4
     en: LanguageOutV4
     news: list[job.NewsOut] = []
+
+
+MAY_GO: Final = frozenset({"availability", "press", "h2h", "risks"})
+"""IA-432: the paragraphs a stored v4 can be kept without when every sentence of theirs falls - many stories have none of them
+(``plan``). The context (unless the code writes in it), the form and the closing cannot go: that chronicle is written again."""
+
+
+def stored_out(content: Mapping[str, Any]) -> NarrativeOutV4 | None:
+    """IA-432: a stored v4 read back as the answer it was - the sentences its model wrote, the code's own left out (``job.BY_CODE``):
+    what ``job.rechecked`` judges again when its table alone changed (``job.carry``, IA-353) or its checks changed (IA-340)."""
+    try:
+        langs: dict[str, LanguageOutV4] = {}
+        for lang in ("es", "en"):
+            by_key = {str(sec.get("key")): sec.get("sentences") or [] for sec in content.get(lang) or [] if isinstance(sec, Mapping)}
+            langs[lang] = LanguageOutV4(**{key: [SentenceOut(text=str(x["text"]), refs=[str(r) for r in x["refs"]])
+                                                 for x in by_key.get(key, []) if x.get("by") != job.BY_CODE] for key in SECTIONS})
+        return NarrativeOutV4(es=langs["es"], en=langs["en"])
+    except (KeyError, TypeError, ValidationError):
+        return None
 
 
 def _language_schema() -> dict[str, Any]:
@@ -163,11 +182,26 @@ def _older_result(f: Fact) -> bool:
     return f.code == "result" and m is not None and int(m.group(1)) > RESULTS_PER_SIDE
 
 
+ONE_MEETING: Final = "IA-453"
+"""IA-453 (the 13th v4 LAB sample, 17-dic-2026, 11:50 UTC): of 24 matches, the two whose head-to-head is ONE meeting (Bengaluru - East
+Bengal II, AFC Hornchurch - Harrogate Town) were refused in both arms, attempt after attempt, for «En sus últimos 1 enfrentamientos…» /
+"In their last 1 meetings…" - the words v4 gives the count (``V4_WORDS``: «en sus últimos [n] enfrentamientos») filled with n = 1, even
+with the same words saying to tell one meeting as that match, and even after IA-448 refused it with that reason. The count of one meeting
+says nothing its meeting does not (who won, the draw): with the meeting among the facts, v4's model is sent the meeting alone - in a
+paragraph of one sentence (the second was a count again, or «Ese resultado es el único que se conoce… y solo describe ese partido»)."""
+
+
+def _one_meeting_count(f: Fact, facts: tuple[Fact, ...]) -> bool:
+    """IA-453 (``ONE_MEETING``): the head-to-head's count of a single meeting, when that meeting is itself a fact."""
+    return f.code == "h2h" and f.params.get("n") == 1 and any(g.code == "h2h_meeting" for g in facts)
+
+
 def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[str, int]) -> tuple[tuple[Fact, ...], dict[str, int], str]:
     """The facts placed in v4's paragraphs, the most sentences each paragraph may have, and the edition. IA-355: ``context`` asks the
     model for what the match is, the first leg's score and what comes next (``next_match``, ``referee``) - never for the table, what
-    the match would change in it or the worth of a second leg, which the code writes (``BY_CODE``). Pure."""
-    placed = tuple(replace(f, section=section_of(f.code)) for f in facts if not _older_result(f))
+    the match would change in it or the worth of a second leg, which the code writes (``BY_CODE``). IA-453: a head-to-head of one meeting
+    is that meeting (``ONE_MEETING``). Pure."""
+    placed = tuple(replace(f, section=section_of(f.code)) for f in facts if not _older_result(f) and not _one_meeting_count(f, facts))
     codes = [f.code for f in placed]
     told = [c for c in codes if c not in BY_CODE]
     caps: dict[str, int] = {}
@@ -184,7 +218,7 @@ def plan(facts: tuple[Fact, ...], news: tuple[NewsItem, ...], v3_caps: Mapping[s
     if press:
         caps["press"] = min(3, press)
     if "h2h_meeting" in codes:
-        caps["h2h"] = 2
+        caps["h2h"] = 2 if codes.count("h2h_meeting") > 1 or "h2h" in codes else 1  # IA-453: one meeting, one sentence
     if "risks" in v3_caps:
         caps["risks"] = 3
     caps["closing"] = 2
@@ -306,6 +340,38 @@ shadow for the diagnosis) showed which: a ``news`` list put inside es and en (th
 invented ``form_placeholder``. IA-285 takes news out of v4's answer altogether and names the forbidden keys."""
 
 
+LAST_ONES: Final = "IA-418"
+"""IA-418 (the two v4 samples of the LAB of 16-dic-2026, 48 matches, 65 attempts refused): the three refusals that came back most were
+the model's own reading of what the code gives it - 12 attempts in 10 matches told a side's record at a ground as all its matches there
+(«sus seis partidos como visitante»: IA-386; the record is of its LAST matches there), 11 in 9 told how many times the two have met
+(«se han enfrentado ocho veces»: IA-381; the head-to-head is their last meetings PrediGol has) and 4 in 3 made the head-to-head a cause
+(«así que…»: it is a DESCRIPTIVE factor). Each refused attempt costs a call, and one left in a paragraph that cannot do without it costs
+the chronicle (2 of the 4 refused). The v4's words for those facts now say it as the checks read it - «en sus últimos [n]…» - and that the
+record of a ground never goes in one sentence with a figure of every match (the second sample's ~10 sentences that read as the ground's
+goals). Only v4 (the LAB): the readers' v3 keeps its words, so no readers' chronicle is written again for this. IA-453: «never "the last
+1"» is gone - the model copied it (``ONE_MEETING``). IA-463: so are the words IA-453 gave a single meeting («el único enfrentamiento entre
+ambos»), which the model told of a head-to-head of five (``job.ONLY_MEETING``); without them it wrote «sus últimos 1» again (two of the
+13th sample's matches). Meeting 1 is now «su último enfrentamiento» / "their latest meeting": the latest, whatever the count."""
+V4_WORDS: Final[tuple[tuple[str, str], ...]] = (
+    ("- h2h: the head-to-head in 90 minutes: [n] meetings, [home_wins] wins of [home], [draws] draws, [away_wins] wins of [away]",
+     "- h2h: their LAST [n] meetings in 90 minutes - PrediGol has only these, never every meeting they ever played: [home_wins] wins of "
+     "[home], [draws] draws, [away_wins] wins of [away]. Say «en sus últimos [n] enfrentamientos» / «in their last [n] meetings»; never «se "
+     "han enfrentado [n] veces» / «have met [n] times»"),
+    ("- venue_record: the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
+     "other: [wins], [draws] and [losses] in [n] matches",
+     "- venue_record: the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
+     "other: [wins], [draws] and [losses] in its LAST [n] matches there, never all of them. Say «en sus últimos [n] partidos en casa» / «in "
+     "its last [n] home matches»; never «sus [n] partidos en casa» / «all [n] of its home matches». Never in one sentence with a figure of "
+     "every match (form's goals, xg): the reader would take it for one of that ground"),
+    ("one of the last meetings between the two, 1 being the latest, ",  # IA-453, IA-463
+     "one of their last meetings, 1 being the latest - meeting 1 is «su último enfrentamiento» / «their latest meeting» - "),
+    ("- h2h: the last meetings between the two with their score, and what they show.\n",
+     "- h2h: the last meetings between the two with their score, latest first, and what they show - never as a cause of today's match («así "
+     "que», «por eso», «so», «therefore»): the head-to-head only describes.\n"),
+)
+"""IA-418: v3's words for these facts and v4's (``LAST_ONES``)."""
+
+
 def _system() -> str:
     s = job.SYSTEM  # IA-355: the readers' chronicle's rules, in which the code writes the table (until then, SYSTEM_TABLE_BY_MODEL)
     a, b = s.index(_START), s.index(_END)
@@ -315,6 +381,9 @@ def _system() -> str:
     s = s[:t] + s[u:]
     s = s.replace(" translate: news items to put into English.", "")  # IA-285: v4 translates nothing and answers no news list
     s = s.rstrip("\n") + "\n" + "\n".join(f"- {code}: {meaning}" for code, meaning in EXTRA_GLOSSARY.items())
+    for was, now in V4_WORDS:  # IA-418
+        assert s.count(was) == 1, was[:60]
+        s = s.replace(was, now)
     s += "\n\n" + OUTPUT_TEXT
     s = s.replace("Quote someone only if the claim itself quotes him; never invent a statement, a quote or a curiosity.",
                   "Never quote anyone literally and never use quotation marks: tell what was said in your own words, attributed; never "
@@ -342,13 +411,17 @@ META: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:registro|datos?)(?: de \w+)? (?:que se muestran?|disponibles?|que tenemos)\b"
                      r"|\bno (?:aparecen?|figuran?|constan?) en (?:el|los|la|las) (?:registro|datos|tabla|informacion)\b"
                      r"|\b(?:como|segun) (?:ya )?(?:se ha |hemos )?(?:descrito|dicho|visto|indicado|senalado|mencionado|comentado|explicado)"
-                     r" (?:mas )?(?:arriba|antes|anteriormente)\b"),
+                     r" (?:mas )?(?:arriba|antes|anteriormente)\b"
+                     r"|\b(?:expuest|descrit|mencionad|indicad|senalad|detallad|comentad|explicad|citad)[oa]s? (?:mas )?arriba\b|\bpredigol\b"),
     "en": re.compile(r"\b(?:record|data) (?:shown|available|we have)\b|\b(?:is|are) not (?:in|shown in|listed in) the (?:record|data)\b"
-                     r"|\bas (?:already )?(?:described|noted|mentioned|said|seen|shown|explained) (?:above|earlier|before)\b"),
+                     r"|\bas (?:already )?(?:described|noted|mentioned|said|seen|shown|explained) (?:above|earlier|before)\b"
+                     r"|\b(?:set out|described|noted|mentioned|shown|detailed|explained|cited) above\b|\bpredigol\b"),
 }
 """IA-301 (owner's sample, 6-dic-2026): «sus resultados como visitante no aparecen en el registro de sede que se muestra» - a sentence
 about PrediGol's data, not about the match. IA-306 (second sample): «…son los puntos a seguir, según se ha descrito arriba» - a sentence
-about the text. Read on the folded text."""
+about the text. Read on the folded text. IA-423 (the sample of 16-dic-2026, 17:00 UTC): «…el de Leiston como visitante, ambos expuestos
+arriba» and «Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y solo describe el antecedente directo…» - the
+second from the words IA-418 gives the head-to-head («PrediGol has only these»): a sentence never names PrediGol."""
 RUMOUR: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\brumor"), "en": re.compile(r"\brumou?r")}
 """IA-306 (second sample): «Varias bajas… son solo rumor sin confirmar…, entre ellas Stark, Topp y Hojlund», of a Hojlund the provider
 lists OUT: a player the provider gives as out is never told as a rumour."""
@@ -406,7 +479,7 @@ def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
 
 SPEC: Final = job.Spec(VERSION, SYSTEM, SCHEMA, NarrativeOutV4, SECTIONS, extra_check, "submit_chronicle", trim_over=True,
                        normalize=normalize,
-                       retry_invalid=True)
+                       retry_invalid=True, stored=stored_out, may_go=MAY_GO)
 
 
 # ── the shadow pass ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -430,7 +503,9 @@ an input already answered is still never paid for again (``job.ANSWERED_SQL``)."
 NEAR: Final = timedelta(hours=3)
 NEAR_RECHECK: Final = timedelta(minutes=20)
 
-TRIED_TODAY_SQL: Final = "SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %s AND created_at >= %s AND version = %s"
+TRIED_TODAY_SQL: Final = ("SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %s AND created_at >= %s AND version = %s"
+                          " AND model IS DISTINCT FROM 'recheck'")
+"""The day's calls for a match - IA-432: a chronicle carried to a new table (``job.carry``) is no call, as in v3's own count."""
 
 
 def run_shadow(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, cap: Decimal, today: datetime, report: RunReport,
@@ -489,6 +564,8 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         tried = int((cur.fetchone() or (0,))[0])
     if answered is not None and answered[0] in ("ok", "rejected", "invalid_output"):
         return "already_answered"
+    if job._carried(conn, inp, at=at, spec=SPEC) is not None:
+        return "carried"  # IA-432 (IA-353 for the v4): only the table changed since a v4 of this match - no call, nothing paid
     if tried >= job.MAX_PER_DAY:
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":

@@ -296,6 +296,11 @@ class Match:
     facts: Mapping[str, int]
     reasons: tuple[str, ...]
     passes: tuple[str, ...]
+    refreshed: bool = False
+    """IA-440: a pass before kick-off (``pre``) read the web."""
+    refresh_reasons: tuple[str, ...] = ()
+    """IA-440: why its passes before kick-off that did not read the web did not, in order. A match searched at dawn whose ``pre`` pass was
+    cut keeps the reason here, while ``reasons`` mixes it with those of every other pass."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -341,10 +346,12 @@ def match_of(rows: Sequence[Mapping[str, Any]]) -> Match:
         for kind, n in cast(Mapping[str, Any], r["facts"] or {}).items():
             facts[str(kind)] += int(n)
     first = rows[0]
+    pre = [r for r in rows if r["pass"] == "pre"]
     return Match(fixture_id=int(first["fixture_id"]), level=str(first["level"]), kickoff_at=first["kickoff_at"], searched=bool(read),
                  searched_at=max((r["at"] for r in read), default=None), searches=sum(int(r["searches"]) for r in read), sources_read=pages,
                  facts=dict(sorted(facts.items())), reasons=tuple(str(r["reason"]) for r in rows if r["reason"] is not None),
-                 passes=tuple(str(r["pass"]) for r in rows))
+                 passes=tuple(str(r["pass"]) for r in rows), refreshed=any(r["searched"] for r in pre),
+                 refresh_reasons=tuple(str(r["reason"]) for r in pre if not r["searched"] and r["reason"] is not None))
 
 
 def day_of(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day:
