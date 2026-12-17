@@ -4757,17 +4757,82 @@ def _total_meetings_problem(whole: str, lang: str) -> str | None:
     return None
 
 
+NEXT_OPPONENT: Final = "IA-444"
+"""IA-444 (the v4 LAB sample of 17-dic-2026): «Morecambe jugará después en campo de Spennymoor Town en 7 días» - a team's next match
+(``next_match``, ``fbi.narrative.v4.extra_facts``) says when, where and in which competition, never against whom, and the model took
+Spennymoor Town from one of Morecambe's results. A sentence that cites a next match and names a side that is neither one of today's two
+nor in a fact it cites is refused."""
+TEAM_KEYS: Final = ("team", "home", "away", "opponent")
+"""The parameters of a fact that hold a side's name (``NAME_KEYS`` without players, competitions, referees and coaches)."""
+
+
+def _next_opponent_problem(text: str, cited: Sequence[Fact], inp: NarrativeInput) -> str | None:
+    """IA-444: the opponent of a next match, which no fact gives (``NEXT_OPPONENT``). Today's two sides are taken out first, so a side
+    whose name is part of theirs («Tokyo» of «FC Tokyo») is never read in them."""
+    if not any(f.code == "next_match" for f in cited):
+        return None
+    mine = {n for f in cited for key in TEAM_KEYS for n in _names(f.params.get(key))} | {inp.home, inp.away}
+    others = {n for f in inp.facts for key in TEAM_KEYS for n in _names(f.params.get(key))} - mine
+    bare = fold(_strip_names(text, mine))
+    for name in sorted(others, key=len, reverse=True):
+        if len(name) >= 3 and re.search(rf"(?<!\w){re.escape(fold(name))}(?!\w)", bare) is not None:
+            return f"names the opponent of a next match ({name!r}), which no fact gives: the calendar says when, where and in which competition"
+    return None
+
+
+LATEST_OF_SEVERAL: Final = "IA-443"
+"""IA-443 (the v4 LAB sample of 17-dic-2026): «El último duelo, hace más de 2 años en la 2. Bundesliga, lo ganó el Elversberg 4-2 en su
+campo; hace 21 meses, Hamburger SV y Elversberg empataron 0-0 en Hamburgo» - the 4-2 is meeting 2; the latest, the 0-0, is told after it.
+IA-381 let any sentence that cites meeting 1 call one of its meetings the latest. With several meetings cited, the latest is the one
+whose score the clause of «el último duelo» tells: a score of another cited meeting, and not meeting 1's, there is refused."""
+
+
+LATEST_RELATIVE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^\W*(?:antes de (?:eso|ese|esa|este|esta|aquel|aquella|aquello)|previo|anterior)\b"),
+    "en": re.compile(r"^\W*(?:(?:meeting|encounter|clash|game|match|one)\s+)?(?:before (?:that|it|this|then)|prior to (?:that|it|this))\b"),
+}
+"""IA-443: the latest BEFORE another one is no claim about the latest («…in a friendly five months ago, and the most recent meeting before
+that ended 1-1»): read right after the words of the latest."""
+LATEST_OF_KIND: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:empate|victoria|derrota|triunfo|goleada|gol)\s+$"),
+    "en": re.compile(r"^\s*(?:draws?|wins?|victor(?:y|ies)|defeats?|loss(?:es)?|goals?)\b"),
+}
+"""IA-443: the latest of a kind is another claim («el empate más reciente fue 1-1…», "the most recent draw"): in Spanish the noun comes
+right before «más reciente», in English right after "the most recent"."""
+
+
+def _meeting_score(f: Fact) -> frozenset[int] | None:
+    """The goals of a meeting, in either order (pure)."""
+    home, away = f.params.get("goals_home"), f.params.get("goals_away")
+    return frozenset((int(home), int(away))) if isinstance(home, int) and isinstance(away, int) else None
+
+
 def _latest_meeting_problem(whole: str, lang: str, refs: Sequence[str], cited: Sequence[Fact]) -> str | None:
     """IA-381: the latest meeting (``LATEST_MEETING``) told in a sentence that cites meetings by their own reference, none of them the
     first (``P:h2h.meeting.1``, the latest). Not judged when the sentence cites a result or a first leg: «su victoria más reciente» is
-    one of the side's results."""
+    one of the side's results. IA-443 (``LATEST_OF_SEVERAL``): with meeting 1 and others cited, the score told in the clause of the latest
+    must not be another meeting's."""
     told = sorted({int(m.group(1)) for r in refs if (m := MEETING_NO.fullmatch(r)) is not None})
-    if not told or 1 in told or any(f.code in ("result", "first_leg") for f in cited):
+    if not told or any(f.code in ("result", "first_leg") for f in cited):
         return None
     if (m := LATEST_MEETING[lang].search(whole)) is None:
         return None
-    return (f"tells as the latest meeting one that is not: it cites meeting {', '.join(map(str, told))}, and the latest is meeting 1 "
-            f"({m.group(0)!r})")
+    if 1 not in told:
+        return (f"tells as the latest meeting one that is not: it cites meeting {', '.join(map(str, told))}, and the latest is meeting 1 "
+                f"({m.group(0)!r})")
+    if LATEST_RELATIVE[lang].match(whole[m.end():]) is not None or (LATEST_OF_KIND["es"].search(whole[max(0, m.start() - 16):m.start()])
+                                                                   if lang == "es" else LATEST_OF_KIND["en"].match(whole[m.end():])):
+        return None
+    scores = {int(n.group(1)): s for f in cited if (n := MEETING_NO.fullmatch(f.ref)) is not None and (s := _meeting_score(f)) is not None}
+    latest = scores.get(1)
+    _, hi = _clause(whole, lang, m.start())
+    for pair in SCORELINE.finditer(whole, m.start(), hi):
+        goals = frozenset((int(pair.group(1)), int(pair.group(2))))
+        if goals == latest:
+            return None
+        if (other := next((k for k, s in sorted(scores.items()) if k != 1 and s == goals), None)) is not None:
+            return (f"tells as the latest meeting the {pair.group(0)!r} of meeting {other}: the latest is meeting 1 ({m.group(0)!r})")
+    return None
 
 FIRST_MEETING: Final = "IA-420"
 """IA-420 (14 days of readers' chronicles): «Es el primer enfrentamiento registrado entre ambos equipos en los datos disponibles» of a
@@ -4990,6 +5055,14 @@ TODAY_PLAYED: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:disputad[oa]s?|jugad[oa]s?|se (?:juega|jugara|disputa|disputara|celebra|celebrara)|tendra lugar|tiene lugar)\b"),
     "en": re.compile(r"\b(?:played|staged|held|to be played|is played|will be played)\b"),
 }
+AFTER_PAST: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:tras|despues de|luego de)\b"),
+    "en": re.compile(r"\b(?:after|following)\b"),
+}
+"""IA-442 (the v4 LAB sample of 17-dic-2026): «Es la final de la Primera Nacional, el partido de vuelta de la eliminatoria, disputado en el
+campo de Colon Santa Fe tras el empate 1-1 de la ida» - the second leg was at Deportivo Madryn's ground. The first leg told after «tras»
+made IA-423 read the ground as the first leg's. What comes after «tras», «después de», "after" or "following" behind the ground is when
+today's match comes, not the match the ground is of: its words of another match are not read with the ground's."""
 OWN_GROUND_TODAY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(?:responder|jugar|juega|jugara|recibir|recibe|recibira|disputar|disputa|disputara|actuar|actua|actuara)"
                      r"(?: de local)? (?:hoy )?en (?:su (?:propio )?(?:campo|estadio|feudo|terreno|casa))\b"),
@@ -5043,6 +5116,9 @@ def _ground_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None 
         if not return_leg and RETURN_LEG[lang].search(clause) is not None:
             continue
         told_of, seg = _segment(whole, lo, hi, start, end)  # IA-423: «…, disputada en el campo de Santa Fe, donde Bucaramanga ganó la ida…»
+        right = whole.find(",", end, hi)
+        if (after := AFTER_PAST[lang].search(whole, end, right if right >= 0 else hi)) is not None:
+            seg = seg[:len(seg) - ((right if right >= 0 else hi) - after.start())]  # IA-442: «…, disputado en el campo de X tras la ida»
         today = TODAY_PLAYED[lang].search(seg) is not None and not any(
             rx[lang].search(part) is not None for rx in (BEFORE_TODAY, PAST_MATCH) for part in (seg, told_of))
         if not today and (BEFORE_TODAY[lang].search(clause) is not None or PAST_MATCH[lang].search(clause) is not None):
@@ -5530,6 +5606,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-357
+    if (why := _next_opponent_problem(text, cited, inp)) is not None:
+        return why  # IA-444
     if (why := _streak_venue_problem(fold(text), lang, cited)) is not None:
         return why  # IA-359
     if not cited_news and (why := _own_at_ground_problem(fold(text), lang, cited)) is not None:
