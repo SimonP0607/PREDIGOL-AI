@@ -63,12 +63,21 @@ EXCLUSION_V1: Final = Pinned("exclusion", "exclusion_dominios_2026-11-16.csv",
                              "76212b115bf8a1858755e0fac36dc444b1962d735f49ad1a4ace774097e5fe5b", "excl-v1-2026-11-16-76212b115bf8")
 """The first exclusion list (16-nov-2026): 570 rows, 559 domains (eleven domains come twice, with the same class: their counts add up).
 Kept as it was: a loaded version stays in the database, and this pin says which bytes it was."""
-EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16.csv",
-                          "4ab72e8b6b2f11b4da1fa39bdbfd1d15b8e3d22882a922f4bf29c37a9f662a47", "excl-v2-2026-12-16-4ab72e8b6b2f")
-"""The exclusion list in force (IA-401, 16-dec-2026): the first one, byte for byte, and 46 more domains of betting sites and tipsters
+EXCLUSION_V2: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16.csv",
+                             "4ab72e8b6b2f11b4da1fa39bdbfd1d15b8e3d22882a922f4bf29c37a9f662a47", "excl-v2-2026-12-16-4ab72e8b6b2f")
+"""The second exclusion list (IA-401, 16-dec-2026): the first one, byte for byte, and 46 more domains of betting sites and tipsters
 (``apuestas_o_pronosticos``, blocked), measured in the store of evidence over 60 days - the owner's decision of 16-dec-2026: «SI EXCLUYELOS».
 Their previews are written to sell bets. A domain blocks its subdomains (``source_policy``: the most specific registered domain decides),
-so ``bet365.com`` takes ``news.bet365.com`` and ``1xbet.kz`` takes ``tribuna.1xbet.kz``. 616 rows, 605 domains."""
+so ``bet365.com`` takes ``news.bet365.com`` and ``1xbet.kz`` takes ``tribuna.1xbet.kz``. 616 rows, 605 domains. Kept as it was, like the first."""
+EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16_v3.csv",
+                          "8afce897e7e3deb1f2984058d1444a2e88cd9ea858b402af9539e033bdc199f6", "excl-v3-2026-12-16-8afce897e7e3")
+"""The exclusion list in force (IA-411): 50 more domains blocked as betting sites and tipsters, found in the store of evidence over 60
+days by the address of the page as well as by the name of the site (``/predictions/``, «pronostico», «palpite», «soi kèo»...). Seven of
+them were already listed as doubtful (``dudoso``, queued for review): reviewed, their row changes class and reason and nothing else;
+the other 43 are appended, and every other row of the second list is kept byte for byte. Among the 50: the news sites of three
+bookmakers (``snai.it``, ``betcity.nl``, ``mozzartsport.co.ke``) and the betting sections of two newspapers, blocked as subdomains only
+(``sportwetten.bild.de``, ``paris-sportifs.lefigaro.fr``: ``bild.de`` and ``lefigaro.fr`` stay as they are). Loaded only with the owner's
+word on this list. 659 rows, 648 domains."""
 
 STATES: Final = ("verificada_autorizada", "verificada_pendiente_derechos", "solo_referencia", "no_comprobada", "bloqueada")
 FAMILIES: Final = ("A", "B", "C", "D", "E")
