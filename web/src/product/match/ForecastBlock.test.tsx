@@ -317,6 +317,10 @@ describe("a match without a forecast says why", () => {
     const out = render(noForecast("something_new"), false);
     expect(out).toContain('data-testid="forecast-none"');
     expect(noForecastText("something_new")).toBe(noForecastText(null));
+    // UX-326 (IA-394): a match whose figure has not passed calibration says so, not «no disponible»
+    expect(noForecastText("not_calibrated")).toBe(
+      "PrediGol todavía no publica pronóstico de este partido: su cifra no ha pasado la calibración.",
+    );
     expect(noForecastText(null).length).toBeGreaterThan(5);
   });
 });

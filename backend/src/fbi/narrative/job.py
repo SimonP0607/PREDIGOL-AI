@@ -6178,6 +6178,72 @@ def normalize_v3(out: NarrativeOut) -> NarrativeOut:
         update={k: fix(getattr(getattr(out, lang), k), lang) for k in SECTIONS}) for lang in ("es", "en")})
 
 
+FACT_NAMES: Final = "IA-474"
+"""IA-474 (14 days of readers' chronicles, 3 to 17-dic-2026): the provider names most players by an initial («V. Osimhen», «R. Terrats»),
+and 1.537 sentences told such a player with a first name - 326 of them, in 108 readers' chronicles, with no news item that gives it:
+«Victoria Osimhen and Ross Sallai are out», «Los jugadores clave de Luton Kyle Palmer y Mason Andersen…». Read against the provider's own
+first names (``core.players``), about half of the 1.537 were his, many a short form (Josh, Will), and many not his (Kasey Palmer told
+«Kyle», Ramón Terrats «Rubén», Abdoulaye Kanté «Abou», Nordi Mukiele «Nathan»). Before the checks, a first name told right before the
+surname of a player the facts name by an initial is written as the facts write him («V. Osimhen»), unless a news item gives that very
+name («Jacob Murrell» of a news item about J. Murrell): nothing is refused for it, and no other word changes. A word of
+``NOT_A_FIRST_NAME`` («Alongside Nusa…», «Luego…») is no first name."""
+INITIAL_NAME: Final = re.compile(r"^(?P<letter>[A-ZÀ-Ý])\.\s?(?P<surname>[^\s.][^.]*)$")
+NOT_A_FIRST_NAME: Final = frozenset({
+    "luego", "le", "la", "las", "lo", "los", "sin", "segun", "con", "contra", "como", "cuando", "pero", "por", "para", "mientras", "mas",
+    "tras", "ante", "antes", "ademas", "tambien", "ya", "de", "del", "el", "en", "un", "una", "su", "sus", "pese", "incluso", "solo",
+    "sobre", "hasta", "desde", "entre", "hacia", "durante", "otro", "otra", "cada", "todo", "toda", "ningun", "ninguna", "delantero",
+    "defensa", "portero", "capitan", "lateral", "central", "extremo", "mediocentro", "volante", "atacante", "arquero", "guardameta",
+    "jugador", "estrella", "veterano", "joven", "internacional", "entrenador", "tecnico", "the", "then", "with", "without", "when",
+    "while", "but", "by", "for", "as", "after", "before", "also", "and", "both", "neither", "only", "even", "since", "under", "over",
+    "against", "their", "his", "her", "its", "this", "that", "these", "those", "there", "here", "in", "on", "at", "to", "from", "of", "no",
+    "nor", "so", "yet", "than", "other", "each", "every", "all", "goalkeeper", "defender", "striker", "midfielder", "captain", "forward",
+    "winger", "player", "star", "veteran", "young", "international", "coach", "manager", "mister", "mr", "dt", "alongside", "along",
+    "besides", "beside", "behind", "beyond", "among", "amid", "around", "about", "above", "across", "apart", "aside", "despite", "except",
+    "including", "plus", "versus", "via", "within", "like", "unlike", "later", "last", "earlier", "now", "today", "next", "first",
+    "finally", "however", "meanwhile", "still", "again", "already", "although", "though", "because", "if", "unless", "once", "until",
+    "whether", "what", "which", "who", "where", "how", "why", "despues", "ahora", "hoy", "primero", "finalmente", "aunque", "porque", "si",
+    "donde", "quien", "cual", "asi", "aun", "todavia", "junto", "aparte", "frente", "excepto", "salvo", "incluido", "menos", "very",
+})
+"""IA-474: the words before a surname that are no first name («Alongside Osimhen…», the one word of the 189 of 14 days that was not)."""
+
+
+def _initial_names(inp: NarrativeInput) -> dict[str, tuple[str, str]]:
+    """IA-474: the players the facts name by an initial: their surname -> (the initial, the name as the facts write it)."""
+    names: dict[str, tuple[str, str]] = {}
+    for f in inp.facts:
+        told = [f.params.get("player"), *(f.params.get("players") or [])] if isinstance(f.params.get("players") or [], list) else [
+            f.params.get("player")]
+        for v in told:
+            if isinstance(v, str) and (m := INITIAL_NAME.match(v.strip())) is not None:
+                names[m.group("surname")] = (m.group("letter"), v.strip())
+    return names
+
+
+def fact_names[OutT: BaseModel](out: OutT, inp: NarrativeInput) -> OutT:
+    """IA-474 (``FACT_NAMES``): every sentence of both languages, with a first name the facts do not give written as the facts write the
+    player; the same answer when there is nothing to write."""
+    names = _initial_names(inp)
+    if not names:
+        return out
+    news = " | ".join(fold(f"{n.claim} {n.title or ''}") for n in inp.news)
+    told = [(re.compile(rf"(?<![\w.])(?P<first>{letter}[^\W\d_]+(?:-[A-ZÀ-Ý][^\W\d_]+)?)\s+{re.escape(surname)}\b"), form)
+            for surname, (letter, form) in names.items()]
+
+    def fix(text: str) -> str:
+        for rx, form in told:
+            def keep(m: re.Match[str], form: str = form) -> str:
+                return m.group(0) if fold(m.group("first")) in NOT_A_FIRST_NAME or fold(m.group(0)) in news else form
+            text = rx.sub(keep, text)
+        return text
+
+    def section(obj: Any) -> Any:
+        update = {k: [x.model_copy(update={"text": fix(x.text)}) for x in v] for k in type(obj).model_fields
+                  if isinstance(v := getattr(obj, k), list) and v and all(isinstance(x, SentenceOut) for x in v)}
+        return obj.model_copy(update=update) if update else obj
+
+    return out.model_copy(update={lang: section(getattr(out, lang)) for lang in ("es", "en")})
+
+
 DIRECTION: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\b(\d+|[a-z]+) puntos? por (encima|debajo) de\b"),
     "en": re.compile(r"\b(\d+|[a-z]+) points? (above|below)\b"),
@@ -7247,6 +7313,7 @@ def rechecked(content: Mapping[str, Any], inp: NarrativeInput, spec: Spec | None
     else:
         out = normalize_v3(out)
         sections, extra, may_go = SECTIONS, None, MAY_GO
+    out = fact_names(out, inp)  # IA-474
     verdict = validate(out, inp, sections=sections, extra=extra)
     if not verdict.ok:
         verdict = salvage(out, inp, verdict, sections=sections, extra=extra, trim_over=True)
@@ -7498,6 +7565,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
             parsed = spec.model.model_validate(call.result.data)
             if spec.normalize is not None:
                 parsed = spec.normalize(parsed)
+            parsed = fact_names(parsed, inp)  # IA-474
         except ValidationError as exc:
             error = "invalid_output: " + "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
                                                    for e in exc.errors()[:4])

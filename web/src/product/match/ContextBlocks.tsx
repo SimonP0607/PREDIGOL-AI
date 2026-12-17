@@ -220,12 +220,15 @@ function GroupTable({
   stage,
   label,
   mine,
+  reviewed,
 }: {
   ctx: MatchCtx;
   rows: TableRow[];
   stage: string | null;
   label: string;
   mine: ReadonlySet<number>;
+  /** IA-391: the table's zones were read with the season's rules (UX-326 paints its marks from them). */
+  reviewed: boolean;
 }) {
   const home = ctx.match.home.id;
   const q = useQuery(live.team(String(home)));
@@ -234,7 +237,9 @@ function GroupTable({
     ? groupRows(rows, stage, home, [...detail.recent, ...detail.upcoming])
     : null;
   const shown = group ?? rows.filter((r) => mine.has(r.team_id));
-  return <FullTable rows={shown} mine={mine} label={readableTable(label)} />;
+  return (
+    <FullTable rows={shown} mine={mine} label={readableTable(label)} marks reviewed={reviewed} />
+  );
 }
 
 /** The whole table(s) the two rows come from, opened on demand; both teams highlighted. */
@@ -280,9 +285,16 @@ function FullTables({
                   stage={tb.stage}
                   label={tb.label}
                   mine={mine}
+                  reviewed={tb.zones_reviewed === true}
                 />
               ) : (
-                <FullTable rows={tb.rows} mine={mine} label={readableTable(tb.label)} />
+                <FullTable
+                  rows={tb.rows}
+                  mine={mine}
+                  label={readableTable(tb.label)}
+                  marks
+                  reviewed={tb.zones_reviewed === true}
+                />
               )}
             </div>
           ))

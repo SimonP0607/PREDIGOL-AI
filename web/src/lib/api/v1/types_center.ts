@@ -774,7 +774,14 @@ export interface TableRow {
   zone_status?: string | null;
   home?: TableSplit | null;
   away?: TableSplit | null;
+  /** IA-391: the row's zone as the reading tells it of that side, only in a table whose `zones_reviewed` is true. */
+  zone?: RowZone | null;
+  /** IA-391: the row's concrete place (stakes-v6), only with FBI_CONTEXT_PLACES on. */
+  place?: string | null;
 }
+
+/** IA-391: the kinds of zone a reviewed table's row can carry (the reading's own). */
+export type RowZone = "title" | "europe" | "promotion" | "playoff" | "relegation";
 
 /** One stage of the season, from the fixtures' round labels ("Clausura - 12" -> Clausura). */
 export interface SeasonStage {
@@ -804,6 +811,9 @@ export interface StandingsTable {
   note: string;
   is_current: boolean;
   rows: TableRow[];
+  /** IA-391: its rows' zone and place were read with the season's rules; then the provider's description is not a zone to
+   * paint, and a row with zone null is in no zone. Absent from an API older than IA-391: false. */
+  zones_reviewed?: boolean;
 }
 
 export interface CompetitionTable {
