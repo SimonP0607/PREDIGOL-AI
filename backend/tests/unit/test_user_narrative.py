@@ -1876,6 +1876,28 @@ def test_the_digits_of_a_sides_own_name_written_short_ia439() -> None:
                                                         "es"), "a number of no name stays refused"
 
 
+def test_a_probable_item_put_in_its_outlets_mouth_with_a_verb_is_attributed_ia441() -> None:
+    """IA-441 (Copa del Rey, 17-dic-2026): «Sports Mole indica que…», «Sport señala que…» were refused as «a probable item told as a fact»,
+    and the chronicle of Real Madrid with them: the outlet named with its verb is the attribution the rule asks for."""
+    claim = "Mohamed Salah está en duda por unas molestias en el tobillo."
+    probable = inp(news=(news(102, "PROBABLE", claim, source="Sports Mole"),))
+
+    def verdict_of(text: str, lang: str = "es") -> str | None:
+        return un.check_sentence(un.SentenceOut(text=text, refs=["E:102"]), lang=lang, section="risks", inp=probable)
+
+    told = "a probable item told as a fact (attribute it)"
+    assert verdict_of(claim) == told, "without its outlet it is told as a fact"
+    assert verdict_of("Sports Mole indica que Mohamed Salah está en duda por unas molestias en el tobillo.") is None
+    assert verdict_of("Sports Mole señala que Mohamed Salah está en duda por unas molestias en el tobillo.") is None
+    assert verdict_of("Sports Mole says Mohamed Salah is a doubt with an ankle problem.", "en") is None
+    assert verdict_of("Mohamed Salah is a doubt with an ankle problem.", "en") == told
+    assert verdict_of("El Liverpool no cuenta con Mohamed Salah, en duda por unas molestias en el tobillo.") == told, "«no cuenta con» is no outlet"
+    assert verdict_of("Se confirma que Mohamed Salah está en duda por unas molestias en el tobillo.") == told, "nor is «se confirma»"
+    said = inp(news=(news(103, "PROBABLE", "Wesley Saïd está en duda por una lesión en el muslo.", source="Sports Mole"),))
+    named = un.SentenceOut(text="Wesley Saïd is a doubt with a thigh injury.", refs=["E:103"])
+    assert un.check_sentence(named, lang="en", section="risks", inp=said) == told, "«Saïd» folds to «said», and is no outlet"
+
+
 def test_a_players_place_on_the_pitch_that_no_fact_gives_ia437() -> None:
     """IA-437 (the v4 LAB sample of 17-dic-2026 and 14 days of stored chronicles): «La condición física de N. Mujakic marcará el centro del
     campo y la defensa del Erzurumspor FK», «…el ataque de Cardiff podría perder a uno de sus jugadores clave» (of a defender) - the
