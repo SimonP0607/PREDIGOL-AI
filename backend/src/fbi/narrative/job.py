@@ -3520,7 +3520,8 @@ against are 0,83; the 1,33 is Ironi Tiberias's own. IA-433 and IA-446 read a fig
 one side only, a figure tied to the defence, attack or side it faces without a name («frente a una defensa que ha encajado 1,33», "against
 a defence that has conceded 1.33", ``TIE_UNNAMED``) is the other side's, and is refused as in IA-433."""
 TIE_UNNAMED: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\b(?:frente a|ante|contra|se mide (?:a|con)|se enfrenta (?:a|con)|choca con|recibe a|visita a)\s+(?:un|una|el|la)\s+"
+    "es": re.compile(r"\b(?:frente a|ante|contra|se miden? (?:a|con)|se enfrentan? (?:a|con)|chocan? con|reciben? a|visitan? a)\s+"
+                     r"(?:un|una|el|la)\s+"
                      r"(?:defensa|zaga|ataque|delantera|rival|equipo|conjunto|adversario|oponente|contrario)(?:\s+(?:rival|contrari[oa]))?"
                      r"\s*,?\s+que\s+(?:(?:ha|han|habia|habian|viene|lleva|solo|apenas|ya)\s+)*(?:de\s+)?(?P<verb>[a-z]+)"
                      r"(?:\s+(?:una media de|un promedio de|en promedio|apenas|solo|tan solo))?\s+$"),
@@ -3530,6 +3531,13 @@ TIE_UNNAMED: Final[dict[str, re.Pattern[str]]] = {
 }
 """IA-450: from the words of the opponent with no name to the figure («frente a una defensa que ha encajado », "against a side that has
 conceded "), read right before the figure."""
+FIGURE_OF_BOTH_FACED: Final = "IA-452"
+"""IA-452 (the v4 LAB sample of 17-dic-2026, 10:45 UTC): «Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores
+recientes, se enfrentan a un equipo que ha encajado 1,67 goles por partido en sus últimos seis» - the 1,67 is FC Copenhagen's own goals
+against, and A. Cornelius plays for it; Universitatea Craiova, the side he faces, concede 1,17. IA-450 read the opponent with no name only
+in a sentence that names one side. A sentence that names no side is about the scorers it cites (``top_scorer``): one side's scorer faces
+the other side, as in IA-450, and scorers of both sides face each other's side, so a figure of «the side they face» is refused unless both
+sides have it. The verbs in the plural («se enfrentan a», «se miden con») are read too."""
 SIDE_FIGURES: Final = {"form": ("goals_for", "goals_against", "ppg"), "xg": ("xg_for", "xg_against")}
 TIE_WORDS: Final[dict[str, frozenset[str]]] = {
     "es": frozenset({"gol", "goles", "esperados", "xg", "a", "favor", "en", "contra", "por", "partido", "partidos", "encuentro",
@@ -3567,7 +3575,8 @@ def _figure_of_other_problem(whole: str, lang: str, cited: Sequence[Fact], inp: 
     if not any(mine.values()) or not DECIMAL.search(whole):
         return None
     marks = [(a, b, key) for a, b, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
-    if not marks:
+    scorers = {str(f.params.get("side")) for f in cited if f.code == "top_scorer"} & {"home", "away"}  # IA-452
+    if not marks and not scorers:
         return None
     every = _side_figures(inp.facts)
     for m in DECIMAL.finditer(whole):
@@ -3588,10 +3597,18 @@ def _figure_of_other_problem(whole: str, lang: str, cited: Sequence[Fact], inp: 
                 t = TIE_REL[lang].match(whole[b:m.start()]) if b <= m.start() else None
                 if t is not None and REL_VERBS[lang].match(t.group("verb")) is not None:
                     tied, how = (str(key), whole[a:m.end()]), f" in a clause on its name ({FIGURE_IN_RELATIVE})"
-        named = {str(key) for _, _, key in marks}
-        if tied is None and len(named) == 1 and (u := TIE_UNNAMED[lang].search(whole[:m.start()])) is not None and (
+        named = {str(key) for _, _, key in marks} or scorers  # IA-452: with no side named, the sides of the scorers it cites
+        if tied is None and named and (u := TIE_UNNAMED[lang].search(whole[:m.start()])) is not None and (
                 REL_VERBS[lang].match(u.group("verb")) is not None):
-            tied, how = ("away" if named == {"home"} else "home", whole[u.start():m.end()]), f" with no name ({FIGURE_OF_UNNAMED})"
+            if len(named) == 1:
+                tied, how = ("away" if named == {"home"} else "home", whole[u.start():m.end()]), f" with no name ({FIGURE_OF_UNNAMED})"
+            elif not marks:
+                told = m.group(0).replace(",", ".")
+                digits = len(told.partition(".")[2])
+                cited_by = [side for side in ("home", "away") if any(abs(round(v, digits) - float(told)) < 1e-9 for _, v in mine[side])]
+                if cited_by and not all(any(abs(round(v, digits) - float(told)) < 1e-9 for _, v in every[side]) for side in ("home", "away")):
+                    return (f"ties a figure of the {cited_by[0]} side ({m.group(0)}) to the side that scorers of both sides face "
+                            f"({whole[u.start():m.end()]!r}): each faces the other ({FIGURE_OF_BOTH_FACED})")
         if tied is None:
             continue
         side, said = tied

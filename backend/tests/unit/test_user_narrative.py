@@ -3740,3 +3740,42 @@ def test_a_player_told_absent_whom_nothing_cited_gives_ia451() -> None:
     assert "absence of" not in said("La baja de Fabinho pesa en el Trabzonspor.", "es", "P:absences.away.1")
     assert "absence of" not in said("Según Fanatik, un rumor sin confirmar, la ausencia de Mohamed Salah pesaría en el Trabzonspor.", "es",
                                     "E:201"), "a cited news item: the news checks judge it"
+
+
+def test_a_figure_of_the_side_that_scorers_of_both_sides_face_ia452() -> None:
+    """IA-452 (the v4 LAB sample of 17-dic-2026, 10:45 UTC): «Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores
+    recientes, se enfrentan a un equipo que ha encajado 1,67 goles por partido en sus últimos seis» - the 1,67 is FC Copenhagen's own
+    goals against and A. Cornelius plays for it; the side he faces, Universitatea Craiova, concede 1,17."""
+    home = F("P:form.home", "home", "form", side="home", team="Universitatea Craiova", sequence="DWLWWW", n=6, ppg=2.17, goals_for=2.17,
+             goals_against=1.17, wins=4, draws=1, losses=1)
+    away = F("P:form.away", "away", "form", side="away", team="FC Copenhagen", sequence="LDLDDL", n=6, ppg=0.5, goals_for=0.5,
+             goals_against=1.67, wins=0, draws=3, losses=3)
+    baiaram = F("P:dossier.players.home", "home", "top_scorer", side="home", team="Universitatea Craiova", player="Ștefan Baiaram",
+                goals=4, minutes=530, matches=8)
+    cornelius = F("P:dossier.players.away", "away", "top_scorer", side="away", team="FC Copenhagen", player="A. Cornelius", goals=2,
+                  minutes=418, matches=6)
+    of = inp(news=(), home="Universitatea Craiova", away="FC Copenhagen", competition="UEFA Europa Conference League",
+             facts=(home, away, baiaram, cornelius))
+
+    def said(text: str, lang: str, *refs: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="risks", inp=of) or ""
+
+    both = "to the side that scorers of both sides face"
+    assert both in said("Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores recientes, se enfrentan a un equipo "
+                        "que ha encajado 1,67 goles por partido en sus últimos seis.", "es",
+                        "P:dossier.players.home", "P:dossier.players.away", "P:form.away")
+    assert both in said("It is worth watching how Ștefan Baiaram and A. Cornelius, the two recent scorers, face a side that has "
+                        "conceded 1.67 goals per game in its last six.", "en",
+                        "P:dossier.players.home", "P:dossier.players.away", "P:form.away")
+    one = "ties a figure of the home side (1,17"
+    assert one in said("Ștefan Baiaram, con 4 goles en 8 partidos recientes, se enfrenta a una defensa que ha encajado 1,17 goles por "
+                       "partido.", "es", "P:dossier.players.home", "P:form.home"), "Baiaram faces Copenhagen, not his own side"
+    assert said("Ștefan Baiaram, con 4 goles en 8 partidos recientes, se enfrenta a una defensa que ha encajado 1,67 goles por partido.",
+                "es", "P:dossier.players.home", "P:form.away") == "", "FC Copenhagen's own: the side he faces"
+    level = F("P:form.away", "away", "form", side="away", team="FC Copenhagen", sequence="LDLDDL", n=6, ppg=0.5, goals_for=0.5,
+              goals_against=1.17, wins=0, draws=3, losses=3)
+    of = inp(news=(), home="Universitatea Craiova", away="FC Copenhagen", competition="UEFA Europa Conference League",
+             facts=(home, level, baiaram, cornelius))
+    assert said("Conviene observar cómo Ștefan Baiaram y A. Cornelius, los dos goleadores recientes, se enfrentan a un equipo que ha "
+                "encajado 1,17 goles por partido en sus últimos seis.", "es",
+                "P:dossier.players.home", "P:dossier.players.away", "P:form.away") == "", "both sides concede 1,17"
