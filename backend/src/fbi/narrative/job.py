@@ -4277,6 +4277,15 @@ SCORED_EVERY: Final[dict[str, re.Pattern[str]]] = {
                      r"(?: \w+)? (?:matches|games|outings|appearances|fixtures)\b"),
 }
 """IA-412: «Watkins, que ha marcado en cada uno de sus partidos recientes» - no fact says it (a player's fact is his goals in his matches)."""
+LAST_ONE: Final = "IA-448"
+"""IA-448 (the v4 LAB samples of 16 and 17-dic-2026): «En sus últimos 1 enfrentamientos…» - one match told as «the last N» with N = 1, in
+seven chronicles of four samples (none in 14 days of stored chronicles). The v4's words already say to tell a single meeting as that match
+(IA-418); now the sentence is refused with that reason, and the model writes it again."""
+LAST_ONE_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:sus|los|las) (?:ultimos|ultimas) 1 (?:enfrentamientos|partidos|encuentros|duelos|cruces|choques|salidas|visitas"
+                     r"|resultados|jornadas)\b"),
+    "en": re.compile(r"\b(?:their|its|the) last 1 (?:meetings|matches|games|encounters|outings|fixtures|results|head-to-heads)\b"),
+}
 
 
 def _ground_before(plain: str, at: int, lang: str) -> str | None:
@@ -5717,6 +5726,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-412
     if (m := SCORED_EVERY[lang].search(folded)) is not None:
         return f"tells that a player scored in every match, which no fact gives ({m.group(0)!r})"  # IA-412
+    if (m := LAST_ONE_RX[lang].search(fold(text))) is not None:
+        return f"tells one match as the last 1 ({m.group(0)!r}): a single match is told as that match"  # IA-448
     if not cited_news and (why := _ground_total_problem(fold(text), lang, cited)) is not None:
         return why  # IA-386
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say

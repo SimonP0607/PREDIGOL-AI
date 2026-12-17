@@ -3662,3 +3662,16 @@ def test_a_possessive_after_a_preposition_that_opens_the_sentence_ia447() -> Non
     data["es"]["risks"][1] = S("En sus últimos 5 partidos el Liverpool no ha perdido.", "P:form.away")
     data["en"]["risks"][1] = S("In their last 5 matches Liverpool have not lost.", "P:form.away")
     assert problems(data, "IA-423") == []
+
+
+def test_one_match_told_as_the_last_one_ia448() -> None:
+    """IA-448 (the v4 LAB samples of 16 and 17-dic-2026): «En sus últimos 1 enfrentamientos…» - one match told as «the last N»."""
+    h2h = F("P:h2h", "h2h", "h2h", n=1, home="York", home_wins=1, draws=0, away="Crawley Town", away_wins=0)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, h2h, home="York", away="Crawley Town", section="h2h")
+
+    assert "tells one match as the last 1" in said("En sus últimos 1 enfrentamientos, York ganó 1.", "es")
+    assert "tells one match as the last 1" in said("In their last 1 meetings, York won 1.", "en")
+    assert "last 1" not in said("En el único enfrentamiento entre los dos, ganó York.", "es")
+    assert "last 1" not in said("In their only meeting, York won.", "en")
