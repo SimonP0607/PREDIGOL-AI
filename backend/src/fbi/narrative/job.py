@@ -3477,6 +3477,79 @@ def _hung_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | 
     return None
 
 
+FIGURE_OF_OTHER: Final = "IA-433"
+"""IA-433 (the v4 LAB sample of 17-dic-2026, the 24 matches of 16-dic 23:55 written again with IA-427 to IA-432): «El xG del equipo
+local, de 1,00 por partido frente a los 1,04 encajados por Maniema Union…» - the 1,04 is CR Belouizdad's own expected goals against
+(Maniema Union's are 0,68). The number check finds 1,04 among the cited facts and lets it pass; nothing read whose figure it is. Now a
+figure with decimals that is one of the cited form or expected-goals figures (``SIDE_FIGURES``) of one side only, tied by its own words
+to the other side's name - right after the figure, in no more than four words of a figure (``TIE_WORDS``) and «de / del / por», ", of /
+by / for" («los 1,04 encajados por Maniema Union», «frente a 1,0 del Valladolid», "the 1.04 conceded by Leeds"), or right before it with
+"'s" ("Leeds's 1.04") - is refused when none of that side's own figures in the story is that number. A side named by «el local», "the
+hosts" is not read; a figure tied by other words («la defensa del Worksop, que ha recibido 1,33») neither."""
+SIDE_FIGURES: Final = {"form": ("goals_for", "goals_against", "ppg"), "xg": ("xg_for", "xg_against")}
+TIE_WORDS: Final[dict[str, frozenset[str]]] = {
+    "es": frozenset({"gol", "goles", "esperados", "xg", "a", "favor", "en", "contra", "por", "partido", "partidos", "encuentro",
+                     "encuentros", "de", "media", "promedio", "encajados", "recibidos", "marcados", "anotados", "concedidos", "generados",
+                     "permitidos", "puntos"}),
+    "en": frozenset({"goal", "goals", "expected", "xg", "for", "against", "per", "match", "matches", "game", "games", "a", "on", "average",
+                     "conceded", "scored", "allowed", "created", "generated", "points"}),
+}
+TIE_AFTER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?P<words>(?: [a-z]+){0,4}?) (?:de|del|por)(?: (?:el|la|los|las))? $"),
+    "en": re.compile(r"^(?P<words>(?: [a-z]+){0,4}?) (?:by|of|for)(?: the)? $"),
+}
+"""IA-433: from the figure to the side's name - its words, then «de / del / por», ", of / by / for"."""
+TIE_BEFORE: Final = re.compile(r"^'s? (?P<words>(?:[a-z]+ ){0,3})$")
+"""IA-433: from the side's name to the figure, in English: "Leeds's 1.04", "Leeds' 1.04 expected"."""
+DECIMAL: Final = re.compile(r"(?<![\d.,])\d+[.,]\d+(?!\d)")
+
+
+def _side_figures(facts: Iterable[Fact]) -> dict[str, list[tuple[str, float]]]:
+    """IA-433: each side's figures per match among ``facts`` (``SIDE_FIGURES``)."""
+    out: dict[str, list[tuple[str, float]]] = {"home": [], "away": []}
+    for f in facts:
+        side = f.params.get("side")
+        for key in SIDE_FIGURES.get(f.code, ()):
+            value = f.params.get(key)
+            if side in out and isinstance(value, int | float) and not isinstance(value, bool):
+                out[str(side)].append((key, float(value)))
+    return out
+
+
+def _figure_of_other_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, raw: str) -> str | None:
+    """IA-433 (``FIGURE_OF_OTHER``): a cited figure per match of one side tied by its words to the other side's name. ``whole`` is the
+    folded sentence and ``raw`` the sentence as written (for the names, ``_name_marks``)."""
+    mine = _side_figures(cited)
+    if not any(mine.values()) or not DECIMAL.search(whole):
+        return None
+    marks = [(a, b, key) for a, b, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
+    if not marks:
+        return None
+    every = _side_figures(inp.facts)
+    for m in DECIMAL.finditer(whole):
+        tied: tuple[str, str] | None = None
+        for a, b, key in marks:
+            t = TIE_AFTER[lang].match(whole[m.end():a]) if a >= m.end() else None
+            if t is not None and set(t.group("words").split()) <= TIE_WORDS[lang]:
+                tied = str(key), whole[m.start():b]
+                break
+        if tied is None and lang == "en":
+            for a, b, key in marks:
+                t = TIE_BEFORE.match(whole[b:m.start()]) if b <= m.start() else None
+                if t is not None and set(t.group("words").split()) <= TIE_WORDS["en"]:
+                    tied = str(key), whole[a:m.end()]
+        if tied is None:
+            continue
+        side, said = tied
+        other = "away" if side == "home" else "home"
+        told = m.group(0).replace(",", ".")
+        digits = len(told.partition(".")[2])
+        theirs = [key for key, v in mine[other] if abs(round(v, digits) - float(told)) < 1e-9]
+        if theirs and not any(abs(round(v, digits) - float(told)) < 1e-9 for _, v in every[side]):
+            return f"ties a figure of the {other} side ({m.group(0)}, its cited {theirs[0]}) to the {side} side ({said!r})"
+    return None
+
+
 COUNT_AT_GROUND: Final = "IA-384"
 """IA-384 (14 days of readers' chronicles to 14-dic-2026): a count of results AT ONE GROUND that nothing cited gives - «…mientras que
 Lokomotiva ha ganado dos de sus últimos seis en casa» and «El Estrela ha ganado solo una vez en sus últimos seis partidos fuera de casa»,
@@ -5377,6 +5450,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-415
     if (why := _hung_figure_problem(fold(text), lang, cited)) is not None:
         return why  # IA-419
+    if (why := _figure_of_other_problem(fold(text), lang, cited, inp, text)) is not None:
+        return why  # IA-433
     if (why := _count_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-384
     if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:
@@ -5585,6 +5660,7 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
     problems: list[Problem] = []
     for lang in ("es", "en"):
         body = getattr(out, lang)
+        before: list[SentenceOut] = []  # IA-434: what the reader reads before each paragraph, in order (the code's sentences end the lead)
         for section in sections:
             sentences: list[SentenceOut] = getattr(body, section)
             where = f"{lang}.{section}"
@@ -5601,10 +5677,17 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
                 why = check_sentence(s, lang=lang, section=section, inp=inp)
                 if why is None and extra is not None:
                     why = extra(s, lang, section, inp)
-                if why is None and (lost := _owner_lost(sentences, i, set(), lang, section, inp)) == OTHER_SIDE_LAST:
+                lost = _owner_lost(sentences, i, set(), lang, section, inp) if why is None else None
+                if lost == OTHER_SIDE_LAST:
                     why = f"{lost} (IA-423)"  # «Amed lleva cuatro partidos sin perder… Su último resultado fue…» of Göztepe
+                elif lost == FIRST_WORD and _last_side_named(before, lang, inp) != _owner_of(s, inp):
+                    why = f"{OPENS_ON_OTHER} (IA-434)"  # Almería's «Su último resultado…» right after «…Valladolid se enfrentan…»
                 if why is not None:
                     problems.append(Problem(f"{where}[{i}]", s.text, why))
+            before.extend(sentences)
+            if section == sections[0]:
+                before.extend(SentenceOut.model_construct(text=str(x.get("text", "")), refs=list(x.get("refs") or []))
+                              for x in code_told(inp)[lang])
     for section in sections:
         es: list[SentenceOut] = getattr(out.es, section)
         en: list[SentenceOut] = getattr(out.en, section)
@@ -5740,12 +5823,21 @@ def _owner_lost(xs: Sequence[Any], j: int, gone: set[int], lang: str, section: s
     if named == side:
         return None
     if not before:
-        return "its possessive is the first word of what is left of its paragraph"
+        return FIRST_WORD
     if named is None:
         return "its possessive follows no side named in what is left of its paragraph"
     return OTHER_SIDE_LAST
 
 
+FIRST_WORD: Final = "its possessive is the first word of what is left of its paragraph"
+OPENS_ON_OTHER: Final = "its possessive opens its paragraph, and the side named last before it is not its own"
+"""IA-434 (the v4 LAB sample of 17-dic-2026): Almería - Valladolid's form paragraph, which tells both sides, opened with «Su último
+resultado fue un empate 3-3 en casa ante el Albacete…» - of Almería - right after a lead that names Valladolid last («Almería y
+Valladolid se enfrentan…»; the code's table ends with «Valladolid es 10.º…»): the reader gives Valladolid the 3-3, and only the next
+sentence names Almería. IA-423 refuses «su» after the other side inside its paragraph; a paragraph opened by «Su / Sus», "Its / Their"
+(``POSSESSIVE``) of one side is now refused when the side named last in the paragraphs before it, as the reader reads them (the
+model's sentences in the same language, and the code's at the end of the lead, ``code_told``), is not that side, or none is. A side's
+own paragraph (``OWN_PARAGRAPHS``) and a sentence about both sides or none stay, as in IA-423."""
 OTHER_SIDE_LAST: Final = "its possessive follows the other side, named last in what is left of its paragraph"
 """IA-423 (the v4 LAB sample of 16-dic-2026): in a paragraph that tells both sides, «Amed lleva cuatro partidos sin perder, y sus goles
 esperados son 1,93… Su último resultado fue una victoria 3-1 en casa ante Konyaspor…» - of Göztepe, never named in the paragraph: the
