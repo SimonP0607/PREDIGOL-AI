@@ -3513,6 +3513,23 @@ REL_VERBS: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"^(?:encaj|recib|conced|permit|marc|anot|gener|promedi|produc|sum|firm|registr|acredit)"),
     "en": re.compile(r"^(?:conced|allow|let$|scor|averag|generat|creat|ship|post|produc|record)"),
 }
+FIGURE_OF_UNNAMED: Final = "IA-450"
+"""IA-450 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «Conviene observar si Ironi Tiberias mantiene su producción ofensiva de 1,17
+goles por partido frente a una defensa que ha encajado 1,33 por encuentro» - the defence it faces is Ironi Kiryat Shmona's, whose goals
+against are 0,83; the 1,33 is Ironi Tiberias's own. IA-433 and IA-446 read a figure tied to a side's name. Now, in a sentence that names
+one side only, a figure tied to the defence, attack or side it faces without a name («frente a una defensa que ha encajado 1,33», "against
+a defence that has conceded 1.33", ``TIE_UNNAMED``) is the other side's, and is refused as in IA-433."""
+TIE_UNNAMED: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:frente a|ante|contra|se mide (?:a|con)|se enfrenta (?:a|con)|choca con|recibe a|visita a)\s+(?:un|una|el|la)\s+"
+                     r"(?:defensa|zaga|ataque|delantera|rival|equipo|conjunto|adversario|oponente|contrario)(?:\s+(?:rival|contrari[oa]))?"
+                     r"\s*,?\s+que\s+(?:(?:ha|han|habia|habian|viene|lleva|solo|apenas|ya)\s+)*(?:de\s+)?(?P<verb>[a-z]+)"
+                     r"(?:\s+(?:una media de|un promedio de|en promedio|apenas|solo|tan solo))?\s+$"),
+    "en": re.compile(r"\b(?:against|facing|faces?|meets?|meeting|takes? on|hosts?|visits?)\s+(?:a|an|the)\s+(?:defen[cs]e|backline|attack|side"
+                     r"|team|opponents?|rivals?)\s*,?\s+(?:that|which|who)\s+(?:(?:has|have|had|is|are|only|just)\s+)*(?P<verb>[a-z]+)"
+                     r"(?:\s+in)?(?:\s+(?:an average of|on average|just|only))?\s+$"),
+}
+"""IA-450: from the words of the opponent with no name to the figure («frente a una defensa que ha encajado », "against a side that has
+conceded "), read right before the figure."""
 SIDE_FIGURES: Final = {"form": ("goals_for", "goals_against", "ppg"), "xg": ("xg_for", "xg_against")}
 TIE_WORDS: Final[dict[str, frozenset[str]]] = {
     "es": frozenset({"gol", "goles", "esperados", "xg", "a", "favor", "en", "contra", "por", "partido", "partidos", "encuentro",
@@ -3571,6 +3588,10 @@ def _figure_of_other_problem(whole: str, lang: str, cited: Sequence[Fact], inp: 
                 t = TIE_REL[lang].match(whole[b:m.start()]) if b <= m.start() else None
                 if t is not None and REL_VERBS[lang].match(t.group("verb")) is not None:
                     tied, how = (str(key), whole[a:m.end()]), f" in a clause on its name ({FIGURE_IN_RELATIVE})"
+        named = {str(key) for _, _, key in marks}
+        if tied is None and len(named) == 1 and (u := TIE_UNNAMED[lang].search(whole[:m.start()])) is not None and (
+                REL_VERBS[lang].match(u.group("verb")) is not None):
+            tied, how = ("away" if named == {"home"} else "home", whole[u.start():m.end()]), f" with no name ({FIGURE_OF_UNNAMED})"
         if tied is None:
             continue
         side, said = tied
@@ -4199,13 +4220,15 @@ secuencia L, W, L, D, L, W» (Viktoria Köln), «Sus últimos seis resultados so
 of English words (W win, D draw, L loss) that a Spanish reader takes for others: «D» reads as «derrota». In 14 days, 21 of the 65 v4
 chronicles and 22 readers' chronicles (none after 12-dic) showed them. Refused in Spanish only: "WWDLW" is how English readers see a
 form."""
-LETTER_RUN: Final = re.compile(r"(?<![A-Za-z0-9])[WDLGEP](?:(?:, ?| ?- ?| ?\u2013 ?| )[WDLGEP]){2,}(?![A-Za-z0-9])"
-                               r"|(?<![A-Za-z0-9])[WDLGEP]{3,}(?![A-Za-z0-9])")
+LETTER_RUN: Final = re.compile(r"(?<![A-Za-z0-9])[WDLGEPV](?:(?:, ?| ?- ?| ?\u2013 ?| )[WDLGEPV]){2,}(?![A-Za-z0-9])"
+                               r"|(?<![A-Za-z0-9])[WDLGEPV]{3,}(?![A-Za-z0-9])")
 """IA-429: three of the code's letters or more, apart («L, W, D», «W-D-L», «L L D») or together («DLWWWL»). IA-436 (14 days of stored
 chronicles and the v4 LAB sample of 17-dic-2026): also the Spanish letters, alone or mixed with the English ones («una secuencia de
 GGPPGG», «G, E, P, G, G, G», «la secuencia L G G G P G», «V D E D V E»): 25 sentences of 14 days (15 readers', 10 of the 65 v4), 11 of
 them not the side's form read either way («G G G G E P» of a form PGGGGE) or mixing letters («D» for «derrota» or for "draw"). The form
-is told with words, which IA-430 reads in order."""
+is told with words, which IA-430 reads in order. IA-449 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): and «V», the «victoria» of the
+Spanish letters, which the set lacked - «una secuencia de GVVDVV» of a form LWWLWW and «EDDEVE» of LDDLWD passed, both wrong. A word
+of a name of the story is never read as letters («el VVV» of VVV Venlo, «GVVV» of GVVV Veenendaal)."""
 
 
 # ── IA-412: what the v4 sample of 16-dic-2026 told wrong, also in v3 ─────────────────────────────────────────────────────
@@ -5568,6 +5591,51 @@ def _player_place_problem(whole: str, lang: str, cited: Sequence[Fact], cited_ne
     return None
 
 
+ABSENCE_UNCITED: Final = "IA-451"
+"""IA-451 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «Los puntos a seguir son si el Trabzonspor puede sobrellevar la ausencia de
+Mohamed Salah, que ha marcado 4 goles en 9 partidos recientes» - the sentence cites his goals; no fact gives him out, and the news that do
+are rumours, which the risks paragraph told as such (§21, rule 2: no rumour told as a fact). In a sentence that cites no news item, a
+player of the story told absent («la ausencia de X», «la baja de X», "the absence of X", "X's absence", ``ABSENT_OF``) is now in a cited
+absence, or the sentence is refused. A sentence that cites news is the news checks' to judge (14 days: two such sentences named the player
+otherwise than their news, «Julius Mar Julius»); a player no fact names is not read."""
+ABSENT_OF: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:ausencias?|bajas?) (?:de|del) (?P<rest>[^,;.]{2,60})"),
+    "en": re.compile(r"\b(?:absences?|loss) of (?P<rest>[^,;.]{2,60})|(?P<before>[^,;.]{2,40})'s? absence\b"),
+}
+ABSENT_LEAD: Final = re.compile(r"^(?:(?:el|la|los|las|su|sus|the|his|their|its|key|clave|man|player)\s+)*")
+
+
+def _player_said(at: str, players: Iterable[str], *, end: bool = False) -> str | None:
+    """IA-451: the player of ``players`` whose name, or surname of four letters or more, ``at`` starts with (ends with, ``end``)."""
+    for p in sorted(players, key=len, reverse=True):
+        whole = fold(p).strip()
+        last = whole.split()[-1] if whole else ""
+        for name in ([whole] + ([last] if len(last) >= 4 and last != whole else [])):
+            hit = re.search(rf"(?<![^\W_]){re.escape(name)}$", at) if end else re.match(rf"{re.escape(name)}(?![^\W_])", at)
+            if name and hit is not None:
+                return p
+    return None
+
+
+def _absence_problem(whole: str, lang: str, cited: Sequence[Fact], cited_news: Sequence[NewsItem], inp: NarrativeInput) -> str | None:
+    """IA-451 (``ABSENCE_UNCITED``): a player told absent whom no cited absence gives, in a sentence that cites no news. ``whole`` is
+    folded."""
+    players = {n for f in inp.facts for key in ("player", "players") for n in _names(f.params.get(key))}
+    if cited_news or not players or (found := list(ABSENT_OF[lang].finditer(whole))) == []:
+        return None  # a news item cited: the news checks judge it, and its names are written its own way («Julius Mar Julius»)
+    out = {n for f in cited if f.code in ("absence", "key_absences") for key in ("player", "players") for n in _names(f.params.get(key))}
+    for m in found:
+        if m.groupdict().get("before"):
+            who = _player_said(m.group("before").strip(), players, end=True)
+        else:
+            rest = m.group("rest")
+            lead = ABSENT_LEAD.match(rest)
+            who = _player_said(rest[lead.end() if lead is not None else 0:], players)
+        if who is not None and who not in out:
+            return f"tells the absence of {who!r} ({m.group(0).strip()[:60]!r}), which no cited absence gives"
+    return None
+
+
 NAME_DIGITS: Final = "IA-439"
 """IA-439 (readers' chronicles of 3 to 17-dic-2026): «Iberia 1999 perdió 0-1 en casa ante el Crvena Zvezda…» was refused for «numbers not
 in what it cites: 1999»: the names are taken out of a sentence before its numbers are read, but only as the facts write them (FC Iberia
@@ -5599,7 +5667,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     bare = _strip_names(text, inp.names)  # a name is never a code, a forbidden word or a number («DC United», «Ligue 1»)
     if (m := SYSTEM_TOKENS.search(bare)) is not None:
         return f"says something only the system says: {m.group(0)!r}"
-    if lang == "es" and (m := LETTER_RUN.search(bare)) is not None:
+    words = {w for n in inp.names for w in re.findall(r"[^\W_]+", n)}  # IA-449: «el VVV», «GVVV» - a word of a name
+    if lang == "es" and (m := next((x for x in LETTER_RUN.finditer(bare) if x.group(0) not in words), None)) is not None:
         return f"shows the form's code letters ({m.group(0)!r}): in Spanish they are victorias, empates y derrotas"  # IA-429
     if (m := PAGE_LABEL.search(bare)) is not None and m.group(0).lower() not in {
             (h.group(1) if (h := OUTLET_HOST.match(n.source.strip())) is not None else n.source).split(".")[0].lower()
@@ -5623,6 +5692,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     cited_news = [news[r] for r in refs if r in news]
     if (why := _player_place_problem(fold(text), lang, cited, cited_news, inp, text)) is not None:
         return why  # IA-437
+    if (why := _absence_problem(fold(text), lang, cited, cited_news, inp)) is not None:
+        return why  # IA-451
     if (why := _uncited_outlet_problem(fold(text), cited_news, inp)) is not None:
         return why  # IA-421
     if (why := _table_problem(folded, lang, cited, cited_news, inp)) is not None:

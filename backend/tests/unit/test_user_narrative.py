@@ -3675,3 +3675,68 @@ def test_one_match_told_as_the_last_one_ia448() -> None:
     assert "tells one match as the last 1" in said("In their last 1 meetings, York won 1.", "en")
     assert "last 1" not in said("En el único enfrentamiento entre los dos, ganó York.", "es")
     assert "last 1" not in said("In their only meeting, York won.", "en")
+
+
+def test_the_spanish_v_among_the_forms_letters_ia449() -> None:
+    """IA-449 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «una secuencia de GVVDVV» of a form LWWLWW and «EDDEVE» of LDDLWD passed:
+    the letters IA-436 refuses lacked the «V» of «victoria»."""
+    form = F("P:form.home", "home", "form", side="home", team="Cleethorpes Town", sequence="LWWLWW", n=6, ppg=2.0, goals_for=2.33,
+             goals_against=1.33, wins=4, draws=0, losses=2)
+
+    def said(text: str) -> str:
+        return _said(text, "es", form, home="Cleethorpes Town", away="Leek Town")
+
+    assert "shows the form's code letters ('GVVDVV')" in said(
+        "En sus últimos seis partidos, Cleethorpes Town suma una secuencia de GVVDVV, con cuatro victorias y dos derrotas.")
+    assert "shows the form's code letters ('V, V, D')" in said("Cleethorpes Town suma V, V, D en sus últimos tres partidos.")
+    assert "code letters" not in said("En sus últimos seis partidos, Cleethorpes Town suma cuatro victorias y dos derrotas.")
+    vvv = F("P:form.home", "home", "form", side="home", team="VVV Venlo", sequence="WWLDWW", n=6, ppg=2.17, goals_for=1.5,
+            goals_against=0.83, wins=4, draws=1, losses=1)
+    assert "code letters" not in _said("El VVV ha ganado cuatro de sus últimos seis partidos.", "es", vvv, home="VVV Venlo",
+                                       away="Den Bosch"), "a word of a name: VVV Venlo"
+    assert "code letters" not in _said("Las alineaciones probables de Feyenoord y de GVVV son rumores sin confirmar.", "es", vvv,
+                                       home="Feyenoord", away="GVVV Veenendaal"), "a word of a name: GVVV Veenendaal"
+
+
+def test_a_figure_tied_to_the_opponent_with_no_name_ia450() -> None:
+    """IA-450 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «…Ironi Tiberias… frente a una defensa que ha encajado 1,33 por encuentro»
+    - the defence is Ironi Kiryat Shmona's (0,83); the 1,33 is Ironi Tiberias's own goals against."""
+    home = F("P:form.home", "home", "form", side="home", team="Ironi Tiberias", sequence="DDDWLD", n=6, ppg=1.17, goals_for=1.17,
+             goals_against=1.33, wins=1, draws=4, losses=1)
+    away = F("P:form.away", "away", "form", side="away", team="Ironi Kiryat Shmona", sequence="DWLLDD", n=6, ppg=1.0, goals_for=0.67,
+             goals_against=0.83, wins=1, draws=3, losses=2)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, home, away, home="Ironi Tiberias", away="Ironi Kiryat Shmona", section="risks")
+
+    wrong = "ties a figure of the home side (1"
+    assert wrong in said("Conviene observar si Ironi Tiberias mantiene su producción ofensiva de 1,17 goles por partido frente a una "
+                         "defensa que ha encajado 1,33 por encuentro.", "es")
+    assert wrong in said("It is worth watching whether Ironi Tiberias keep scoring 1.17 goals per game against a defence that has "
+                         "conceded 1.33 per match.", "en")
+    assert said("Conviene observar si Ironi Tiberias mantiene su producción ofensiva de 1,17 goles por partido frente a una defensa que "
+                "ha encajado 0,83 por encuentro.", "es") == "", "Ironi Kiryat Shmona's own"
+
+
+def test_a_player_told_absent_whom_nothing_cited_gives_ia451() -> None:
+    """IA-451 (the v4 LAB sample of 17-dic-2026, 09:45 UTC): «…si el Trabzonspor puede sobrellevar la ausencia de Mohamed Salah, que ha
+    marcado 4 goles en 9 partidos recientes» - it cites his goals; no fact gives him out and the news that do are rumours."""
+    scorer = F("P:dossier.players.away", "away", "top_scorer", side="away", team="Trabzonspor", player="Mohamed Salah", goals=4,
+               minutes=723, matches=9)
+    out = F("P:absences.away.1", "away", "absence", side="away", team="Trabzonspor", player="Fabinho", status="out", reason="Injury",
+            kind="injury", key=True)
+    rumour = news(201, "RUMOR", "Según Fanatik, Mohamed Salah no viajará a Belgrado por una lesión.", source="Fanatik")
+    of = inp(news=(rumour,), home="FK Crvena Zvezda", away="Trabzonspor", competition="UEFA Europa Conference League", facts=(scorer, out))
+
+    def said(text: str, lang: str, *refs: str) -> str:
+        return un.check_sentence(un.SentenceOut(text=text, refs=list(refs)), lang=lang, section="risks", inp=of) or ""
+
+    wrong = "tells the absence of 'Mohamed Salah'"
+    assert wrong in said("Los puntos a seguir son si el Trabzonspor puede sobrellevar la ausencia de Mohamed Salah, que ha marcado 4 "
+                         "goles en 9 partidos recientes.", "es", "P:dossier.players.away")
+    assert wrong in said("The key is whether Trabzonspor can cope with the absence of Mohamed Salah, who has scored 4 goals in 9 recent "
+                         "matches.", "en", "P:dossier.players.away")
+    assert wrong in said("Trabzonspor will feel Salah's absence.", "en", "P:dossier.players.away")
+    assert "absence of" not in said("La baja de Fabinho pesa en el Trabzonspor.", "es", "P:absences.away.1")
+    assert "absence of" not in said("Según Fanatik, un rumor sin confirmar, la ausencia de Mohamed Salah pesaría en el Trabzonspor.", "es",
+                                    "E:201"), "a cited news item: the news checks judge it"
