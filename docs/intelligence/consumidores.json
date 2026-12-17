@@ -765,7 +765,7 @@
    "sin_pruebas": 42
   },
   "forecast_v2": {
-   "archivos": 46,
+   "archivos": 47,
    "consumidores": [
     "backend/scripts/ia_coherence_audit.py",
     "backend/scripts/ia_decision_v2.py",
@@ -773,6 +773,7 @@
     "backend/scripts/ia_single_figure.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
     "backend/src/fbi/api/contracts/intelligence/match_v2.py",
+    "backend/src/fbi/api/services/forecast.py",
     "backend/src/fbi/api/services/market_probs.py",
     "backend/src/fbi/api/services/match_intelligence.py",
     "backend/src/fbi/api/services/match_intelligence_v2.py",
@@ -798,7 +799,7 @@
    "escriben": [],
    "etiqueta": "forecast-v2 (cifra única)",
    "paquetes": {
-    "api": 5,
+    "api": 6,
     "chronicle": 7,
     "decision": 3,
     "forecasting": 5,
@@ -809,11 +810,11 @@
    "por_clase": {
     "módulo": 16,
     "prueba": 20,
-    "ruta": 5,
+    "ruta": 6,
     "script": 4,
     "trabajo": 1
    },
-   "sin_pruebas": 26
+   "sin_pruebas": 27
   },
   "haiku_arm": {
    "archivos": 86,
