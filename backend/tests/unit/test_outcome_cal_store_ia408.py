@@ -16,11 +16,12 @@ from fbi.research import outcome_cal as oc
 SCHEDULER = Path(__file__).resolve().parents[2] / "apps" / "worker" / "scheduler.py"
 
 
-def test_the_targets_are_the_markets_and_lines_ad_b11_passed() -> None:
+def test_the_targets_are_the_markets_and_lines_ad_b11_and_ad_b14_passed_with_the_calibrator() -> None:
     assert [(t.branch, t.source, t.market, t.line, t.hours) for t in store.TARGETS] == [
         ("A", "forecast-v1", "OU", 2.5, 48), ("A", "forecast-v1", "BTTS", 0.0, 48),
-        ("B", "family-v1", "HSH", 0.0, 12), ("B", "family-v1", "HSH_AWAY", 0.0, 12)]
-    assert [t.method for t in store.TARGETS] == ["platt", "platt", "platt-ovr", "platt-ovr"]
+        ("B", "family-v1", "HSH", 0.0, 12), ("B", "family-v1", "HSH_AWAY", 0.0, 12),
+        ("D", "family-v1", "CORNERS_OU", 9.5, 12), ("D", "family-v1", "YELLOW_OU_AWAY", 2.5, 12)]
+    assert [t.method for t in store.TARGETS] == ["platt", "platt", "platt-ovr", "platt-ovr", "platt", "platt"]
     with pytest.raises(KeyError):
         store.target("1X2", 0.0)
     assert store.VERSION == oc.VERSION == "outcome-cal-v1" and store.MEASURED_AT.startswith("2026-12-16T03:15")
