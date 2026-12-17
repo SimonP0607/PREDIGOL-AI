@@ -3128,8 +3128,9 @@ APPOSED_LINK: Final[dict[str, re.Pattern[str]]] = {
 }
 """IA-417: from the ground to the streak - perhaps whose ground it is («del Atalanta»), a comma, «con» / «donde» and the count's words."""
 APPOSED_TAIL: Final[dict[str, frozenset[str]]] = {
-    "es": STREAK_GAP["es"] | STREAK_GAP_FIRST["es"] | frozenset({"una", "un", "racha", "serie", "marca", "registro", "ya"}),
-    "en": STREAK_GAP["en"] | STREAK_GAP_FIRST["en"] | frozenset({"now", "an"}),
+    "es": STREAK_GAP["es"] | STREAK_GAP_FIRST["es"] | frozenset({"una", "un", "racha", "serie", "marca", "registro", "ya",
+                                                                "su", "buena", "gran", "larga", "mala"}),  # IA-428: «…con su racha de diez»
+    "en": STREAK_GAP["en"] | STREAK_GAP_FIRST["en"] | frozenset({"now", "an", "good", "long", "poor", "impressive"}),
 }
 HOME_OF: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\ben (?:su )?casa(?= (?:del?|de la) )"),
                                               "en": re.compile(r"\bat the home of(?= )")}
@@ -3535,6 +3536,53 @@ def _count_ground(rest: str, lang: str) -> tuple[str, str] | None:
     return got[0], rest[:got[1].end()].strip()
 
 
+COUNT_APPOSED: Final = "IA-428"
+"""IA-428 (the v4 control sample of 16-dic-2026): «El momento fuera de casa de Vitesse ha sido flojo, con cinco derrotas en sus últimos seis
+partidos» of a Vitesse whose record away is a win, a draw and three defeats in five (its five defeats were of every ground). IA-384 reads a
+count with its ground right after it and IA-425 one framed by a ground that opens the sentence; here the ground comes with the side's own
+way of playing there (IA-417's ``APPOSED_WHAT``: «el momento», «el rendimiento», «la forma»; "their away form"), then perhaps whose it is
+and what it has been («de Vitesse ha sido flojo»), a comma and «con» / «donde» right before the count. It is judged as IA-384 judges a
+count at a ground. IA-417 read a streak so; its words now also take «su» («…mantiene su buen rendimiento en casa, con su racha de diez
+partidos sin perder», AFC Telford, same sample, ten unbeaten of every ground and two wins and two draws in four at home)."""
+APPOSED_COUNT_LINK: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?: (?:del?|de la) (?P<name>[^,;:.()]{2,40}?))?(?: (?:ha sido|es|fue|era|viene siendo|sigue siendo|esta siendo"
+                     r"|resulta|luce|parece)(?: (?:muy|bastante|algo|poco|mas|menos|tan|realmente))? [\w-]+)?\s*,\s*(?:con|donde)"
+                     r"(?: (?:ya|solo|apenas|hasta|incluso))?\s*$"),
+    "en": re.compile(r"^(?: of (?P<name>[^,;:.()]{2,40}?))?(?: (?:has been|have been|is|are|was|were|looks|remains|remain)(?: (?:very"
+                     r"|quite|rather|fairly|really|so))? [\w-]+)?\s*,\s*(?:with|where)(?: (?:only|just|already|even))?\s*$"),
+}
+"""IA-428: from the ground to the count - perhaps whose ground it is, what it has been, a comma and «con» / «donde»."""
+GROUND_NOUN_EN: Final = re.compile(r"\b(?P<g>home|away)(?: league)? (?:form|record|run|performances?|results|campaign|displays?)\b")
+"""IA-428: "their away form", "the home record" - the ground and the side's own way of playing there in two words."""
+
+
+def _apposed_count_ground(plain: str, lang: str, at: int, marks: Sequence[tuple[int, str]]) -> tuple[str, int] | None:
+    """IA-428 (``COUNT_APPOSED``): the ground a count at ``at`` is hung on - «El momento fuera de casa de Vitesse ha sido flojo, con cinco
+    derrotas…»: (home | away, where the ground is said), or None. The ground nearest to the count is the one read; another club's
+    ground («el rendimiento en casa del Mirandés») makes no claim."""
+    words = re.compile(r"[^\W_]+")
+    b0 = max(0, at - 110)
+    before = plain[b0:at]
+    found = [(g.start(), g.end(), ground, False) for ground, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang]))
+             for g in rx.finditer(before)]
+    if lang == "en":
+        found += [(g.start(), g.end(), g.group("g"), True) for g in GROUND_NOUN_EN.finditer(before)]
+    for start, end, ground, noun in sorted(found, key=lambda x: -x[0]):
+        link = APPOSED_COUNT_LINK[lang].match(before[end:])
+        if link is None:
+            continue
+        if not noun:
+            lead = before[max(0, start - 45):start]
+            what = list(APPOSED_WHAT[lang].finditer(lead))
+            if not what or re.search(r"[,;:.()]", lead[what[-1].end():]) or len(words.findall(lead[what[-1].end():])) > 4:
+                return None
+        if link.group("name") is not None:
+            lo, hi = b0 + end + link.start("name"), b0 + end + link.end("name")
+            if len({who for pos, who in marks if lo <= pos < hi}) != 1:
+                return None  # another club's ground, or no side's
+        return ground, b0 + start
+    return None
+
 def _count_at_ground_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
     """IA-384: a count or a run of results AT A GROUND (``COUNT_AT_GROUND``) that nothing cited gives: neither the side's ``venue_record``
     (the ground it plays today) nor its cited last results, read in order, at that ground. The side is the last one named before the count
@@ -3556,13 +3604,16 @@ def _count_at_ground_problem(whole: str, lang: str, cited: Sequence[Fact]) -> st
             if not last:
                 continue
             got = _count_ground(plain[m.end():m.end() + 70], lang)
+            hung = _apposed_count_ground(plain, lang, m.start(), marks) if got is None else None
+            if hung is not None:  # IA-428: «El momento fuera de casa de Vitesse ha sido flojo, con cinco derrotas en sus últimos seis»
+                got = (hung[0], whole[hung[1]:m.end()])
             if got is None:
                 continue
             word = (m.groupdict().get("verb") or m.groupdict().get("noun") or "").rstrip("s")
             outcome = OUTCOME_OF.get(word)
             if outcome is None:
                 continue
-            said = f"{m.group(0)} {got[1]}"
+            said = got[1] if hung is not None else f"{m.group(0)} {got[1]}"
             if kind == "count":
                 k_raw = m.group("k") or m.group("k2")
                 k = int(k_raw) if k_raw.isdigit() else COUNT_WORDS[lang].get(k_raw)
@@ -3685,6 +3736,306 @@ def _run_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Seq
             return f"tells a run of the last {last} that the cited results contradict ({said!r})"
         return f"tells a run of the last {last} that no cited result gives ({said!r})"
     return None
+
+# ── IA-427: a streak of every ground told with its number ───────────────────────────────────────────────────────────────
+
+STREAK_COUNTED: Final = "IA-427"
+"""IA-427 (the v4 control sample of 16-dic-2026 and 14 days of readers' chronicles): a streak of EVERY ground told with its number that the
+side's own results contradict - «Las cifras de forma muestran a El Dakhleya sin ganar en sus últimos seis partidos» of a form «LLDWDL»,
+«Peterborough no gana desde hace seis partidos, con una sola victoria en sus últimos seis», «lleva seis partidos sin ganar» with a win
+among its last six, «el visitante sin derrotas en sus últimos seis» of a form with a defeat, «no gana desde hace dos encuentros» of a side
+whose latest match was a win, "without a win in its last four" of one whose last four hold a win. IA-385 reads a run told with a verb
+(«no gana en sus últimos seis»), IA-412 one with no number and IA-359 one at a ground; a streak of IA-359's words with its number, at
+every ground, went unread. Now it stands only when the side's cited form or its cited results 1..N (``_last_results``) hold it, or its
+cited streak of that kind is of at least N matches. Not judged, as IA-385: a sentence that cites a meeting or names a ground before the
+streak (IA-359, IA-417, IA-425), a streak in a competition («…de liga») or against the rival, of «un equipo que…» or of the rival, denied
+(«no ha tenido una racha sin ganar…»), told of both sides, or a count of K of the last M («una sola actuación sin perder en sus últimos
+seis», a record of IA-330)."""
+STREAK_N_AFTER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"^\s*(?:desde hace |de |en (?:sus |los )?)?(?:ultimos )?(?P<n>{_N['es']})\b(?! de (?:sus|los)\b)"),
+    "en": re.compile(rf"^\s*(?:(?:run|streak|stretch|sequence) (?:of )?)?(?:in |for |of )?(?:(?:their|its|the) )?(?:last )?(?P<n>{_N['en']})\b"
+                     rf"(?! of (?:their|its|the)\b)"),
+}
+"""IA-427: the streak's number said after it - «sin ganar en sus últimos seis», «no gana desde hace cuatro», «racha sin perder de siete
+partidos», «sin ganar desde hace cinco jornadas», "unbeaten in their last six", "winless run of seven" - never K of the last M («sin
+ganar en cuatro de sus últimos seis»)."""
+STREAK_N_BEFORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?P<n>{_N['es']})\s+(?:sol[oa]s?\s+)?(?:actuaci(?:on|ones)|partidos?|encuentros?|juegos?|duelos?|compromisos?"
+                     rf"|jornadas?)(?:\s+(?:seguid|consecutiv)\w*)?(?:\s+de (?:liga|forma))?(?:\s+de)?\s*$"),
+    "en": re.compile(rf"\b(?P<n>{_N['en']})[- ](?:games?|matches|match|outings?|fixtures?)(?:\s+in a row)?\s*$"),
+}
+"""IA-427: the number said before it - «lleva seis partidos sin ganar», «una sola actuación sin perder», "six matches without a win", "a
+seven-match unbeaten run"."""
+STREAK_DENIED: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:no|nunca|ni|ninguno|ninguna|ambos|ambas|los dos|las dos)\b(?:\s+[\w-]+){0,4}\s*$"),
+    "en": re.compile(r"(?:\b(?:not|never|no|nor|neither|both)\b|n't\b)(?:\s+[\w'-]+){0,4}\s*$"),
+}
+"""IA-427: a streak denied («Southampton no ha tenido una racha sin ganar en sus últimos seis») or told of both sides («ambos llegan sin
+ganar…») - not judged."""
+STREAK_OF_RIVAL: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:(?:un|otro|a un|ante un|frente a un|contra un) (?:\w+ )?(?:equipo|conjunto|cuadro|rival|club|adversario|oponente)"
+                     r"|(?:su|el|al|del) (?:\w+ )?(?:rival|adversario|oponente))\b[^.;:]{0,25}$"),
+    "en": re.compile(r"\b(?:(?:a|an|another) (?:\w+ )?(?:side|team|club|opponents?|rivals?|outfit)|(?:its|their|the) (?:\w+ )?(?:opponents?"
+                     r"|rivals?))\b[^.;:]{0,25}$"),
+}
+"""IA-427: a streak of some side or of the rival - «recibe a un rival que llega invicto en sus últimos seis», «a side unbeaten in four»: the
+side named last is not the one it is about. Not judged."""
+SIDE_OF: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:del|al) (?:(?:equipo|conjunto|cuadro) )?(?P<side>local|visitante)\b"),
+    "en": re.compile(r"\bthe (?P<side>home|away) (?:side|team)'s?\b"),
+}
+"""IA-427: «el del local», «al visitante» - a side named with «del» / «al» (``SIDE_WORDS`` reads «el local», «los visitantes»)."""
+
+
+def _streak_counted_problem(whole: str, lang: str, cited: Sequence[Fact], competitions: Sequence[str]) -> str | None:
+    """IA-427: a streak of every ground told with its number (``STREAK_COUNTED``) that the side's cited form, results or streak do not
+    hold. ``competitions``: the names a streak may be qualified with - a streak in one competition is a record the form does not give."""
+    if any(f.code.startswith("h2h") or f.code == "first_leg" for f in cited):
+        return None
+    marks = sorted([*_sides_named(whole, lang, cited), *(
+        (m.start(), "home" if m.group("side") in ("local", "home") else "away") for m in SIDE_OF[lang].finditer(whole))])
+    sided = {f.params.get("side") for f in cited if f.code in ("form", "result", "streak_unbeaten", "streak_winless")
+             and f.params.get("side") in ("home", "away")}
+    names = [fold(c).strip() for c in competitions if isinstance(c, str) and len(c.strip()) >= 3]
+    for m in STREAK_KINDS[lang].finditer(whole):
+        kind = "winless" if m.group("winless") else "unbeaten" if m.group("unbeaten") else None
+        if kind is None:
+            continue
+        before, rest = whole[max(0, m.start() - 60):m.start()], whole[m.end():m.end() + 80]
+        after = STREAK_N_AFTER[lang].match(rest)
+        told = STREAK_N_BEFORE[lang].search(whole[max(0, m.start() - 45):m.start()])
+        n_after = None if after is None else (int(after.group("n")) if after.group("n").isdigit() else COUNT_WORDS[lang].get(after.group("n")))
+        n_before = None if told is None else (int(told.group("n")) if told.group("n").isdigit() else COUNT_WORDS[lang].get(told.group("n")))
+        if n_after is not None and n_before is not None and n_after != n_before:
+            continue  # K of the last M («una sola actuación sin perder en sus últimos seis»): a record, not a streak
+        last = n_after or n_before
+        if not last or last < 2:
+            continue
+        tail = rest[after.end():] if after is not None else rest
+        if _count_ground(tail, lang) is not None or RECORD_ELSEWHERE[lang].search(tail[:40]) is not None:
+            continue  # at a ground (IA-359), in a competition or against the rival
+        clause = re.split(r"[,;:.()]", tail, maxsplit=1)[0]
+        if RUN_IN.search(clause) is not None or any(n in clause for n in names):
+            continue
+        if VENUE_HOME[lang].search(whole[:m.start()]) is not None or VENUE_AWAY[lang].search(whole[:m.start()]) is not None:
+            continue  # a ground said before it: IA-359, IA-417 and IA-425 read it
+        near = before[-35:] if told is None else whole[max(0, m.start() - 45):m.start()][:told.start()][-35:]
+        if STREAK_DENIED[lang].search(near) is not None or RUN_SOME_SIDE[lang].search(before) is not None:
+            continue
+        named = [(pos, who) for pos, who in marks if pos < m.start()]
+        if named and STREAK_OF_RIVAL[lang].search(whole[named[-1][0]:m.start()]) is not None:
+            continue
+        if not named and STREAK_OF_RIVAL[lang].search(before) is not None:
+            continue
+        side = named[-1][1] if named else (next(iter(sided)) if len(sided) == 1 else None)
+        if side is None:
+            continue
+        seqs = [sq[-last:] for sq in _last_results(cited, side, last)]
+        excluded = "W" if kind == "winless" else "L"
+        code = "streak_winless" if kind == "winless" else "streak_unbeaten"
+        if any(excluded not in sq for sq in seqs) or any(
+                f.code == code and f.params.get("side") == side and isinstance(f.params.get("n"), int) and f.params["n"] >= last
+                for f in cited):
+            continue
+        said = whole[max(0, m.start() - 45) + told.start():m.end()] if told is not None and after is None else \
+            whole[m.start():m.end() + (after.end() if after is not None else 0)]
+        if seqs:
+            return f"tells a streak of the last {last} that the cited results contradict ({said!r})"
+        return f"tells a streak of the last {last} that no cited result or streak gives ({said!r})"
+    return None
+
+
+RESULT_LIST: Final = "IA-430"
+"""IA-430 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): a list of results told with its number of matches that the
+side's results do not hold - «Helmond Sport llega con dos victorias, un empate y cuatro derrotas en sus últimos seis partidos» (seven
+results for six), «En sus últimos seis resultados tiene una victoria, una derrota y una victoria» (three), «…acumula una derrota, un empate
+y cinco derrotas» (Omonia Aradippou), «una secuencia de una victoria, un empate, tres derrotas y dos victorias» (Itesalat). IA-330 reads
+only the count right before «en sus últimos N»: the rest of the list went unread. Now every count of the list is judged with that N. A list
+that names each result once is counted: each of its counts is the number of those results among the side's last N. One that names a
+result twice is a sequence told in order («una victoria, una derrota, un empate, dos victorias y una derrota»): it is those results, oldest
+first or latest first. A list of more results than N never stands. Its N is said right after it («…en sus últimos seis», "…in six") or
+opens it with nothing else between («Los últimos seis resultados de X son…», "Over their last six matches they have…"). Not judged, as
+IA-330 and IA-384: a list at a ground, in a competition, against the rival, or in a sentence that cites a meeting."""
+LIST_ITEM: Final[dict[str, str]] = {
+    "es": rf"(?:{_N['es']}|ninguna|ningun) (?:sola |solo )?(?:victorias?|triunfos?|derrotas?|empates?)(?: mas)?",
+    "en": rf"(?:{_N['en']}|no) (?:wins?|victories|victory|defeats?|losses|loss|draws?)",
+}
+RESULT_LIST_RX: Final[dict[str, re.Pattern[str]]] = {
+    lang: re.compile(rf"\b{LIST_ITEM[lang]}(?:(?:, | y | e | and |, and ){LIST_ITEM[lang]})+\b") for lang in ("es", "en")}
+"""IA-430: two counts of results or more, one after the other («dos victorias, un empate y cuatro derrotas»)."""
+LIST_PART: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?P<k>{_N['es']}|ninguna|ningun) (?:sola |solo )?(?P<noun>victoria|triunfo|derrota|empate)s?\b"),
+    "en": re.compile(rf"\b(?P<k>{_N['en']}|no) (?P<noun>win|victory|victories|defeat|loss|losses|draw)s?\b"),
+}
+LIST_OUTCOME: Final = {"victoria": "W", "triunfo": "W", "derrota": "L", "empate": "D", "win": "W", "victory": "W", "victories": "W",
+                       "defeat": "L", "loss": "L", "losses": "L", "draw": "D"}
+LIST_N_AFTER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"^\s*(?:(?:partidos|encuentros|resultados|jornadas)\s+)?(?:en|de) (?:sus|los|las|esos) (?:(?:ultimos|ultimas) "
+                     rf"(?P<n>{_N['es']})|(?P<n2>{_N['es']}) (?:ultimos|ultimas))\b|^\s*en (?P<n3>{_N['es']}) (?:partidos|encuentros|jornadas)\b"),
+    "en": re.compile(rf"^\s*(?:(?:matches|games|results)\s+)?(?:in|from|over|out of|across) (?:their|its|the|those) last "
+                     rf"(?P<n>{_N['en']})\b(?P<n2>)|^\s*in (?P<n3>{_N['en']})\b(?! (?:goals?|minutes?|points?)\b)"),
+}
+"""IA-430: the list's number said right after it."""
+LIST_N_BEFORE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:ultimos|ultimas) (?P<n>{_N['es']})(?: (?:partidos|encuentros|resultados|jornadas|compromisos))?\b"
+                     rf"(?P<gap>[^.;:()]{{0,60}})$"),
+    "en": re.compile(rf"\blast (?P<n>{_N['en']})(?: (?:matches|games|results|outings|fixtures))?\b(?P<gap>[^.;:()]{{0,60}})$"),
+}
+"""IA-430: the list's number opening it («Los últimos seis resultados de Middlesbrough son…») - nothing between them but words with no
+number, no result, no streak and no new clause."""
+
+
+def _result_list_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-430 (``RESULT_LIST``): a list of results told with its number of matches that the side's cited results do not hold."""
+    if any(f.code.startswith("h2h") or f.code == "first_leg" for f in cited):
+        return None
+    marks = _sides_named(whole, lang, cited)
+    sided = {f.params.get("side") for f in cited if f.code in ("form", "result") and f.params.get("side") in ("home", "away")}
+    for m in RESULT_LIST_RX[lang].finditer(whole):
+        items = [(p.group("k"), LIST_OUTCOME[p.group("noun")]) for p in LIST_PART[lang].finditer(m.group(0))]
+        counts = [0 if k in ("ninguna", "ningun", "no") else (int(k) if k.isdigit() else COUNT_WORDS[lang].get(k)) for k, _ in items]
+        if len(items) < 2 or any(k is None for k in counts):
+            continue
+        rest = whole[m.end():m.end() + 60]
+        after = LIST_N_AFTER[lang].match(rest)
+        raw = None if after is None else (after.group("n") or after.group("n2") or after.group("n3"))
+        if raw is None:
+            before = LIST_N_BEFORE[lang].search(whole[max(0, m.start() - 110):m.start()])
+            if before is None or re.search(rf"\b{_N[lang]}\b", before.group("gap")) or STREAK_KINDS[lang].search(before.group("gap")) \
+                    or CLAUSE_BREAK[lang].search(before.group("gap")) or LIST_PART[lang].search(before.group("gap")):
+                continue
+            raw = before.group("n")
+        last = int(raw) if raw.isdigit() else COUNT_WORDS[lang].get(raw)
+        if not last:
+            continue
+        tail = rest[after.end():] if after is not None else rest
+        lo, hi = _clause(whole, lang, m.start())
+        part = whole[lo:max(hi, m.end())]
+        if RECORD_ELSEWHERE[lang].search(tail[:40]) is not None or GROUND_WORD[lang].search(part) is not None \
+                or VENUE_HOME[lang].search(part) is not None or VENUE_AWAY[lang].search(part) is not None or RUN_IN.search(part):
+            continue
+        said = whole[m.start():m.end() + (after.end() if after is not None else 0)]
+        total = sum(k for k in counts if k is not None)
+        if total > last:
+            return f"tells {total} results for its last {last} matches ({said!r})"
+        named = [who for pos, who in marks if pos < m.start()]
+        side = named[-1] if named else (next(iter(sided)) if len(sided) == 1 else None)
+        if side is None:
+            continue
+        seqs = [sq[-last:] for sq in _last_results(cited, side, last)]
+        outcomes = [o for _, o in items]
+        if len(set(outcomes)) < len(outcomes):  # a sequence told in order
+            told = "".join(o * (k or 0) for (_, o), k in zip(items, counts, strict=True))
+            if len(told) != last:
+                return f"tells {len(told)} results in order for its last {last} matches ({said!r})"
+            if any(told in (sq, sq[::-1]) for sq in seqs):
+                continue
+        elif any(all(sq.count(o) == k for (_, o), k in zip(items, counts, strict=True)) for sq in seqs):
+            continue
+        if seqs:
+            return f"tells a list of results of the last {last} that the cited results contradict ({said!r})"
+        return f"tells a list of results of the last {last} that no cited result gives ({said!r})"
+    return None
+
+
+FRAMED_COUNT: Final = "IA-431"
+"""IA-431 (the v4 sample of 16-dic-2026, 17:00 UTC): a count told AFTER its number of matches - «La forma en casa de Stellenbosch en sus
+últimos 6 partidos muestra solo una victoria», of a Stellenbosch with two wins in its last six and two in its last five at home;
+«En sus últimos seis partidos, X solo tiene una victoria», "In their last six matches, X have only one win". IA-330 reads a count said
+before «en sus últimos N» and IA-430 a list; one count after its frame went unread. Now it is judged as they judge it: against the side's
+last N results, or - with a ground in its clause - as IA-384 judges a count at a ground (the record there, or the results there in
+order). Not judged: a count with a qualifier («más de una», «al menos dos», «sin una victoria»), in a competition, against the rival, or
+in a sentence that cites a meeting."""
+COUNT_HELD: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^\s*,?(?:\s+[\w'-]+){0,6}?\s+(?:tiene|suma|lleva|acumula|registra|muestra|presenta|cuenta con|ha (?:sumado|conseguido"
+                     r"|logrado|acumulado|registrado|obtenido)|sumo|acumulo|registro|consiguio|logro|obtuvo)(?:\s+(?:solo|solamente|apenas"
+                     r"|unicamente))?\s*$|^\s*,\s*(?:solo|solamente|apenas|unicamente)?\s*$"),
+    "en": re.compile(r"^\s*,?(?:\s+[\w'-]+){0,6}?\s+(?:have|has|had|show|shows|showed|record|records|recorded|managed|manage|manages"
+                     r"|collected|have collected|has collected|picked up|have picked up|has picked up)(?:\s+(?:only|just))?\s*$"
+                     r"|^\s*,\s*(?:only|just)?\s*$"),
+}
+"""IA-431: what stands between the number of matches and the count when the count is theirs - the side and a verb of holding («…en sus
+últimos 6 partidos muestra solo una victoria», "In their last six matches, X have only one win") or only a comma. «…, el más reciente una
+derrota 0-1» is one match, not a count."""
+COUNT_QUALIFIED: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:mas de|menos de|al menos|por lo menos|hasta|sin|ni|ninguna|cada)\s*$"),
+    "en": re.compile(r"\b(?:more than|fewer than|less than|at least|up to|without|not even|no|every)\s*$"),
+}
+
+
+def _framed_count_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-431 (``FRAMED_COUNT``): one count of results told after its number of matches that the side's cited results do not hold."""
+    if any(f.code.startswith("h2h") or f.code == "first_leg" for f in cited):
+        return None
+    marks = _sides_named(whole, lang, cited)
+    sided = {f.params.get("side") for f in cited if f.code in ("form", "result") and f.params.get("side") in ("home", "away")}
+    lists = [(m.start(), m.end()) for m in RESULT_LIST_RX[lang].finditer(whole)]
+    for p in LIST_PART[lang].finditer(whole):
+        if any(lo <= p.start() < hi for lo, hi in lists) or p.group("k") in ("ninguna", "ningun", "no"):
+            continue
+        rest = whole[p.end():p.end() + 60]
+        if LIST_N_AFTER[lang].match(rest) or re.match(r"\s*(?:mas|more)\b", rest) or COUNT_QUALIFIED[lang].search(whole[max(0, p.start() - 20):p.start()]):
+            continue  # its own number after it (IA-330), or a qualified count
+        before = LIST_N_BEFORE[lang].search(whole[max(0, p.start() - 110):p.start()])
+        if before is None:
+            continue
+        gap = before.group("gap")
+        if re.search(rf"\b{_N[lang]}\b", gap) or STREAK_KINDS[lang].search(gap) or CLAUSE_BREAK[lang].search(gap) \
+                or LIST_PART[lang].search(gap) or RECORD_ELSEWHERE[lang].search(gap[:40]) or not COUNT_HELD[lang].search(gap) \
+                or re.match(r"[^.;:()]{0,25}?\b\d{1,2}\s*[-\u2013]\s*\d{1,2}\b", rest):
+            continue  # not the count's own number, or one match with its score («una derrota 0-1»)
+        raw = before.group("n")
+        last = int(raw) if raw.isdigit() else COUNT_WORDS[lang].get(raw)
+        k = int(p.group("k")) if p.group("k").isdigit() else COUNT_WORDS[lang].get(p.group("k"))
+        if not last or k is None or k > last:
+            continue
+        lo, hi = _clause(whole, lang, p.start())
+        part = whole[lo:max(hi, p.end())]
+        if RUN_IN.search(part) or RECORD_ELSEWHERE[lang].search(rest[:40]):
+            continue
+        grounds = {g for g, rx in (("home", VENUE_HOME[lang]), ("away", VENUE_AWAY[lang])) if rx.search(part)}
+        hosts = [sorted({who for pos, who in marks if lo + h.end() <= pos < lo + h.end() + 45}) for h in HOME_OF[lang].finditer(part)]
+        if any(len(h) != 1 for h in hosts) or len({h[0] for h in hosts}) > 1:
+            continue  # «en casa del Mirandés»: another club's ground, or no side's
+        if not grounds and not hosts and GROUND_WORD[lang].search(part):
+            continue  # a ground said in other words: not read
+        if hosts:
+            grounds.add("home")  # «la forma en casa de Stellenbosch»: that side's own ground
+        if len(grounds) > 1:
+            continue
+        named = [who for pos, who in marks if pos < p.start()]
+        side = hosts[0][0] if hosts else (named[-1] if named else (next(iter(sided)) if len(sided) == 1 else None))
+        if side is None:
+            continue
+        outcome = LIST_OUTCOME[p.group("noun")]
+        said = whole[max(0, p.start() - 110) + before.start():p.end()]
+        if grounds:
+            ground = next(iter(grounds))
+            held, record = _ground_holds(cited, side, ground, outcome, k, last)
+            if not held:
+                return (f"tells a record {'at home' if ground == 'home' else 'away'} of the {side} side that "
+                        f"{'the cited record of its matches there does not give' if record else 'no cited record of its matches there gives'}"
+                        f" ({said!r})")
+            continue
+        seqs = [sq[-last:] for sq in _last_results(cited, side, last)]
+        if any(sq.count(outcome) == k for sq in seqs):
+            continue
+        if seqs:
+            return f"tells a record of the last {last} that the cited results contradict ({said!r})"
+        return f"tells a record of the last {last} that no cited result gives ({said!r})"
+    return None
+
+
+FORM_LETTERS: Final = "IA-429"
+"""IA-429 (the v4 control sample of 16-dic-2026 and 14 days of chronicles): the form's code letters told to a Spanish reader - «la
+secuencia L, W, L, D, L, W» (Viktoria Köln), «Sus últimos seis resultados son L L D L L W», «Leeds llega con resultados DLWWWL» - letters
+of English words (W win, D draw, L loss) that a Spanish reader takes for others: «D» reads as «derrota». In 14 days, 21 of the 65 v4
+chronicles and 22 readers' chronicles (none after 12-dic) showed them. Refused in Spanish only: "WWDLW" is how English readers see a
+form."""
+LETTER_RUN: Final = re.compile(r"(?<![A-Za-z0-9])[WDL](?:(?:, ?| ?- ?| ?\u2013 ?| )[WDL]){2,}(?![A-Za-z0-9])"
+                               r"|(?<![A-Za-z0-9])[WDL]{3,}(?![A-Za-z0-9])")
+"""IA-429: three of the code's letters or more, apart («L, W, D», «W-D-L», «L L D») or together («DLWWWL»)."""
+
 
 # ── IA-412: what the v4 sample of 16-dic-2026 told wrong, also in v3 ─────────────────────────────────────────────────────
 
@@ -4921,6 +5272,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     bare = _strip_names(text, inp.names)  # a name is never a code, a forbidden word or a number («DC United», «Ligue 1»)
     if (m := SYSTEM_TOKENS.search(bare)) is not None:
         return f"says something only the system says: {m.group(0)!r}"
+    if lang == "es" and (m := LETTER_RUN.search(bare)) is not None:
+        return f"shows the form's code letters ({m.group(0)!r}): in Spanish they are victorias, empates y derrotas"  # IA-429
     if (m := PAGE_LABEL.search(bare)) is not None and m.group(0).lower() not in {
             (h.group(1) if (h := OUTLET_HOST.match(n.source.strip())) is not None else n.source).split(".")[0].lower()
             for n in inp.news if n.source}:
@@ -4981,6 +5334,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why
     if (why := _record_problem(fold(text), lang, cited)) is not None:
         return why
+    if (why := _result_list_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-430
+    if (why := _framed_count_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-431
     if (why := _standing_problem(fold(text), lang, cited)) is not None:
         return why
     if (why := _avoid_problem(fold(text), lang, cited)) is not None:
@@ -5024,6 +5381,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-384
     if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:
         return why  # IA-385
+    if (why := _streak_counted_problem(fold(text), lang, cited, played_in)) is not None:
+        return why  # IA-427
     if (why := _ground_first_problem(fold(text), lang, cited)) is not None:
         return why  # IA-412
     if (why := _run_unnumbered_problem(fold(text), lang, cited, played_in)) is not None:
