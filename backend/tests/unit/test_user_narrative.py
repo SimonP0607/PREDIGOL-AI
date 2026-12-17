@@ -1593,6 +1593,39 @@ def test_the_forms_code_letters_are_not_told_in_spanish_ia429() -> None:
     assert said("Leeds arrive with results DLWWWL in their last six matches.", "en") == "", "English readers read a form so"
     assert said("Leeds llega con tres victorias, un empate y dos derrotas en sus últimos seis partidos.", "es") == ""
 
+
+def test_a_figure_of_one_side_tied_to_the_other_side_ia433() -> None:
+    """IA-433 (the v4 LAB sample of 17-dic-2026): «El xG del equipo local, de 1,00 por partido frente a los 1,04 encajados por Maniema
+    Union…» - the 1,04 is CR Belouizdad's own expected goals against; Maniema Union's are 0,68."""
+    home, away = "CR Belouizdad", "Maniema Union"
+    xg_home = F("P:dossier.teams.home", "home", "xg", side="home", team=home, xg_for=1.0, xg_against=1.04, n=8)
+    xg_away = F("P:dossier.teams.away", "away", "xg", side="away", team=away, xg_for=1.29, xg_against=0.68, n=5)
+    form_home = F("P:form.home", "home", "form", side="home", team=home, sequence="LDDWLW", n=6, wins=2, draws=2, losses=2,
+                  goals_for=1.67, goals_against=0.83)
+    form_away = F("P:form.away", "away", "form", side="away", team=away, sequence="WLWWWL", n=6, wins=4, draws=0, losses=2,
+                  goals_for=2.0, goals_against=0.83)
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (xg_home, xg_away)), home=home, away=away, section="risks")
+
+    wrong = "ties a figure of the home side (1,04, its cited xg_against) to the away side"
+    assert wrong in said("El xG del equipo local, de 1,00 por partido frente a los 1,04 encajados por Maniema Union, será una medida útil "
+                         "del ataque de CR Belouizdad.", "es")
+    assert "ties a figure of the home side (1.04, its cited xg_against) to the away side" in said(
+        "The home side's xG of 1.00 per match against the 1.04 conceded by Maniema Union will be a useful measure.", "en")
+    assert "ties a figure of the away side (1.29, its cited xg_for) to the home side" in said(
+        "CR Belouizdad's 1.29 expected goals per match will be tested.", "en")
+    assert "ties a figure of the away side (2,0, its cited goals_for) to the home side" in said(
+        "El ataque de Maniema Union se medirá con los 2,0 goles por partido de CR Belouizdad.", "es", form_home, form_away)
+    # the side's own figure, a figure both sides have, a figure tied by other words: they stay
+    assert said("El xG del local, de 1,00 por partido, frente a los 0,68 encajados por Maniema Union, será la medida.", "es") == ""
+    assert said("The home side's 1.00 per match against Maniema Union's 0.68 conceded will be the measure.", "en") == ""
+    assert said("CR Belouizdad ha marcado 1,67 goles por partido, frente a 2,0 de Maniema Union.", "es", form_home, form_away) == ""
+    assert said("Los dos encajan 0,83 goles por partido: los 0,83 de Maniema Union igualan a los del local.", "es", form_home,
+                form_away) == "", "both sides' figure"
+    assert said("La defensa de Maniema Union, que ha encajado 0,68 goles esperados por partido, recibe al ataque de CR Belouizdad.",
+                "es") == ""
+
 def test_a_figure_coordinated_with_a_record_and_a_first_meeting_of_sides_that_met_ia420() -> None:
     """IA-420 (14 days of readers' chronicles): «En casa ha ganado tres de sus seis últimos partidos, con empates 1 y derrotas 2, y genera 1,6
     goles esperados por partido frente a 1,32 concedidos» of an Enppi whose 1,6 is of every ground (13 sentences more than IA-419's), and «Es
@@ -1751,6 +1784,31 @@ def test_todays_ground_a_count_beside_a_record_and_a_possessive_of_the_other_sid
     data["en"]["summary"][0] = S("Manchester United host Liverpool on matchday 9 of the Premier League.", "P:fixture")
     assert not [p for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if "(IA-423)" in p.why], (
         "the side named last is the possessive's own")
+
+
+def test_a_paragraph_opened_by_the_possessive_of_one_side_ia434() -> None:
+    """IA-434 (the v4 LAB sample of 17-dic-2026): Almería - Valladolid's form paragraph, about both sides, opened with «Su último resultado
+    fue un empate 3-3 en casa ante el Albacete…» of Almería, right after a lead that named Valladolid last."""
+    def opened(data: dict[str, Any]) -> list[str]:
+        return [p.where for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if "(IA-434)" in p.why]
+
+    data = good()  # its head-to-head ends naming Liverpool: «…lo ganó el Liverpool por 1-2 como visitante»
+    data["es"]["risks"][0] = S("Su baja más sensible es Lisandro Martínez, lesionado en el isquiotibial.", "P:absences.home.1")
+    data["en"]["risks"][0] = S("Their most sensitive absence is Lisandro Martínez, with a hamstring injury.", "P:absences.home.1")
+    assert opened(data) == ["es.risks[0]", "en.risks[0]"]
+    data["es"]["risks"][0] = S("Su duda es Mohamed Salah, por unas molestias.", "P:absences.away.1")
+    data["en"]["risks"][0] = S("Their doubt is Mohamed Salah, with a knock.", "P:absences.away.1")
+    assert opened(data) == [], "Liverpool's, the side named last before it"
+    data = good()  # nothing before the lead
+    data["es"]["summary"] = [S("Su último resultado fue un 3-0 al Everton como visitante.", "P:results.away.1"), good()["es"]["summary"][0]]
+    data["en"]["summary"] = [S("Their latest result was a 3-0 win at Everton.", "P:results.away.1"), good()["en"]["summary"][0]]
+    assert opened(data) == ["es.summary[0]", "en.summary[0]"]
+    data = good()  # a side's own paragraph, and a sentence about both sides
+    data["es"]["home"][0] = S("Su último resultado fue una victoria 2-1 ante el Fulham en casa.", "P:results.home.1")
+    data["en"]["home"][0] = S("Their latest result was a 2-1 home win over Fulham.", "P:results.home.1")
+    data["es"]["h2h"][0] = S("Sus últimos 8 duelos dejan 2 victorias del Manchester United, 3 empates y 3 del Liverpool.", "P:h2h")
+    data["en"]["h2h"][0] = S("Their last 8 meetings brought 2 Manchester United wins, 3 draws and 3 for Liverpool.", "P:h2h")
+    assert opened(data) == []
 
 
 def test_what_happened_at_one_ground_is_told_from_its_record_ia415() -> None:
