@@ -3590,3 +3590,75 @@ def test_the_opponent_of_a_next_match_that_no_fact_gives_ia444() -> None:
     assert said("Morecambe, que ganó 1-0 en el campo de Spennymoor Town, jugará fuera dentro de 7 días.", nxt, result) == "", (
         "a side a cited result carries")
     assert un._next_opponent_problem("Morecambe ganó 1-0 en el campo de Spennymoor Town.", (result,), of) is None, "no next match cited"
+
+
+def test_goals_let_in_or_scored_in_a_cited_result_are_that_results_ia445() -> None:
+    """IA-445 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): «El Torquay encajó dos goles en su última derrota ante el Dover…» of a 2-3 at
+    home - Torquay scored two and let in three; «dos» is no checked quantity and 2 is the result's own goals for."""
+    lost = F("P:results.home.1", "home", "result", side="home", team="Torquay", opponent="Dover", venue="home", goals_for=2,
+             goals_against=3, outcome="L", competition="National League - South", order=1)
+    scorer = F("P:dossier.players.home", "home", "top_scorer", side="home", team="Torquay", player="Aaron Jarvis", goals=6, minutes=812,
+               matches=10)
+
+    def said(text: str, lang: str, *facts: story.Fact) -> str:
+        return _said(text, lang, *(facts or (lost,)), home="Torquay", away="Tonbridge Angels")
+
+    wrong = "of a result that is 2-3 against Dover"
+    assert wrong in said("El Torquay encajó dos goles en su última derrota ante el Dover, así que su defensa es el otro punto a seguir.", "es")
+    assert wrong in said("Torquay conceded two goals in their last defeat, against Dover, so their defence is the other thing to watch.", "en")
+    assert wrong in said("El Torquay perdió 2-3 en casa ante el Dover, que le marcó dos goles.", "es"), "read from the Dover's side"
+    assert wrong in said("Dover scored two goals at Torquay in a 2-3 home defeat.", "en")
+    assert wrong in said("En su última derrota, ante el Dover, encajó dos goles.", "es"), "the Dover after «ante» is no subject"
+    assert wrong in said("En su última derrota ante el Dover encajó dos goles.", "es")
+    assert said("El Torquay perdió 2-3 en casa ante el Dover, donde marcó dos goles.", "es") == "", "the side's, after «donde»"
+    assert said("Torquay lost 2-3 at home to Dover, scoring two goals.", "en") == ""
+    assert said("El Torquay encajó tres goles en su última derrota ante el Dover.", "es") == ""
+    assert said("El Torquay perdió 2-3 en casa ante el Dover, que le marcó tres goles.", "es") == ""
+    assert said("Torquay scored two goals in their last defeat, against Dover.", "en") == ""
+    assert said("Aaron Jarvis marcó dos goles en la derrota 2-3 ante el Dover.", "es", lost, scorer) == "", "a player's, not the result's"
+    assert said("El Torquay encajó dos goles en sus últimos tres partidos.", "es") == "", "no result's"
+
+
+def test_a_figure_tied_to_a_side_by_a_clause_on_its_name_ia446() -> None:
+    """IA-446 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): «…se enfrenta a un Crawley Town que ha encajado 1,33 por partido» - the
+    1,33 is York's own goals against; Crawley's are 1,0. IA-433 read only «de / del / por» after the figure."""
+    york = F("P:form.home", "home", "form", side="home", team="York", sequence="WDLWWL", n=6, ppg=1.67, goals_for=2.17,
+             goals_against=1.33, wins=3, draws=1, losses=2)
+    crawley = F("P:form.away", "away", "form", side="away", team="Crawley Town", sequence="WDDLWD", n=6, ppg=1.5, goals_for=1.0,
+                goals_against=1.0, wins=2, draws=3, losses=1)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, york, crawley, home="York", away="Crawley Town", section="risks")
+
+    wrong = "ties a figure of the home side (1"
+    assert wrong in said("Conviene observar cómo el ataque de York, que marcó 2,17 goles por partido en sus últimos seis, se enfrenta a un "
+                         "Crawley Town que ha encajado 1,33 por partido en el mismo periodo.", "es")
+    assert wrong in said("It is worth watching how York's attack, which scored 2.17 goals per game in its last six, fares against a "
+                         "Crawley Town side that has conceded 1.33 per game over the same stretch.", "en")
+    assert wrong in said("La defensa del Crawley Town, que ha recibido 1,33 por partido, se medirá con York.", "es")
+    assert said("Conviene observar cómo el ataque de York, que marcó 2,17 goles por partido en sus últimos seis, se enfrenta a un "
+                "Crawley Town que ha encajado 1,00 por partido en el mismo periodo.", "es") == "", "Crawley's own"
+    assert said("York's attack faces Crawley Town, who have conceded 1.00 per game.", "en") == ""
+
+
+def test_a_possessive_after_a_preposition_that_opens_the_sentence_ia447() -> None:
+    """IA-447 (the v4 LAB sample of 17-dic-2026, 08:05 UTC): Maccabi Netanya - Beitar Jerusalem's form paragraph opened with «En sus
+    últimos 5 partidos en casa…» of Maccabi Netanya right after «Beitar Jerusalem es 5.º», and told Beitar's «En sus últimos 4 partidos
+    como visitante…» right after a sentence that named Maccabi Netanya."""
+    def problems(data: dict[str, Any], code: str) -> list[str]:
+        return [p.where for p in un.validate(un.NarrativeOut.model_validate(data), inp()).problems if f"({code})" in p.why]
+
+    data = good()  # its head-to-head ends naming Liverpool: «…lo ganó el Liverpool por 1-2 como visitante»
+    data["es"]["risks"][0] = S("En sus últimos 5 partidos ha ganado 3, empatado 1 y perdido 1.", "P:form.home")
+    data["en"]["risks"][0] = S("In their last 5 matches they have won 3, drawn 1 and lost 1.", "P:form.home")
+    assert problems(data, "IA-434") == ["es.risks[0]", "en.risks[0]"]
+    data["es"]["risks"][0] = S("En sus últimos 5 partidos, el Manchester United ha ganado 3, empatado 1 y perdido 1.", "P:form.home")
+    data["en"]["risks"][0] = S("In their last 5 matches, Manchester United have won 3, drawn 1 and lost 1.", "P:form.home")
+    assert problems(data, "IA-434") == [], "it names its own side"
+    data = good()  # «…pueden pesar en el Liverpool», then Manchester United's record
+    data["es"]["risks"][1] = S("En sus últimos 5 partidos ha ganado 3, empatado 1 y perdido 1.", "P:form.home")
+    data["en"]["risks"][1] = S("In their last 5 matches they have won 3, drawn 1 and lost 1.", "P:form.home")
+    assert problems(data, "IA-423") == ["es.risks[1]", "en.risks[1]"]
+    data["es"]["risks"][1] = S("En sus últimos 5 partidos el Liverpool no ha perdido.", "P:form.away")
+    data["en"]["risks"][1] = S("In their last 5 matches Liverpool have not lost.", "P:form.away")
+    assert problems(data, "IA-423") == []
