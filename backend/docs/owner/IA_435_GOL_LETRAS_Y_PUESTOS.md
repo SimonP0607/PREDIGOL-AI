@@ -1,4 +1,4 @@
-# IA-435 a IA-437 · «1,0 gol» de un campo, las letras de la forma y el puesto inventado de un jugador
+# IA-435 a IA-439 · «1,0 gol» de un campo, las letras de la forma, el puesto inventado de un jugador y dos rechazos de más
 
 *Intelligence, 17-dic-2026. Salen de la octava muestra de la v4 en el laboratorio: 24 partidos nuevos, escritos con el código de main (IA-427 a IA-434). Son controles comunes: valen para la crónica de lectores (v3) y para la v4.*
 
@@ -27,6 +27,14 @@
 | IA-437, puesto de una baja | 16 frases de 9 crónicas | 15 frases de 6 |
 
 - Las frases de IA-437, leídas una a una: todas dan a un jugador de baja una línea o una posición que ningún dato da. Varias son falsas en la realidad (Swanson, Osho, Downes, Mitchell como atacante). Las 8 que citan una noticia se quedan.
+
+## Dos rechazos de más (IA-438 e IA-439)
+
+Al mirar las primeras crónicas de lectores de la mañana del 17-dic con IA-427 a IA-431 desplegados, 3 de 16 de la Conference League se rechazaron por dos fallos de los controles, no del modelo:
+
+- **IA-438 (`MATCHDAY_ORDINAL`, `ORDINAL_MATCHDAY`):** «Partido de la sexta jornada de la UEFA Europa Conference League…» frente a "Match of matchday 6…" contaba como «el inglés dice otros números»: un ordinal no se contaba como número (IA-320 midió que contarlos todos rompe «Segunda División» o "second leg"). Como la entradilla tiene esa sola frase, la crónica entera se rechazaba: 10 en la última semana (Conference League, Europa League, Champions femenina, Superliga india). Ahora el ordinal justo delante de «jornada», «fecha» o «ronda» ("matchday", "round") cuenta como su número en los dos idiomas: «sexta jornada» es "matchday 6", y «séptima jornada» frente a "matchday 6" se sigue rechazando.
+- **IA-439 (`NAME_DIGITS`):** «Iberia 1999 perdió 0-1…» se rechazaba por «números que no están en lo que cita: 1999»: el nombre se quitaba de la frase solo tal como lo escriben los datos (FC Iberia 1999). Los dígitos del nombre de cada equipo ya son números que una frase puede decir. FK Jablonec – FC Iberia 1999 se quedó sin crónica tras tres intentos.
+- En las crónicas guardadas, IA-438 no cambia el juicio de ningún par aceptado.
 
 ## Despliegue
 

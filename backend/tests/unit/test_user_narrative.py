@@ -1843,6 +1843,39 @@ def test_the_forms_spanish_letters_are_not_told_either_ia436() -> None:
     assert said("Leeds arrive with four wins and two defeats in their last six matches.", "en") == ""
 
 
+def test_the_matchdays_ordinal_is_its_number_in_both_languages_ia438() -> None:
+    """IA-438 (readers' chronicles of 10 to 17-dic-2026): «Partido de la sexta jornada de la UEFA Europa Conference League…» / "Match of
+    matchday 6 of the UEFA Europa Conference League…" was refused as other numbers - the lead's only sentence, so the whole chronicle."""
+    def same(es: str, en: str) -> bool:
+        return un._same_numbers(es, en, inp())
+
+    assert same("Manchester United recibe al Liverpool en la novena jornada de la Premier League.",
+                "Manchester United host Liverpool on matchday 9 of the Premier League.")
+    assert same("Manchester United recibe al Liverpool en la jornada 9 de la Premier League.",
+                "Manchester United host Liverpool on the ninth matchday of the Premier League.")
+    assert same("El partido corresponde a la sexta jornada de la fase de liga.", "The match is a sixth-day league phase fixture.")
+    assert same("Partido de la sexta jornada.", "Sixth-matchday fixture.")
+    assert not same("Manchester United recibe al Liverpool en la décima jornada de la Premier League.",
+                    "Manchester United host Liverpool on matchday 9 of the Premier League."), "another number is still refused"
+    assert same("Juega en la Segunda División desde la segunda vuelta.", "They play in the Segunda División since the second half of the "
+                "season."), "an ordinal of no matchday is no number, as before"
+
+
+def test_the_digits_of_a_sides_own_name_written_short_ia439() -> None:
+    """IA-439 (Conference League, 17-dic-2026): «Iberia 1999 perdió 0-1 en casa ante el Crvena Zvezda…» of FC Iberia 1999 was refused for
+    «numbers not in what it cites: 1999» - the name taken out only as the facts write it."""
+    last = F("P:results.away.1", "away", "result", side="away", team="FC Iberia 1999", opponent="Crvena Zvezda", venue="home",
+             goals_for=0, goals_against=1, outcome="L", competition="UEFA Europa Conference League", order=1)
+
+    def said(text: str, lang: str) -> str:
+        return _said(text, lang, last, home="FK Jablonec", away="FC Iberia 1999", section="away")
+
+    assert said("Iberia 1999 perdió 0-1 en casa ante el Crvena Zvezda en su último partido.", "es") == ""
+    assert said("Iberia 1999 lost 0-1 at home to Crvena Zvezda in their latest match.", "en") == ""
+    assert "numbers not in what it cites: 1998" in said("Iberia 1998 perdió 0-1 en casa ante el Crvena Zvezda en su último partido.",
+                                                        "es"), "a number of no name stays refused"
+
+
 def test_a_players_place_on_the_pitch_that_no_fact_gives_ia437() -> None:
     """IA-437 (the v4 LAB sample of 17-dic-2026 and 14 days of stored chronicles): «La condición física de N. Mujakic marcará el centro del
     campo y la defensa del Erzurumspor FK», «…el ataque de Cardiff podría perder a uno de sus jugadores clave» (of a defender) - the

@@ -5391,6 +5391,14 @@ def _player_place_problem(whole: str, lang: str, cited: Sequence[Fact], cited_ne
     return None
 
 
+NAME_DIGITS: Final = "IA-439"
+"""IA-439 (readers' chronicles of 3 to 17-dic-2026): «Iberia 1999 perdió 0-1 en casa ante el Crvena Zvezda…» was refused for «numbers not
+in what it cites: 1999»: the names are taken out of a sentence before its numbers are read, but only as the facts write them (FC Iberia
+1999), so a name written short or translated («Iberia 1999», «FC Basilea 1893») left its digits behind. The chronicle of FK Jablonec - FC
+Iberia 1999 (Conference League, 17-dic) was refused after three attempts, and FC Sion - FC Basel 1893's (13-dic) once. The digits of
+either side's own name are now numbers a sentence may say."""
+
+
 def _facts_cited(refs: Sequence[str], inp: NarrativeInput) -> list[Fact]:
     return [f for f in inp.facts if any(f.ref == r or f.ref.startswith(r + ".") for r in refs)]
 
@@ -5452,6 +5460,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
                 _param_numbers(value, allowed)
     for n in cited_news:
         _param_numbers(n.claim, allowed)
+    for name in (inp.home, inp.away):  # IA-439 (``NAME_DIGITS``): «Iberia 1999» of FC Iberia 1999, «Basilea 1893» of FC Basel 1893
+        _param_numbers(name, allowed)
     for f in cited:  # IA-306: a meeting of two years or more is told in whole years (see ``tidy``)
         if f.code == "h2h_meeting" and isinstance(m := f.params.get("months_ago"), int) and m >= YEARS_FROM:
             allowed.add(float(m // 12))
@@ -5647,6 +5657,32 @@ accepted v3 chronicles that main finds equal, it makes none unequal. «los dos p
 leaders» are still two of something: still compared."""
 
 
+MATCHDAY_ORDINAL: Final = "IA-438"
+"""IA-438 (readers' chronicles of 10 to 17-dic-2026): the matchday told with an ordinal in one language and a digit in the other - «Partido
+de la sexta jornada de la UEFA Europa Conference League entre Pafos y Heart of Midlothian» / "Match of matchday 6 of the UEFA Europa
+Conference League…" - was «the English says other numbers than the Spanish»: an ordinal word is no number (IA-320 measured that counting
+every ordinal breaks «Segunda División» / "second leg"). The lead has that one sentence, so 10 chronicles of league-phase matchdays
+(Conference League, Europa League, the Women's Champions League, the Indian Super League) were refused whole, three of them on the
+morning of the Conference League's last matchday. Now an ordinal right before «jornada», «fecha», «ronda» ("matchday", "matchweek",
+"round", "-day") counts as its number in both languages: «sexta jornada» is "matchday 6" and "sixth matchday" is «jornada 6»; «la séptima
+jornada» against "matchday 6" is still refused."""
+_ORDINALS: Final[dict[str, dict[str, int]]] = {
+    "es": {"segund": 2, "tercer": 3, "cuart": 4, "quint": 5, "sext": 6, "septim": 7, "setim": 7, "octav": 8, "noven": 9, "decim": 10,
+           "undecim": 11, "duodecim": 12, "decimotercer": 13, "decimocuart": 14, "decimoquint": 15, "decimosext": 16,
+           "decimoseptim": 17, "decimoctav": 18, "decimooctav": 18, "decimonoven": 19, "vigesim": 20},
+    "en": {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10,
+           "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16, "seventeenth": 17,
+           "eighteenth": 18, "nineteenth": 19, "twentieth": 20},
+}
+ORDINAL_MATCHDAY: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?P<ord>" + "|".join(sorted(_ORDINALS["es"], key=len, reverse=True)) + r")(?:o|a|os|as)?\s+(?:jornada|fecha|ronda)\b"),
+    "en": re.compile(r"\b(?P<ord>" + "|".join(sorted(_ORDINALS["en"], key=len, reverse=True))
+                     + r")(?:\s+|-)(?:match ?day|matchweek|game ?week|round)\b|\b(?P<day>" + "|".join(sorted(_ORDINALS["en"], key=len,
+                                                                                                               reverse=True)) + r")-day\b"),
+}
+"""IA-438: an ordinal right before the matchday's noun (the ordinal one is no quantity, as a whole one)."""
+
+
 def _numbers_key(text: str, lang: str, names: Iterable[str] = ()) -> Counter[float]:
     """The numbers a sentence states, as the Spanish and the English are compared (the same ones in both, in whatever form). Whole zero and
     one are not compared: «a win» is «una victoria» and «goalless» is «0-0» without a digit in one of them, and the sentence's own language
@@ -5663,6 +5699,8 @@ def _numbers_key(text: str, lang: str, names: Iterable[str] = ()) -> Counter[flo
     found += [value for _, value in spelled]
     found += [float(CROSS_WORDS[lang].get(w) or CROSS_PAIRS[lang][w]) for w in re.findall(r"[a-z]+", words)
               if w in CROSS_WORDS[lang] or w in CROSS_PAIRS[lang]]
+    found += [float(_ORDINALS[lang][m.group("ord") or m.group("day")])  # IA-438: «sexta jornada» is "matchday 6"
+              for m in ORDINAL_MATCHDAY[lang].finditer(fold(_strip_names(text, names)))]
     return Counter(round(v, 3) for v in found if v >= 2 or v != int(v))
 
 
