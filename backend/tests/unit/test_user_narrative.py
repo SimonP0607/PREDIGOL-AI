@@ -3525,3 +3525,68 @@ def test_a_chronicle_whose_faults_are_all_in_its_head_to_head_keeps_without_it_i
     for i in (0, 1):
         set_text(no_away, "es", "away", i, "Es seguro que el Liverpool gana fuera.", no_away["es"]["away"][i]["refs"])
     assert not keep(no_away)[1].ok
+
+
+def test_todays_ground_told_before_tras_and_the_first_leg_after_it_ia442() -> None:
+    """IA-442 (the v4 LAB sample of 17-dic-2026): «…el partido de vuelta de la eliminatoria, disputado en el campo de Colon Santa Fe tras el
+    empate 1-1 de la ida» - the second leg was at Deportivo Madryn's ground; the first leg after «tras» made IA-423 read the ground as its."""
+    def said(text: str, lang: str = "es") -> str:
+        of = inp(news=(), home="Deportivo Madryn", away="Colon Santa Fe", competition="Primera Nacional", tie={"kind": "second_leg"},
+                 facts=(F("P:fixture", "summary", "match_intro", competition="Primera Nacional", round="Final"),))
+        return un._ground_problem(un.fold(text), lang, of, text) or ""
+
+    assert "puts today's match at Colon Santa Fe's ground" in said(
+        "Es la final de la Primera Nacional, el partido de vuelta de la eliminatoria, disputado en el campo de Colon Santa Fe tras el empate "
+        "1-1 de la ida.")
+    assert "puts today's match at Colon Santa Fe's ground" in said(
+        "It is the final of the Primera Nacional, the second leg, played at Colon Santa Fe's ground after the 1-1 draw of the first leg.", "en")
+    # the first leg's ground, told as the first leg's, stays
+    assert said("La ida, disputada en el campo de Colon Santa Fe tras un largo parón, terminó 1-1.") == ""
+    assert said("Es la vuelta de la final, tras el empate 1-1 de la ida en el campo de Colon Santa Fe.") == ""
+
+
+def test_the_latest_meeting_told_with_another_meetings_score_ia443() -> None:
+    """IA-443 (the v4 LAB sample of 17-dic-2026): «El último duelo, hace más de 2 años en la 2. Bundesliga, lo ganó el Elversberg 4-2 en su
+    campo; hace 21 meses, Hamburger SV y Elversberg empataron 0-0 en Hamburgo» - the 4-2 is meeting 2; the latest is the 0-0."""
+    meetings = (F("P:h2h.meeting.1", "h2h", "h2h_meeting", home="Hamburger SV", away="SV Elversberg", goals_home=0, goals_away=0,
+                  winner="draw", home_was="away", months_ago=21, competition="2. Bundesliga"),
+                F("P:h2h.meeting.2", "h2h", "h2h_meeting", home="SV Elversberg", away="Hamburger SV", goals_home=4, goals_away=2,
+                  winner="home", home_was="home", months_ago=26, competition="2. Bundesliga"))
+    refs = [f.ref for f in meetings]
+
+    def said(text: str, lang: str = "es") -> str:
+        return un._latest_meeting_problem(un.fold(text), lang, refs, meetings) or ""
+
+    assert "the '4-2' of meeting 2" in said("El último duelo, hace más de 2 años en la 2. Bundesliga, lo ganó el Elversberg 4-2 en su campo; "
+                                            "hace 21 meses, Hamburger SV y Elversberg empataron 0-0 en Hamburgo.")
+    assert "the '4-2' of meeting 2" in said("The latest meeting, over two years ago, was a 4-2 Elversberg win at home; 21 months ago they "
+                                            "drew 0-0 in Hamburg.", "en")
+    assert said("El último duelo terminó 0-0 en Hamburgo hace 21 meses; antes, el Elversberg ganó 4-2 en su campo.") == ""
+    assert said("El más reciente terminó 0-0, y antes el Elversberg ganó 4-2 en su campo.") == "", "each score in its own clause"
+    assert said("El último duelo fue hace 21 meses en Hamburgo, y antes el Elversberg ganó 4-2.") == "", "no score in the latest's clause"
+    # the latest before another one, and the latest of a kind, are other claims (two readers' chronicles of 14 days)
+    assert said("Empataron 0-0 en Hamburgo hace 21 meses, y el más reciente antes de ese, un 4-2, lo ganó el Elversberg.") == ""
+    assert said("They drew 0-0 in Hamburg 21 months ago, and the most recent meeting before that was a 4-2 Elversberg win.", "en") == ""
+    assert said("Empataron 0-0 en Hamburgo, y la victoria más reciente fue el 4-2 del Elversberg en su campo.") == ""
+    assert said("They drew 0-0 in Hamburg; the most recent win was Elversberg's 4-2 at home.", "en") == ""
+
+
+def test_the_opponent_of_a_next_match_that_no_fact_gives_ia444() -> None:
+    """IA-444 (the v4 LAB sample of 17-dic-2026): «Morecambe jugará después en campo de Spennymoor Town en 7 días» - a next match says
+    when, where and in which competition, never against whom."""
+    nxt = F("P:schedule.home.next", "context", "next_match", side="home", team="Morecambe", competition="National League - North",
+            days_after=7, home=False)
+    result = F("P:results.home.2", "home", "result", side="home", team="Morecambe", opponent="Spennymoor Town", venue="away",
+               goals_for=1, goals_against=0, outcome="W", competition="National League - North", order=2)
+    of = inp(news=(), home="Morecambe", away="Harborough Town", competition="National League - North", facts=(nxt, result))
+
+    def said(text: str, *cited: story.Fact) -> str:
+        return un._next_opponent_problem(text, cited or (nxt,), of) or ""
+
+    assert "names the opponent of a next match ('Spennymoor Town')" in said(
+        "Morecambe jugará después en campo de Spennymoor Town en 7 días, mientras que Harborough Town recibirá a un rival en casa en 7 días.")
+    assert "('Spennymoor Town')" in said("Morecambe's next match is away at Spennymoor Town in seven days.")
+    assert said("Morecambe jugará su próximo partido como visitante dentro de 7 días, en la National League North.") == ""
+    assert said("Morecambe, que ganó 1-0 en el campo de Spennymoor Town, jugará fuera dentro de 7 días.", nxt, result) == "", (
+        "a side a cited result carries")
+    assert un._next_opponent_problem("Morecambe ganó 1-0 en el campo de Spennymoor Town.", (result,), of) is None, "no next match cited"
