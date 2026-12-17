@@ -68,6 +68,28 @@ def test_the_morning_after_the_day_says_what_was_researched_and_which_were_cut_f
     assert "habría costado unos US$ 0,06 más" in text
 
 
+def test_a_researched_match_whose_pass_before_kick_off_was_cut_for_money_is_told_apart_ia440(db: psycopg.Connection[Any],
+                                                                                              world: World) -> None:
+    """F1 researched at dawn and its ``pre`` pass cut by Claude's budget: the morning after says it in the second list, never in the first.
+    F2's ``pre`` row (cut as well) does not move it: never researched, it stays in the first list only."""
+    for name, reason in (("F1", "cerca_del_presupuesto"), ("F2", "presupuesto_de_la_pasada")):
+        kickoff = db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (world.fixtures[name],)).fetchone()
+        assert kickoff is not None
+        db.execute("INSERT INTO ai.research_coverage (fixture_id, day, pass, level, kickoff_at, at, searched, reason, searches, sources_read, "
+                   "facts, version, recorded_at) VALUES (%s, %s, 'pre', 'C', %s, %s, false, %s, 0, 0, %s, 'research-coverage-v1', %s)",
+                   (world.fixtures[name], DAY, kickoff[0], AT + timedelta(hours=1), reason, Jsonb({}), AT + timedelta(hours=1, minutes=5)))
+    r = ec.day_report(db, day=DAY, at=MORNING)
+    assert (r.with_market, r.searched, r.no_pass, r.other, r.refreshed) == (6, 1, 2, 1, 0)
+    assert [line.fixture_id for line in r.cut] == [world.fixtures["F2"], world.fixtures["F3"]], "the first list as before"
+    assert [(line.fixture_id, line.why) for line in r.no_refresh] == [(world.fixtures["F1"], "cerca del límite")]
+    assert [line.why for line in r.cut] == ["sobre de Exa agotado", "tope de partidos"], "F2 keeps the reason of its first row"
+    text = ec.text_day(r)
+    assert "Con búsqueda antes del partido: 0 · sin ella por presupuesto o tope: 1" in text
+    assert text.count(ec.CLAUDE_NOTE) == 1, "F1's reason is Claude's budget"
+    assert text.endswith("Investigados, pero sin búsqueda antes del partido por presupuesto o tope:\n"
+                         "· Daily League: F1-H - F1-A (09:00, nivel C, cerca del límite)")
+
+
 def test_the_cut_is_none_while_exas_envelope_is_open_and_lists_the_matches_left_when_it_closes(db: psycopg.Connection[Any],
                                                                                                 world: World) -> None:
     at = AT + timedelta(hours=1)  # 08:00 in Bogotá: F1..F6 still to be played
