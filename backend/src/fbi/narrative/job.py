@@ -1050,10 +1050,17 @@ discordanti», "denied by the club", «çelişkili», a Chinese claim that says 
 only reports it. Read on the folded claim, the words folded the same way (Thai's tone marks, Hangul's syllables)."""
 ATTRIBUTION: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bsegun\b", r"\binforma\w*", r"\bapunta\w*", r"\bpublica\w*", r"\breport\w*", r"\bpodria\w*", r"\bprobabl\w*",
-                  r"\bal parecer\b", r"\bse espera\b", r"\bmedios?\b", r"\bprensa\b"]),
+                  r"\bal parecer\b", r"\bse espera\b", r"\bmedios?\b", r"\bprensa\b", r"\bindica\w*", r"\bsenala\w*", r"\basegura\w*",
+                  r"\bafirma\w*", r"\brevela\w*", r"\badelanta\w*", r"\bsostiene\w*", r"\bde acuerdo con\b"]),
     "en": _words([r"\baccording to\b", r"\breport\w*", r"\blikely\b", r"\bmay\b", r"\bmight\b", r"\bcould\b", r"\bexpected\b",
-                  r"\bmedia\b", r"\bpress\b"]),
+                  r"\bmedia\b", r"\bpress\b", r"\bsays?\b", r"\bclaim(?:s|ed)?\b", r"\bsuggest(?:s|ed)?\b", r"\bindicat(?:es|ed)\b",
+                  r"\breveal(?:s|ed)?\b", r"\bwr(?:ites|ote)\b"]),
 }
+"""The words that put a probable piece of news in its outlet's mouth (``a probable item told as a fact``). IA-441: the verbs a sentence uses to
+name its outlet count too («Sports Mole indica que…», «Sport señala que…», "Marca says…"): on 17-dec-2026 the Copa del Rey chronicle of Real
+Madrid was refused whole for five such Spanish sentences, every one with its outlet named (its three risks among them; the English said
+"according to"). Not «confirma» (a probable item is not confirmed), not «cuenta» («no cuenta con» is a fact), not «dice» («se dice» is how a
+rumour is told), and not "said" or "states": a player whom only the news name is not taken out of the sentence, and «Saïd» folds to "said"."""
 INJURY_WORDS: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\blesi\w*", r"\bfractur\w*", r"\bdesgarr\w*", r"\bmuscul\w*", r"\bligament\w*", r"\btendin\w*",
                   r"\besguince\w*", r"\bmolestias?\b", r"\bgolpe\w*", r"\bisquio\w*"]),
