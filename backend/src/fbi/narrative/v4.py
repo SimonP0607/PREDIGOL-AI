@@ -422,6 +422,60 @@ about PrediGol's data, not about the match. IA-306 (second sample): «…son los
 about the text. Read on the folded text. IA-423 (the sample of 16-dic-2026, 17:00 UTC): «…el de Leiston como visitante, ambos expuestos
 arriba» and «Ese es el único enfrentamiento de la serie reciente que dispone PrediGol, y solo describe el antecedente directo…» - the
 second from the words IA-418 gives the head-to-head («PrediGol has only these»): a sentence never names PrediGol."""
+OUT_SCORER: Final = "IA-472"
+"""IA-472 (the v4 LAB sample of 17-dic-2026, 16:00 UTC, and 14 days of v4 in shadow): «Los 2 goles de Marc Gual en 7 partidos recientes son
+la referencia ofensiva del Kairat Almaty», in the closing of a chronicle whose availability paragraph says, from two outlets, that Marc Gual
+will not play; and «El ataque de Falkirk, liderado por J. Murrell con 8 goles, se enfrenta a un Dundee…» of a Murrell a probable news item
+gives as absent. The closing may not cite news, so it can never say why: a closing that leans on a top scorer (``top_scorer``) whom the
+provider lists out, or whom a told news item about who plays says will not play (``NOT_PLAYING``, in the languages of the news), is refused,
+unless it tells the absence itself, near his name («sin Marc Gual…», "without their top scorer"). A news item that also says he is fit or
+back (``PLAYING``) does not count: «Zabiri entrenó con normalidad… se espera que esté disponible». 14 days of v4: 1 closing refused
+(Falkirk), and the LAB's."""
+NOT_PLAYING: Final = re.compile(
+    r"\b(?:ontbreekt|ontbreken|mist|afwezig|geblesseerd|geschorst|niet (?:inzetbaar|beschikbaar|fit)|ausente|ausencia|bajas?|"
+    r"no (?:jugara|podra jugar|estara(?: disponible)?|esta disponible|entra en la convocatoria|figura|viaja|viajo)|se (?:pierde|perdera)|"
+    r"descartad[oa]s?|lesionad[oa]|sancionad[oa]|suspendid[oa]|fuera de (?:la convocatoria|la lista|combate)|ruled out|out|miss(?:es)?|"
+    r"will miss|unavailable|absent|injured|suspended|sidelined|won'?t play|will not play|fehlt|fallt aus|gesperrt|verletzt|assente|"
+    r"indisponibile|squalificat[oa]|infortunat[oa]|forfait|blesse|suspendu|desfalque|nece igrati|otpao)\b")
+"""IA-472: the words of a news claim that say a player will not play (folded: «estará» is «estara»)."""
+PLAYING: Final = re.compile(
+    r"\b(?:disponible|entreno con normalidad|recuperad[oa]|vuelve|regresa|titular|convocad[oa]|available|fit|returns?|back in|"
+    r"beschikbaar|terug\w*|wieder dabei|disponibile|recuperato|titolare)\b")
+"""IA-472: the words that say he will play after all; read with the words of ``NOT_PLAYING`` taken out («no estará disponible»)."""
+TELLS_ABSENCE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:sin|baja|ausencia|ausente|no jugara|no estara|se pierde|pierde a)\b"),
+    "en": re.compile(r"\b(?:without|absence|absent|missing|misses|will miss|ruled out)\b"),
+}
+"""IA-472: the closing tells the absence itself when one of these words is within 40 characters of the scorer's name or of «goleador»."""
+SCORER_WORD: Final = r"goleador|artillero|delantero|scorer|striker|forward"
+
+
+def _out_scorer(inp: NarrativeInput, refs: list[str]) -> tuple[str, str, str] | None:
+    """IA-472: a top scorer the closing cites whom the provider lists out or a told news item about who plays says will not play: (his name,
+    who says so, his surname as matched); None when there is none."""
+    for f in inp.facts:
+        if f.code != "top_scorer" or f.ref not in refs or (name := _surname(f.params.get("player"))) is None:
+            continue
+        said = re.compile(rf"\b{re.escape(name)}\b")
+        for a in inp.facts:
+            if a.code == "absence" and a.params.get("status") == "out" and _surname(a.params.get("player")) == name:
+                return str(f.params.get("player")), "the provider lists him out", name
+        for n in inp.news:
+            claim = job.fold(n.claim)
+            if n.status in TOLD and reads_as_availability(n) and said.search(claim) is not None and NOT_PLAYING.search(claim) is not None \
+                    and PLAYING.search(NOT_PLAYING.sub(" ", claim)) is None:
+                return str(f.params.get("player")), f"a {n.status} news item ({n.ref}) says he will not play", name
+    return None
+
+
+def _tells_absence(whole: str, surname: str, lang: str) -> bool:
+    """IA-472: whether the closing (folded, with its names) tells the scorer's absence itself, near his name or near «goleador»."""
+    for m in re.finditer(rf"\b(?:{re.escape(surname)}|{SCORER_WORD})\b", whole):
+        if TELLS_ABSENCE[lang].search(whole[max(0, m.start() - 40):m.end() + 40]) is not None:
+            return True
+    return False
+
+
 RUMOUR: Final[dict[str, re.Pattern[str]]] = {"es": re.compile(r"\brumor"), "en": re.compile(r"\brumou?r")}
 """IA-306 (second sample): «Varias bajas… son solo rumor sin confirmar…, entre ellas Stark, Topp y Hojlund», of a Hojlund the provider
 lists OUT: a player the provider gives as out is never told as a rumour."""
@@ -466,6 +520,8 @@ def extra_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
         factor = descriptive_factor(refs, inp.validated)
         if factor is not None:
             return f"the closing rests on {factor}, a DESCRIPTIVE factor"
+        if (out := _out_scorer(inp, refs)) is not None and not _tells_absence(job.fold(text), out[2], lang):
+            return f"the closing leans on {out[0]}, and {out[1]}"  # IA-472
     if META[lang].search(job.fold(text)) is not None:
         return "a sentence about the data, not about the match"
     if RUMOUR[lang].search(job.fold(text)) is not None:
