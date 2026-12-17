@@ -4322,10 +4322,13 @@ LAST_ONE: Final = "IA-448"
 seven chronicles of four samples (none in 14 days of stored chronicles). The v4's words already say to tell a single meeting as that match
 (IA-418); now the sentence is refused with that reason, and the model writes it again."""
 LAST_ONE_RX: Final[dict[str, re.Pattern[str]]] = {
-    "es": re.compile(r"\b(?:sus|los|las) (?:ultimos|ultimas) 1 (?:enfrentamientos|partidos|encuentros|duelos|cruces|choques|salidas|visitas"
-                     r"|resultados|jornadas)\b"),
-    "en": re.compile(r"\b(?:their|its|the) last 1 (?:meetings|matches|games|encounters|outings|fixtures|results|head-to-heads)\b"),
+    "es": re.compile(r"\b(?:sus?|los|las|el|la) (?:ultim[oa]s?) 1 (?:enfrentamientos?|partidos?|encuentros?|duelos?|cruces?|choques?"
+                     r"|salidas?|visitas?|resultados?|jornadas?)\b"),
+    "en": re.compile(r"\b(?:their|its|the) last 1 (?:meetings?|match(?:es)?|games?|encounters?|outings?|fixtures?|results?"
+                     r"|head-to-heads?)\b"),
 }
+"""IA-453: also in the singular («En su último 1 enfrentamiento», "In their last 1 meeting", seen in the 13th v4 LAB sample), and read
+before the numbers: a «1» the sentence does not cite was refused first, and the model was never told why."""
 
 
 def _ground_before(plain: str, at: int, lang: str) -> str | None:
@@ -4900,7 +4903,7 @@ TEAM_KEYS: Final = ("team", "home", "away", "opponent")
 """The parameters of a fact that hold a side's name (``NAME_KEYS`` without players, competitions, referees and coaches)."""
 
 
-def _next_opponent_problem(text: str, cited: Sequence[Fact], inp: NarrativeInput) -> str | None:
+def _next_opponent_problem(text: str, cited: Sequence[Fact], inp: NarrativeInput, lang: str = "es") -> str | None:
     """IA-444: the opponent of a next match, which no fact gives (``NEXT_OPPONENT``). Today's two sides are taken out first, so a side
     whose name is part of theirs («Tokyo» of «FC Tokyo») is never read in them."""
     if not any(f.code == "next_match" for f in cited):
@@ -4911,7 +4914,70 @@ def _next_opponent_problem(text: str, cited: Sequence[Fact], inp: NarrativeInput
     for name in sorted(others, key=len, reverse=True):
         if len(name) >= 3 and re.search(rf"(?<!\w){re.escape(fold(name))}(?!\w)", bare) is not None:
             return f"names the opponent of a next match ({name!r}), which no fact gives: the calendar says when, where and in which competition"
+    whole = fold(text)
+    for name in (inp.home, inp.away):  # IA-454
+        for m in re.finditer(rf"(?<!\w){re.escape(fold(name))}(?!\w)", whole):
+            lo, _ = _clause(whole, lang, m.start())
+            v = NEXT_VS[lang].search(whole[max(lo, m.start() - 40):m.start()])
+            if v is None or NEXT_LATER[lang].search(whole[lo:m.start()]) is None or TODAY_WORDS[lang].search(whole[lo:m.start()]):
+                continue
+            return (f"names {name} as the opponent of a next match ({whole[max(lo, m.start() - 40):m.end()].strip()!r}): it is today's "
+                    f"opponent, and the calendar says when, where and in which competition, never against whom ({NEXT_TODAY_SIDE})")
     return None
+
+
+BOTH_OFTEN: Final = "IA-457"
+"""IA-457 (the 13th v4 LAB sample, 17-dic-2026, 11:50 UTC): «Ambos equipos han empatado con frecuencia recientemente…» of a Baladiyyat
+Al Mehalla with no draw in its last six (WLLWWL) - the same chronicle said «no empató ninguno». A result told as frequent of both sides
+(«ambos equipos han empatado con frecuencia», "both sides have drawn often") needs at least two of it in each side's form."""
+BOTH_OFTEN_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:ambos|los dos)(?: equipos| conjuntos| clubes| rivales)? (?:han |vienen |llegan |suelen |acostumbran a )?"
+                     r"(?:(?P<d>empatado|empatando|empatar|empatan)|(?P<w>ganado|ganando|ganar|ganan)|(?P<l>perdido|perdiendo|perder|pierden))"
+                     r"(?: \w+)? (?:con frecuencia|a menudo|mucho|repetidamente|varias veces|con regularidad|habitualmente)\b"),
+    "en": re.compile(r"\bboth(?: sides| teams| clubs)? (?:have |are |keep )?(?:been )?(?:(?P<d>drawn|drawing|draw)|(?P<w>won|winning|win)"
+                     r"|(?P<l>lost|losing|lose))(?: \w+)? (?:often|frequently|a lot|regularly|repeatedly|plenty)\b"),
+}
+
+
+def _both_often_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput) -> str | None:
+    """IA-457 (``BOTH_OFTEN``): a result told as frequent of both sides that one side's form has fewer than two of."""
+    if (m := BOTH_OFTEN_RX[lang].search(whole)) is None:
+        return None
+    key = "draws" if m.group("d") else "wins" if m.group("w") else "losses"
+    forms = {str(f.params.get("side")): f for f in (*cited, *inp.facts) if f.code == "form" and f.params.get("side") in ("home", "away")}
+    for side in ("home", "away"):
+        if (f := forms.get(side)) is None:
+            continue
+        k = f.params.get(key)
+        if isinstance(k, int) and k < 2:
+            return (f"tells both sides' {key} as frequent ({m.group(0)!r}), but {f.params.get('team') or side} has {k} in its last "
+                    f"{f.params.get('n')} ({BOTH_OFTEN})")
+    return None
+
+
+NEXT_TODAY_SIDE: Final = "IA-454"
+"""IA-454 (the 13th v4 LAB sample, 17-dic-2026, 11:50 UTC): «Baladiyyat Al Mehalla visitan después al El Seka El Hadid seis días después
+de este partido» and «Después, Bursaspor jugará como visitante ante Ümraniyespor en la Türkiye Kupasi dentro de 4 días» - each side's
+next match given as against today's opponent (both of Bursaspor's and Ümraniyespor's next matches are away: they cannot meet). IA-444
+took today's two sides out of the names it reads. Now in a sentence that cites a next match, today's side named right after the words of
+an opponent («ante», «contra», «visita al», «recibe a»; "against", "away to") in a clause that tells what comes later («después»,
+«jugará», «dentro de», "next", "will") is refused, unless the clause speaks of today before it («hoy», «este partido», "today")."""
+NEXT_VS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:ante|contra|frente a|visitan?(?: despues)? (?:a|al)|visitara(?:n)? (?:a|al)|reciben?(?: despues)? (?:a|al)"
+                     r"|recibira(?:n)? (?:a|al)|se (?:mide|miden|medira|mediran|enfrenta|enfrentan|enfrentara|enfrentaran) (?:a|al|con)"
+                     r"|jugara(?:n)? (?:con|contra|ante))(?: (?:el|la|los|las))? $"),
+    "en": re.compile(r"\b(?:against|face|faces|facing|host|hosts|hosting|visit|visits|visiting|away to|at home to|travel to|travels to)"
+                     r"(?: the)? $"),
+}
+NEXT_LATER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:despues|luego|mas tarde|proximo|proxima|siguiente|dentro de|jugaran?|visitaran?|recibiran?|mediran?|enfrentaran?"
+                     r"|disputaran?)\b"),
+    "en": re.compile(r"\b(?:next|then|later|after this|after that|will|in \w+ days)\b"),
+}
+TODAY_WORDS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:hoy|esta noche|en este partido|este encuentro)\b"),
+    "en": re.compile(r"\b(?:today|tonight|in this match|this game)\b"),
+}
 
 
 LATEST_OF_SEVERAL: Final = "IA-443"
@@ -5205,6 +5271,17 @@ OWN_GROUND_TODAY: Final[dict[str, re.Pattern[str]]] = {
 }
 
 
+HOST_NOUN_TODAY: Final = "IA-455"
+"""IA-455 (the 13th v4 LAB sample, 17-dic-2026, 11:50 UTC): «Es la vuelta de la final de la Copa Colombia, con América de Cali como
+anfitrión tras ganar la ida 1-0 en su estadio» - today's host is Once Caldas. IA-346 reads the verbs of today and IA-357 the ground; «como
+anfitrión», "as hosts" right after the away side's name, in a clause that names no other match before what comes after «tras» (IA-442),
+calls it today's host."""
+HOST_NOUN: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r",? (?:como|en calidad de|ejerce de|ejerciendo de|hace de|haciendo de) (?:anfitrion|anfitriones|anfitriona)\b"),
+    "en": re.compile(r",? as (?:the )?hosts?\b"),
+}
+
+
 def _segment(whole: str, lo: int, hi: int, start: int, end: int) -> tuple[str, str]:
     """IA-423: the part of a clause between the commas around ``whole[start:end]``, and the part before it - what a participle after a
     comma tells of («La ida, disputada en el estadio de X, …»: of the first leg; «la final de vuelta…, disputada en el campo de X»: of
@@ -5237,6 +5314,14 @@ def _ground_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None 
                 not return_leg and RETURN_LEG[lang].search(clause) is not None):
             continue
         return (f"tells {inp.away} to play today on its own ground ({m.group(0)!r}): {inp.home} is at home today")  # IA-423
+    for start, end, _ in marks:  # IA-455: «…con América de Cali como anfitrión tras ganar la ida…»
+        if (h := HOST_NOUN[lang].match(whole, end)) is None:
+            continue
+        lo, hi = _clause(whole, lang, start)
+        stop = AFTER_PAST[lang].search(whole, h.end(), hi)
+        seg = whole[h.end():stop.start() if stop is not None else hi]
+        if not any(rx[lang].search(seg) is not None for rx in (BEFORE_TODAY, PAST_MATCH)) and BEFORE_TODAY[lang].search(whole[lo:start]) is None:
+            return f"tells {inp.away} as today's host ({whole[start:h.end()].strip()!r}): {inp.home} is at home today ({HOST_NOUN_TODAY})"
     for start, end, _ in marks:
         before = whole[max(0, start - 60):start]
         if lang == "en":
@@ -5294,15 +5379,19 @@ ONE_MATCH_LEAD: Final[dict[str, re.Pattern[str]]] = {
         r"\b(?:a|en) un (?:solo|unico) " + _TIE_NOUN["es"] + r"\b"
         r"|\b(?:un|este) (?:solo|unico) " + _TIE_NOUN["es"] + r" (?:de eliminatoria|eliminatorio|en el que|que decid\w+|que defin\w+"
         r"|decid\w+|defin\w+|resolvera|avanza)"
-        r"|\b(?:a|de|en) una sola (?:final|cuenta|jornada|cita|noche|vuelta)\b"),
+        r"|\b(?:a|de|en) una sola (?:final|cuenta|jornada|cita|noche|vuelta)\b"
+        r"|\b(?:el|un) (?:solo|unico) " + _TIE_NOUN["es"] + r" (?:de|del) (?:la |el )?(?:final|eliminatoria|serie|llave|ronda)\b"),  # IA-456
     "en": re.compile(
         r"\b(?:in|over|as|is|being|on) (?:a|the|this) single (?:knockout |final |decisive |elimination )?" + _TIE_NOUN["en"] + r"\b"
         r"|\ba single (?:knockout |final |decisive |elimination )?(?:match|game|meeting) (?:decid\w+|that decides|in which|where"
         r"|with no|for the title|to decide)"
-        r"|\bthis single (?:match|game)\b|\bin (?:this )?one (?:game|match)\b"),
+        r"|\bthis single (?:match|game)\b|\bin (?:this )?one (?:game|match)\b"
+        r"|\bthe (?:only|single|one) (?:match|game|leg) of the (?:final|tie|round)\b"),  # IA-456
 }
 """The same, in words that elsewhere count matches («su único partido en casa», «a single meeting on record»): read only in the lead or
-in a sentence that cites the lead's facts."""
+in a sentence that cites the lead's facts. IA-456 (the 13th v4 LAB sample, 17-dic-2026): «La final se juega como partido de vuelta de
+la eliminatoria, y es el único partido de la final» of the second leg of the Primera Nacional's final (the first leg was 1-1): «el
+único partido de la final», "the only match of the tie"."""
 SETTLED_TODAY: Final[dict[str, re.Pattern[str]]] = {
     "es": re.compile(r"\bse (?:define|decide|resuelve)n? (?:todo )?(?:en este " + _TIE_NOUN["es"] + r"|hoy|esta noche|en esta fecha)\b"
                      r"|\b(?:definid|decidid|resuelt)[oa]s? (?:hoy|en est[ea] (?:" + _TIE_NOUN["es"] + r"|fecha|noche))\b"
@@ -5718,6 +5807,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     if (m := TOP_SCORER[lang].search(folded)) is not None and not any(
             TOP_SCORER["es"].search(claim) or TOP_SCORER["en"].search(claim) for claim in (fold(n.claim) for n in cited_news)):
         return f"calls a player the top scorer, which no fact tells ({m.group(0)!r})"  # IA-349
+    if (m := LAST_ONE_RX[lang].search(fold(text))) is not None:
+        return f"tells one match as the last 1 ({m.group(0)!r}): a single match is told as that match"  # IA-448, before the numbers (IA-453)
     allowed: set[float] = set()
     for f in cited:
         for key, value in f.params.items():
@@ -5788,8 +5879,10 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-357
-    if (why := _next_opponent_problem(text, cited, inp)) is not None:
-        return why  # IA-444
+    if (why := _next_opponent_problem(text, cited, inp, lang)) is not None:
+        return why  # IA-444, IA-454
+    if (why := _both_often_problem(fold(text), lang, cited, inp)) is not None:
+        return why  # IA-457
     if (why := _streak_venue_problem(fold(text), lang, cited)) is not None:
         return why  # IA-359
     if not cited_news and (why := _own_at_ground_problem(fold(text), lang, cited)) is not None:
@@ -5814,8 +5907,6 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-412
     if (m := SCORED_EVERY[lang].search(folded)) is not None:
         return f"tells that a player scored in every match, which no fact gives ({m.group(0)!r})"  # IA-412
-    if (m := LAST_ONE_RX[lang].search(fold(text))) is not None:
-        return f"tells one match as the last 1 ({m.group(0)!r}): a single match is told as that match"  # IA-448
     if not cited_news and (why := _ground_total_problem(fold(text), lang, cited)) is not None:
         return why  # IA-386
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
