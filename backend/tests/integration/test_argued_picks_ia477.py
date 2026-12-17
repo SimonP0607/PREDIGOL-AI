@@ -22,6 +22,7 @@ import psycopg
 import pytest
 from psycopg.types.json import Jsonb
 
+from fbi.api.services.explanation import pick_explanation
 from fbi.api.services.records import daily_board
 from fbi.picks import argued
 from fbi.picks.daily import build_daily_sets, product_day
@@ -167,6 +168,28 @@ def test_band_b_enters_with_news_in_its_favour_and_news_against_or_a_player_back
     assert board is not None and board.set is not None
     assert [(i.match.fixture_id, i.p_model) for i in board.set.items] == [
         (world.fixtures["F4"], D("0.550000")), (world.fixtures["F1"], D("0.500000"))], "the card shows the calibrated probability"
+
+
+def test_the_sheet_of_the_pick_states_the_figure_of_its_card(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """«¿Por qué este pick?» of a pick chosen by its argument states the calibrated probability frozen with it, and judges its value now with
+    it; a pick the rule before chose keeps the number it always had."""
+    monkeypatch.setenv(argued.SWITCH, "argued")
+    build_daily_sets(world.db, at=AT)
+    pick = world.picks["F4"]
+    sheet = pick_explanation(world.db, pick, preview=True, at=AT + timedelta(minutes=1)).data
+    assert sheet is not None and sheet.day is not None and sheet.day.rank == 1
+    assert (sheet.market.p_model, sheet.market.p_low, sheet.market.p_high) == (D("0.550000"), D("0.450000"), None)
+    assert sheet.market.value_now is True, "0.55 at 1.95"
+    other = pick_explanation(world.db, world.picks["F6"], preview=True, at=AT + timedelta(minutes=1)).data
+    assert other is not None and other.day is None and other.market.p_model == D("0.500000"), "not a pick of the day: its own number"
+
+
+def test_the_sheet_of_a_pick_of_the_rule_before_keeps_its_number(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(argued.SWITCH, raising=False)
+    build_daily_sets(world.db, at=AT)
+    first = items(world)[0]
+    sheet = pick_explanation(world.db, first["pick_id"], preview=True, at=AT + timedelta(minutes=1)).data
+    assert sheet is not None and sheet.day is not None and sheet.market.p_model == first["p_model"] and sheet.market.p_high is not None
 
 
 def test_a_confirmed_absence_on_the_chosen_side_keeps_the_selection_out(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

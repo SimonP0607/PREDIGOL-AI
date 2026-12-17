@@ -38,6 +38,8 @@ Con `FBI_DAY_PICKS_RULE=argued`, el set de **evaluación** del día se elige con
 
 Cada pick congela cómo se eligió: cifra sin calibrar y calibrada, banda, grupo de la competición, hechos, noticias contadas, la explicación y la decisión que se leyeron.
 
+**La hoja «¿Por qué este pick?»** de un pick elegido con la regla nueva enseña la misma cifra calibrada que su tarjeta y juzga con ella si la cuota de ahora sigue valiendo. Un pick de la regla anterior conserva la cifra que tenía.
+
 **Las noticias de cada pick** (`pick-news-v2`): una noticia que dice que el jugador **vuelve** o es titular ya no cuenta como riesgo de su equipo. El 16-dic, «cumplió su sanción y vuelve» se leyó en contra del AEK porque la noticia era de tipo sanción.
 
 ## Qué no cambia
