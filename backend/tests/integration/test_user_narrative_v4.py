@@ -4,16 +4,31 @@ default nothing of v4 is written or paid. The transaction is rolled back."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import psycopg
 import pytest
 
+from fbi.narrative import job as un
 from fbi.narrative import v4
 from tests.integration.conftest import Seed
 from tests.integration.test_match_forecast import World, world  # noqa: F401  (the fixture)
-from tests.integration.test_user_narrative import Model, S, answer, frozen, match, narrative, run  # noqa: F401
+from tests.integration.test_user_narrative import (  # noqa: F401
+    MODEL,
+    MOVED,
+    STORY,
+    Model,
+    S,
+    answer,
+    count,
+    frozen,
+    match,
+    narrative,
+    newer_packet,
+    run,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -164,3 +179,64 @@ def test_the_paragraphs_say_where_rumours_and_news_may_go_ia298() -> None:
     assert "CONFIRMED or PROBABLE" in plan[plan.index("- availability:"):plan.index("- press:")]
     assert "goes HERE and nowhere else" in plan[plan.index("- risks:"):plan.index("- closing:")]
     assert "never a news ref" in plan[plan.index("- closing:"):] and "never a news ref" in v4.SYSTEM
+
+
+def test_a_change_of_the_table_alone_does_not_write_the_v4_again_ia432(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-432 (IA-353 for the v4): a result of another match moves a side's place in the table. The v4's model is not sent the table
+    (IA-355): what it would be sent is what it was sent. When the match is due again, its v4 is judged again as a v4 (its paragraphs,
+    its own checks) against the story of now and stored as that story's, with the table of now at the end of its context. No model is
+    called, nothing is paid and it is no call of the day."""
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(v4.SWITCH, "shadow")
+    first = run(db, Model(answer(ids), chronicle(ids)))
+    assert first.counts["ok"] == 1 and first.counts["v4_ok"] == 1, first.counts
+    spent = count(db, "ai.user_usage")
+    newer_packet(db, fid, 10, stakes=MOVED)
+    soon = run(db, Model(), later=timedelta(minutes=10))  # v3 carries at once; the v4 is due again only after two hours
+    assert soon.counts["carried"] == 1 and not any(k.startswith("v4_") for k in soon.counts), soon.counts
+    late = run(db, Model(), later=un.RECHECK_AFTER + timedelta(minutes=10))  # a model with no answer: asking it would fail the match
+    assert late.counts["v4_carried"] == 1 and late.cost_usd == 0, late.counts
+    assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    rows = db.execute("SELECT id, version, model, cost_usd, content, input_hash FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id",
+                      (fid,)).fetchall()
+    assert [(r[1][-2:], r[2]) for r in rows] == [("v3", MODEL), ("v4", MODEL), ("v3", "recheck"), ("v4", "recheck")]
+    old, new = rows[1], rows[3]
+    assert new[3] == 0 and new[5] != old[5], "the row of the new story, answered for its own input"
+    assert new[4]["carried"]["of"] == old[0] and new[4]["told"] == old[4]["told"], "what the model was sent, the same for both"
+    assert [s["key"] for s in new[4]["es"]] == [s["key"] for s in old[4]["es"]]
+    code = [x["text"] for x in new[4]["es"][0]["sentences"] if x.get("by") == "code"]
+    assert code[:2] == ["Manchester United es 5.º en la tabla, a 1 punto de las plazas internacionales.",
+                        "Liverpool es líder de la tabla."], code
+    model_said = [[x for x in s["sentences"] if x.get("by") != "code"] for s in new[4]["es"]]
+    assert model_said == [[x for x in s["sentences"] if x.get("by") != "code"] for s in old[4]["es"]], "the model's own, word for word"
+    again = run(db, Model(), later=2 * un.RECHECK_AFTER + timedelta(minutes=20))
+    assert again.counts.get("v4_already_answered", 0) + again.counts.get("v4_carried", 0) <= 1 and again.cost_usd == 0, again.counts
+    assert STORY["stakes"]["home"]["rank"] == 4, "the story of the v3 tests is untouched"
+
+
+def test_a_stored_v4_is_judged_again_with_the_v4s_own_checks_ia432(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-432: a stored v4 read back as the v4 it was (``v4.stored_out``) and judged with its paragraphs and its added checks - a quotation
+    mark (DM-08) is a v4 check that v3's never had; the sentence goes, the rest stands. Read as a v3, its paragraphs are not there."""
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(v4.SWITCH, "shadow")
+    assert run(db, Model(answer(ids), chronicle(ids))).counts["v4_ok"] == 1
+    row = db.execute("SELECT content, created_at FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
+                     (fid, v4.VERSION)).fetchone()
+    assert row is not None
+    content, at = row
+    inp = v4.build_input(db, fid, at=at)
+    assert not isinstance(inp, str)
+    assert un.rechecked(content, inp, v4.SPEC) == ("stands", None), "what was accepted stands when nothing changed"
+    quoted = {**content, "es": [dict(sec) for sec in content["es"]]}
+    avail = next(i for i, sec in enumerate(quoted["es"]) if sec["key"] == "availability")
+    sentences = [dict(x) for x in quoted["es"][avail]["sentences"]]
+    sentences[1]["text"] = "Según marca.com, Mohamed Salah dijo: «estoy bien», aunque es duda por unas molestias en el tobillo."
+    quoted["es"][avail] = {**quoted["es"][avail], "sentences": sentences}
+    state, verdict = un.rechecked(quoted, inp, v4.SPEC)
+    assert state == "rechecked" and verdict is not None and verdict.content is not None
+    kept = next(sec for sec in verdict.content["es"] if sec["key"] == "availability")["sentences"]
+    assert [x["text"] for x in kept] == [sentences[0]["text"]], "the quoted sentence goes, in both languages"
+    assert any("quotation mark" in p.why for p in verdict.dropped), verdict.dropped
+    assert un.rechecked(content, inp)[0] != "stands", "read as a v3 (its paragraphs are not the v4's), a v4 never stands"
