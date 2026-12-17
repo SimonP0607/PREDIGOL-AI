@@ -3110,6 +3110,12 @@ AWAY_BARE: Final = re.compile(r"\bfuera\b(?! de\b)")
 after a streak's count, «fuera» is away. Elsewhere it is too many other things («fuera de la zona») for ``VENUE_AWAY``."""
 STREAK_GROUND_ADJ: Final = re.compile(r"\b(?P<kind>unbeaten|undefeated|winless|winning|losing) (?P<ground>home|away) (?:run|streak|record)\b")
 """«an unbeaten home run», «their winless away run»."""
+COUNT_BEFORE: Final = "IA-464"
+"""IA-464 (the 14th v4 LAB sample, 17-dic-2026): «…si Cheshunt logra cortar su racha de seis derrotas seguidas fuera de casa» of a Cheshunt
+that lost its last six matches, five of them away - its record away, 0-0-5 in five, has no win, so the streak read with no count held. The
+count of wins or defeats in a row said right before them («seis derrotas seguidas», "six straight defeats", "six defeats in a row") is the
+streak's count, as the count after it («…sin perder en sus últimos seis») and the matches before it («seis partidos sin ganar») already
+were: the record at the ground holds it only over at least that many matches."""
 STREAK_APPOSED: Final = "IA-417"
 """IA-417 (the v4 sample of 16-dic-2026 and 14 days of readers' chronicles): «…la solidez en casa del Atalanta, con ocho partidos sin
 perder» of an Atalanta with a defeat in its record at home in the same chronicle (its eight unbeaten were of every ground), and «busca
@@ -3303,7 +3309,8 @@ def _streak_venue_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
         side = side_of
         told = re.search(rf"\b({_N[lang]})\b", counted) or re.search(
             rf"\b({_N[lang]})[- ](?:partidos?|encuentros?|juegos?|duelos?|games?|matches|match)\b(?: seguidos?| consecutivos?)?(?: de)?\s*$",
-            whole[max(0, at - 40):at])
+            whole[max(0, at - 40):at]) or (re.search(rf"(?<![\d.,-])\b({_N[lang]})\s+$", whole[max(0, at - 40):at])
+                                           if kind in ("wins", "losses") else None)  # IA-464: «su racha de seis derrotas seguidas»
         n_told = None if told is None else (int(told.group(1)) if told.group(1).isdigit() else COUNT_WORDS[lang].get(told.group(1)))
         held = False
         if ground == side:  # the venue record is the side's own ground of today: the home side's at home, the away side's away
@@ -3461,6 +3468,42 @@ def _those_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str |
             if same and ground.search(before[:m.start()]) is not None:
                 return (f"ties a figure of every match ({m.group(0)}, the cited {same[0]}) to the matches of its record at a ground "
                         f"({t.group(0)!r}) ({THOSE_FIGURE})")
+    return None
+
+
+PAIR_FIGURE: Final = "IA-465"
+"""IA-465 (the 14th v4 LAB sample, 17-dic-2026): «Bernardo Vilar y B. Davis, con 4 goles en 8 partidos recientes, son las principales
+amenazas ofensivas a seguir» of a Bernardo Vilar with 2 goals in 7 and a B. Davis with 4 in 8 - one player's figures hung on two named
+together («A y B, con…», "A and B, with…"): the reader takes them for both's. Each figure said there must be of both players' cited
+``top_scorer`` facts; «…, con 7 y 4 goles respectivamente» gives each its own and stays, as does «A y B, que ha marcado…» (the singular
+is the second's). 14 days of readers' chronicles: none."""
+PAIR_LINK: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r",?\s*(?:con|que (?:suman|acumulan|llevan|tienen|han (?:marcado|anotado|sumado)))\s"),
+    "en": re.compile(r",?\s*(?:with|who (?:have|both have|have each|each have)(?: scored)?)\s"),
+}
+"""IA-465: what hangs a figure on both names."""
+
+
+def _pair_figure_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-465 (``PAIR_FIGURE``): a figure hung on two cited top scorers named together that only one of them has."""
+    owners: dict[str, set[float]] = {}
+    for f in cited:
+        if f.code == "top_scorer" and isinstance(p := f.params.get("player"), str) and len(name := fold(p).strip()) >= 3:
+            for key, value in f.params.items():
+                if key not in NAME_KEYS:
+                    _param_numbers(value, owners.setdefault(name, set()))
+    for a, b in ((a, b) for a in owners for b in owners if a != b):
+        for m in re.finditer(rf"(?<![^\W_]){re.escape(a)} (?:y|e|and) {re.escape(b)}(?![^\W_])", whole):
+            if (link := PAIR_LINK[lang].match(whole, m.end())) is None:
+                continue
+            tail = re.split(r"[;:()]|,(?!\d)|\.(?!\d)", whole[link.end():], maxsplit=1)[0]
+            if re.search(r"\brespectiv", tail):
+                continue
+            for fig in figures(tail, lang):
+                in_a, in_b = stated(fig, owners[a]), stated(fig, owners[b])
+                if in_a != in_b:
+                    return (f"hangs on two players a figure of one: {fig.raw} is {a if in_a else b}'s alone "
+                            f"({whole[m.start():link.end() + len(tail)].strip()!r})")
     return None
 
 
@@ -3728,6 +3771,87 @@ def _result_goals_problem(whole: str, lang: str, cited: Sequence[Fact], raw: str
             f = pool[0]
             return (f"tells {m.group(0)!r} of a result that is {f.params.get('goals_for')}-{f.params.get('goals_against')} against "
                     f"{f.params.get('opponent')} (its {key.replace('_', ' ')}: {f.params.get(key)})")
+    return None
+
+
+GOAL_SUM: Final = "IA-466"
+"""IA-466 (the 14th v4 LAB sample, 17-dic-2026, and 14 days of v4's shadow chronicles): «Horoya llega con una derrota 0-3 en casa y solo
+un gol marcado en sus dos últimos partidos fuera de casa» of a Horoya whose last two away were a 0-0 and a 0-1 - none scored, the one goal
+was let in - and «…Lorient no ha marcado más de un gol en sus últimos seis partidos» of a Lorient with a 2-0 among its last three. «un»
+and «dos» are no checked quantities (``SPELLED``: «los dos equipos») and IA-445 reads the goals of one result, not of the last matches
+(``RESULT_GOALS``). Now goals scored or let in over a side's last [K] matches (at a ground, if one is said) are summed from the story's
+results of that side, read in order (1, 2, 3… with none missing): with at least K of them there, «(solo) [N] goles» must be their sum;
+«no más de [N]» ("no more than [N]") must hold in each of the last ones there are. A player's goals («Matanović ha marcado 7 goles en sus
+últimos 10 partidos») are the ``top_scorer``'s and are not read. 14 days of readers' chronicles: none."""
+GOAL_SUM_RX: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"(?<![\d.,])\b(?P<n>{_N['es']}|ningun) gol(?:es)?(?: (?P<what>marcados?|anotados?|a favor|encajados?|recibidos?|en contra))?"
+                     rf" en (?:sus|los) (?:(?P<k>{_N['es']}) )?ultimos(?: (?P<k2>{_N['es']}))? (?:partidos|encuentros|duelos|compromisos)"
+                     rf"(?: (?P<ground>{GROUND_ES}))?"),
+    "en": re.compile(rf"(?<![\d.,])\b(?P<n>{_N['en']}|no) goals?(?: (?P<what>scored|conceded|let in))? (?:in|across|over|from) (?:their|its|the) "
+                     rf"last (?P<k>{_N['en']}) (?:matches|games|outings|fixtures)(?: (?P<ground>{GROUND_EN}))?"),
+}
+GOAL_SUM_VERB: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:(?P<lost>encaj|recib|conced|permit)|(?P<made>marc|anot|hiz|meti|convirt))[a-z]*"
+                     r"(?: (?:solo|solamente|apenas|un total de|mas de|menos de))? $"),
+    "en": re.compile(r"\b(?:(?P<lost>conced|let in|ship|allow)|(?P<made>scor|net))[a-z]*(?: (?:only|just|a total of|more than|fewer than))? $"),
+}
+"""IA-466: the verb right before the goals («ha marcado solo dos goles en…», "have conceded only two goals in…")."""
+GOAL_SUM_CAP: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bno (?:\w+ ){0,2}mas de $"),
+    "en": re.compile(r"\b(?:not|never) (?:\w+ ){0,2}more than $"),
+}
+"""IA-466: «no ha marcado más de [N]», "have not scored more than [N]" - at most N in each match."""
+
+
+def _goal_sum_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput) -> str | None:
+    """IA-466 (``GOAL_SUM``): goals over a side's last [K] matches that its results in the story do not sum to."""
+    found = list(GOAL_SUM_RX[lang].finditer(whole))
+    if not found:
+        return None
+    results = [f for f in inp.facts if f.code == "result" and f.params.get("side") in ("home", "away")]
+    players = [fold(p).strip() for f in inp.facts if f.code == "top_scorer" and isinstance(p := f.params.get("player"), str)]
+    marks = _sides_named(whole, lang, [*cited, *results])
+    for m in found:
+        before = whole[max(0, m.start() - 50):m.start()]
+        verb = GOAL_SUM_VERB[lang].search(before)
+        what = m.group("what") or ""
+        if verb is not None:
+            lost = verb.group("lost") is not None
+        elif what:
+            lost = bool(re.match(r"encaj|recib|en contra|conceded|let in", what))
+        else:
+            continue
+        k_raw = m.group("k") or m.groupdict().get("k2")
+        k = (int(k_raw) if k_raw.isdigit() else COUNT_WORDS[lang].get(k_raw)) if k_raw else None
+        raw_n = m.group("n")
+        n = 0 if raw_n in ("ningun", "no") else (int(raw_n) if raw_n.isdigit() else COUNT_WORDS[lang].get(raw_n))
+        if not k or n is None:
+            continue
+        if any(re.search(rf"(?<![^\W_]){re.escape(p)}(?![^\W_])", whole[:m.start()]) for p in players if len(p) >= 3):
+            continue  # a player's goals («Matanović ha marcado 7 goles en sus últimos 10 partidos»)
+        named = [who for pos, who in marks if pos < m.start()]
+        sides = {f.params.get("side") for f in cited if f.params.get("side") in ("home", "away")}
+        side = named[-1] if named else (next(iter(sides)) if len(sides) == 1 else None)
+        if side is None:
+            continue
+        ordered = {int(o): f for f in results if f.params.get("side") == side and isinstance(o := f.params.get("order"), int)}
+        run: list[Fact] = []
+        while len(run) + 1 in ordered:
+            run.append(ordered[len(run) + 1])
+        if m.group("ground"):
+            ground = "home" if VENUE_HOME[lang].search(m.group("ground")) or re.search(r"\b(?:en (?:su )?casa|at home)\b",
+                                                                                       m.group("ground")) else "away"
+            run = [f for f in run if f.params.get("venue") == ground]
+        key = "goals_against" if lost else "goals_for"
+        goals = [g for f in run[:k] if isinstance(g := f.params.get(key), int)]
+        if GOAL_SUM_CAP[lang].search(before) is not None:
+            if goals and max(goals) > n:
+                return (f"tells at most {n} goal(s) {'let in' if lost else 'scored'} in each of the {side} side's last {k} matches, and "
+                        f"one of them has {max(goals)} ({m.group(0)!r})")
+            continue
+        if len(goals) >= k and sum(goals[:k]) != n:
+            return (f"tells {n} goal(s) {'let in' if lost else 'scored'} over the {side} side's last {k} matches"
+                    f"{' there' if m.group('ground') else ''}, whose results give {sum(goals[:k])} ({m.group(0)!r})")
     return None
 
 
@@ -5159,6 +5283,51 @@ def _first_meeting_problem(whole: str, lang: str, inp: NarrativeInput) -> str | 
     return None
 
 
+ONLY_MEETING: Final = "IA-463"
+"""IA-463 (the 14th v4 LAB sample, 17-dic-2026): «Su único enfrentamiento reciente fue el empate 1-1 en Colon Santa Fe, y antes Colon Santa
+Fe ganó 2-1 en Madryn hace 5 meses» of a Deportivo Madryn - Colón whose head-to-head has five meetings - the words IA-453 gave v4's model
+for a head-to-head of ONE meeting («el único enfrentamiento entre ambos») copied onto one of five (those words are gone: ``v4.V4_WORDS``).
+An only meeting is refused when the story's head-to-head has more than one: a count above one, or a second meeting. «Los dos únicos
+enfrentamientos registrados» of a head-to-head of two tells its count, and stays; the only meeting OF something said with it - «el único
+duelo del fin de semana…», «…de la temporada», «el único enfrentamiento que ganó…» (``ONLY_OF_WHAT``, ``FIRST_OF_WHAT``) - is another
+claim and stays. 14 days of readers' chronicles: 152 only meetings, 150 of a head-to-head of one meeting; the other two are those two."""
+ONLY_MET: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(rf"\b(?:(?P<n>{_N['es']}) )?unic[oa]s? (?:enfrentamientos?|precedentes?|duelos?|cruces?|choques?|antecedentes?"
+                     r"|partidos? entre|encuentros? entre)\b|\bsolo se (?:han|habian) (?:enfrentado|medido|cruzado) una vez\b"),
+    "en": re.compile(rf"\bonly (?:(?P<n>{_N['en']}) )?(?:previous |prior |recent |other )?(?:meetings?|encounters?|clash(?:es)?"
+                     r"|games? between|match(?:es)? between|head-to-head)\b|\b(?:have|had) (?:only )?met (?:only )?once\b"),
+}
+ONLY_OF_WHAT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?: \w+)? (?:(?:del?|de la|de este|de esta) (?:fin de semana|jornada|dia|semana|fecha)\b|(?:que|en (?:el|los|la|las)"
+                     r" que|donde|cuando|con (?:victoria|triunfo|derrota|goles)|sin goles)\b)"),
+    "en": re.compile(r"^(?: \w+)? (?:(?:of|this) (?:the )?(?:weekend|round|day|week|matchday)\b|(?:that|which|where|when|in which|won by"
+                     r"|with (?:a )?(?:win|goals)|without goals)\b)"),
+}
+"""IA-463: what the only meeting is the only one of («…del fin de semana», "…of the weekend") or a clause that picks it among several
+(«…que ganó el Colón», "…that Colón won")."""
+
+
+def _only_meeting_problem(whole: str, lang: str, inp: NarrativeInput) -> str | None:
+    """IA-463 (``ONLY_MEETING``): «su único enfrentamiento», "their only meeting" of two sides whose head-to-head has more than one."""
+    met = [f for f in inp.facts if f.code in ("h2h", "h2h_meeting")]
+    n = next((f.params.get("n") for f in met if f.code == "h2h" and isinstance(f.params.get("n"), int)), None)
+    meetings = sum(1 for f in met if f.code == "h2h_meeting")
+    many = max(n or 0, meetings)
+    if many < 2:
+        return None
+    for m in ONLY_MET[lang].finditer(whole):
+        said = m.groupdict().get("n")
+        if said is not None and ((said.isdigit() and int(said) == many) or COUNT_WORDS[lang].get(said) == many):
+            continue  # «los dos únicos enfrentamientos» of a head-to-head of two: its count
+        if ONLY_OF_WHAT[lang].match(whole[m.end():]) is not None:
+            continue
+        _, hi = _clause(whole, lang, m.start())
+        if FIRST_OF_WHAT[lang].search(whole[m.end():max(hi, m.end())]) is not None:
+            continue
+        return f"tells an only meeting of two sides whose head-to-head has {many} ({m.group(0)!r})"
+    return None
+
+
 MEETING_RUN: Final = "IA-414"
 """IA-414 (the v4 sample of 16-dic-2026 and 14 days of readers' chronicles): a run against today's rival - «Santa Fe no ha ganado a
 Bucaramanga en sus dos últimos enfrentamientos» of a Santa Fe whose 2-1 two months before the same chronicle tells - that no check read:
@@ -5964,6 +6133,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-414
     if not cited_news and (why := _first_meeting_problem(fold(text), lang, inp)) is not None:
         return why  # IA-420
+    if not cited_news and (why := _only_meeting_problem(fold(text), lang, inp)) is not None:
+        return why  # IA-463
     if (why := _host_problem(fold(text), lang, inp, text)) is not None:
         return why  # IA-346
     if (why := _ground_problem(fold(text), lang, inp, text)) is not None:
@@ -5982,10 +6153,14 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-419
     if (why := _those_figure_problem(fold(text), lang, cited)) is not None:
         return why  # IA-458
+    if (why := _pair_figure_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-465
     if (why := _figure_of_other_problem(fold(text), lang, cited, inp, text)) is not None:
         return why  # IA-433, IA-446
     if (why := _result_goals_problem(fold(text), lang, cited, text)) is not None:
         return why  # IA-445
+    if (why := _goal_sum_problem(fold(text), lang, cited, inp)) is not None:
+        return why  # IA-466
     if (why := _count_at_ground_problem(fold(text), lang, cited)) is not None:
         return why  # IA-384
     if (why := _run_problem(fold(text), lang, cited, played_in)) is not None:

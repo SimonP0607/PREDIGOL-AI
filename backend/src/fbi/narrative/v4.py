@@ -348,8 +348,9 @@ the model's own reading of what the code gives it - 12 attempts in 10 matches to
 («así que…»: it is a DESCRIPTIVE factor). Each refused attempt costs a call, and one left in a paragraph that cannot do without it costs
 the chronicle (2 of the 4 refused). The v4's words for those facts now say it as the checks read it - «en sus últimos [n]…» - and that the
 record of a ground never goes in one sentence with a figure of every match (the second sample's ~10 sentences that read as the ground's
-goals). Only v4 (the LAB): the readers' v3 keeps its words, so no readers' chronicle is written again for this. IA-453: a single meeting
-is told as their only one - its words, not «never "the last 1"», which the model copied (``ONE_MEETING``)."""
+goals). Only v4 (the LAB): the readers' v3 keeps its words, so no readers' chronicle is written again for this. IA-453: «never "the last
+1"» is gone - the model copied it (``ONE_MEETING``); IA-463: so are the words IA-453 gave a single meeting («el único enfrentamiento entre
+ambos»), which the model told of a head-to-head of five (``job.ONLY_MEETING``)."""
 V4_WORDS: Final[tuple[tuple[str, str], ...]] = (
     ("- h2h: the head-to-head in 90 minutes: [n] meetings, [home_wins] wins of [home], [draws] draws, [away_wins] wins of [away]",
      "- h2h: their LAST [n] meetings in 90 minutes - PrediGol has only these, never every meeting they ever played: [home_wins] wins of "
@@ -361,9 +362,6 @@ V4_WORDS: Final[tuple[tuple[str, str], ...]] = (
      "other: [wins], [draws] and [losses] in its LAST [n] matches there, never all of them. Say «en sus últimos [n] partidos en casa» / «in "
      "its last [n] home matches»; never «sus [n] partidos en casa» / «all [n] of its home matches». Never in one sentence with a figure of "
      "every match (form's goals, xg): the reader would take it for one of that ground"),
-    ("one of the last meetings between the two, 1 being the latest, ",  # IA-453
-     "one of their last meetings, 1 being the latest - when it is the only meeting given, it is their only one: «el único enfrentamiento "
-     "entre ambos» / «their only meeting» - "),
     ("- h2h: the last meetings between the two with their score, and what they show.\n",
      "- h2h: the last meetings between the two with their score, latest first, and what they show - never as a cause of today's match («así "
      "que», «por eso», «so», «therefore»): the head-to-head only describes.\n"),
