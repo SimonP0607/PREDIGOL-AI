@@ -604,6 +604,18 @@ SELECT rounds, observed_at FROM core.season_current_round WHERE competition_seas
  ORDER BY observed_at DESC LIMIT 1
 """
 
+STAGE_CALENDAR = """
+SELECT (cs.id = %(cs)s) AS now, f.round, f.home_team_id, f.away_team_id, f.status_group
+  FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+ WHERE f.status_group <> 'cancelled'
+   AND (cs.id = %(cs)s OR cs.id = (
+        SELECT p.id FROM core.competition_seasons p JOIN core.competition_seasons mine ON mine.id = %(cs)s
+         WHERE p.competition_id = mine.competition_id AND p.season < mine.season ORDER BY p.season DESC LIMIT 1))
+"""
+"""PM-05-08 (BE-121): every match of the season and of the season before it, by its round - the calendar a league stage has. The same
+matches as ``fbi.ai.packet.STAGE_SQL`` (IA-347), so that «Jornada X de Y» and the chronicle agree on whether a calendar is whole. A
+cancelled match is no part of a calendar."""
+
 REFERENCE_CHECK = """
 SELECT max(checked_at) AS checked_at FROM core.reference_checks WHERE feed = %(feed)s AND target = %(key)s
 """

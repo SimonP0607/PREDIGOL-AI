@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 208,
+   "archivos": 209,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -579,7 +579,7 @@
    },
    "por_clase": {
     "módulo": 91,
-    "prueba": 88,
+    "prueba": 89,
     "ruta": 19,
     "script": 5,
     "trabajo": 4,
@@ -694,7 +694,7 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 87,
+   "archivos": 88,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
     "backend/scripts/ia_decision_v2.py",
@@ -759,7 +759,7 @@
    },
    "por_clase": {
     "módulo": 25,
-    "prueba": 45,
+    "prueba": 46,
     "ruta": 10,
     "script": 7
    },

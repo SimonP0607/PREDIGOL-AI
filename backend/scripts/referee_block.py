@@ -1,10 +1,11 @@
-"""PM-08-02: the block «Árbitro designado» (``fbi.people.referee_block``) - BUILT, NOT EXPOSED: the owner's read-only command.
+"""PM-08-02: the block «Árbitro designado» (``fbi.people.referee_block``): the owner's read-only command.
 
     python -m scripts.referee_block show --fixture 1557464 [--at 2026-11-20T12:00:00Z]
     python -m scripts.referee_block next --league 239 [--days 7]       # the matches of the next days with a referee named
 
-Inside the worker's container (``docker exec predigol-worker python -m scripts.referee_block ...``). Reads only, 0 requests. No route,
-page or packet reads the block: it waits for the lawyer's answer on Ley 1581 (DM-08) and the owner's switch (``FBI_REFEREE_BLOCK``).
+Inside the worker's container (``docker exec predigol-worker python -m scripts.referee_block ...``). Reads only, 0 requests. It shows
+any match's whole block, whatever the switch says. Readers get it only through ``GET /matches/{id}/referee`` while ``FBI_REFEREE_BLOCK`` is
+on (BE-122; DM-08 signed by the lawyer and the owner on 17-dic-2026), without the figures the matrix does not grade B or better.
 """
 
 from __future__ import annotations

@@ -119,6 +119,10 @@
   {
    "date": "2026-12-15",
    "reason": "IA-391: StandingsTable.zones_reviewed, si las zonas de las filas se leyeron con el reglamento de la temporada"
+  },
+  {
+   "date": "2026-12-17",
+   "reason": "PM-05-08 (BE-121): StandingsTable gains the optional matchday («Jornada X de Y»: current, total, basis), only with the stage's whole calendar; a match's tables leave it null"
   }
  ],
  "routes": {
@@ -5907,6 +5911,39 @@
      "title": "Section[list[TeamStatLine]]",
      "type": "object"
     },
+    "StageMatchday": {
+     "description": "PM-05-08 (BE-121): «Jornada X de Y» of the league stage a table ranks. Given only when the provider holds the WHOLE calendar of\nthe stage - as many rounds, for its number of sides, as the same stage had the season before (``fbi.ai.context.whole_calendar``,\nIA-347). A calendar loaded in parts would make Y a lie (on 11-dic-2026 the provider had 16 of the 30 rounds of the UAE's Division 1).",
+     "properties": {
+      "basis": {
+       "description": "Where X comes from: the provider's current round of this stage, or the stage's last match day when every one of its matches is decided.",
+       "enum": [
+        "current_round",
+        "stage_finished"
+       ],
+       "title": "Basis",
+       "type": "string"
+      },
+      "current": {
+       "description": "X: the match day of the stage being played - the provider's current round of the stage - or its last one once every match of the stage is decided.",
+       "minimum": 1.0,
+       "title": "Current",
+       "type": "integer"
+      },
+      "total": {
+       "description": "Y: the match days of the stage in its whole calendar.",
+       "minimum": 1.0,
+       "title": "Total",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "current",
+      "total",
+      "basis"
+     ],
+     "title": "StageMatchday",
+     "type": "object"
+    },
     "StandingLine": {
      "properties": {
       "before_kickoff": {
@@ -6197,6 +6234,17 @@
       "label": {
        "title": "Label",
        "type": "string"
+      },
+      "matchday": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/StageMatchday"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "PM-05-08 (BE-121): «Jornada X de Y» of the stage this table ranks, for its header. Null for a table that ranks no single league stage, when the stage's calendar is not known to be whole or its current match day is not known, and while FBI_MATCH_IMPORTANCE_FACTS is off. Only in the competition's tables (GET /competitions/{id}/standings); a match's tables leave it null."
       },
       "method": {
        "description": "How its stage was found: its label names it, its games played agree with the stage's matches, the season's only league stage, or not found.",
