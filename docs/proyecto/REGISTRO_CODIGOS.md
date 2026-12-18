@@ -1003,7 +1003,7 @@ Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identi
 
 ## Siguiente número libre
 
-CI-023 · SEG-013 · UX-334 · BE-133 · FE-011 · OPS-028 · DOC-017
+CI-023 · SEG-013 · UX-334 · BE-134 · FE-011 · OPS-028 · DOC-017
 
 IA-481
 
