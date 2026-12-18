@@ -127,7 +127,7 @@ class Decision(_Model):
     """The score ``core.fixture_results`` keeps when it was read (None: no row, as for a match the provider marks AWD)."""
     evidence: str = Field(min_length=20, max_length=1200)
     verified: bool = False
-    """True only when the owner read the competition's resolution (and the cotejo says so)."""
+    """True only when the owner confirmed the change; his words go beside it, in the file (BE-129: the four of 2024 to 2026, 18-dic-2026)."""
 
 
 class Decisions(_Model):

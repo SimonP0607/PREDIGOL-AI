@@ -2,6 +2,8 @@
 # the provider keeps in core.fixture_results (BE-075, PM-09-01). Read by fbi.competitions.season_tables only.
 # "verified: false" = the change is seen in the provider's own table and in a published table (evidence), but no DIMAYOR
 # resolution was read: the owner confirms it with the cotejo (DOC-008) before any table is shown.
+# "verified: true" (18-dic-2026, BE-129): the owner confirmed the four decisions of 2024 to 2026 in the PM chat («SI LOS CONFIRMO»),
+# asked on 17-dic with this evidence. No DIMAYOR resolution was read by PrediGol: the evidence is still the tables quoted below.
 schema: competition-decisions/1
 league_id: 239
 season: 2024
@@ -17,4 +19,5 @@ decisions:
       The provider's table «Primera A: Clausura» 2024 gives Junior 31 points and 26-16 goals and Atlético Nacional 32 and 27-20:
       the results give 28 (23-18) and 35 (29-17), exactly this match counted 0-3. The Win Sports relegation table of 20-nov-2026
       counts the same points (Nacional 208, Junior 189).
-    verified: false
+    # Confirmado por el dueño el 18-dic-2026 en el chat de PM («SI LOS CONFIRMO»), a la petición del 17-dic con esta evidencia.
+    verified: true
