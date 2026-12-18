@@ -55,7 +55,7 @@ from fbi.ai.analysis import ValueOption, build_cards, store_analysis
 from fbi.ai.batch import CYCLE_LOCK, BatchClient, BatchQueue, abandon_unsent, open_counts
 from fbi.ai.brief import Brief, make_brief
 from fbi.ai.calendar import day_bounds, day_start, local_day
-from fbi.ai.collectors import SearchFn, collect_provider, collect_web
+from fbi.ai.collectors import SearchFn, collect_provider, collect_web, plan_kind
 from fbi.ai.config import AiSettings, Tier
 from fbi.ai.day import DayFixture, Due, due_passes, open_day, universe
 from fbi.ai.evidence import seed_sources
@@ -896,7 +896,10 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
             counts["web_priority"] = 1
         if research_mode != "on":  # v1 decides what the packet knows (research v2 off, or beside it in shadow)
             got = collect_web(conn, settings, fid, at=at, ledger=ledger, search=search, provider=provider,
-                              transport=transport, levels=levels, priority=covered)
+                              transport=transport, levels=levels, priority=covered,
+                              plan=plan_kind(research_order.level_of(due.fixture), kind))
+            if got.plan:
+                counts[f"web_plan_{got.plan.replace('-', '_')}"] = 1
             counts["web_searches"] += got.searches
             counts["web_items"] += got.extracted
             counts["web_new"] += got.created
