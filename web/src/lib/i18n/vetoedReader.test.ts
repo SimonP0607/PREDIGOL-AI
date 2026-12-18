@@ -24,6 +24,7 @@ import "@/components/analytics/stats/readText";
 import "@/product/competitions/text";
 import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
+import "@/product/teams/profileText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
 import "@/product/news/storyText";
@@ -61,6 +62,7 @@ const READER = [
   "readchart",
   "competitions",
   "players",
+  "playerprofile",
   "matchviz",
   "probicons",
   "families",
