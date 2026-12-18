@@ -140,6 +140,13 @@ RECHECK_AFTER: Final = timedelta(hours=2)
 news is told within two hours, and the reader keeps the facts until then."""
 MAX_PER_DAY: Final = 3
 """Chronicles tried for one match in a day (Bogotá) - a changed story may ask for another; never more."""
+LAST_HOURS: Final = timedelta(hours=6)
+LAST_EXTRA: Final = 1
+"""IA-478: one more call is kept for the last ``LAST_HOURS`` before kick-off - the hours a reader most reads a match. Measured on
+14 to 17-dic-2026: 30 of 172 matches with a chronicle were shown the basic one at kick-off, 28 of them with ``MAX_PER_DAY`` spent."""
+SETTLE_MAX: Final = timedelta(minutes=90)
+"""IA-478: how long a chronicle waits for its news to be rated (``news_settling``). Never longer: a match is not left without
+a chronicle because a packet is not rebuilt."""
 EARLY_UNTIL: Final = clock_at(2, 0)
 """IA-307 (C-11, 6-dic-2026): Intelligence analyses a match only once its Bogotá day has opened (00:05, ``fbi.ai.day``), so a match
 kicking off in the first hours of that day never has a pass before kick-off: in 8 days, 49 matches between 05:00 and 06:00 UTC (J1, J2,
@@ -7667,6 +7674,38 @@ SELECT count(*) FROM ai.user_narratives WHERE fixture_id = %(fixture)s AND creat
 """The calls of the day for one match (a chronicle the checks made again, IA-340, is no call)."""
 
 
+SETTLING_SQL: Final = """
+SELECT count(*)
+  FROM unnest(%(ids)s::bigint[], %(statuses)s::text[]) AS k(id, status)
+  JOIN ai.evidence e ON e.id = k.id
+ WHERE (e.subject_type IS NULL OR %(typed)s)  -- the items are the packet's own, by id: whatever research wrote them
+   AND (e.status_reason = 'not yet classified' OR e.status <> k.status) AND e.status_changed_at > %(since)s
+"""
+"""IA-478: the news of the packet the chronicle would be written from that the story will soon tell otherwise: an item the research
+of a pass has just stored and nobody has rated yet (``fbi.ai.evidence.store``: rated at the next cycle, ``refresh_statuses``), or one
+whose rating has changed since the packet froze it. The story's identity holds every item with its status, so a chronicle written now
+would stop being the story's at the next packet: on 17-dic-2026 the chronicles written at 14:13 UTC, eight minutes after the research
+of the afternoon, were hidden at 14:35 when its 205 items were rated, with the day's calls spent."""
+KICKOFF_SQL: Final = "SELECT kickoff_at FROM core.fixtures WHERE id = %s"
+
+
+def settling(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime) -> bool:
+    """IA-478: are the news of this input still being rated (``SETTLING_SQL``)? Then the call waits for the next run - no row, no
+    call of the day spent - for ``SETTLE_MAX`` at most."""
+    if not inp.news:
+        return False
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(SETTLING_SQL, {"ids": [n.id for n in inp.news], "statuses": [n.status for n in inp.news],
+                                   "since": at - SETTLE_MAX, "typed": True})
+        return int((cur.fetchone() or (0,))[0]) > 0
+
+
+def day_calls(kickoff: datetime | None, at: datetime) -> int:
+    """IA-478: the calls a match may have in a day: ``MAX_PER_DAY``, and ``LAST_EXTRA`` more within ``LAST_HOURS`` of kick-off."""
+    near = kickoff is not None and timedelta(0) <= kickoff - at <= LAST_HOURS
+    return MAX_PER_DAY + (LAST_EXTRA if near else 0)
+
+
 UNTOLD_SHARE: Final = 2
 """IA-284: at least one in ``UNTOLD_SHARE`` of a run's candidates is a match never told yet in this version."""
 
@@ -7722,7 +7761,12 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         return "already_answered"  # a validated or a refused answer to this very input is never paid for again (IA-322)
     if _carried(conn, inp, at=at) is not None:
         return "carried"  # IA-353: only the table changed since a chronicle of this match: no call, whatever the day's count or the budget
-    if tried >= MAX_PER_DAY:
+    if settling(conn, inp, at=at):
+        return "news_settling"  # IA-478: its news are being rated: the story changes at the next packet, so the call waits for it
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(KICKOFF_SQL, (fixture_id,))
+        kickoff = (cur.fetchone() or (None,))[0]
+    if tried >= day_calls(kickoff, at):
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
         return "user_over_budget"
