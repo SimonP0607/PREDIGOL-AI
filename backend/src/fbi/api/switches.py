@@ -193,6 +193,12 @@ DAY_HIGHLIGHTS: Final = "FBI_DAY_HIGHLIGHTS"
 MY_BOOKS: Final = "FBI_MY_BOOKS"
 """«Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, after the lawyer's answer."""
 
+SCHEDULE_DIFFICULTY: Final = "FBI_SCHEDULE_DIFFICULTY"
+"""The difficulty of a team's coming matches, with its formula and its uncertainty (plan PM, PM-08-05; BE-079 and BE-123): OFF while the
+line is absent - ``GET /teams/{id}/schedule-difficulty`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner
+on 17-dic-2026; he turns it on in a window of the kit. The same word as ``fbi.competitions.schedule_difficulty.SWITCH`` (a test keeps them
+equal)."""
+
 STAKES: Final = "FBI_STAKES"
 """Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, when contract C-17 is active with calibrated models."""
 
@@ -404,6 +410,12 @@ def day_highlights_on() -> bool:
 def my_books_on() -> bool:
     """Whether «Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5) is on (``FBI_MY_BOOKS``, off by default)."""
     return user_switch(MY_BOOKS, default=False)
+
+
+def schedule_difficulty_on() -> bool:
+    """Whether a team's schedule difficulty is served (``FBI_SCHEDULE_DIFFICULTY``, off by default): ``GET /teams/{id}/schedule-difficulty``
+    answers 404 while it is off."""
+    return user_switch(SCHEDULE_DIFFICULTY, default=False)
 
 
 def stakes_on() -> bool:
