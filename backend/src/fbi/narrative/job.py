@@ -7678,7 +7678,8 @@ SETTLING_SQL: Final = """
 SELECT count(*)
   FROM unnest(%(ids)s::bigint[], %(statuses)s::text[]) AS k(id, status)
   JOIN ai.evidence e ON e.id = k.id
- WHERE (e.status_reason = 'not yet classified' OR e.status <> k.status) AND e.status_changed_at > %(since)s
+ WHERE (e.subject_type IS NULL OR %(typed)s)  -- the items are the packet's own, by id: whatever research wrote them
+   AND (e.status_reason = 'not yet classified' OR e.status <> k.status) AND e.status_changed_at > %(since)s
 """
 """IA-478: the news of the packet the chronicle would be written from that the story will soon tell otherwise: an item the research
 of a pass has just stored and nobody has rated yet (``fbi.ai.evidence.store``: rated at the next cycle, ``refresh_statuses``), or one
@@ -7695,7 +7696,7 @@ def settling(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime
         return False
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(SETTLING_SQL, {"ids": [n.id for n in inp.news], "statuses": [n.status for n in inp.news],
-                                   "since": at - SETTLE_MAX})
+                                   "since": at - SETTLE_MAX, "typed": True})
         return int((cur.fetchone() or (0,))[0]) > 0
 
 
