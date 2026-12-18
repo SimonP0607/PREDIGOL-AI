@@ -243,12 +243,13 @@ PINNED_SA = {
     "SA-IA270-GUARD": "758ccb9a843506c85949d6443c50ae0f26ec8ad26728cb908fa8ba4c6aed4c05",
     "SA-IA279-ELIG": "54ac5727c993c8e4cecd678a60c4cc27d439f77badb06845e884e209e14de204",
 }
+PINNED_IA477 = {"SA-IA477-PICKS": "b2b93754895cee244db675979c6428107ed863e34bbb42f597196bca07f29c2d"}
 
 
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA)
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477)
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)
@@ -258,6 +259,21 @@ def test_the_activation_gates_that_change_a_selection_rule_are_registered_before
     guard = proto.require("SA-IA270-GUARD")
     assert "0,20" in guard.unit and "nunca toca una probabilidad" in guard.pass_rule and "2.000" in guard.min_sample
     assert "no inferioridad" in proto.require("SA-IA279-ELIG").alternative
+
+
+def test_the_rule_of_the_pick_of_the_day_by_its_argument_is_registered_before_its_first_pick_ia477() -> None:
+    """IA-477 (17-dic-2026): ``daily-set-v8`` chooses the owner's evaluation set, so its protocol is registered before any pick it chose
+    exists (chosen from 18-dic 05:00 UTC), measured first against the near-close price, evaluated once, and passing publishes nothing."""
+    from fbi.picks import argued
+
+    (key, fp), = PINNED_IA477.items()
+    p = proto.require(key)
+    assert proto.fingerprint(p) == fp and proto.stamp(key)["fingerprint"] == fp
+    assert p.registered_on == "2026-12-17" and "05:00 UTC" in p.data and "Prospectivo" in p.split and "Una sola evaluación" in p.stopping
+    assert argued.RULE_VERSION in p.data and argued.RULE_VERSION in p.unit and "valor al cierre" in p.primary_metric
+    assert "no publica nada" in p.pass_rule and "FBI_PICKS_SOURCE" in p.pass_rule and "200 picks" in p.min_sample
+    assert any("noticia a favor" in s for s in p.secondary), "the owner's hypothesis - the edge comes from the news - is measured apart"
+    assert key in argued.__doc__
 
 
 def test_the_no_price_calibrator_is_registered_before_its_measurement() -> None:

@@ -140,4 +140,14 @@ def why_short_of(explanation: Mapping[str, Any]) -> dict[str, Any] | None:
     return {"version": WHY_VERSION, "es": es, "en": en, "facts": facts, "against": contrary is not None}
 
 
-__all__ = ["CODES", "SIN_RESPALDO", "WHY_VERSION", "sentence", "why_short_of"]
+def argument_size(explanation: Mapping[str, Any]) -> tuple[int, bool]:
+    """(the football facts in favour a reader can be told, whether a contrary fact can be told) of a kept explanation - the statements
+    ``why_short_of`` chooses from, counted. IA-477: the pick of the day by its argument orders by it (``fbi.picks.argued``). Pure."""
+    parts = {str(p.get("code")): p for p in explanation.get("parts") or [] if isinstance(p, Mapping)}
+    favour = [s for s in (parts.get("fundamento") or {}).get("statements") or [] if s.get("code") == "hecho_a_favor"]
+    against = [s for s in (parts.get("en_contra") or {}).get("statements") or [] if s.get("code") == "hecho_en_contra"]
+    told = {str(_text(s, "es")) for s in favour if _text(s, "es") and _text(s, "en")}
+    return len(told), any(_text(s, "es") and _text(s, "en") and str(_text(s, "es")) not in told for s in against)
+
+
+__all__ = ["CODES", "SIN_RESPALDO", "WHY_VERSION", "argument_size", "sentence", "why_short_of"]
