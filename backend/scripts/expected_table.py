@@ -1,11 +1,12 @@
-"""PM-09-06: the expected table with the provider's xG (``fbi.stats.expected_table``) - IN SHADOW, the owner's read-only command.
+"""PM-09-06: the expected table with the provider's xG (``fbi.stats.expected_table``): the owner's read-only command.
 
     python -m scripts.expected_table show --league 39 --season 2025 [--at 2026-11-21T12:00:00Z]   # one table (rows only if visible)
     python -m scripts.expected_table eligible                                                    # where it would appear (xG B or more)
     python -m scripts.expected_table check --league 39 --season 2025                              # recomputed independently
 
-Inside the worker's container (``docker exec predigol-worker python -m scripts.expected_table ...``). Reads only, 0 requests. Nothing a
-reader sees reads the table: it waits for the owner's publication signature (DM-14). ``check`` recomputes every team's expected points
+Inside the worker's container (``docker exec predigol-worker python -m scripts.expected_table ...``). Reads only, 0 requests. It works
+whatever the switch says; readers get the table only through ``GET /competitions/{id}/expected-table`` while ``FBI_EXPECTED_TABLE`` is on
+(BE-124; DM-14 signed on 17-dic-2026). ``check`` recomputes every team's expected points
 with an independent query and SciPy's Skellam distribution (the difference of two Poisson variables), and exits 1 on any difference.
 """
 

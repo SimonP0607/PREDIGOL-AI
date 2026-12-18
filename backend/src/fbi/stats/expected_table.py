@@ -1,9 +1,11 @@
-"""The expected table: the points each team would have from the xG of its matches (plan PM, PM-09-06, OP-13). IN SHADOW.
+"""The expected table: the points each team would have from the xG of its matches (plan PM, PM-09-06, OP-13).
 
-``FBI_EXPECTED_TABLE`` (off by default) and **no route, no page, no packet reads it**: a table of expected points can be read as a
-forecast, so it waits for the owner's publication signature (DM-14, «pieza a pieza»). Until then it is computed only on request
-(``python -m scripts.expected_table``, read only). It is never a signal of value: nothing that decides, prices or judges a pick imports
-it, and the xG is the provider's black box (``LABEL``: «xG de API-Football»).
+A table of expected points can be read as a forecast, so it waited for the owner's publication signature (DM-14, «pieza a pieza»): he
+signed it on 17-dic-2026. Readers get it through ``GET /competitions/{id}/expected-table`` (``fbi.api.services.expected_table``, BE-124)
+only while ``FBI_EXPECTED_TABLE`` is on (off by default), with the formula and the sentence that it is not a forecast; no packet reads it.
+It is never a signal of value: nothing that decides, prices or judges a pick imports it, and the xG is the provider's black box
+(``LABEL``: «xG de API-Football»). The owner reads any season's table with ``python -m scripts.expected_table`` (read only), whatever
+the switch says.
 
 THE FORMULA (``FORMULA``, the text Metodología will publish):
 
@@ -54,7 +56,8 @@ TABLES: Final = ("core.fixtures", "core.fixture_results", "core.fixture_team_sta
 
 
 def mode(env: Mapping[str, str] | None = None) -> str:
-    """``off`` unless the switch says on; even on, no reader reads the table until the owner signs its publication (DM-14)."""
+    """``off`` unless the switch says on: the readers' route answers only with it on (``fbi.api.switches.expected_table_on``, the same
+    word and the same values)."""
     e = os.environ if env is None else env
     return "on" if e.get(SWITCH, "0").strip().lower() in ("1", "on", "true", "yes") else "off"
 
@@ -210,8 +213,9 @@ class ExpectedTable:
     without_xg: int
     lines: list[Line]
 
-    def as_json(self) -> dict[str, Any]:
-        return {"version": VERSION, "label_es": LABEL, "formula_es": FORMULA, "exposed": False,
+    def as_json(self, *, exposed: bool = False) -> dict[str, Any]:
+        """The owner's command prints ``exposed`` false; the readers' route builds its contract with it true."""
+        return {"version": VERSION, "label_es": LABEL, "formula_es": FORMULA, "exposed": exposed,
                 "competition_season_id": self.competition_season_id, "competition_id": self.competition_id, "league": self.league,
                 "name": self.name, "season": self.season, "at": self.at.isoformat(), "xg_level": self.xg_level,
                 "visibility": self.visibility, "matches": self.matches, "without_xg": self.without_xg,

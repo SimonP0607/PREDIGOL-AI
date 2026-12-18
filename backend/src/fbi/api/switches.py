@@ -193,6 +193,11 @@ DAY_HIGHLIGHTS: Final = "FBI_DAY_HIGHLIGHTS"
 MY_BOOKS: Final = "FBI_MY_BOOKS"
 """«Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, after the lawyer's answer."""
 
+EXPECTED_TABLE: Final = "FBI_EXPECTED_TABLE"
+"""The expected table with the provider's xG on a competition's page (plan PM, PM-09-06; BE-083 and BE-124): OFF while the line is absent -
+``GET /competitions/{id}/expected-table`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner on 17-dic-2026;
+he turns it on in a window of the kit. The same word as ``fbi.stats.expected_table.SWITCH`` (a test keeps them equal)."""
+
 STAKES: Final = "FBI_STAKES"
 """Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, when contract C-17 is active with calibrated models."""
 
@@ -404,6 +409,12 @@ def day_highlights_on() -> bool:
 def my_books_on() -> bool:
     """Whether «Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5) is on (``FBI_MY_BOOKS``, off by default)."""
     return user_switch(MY_BOOKS, default=False)
+
+
+def expected_table_on() -> bool:
+    """Whether a competition's expected table is served (``FBI_EXPECTED_TABLE``, off by default): ``GET /competitions/{id}/expected-table``
+    answers 404 while it is off."""
+    return user_switch(EXPECTED_TABLE, default=False)
 
 
 def stakes_on() -> bool:
