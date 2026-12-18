@@ -128,13 +128,23 @@ def shown_claim(r: Mapping[str, Any]) -> str | None:
     return text[:300]
 
 
-def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """The news of a card's match as the card shows them: what it says to THIS selection (``fbi.picks.news_link``), risks first. A piece
-    of news whose sentence may not be shown (``shown_claim``) is left out, never shown as the source wrote it."""
-    out = [{"evidence_id": int(r["id"]),
-            "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"]), assertion=r.get("assertion")),
-            "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": claim,
-            "source": r["source_name"]} for r in items if (claim := shown_claim(r)) is not None]
+def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]], *, card: bool = False) -> list[dict[str, Any]]:
+    """The news of a match as they bear on THIS selection (``fbi.picks.news_link``), risks first.
+
+    ``card=True`` is what a reader's card SHOWS (SEG-010, H-NEW-01): a piece of news whose sentence may not be shown (``shown_claim``)
+    is left out, never shown as the source wrote it. ``card=False`` (the default) is what the decision READS - the pick of the day by
+    argument (``fbi.picks.argued``, IA-477) weighs every piece of news of the match, whatever language its sentence is in: a filter
+    meant for the screen must not change which selections are chosen."""
+    out: list[dict[str, Any]] = []
+    for r in items:
+        claim = shown_claim(r) if card else str(r["claim"])[:300]
+        if claim is None:
+            continue
+        out.append({"evidence_id": int(r["id"]),
+                    "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"]),
+                                                   assertion=r.get("assertion")),
+                    "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": claim,
+                    "source": r["source_name"]})
     order = {"riesgo": 0, "confirma": 1, "contexto": 2}
     return sorted(out, key=lambda n: order[n["relation"]])
 

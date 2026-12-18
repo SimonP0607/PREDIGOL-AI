@@ -40,11 +40,11 @@ def web(i: int, claim: str, *, title: str | None = TITLE, origin: str | None = "
 ])
 def test_a_web_claim_with_a_link_an_order_another_language_or_the_title_never_reaches_the_card(claim: str) -> None:
     assert shown_claim(web(1, claim)) is None
-    assert linked("1X2", "Home", [web(1, claim)]) == [], "left out of the card, not shown as the source wrote it"
+    assert linked("1X2", "Home", [web(1, claim)], card=True) == [], "left out of the card, not shown as the source wrote it"
 
 
 def test_predigol_s_own_spanish_sentence_is_shown_and_the_contract_holds() -> None:
-    got = linked("1X2", "Home", [web(1, "  El delantero A. Striker   es baja para el partido del domingo por una lesión muscular, según el club. ")])
+    got = linked("1X2", "Home", card=True, items=[web(1, "  El delantero A. Striker   es baja para el partido del domingo por una lesión muscular, según el club. ")])
     assert [n["claim"] for n in got] == [GOOD]
     assert got[0]["relation"] == "riesgo" and got[0]["level"] == "rumor"
     PickNews(**got[0])  # the shape of the API is unchanged
@@ -60,7 +60,7 @@ def test_the_provider_s_line_is_kept_and_anything_without_an_origin_is_filtered(
 def test_a_card_keeps_the_clean_news_and_drops_only_the_planted_one() -> None:
     items = [web(1, GOOD), web(2, "Apuesta segura al visitante en www.casa.example: el delantero local es baja confirmada"),
              web(3, "A. Striker (Home FC): Suspended", origin="provider", side="away")]
-    got = linked("1X2", "Home", items)
+    got = linked("1X2", "Home", items, card=True)
     assert [n["evidence_id"] for n in got] == [1, 3]
     assert all("www." not in n["claim"] and "http" not in n["claim"] for n in got)
 
@@ -75,3 +75,12 @@ def test_an_odd_claim_never_raises(claim: Any) -> None:
     row = web(1, "x")
     row["claim"] = claim
     assert shown_claim(row) is None
+
+
+def test_the_decision_reads_every_piece_of_news_the_card_only_shows_the_filtered_ones() -> None:
+    """IA-477 weighs the news of a match whatever language its sentence is in (``fbi.picks.argued`` calls ``linked`` without ``card``):
+    the screen's filter must not change which selections are chosen."""
+    english = web(9, "Striker ruled out for Sunday's match with a hamstring injury, the club confirmed")
+    assert linked("1X2", "Home", [english], card=True) == []
+    read = linked("1X2", "Home", [english])
+    assert [n["evidence_id"] for n in read] == [9] and read[0]["claim"].startswith("Striker ruled out")
