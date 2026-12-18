@@ -103,11 +103,13 @@ def test_a_busy_day_gets_more_than_the_average_but_never_more_than_twice_it(db: 
     assert busy.load == 2.0 and busy.daily == D("12.3400"), "twice the average would be 12.35: the soft target's ceiling holds it"
 
 
-def test_a_quiet_day_keeps_half_the_average(db: psycopg.Connection[Any]) -> None:
+def test_a_quiet_day_weighs_half_the_average_and_is_not_given_less_than_the_owners_figure_ia480(db: psycopg.Connection[Any]) -> None:
     month(db, unit="0.50", today_matches=1)
     quiet = budget(db, at=NOW, settings=settings())
-    # 1 x 17 / (1 + 160) = 0.106, held at half
-    assert quiet.load == 0.5 and quiet.daily == D("3.0882"), "a quiet day keeps half the average"
+    # 1 x 17 / (1 + 160) = 0.106, held at half: 3.0882 by its load. IA-480: the month projects well inside the envelope, so the day is
+    # given the owner's daily figure or the average of what is left, whichever is less - an allocation, not a spend
+    assert quiet.load == 0.5 and quiet.daily == min(settings().daily_budget, D("6.1765")).quantize(D("0.0001")), quiet.daily
+    assert quiet.daily > D("3.0882") and quiet.state == "NORMAL"
 
 
 def test_a_day_between_the_two_gets_its_share_of_what_is_left(db: psycopg.Connection[Any]) -> None:

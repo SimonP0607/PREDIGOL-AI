@@ -38,16 +38,16 @@ def test_the_day_says_its_figures_the_estimate_and_the_matches_cut_by_kick_off()
     r = ec.DayReport(date(2026, 12, 19), 120, 80, (line(2, 1, "tope de partidos", "C"), line(1, 23)), 3, 1, Decimal("4.80"))
     text = ec.text_day(r)
     assert text.splitlines()[0] == "Investigación web del 19-12-2026 (día de Bogotá)"
-    assert "Partidos con cuota: 120 · investigados: 80 · sin investigar por presupuesto o tope: 2 · sin pasada: 3 · otros motivos: 1" in text
+    assert "Partidos con cuota: 120.\n1) Investigación de la mañana: 80 de 120. Sin ella por presupuesto o tope: 2 · sin pasada: 3 · otros motivos: 1." in text
     assert "Exa gastó US$ 4,80 ese día." in text
     assert "Un partido investigado costó unos US$ 0,060: cubrir los 2 que faltaron habría costado unos US$ 0,12 más." in text
-    assert text.endswith("Sin investigar por presupuesto o tope:\n· Primera A: Local 2 - Visita 2 (20:00, nivel C, tope de partidos)\n"
+    assert text.endswith("Sin ninguna investigación, por presupuesto o tope:\n· Primera A: Local 2 - Visita 2 (20:00, nivel C, tope de partidos)\n"
                          "· Primera A: Local 1 - Visita 1 (18:00, nivel A, sobre de Exa agotado)")
 
 
 def test_a_day_without_cuts_says_so_and_a_day_without_searches_estimates_nothing() -> None:
     clean = ec.text_day(ec.DayReport(date(2026, 12, 19), 50, 50, (), 0, 0, Decimal(2)))
-    assert clean.endswith("Ningún partido se quedó sin investigar por presupuesto.") and "Un partido investigado" not in clean
+    assert clean.endswith("Ningún partido se quedó sin su investigación de la mañana por presupuesto.") and "Un partido investigado" not in clean
     nothing = ec.text_day(ec.DayReport(date(2026, 12, 19), 10, 0, (line(1, 23),), 0, 0, Decimal(0)))
     assert "Un partido investigado" not in nothing and nothing.endswith("(18:00, nivel A, sobre de Exa agotado)")
 
@@ -64,15 +64,16 @@ def test_the_day_also_says_the_researched_matches_left_without_their_search_befo
     late = (line(3, 18, "presupuesto de la pasada", "B"), line(4, 20, "cerca del límite"))
     r = ec.DayReport(date(2026, 12, 19), 49, 48, (line(1, 23, "cerca del límite", "C"),), 0, 0, Decimal("1.34"), refreshed=25, no_refresh=late)
     text = ec.text_day(r)
-    assert "Partidos con cuota: 49 · investigados: 48 · sin investigar por presupuesto o tope: 1" in text
-    assert "\nCon búsqueda antes del partido: 25 · sin ella por presupuesto o tope: 2\nExa gastó US$ 1,34 ese día." in text
-    assert text.count(ec.CLAUDE_NOTE) == 1 and text.index(ec.CLAUDE_NOTE) < text.index("Sin investigar por presupuesto o tope:"), "in the head"
-    assert text.endswith("Sin investigar por presupuesto o tope:\n· Primera A: Local 1 - Visita 1 (18:00, nivel C, cerca del límite)\n\n"
-                         "Investigados, pero sin búsqueda antes del partido por presupuesto o tope:\n"
+    assert "1) Investigación de la mañana: 48 de 49. Sin ella por presupuesto o tope: 1" in text
+    assert ("\n2) Búsqueda antes del partido, la que actualiza las noticias: 25 la tuvieron · 2 se quedaron sin ella por presupuesto o tope."
+            "\nExa gastó US$ 1,34 ese día.") in text
+    assert text.count(ec.CLAUDE_NOTE) == 1 and text.index(ec.CLAUDE_NOTE) < text.index("Sin ninguna investigación, por presupuesto o tope:"), "in the head"
+    assert text.endswith("Sin ninguna investigación, por presupuesto o tope:\n· Primera A: Local 1 - Visita 1 (18:00, nivel C, cerca del límite)\n\n"
+                         "Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:\n"
                          "· Primera A: Local 3 - Visita 3 (13:00, nivel B, presupuesto de la pasada)\n"
                          "· Primera A: Local 4 - Visita 4 (15:00, nivel A, cerca del límite)")
     only_late = ec.text_day(dataclasses.replace(r, cut=(), no_refresh=(line(4, 20, "tope de partidos"),)))
-    assert "Ningún partido se quedó sin investigar por presupuesto.\n\nInvestigados, pero sin búsqueda" in only_late
+    assert "Ningún partido se quedó sin su investigación de la mañana por presupuesto.\n\nInvestigados por la mañana, pero sin actualizar" in only_late
     assert ec.CLAUDE_NOTE not in only_late, "the cap of the pass is not Claude's money"
     assert set(ec.CLAUDE) <= set(ec.MONEY.values()) and "sobre de Exa agotado" not in ec.CLAUDE and "tope de partidos" not in ec.CLAUDE
 
@@ -84,7 +85,7 @@ def test_both_lists_name_forty_matches_at_most_and_a_day_without_a_pass_before_k
     assert sum(1 for x in text.splitlines() if x.startswith("· ")) == ec.MAX_LINES and text.endswith("… y 3 más.")
     assert len(text) < 4096, "one Telegram message"
     full = ec.text_day(dataclasses.replace(r, cut=tuple(line(n, 23) for n in range(45))))
-    assert full.endswith("Investigados, pero sin búsqueda antes del partido por presupuesto o tope:\n… y 5 más."), "counted, never lost"
+    assert full.endswith("Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:\n… y 5 más."), "counted, never lost"
     before = ec.text_day(ec.DayReport(date(2026, 12, 19), 50, 50, (), 0, 0, Decimal(2)))
     assert "antes del partido" not in before and ec.CLAUDE_NOTE not in before
 
@@ -179,3 +180,17 @@ def test_without_a_channel_nothing_is_counted_and_nothing_raises(worker: dict[st
     monkeypatch.setattr(ec, "day_report", lambda conn, day, at: ec.DayReport(day, 0, 0, (), 0, 0, Decimal(0)))
     scheduler._exa_day_report_now.__wrapped__()  # type: ignore[attr-defined]
     assert worker["counted"] == [] and worker["sent"] == []
+
+
+def test_a_light_day_gets_the_owners_daily_figure_while_the_month_has_room_ia480() -> None:
+    """17-dec-2026: US$ 3.51 for the day with US$ 114 left for 15 days; nine matches lost their search before kick-off."""
+    from fbi.ai import budget_v3 as b3
+
+    floor: dict[str, Any] = {"target": Decimal("6.00"), "days_left": 15, "monthly": Decimal("185")}
+    assert b3.light_day_floor(Decimal("3.5060"), available=Decimal("104.50"), projected=Decimal("140"), **floor) == Decimal("6.0000")
+    assert b3.light_day_floor(Decimal("8.00"), available=Decimal("104.50"), projected=Decimal("140"), **floor) == Decimal("8.00"), "never lowers"
+    assert b3.light_day_floor(Decimal("2.00"), available=Decimal("45.00"), projected=Decimal("140"), **floor) == Decimal("3.0000"), \
+        "never above the average of what is left"
+    assert b3.light_day_floor(Decimal("3.50"), available=Decimal("104.50"), projected=Decimal("176"), **floor) == Decimal("3.50"), \
+        "the month projects past 95 % of the envelope: the share by load decides alone"
+    assert b3.light_day_floor(Decimal("0"), available=Decimal("0"), projected=Decimal("10"), **floor) == Decimal("0")
