@@ -2,7 +2,9 @@
 
 A player's position is the one of his sheets weighted by minutes (G, D, M, F), or his profile's when no sheet says it. His figures are
 the template of that position (``TEMPLATES``), each a rate per 90 over the appearances whose sheet reports it (a NULL leaves the
-appearance and its minutes out: a league that does not record tackles lowers nobody's tackles) or a proportion. A percentile is taken
+appearance and its minutes out: a league that does not record tackles lowers nobody's tackles) or a proportion. The NULL the provider
+writes for what a player did not do is already a 0 here (``fbi.stats.data.zero_filled``, BE-125): what is still None was not measured.
+A percentile is taken
 among the players of the same position with at least ``MIN_NINETIES`` noventas, and needs ``MIN_PLAYERS`` of them; the distribution
 (p10-p90) is theirs. A metric the competition season reports in less than ``COVERAGE`` of its appearances is ``sin_cobertura``.
 """
@@ -30,7 +32,9 @@ from fbi.stats.doc import (
     missing,
 )
 
-CALC_VERSION: Final = "player-agg-v1"
+CALC_VERSION: Final = "player-agg-v2"
+"""v2 (BE-125): the lines come with the provider's NULL read as 0 on detailed sheets, so the rates count every minute and the coverage
+every appearance; the document's shape is the one of v1."""
 MIN_NINETIES: Final = 5.0
 MIN_PLAYERS: Final = 10
 COVERAGE: Final = 0.8
