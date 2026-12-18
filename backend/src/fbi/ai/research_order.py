@@ -46,9 +46,10 @@ class Ranked:
 def level_of(fixture: DayFixture, *, followers: int = 0) -> str:
     """The level of a match (pure). A match of a priority competition is A with or without a market: the research does not wait for a price."""
     league = fixture.provider_league_id
-    if (league in EXTRA_A) or day_priority.group_of(league) in A_GROUPS:
+    club = getattr(fixture, "club_level", None)  # IA-480: the level its clubs give it (``DayFixture.club_level``)
+    if (league in EXTRA_A) or day_priority.group_of(league) in A_GROUPS or club == "A":
         return "A"
-    if fixture.tier in (1, 2) or followers > 0:
+    if fixture.tier in (1, 2) or followers > 0 or club == "B":
         return "B"
     if fixture.has_market:
         return "C"

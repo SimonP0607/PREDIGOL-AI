@@ -798,6 +798,16 @@ export interface SeasonStage {
   is_current: boolean;
 }
 
+/**
+ * BE-121 (plan PM, PM-05-08): where a one-stage table stands in its stage. `current_round` is the provider's current round of the
+ * stage; `stage_finished`, every match of the stage decided (then `current` equals `total`).
+ */
+export interface StageMatchday {
+  current: number;
+  total: number;
+  basis: "current_round" | "stage_finished";
+}
+
 /** One table of the provider's answer, kept apart from the season's other tables. */
 export interface StandingsTable {
   key: string;
@@ -814,6 +824,9 @@ export interface StandingsTable {
   /** IA-391: its rows' zone and place were read with the season's rules; then the provider's description is not a zone to
    * paint, and a row with zone null is in no zone. Absent from an API older than IA-391: false. */
   zones_reviewed?: boolean;
+  /** BE-121: its matchday, only on a one-stage table (`full` or `group`) whose stage's whole calendar is known; null on a
+   * one-match table, in a knockout or with the calendar not yet whole. Absent from an API older than BE-121. */
+  matchday?: StageMatchday | null;
 }
 
 export interface CompetitionTable {

@@ -198,6 +198,17 @@ REFEREE_BLOCK: Final = "FBI_REFEREE_BLOCK"
 /matches/{id}/referee`` answers 404 - and ``=1`` serves it (the API recreated). DM-08 signed by the lawyer and the owner on 17-dic-2026; the
 owner turns it on in a window of the kit. The same word as ``fbi.people.referee_block.SWITCH`` (a test keeps them equal)."""
 
+SCHEDULE_DIFFICULTY: Final = "FBI_SCHEDULE_DIFFICULTY"
+"""The difficulty of a team's coming matches, with its formula and its uncertainty (plan PM, PM-08-05; BE-079 and BE-123): OFF while the
+line is absent - ``GET /teams/{id}/schedule-difficulty`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner
+on 17-dic-2026; he turns it on in a window of the kit. The same word as ``fbi.competitions.schedule_difficulty.SWITCH`` (a test keeps them
+equal)."""
+
+EXPECTED_TABLE: Final = "FBI_EXPECTED_TABLE"
+"""The expected table with the provider's xG on a competition's page (plan PM, PM-09-06; BE-083 and BE-124): OFF while the line is absent -
+``GET /competitions/{id}/expected-table`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner on 17-dic-2026;
+he turns it on in a window of the kit. The same word as ``fbi.competitions.expected_table.SWITCH`` (a test keeps them equal)."""
+
 STAKES: Final = "FBI_STAKES"
 """Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, when contract C-17 is active with calibrated models."""
 
@@ -415,6 +426,18 @@ def referee_block_on() -> bool:
     """Whether a match's block «Árbitro designado» is served (``FBI_REFEREE_BLOCK``, off by default): ``GET /matches/{id}/referee``
     answers 404 while it is off."""
     return user_switch(REFEREE_BLOCK, default=False)
+
+
+def schedule_difficulty_on() -> bool:
+    """Whether a team's schedule difficulty is served (``FBI_SCHEDULE_DIFFICULTY``, off by default): ``GET /teams/{id}/schedule-difficulty``
+    answers 404 while it is off."""
+    return user_switch(SCHEDULE_DIFFICULTY, default=False)
+
+
+def expected_table_on() -> bool:
+    """Whether a competition's expected table is served (``FBI_EXPECTED_TABLE``, off by default): ``GET /competitions/{id}/expected-table``
+    answers 404 while it is off."""
+    return user_switch(EXPECTED_TABLE, default=False)
 
 
 def stakes_on() -> bool:

@@ -71,6 +71,10 @@ ENVELOPE_DECISIONS: Final[tuple[EnvelopeDecision, ...]] = (
                      {"production": Decimal(185), "exa": Decimal(100), "lab": Decimal(55)}, False,
                      "el sobre de Exa sube de 35 a 100 al mes («NUEVO PRESUPUESTO DE 100 DOLARES MENSUALES»); producción y LAB siguen "
                      "igual; el techo conjunto sigue sin aplicarse"),
+    EnvelopeDecision("envelopes-v4", "2026-12-18", "el dueño (IA-480)",
+                     {"production": Decimal(200), "exa": Decimal(100), "lab": Decimal(55)}, False,
+                     "el sobre de producción sube de 185 a 200 al mes («dejarlo en vez de 185 a 200»: es el presupuesto de su API de "
+                     "Claude, para aprovecharlo entero); Exa y LAB siguen igual; el techo conjunto sigue sin aplicarse"),
 )
 """Every decision about the envelopes, oldest first. The last one is in force."""
 ENVELOPES_IN_FORCE: Final = ENVELOPE_DECISIONS[-1]

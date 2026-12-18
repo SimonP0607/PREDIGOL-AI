@@ -20,10 +20,10 @@ yet. It is OPENED from 00:05 Bogotá (``open_day``) with the same reading at tha
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 import psycopg
 from psycopg.rows import dict_row, tuple_row
@@ -32,6 +32,7 @@ from psycopg.types.json import Jsonb
 from fbi.ai.calendar import DAY_TZ, day_bounds, local_day
 from fbi.ai.config import AiSettings
 from fbi.ai.usage import budget
+from fbi.intel import day_priority
 
 VERSION = "day-v1"
 OPENS_AT = time(0, 5)
@@ -51,9 +52,17 @@ RunKind = Literal["first", "pre", "final", "request"]
 """A pass, or the owner's "run now" for one match of the day (paid like a pass, not recorded as one)."""
 PASSES: tuple[PassKind, ...] = ("first", "pre", "final")
 
+CLUB_A_EXTRA: Final = (239,)
+"""The Primera A of Colombia (decision D2: ``fbi.ai.research_order.EXTRA_A``; a test holds them equal)."""
+CLUB_A_LEAGUES: Final = tuple(sorted({*day_priority.GROUPS[1], *day_priority.GROUPS[2], *day_priority.GROUPS[3], *CLUB_A_EXTRA}))
+"""The owner's priority competitions: a club that plays in one of them that is a DOMESTIC LEAGUE (the statement filters the type) makes
+every match of its own level A. A continental cup does not: a small club that reached one is not a big club everywhere."""
+CLUB_LOOKBACK: Final = timedelta(days=200)
+CLUB_LEVELS: Final[Mapping[Any, str]] = {1: "A", 2: "B"}
+
 UNIVERSE_SQL = """
 SELECT f.id, f.kickoff_at, c.id AS competition_id, c.name AS competition, c.country, c.tier, c.competition_type,
-       c.provider_league_id, th.name AS home, ta.name AS away, m.odds_at, m.n_bookmakers
+       c.provider_league_id, th.name AS home, ta.name AS away, m.odds_at, m.n_bookmakers, k.club_rank
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
   JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
@@ -61,6 +70,17 @@ SELECT f.id, f.kickoff_at, c.id AS competition_id, c.name AS competition, c.coun
                        FROM market.market_consensus mc
                       WHERE mc.fixture_id = f.id AND mc.devig_method = 'shin' AND mc.as_of <= %(at)s
                         AND mc.as_of >= %(since)s) m ON true
+  LEFT JOIN LATERAL (
+      -- IA-480: the best domestic league either club has played in lately - a match is as important as the clubs that play it
+      SELECT min(CASE WHEN lc.provider_league_id = ANY(%(top)s) THEN 1 WHEN lc.tier IN (1, 2) THEN 2 END) AS club_rank
+        FROM (SELECT competition_season_id FROM core.fixtures
+               WHERE home_team_id IN (f.home_team_id, f.away_team_id) AND kickoff_at >= %(club_since)s AND kickoff_at < %(end)s
+              UNION ALL
+              SELECT competition_season_id FROM core.fixtures
+               WHERE away_team_id IN (f.home_team_id, f.away_team_id) AND kickoff_at >= %(club_since)s AND kickoff_at < %(end)s) lf
+        JOIN core.competition_seasons lcs ON lcs.id = lf.competition_season_id
+        JOIN core.competitions lc ON lc.id = lcs.competition_id
+       WHERE lc.competition_type = 'domestic_league') k ON true
  WHERE c.is_tracked AND (f.status_group = 'scheduled' OR NOT %(scheduled_only)s)
    AND f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
  ORDER BY f.kickoff_at, f.id
@@ -92,6 +112,10 @@ class DayFixture:
     important: bool
     provider_league_id: int | None = None
     """The competition's API-Football id: its priority group for the news coverage (``fbi.intel.day_priority.group_of``, IA-016)."""
+    club_level: str | None = None
+    """IA-480 (the owner's order of 18-dec-2026): the level its clubs give the match whatever the competition - «A» when one of them plays
+    in a priority domestic league (``CLUB_A_LEAGUES``: Real Madrid in the Copa del Rey, Benfica in the Taça de Portugal), «B» when one
+    plays in a first or second division, None otherwise. ``fbi.ai.research_order.level_of`` takes the better of this and the competition's."""
 
     def as_json(self, *, at: datetime) -> dict[str, Any]:
         d = asdict(self)
@@ -118,7 +142,7 @@ def universe(conn: psycopg.Connection[Any], *, day: date, at: datetime,
     start, end = day_bounds(day)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(UNIVERSE_SQL, {"start": start, "end": end, "at": at, "since": at - MARKET_LOOKBACK,
-                                   "scheduled_only": scheduled_only})
+                                   "scheduled_only": scheduled_only, "top": list(CLUB_A_LEAGUES), "club_since": start - CLUB_LOOKBACK})
         rows = [dict(r) for r in cur.fetchall()]
     out = []
     for r in rows:
@@ -130,7 +154,8 @@ def universe(conn: psycopg.Connection[Any], *, day: date, at: datetime,
             priority_of(r["tier"], n, r["competition_type"]),
             has_market and (r["tier"] == 1 or (r["competition_type"] or "") not in ("domestic_league", "domestic_cup"))
             and (n or 0) >= IMPORTANT_BOOKMAKERS,
-            None if r.get("provider_league_id") is None else int(r["provider_league_id"])))
+            None if r.get("provider_league_id") is None else int(r["provider_league_id"]),
+            CLUB_LEVELS.get(r.get("club_rank"))))
     return out
 
 

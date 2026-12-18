@@ -365,6 +365,9 @@ export function usePmReaderSwitches(): {
   directory: boolean;
   playerExtras: boolean;
   whatIf: boolean;
+  refereeBlock: boolean;
+  scheduleDifficulty: boolean;
+  expectedTable: boolean;
 } {
   const u = useContext(AuthContext)?.user;
   return {
@@ -373,6 +376,9 @@ export function usePmReaderSwitches(): {
     directory: u?.competition_directory === true,
     playerExtras: u?.player_profile_extras === true,
     whatIf: u?.what_if === true,
+    refereeBlock: u?.referee_block === true,
+    scheduleDifficulty: u?.schedule_difficulty === true,
+    expectedTable: u?.expected_table === true,
   };
 }
 

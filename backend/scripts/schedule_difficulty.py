@@ -1,11 +1,12 @@
-"""PM-08-05: the difficulty of a team's coming matches (``fbi.competitions.schedule_difficulty``) - IN SHADOW, the owner's read-only command.
+"""PM-08-05: the difficulty of a team's coming matches (``fbi.competitions.schedule_difficulty``): the owner's read-only command.
 
     python -m scripts.schedule_difficulty show --team 1137 [--at 2026-11-20T12:00:00Z]     # core.teams.id
     python -m scripts.schedule_difficulty league --league 239 --season 2026                # every team of a season, and the league's mean
     python -m scripts.schedule_difficulty check --league 239 --season 2026 [--teams 10]    # the index recomputed by an independent query
 
 Inside the worker's container (``docker exec predigol-worker python -m scripts.schedule_difficulty ...``). Reads only, 0 requests.
-Nothing a reader sees reads the index: it waits for the owner's publication signature (DM-14). Exit 1 when ``check`` finds a difference.
+It works whatever the switch says. Readers get the index only through ``GET /teams/{id}/schedule-difficulty`` while
+``FBI_SCHEDULE_DIFFICULTY`` is on (BE-123; DM-14 signed on 17-dic-2026). Exit 1 when ``check`` finds a difference.
 """
 
 from __future__ import annotations

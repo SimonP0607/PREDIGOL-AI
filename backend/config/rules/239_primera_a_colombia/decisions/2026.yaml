@@ -14,4 +14,5 @@ decisions:
       The provider's tables «Clausura» and «Primera Division: Tabla Anual» 2026 give Internacional de Bogotá 23 points (25-25) and
       América de Cali 36 (31-15) in the Fase I: the results give 20 (22-27) and 39 (33-12), exactly this match counted 3-0. Win Sports
       counts Inter Bogotá 130 and América 199 in its relegation table of 20-nov-2026.
-    verified: false
+    # Confirmado por el dueño el 18-dic-2026 en el chat de PM («SI LOS CONFIRMO»), a la petición del 17-dic con esta evidencia.
+    verified: true
