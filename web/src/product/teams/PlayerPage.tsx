@@ -17,7 +17,7 @@ import type { PlayerDetail } from "@/lib/api/v1/types_center";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale } from "@/lib/i18n";
 import { fmtInt, localFixed } from "@/lib/i18n/format";
-import { formatDate } from "@/lib/time";
+import { formatDate, formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { countryFromEnglish } from "@/product/matches/country";
@@ -382,20 +382,28 @@ function Career({ d }: { d: PlayerDetail }) {
           key={`${s.provider_team_id}-${i}`}
           className="flex items-baseline justify-between gap-3 text-sm"
         >
-          {s.team_id ? (
-            <Link
-              to="/teams/$teamId"
-              params={{ teamId: String(s.team_id) }}
-              className="font-semibold hover:text-primary"
-            >
-              {s.team ?? "—"}
-            </Link>
-          ) : (
-            <span className="font-semibold">{s.team ?? "—"}</span>
-          )}
+          <span className="min-w-0">
+            {s.team_id ? (
+              <Link
+                to="/teams/$teamId"
+                params={{ teamId: String(s.team_id) }}
+                className="font-semibold hover:text-primary"
+              >
+                {s.team ?? "—"}
+              </Link>
+            ) : (
+              <span className="font-semibold">{s.team ?? "—"}</span>
+            )}
+            {s.matches > 0 ? (
+              <span className="block text-caption text-muted-foreground">
+                {t("playerprofile.matchesN", { count: s.matches })}
+              </span>
+            ) : null}
+          </span>
+          {/* dates without a time: read in UTC, or a reader west of Greenwich sees the day before (UX-328) */}
           <span className="numeric shrink-0 text-caption text-muted-foreground">
-            {s.valid_from ? formatDate(s.valid_from) : "…"} –{" "}
-            {s.valid_to ? formatDate(s.valid_to) : t("profiles.player.now")}
+            {s.valid_from ? formatDateYear(s.valid_from, "UTC") : "…"} –{" "}
+            {s.valid_to ? formatDateYear(s.valid_to, "UTC") : t("profiles.player.now")}
           </span>
         </li>
       ))}
@@ -584,7 +592,7 @@ function Transfers({ d }: { d: PlayerDetail }) {
               })}
             </span>
             <span className="block text-caption text-muted-foreground">
-              {[x.transfer_date ? formatDate(x.transfer_date) : null, how]
+              {[x.transfer_date ? formatDateYear(x.transfer_date, "UTC") : null, how]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
