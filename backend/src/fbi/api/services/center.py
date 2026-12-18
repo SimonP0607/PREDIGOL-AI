@@ -54,6 +54,7 @@ from fbi.api.contracts.center import (
     SeasonRound,
     SeasonStage,
     Side,
+    StageMatchday,
     StandingLine,
     StandingsTable,
     TableRow,
@@ -68,8 +69,10 @@ from fbi.api.repositories import center as repo
 from fbi.api.services import absence_importance as importance
 from fbi.api.services import center_tie
 from fbi.api.services.live_quality import completeness
+from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions.confederation import confederation
+from fbi.competitions.importance import mode as importance_facts_mode
 from fbi.competitions.phases import VERSION as PHASES_VERSION
 from fbi.competitions.phases import Match as PhaseMatch
 from fbi.competitions.phases import TableMap, current_stage
@@ -660,6 +663,15 @@ def admin_overview(conn: Conn, *, frontend_version: str | None = None) -> Envelo
     return ok(body, data_as_of=moment)
 
 
+def _matchdays(conn: Conn, cs_id: int) -> dict[str, StageMatchday]:
+    """PM-05-08 (BE-121): «Jornada X de Y» of each league stage of the season whose calendar is whole (``fbi.api.services.stage_matchday``)."""
+    calendar = fetch_all(conn, repo.STAGE_CALENDAR, {"cs": cs_id})
+    current_row = fetch_one(conn, repo.CURRENT_ROUNDS, {"cs": cs_id})
+    current = [str(r) for r in current_row["rounds"]] if current_row and current_row["rounds"] else []
+    return {stage: StageMatchday(current=m.current, total=m.total, basis=m.basis)
+            for stage, m in stage_matchdays(calendar, current).items()}
+
+
 @shared(60)
 def competition_table(conn: Conn, competition_id: int, *, season: int | None = None) -> Envelope[CompetitionTable | None]:
     """A competition season's tables, each kept apart and mapped to the stage it ranks (its newest
@@ -689,6 +701,7 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
     flat = [row for rows in rows_by_key.values() for row in rows]
     current = current_stage(structure.stages, now())
     order = {s.name: s.ordinal for s in structure.stages}
+    matchdays = _matchdays(conn, int(chosen["id"])) if importance_facts_mode() == "on" else {}
 
     def rank(m: TableMap) -> tuple[int, int, str]:
         first = min((order.get(x, 999) for x in m.stages), default=999)
@@ -699,7 +712,8 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
         key=m.key, label=m.label, stage=m.stage, stages=list(m.stages), phase=m.phase, kind=m.kind, method=m.method,
         agreement=f"{m.agree}/{m.counted}", note=m.note,
         is_current=current is not None and m.stage == current.name,
-        rows=rows_by_key.get(m.key, []), zones_reviewed=zoned[m.key][1] if m.key in zoned else False) for m in sorted(maps, key=rank)]
+        rows=rows_by_key.get(m.key, []), zones_reviewed=zoned[m.key][1] if m.key in zoned else False,
+        matchday=matchdays.get(m.stage) if m.stage and m.kind in ("full", "group") else None) for m in sorted(maps, key=rank)]
     per_stage = {s.name: sum(1 for m in maps if m.stage == s.name) for s in structure.stages}
     last_finished: dict[str, datetime] = {}
     for match in structure.matches:
