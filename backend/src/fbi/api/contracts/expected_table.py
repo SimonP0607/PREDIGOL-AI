@@ -1,4 +1,4 @@
-"""The expected table of a competition for readers (plan PM, PM-09-06; ``fbi.stats.expected_table``, BE-083 and BE-124).
+"""The expected table of a competition for readers (plan PM, PM-09-06; ``fbi.competitions.expected_table``, BE-083 and BE-124).
 
 Version 1.0.0: ``GET /competitions/{id}/expected-table`` answers it while ``FBI_EXPECTED_TABLE`` is on (DM-14 signed by the owner on
 17-dic-2026). The points each team would have from the provider's xG of its matches already played, with a 95 % margin, next to the points

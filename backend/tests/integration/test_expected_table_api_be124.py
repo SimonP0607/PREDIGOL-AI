@@ -14,7 +14,7 @@ from fbi.api.app import create_app
 from fbi.api.cache import clear as clear_cache
 from fbi.api.deps import get_db
 from fbi.api.services import expected_table as svc
-from fbi.stats import expected_table as xt
+from fbi.competitions import expected_table as xt
 from tests.integration.signed_in import SAME_SITE, signed_in
 from tests.integration.test_expected_table import AT, level, match, setup
 

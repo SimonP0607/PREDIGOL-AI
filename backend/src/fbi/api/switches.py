@@ -196,7 +196,7 @@ MY_BOOKS: Final = "FBI_MY_BOOKS"
 EXPECTED_TABLE: Final = "FBI_EXPECTED_TABLE"
 """The expected table with the provider's xG on a competition's page (plan PM, PM-09-06; BE-083 and BE-124): OFF while the line is absent -
 ``GET /competitions/{id}/expected-table`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner on 17-dic-2026;
-he turns it on in a window of the kit. The same word as ``fbi.stats.expected_table.SWITCH`` (a test keeps them equal)."""
+he turns it on in a window of the kit. The same word as ``fbi.competitions.expected_table.SWITCH`` (a test keeps them equal)."""
 
 STAKES: Final = "FBI_STAKES"
 """Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, when contract C-17 is active with calibrated models."""

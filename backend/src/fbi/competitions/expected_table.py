@@ -5,7 +5,8 @@ signed it on 17-dic-2026. Readers get it through ``GET /competitions/{id}/expect
 only while ``FBI_EXPECTED_TABLE`` is on (off by default), with the formula and the sentence that it is not a forecast; no packet reads it.
 It is never a signal of value: nothing that decides, prices or judges a pick imports it, and the xG is the provider's black box
 (``LABEL``: «xG de API-Football»). The owner reads any season's table with ``python -m scripts.expected_table`` (read only), whatever
-the switch says.
+the switch says. It lives in ``fbi.competitions`` since BE-124 (``fbi.stats.expected_table`` before): the readers' route imports it, and
+``fbi.api`` importing ``fbi.stats``, which reaches ``fbi.picks``, would have grown the import cycle (``tests/unit/test_architecture.py``).
 
 THE FORMULA (``FORMULA``, the text Metodología will publish):
 

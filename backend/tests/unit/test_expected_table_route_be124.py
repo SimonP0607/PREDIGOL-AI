@@ -12,7 +12,7 @@ from fbi.api.contracts.auth import Me
 from fbi.api.contracts.expected_table import NOTE_ES, ExpectedTableOut
 from fbi.api.problem import ApiError
 from fbi.api.services import expected_table as svc
-from fbi.stats import expected_table as xt
+from fbi.competitions import expected_table as xt
 
 AT = datetime(2026, 12, 18, 9, 0, tzinfo=UTC)
 PLAYED = [xt.Played(1, 10, 20, 2, 0, 1.8, 0.6), xt.Played(2, 20, 30, 1, 1, 1.1, 1.2), xt.Played(3, 30, 10, 0, 3, 0.4, 2.2)]

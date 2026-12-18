@@ -1,4 +1,4 @@
-"""PM-09-06: the expected table with the provider's xG (``fbi.stats.expected_table``): the owner's read-only command.
+"""PM-09-06: the expected table with the provider's xG (``fbi.competitions.expected_table``): the owner's read-only command.
 
     python -m scripts.expected_table show --league 39 --season 2025 [--at 2026-11-21T12:00:00Z]   # one table (rows only if visible)
     python -m scripts.expected_table eligible                                                    # where it would appear (xG B or more)
@@ -72,9 +72,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     import psycopg
 
+    from fbi.competitions import expected_table as xt
     from fbi.core.clock import now
     from fbi.core.config import settings
-    from fbi.stats import expected_table as xt
 
     with psycopg.connect(settings.database.psycopg_url, connect_timeout=10, application_name="expected_table") as conn:
         conn.execute("SET default_transaction_read_only = on")

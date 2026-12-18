@@ -1,6 +1,6 @@
 """The expected table of a competition served to readers (plan PM, PM-09-06; BE-124): ``GET /competitions/{id}/expected-table``.
 
-The table is ``fbi.stats.expected_table`` (BE-083): the points each team would have from the provider's xG of its matches already played
+The table is ``fbi.competitions.expected_table`` (BE-083; in ``fbi.stats`` until BE-124): the points each team would have from the provider's xG of its matches already played
 (each team's goals Poisson with mean its xG; 3 · P(win) + P(draw) per match), with a 95 % margin, next to the points it got. This module
 only serves it:
 
@@ -27,7 +27,7 @@ from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_one
 from fbi.api.switches import expected_table_on
-from fbi.stats import expected_table as xt
+from fbi.competitions import expected_table as xt
 
 CACHE_SECONDS: Final = 300
 
