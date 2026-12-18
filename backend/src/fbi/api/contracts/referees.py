@@ -165,25 +165,27 @@ class ActionResult(Contract):
 
 
 # ── The block «Árbitro designado» for readers (plan PM, PM-08-02; ``fbi.people.referee_block``) ─────────────────────────────
-# Version 1.0.0 of the reader's referee contract. BUILT, NOT EXPOSED: no route answers it while ``FBI_REFEREE_BLOCK`` is off and the
-# lawyer has not answered on Ley 1581 (DM-08). Only public professional performance; no crossing of a referee with a team.
+# Version 1.1.0 of the reader's referee contract: ``GET /matches/{id}/referee`` answers it while ``FBI_REFEREE_BLOCK`` is on (BE-122; DM-08
+# signed by the lawyer and the owner on 17-dic-2026), with ``exposed`` true and without the numbers of a figure the matrix does not grade B
+# or better. 1.0.0 (BE-080) had ``exposed`` always false. Only public professional performance; no crossing of a referee with a team.
 
-REFEREE_BLOCK_VERSION = "1.0.0"
+REFEREE_BLOCK_VERSION = "1.1.0"
 FigureState = Literal["medido", "muestra_corta", "sin_datos"]
 Visibility = Literal["visible", "sin_cobertura", "sin_medir"]
 
 
 class RefereeLeagueFigure(Contract):
     n: int = Field(description="Matches of the competition in the same window (every referee) the figure is measured on.")
-    value: float | None
+    value: float | None = Field(description="Null when it cannot be measured or the figure is not visible.")
 
 
 class RefereeFigure(Contract):
     key: Literal["cards_per_match", "red_card_share", "penalty_share"]
     kind: Literal["rate", "share"] = Field(description="`rate`: per match (Poisson score interval); `share`: of matches (Wilson).")
     n: int = Field(description="His matches the figure is measured on.")
-    value: float | None
-    interval95: list[float] | None = Field(description="[low, high], 95 %.")
+    value: float | None = Field(description="Null when the provider's data do not give it (`sin_datos`) or the matrix does not grade its "
+                                            "data B or better (its `visibility` says so): the page never draws it.")
+    interval95: list[float] | None = Field(description="[low, high], 95 %; null with the value.")
     league: RefereeLeagueFigure
     state: FigureState
 
@@ -205,4 +207,5 @@ class RefereeBlockOut(Contract):
     visibility: dict[str, Visibility] = Field(description="Each figure: shown only when the matrix grades its data B or better.")
     levels: dict[str, str | None]
     rule: str
-    exposed: Literal[False] = Field(description="Always false until the lawyer's answer (DM-08) and the owner's switch.")
+    exposed: bool = Field(description="True when the readers' route answers it (FBI_REFEREE_BLOCK on); the owner's read-only script "
+                                      "prints false.")

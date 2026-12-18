@@ -10,6 +10,9 @@
  *     through RegExp sources, code injection through a typed array's constructor (SEG-009, audit of 18 Nov 2026,
  *     H-API-07 / H-CI-04); seroval-plugins follows it in the same override of package.json
  *   zod < 4.6.6 (GHSA-mrhx-c7xc-m3w5)                                            pulled in by the router's build tools
+ *   vite >= 8.3.0, < 8.3.7 (GHSA-p4f5-76q4-ffq7, critical)                       remote code execution through a dev server
+ *     reachable on the network (SEG-012, Dependabot alert 1, 17 Dec 2026); production serves the built output, not
+ *     the dev server, but every developer's machine and the CI run it
  *
  * Read from bun.lock, which is exactly what the image installs (`bun install --frozen-lockfile`): every copy the
  * lock resolves - a nested one included - must be at least the fixed version, so an update that brings an old copy
@@ -32,6 +35,7 @@ const FLOORS: ReadonlyArray<readonly [string, string, string]> = [
   ],
   ["seroval-plugins", "1.6.11", "GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj (released with seroval)"],
   ["zod", "4.6.6", "GHSA-mrhx-c7xc-m3w5"],
+  ["vite", "8.3.7", "GHSA-p4f5-76q4-ffq7"],
 ];
 
 /** Every version of `name` the lock resolves: its own entry and every nested copy ("parent/name"). */

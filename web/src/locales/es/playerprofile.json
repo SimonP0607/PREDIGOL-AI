@@ -65,5 +65,7 @@
   "trophyPlace": {
     "winner": "Campeón",
     "second": "Subcampeón"
-  }
+  },
+  "matchesN_one": "{count} partido",
+  "matchesN_other": "{count} partidos"
 }

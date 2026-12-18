@@ -733,6 +733,19 @@ class SeasonStage(Contract):
     is_current: bool = Field(description="The league stage being played now (the last one started).")
 
 
+class StageMatchday(Contract):
+    """PM-05-08 (BE-121): «Jornada X de Y» of the league stage a table ranks. Given only when the provider holds the WHOLE calendar of
+    the stage - as many rounds, for its number of sides, as the same stage had the season before (``fbi.ai.context.whole_calendar``,
+    IA-347). A calendar loaded in parts would make Y a lie (on 11-dic-2026 the provider had 16 of the 30 rounds of the UAE's Division 1)."""
+
+    current: int = Field(ge=1, description="X: the match day of the stage being played - the provider's current round of the stage - "
+                                           "or its last one once every match of the stage is decided.")
+    total: int = Field(ge=1, description="Y: the match days of the stage in its whole calendar.")
+    basis: Literal["current_round", "stage_finished"] = Field(
+        description="Where X comes from: the provider's current round of this stage, or the stage's last match day when every one of "
+                    "its matches is decided.")
+
+
 class StandingsTable(Contract):
     """One table of the provider's answer, kept apart from the season's other tables."""
 
@@ -753,6 +766,11 @@ class StandingsTable(Contract):
         "IA-391: whether the rows' zone and place were read with the season's rules (a league stage's table of a season reviewed "
         "against them, worded as at that review). True: a row with zone null is in no zone, and the provider's description is not a "
         "zone to paint. False: no row carries a zone; the provider's words are all there is."))
+    matchday: StageMatchday | None = Field(default=None, description=(
+        "PM-05-08 (BE-121): «Jornada X de Y» of the stage this table ranks, for its header. Null for a table that ranks no single league "
+        "stage, when the stage's calendar is not known to be whole or its current match day is not known, and while "
+        "FBI_MATCH_IMPORTANCE_FACTS is off. Only in the competition's tables (GET /competitions/{id}/standings); a match's "
+        "tables leave it null."))
 
 
 class CompetitionTable(Contract):

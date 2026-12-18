@@ -65,5 +65,7 @@
   "trophyPlace": {
     "winner": "Winner",
     "second": "Runner-up"
-  }
+  },
+  "matchesN_one": "{count} match",
+  "matchesN_other": "{count} matches"
 }
