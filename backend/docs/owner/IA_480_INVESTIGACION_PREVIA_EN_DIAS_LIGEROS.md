@@ -32,7 +32,7 @@ Mientras la proyección del mes esté dentro del 95 % del sobre, un día no reci
 ## Dos cambios más, por orden del dueño del 18-dic
 
 1. **El sobre mensual de Claude sube de US$ 185 a US$ 200** («dejarlo en vez de 185 a 200»). Queda registrado como `envelopes-v4`. La cifra del servidor se cambia con el kit sa12, que solo admite 185 o 200.
-2. **Un partido de nivel A o B no pierde su búsqueda por el reparto del día.** Solo lo frenan los cortes duros (el mes o el tope del día agotados) y el sobre de Exa. Nivel A son las competiciones prioritarias; nivel B, las de primer y segundo nivel y los partidos de equipos que alguien sigue.
+2. **Un partido de nivel A o B no pierde su búsqueda por el reparto del día.** Solo lo frenan los cortes duros (el mes o el tope del día agotados) y el sobre de Exa. Nivel A son las competiciones prioritarias; nivel B, las competiciones de primer y segundo nivel.
 
 ## Cómo se reparte el dinero entre días
 
