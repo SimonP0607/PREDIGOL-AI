@@ -28,7 +28,48 @@
     "source": "Source: the table the data provider sends, by stage.",
     "groups_one": "One group",
     "groups_other": "{count} groups: each side plays the others in its group.",
-    "groupLabel": "{table} · group {n} of {count}"
+    "groupLabel": "{table} · group {n} of {count}",
+    "matchday": "Matchday {current} of {total}",
+    "matchdayFinished_one": "Stage finished · 1 matchday",
+    "matchdayFinished_other": "Stage finished · {count} matchdays",
+    "venue": {
+      "label": "Games the table counts",
+      "all": "Overall",
+      "home": "Home",
+      "away": "Away",
+      "note": {
+        "home": "Home games only. The provider gives no points by venue: a win counts 3 and a draw 1. Ordered by points, goal difference and goals scored (still level, as in the overall table), without the regulation's tiebreakers.",
+        "away": "Away games only. The provider gives no points by venue: a win counts 3 and a draw 1. Ordered by points, goal difference and goals scored (still level, as in the overall table), without the regulation's tiebreakers."
+      }
+    }
+  },
+  "expected": {
+    "title": "Expected table",
+    "intro": "The points the xG of the matches already played would give, next to the points each team got, from most to fewest xPts.",
+    "team": "Team",
+    "xpts": "xPts",
+    "xptsLong": "Expected points from the xG of each match",
+    "margin": "±",
+    "marginLong": "95 % margin: how far real points may fall from expected ones by chance alone",
+    "points": "Pts",
+    "pointsLong": "Real points in the same matches",
+    "diff": "Diff.",
+    "diffLong": "Real points minus xPts",
+    "xg": "xG",
+    "xgLong": "Expected goals for",
+    "xga": "xGA",
+    "xgaLong": "Expected goals against",
+    "played": "P",
+    "playedLong": "Matches with both teams' xG",
+    "caption": "Expected table from xG: expected points, margin, real points and difference",
+    "matches_one": "1 match with both teams' xG",
+    "matches_other": "{count} matches with both teams' xG",
+    "without_one": "; 1 without xG is left out",
+    "without_other": "; {count} without xG are left out",
+    "hint": "xPts: expected points from the xG of each match. ±: 95 % margin. Diff.: real points minus xPts; in bold when it falls outside the margin. xG and xGA: expected goals for and against.",
+    "swipe": "Swipe to see more columns.",
+    "outside": "outside the margin",
+    "how": "How it is computed"
   },
   "tables": {
     "title": "The tables that decide the year",

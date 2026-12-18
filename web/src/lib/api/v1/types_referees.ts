@@ -156,3 +156,48 @@ export interface RefereeRenameBody {
   /** null gives the naming back to the rules. */
   name: string | null;
 }
+
+// ── The block «Árbitro designado» for readers (plan PM, PM-08-02; BE-122): `GET /matches/{id}/referee`, 404 while
+// FBI_REFEREE_BLOCK is off. Contract `referee-block-v1` 1.1.0: only his public professional performance, never a referee crossed with
+// a team; a figure the matrix does not grade B or better comes without its numbers and is never drawn. ──
+
+export type RefereeFigureKey = "cards_per_match" | "red_card_share" | "penalty_share";
+export type RefereeFigureState = "medido" | "muestra_corta" | "sin_datos";
+export type RefereeVisibility = "visible" | "sin_cobertura" | "sin_medir";
+
+export interface RefereeLeagueFigure {
+  /** Matches of the competition in the same window (every referee) the figure is measured on. */
+  n: number;
+  value: number | null;
+}
+
+export interface RefereeFigure {
+  key: RefereeFigureKey;
+  /** `rate`: per match (Poisson score interval); `share`: of matches (Wilson). */
+  kind: "rate" | "share";
+  /** His matches the figure is measured on. */
+  n: number;
+  /** Null when the provider's data do not give it or the matrix does not grade it B or better: never drawn. */
+  value: number | null;
+  /** [low, high], 95 %; null with the value. */
+  interval95: number[] | null;
+  league: RefereeLeagueFigure;
+  state: RefereeFigureState;
+}
+
+export interface RefereeBlockOut {
+  version: "referee-block-v1";
+  fixture_id: number;
+  as_of: string;
+  state: "construido" | "sin_arbitro" | "sin_identidad";
+  referee: { id: number; name: string | null; country: string | null } | null;
+  /** His matches in the 400 days before, as the provider had named him at the moment. */
+  matches: number;
+  figures: RefereeFigure[];
+  /** Each figure: shown only when the matrix grades its data B or better. */
+  visibility: Partial<Record<RefereeFigureKey, RefereeVisibility>>;
+  levels: Record<string, string | null>;
+  /** The rule in the reader's words: always under the block. */
+  rule: string;
+  exposed: boolean;
+}

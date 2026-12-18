@@ -1,0 +1,31 @@
+{
+  "title": "Árbitro designado",
+  "role": "Árbitro central",
+  "matches_one": "1 partido dirigido en los últimos 400 días",
+  "matches_other": "{count} partidos dirigidos en los últimos 400 días",
+  "fig": {
+    "cards_per_match": "Tarjetas por partido",
+    "red_card_share": "Partidos con roja",
+    "penalty_share": "Partidos con penalti"
+  },
+  "figHint": {
+    "cards_per_match": "Amarillas y rojas de los dos equipos.",
+    "red_card_share": "Partidos en los que mostró al menos una roja.",
+    "penalty_share": "Partidos en los que señaló al menos un penalti."
+  },
+  "shortSample": "Muestra corta",
+  "interval": "Intervalo del 95 %: {low} a {high}",
+  "leagueInside": "su liga ({league}) queda dentro",
+  "leagueAbove": "su liga ({league}) queda por encima",
+  "leagueBelow": "su liga ({league}) queda por debajo",
+  "sample_one": "Muestra: 1 de sus partidos",
+  "sample_other": "Muestra: {count} de sus partidos",
+  "leagueSample": "su liga, {n} partidos",
+  "aria": "{figure}: {value}, intervalo del 95 % de {low} a {high}",
+  "ariaLeague": "; media de su liga, {league}",
+  "legend": {
+    "referee": "Árbitro",
+    "interval": "Intervalo del 95 %",
+    "league": "Media de su liga"
+  }
+}

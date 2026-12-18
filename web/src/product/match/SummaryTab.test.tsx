@@ -32,7 +32,7 @@ describe("before kick-off", () => {
     expect(html).not.toContain('data-block="picks"');
   });
 
-  test("left: Intelligence, forecast, head to head, calendar, absences; right: prices, news, line-ups - in the phone's order", () => {
+  test("left: Intelligence, forecast, head to head, calendar, absences, the referee; right: prices, news, line-ups - in the phone's order", () => {
     const blocks = [...html.matchAll(/data-block="(\w+)" class="[^"]*\border-(\d+)\b/g)];
     const byOrder = blocks.sort((a, b) => Number(a[2]) - Number(b[2])).map((m) => m[1]);
     expect(byOrder).toEqual([
@@ -42,11 +42,12 @@ describe("before kick-off", () => {
       "h2h",
       "calendar",
       "absences",
+      "referee",
       "news",
       "lineups",
     ]);
     const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
-    for (const k of ["intelligence", "forecast", "h2h", "calendar", "absences"])
+    for (const k of ["intelligence", "forecast", "h2h", "calendar", "absences", "referee"])
       expect(main).toContain(`data-block="${k}"`);
     const side = html.slice(html.indexOf("<aside"));
     for (const k of ["prices", "news", "lineups"]) expect(side).toContain(`data-block="${k}"`);
