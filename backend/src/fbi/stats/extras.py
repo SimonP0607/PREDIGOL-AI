@@ -11,7 +11,9 @@ Two switches, both OFF by default (the documents are then byte for byte what the
   known to be inconsistent, and the match centre has been dropping it.
 
 A figure the competition season reports in less than ``COVERAGE`` of its appearances (team-matches) is ``sin_cobertura``; none at all,
-``sin_datos``. Pure: no read, no write. Plan EA's rule of coverage (EA-008) and its threshold are the ones of ``fbi.stats.player``.
+``sin_datos``. Pure: no read, no write. Plan EA's rule of coverage (EA-008) and its threshold are the ones of ``fbi.stats.player``. A
+player's extras arrive with the provider's NULL already read as 0 where it sent them on a detailed sheet (``fbi.stats.data.zero_filled``,
+BE-125), like the counts of his sheet.
 """
 
 from __future__ import annotations
