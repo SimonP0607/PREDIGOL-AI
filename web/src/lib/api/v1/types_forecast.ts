@@ -8,7 +8,8 @@ import type { Dec, Iso, Section } from "./types";
 
 export type ForecastCalibration = "CALIBRATED" | "UNCALIBRATED";
 /** `verified` (IA-479): the model's own number, measured against matches already played and found to need no correction. */
-export type ForecastBasis = "champion" | "verified" | "no_champion" | "needs_price" | "not_applicable";
+export type ForecastBasis =
+  "champion" | "verified" | "no_champion" | "needs_price" | "not_applicable";
 
 export interface ForecastOutcome {
   selection: string;
