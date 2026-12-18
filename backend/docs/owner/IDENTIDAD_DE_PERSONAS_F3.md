@@ -110,7 +110,7 @@ colocar deja a los lectores en el texto que leían antes.
    que un administrador fija con «renombrar» queda bloqueado y las reglas no lo vuelven a cambiar. El resultado no depende del orden
    en que llegan los datos.
 
-**Jugadores (`spells-v1`) y selecciones (`caps-v1`):**
+**Jugadores (`spells-v2`; `spells-v1` hasta el 18-dic-2026) y selecciones (`caps-v1`):**
 
 * **Cuatro clases de prueba actúan cada día, en este orden, y la última palabra del día es el estado al terminar:**
   *plantilla* (una lista de plantilla lo incluyó; la más débil, de **peso cero**: rellena un hueco y confirma el club donde ya se sabe
@@ -123,6 +123,14 @@ colocar deja a los lectores en el texto que leían antes.
   como **fantasma** (A, un club de un día, A es una sola racha). Un traspaso sin fecha no se puede ubicar y se deja fuera; de cada
   jugador solo cuenta la lista de traspasos más reciente. Una racha sin inicio conocido es solo historia: no responde a «dónde
   estaba el día D».
+* **Un partido contra el club en el que está es de ese club** (`spells-v2`, decisión 9 del dueño del 18-dic-2026, BE-131). En un
+  partido entre su club y otro, el proveedor a veces lo pone en el lado del rival: una hoja cruzada sin estadísticas que la corrijan,
+  las estadísticas en el bloque equivocado o el partido entero al revés en las dos fuentes. Medido el 18-dic: 8.352 rachas de un solo
+  partido en el rival entre dos rachas en su club (entre ellas la del «Newcastle» de Haaland, 4-feb-2026) y 4.589 más del mismo error
+  al final de una historia o antes de un cambio de club. Un *visto* en otro club, en un partido **contra** el club de su racha abierta,
+  cuenta para esa racha y no abre ninguna. Se decide el día del partido: un traspaso que lo llevó al rival tiene fecha de ese día o
+  anterior y ya abrió su racha, así que nunca se deshace, y un cambio que nadie registró aparece en su siguiente partido con el club
+  nuevo. Las filas de `spells-v1` que la regla nueva deja igual no se reescriben ni cambian de fecha.
 * **Leer «dónde estaba el día D» nunca usa nada posterior a D** (lo comprueba una prueba con historias aleatorias).
 * **Una selección o un equipo sin clasificar nunca da prueba de club.** Manda la clasificación de PrediGol (`core.team_kind`) sobre
   la bandera del proveedor. Los días son días UTC.
