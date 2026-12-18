@@ -24,6 +24,8 @@ import type {
 import type { CompetitionReference } from "@/lib/api/v1/types_center";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 import { CoverageTab, LeadersTab, ProviderTables, competitionKind } from "./CompetitionPage";
+import { matchdayText } from "./matchday";
+import { hasCompleteSplits, rankedRows } from "@/product/shared/standings";
 import { chosenTab, competitionModules, familyLevel } from "./model";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 
@@ -412,5 +414,211 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     const out = await html(<ProviderTables table={table} />);
     expect(out).not.toContain('data-testid="table-groups"');
     expect(out.match(/<table/g)).toHaveLength(1);
+  });
+});
+
+describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
+  const base = {
+    key: "l",
+    label: "Premier League",
+    stage: null,
+    stages: [],
+    phase: null,
+    kind: "full",
+    method: "single",
+    agreement: "",
+    note: "",
+    is_current: true,
+    rows: [],
+  };
+  const tableWith = (matchday: unknown, extra: Record<string, unknown>[] = []) =>
+    ({
+      competition_id: 39,
+      season: 2026,
+      snapshot_at: "",
+      rows: [],
+      tables: [{ ...base, matchday }, ...extra],
+    }) as never;
+
+  test("the words, from the API's numbers only", () => {
+    expect(matchdayText({ current: 17, total: 38, basis: "current_round" })).toBe(
+      "Jornada 17 de 38",
+    );
+    expect(matchdayText({ current: 38, total: 38, basis: "stage_finished" })).toBe(
+      "Fase terminada · 38 jornadas",
+    );
+    expect(matchdayText(null)).toBeNull();
+    expect(matchdayText(undefined)).toBeNull();
+    // never a round the calendar does not have
+    expect(matchdayText({ current: 0, total: 38, basis: "current_round" })).toBeNull();
+    expect(matchdayText({ current: 40, total: 38, basis: "current_round" })).toBeNull();
+    expect(matchdayText({ current: 3, total: 0, basis: "current_round" })).toBeNull();
+  });
+
+  test("drawn above a single table; nothing at all without it", async () => {
+    const out = await html(
+      <ProviderTables table={tableWith({ current: 17, total: 38, basis: "current_round" })} />,
+    );
+    expect(out).toContain('data-testid="table-matchday"');
+    expect(out).toContain("Jornada 17 de 38");
+    const none = await html(<ProviderTables table={tableWith(null)} />);
+    expect(none).not.toContain('data-testid="table-matchday"');
+    expect(none).not.toContain("Jornada");
+  });
+
+  test("with two tables in a stage, it goes after the table's name", async () => {
+    const out = await html(
+      <ProviderTables
+        table={tableWith({ current: 5, total: 6, basis: "current_round" }, [
+          { ...base, key: "b", label: "Grupo B", matchday: null },
+        ])}
+      />,
+    );
+    expect(out).toContain("Premier League · <span");
+    expect(out).toContain("Jornada 5 de 6");
+    expect(out).toContain("Grupo B");
+  });
+});
+
+describe("UX-331 (PM-05-08): «General · Local · Visitante» on the provider's table", () => {
+  const ranked = (rs: unknown[], split: "all" | "home" | "away") =>
+    rankedRows(rs as never, split).map(({ rank, row, figures: f }) => ({ rank, row, ...f }));
+  const side = (
+    played: number,
+    wins: number,
+    draws: number,
+    losses: number,
+    gf: number,
+    ga: number,
+  ) => ({
+    played,
+    wins,
+    draws,
+    losses,
+    goals_for: gf,
+    goals_against: ga,
+  });
+  const row = (
+    rank: number,
+    team: string,
+    points: number,
+    home: ReturnType<typeof side> | null,
+    away: ReturnType<typeof side> | null,
+  ) => ({
+    rank,
+    team_id: rank,
+    team,
+    played: 4,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    goals_for: 0,
+    goals_against: 0,
+    points,
+    form: "WWDL",
+    group: null,
+    description: rank === 1 ? "Promotion - Champions League" : null,
+    home,
+    away,
+  });
+  // the overall order puts Alfa first; at home, Gamma (6 points) leads; away, Beta leads on goal difference
+  const rows = [
+    row(1, "Alfa", 8, side(2, 1, 1, 0, 3, 2), side(2, 1, 1, 0, 2, 1)),
+    row(2, "Beta", 7, side(2, 0, 1, 1, 1, 2), side(2, 2, 0, 0, 5, 1)),
+    row(3, "Gamma", 6, side(2, 2, 0, 0, 4, 0), side(2, 0, 0, 2, 0, 3)),
+  ];
+  const tableOf = (rs: unknown[]) =>
+    ({
+      competition_id: 39,
+      season: 2026,
+      snapshot_at: "",
+      rows: [],
+      tables: [
+        {
+          key: "l",
+          label: "Liga",
+          stage: null,
+          stages: [],
+          phase: null,
+          kind: "full",
+          method: "single",
+          agreement: "",
+          note: "",
+          is_current: true,
+          rows: rs,
+        },
+      ],
+    }) as never;
+
+  test("a side counts 3 a win and 1 a draw and orders by points, goal difference and goals for", () => {
+    const home = ranked(rows, "home");
+    expect(home.map((r) => [r.rank, r.row.team, r.points, r.played, r.goalDiff])).toEqual([
+      [1, "Gamma", 6, 2, 4],
+      [2, "Alfa", 4, 2, 1],
+      [3, "Beta", 1, 2, -1],
+    ]);
+    expect(ranked(rows, "away").map((r) => [r.row.team, r.points])).toEqual([
+      ["Beta", 6],
+      ["Alfa", 4],
+      ["Gamma", 0],
+    ]);
+    // still level: as in the overall table (the provider's order), never a tiebreaker of the regulation
+    const tied = [
+      row(1, "Zeta", 3, side(1, 1, 0, 0, 1, 0), side(1, 0, 0, 1, 0, 1)),
+      row(2, "Eta", 3, side(1, 1, 0, 0, 2, 1), side(1, 0, 0, 1, 0, 1)),
+      row(3, "Ápex", 3, side(1, 1, 0, 0, 1, 0), side(1, 0, 0, 1, 0, 1)),
+    ];
+    expect(ranked(tied, "home").map((r) => r.row.team)).toEqual(["Eta", "Zeta", "Ápex"]);
+    expect(ranked(rows, "all").map((r) => r.row.team)).toEqual(["Alfa", "Beta", "Gamma"]);
+  });
+
+  test("offered only when every row brings both sides complete", () => {
+    expect(hasCompleteSplits(rows as never)).toBe(true);
+    const missing = [...rows.slice(0, 2), row(3, "Gamma", 6, side(2, 2, 0, 0, 4, 0), null)];
+    expect(hasCompleteSplits(missing as never)).toBe(false);
+    const nulls = [
+      ...rows.slice(0, 2),
+      row(
+        3,
+        "Gamma",
+        6,
+        { ...side(2, 2, 0, 0, 4, 0), wins: null } as never,
+        side(2, 0, 0, 2, 0, 3),
+      ),
+    ];
+    expect(hasCompleteSplits(nulls as never)).toBe(false);
+    expect(hasCompleteSplits(rows.slice(0, 1) as never)).toBe(false);
+  });
+
+  test("the choice above the table; the side's note under it", async () => {
+    const all = await html(<ProviderTables table={tableOf(rows)} />);
+    expect(all).toContain('data-testid="table-venue"');
+    expect(all).toContain("General");
+    expect(all).toContain("Local");
+    expect(all).toContain("Visitante");
+    expect(all).not.toContain('data-testid="table-venue-note"');
+    const home = await html(<ProviderTables table={tableOf(rows)} initialSplit="home" />);
+    expect(home).toContain('data-testid="table-venue-note"');
+    expect(home).toContain("Solo los partidos de local.");
+    expect(home).toContain("sin los desempates del reglamento");
+    expect(home).toContain("Liga · Local");
+    expect(home.indexOf("Gamma")).toBeLessThan(home.indexOf("Alfa"));
+    const none = await html(
+      <ProviderTables
+        table={tableOf([...rows.slice(0, 2), row(3, "Gamma", 6, null, null)])}
+        initialSplit="home"
+      />,
+    );
+    expect(none).not.toContain('data-testid="table-venue"');
+    expect(none).not.toContain('data-testid="table-venue-note"');
+    expect(none.indexOf("Alfa")).toBeLessThan(none.indexOf("Gamma"));
+  });
+
+  test("in English", async () => {
+    setLocale("en");
+    const home = await html(<ProviderTables table={tableOf(rows)} initialSplit="away" />);
+    expect(home).toContain("Overall");
+    expect(home).toContain("Away games only.");
+    setLocale("es");
   });
 });

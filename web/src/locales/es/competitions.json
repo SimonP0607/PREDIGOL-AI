@@ -28,7 +28,48 @@
     "source": "Fuente: la tabla que entrega el proveedor de datos, por fase.",
     "groups_one": "Un grupo",
     "groups_other": "{count} grupos: cada equipo juega contra los de su grupo.",
-    "groupLabel": "{table} · grupo {n} de {count}"
+    "groupLabel": "{table} · grupo {n} de {count}",
+    "matchday": "Jornada {current} de {total}",
+    "matchdayFinished_one": "Fase terminada · 1 jornada",
+    "matchdayFinished_other": "Fase terminada · {count} jornadas",
+    "venue": {
+      "label": "Partidos que cuenta la tabla",
+      "all": "General",
+      "home": "Local",
+      "away": "Visitante",
+      "note": {
+        "home": "Solo los partidos de local. El proveedor no da los puntos por campo: se cuentan 3 por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento.",
+        "away": "Solo los partidos de visitante. El proveedor no da los puntos por campo: se cuentan 3 por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento."
+      }
+    }
+  },
+  "expected": {
+    "title": "Tabla esperada",
+    "intro": "Los puntos que daría el xG de los partidos ya jugados, junto a los que sumó cada equipo, de más a menos xPts.",
+    "team": "Equipo",
+    "xpts": "xPts",
+    "xptsLong": "Puntos esperados con el xG de cada partido",
+    "margin": "±",
+    "marginLong": "Margen del 95 %: lo que puede separar los puntos reales de los esperados solo por azar",
+    "points": "Pts",
+    "pointsLong": "Puntos reales en los mismos partidos",
+    "diff": "Dif.",
+    "diffLong": "Puntos reales menos xPts",
+    "xg": "xG",
+    "xgLong": "Goles esperados a favor",
+    "xga": "xGC",
+    "xgaLong": "Goles esperados en contra",
+    "played": "PJ",
+    "playedLong": "Partidos con el xG de los dos equipos",
+    "caption": "Tabla esperada con el xG: puntos esperados, margen, puntos reales y diferencia",
+    "matches_one": "1 partido con el xG de los dos equipos",
+    "matches_other": "{count} partidos con el xG de los dos equipos",
+    "without_one": "; 1 sin xG queda fuera",
+    "without_other": "; {count} sin xG quedan fuera",
+    "hint": "xPts: puntos esperados con el xG de cada partido. ±: margen del 95 %. Dif.: puntos reales menos xPts; en negrita cuando se sale del margen. xG y xGC: goles esperados a favor y en contra.",
+    "swipe": "Desliza para ver más columnas.",
+    "outside": "fuera del margen",
+    "how": "Cómo se calcula"
   },
   "tables": {
     "title": "Las tablas que deciden el año",

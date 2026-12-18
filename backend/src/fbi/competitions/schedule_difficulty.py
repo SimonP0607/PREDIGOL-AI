@@ -1,8 +1,10 @@
-"""The difficulty of a team's coming matches, with its formula and its uncertainty (plan PM, PM-08-05): IN SHADOW.
+"""The difficulty of a team's coming matches, with its formula and its uncertainty (plan PM, PM-08-05).
 
-``FBI_SCHEDULE_DIFFICULTY`` (off by default) and **no route, no page, no packet reads it**: an average of the strength of the coming
-rivals can be read as a forecast, so it waits for the owner's publication signature (DM-14, «pieza a pieza»). Until then it is computed
-only on request (``python -m scripts.schedule_difficulty``, read only), to be compared with artboard I05 and recomputed by hand.
+An average of the strength of the coming rivals can be read as a forecast, so it waited for the owner's publication signature (DM-14,
+«pieza a pieza»): he signed it on 17-dic-2026. Readers get it through ``GET /teams/{id}/schedule-difficulty``
+(``fbi.api.services.schedule_difficulty``, BE-123) only while ``FBI_SCHEDULE_DIFFICULTY`` is on (off by default), always with the
+formula and the sentence that it is not a forecast; no packet and nothing that decides a pick reads it. The owner computes any team's
+index with ``python -m scripts.schedule_difficulty`` (read only), whatever the switch says.
 
 THE FORMULA (``FORMULA``, the text Metodología will publish):
 
@@ -59,8 +61,8 @@ Venue = Literal["home", "away", "neutral"]
 
 
 def mode(env: Mapping[str, str] | None = None) -> str:
-    """``off`` unless the switch says on: born off, and even on it only lets the owner's command say so - no reader reads it until
-    the publication is signed (DM-14)."""
+    """``off`` unless the switch says on: the readers' route answers only with it on (``fbi.api.switches.schedule_difficulty_on``, the
+    same word and the same values)."""
     e = os.environ if env is None else env
     return "on" if e.get(SWITCH, "0").strip().lower() in ("1", "on", "true", "yes") else "off"
 
@@ -232,11 +234,12 @@ class TeamDifficulty:
     rivals: list[Rival]
     difficulty: Difficulty
 
-    def as_json(self) -> dict[str, Any]:
+    def as_json(self, *, shadow: bool = True) -> dict[str, Any]:
+        """The owner's command prints ``shadow`` true; the readers' route builds its contract with it false."""
         return {"version": VERSION, "team_id": self.team_id, "as_of": self.at.isoformat(),
                 "elo_run": None if self.elo_run is None else {"version": self.elo_run[0], "run_id": self.elo_run[1]},
                 "rivals": [r.as_json() for r in self.rivals], "difficulty": self.difficulty.as_json(), "formula": FORMULA,
-                "sources": list(TABLES), "shadow": True}
+                "sources": list(TABLES), "shadow": shadow}
 
 
 def _rivals(conn: psycopg.Connection[Any], team_id: int, matches: Sequence[Mapping[str, Any]], *, at: datetime) -> TeamDifficulty:

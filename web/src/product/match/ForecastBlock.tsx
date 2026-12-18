@@ -410,7 +410,7 @@ function FamilyMarketView({ market, sides }: { market: FamilyMarket; sides: Side
         ))}
       </ul>
       <p className="text-caption leading-snug text-subtle-foreground">
-        <span>{t("match.forecast.model", { model: modelLabel(market.model) })}</span>
+        <span>{t("match.forecast.model", { model: modelLabel(market.model ?? "") })}</span>
         <span> · {t("match.forecast.updated", { when: formatRelative(market.known_at) })}</span>
       </p>
     </li>

@@ -31,6 +31,8 @@ import "@/product/competitions/text";
 import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
 import "@/product/teams/profileText";
+import "@/product/match/refereeBlockText";
+import "@/product/teams/difficultyText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
 import "@/product/odds/match/oddsPageText";

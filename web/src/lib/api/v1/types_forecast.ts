@@ -7,7 +7,9 @@
 import type { Dec, Iso, Section } from "./types";
 
 export type ForecastCalibration = "CALIBRATED" | "UNCALIBRATED";
-export type ForecastBasis = "champion" | "no_champion" | "needs_price" | "not_applicable";
+/** `verified` (IA-479): the model's own number, measured against matches already played and found to need no correction. */
+export type ForecastBasis =
+  "champion" | "verified" | "no_champion" | "needs_price" | "not_applicable";
 
 export interface ForecastOutcome {
   selection: string;
@@ -67,19 +69,27 @@ export interface FamilyLine {
   /** 0 for a market that has no line (the result of the count, double chance, HT/FT). */
   line: Dec;
   known_at: Iso;
+  /** IA-479: this line's own state: a market may hold a line a calibrator corrected and one that needed none. */
+  calibration?: ForecastCalibration | null;
+  /** IA-479: how this line is calibrated (`champion`, `verified`) or why it is not. */
+  basis?: ForecastBasis | null;
   outcomes: ForecastOutcome[];
 }
 
 /**
  * A market one of the families (the goals of each half, the corners, the cards, the yellow cards) forecasts for the match. Research: the
- * model's own number, uncalibrated, with no interval. Admin preview only (plan F10.17b): the owner has not decided that users see it.
+ * model's own number, uncalibrated, with no interval, for the Admin preview. A reader (IA-479, `FBI_FAMILY_READERS`, off) gets only the
+ * lines the owner signed, each with its calibrated number: no model, no fair odds, no interval.
  */
 export interface FamilyMarket {
   /** GOALS_HALF, CORNERS, CARDS or YELLOW. */
   family: string;
   /** The key of the market catalogue (CORNERS_OU, OU_1H, HTFT...). */
   market: string;
-  model: string;
+  /** IA-479: whose count a market of one team reads (`CORNERS_OU_HOME`: home); null for a market of the whole match. */
+  side?: "home" | "away" | null;
+  /** The model that priced it. Admin preview only: null for a reader. */
+  model: string | null;
   calibration: ForecastCalibration;
   /** The settlement rule that grades a bet on this market (`corners_ft@v1`...). Null when no rule can grade the key. */
   rule: string | null;
@@ -98,6 +108,6 @@ export interface MatchForecast {
   value?: Section<ForecastValueRow[]> | null;
   /** Null for a user: neither a forecast nor a value is a pick. */
   picks?: Section<ForecastPickRow[]> | null;
-  /** Null for a user: what the families forecast is research, and the preview's alone. Not the forecast above, which reads another version. */
+  /** Null for a user while `FBI_FAMILY_READERS` is off (IA-479). Not the forecast above, which reads another version. */
   families?: Section<FamilyMarket[]> | null;
 }
