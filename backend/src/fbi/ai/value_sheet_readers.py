@@ -53,10 +53,16 @@ SELECT e.story_key, e.kind, e.fact_schema, e.attributes ->> 'extract_version' AS
 """
 CHRONICLES_SQL = """
 SELECT count(*) FILTER (WHERE route <> 'none') AS written,
-       count(*) FILTER (WHERE status IN ('ok', 'partial')) AS valid
+       count(*) FILTER (WHERE route <> 'none' AND status IN ('ok', 'partial')) AS valid
   FROM ai.chronicles
  WHERE created_at >= %(since)s AND created_at < %(until)s AND status <> 'abstained'
 """
+"""The chronicle's units and the useful part of them (``fbi.ai.value_sheet.PROCESSES``: a chronicle the MODEL wrote, and of those the valid
+ones). IA-378: the valid ones are counted among the units only. A row with ``route = 'none'`` is no model's chronicle: the update after the
+line-up (``fbi.chronicle.update_job``, IA-116) copies its base's status at no cost. Counted as useful, it raised the share above what the model
+wrote, and from 7 to 14-dic-2026 above the units themselves (2.104 valid of 1.601 written, 520 of them updates): the sheet stopped, unable to
+build a share of more than one. IA-387: these are the units of the v4 line only (``cronica_v4``); the readers' chronicle has its own
+(``fbi.ai.value_sheet_user_readers``, which only the script imports)."""
 
 
 def facts_by_fixture(

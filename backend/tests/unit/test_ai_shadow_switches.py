@@ -181,8 +181,10 @@ def test_any_one_shadow_engine_is_enough_for_the_list(engines: tuple[str, ...]) 
 
 
 def test_a_sample_of_a_hundredth_is_a_sample_and_zero_is_not() -> None:
-    assert settings_with(**ON | {"sample": "0.0001"}).orchestrate is True
-    assert settings_with(**ON | {"sample": "0"}).orchestrate is False
+    tiny: dict[str, Any] = ON | {"sample": "0.0001"}  # IA-422: typed, as mypy 2.5 asks of a merged dict passed as keywords
+    zero: dict[str, Any] = ON | {"sample": "0"}
+    assert settings_with(**tiny).orchestrate is True
+    assert settings_with(**zero).orchestrate is False
 
 
 def test_the_three_words_move_nothing_else_of_the_settings(monkeypatch: pytest.MonkeyPatch) -> None:

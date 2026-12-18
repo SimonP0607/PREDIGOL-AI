@@ -46,6 +46,24 @@ reviewer has always read it. What happens to it is not a question of plan F6."""
 HIDDEN_MISSING: Final = frozenset({"factors"})
 """The names in a packet's ``missing`` that speak of a block the reviewer is not given (the registry could not be read)."""
 
+CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough")
+"""IA-354: the blocks of a packet that only CODE reads: no model is given them - not the pick reviewer (``review_view``), not the
+brief, which reads the rest of the packet whole (``model_view``), and the agents' package never took a block it does not name
+(``fbi.ai.package``). ``table_moves`` is the table of the match's stage after each of its results as the stakes read it
+(``fbi.ai.context.after_match``), kept for a sentence the code writes in the readers' chronicle
+(``fbi.api.services.story.move_facts``). It describes the match and no experiment has shown it predicts anything; and a block a
+reader is not given cannot move that reader's hash (``review_hash``), so it never buys a review. A block that only code reads is
+named here BEFORE it is added to a packet. IA-376: ``table_secured``, whether a side can no longer finish outside the places of the
+competition's own next phase (``fbi.ai.context.next_phase_secured``), kept for another sentence the code writes
+(``fbi.api.services.story.secured_facts``). IA-389: ``table_enough``, the least result of its last match that would put a side there
+whatever the others give (``fbi.ai.context.next_phase_with``), for one more (``fbi.api.services.story.enough_facts``)."""
+
+
+def model_view(content: dict[str, Any]) -> dict[str, Any]:
+    """The packet as a model that reads it whole reads it (the brief): every block but the ones only code reads (``CODE_BLOCKS``).
+    Not a copy: the blocks are the packet's own."""
+    return {k: v for k, v in content.items() if k not in CODE_BLOCKS}
+
 
 def validated_factors(content: dict[str, Any]) -> frozenset[str]:
     """The factors the packet states as VALIDATED (``content["factors"]``, written by the server from the registry). Anything else -
@@ -67,8 +85,9 @@ def _holder(view: dict[str, Any], path: tuple[str, ...]) -> dict[str, Any] | Non
 def review_view(content: dict[str, Any]) -> dict[str, Any]:
     """The packet as the pick reviewer reads it: a copy of ``content`` without the blocks of plan F6 that are still DESCRIPTIVE - the
     scenarios, the tactics, the registry, and the head-to-head but for the two keys it always carried - and with the ones a person has
-    VALIDATED (and their entries in the registry) whole. The packet itself is not touched."""
-    view = copy.deepcopy(content)
+    VALIDATED (and their entries in the registry) whole; and without the blocks only code reads (``CODE_BLOCKS``). The packet itself
+    is not touched."""
+    view = copy.deepcopy(model_view(content))  # IA-354: never a block only code reads
     validated = validated_factors(content)
     for f in factors.CATALOGUE:
         if f.key in validated or f.key in OLDER:

@@ -93,10 +93,12 @@ TEMPLATES: Final[dict[tuple[str, str], tuple[str, str]]] = {
                                   "{player} ({team}), who was a doubt, starts on the bench."),
     ("absence.doubtful", NOT_LISTED): ("{player} ({team}), que estaba en duda, no figura en la alineación oficial.",
                                        "{player} ({team}), who was a doubt, is not in the official line-up."),
-    ("top_scorer", STARTS): ("{player}, máximo goleador de {team}, figura como titular.", "{player}, top scorer of {team}, starts."),
-    ("top_scorer", BENCH): ("{player}, máximo goleador de {team}, empieza en el banco.", "{player}, top scorer of {team}, starts on the bench."),
-    ("top_scorer", NOT_LISTED): ("{player}, máximo goleador de {team}, no figura en la alineación oficial.",
-                                 "{player}, top scorer of {team}, is not in the official line-up."),
+    ("top_scorer", STARTS): ("{player}, que ha marcado en los últimos partidos de {team}, figura como titular.",
+                             "{player}, who has scored in the latest matches of {team}, starts."),
+    ("top_scorer", BENCH): ("{player}, que ha marcado en los últimos partidos de {team}, empieza en el banco.",
+                            "{player}, who has scored in the latest matches of {team}, starts on the bench."),
+    ("top_scorer", NOT_LISTED): ("{player}, que ha marcado en los últimos partidos de {team}, no figura en la alineación oficial.",
+                                 "{player}, who has scored in the latest matches of {team}, is not in the official line-up."),
 }
 """The sentence of each fact and what the line-up says of it. Every pair is held to the verifier's forbidden words (tests)."""
 OVERTURNS: Final = frozenset({("absence.out", STARTS), ("absence.out", BENCH), ("absence.doubtful", STARTS), ("absence.doubtful", BENCH),

@@ -8,6 +8,7 @@ import type { MatchSummary, TeamDetail, TeamSummary } from "@/lib/api/v1/types";
 import type { PlayerSummary, TableRow } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
 import { countryFromEnglish } from "@/product/matches/country";
+import { positionKey } from "./playerTabs";
 
 export type ProfileTab = "summary" | "matches" | "squad" | "stats" | "news";
 export const PROFILE_TABS: readonly ProfileTab[] = ["summary", "matches", "squad", "stats", "news"];
@@ -95,9 +96,8 @@ export function squadGroups(
 ): { group: PositionGroup; players: PlayerSummary[] }[] {
   const by = new Map<PositionGroup, PlayerSummary[]>();
   for (const p of players) {
-    const g = (POSITION_ORDER as readonly string[]).includes(p.position ?? "")
-      ? (p.position as PositionGroup)
-      : "Other";
+    // the provider gives a word on a profile («Attacker») and a letter on a line-up («F»): both group the same (UX-327)
+    const g: PositionGroup = positionKey(p.position) ?? "Other";
     by.set(g, [...(by.get(g) ?? []), p]);
   }
   return [...POSITION_ORDER, "Other" as const]

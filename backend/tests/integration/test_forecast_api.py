@@ -64,26 +64,46 @@ def test_a_user_gets_nothing_until_the_owner_decides_and_then_only_the_forecast(
     assert body["data"]["families"] is None, "nor what the families forecast: that is research, and the preview's"
     assert body["data"]["forecast"]["status"] == "ok"
     markets = markets_of(body)
-    assert list(markets) == ["1X2", "OU", "BTTS"], "the result first, then the total, then both teams to score"
-    assert {m: markets[m]["calibration"] for m in markets} == {"1X2": "UNCALIBRATED", "OU": "CALIBRATED", "BTTS": "UNCALIBRATED"}
-    assert {m: markets[m]["basis"] for m in markets} == {"1X2": "no_champion", "OU": "champion", "BTTS": "no_champion"}
+    # IA-394 (the owner, 15-dec-2026: «NO PUBLICAR PROBABILIDADES SIN CALIBRAR»): of the three, a reader gets the calibrated one only
+    assert list(markets) == ["OU"], "the result and both teams to score have no champion: the model's own number is never a reader's"
+    assert {m: markets[m]["calibration"] for m in markets} == {"OU": "CALIBRATED"}
+    assert {m: markets[m]["basis"] for m in markets} == {"OU": "champion"}
     for market, m in markets.items():
         outcomes = m["outcomes"]
         assert sum(float(o["probability"]) for o in outcomes) == pytest.approx(1.0, abs=1e-5), market
         assert [o["selection"] for o in outcomes] == list(next(s for (k, _), s in SHEET.items() if k == market))
         assert sum(1 for o in outcomes if o["likely"]) == 1 and max(outcomes, key=lambda o: float(o["probability"]))["likely"]
-        assert all(o["low"] is not None and float(o["low"]) <= float(o["probability"]) <= float(o["high"]) for o in outcomes)
+        assert all(o["low"] is None and o["high"] is None for o in outcomes), (
+            "IA-476: the stored interval is the model's passed through the calibrator, not the uncertainty of what a reader reads")
         assert all(o["fair_odds"] is None and o["model_probability"] is None for o in outcomes), (
             "a user is never shown a number that reads as odds to take")
     assert all(m["model"] is None for m in markets.values()), "an internal model's name is not a reader's word (A9)"
-    assert {o["selection"] for o in markets["1X2"]["outcomes"] if o["likely"]} == {"Home"}
     assert body["meta"]["data_as_of"] is not None
+    preview = client(db, "SUPER_ADMIN", monkeypatch, users=True).get(url(fid, preview=True)).json()
+    assert all(o["low"] is not None and float(o["low"]) <= float(o["probability"]) <= float(o["high"])
+               for o in markets_of(preview)["OU"]["outcomes"]), "IA-476: the Admin Console's preview keeps the stored interval"
 
     # the preview is not a user's to ask for, whether or not users see the forecast
     for users in (False, True):
         refused = client(db, "USER", monkeypatch, users=users).get(url(fid, preview=True))
         assert refused.status_code == 403, "403 for an account without the shadow-preview permission"
         assert "fair_odds" not in refused.text and "Home" not in refused.text
+
+
+def test_a_reader_never_gets_the_models_own_number_ia394(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-394: a match whose every market lacks a champion calibrator has, for a reader, no forecast to show - said with its own code;
+    the Admin Console's preview still sees each market, labelled as before."""
+    fid = forecast_world(world, champion=False)
+    body = client(db, "USER", monkeypatch, users=True).get(url(fid)).json()
+    assert body["status"] == "ok"
+    section = body["data"]["forecast"]
+    assert (section["status"], section["code"], section["data"]) == ("not_available", "not_calibrated", [])
+    assert section["reason"], "said, not left blank"
+    assert "probability" not in str(section), "not one figure of the model reaches the reader"
+    preview = client(db, "SUPER_ADMIN", monkeypatch, users=True).get(url(fid, preview=True)).json()
+    assert list(markets_of(preview)) == ["1X2", "OU", "BTTS"]
+    assert {m["calibration"] for m in markets_of(preview).values()} == {"UNCALIBRATED"}, "the owner still sees them, labelled"
 
 
 def test_without_its_line_the_switch_is_on_since_a9_and_an_unreadable_value_hides(

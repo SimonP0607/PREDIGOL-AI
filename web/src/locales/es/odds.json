@@ -121,7 +121,9 @@
     "byBookNote": "Las casas no publican su propia hora: la hora es la de la última lectura de PrediGol de esos partidos."
   },
   "byMatch": {
-    "subtitle": "La mejor cuota de cada selección, entre {count} casas.",
+    "subtitle_one": "La mejor cuota de cada selección, en {count} casa.",
+    "subtitle_other": "La mejor cuota de cada selección, entre {count} casas.",
+    "subtitleNone": "La mejor cuota de cada selección y su casa.",
     "mode": {
       "label": "Ver las cuotas",
       "byMatch": "Por partido",

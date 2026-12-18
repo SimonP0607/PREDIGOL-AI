@@ -25,7 +25,10 @@
     "none": "This competition has no stored table (cups and friendlies usually have none).",
     "stage": "Stage of the season",
     "other": "Other tables",
-    "source": "Source: the table the data provider sends, by stage."
+    "source": "Source: the table the data provider sends, by stage.",
+    "groups_one": "One group",
+    "groups_other": "{count} groups: each side plays the others in its group.",
+    "groupLabel": "{table} · group {n} of {count}"
   },
   "tables": {
     "title": "The tables that decide the year",

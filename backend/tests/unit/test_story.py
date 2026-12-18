@@ -6,7 +6,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from fbi.api.services import story
+from fbi.api.services import reading, story
 
 MU, LIV = "Manchester United", "Liverpool"
 
@@ -154,3 +154,38 @@ def test_the_news_keys_are_the_same_whether_the_claim_or_its_md5_is_given() -> N
     assert story.news_keys(None) == () and story.news_keys("nonsense") == ()
     # the md5 is the database's: md5() of the same text
     assert story.claim_md5("hola") == "4d186321c1a7f0f354b297e8914ab240"
+
+
+def test_the_scorer_of_a_story_is_the_one_with_most_goals_in_the_latest_matches_ia349() -> None:
+    """IA-349 (the packet of Brentford v Manchester City, 5-dic-2026): the dossier lists the six who weighed most in the side's last ten
+    matches, most minutes first - K. Ajer (2 goals) before Igor Thiago and K. Lewis-Potter (3 each). The fact told the first with a
+    goal, and the chronicle called him «máximo goleador»."""
+    listed = [{"name": "K. Ajer", "goals": 2, "minutes": 829, "apps": 10}, {"name": "V. Janelt", "goals": 1, "minutes": 802, "apps": 9},
+              {"name": "M. Kayode", "goals": 0, "minutes": 846, "apps": 10}, {"name": "Igor Thiago", "goals": 3, "minutes": 563, "apps": 7},
+              {"name": "J. Anthony", "goals": 1, "minutes": 607, "apps": 9}, {"name": "K. Lewis-Potter", "goals": 3, "minutes": 695, "apps": 9}]
+    content = {**CONTENT, "dossier": {"players": {"home": listed, "away": [{"name": "G. Donnarumma", "goals": 0, "minutes": 810, "apps": 9}]}}}
+    scorers = [f for f in told(content).facts if f.code == "top_scorer"]
+    assert [(f.params["side"], f.params["player"], f.params["goals"], f.params["matches"], f.params["minutes"]) for f in scorers] == [
+        ("home", "Igor Thiago", 3, 7, 563)], "the most goals; level on goals, the one listed first; a side nobody scored for has no fact"
+
+    def who(players: Any) -> Any:
+        return (reading.recent_scorer(players) or {}).get("name")
+
+    assert who(listed[:3]) == "K. Ajer" and who(None) is None and who([]) is None
+    assert who([{"name": "A", "goals": 2, "apps": 9}, {"name": "B", "goals": 2, "apps": 1}]) == "A", (
+        "level on goals: the one the dossier lists first - two goals in his only match are not preferred to a regular's")
+    assert who([{"name": "A", "goals": 1, "apps": 9}, {"name": "B", "goals": 1, "apps": 1}]) is None, "one goal is no scorer to tell"
+    assert who([{"goals": 4}, "x", {"name": "C", "goals": "2"}]) == "C", "a shape is never trusted"
+
+
+def test_a_name_is_written_with_its_apostrophe_ia350() -> None:
+    """IA-350: the provider sends «N&apos;Diaye»; the facts a reader sees, and the checks of a chronicle, have «N'Diaye»."""
+    content = copy.deepcopy(CONTENT)
+    content["absences"]["home"]["players"] = [{"name": "A. N&apos;Diaye", "type": "Missing Fixture", "reason": "Knee Injury", "key": True}]
+    content["dossier"] = {"players": {"home": [{"name": "G. O&apos;Donkor", "goals": 2, "minutes": 90, "apps": 1}], "away": []}}
+    facts = told(content).facts
+    assert [f.params["player"] for f in facts if f.code == "absence" and f.section == "home"] == ["A. N'Diaye"]
+    assert [f.params["player"] for f in facts if f.code == "top_scorer"] == ["G. O'Donkor"]
+    assert [f.params["players"] for f in facts if f.code == "key_absences" and f.params["side"] == "home"] == [["A. N'Diaye"]]
+    assert reading.spelled("Mohamed Salah") == "Mohamed Salah" and reading.spelled(" K. N&apos;Sor ") == "K. N'Sor"
+

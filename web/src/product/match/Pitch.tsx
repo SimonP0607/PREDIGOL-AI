@@ -8,6 +8,7 @@ import { t, translateOr } from "@/lib/i18n";
 import type { LineupPlayer, Side, TeamLineup } from "@/lib/api/v1/types_center";
 import type { TeamRef } from "@/lib/api/v1/types";
 import { fmtDecimal, pitchName, pitchSpots, type PitchSpot } from "./model";
+import { plainName } from "@/lib/plainName";
 
 function position(code: string | null): string {
   return code ? translateOr(`match.lineups.position.${code}`, code) : "—";
@@ -73,7 +74,7 @@ function Marker({
     <div
       className="absolute flex w-[4.1rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 sm:w-20"
       style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-      title={`${p.number ?? ""} ${p.name ?? ""} · ${position(p.position)}`.trim()}
+      title={`${p.number ?? ""} ${plainName(p.name) ?? ""} · ${position(p.position)}`.trim()}
     >
       {layered && badge !== null ? (
         <span
@@ -104,7 +105,12 @@ function Marker({
       <span
         className={cn(
           "max-w-full truncate rounded bg-background/70 px-1 font-medium leading-4 text-foreground",
-          layered ? "text-caption" : "text-[0.62rem] sm:text-[0.68rem]",
+          // five across a 390 pitch leave ~66 px a name: «D. Larrubia» fits at 11 px, not at 12. The pitch never grows past 25rem;
+          // from 640 px a name too long for its 80 px slot goes on two lines instead of being cut - in production on 13-dic
+          // «O. Vlachodimos» (82 px) and «G. Kochorashvili» (85 px) lost 2 to 5 px to the ellipsis
+          layered
+            ? "text-[0.6875rem] tracking-tight sm:line-clamp-2 sm:whitespace-normal sm:text-center"
+            : "text-[0.62rem] sm:text-[0.68rem]",
         )}
       >
         {name}

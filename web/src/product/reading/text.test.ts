@@ -251,7 +251,7 @@ describe("what the sentences say", () => {
       "Nacional fuera: 1G 0E 0P en 1 partido.",
       "Nacional genera 1,20 xG y concede 0,80 (en 1 partido con estadísticas).",
       "Nacional suma 1 partido sin perder.",
-      "Nacional: Dorlan Pabón lleva 1 gol en 1 minuto.",
+      "Nacional: Dorlan Pabón lleva 1 gol en 1 minuto de los últimos partidos.",
       "El mercado da 40 % a la victoria de Nacional (1 casa).",
       "El cara a cara dice poco: 1 partido, con poco peso para este partido.",
       "Si gana Nacional: Nacional sumaría 1 punto (puesto 1.º) y Millonarios, 0 (puesto 2.º).",
@@ -286,7 +286,9 @@ describe("what the sentences say", () => {
     expect(factText(SAMPLES[18]!)).toBe(
       "Cara a cara (90 minutos): 8 partidos, 2 victorias de Nacional, 3 empates y 3 de Millonarios.",
     );
-    expect(factText(SAMPLES[19]!)).toBe("Nacional: Dorlan Pabón lleva 7 goles en 900 minutos.");
+    expect(factText(SAMPLES[19]!)).toBe(
+      "Nacional: Dorlan Pabón lleva 7 goles en 900 minutos de los últimos partidos.",
+    );
   });
 
   test("the head to head has no «efectivos» for the reader: the effective count stays in the API", () => {
@@ -375,6 +377,127 @@ describe("what the sentences say", () => {
     expect(factText(f("not_checked", { blocks: ["nothing_we_know"] }))).toBeNull();
     expect(factText(f("form", { team: "Nacional" }))).toBeNull();
     expect(factText(f("rumours", { count: 0 }))).toBeNull();
+  });
+});
+
+describe("the contracts of Intelligence of 11-dic-2026: the recent scorer and the places of the table", () => {
+  test("IA-349: the goals of the latest matches, said as such - never a season's, never «máximo goleador»", () => {
+    const recent = factText(
+      f("top_scorer", {
+        team: "Nacional",
+        player: "Dorlan Pabón",
+        goals: 4,
+        minutes: 707,
+        matches: 8,
+      }),
+    );
+    expect(recent).toBe("Nacional: Dorlan Pabón lleva 4 goles en 8 partidos recientes.");
+    expect(
+      factText(f("top_scorer", { team: "Nacional", player: "Dorlan Pabón", goals: 2, matches: 1 })),
+    ).toBe("Nacional: Dorlan Pabón lleva 2 goles en 1 partido reciente.");
+    // a fact read before IA-349 (no `matches`) still says they are the latest matches' goals
+    expect(
+      factText(
+        f("top_scorer", { team: "Nacional", player: "Dorlan Pabón", goals: 3, minutes: 707 }),
+      ),
+    ).toBe("Nacional: Dorlan Pabón lleva 3 goles en 707 minutos de los últimos partidos.");
+    for (const s of strings({ facts: esMatch.facts })) expect(s).not.toMatch(/máximo goleador/i);
+    setLocale("en");
+    expect(
+      factText(f("top_scorer", { team: "Nacional", player: "Dorlan Pabón", goals: 4, matches: 8 })),
+    ).toBe("Nacional: Dorlan Pabón has 4 goals in 8 recent matches.");
+  });
+
+  test("with the concrete place (FBI_CONTEXT_PLACES on) the sentence names it, as the chronicle does", () => {
+    expect(
+      factText(f("stakes_zone", { team: "Sevilla", rank: 5, zone: "europe", place: "uel" })),
+    ).toBe("Sevilla (5.º) está en puestos de Europa League.");
+    expect(
+      factText(
+        f("stakes_gap_up", { team: "Blackburn", gap: 1, zone: "promotion", place: "playoff" }),
+      ),
+    ).toBe("Blackburn está a 1 punto de los puestos de playoff de ascenso.");
+    expect(
+      factText(f("stakes_gap_up", { team: "Twente", gap: 3, zone: "europe", place: "playoff" })),
+    ).toBe("Twente está a 3 puntos de los puestos de playoff por una plaza internacional.");
+    expect(
+      factText(
+        f("stakes_gap_up", { team: "Al Ain", gap: 3, zone: "europe", place: "continental" }),
+      ),
+    ).toBe("Al Ain está a 3 puntos de las plazas internacionales.");
+    expect(
+      factText(
+        f("stakes_gap_down", {
+          team: "Amarante",
+          gap: 2,
+          zone: "relegation",
+          place: "relegation_playoff",
+        }),
+      ),
+    ).toBe("Amarante le saca 2 puntos a los puestos de playoff de permanencia.");
+    // UX-325: no distance is a tie, as the chronicle says it (Al-Nassr and Colchester in production on 15-dic)
+    expect(
+      factText(f("stakes_gap_up", { team: "Al-Nassr", gap: 0, zone: "title", place: "title" })),
+    ).toBe("Al-Nassr está igualado a puntos con la zona de título.");
+    expect(
+      factText(
+        f("stakes_gap_down", {
+          team: "Colchester",
+          gap: 0,
+          zone: "relegation",
+          place: "relegation",
+        }),
+      ),
+    ).toBe("Colchester está igualado a puntos con los puestos de descenso directo.");
+    expect(
+      factText(f("stakes_pressure", { team: "Sevilla", pressure: "europe", place: "ucl" })),
+    ).toBe("Sevilla pelea por los puestos de Champions League.");
+  });
+
+  test("a place that is not of the fact's zone, or one the page does not know, keeps the zone's sentence", () => {
+    expect(
+      factText(f("stakes_zone", { team: "Sevilla", rank: 5, zone: "europe", place: "relegation" })),
+    ).toBe("Sevilla (5.º) está en la zona de plazas internacionales.");
+    expect(
+      factText(f("stakes_zone", { team: "Sevilla", rank: 5, zone: "europe", place: "mars_cup" })),
+    ).toBe("Sevilla (5.º) está en la zona de plazas internacionales.");
+    // the leader keeps «zona de título»: the title is no place with words of its own
+    expect(
+      factText(f("stakes_zone", { team: "Nacional", rank: 1, zone: "title", place: "title" })),
+    ).toBe("Nacional (1.º) está en la zona de título.");
+    // a side fighting relegation fights NOT to go down: its place never turns it into «pelea por los puestos de descenso»
+    expect(
+      factText(
+        f("stakes_pressure", { team: "Watford", pressure: "relegation", place: "relegation" }),
+      ),
+    ).toBe("Watford pelea por no descender.");
+  });
+
+  test("the zone of the own tournament's next phase (Primera A, Liga MX, MLS) has its words, and its pressure too", () => {
+    expect(factText(f("stakes_zone", { team: "Bucaramanga", rank: 2, zone: "playoff" }))).toBe(
+      "Bucaramanga (2.º) está en la zona de clasificación a la siguiente fase.",
+    );
+    expect(factText(f("stakes_gap_up", { team: "Millonarios", gap: 2, zone: "playoff" }))).toBe(
+      "Millonarios está a 2 puntos de la zona de clasificación a la siguiente fase.",
+    );
+    expect(factText(f("stakes_pressure", { team: "Pumas", pressure: "playoff" }))).toBe(
+      "Pumas pelea por clasificar a la siguiente fase.",
+    );
+  });
+
+  test("in English", () => {
+    setLocale("en");
+    expect(
+      factText(f("stakes_zone", { team: "Sevilla", rank: 5, zone: "europe", place: "uel" })),
+    ).toBe("Sevilla (5) is in the Europa League places.");
+    expect(
+      factText(
+        f("stakes_gap_down", { team: "Watford", gap: 1, zone: "relegation", place: "relegation" }),
+      ),
+    ).toBe("Watford is 1 point clear of the automatic relegation places.");
+    expect(factText(f("stakes_zone", { team: "Pumas", rank: 7, zone: "playoff" }))).toBe(
+      "Pumas (7) is in the next-phase qualification zone.",
+    );
   });
 });
 

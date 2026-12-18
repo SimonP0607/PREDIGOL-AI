@@ -169,60 +169,6 @@
           "missing_reason": "no_entregado",
           "expected_piece": "AD-B06"
         }
-      },
-      {
-        "market": "BTTS",
-        "line": 0.0,
-        "outcome": "yes",
-        "probability": {
-          "value": 0.56,
-          "pct": 56,
-          "interval_pct": {
-            "missing_reason": "sin_datos"
-          },
-          "calibration": "sin_calibrar",
-          "as_of": "2026-11-21T10:45:00Z",
-          "evaluation": {
-            "missing_reason": "no_entregado",
-            "expected_piece": "AD-D06"
-          },
-          "evaluation_version": {
-            "missing_reason": "no_entregado",
-            "expected_piece": "AD-D06"
-          },
-          "origin": "forecast-v1"
-        },
-        "price": {
-          "missing_reason": "no_entregado",
-          "expected_piece": "AD-B06"
-        }
-      },
-      {
-        "market": "BTTS",
-        "line": 0.0,
-        "outcome": "no",
-        "probability": {
-          "value": 0.44,
-          "pct": 44,
-          "interval_pct": {
-            "missing_reason": "sin_datos"
-          },
-          "calibration": "sin_calibrar",
-          "as_of": "2026-11-21T10:45:00Z",
-          "evaluation": {
-            "missing_reason": "no_entregado",
-            "expected_piece": "AD-D06"
-          },
-          "evaluation_version": {
-            "missing_reason": "no_entregado",
-            "expected_piece": "AD-D06"
-          },
-          "origin": "forecast-v1"
-        },
-        "price": {
-          "missing_reason": "no_entregado",
-          "expected_piece": "AD-B06"
-        }
       }
     ]
   },

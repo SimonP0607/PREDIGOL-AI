@@ -151,6 +151,18 @@ def test_the_rows_of_a_match_are_read_together() -> None:
     assert (never.searched, never.searched_at, never.searches, never.sources_read, never.passes) == (False, None, 0, 0, ("none",))
 
 
+def test_a_match_keeps_apart_whether_its_pass_before_kick_off_read_the_web_and_why_not_ia440() -> None:
+    dawn_only = reg.match_of([a_row(7, "first", searched=True, searches=2, pages=3),
+                              a_row(7, "pre", searched=False, reason="presupuesto_de_la_pasada", at=T0 + timedelta(hours=4)),
+                              a_row(7, "final", searched=False, reason="pasada_sin_busqueda", at=T0 + timedelta(hours=7))])
+    assert dawn_only.searched and not dawn_only.refreshed and dawn_only.refresh_reasons == ("presupuesto_de_la_pasada",)
+    assert dawn_only.reasons == ("presupuesto_de_la_pasada", "pasada_sin_busqueda"), "the reasons of every pass, as before"
+    again = reg.match_of([a_row(7, "first", searched=True, searches=1), a_row(7, "pre", searched=True, searches=1, at=T0 + timedelta(hours=4))])
+    assert again.refreshed and again.refresh_reasons == ()
+    no_pre = reg.match_of([a_row(9, "first", searched=False, reason="sin_cupo")])
+    assert not no_pre.refreshed and no_pre.refresh_reasons == (), "the reason of the first pass is not the one before kick-off"
+
+
 def test_the_day_counts_each_unsearched_match_once_by_the_reason_of_its_last_row() -> None:
     matches = (reg.match_of([a_row(1, "first", searched=False, reason="sin_cupo"), a_row(1, "final", searched=False, reason="pasada_sin_busqueda")]),
                reg.match_of([a_row(2, "first", searched=False, reason="sin_cupo")]),
@@ -173,17 +185,19 @@ def test_the_facts_of_a_pass_are_read_with_the_question_every_reader_of_the_evid
 
 
 def test_nothing_reads_the_register_to_decide() -> None:
-    """Its readers are the report, the owner's private route, its own writer in the cycle and - the consumer the plan named for it - the loader
-    of the content plan of six questions (RP-7.1), which asks whether a match was searched before a text may say so: no pick, forecast, model or
-    page imports it."""
+    """Its readers are the report, the owner's private route, its own writer in the cycle, the owner's Telegram messages of Exa's cuts (IA-402),
+    which count what it says, and - the consumer the plan named for it - the loader of the content plan of six questions (RP-7.1), which asks
+    whether a match was searched before a text may say so: no pick, forecast, model or page imports it."""
     src = Path(__file__).resolve().parents[2]
     readers = sorted(str(p.relative_to(src)) for root in ("src", "apps", "scripts") for p in (src / root).rglob("*.py")
                      if re.search(r"coverage_registry|ai\.research_coverage", p.read_text(encoding="utf-8")))
-    assert readers == ["scripts/ia_research_coverage.py", "src/fbi/ai/coverage_registry.py", "src/fbi/ai/cycle.py",
+    assert readers == ["scripts/ia_research_coverage.py", "src/fbi/ai/coverage_registry.py", "src/fbi/ai/cycle.py", "src/fbi/ai/exa_cuts.py",
                        "src/fbi/api/contracts/research_coverage.py", "src/fbi/api/services/research_coverage.py",
                        "src/fbi/chronicle/plan_v2_inputs.py"]
     loader = (src / "src/fbi/chronicle/plan_v2_inputs.py").read_text(encoding="utf-8")
     assert set(re.findall(r"coverage_registry\.(\w+)", loader)) == {"of_fixture", "Match"}, "it asks what the register holds of one match; it never writes"
+    cuts = (src / "src/fbi/ai/exa_cuts.py").read_text(encoding="utf-8")
+    assert set(re.findall(r"coverage_registry\.(\w+)", cuts)) == {"day_of"}, "IA-402: the owner's messages of Exa's cuts count what it says"
     code = inspect.getsource(reg)
     assert code.count("INSERT INTO") == 1 and "UPDATE " not in code.split('"""', 2)[2] and "DELETE" not in code
     in_cycle = inspect.getsource(cycle)

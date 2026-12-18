@@ -105,7 +105,9 @@ describe("PrediGol Intelligence, before kick-off", () => {
     expect(html).toContain('data-testid="intelligence-block"');
     expect(html).toContain("PrediGol Intelligence");
     expect(html).toContain('data-testid="reading-see-all"');
-    expect(html).toContain("Ver la crónica completa");
+    // without a chronicle the way is to the analysis, never to «la crónica completa» (13-dic-2026)
+    expect(html).toContain("Ver el análisis completo");
+    expect(html).not.toContain("Ver la crónica completa");
     // the round as the header reads it
     expect(html).toContain("Partido de La Liga (Jornada 12).");
   });
@@ -176,6 +178,36 @@ describe("PrediGol Intelligence, before kick-off", () => {
     expect(html).not.toContain("El Valencia llega con dudas.");
     expect(html).not.toContain('data-testid="reading-fact"');
     expect(html.split('data-testid="reading-lead"').length - 1).toBe(1);
+    // the AI's chronicle says so, and the way to Análisis is to «la crónica completa»
+    expect(html).toContain('data-level="full"');
+    expect(html).toContain("Redactado con IA");
+    expect(html).toContain("Ver la crónica completa");
+  });
+
+  test("IA-343: a data summary the code wrote is never presented as the AI's chronicle", () => {
+    const basic = { ...NARRATIVE!, version: "user-narrative-v0", level: "basic" as const };
+    const html = render(NONE, reading({ ...READING, narrative: basic }));
+    expect(html).toContain('data-testid="reading-narrative-lead"');
+    expect(html).toContain('data-level="basic"');
+    expect(html).toContain("Resumen de datos de PrediGol, sin redacción de IA");
+    expect(html).not.toContain("Redactado con IA");
+    expect(html).toContain("Ver el resumen completo");
+    expect(html).not.toContain("Ver la crónica completa");
+  });
+
+  test("a match without data enough for a story says so, never as a chronicle; a pending one says nothing more", () => {
+    const insufficient = render(NONE, reading({ ...READING, narrative_state: "insufficient" }));
+    expect(insufficient).toContain('data-testid="reading-insufficient"');
+    expect(insufficient).toContain("Todavía no hay datos suficientes para contar este partido.");
+    expect(insufficient).not.toContain("reading-narrative");
+    const pending = render(NONE, reading({ ...READING, narrative_state: "pending" }));
+    expect(pending).not.toContain('data-testid="reading-insufficient"');
+    // a state that says insufficient beside a chronicle shows the chronicle: the note is only for a match without one
+    const both = render(
+      NONE,
+      reading({ ...READING, narrative: NARRATIVE, narrative_state: "insufficient" }),
+    );
+    expect(both).not.toContain('data-testid="reading-insufficient"');
   });
 
   test("one reading: without a chronicle, the structured one - never the chronicle", () => {
@@ -197,7 +229,7 @@ describe("PrediGol Intelligence, before kick-off", () => {
     setLocale("en");
     const html = render({ status: "success", picks: [pick(11)], shadow: false, top: [] });
     expect(html).toContain("Published picks");
-    expect(html).toContain("See the full chronicle");
+    expect(html).toContain("See the full analysis");
     expect(html).toContain("PrediGol&#x27;s reading of this match");
     expect(html).toContain("A La Liga match (Matchday 12).");
   });

@@ -7,7 +7,7 @@ from fbi.core import match_state
 FIXTURE = """
 SELECT f.id, f.kickoff_at, f.status_group, f.round, f.competition_season_id, f.home_team_id, f.away_team_id,
        th.name AS home, ta.name AS away, th.provider_team_id AS home_pid, ta.provider_team_id AS away_pid,
-       cs.season, c.provider_league_id
+       cs.season, c.provider_league_id, c.country AS competition_country
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
@@ -604,6 +604,18 @@ SELECT rounds, observed_at FROM core.season_current_round WHERE competition_seas
  ORDER BY observed_at DESC LIMIT 1
 """
 
+STAGE_CALENDAR = """
+SELECT (cs.id = %(cs)s) AS now, f.round, f.home_team_id, f.away_team_id, f.status_group
+  FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+ WHERE f.status_group <> 'cancelled'
+   AND (cs.id = %(cs)s OR cs.id = (
+        SELECT p.id FROM core.competition_seasons p JOIN core.competition_seasons mine ON mine.id = %(cs)s
+         WHERE p.competition_id = mine.competition_id AND p.season < mine.season ORDER BY p.season DESC LIMIT 1))
+"""
+"""PM-05-08 (BE-121): every match of the season and of the season before it, by its round - the calendar a league stage has. The same
+matches as ``fbi.ai.packet.STAGE_SQL`` (IA-347), so that «Jornada X de Y» and the chronicle agree on whether a calendar is whole. A
+cancelled match is no part of a calendar."""
+
 REFERENCE_CHECK = """
 SELECT max(checked_at) AS checked_at FROM core.reference_checks WHERE feed = %(feed)s AND target = %(key)s
 """
@@ -677,6 +689,12 @@ SELECT cs.id, cs.season FROM core.competition_seasons cs
    AND EXISTS (SELECT 1 FROM core.standings s WHERE s.competition_season_id = cs.id)
  ORDER BY cs.season DESC
 """
+
+COMPETITION_ZONE_KEY = """
+SELECT c.provider_league_id, c.country FROM core.competitions c WHERE c.id = %(c)s
+"""
+"""IA-391: what a competition's table zones are read with - the provider's league id (``fbi.ai.context.REVIEWED_ZONES``) and the
+country (its confederation, ``fbi.competitions.confederation``)."""
 
 COMPETITION_TABLE = """
 SELECT s.group_key, s.rank, s.team_id, t.name AS team, t.logo_url AS team_logo, s.played, s.wins, s.draws,

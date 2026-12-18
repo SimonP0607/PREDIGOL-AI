@@ -39,7 +39,7 @@ def test_a_verdict_on_a_registered_protocol_is_written_with_its_fingerprint_and_
 def test_a_verdict_without_a_prior_protocol_is_refused_and_nothing_is_written(db: psycopg.Connection[Any]) -> None:
     before = db.execute("SELECT count(*) FROM analytics.experiment_verdicts").fetchone()
     with pytest.raises(exp_protocol.ProtocolRefusedError, match="no hay protocolo"):
-        verdicts.record(db, "EXP-E9", decided(), claimed_fingerprint="0" * 64, computed_at=NOW)
+        verdicts.record(db, "EXP-E12", decided(), claimed_fingerprint="0" * 64, computed_at=NOW)
     with pytest.raises(exp_protocol.ProtocolRefusedError, match="huella"):
         verdicts.record(db, "EXP-E1", decided(), claimed_fingerprint="f" * 64, computed_at=NOW)
     with pytest.raises(exp_protocol.ProtocolRefusedError, match="anterior a la firma"):

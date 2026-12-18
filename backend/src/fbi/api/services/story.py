@@ -27,12 +27,14 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Final
 
+from fbi.ai import context as ctx
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import reading as reading_service
+from fbi.competitions import stages
 
 STORY_VERSION: Final = "story-v1"
 SIDES: Final = ("home", "away")
@@ -129,6 +131,14 @@ class Story:
                 "caps": dict(self.caps)}
         return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str,
                                          separators=(",", ":")).encode()).hexdigest()
+
+    @property
+    def unranked(self) -> str:
+        """IA-352: the identity of this story without the facts only the code tells (``CODE_ONLY``: each side's position, and since
+        IA-354 what the match would change in the table, since IA-372 that it is the last match of the stage) - what its ``hash`` was
+        before they were facts of it, and what it is while no side has one. A chronicle written from that story tells this one too,
+        all but what only the code writes: the worker makes it this story's own (``fbi.narrative.job.carry``)."""
+        return replace(self, facts=tuple(f for f in self.facts if f.code not in CODE_ONLY)).hash
 
 
 # ── small readers of a JSON block: never trust a shape, never invent a value ─────────────────────────────────────────
@@ -227,7 +237,7 @@ def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
             reason = re.sub(r"[^A-Za-z .'-]", "", str(p.get("reason") or "")).strip()[:40]
             doubtful = str(p.get("type") or "").startswith("Quest")
             out.append(Fact(f"P:absences.{side}.{i}", side, "absence", {
-                "side": side, "team": str(team) if team else None, "player": str(p["name"]),
+                "side": side, "team": str(team) if team else None, "player": reading_service.spelled(p["name"]),
                 "status": "doubtful" if doubtful else "out", "reason": reason or None,
                 "kind": _reason_kind(reason) if reason else "other", "key": bool(p.get("key"))}))
     return out
@@ -302,9 +312,229 @@ def _risky(facts: Sequence[Fact], news: Sequence[NewsKey]) -> bool:
             or any(n.status in ("RUMOR", "CONTRADICTORY", "PROBABLE") for n in news))
 
 
+RANK_CODE: Final = "table_rank"
+def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-352: EACH SIDE'S POSITION IN ITS TABLE - a fact of the story, not of the structured reading: the sentence the code writes
+    of a side's table starts with it (``fbi.narrative.job.side_table``); no model is sent it. The reading gives a position only to a
+    side in a zone (``stakes_zone``), so most of a table had none, and a table whose zones the provider words in no way (South
+    Africa's, the English non-league's) had no fact at all. From the packet's ``stakes``: the table of the match's own stage as
+    ``fbi.ai.context.stakes`` read it - a knock-out round, a table that is not read (several groups under one name that cannot be told
+    apart) have none. Never of a side with no match and no point in it yet (``reading.not_started``), nor in a lower part of a split
+    league whose positions may be the part's own (``reading.part_ranked_anew``)."""
+    stakes, fixture, standings = _obj(content.get("stakes")), _obj(content.get("fixture")), _obj(content.get("standings"))
+    out: list[Fact] = []
+    for side in SIDES:
+        rank, team = _int(_obj(stakes.get(side)).get("rank")), _obj(fixture.get(side)).get("name")
+        if rank is None or rank < 1 or not team or reading_service.not_started(content, side):
+            continue
+        if reading_service.part_ranked_anew(_obj(standings.get(side)), rank):
+            continue
+        out.append(Fact(f"P:stakes.{side}.rank", side, RANK_CODE, {"side": side, "team": str(team), "rank": rank}))
+    return out
+
+
+MOVE_CODE: Final = "table_move"
+LAST_CODE: Final = "stage_last_match"
+SECURED_CODE: Final = "next_phase_secured"
+ENOUGH_CODE: Final = "next_phase_enough"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE})
+"""The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
+(``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
+its code writes them, as the readers' does."""
+_UNTOLD: Final = "?"
+_WORTH: Final[dict[str | None, int]] = {"title": 3, "europe": 2, "promotion": 2, "playoff": 2, None: 1, "relegation": 0}
+"""IA-354: which of two places of a table is the better one - the top, a zone that leads up, abroad or to the competition's next phase
+(IA-374), no zone, the relegation zone."""
+
+
+def _told_zone(zone: Any, rank: Any) -> str | None:
+    """IA-354: a zone as the chronicle tells it - one of the reading's own (``reading.CHRONICLE_ZONES``: since IA-374 the places of the
+    competition's own next phase too), None for a place in no zone, and ``_UNTOLD`` for what is not told as a zone: a row the table's
+    reading does not know, and a «title» zone that is not the first place (a table with no relegation words reads «title» wherever it
+    reads «Champions»: only the 1st leads)."""
+    if zone is None:
+        return None
+    if zone not in reading_service.CHRONICLE_ZONES or (zone == "title" and _int(rank) != 1):
+        return _UNTOLD
+    return str(zone)
+
+
+def _falls_for_sure(now: str | None, after: str | None, below: Mapping[str, Any]) -> bool:
+    """IA-354: whether a side that falls with a defeat falls WHATEVER THE OTHERS DO. With every other side on today's points it is
+    out of today's zone at the best place its points allow; the others' points can only put it lower, so the fall is sure when every
+    place from that one to the last of the table (``from_there_down``, the table's own words) reads the same:
+
+      into the relegation zone   all of them are the relegation zone;
+      off the top                always: a side has more points than it, and keeps them;
+      out of a zone that leads up or abroad   none of them is that zone - and, for a promotion zone, the table has no side that
+                                 cannot go up: there the places follow the sides (``fbi.ai.context.promotion_for_the_eligible``).
+
+    Anything else is not told."""
+    zones = below.get("zones")
+    if not isinstance(zones, list) or not zones:
+        return False
+    if after == "relegation":
+        return set(zones) == {"relegation"}
+    if now == "title":
+        return True
+    if after is None and now in ("promotion", "europe", "playoff"):  # IA-374: out of the next phase's places
+        return now not in zones and not (now == "promotion" and bool(below.get("shifting")))
+    return False
+
+
+def move_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-354: WHAT THIS MATCH ALONE WOULD CHANGE IN THE TABLE FOR EACH SIDE - facts of the story for a sentence the code writes
+    (``fbi.narrative.job.moves_told``); no model is sent them. From the packet's ``table_moves`` (``fbi.ai.context.after_match``:
+    the table after each result, read by the stakes themselves, the side at every place its points allow) and its ``stakes`` (the
+    place of now). A move is a result after which EVERY ONE of those readings puts the side in the same zone, and that zone is not
+    today's. Two kinds, never mixed up:
+
+      ``up``    a win (``on: win``), or a win and a draw alike (``win_draw``), take the side to a better zone - true only WITH
+                EVERY OTHER SIDE ON TODAY'S POINTS: the sentence says so.
+      ``down``  a defeat takes it to a worse one WHATEVER THE OTHERS DO (``_falls_for_sure``): their points can only take more
+                places from it, and every place it could then hold reads the same. A fall that only holds with the others on
+                today's points is no fact.
+
+    With ``FBI_CONTEXT_PLACES`` on, the exact place of today's zone (``place_now``) and, of a climb alone, of the new one when every
+    reading agrees on it (``place``): a side that falls may fall further than that place. Nothing of a side with no match and no
+    point in its table, of a lower part of a split league counted from 1, nor of a zone that is not told as one (``_told_zone``).
+    At most one fact of each kind a side; each with the reference of the result it is told on (``P:table_moves.<side>.win``,
+    ``….loss``)."""
+    moves, stakes, fixture = _obj(content.get("table_moves")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    standings = _obj(content.get("standings"))
+    v6 = ctx.places_mode() == "on"
+    out: list[Fact] = []
+    for side in SIDES:
+        s, m, team = _obj(stakes.get(side)), _obj(moves.get(side)), _obj(fixture.get(side)).get("name")
+        rank = _int(s.get("rank"))
+        if not m or not team or rank is None or rank < 1 or reading_service.not_started(content, side) \
+                or reading_service.part_ranked_anew(_obj(standings.get(side)), rank):
+            continue
+        now = _told_zone(s.get("zone"), rank)
+        if now == _UNTOLD:
+            continue
+        place_now = _obj(s.get("places")).get("place") if v6 else None
+        after: dict[str, tuple[str | None, Any]] = {}
+        for result in ("win", "draw", "loss"):
+            listed = _obj(m.get(result)).get("places")
+            places = [_obj(x) for x in listed] if isinstance(listed, list) else []
+            if not places or not all(places):
+                continue
+            zones = {_told_zone(x.get("zone"), x.get("rank")) for x in places}
+            if len(zones) != 1 or _UNTOLD in zones:
+                continue  # the places its points allow are not all the same zone, or not one the chronicle tells
+            exact = {x.get("place") for x in places}
+            place = next(iter(exact)) if v6 and len(exact) == 1 else None
+            after[result] = (next(iter(zones)), place if place in ctx.PLACE_CODES else None)
+
+        def fact(kind: str, on: str, to: tuple[str | None, Any], side: str = side, team: Any = team, now: str | None = now,
+                 place_now: Any = place_now) -> Fact:
+            params: dict[str, Any] = {"side": side, "team": str(team), "kind": kind, "on": on, "zone_now": now, "zone": to[0]}
+            if place_now in ctx.PLACE_CODES and now is not None:
+                params["place_now"] = place_now
+            if to[1] is not None:
+                params["place"] = to[1]
+            return Fact(f"P:table_moves.{side}.{'loss' if kind == 'down' else 'win'}", side, MOVE_CODE, params)
+
+        won, drew, lost = after.get("win"), after.get("draw"), after.get("loss")
+        if won is not None and _WORTH[won[0]] > _WORTH[now]:
+            out.append(fact("up", "win_draw" if drew == won else "win", won))
+        if lost is not None and _WORTH[lost[0]] < _WORTH[now] and _falls_for_sure(
+                now, lost[0], _obj(_obj(m.get("loss")).get("from_there_down"))):
+            out.append(fact("down", "loss", (lost[0], None)))
+    return out
+
+
+LAST_STAGES: Final[dict[str, tuple[str, str]]] = {
+    "league stage": ("la fase de liga", "the league phase"), "league phase": ("la fase de liga", "the league phase"),
+    "group stage": ("la fase de grupos", "the group stage"), "regular season": ("la fase regular", "the regular season"),
+    "apertura": ("el Apertura", "the Apertura"), "clausura": ("el Clausura", "the Clausura")}
+"""IA-372: the stages whose last match is told, by the provider's name of the stage, with their words (Spanish, English). A stage
+with another name - «Championship Round», «1st Phase» - is not told: its words would be a guess."""
+_GROUP: Final = re.compile(r"^group [a-z0-9]{1,2}$")
+
+
+def stage_words(label: Any) -> tuple[str, str] | None:
+    """IA-372: the words of the stage of a round of a league or of groups («League Stage - 6» -> «la fase de liga»; «Group B - 6» ->
+    «la fase de grupos»), or None. Pure."""
+    if not isinstance(label, str) or stages.match_day_of(label) is None:
+        return None
+    stage = stages.stage_of(label)
+    if stages.classify(stage, numbered=True).role not in ("league", "group"):
+        return None
+    name = stage.strip().lower()
+    return LAST_STAGES.get(name) or (LAST_STAGES["group stage"] if _GROUP.match(name) else None)
+
+
+def last_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-372 (PM-05-08, «la importancia del partido»): THIS IS BOTH SIDES' LAST MATCH OF THE STAGE - a fact of the story for a sentence
+    the code writes (``fbi.narrative.job.last_told``); no model is sent it. From the packet's ``stakes``: each side has one match left
+    in the stage, this one (``remaining``: the side's matches of the stage from this one on, postponed ones included), and the calendar
+    it was counted on is known to be the whole stage (``settled`` known: ``fbi.ai.context.nothing_left`` says nothing of a calendar
+    not known to be whole, IA-347 - the provider held 16 of the 30 rounds of the UAE's Division 1 on 11-dic-2026). Both sides or none:
+    the sentence is of the match. The stage is named only when its words are known (``stage_words``). One fact a side, with the
+    reference of its matches left (``P:stakes.<side>.remaining``)."""
+    stakes, fixture = _obj(content.get("stakes")), _obj(content.get("fixture"))
+    words = stage_words(fixture.get("round"))
+    if words is None:
+        return []
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
+        if _int(s.get("remaining")) != 1 or s.get("settled") is None or not team or reading_service.not_started(content, side):
+            return []
+        out.append(Fact(f"P:stakes.{side}.remaining", side, LAST_CODE,
+                        {"side": side, "team": str(team), "remaining": 1, "stage_es": words[0], "stage_en": words[1]}))
+    return out
+
+
+def secured_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-376: A SIDE THAT CAN NO LONGER FINISH OUTSIDE THE PLACES OF THE COMPETITION'S OWN NEXT PHASE - a fact of the story for a
+    sentence the code writes (``fbi.narrative.job.secured_told``); no model is sent it. From the packet's ``table_secured``
+    (``fbi.ai.context.next_phase_secured``: proved with every match left counted and ties against the claim). Only of a side the
+    stakes read in those places (``stakes.zone`` = ``playoff``) and for which they do not already say that nothing can change for it
+    (``pressure`` = ``settled``: the table's sentence then says «ya no puede salir de ella» itself). One fact a side, with the reference
+    of its block (``P:table_secured.<side>``)."""
+    block, stakes, fixture = _obj(content.get("table_secured")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
+        if block.get(side) is not True or not team or s.get("zone") != "playoff" or s.get("pressure") == "settled":
+            continue
+        if reading_service.not_started(content, side):
+            continue
+        out.append(Fact(f"P:table_secured.{side}", side, SECURED_CODE, {"side": side, "team": str(team)}))
+    return out
+
+
+ENOUGH: Final = ("draw", "win")
+"""IA-389: the results of a side's last match the packet's ``table_enough`` can name - the least one that puts it through."""
+
+
+def enough_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-389: WHAT ITS LAST MATCH OF THE STAGE MUST GIVE A SIDE TO GO THROUGH, WHATEVER THE OTHERS DO - a fact of the story for a
+    sentence the code writes (``fbi.narrative.job.enough_told``); no model is sent it. From the packet's ``table_enough``
+    (``fbi.ai.context.next_phase_with``: proved with every match left counted and ties against the claim): ``draw`` or ``win``, the least
+    result that is enough. Only of a side that has this match left in the stage and no other (``stakes.remaining`` = 1) and that the
+    stakes do not already read as settled (``pressure`` = ``settled``: nothing is left for it to win) - nor of a side already told to be
+    through (``table_secured``, IA-376). One fact a side, with the reference of its block (``P:table_enough.<side>``)."""
+    block, stakes, fixture = _obj(content.get("table_enough")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    through = _obj(content.get("table_secured"))
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team, result = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name"), block.get(side)
+        if result not in ENOUGH or not team or not s or _int(s.get("remaining")) != 1 or s.get("pressure") == "settled":
+            continue
+        if through.get(side) is True or reading_service.not_started(content, side):
+            continue
+        out.append(Fact(f"P:table_enough.{side}", side, ENOUGH_CODE, {"side": side, "team": str(team), "result": str(result)}))
+    return out
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *last_facts(content), *secured_facts(content),
+             *enough_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}

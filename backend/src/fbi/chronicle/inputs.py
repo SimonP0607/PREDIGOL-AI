@@ -150,7 +150,10 @@ def plan_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, 
     lineups = basis.content.get("lineups")
     first = cp.PlanInput(
         fixture_id=fixture_id, at=at, home=home, away=away, competition=competition, home_team_id=int(fx["home_team_id"]),
-        away_team_id=int(fx["away_team_id"]), packet_id=basis.packet_id, data_at=basis.data_at, story=told.facts, thin=told.thin,
+        away_team_id=int(fx["away_team_id"]), packet_id=basis.packet_id, data_at=basis.data_at,
+        # IA-352: the plan is made from the story it was made from before - without each side's position, a fact for the sentence the
+        # readers' chronicle writes by code (``story_service.rank_facts``)
+        story=tuple(f for f in told.facts if f.code not in story_service.CODE_ONLY), thin=told.thin,
         news=news_of(conn, basis.packet_id, fixture_id),
         lineups_confirmed=bool(lineups.get("confirmed")) if isinstance(lineups, Mapping) else None,
         scenarios=scenarios_of(conn, fixture_id, at), figures=figures_of(conn, fixture_id, at) if figures else (),

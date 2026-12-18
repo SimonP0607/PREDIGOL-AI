@@ -52,7 +52,8 @@
     "cuota": "There is no price in force from at least 3 bookmakers yet. It will appear in Odds and My parlay when there is.",
     "probabilidad": "PrediGol has not computed this probability yet. The market's price still holds.",
     "reglas": "There is no price this module can use yet. The rest of the match still holds.",
-    "group": "Not available yet: {subjects}. They will come when published."
+    "group_one": "Not available yet: {subjects}. It will come when published.",
+    "group_other": "Not available yet: {subjects}. They will come when published."
   },
   "review": {
     "title": "We are reviewing {subject}.",

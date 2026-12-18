@@ -327,7 +327,7 @@
         "model": "dixon_coles",
         "basis": "needs_price",
         "fair_odds": 1.79,
-        "readers_see": true
+        "readers_see": false
       },
       {
         "market": "BTTS",
@@ -376,7 +376,7 @@
         "model": "dixon_coles",
         "basis": "needs_price",
         "fair_odds": 2.27,
-        "readers_see": true
+        "readers_see": false
       }
     ]
   },
@@ -398,7 +398,7 @@
         "market_key": "BTTS",
         "state": "evaluable",
         "reason": "completo",
-        "readers_see": true
+        "readers_see": false
       },
       {
         "market_key": "AH",

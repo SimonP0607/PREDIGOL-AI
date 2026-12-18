@@ -319,6 +319,7 @@ export function NewsFeedPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="news-feed">
       <FrontHeader today={formatDateLong(now)} updatedAt={q.dataUpdatedAt} now={now} />
       <PageTitle
+        quiet
         title={finding ? tf("newsfront.find.title") : t("match.newsFeed.title")}
         subtitle={t("match.newsFeed.subtitle")}
       />

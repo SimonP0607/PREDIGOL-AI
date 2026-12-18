@@ -121,7 +121,9 @@
     "byBookNote": "Bookmakers do not publish their own time: the time is PrediGol's latest reading of those matches."
   },
   "byMatch": {
-    "subtitle": "The best price of each selection, across {count} bookmakers.",
+    "subtitle_one": "The best price of each selection, at {count} bookmaker.",
+    "subtitle_other": "The best price of each selection, across {count} bookmakers.",
+    "subtitleNone": "The best price of each selection and its bookmaker.",
     "mode": {
       "label": "View the odds",
       "byMatch": "By match",

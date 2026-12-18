@@ -350,7 +350,7 @@ def players_profile(conn: psycopg.Connection[Any], fids: list[int], side_of_fixt
         if r["kickoff_at"] >= kickoff - LOAD_WINDOW:
             a["minutes_14d"] += mins
     total = sum(a["minutes"] for a in acc.values()) or 1
-    out = []
+    out: list[dict[str, Any]] = []  # IA-422: mypy 2.5 reads each row's values as one union, and «-importance» no longer types
     for a in acc.values():
         if a["apps"] == 0:
             continue

@@ -5,6 +5,7 @@
  * article's words, title or picture - a news item has no picture of a third party; where a picture would go, there is the
  * monogram of its teams or a graphic of PrediGol.
  */
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Search, X } from "lucide-react";
@@ -328,7 +329,7 @@ export function Block({
   return (
     <section aria-label={title} data-testid={testId} className="space-y-2">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 className="text-subheading">{title}</h2>
+        <h2 className={SECTION_TITLE}>{title}</h2>
         {action}
       </div>
       <div className="card-surface rounded-card p-4">{children}</div>

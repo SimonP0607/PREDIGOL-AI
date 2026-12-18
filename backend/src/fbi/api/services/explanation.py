@@ -44,6 +44,7 @@ from fbi.core.clock import now as clock_now
 from fbi.parlays import engine
 from fbi.parlays.engine import GateConfig, Leg
 from fbi.picks import user_status
+from fbi.picks.argued import RULE_VERSION as ARGUED_RULE
 
 VERSION: Final = "pick-explanation-v1"
 CONTEXT_SECTIONS: Final = ("context", "data")
@@ -75,6 +76,16 @@ SELECT s.day, i.rank, i.stage, i.selected_at, i.odds, b.name AS bookmaker, i.inp
 """
 """The pick in a set of the day: the published set for a published pick, the evaluation set for a shadow pick (the preview)."""
 
+ARGUED_FIGURE_SQL = """
+SELECT i.p_model, i.p_low
+  FROM picks.daily_set_items i
+  JOIN picks.daily_sets s ON s.id = i.set_id
+ WHERE i.pick_id = %(pick)s AND s.source = 'evaluation' AND i.inputs->>'rule_version' = %(rule)s
+ ORDER BY s.day DESC, i.rank LIMIT 1
+"""
+"""IA-477: the figure a pick of the day chosen by its argument (``daily-set-v8``, ``fbi.picks.argued``) was judged and frozen with - the
+calibrated probability of Intelligence, the one its card shows. The sheet states the same number as the card, never the raw one of the scan."""
+
 REVIEW_SQL = """
 SELECT r.decision, r.output
   FROM ai.pick_reviews r
@@ -100,6 +111,12 @@ def _day(conn: Conn, r: Row, *, shadow: bool, preview: bool) -> ExplanationDay |
     return ExplanationDay(day=d["day"], rank=int(d["rank"]), stage=d["stage"], selected_at=d["selected_at"],
                           odds=Decimal(d["odds"]), bookmaker=d["bookmaker"], user_status=state.status,
                           status_reason=state.reason, context_pending=state.context_pending)
+
+
+def _argued_figure(conn: Conn, pick_id: int) -> tuple[Decimal, Decimal] | None:
+    """(the calibrated probability, its low end) frozen with the pick when ``daily-set-v8`` chose it for the evaluation set; None otherwise."""
+    d = fetch_one(conn, ARGUED_FIGURE_SQL, {"pick": pick_id, "rule": ARGUED_RULE})
+    return None if d is None else (Decimal(d["p_model"]), Decimal(d["p_low"]))
 
 
 def _review(conn: Conn, r: Row, *, at: datetime) -> ExplanationReview | None:
@@ -133,6 +150,7 @@ def pick_explanation(conn: Conn, pick_id: int, *, preview: bool, at: datetime | 
     started = kickoff <= moment  # as the list of picks: a pick is re-priced until its match's kick-off, never after
     line = Decimal(r["line"])
 
+    figure = _argued_figure(conn, pick_id) if shadow and preview else None  # IA-477: the card's number is the sheet's number
     odds_now = bookmaker_now = price_at = p_market_now = None
     value_now: bool | None = None
     if started:
@@ -146,7 +164,8 @@ def pick_explanation(conn: Conn, pick_id: int, *, preview: bool, at: datetime | 
                                     include_shadow=preview, fixture_id=fixture)
         row = next((x for x in rows if int(x["pick_id"]) == pick_id), None)
         if row is not None:
-            verdict = engine.assess(candidate_of(row), moment, GateConfig(allow_unqualified=preview))
+            judged = row if figure is None else row | {"p_model": figure[0]}
+            verdict = engine.assess(candidate_of(judged), moment, GateConfig(allow_unqualified=preview))
             value_now = isinstance(verdict, Leg)
             odds_now = row.get("best_odds")
             bookmaker_now = row.get("bookmaker")
@@ -160,7 +179,8 @@ def pick_explanation(conn: Conn, pick_id: int, *, preview: bool, at: datetime | 
 
     day = _day(conn, r, shadow=shadow, preview=preview)
     market = ExplanationMarket(
-        p_model=Decimal(r["p_model"]), p_low=r["p_low"], p_high=r["p_high"],
+        p_model=Decimal(r["p_model"]) if figure is None else figure[0], p_low=r["p_low"] if figure is None else figure[1],
+        p_high=r["p_high"] if figure is None else None,
         p_market=r["p_market_taken"] if started else p_market_now,
         published_odds=day.odds if day else Decimal(r["odds_taken"]),
         published_bookmaker=day.bookmaker if day else r["bookmaker_taken"],

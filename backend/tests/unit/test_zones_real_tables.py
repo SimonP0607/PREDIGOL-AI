@@ -62,7 +62,8 @@ TABLES = [
                                       (17, 18, "Relegation - Eerste Divisie", "relegation")]),
     ("Allsvenskan", "Allsvenskan", 16, [(1, 3, "Qualifying", "other"), (14, 14, "Relegation Playoffs", "relegation"), (15, 16, "Relegation", "relegation")]),
     ("Serie B ITA", "Serie B", 20, [(1, 2, P + "Serie A", "promotion"), (3, 4, P + "Serie B (Play Offs: Semi-finals)", "promotion"),
-                                    (5, 8, P + "Serie B (Play Offs: Quarter-finals)", "promotion"), (16, 17, "Serie B (Play Out)", "other"),
+                                    (5, 8, P + "Serie B (Play Offs: Quarter-finals)", "promotion"),
+                                    (16, 17, "Serie B (Play Out)", "relegation"),  # IA-369: the play-out is played to stay up
                                     (18, 20, "Relegation", "relegation")]),
     ("Liga MX", "Liga MX: Apertura", 18, [(1, 8, P + "Liga MX (Apertura - Play Offs: Quarter-finals)", "playoff")]),
     ("Super Lig", "Süper Lig", 18, [(1, 1, CL_LP, "title"), (2, 2, CL_Q, "europe"), (3, 3, EL_Q, "europe"), (4, 4, ECL_Q, "europe"),
@@ -98,9 +99,16 @@ TABLES = [
                                     (19, 19, "J3 League (Relegation)", "relegation"), (20, 20, "Relegation", "relegation")]),
     ("Bundesliga AUT", "Bundesliga", 12, [(1, 1, P + "Bundesliga (Championship Group)", "title"), (2, 6, P + "Bundesliga (Championship Group)", "europe"),
                                           (7, 12, "Bundesliga (Relegation Group)", "relegation")]),
-    # IA-289 (5 Dec 2026): Poland abbreviates its places; «EL Qualification» was read as «ascenso» in a first division
-    ("Ekstraklasa POL", "Ekstraklasa", 18, [(1, 2, "Qualifying", "other"), (3, 3, "EL Qualification", "other"), (4, 5, "Play-offs", "playoff"),
+    # IA-289 (5 Dec 2026): Poland abbreviates its places; «EL Qualification» was read as «ascenso» in a first division. IA-356 (12-dic-2026):
+    # and its 4th and 5th «Play-offs» as a phase of its own - the Ekstraklasa plays 34 rounds and nothing after them
+    ("Ekstraklasa POL", "Ekstraklasa", 18, [(1, 2, "Qualifying", "other"), (3, 3, "EL Qualification", "other"), (4, 5, "Play-offs", "other"),
                                             (16, 18, "Relegation", "relegation")]),
+    # IA-356 (12-dic-2026): the NB I plays 33 rounds and nothing after them either
+    ("NB I HUN", "NB I", 12, [(1, 3, "Play-offs", "other"), (11, 12, "Relegation", "relegation")]),
+    # IA-356 (12-dic-2026): the Czech Liga splits in three after its 30th round - here the words are what they say; ``stakes`` reads the
+    # whole table as split (``split_table``)
+    ("Czech Liga", "Czech Liga", 16, [(1, 6, "Play-offs", "playoff"), (7, 10, "Placement Matches", "other"),
+                                      (11, 16, "Relegation Play-offs", "relegation")]),
 ]
 
 

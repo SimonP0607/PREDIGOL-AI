@@ -49,6 +49,7 @@ SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_i
 one card per selection, whose newest pick changes every hour in evaluation; the explanation is about the selection, built before its match."""
 NEWS_SQL: Final = """
 SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e.attributes->>'result_title' AS title,
+       e.attributes->>'assertion' AS assertion,
        coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
   FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
@@ -56,7 +57,8 @@ SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e
  ORDER BY e.fixture_id, e.id DESC
 """
 """IA-276 (C-21): the news of the cards' matches a reader may be told - verified enough, not outdated, from the web or the provider (never
-an owner's note), and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``)."""
+an owner's note), and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``). IA-477: with what each asserts
+(``attributes.assertion``), so that a player who is back is not read as a risk for his side (``fbi.picks.news_link``, v2)."""
 MAX_NEWS: Final = 6
 
 
@@ -92,15 +94,16 @@ def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
     return out
 
 
-def news_of(conn: Conn, fixture_ids: Iterable[int], *, at: Any) -> dict[int, list[dict[str, Any]]]:
-    """IA-276 (C-21): each match's news, newest first, at most ``MAX_NEWS``; empty for a match without any."""
+def news_of(conn: Conn, fixture_ids: Iterable[int], *, at: Any, limit: int | None = MAX_NEWS) -> dict[int, list[dict[str, Any]]]:
+    """IA-276 (C-21): each match's news, newest first, at most ``limit`` (a card shows ``MAX_NEWS``; None: every one - IA-477, the rule of
+    the pick of the day judges them all); empty for a match without any."""
     ids = sorted({int(i) for i in fixture_ids})
     out: dict[int, list[dict[str, Any]]] = {i: [] for i in ids}
     if not ids:
         return out
     for r in fetch_all(conn, NEWS_SQL, {"fixtures": ids, "at": at, "typed": typed_visible(conn)}):
         got = out[int(r["fixture_id"])]
-        if len(got) < MAX_NEWS:
+        if limit is None or len(got) < limit:
             got.append(r)
     return out
 
@@ -128,7 +131,8 @@ def shown_claim(r: Mapping[str, Any]) -> str | None:
 def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The news of a card's match as the card shows them: what it says to THIS selection (``fbi.picks.news_link``), risks first. A piece
     of news whose sentence may not be shown (``shown_claim``) is left out, never shown as the source wrote it."""
-    out = [{"evidence_id": int(r["id"]), "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"])),
+    out = [{"evidence_id": int(r["id"]),
+            "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"]), assertion=r.get("assertion")),
             "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": claim,
             "source": r["source_name"]} for r in items if (claim := shown_claim(r)) is not None]
     order = {"riesgo": 0, "confirma": 1, "contexto": 2}

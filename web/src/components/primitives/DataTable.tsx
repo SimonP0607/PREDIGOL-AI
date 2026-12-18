@@ -16,10 +16,12 @@ export function TableShell({
   compact?: boolean;
 }) {
   // A table wider than a phone or a tablet scrolls inside its card; its edge fades where columns wait beyond it.
+  // `relative` keeps what is positioned inside the table (a level's `sr-only` words) inside this box: without it they
+  // escaped to the page and widened it on a phone (the matrix console scrolled sideways to 1016 px at 390, UX-323).
   const shell = useRef<HTMLDivElement>(null);
   useScrollCue(shell);
   return (
-    <div ref={shell} className={cn("scroll-fade w-full overflow-x-auto", className)}>
+    <div ref={shell} className={cn("scroll-fade relative w-full overflow-x-auto", className)}>
       <table
         className={cn("w-full border-collapse text-sm", compact ? "min-w-0" : "min-w-[36rem]")}
       >

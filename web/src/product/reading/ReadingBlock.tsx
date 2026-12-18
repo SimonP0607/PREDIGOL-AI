@@ -22,7 +22,7 @@
  * its key points, how the sides arrive, the key absences, what could go wrong and the conclusion. Never both.
  */
 import { useId, type ReactNode } from "react";
-import { BookOpenText, Sparkles, TriangleAlert } from "lucide-react";
+import { BookOpenText, Info, Sparkles, TriangleAlert } from "lucide-react";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
 import type {
@@ -69,6 +69,45 @@ function dataAt(iso: string): string {
   return relativeDay(iso) === "today"
     ? t("match.readingBlock.dataAt", { time: formatTime(iso) })
     : t("match.readingBlock.dataAtDay", { date: formatDateTime(iso) });
+}
+
+/**
+ * How a chronicle was written, under the title. IA-343: one the code wrote from the match's data (`level: "basic"`) is a data
+ * summary and says so, without the AI's spark: only the AI's own chronicle is «Redactado con IA».
+ */
+function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
+  if (narrative.level === "basic")
+    return <span data-level="basic">{t("match.readingBlock.narrative.basicLabel")}</span>;
+  return (
+    <span className="inline-flex items-start gap-1" data-level="full">
+      <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
+      {t("match.readingBlock.narrative.label")}
+    </span>
+  );
+}
+
+/**
+ * A match whose data cannot tell a story yet (`narrative_state: "insufficient"`, accepted from Intelligence on 13-dic-2026): said
+ * plainly, never dressed as a chronicle. A match whose chronicle is still being written says nothing more than before.
+ */
+function InsufficientNote({
+  reading,
+  played = false,
+}: {
+  reading: MatchReading;
+  played?: boolean;
+}) {
+  if (reading.narrative_state !== "insufficient" || reading.narrative) return null;
+  return (
+    <p
+      className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"
+      data-testid="reading-insufficient"
+    >
+      <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      {/* UX-325: «Todavía» only before the whistle - once the match has started there is no more to wait for */}
+      {t(played ? "match.readingBlock.insufficientPlayed" : "match.readingBlock.insufficient")}
+    </p>
+  );
 }
 
 /** The narrative's time: «Escrito con datos de las 12:30», or of a day. */
@@ -286,7 +325,13 @@ export function NarrativeBody({
           {t("match.readingBlock.narrative.sources", { names: outlets.join(", ") })}
         </Note>
       ) : null}
-      <Note testId="narrative-apart">{t("match.readingBlock.narrative.apart")}</Note>
+      <Note testId="narrative-apart">
+        {t(
+          narrative.level === "basic"
+            ? "match.readingBlock.narrative.apartBasic"
+            : "match.readingBlock.narrative.apart",
+        )}
+      </Note>
     </div>
   );
 }
@@ -317,13 +362,15 @@ function Frame({
       data-testid="match-reading"
       className="min-w-0 rounded-xl border border-border bg-card"
     >
-      <header className="flex items-start justify-between gap-3 px-4 pt-3.5">
+      {/* Lámina P04: «ANÁLISIS PREDIGOL» as the section's overline, and when it was written under it on a phone (beside it
+          the title broke into two lines and the hour into three). */}
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 pt-3.5 [&>*:last-child:not(:first-child)]:max-sm:basis-full [&>*:last-child:not(:first-child)]:max-sm:text-left">
         <div className="min-w-0">
           <h2
             id={titleId}
-            className="flex items-center gap-2 font-display text-[0.95rem] font-bold uppercase tracking-[0.08em]"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-primary"
           >
-            <BookOpenText aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+            <BookOpenText aria-hidden className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 break-words">{t("match.readingBlock.title")}</span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground" data-testid="reading-label">
@@ -346,12 +393,15 @@ export function ReadingView({
   load,
   footer,
   teams,
+  played = false,
 }: {
   load: ReadingLoad;
   /** The end of a reading shown: «¿Te sirvió?» (plan UX, B6). */
   footer?: ReactNode;
   /** The names that head the chronicle's two paragraphs. */
   teams?: ChronicleTeams | undefined;
+  /** The match has started, been played or will not be played as scheduled: «No hay datos suficientes», not «Todavía…». */
+  played?: boolean;
 }) {
   const titleId = useId();
   if (load.status === "pending") {
@@ -392,12 +442,7 @@ export function ReadingView({
     return (
       <Frame
         titleId={titleId}
-        label={
-          <span className="inline-flex items-start gap-1">
-            <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
-            {t("match.readingBlock.narrative.label")}
-          </span>
-        }
+        label={<NarrativeLabel narrative={narrative} />}
         right={
           <span
             className="shrink-0 text-right text-caption text-subtle-foreground"
@@ -431,6 +476,7 @@ export function ReadingView({
         ) : null
       }
     >
+      <InsufficientNote reading={reading} played={played} />
       {!reading.complete ? (
         <p
           className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"
@@ -463,6 +509,7 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
     <div className="space-y-2">
       <ReadingView
         load={load}
+        played={ctx.phase !== "scheduled" && ctx.phase !== "postponed"}
         teams={{
           home: ctx.match.home.name,
           away: ctx.match.away.name,
@@ -656,12 +703,8 @@ export function ReadingLeadView({
   if (narrative && lead) {
     return (
       <div className="space-y-2" data-testid="reading-lead" data-kind="narrative">
-        <p
-          className="inline-flex items-start gap-1 text-caption text-muted-foreground"
-          data-testid="reading-label"
-        >
-          <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
-          {t("match.readingBlock.narrative.label")}
+        <p className="text-caption text-muted-foreground" data-testid="reading-label">
+          <NarrativeLabel narrative={narrative} />
         </p>
         <div data-testid="reading-narrative-lead" data-section={lead.key}>
           <Paragraph section={lead} />
@@ -679,6 +722,7 @@ export function ReadingLeadView({
       <p className="text-caption text-muted-foreground" data-testid="reading-label">
         {t("match.readingBlock.label")}
       </p>
+      <InsufficientNote reading={reading} />
       {!reading.complete ? (
         <p
           className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-xs text-muted-foreground"

@@ -26,6 +26,16 @@ WHAT CHANGES
   address of an account, still that account's, becoming ``deleted-<id>@deleted.invalid``, nothing else of the row changing.
   ``grants.sql`` leaves the API INSERT and UPDATE of that one column.
 
+WHY THE SWITCH IS SET IN THE BODY (SEG-011, 7-dic-2026)
+------------------------------------------------------
+The first version put ``SET fbi.customer_maintenance = 'on'`` in the two functions' definitions. Since PostgreSQL 15 a ``SET``
+clause of ``CREATE FUNCTION`` on a placeholder variable (``fbi.*``, which no extension registers) needs a superuser or a
+``GRANT SET ON PARAMETER``: production's owner ``fbi`` is NOSUPERUSER, so the deploy of 6-dic failed here twice ("permission denied
+to set parameter") and rolled back whole, while the CI - whose ``fbi`` is the image's superuser - passed. The body now sets it with
+``set_config(..., true)`` (allowed to any role for its own placeholder, local to the transaction) and puts the previous value back
+before returning; a value left in the API's transaction would not count anyway (``maintenance_switch_on`` accepts it only for the
+owner). The CI now also migrates with an owner that is not a superuser (``backend.yml``).
+
 No table is rewritten and no row is written: ``CREATE OR REPLACE FUNCTION`` and one ``CREATE TRIGGER`` (a short lock on
 ``auth.audit_events``, bounded by ``lock_timeout``). Downgrade puts the guards back as they were and drops what this adds.
 
@@ -68,13 +78,15 @@ LIFECYCLE = """
 CREATE FUNCTION customer.forget_lifecycle(p_user_id bigint) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
-SET fbi.customer_maintenance = 'on'
 AS $fn$
 DECLARE
   n integer;
+  prev text := current_setting('fbi.customer_maintenance', true);
 BEGIN
+  PERFORM set_config('fbi.customer_maintenance', 'on', true);
   DELETE FROM customer.lifecycle_snapshots WHERE user_id = p_user_id;
   GET DIAGNOSTICS n = ROW_COUNT;
+  PERFORM set_config('fbi.customer_maintenance', coalesce(prev, ''), true);
   RETURN n;
 END
 $fn$;
@@ -85,14 +97,16 @@ REVOKE ALL ON FUNCTION customer.forget_lifecycle(bigint) FROM PUBLIC;
 CREATE FUNCTION customer.purge_lifecycle(p_before date) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
-SET fbi.customer_maintenance = 'on'
 AS $fn$
 DECLARE
   n integer;
+  prev text := current_setting('fbi.customer_maintenance', true);
 BEGIN
+  PERFORM set_config('fbi.customer_maintenance', 'on', true);
   DELETE FROM customer.lifecycle_snapshots
    WHERE day < least(p_before, (now() AT TIME ZONE 'America/Bogota')::date - 730);
   GET DIAGNOSTICS n = ROW_COUNT;
+  PERFORM set_config('fbi.customer_maintenance', coalesce(prev, ''), true);
   RETURN n;
 END
 $fn$;

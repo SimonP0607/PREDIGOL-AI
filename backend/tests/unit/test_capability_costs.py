@@ -44,6 +44,9 @@ def settings(**kw: Any) -> AiSettings:
     (row("stats-v4", "other", scope="lab"), "deliberation.stats_agent"),                     # an agent's prompt without the agent column
     (row("council-opus-v1", scope="lab"), "deliberation.escalation"),
     (row("user-narrative-v3", "user_narrative", ledger="readers", tier="bulk"), "chronicles.chronicle"),
+    (row("user-narrative-v3", "other", scope="lab"), "rest.lab"),                               # IA-387: a LAB run is the LAB's
+    (row("user-narrative-v4", "other", scope="lab", tier="bulk"), "rest.lab"),
+    (row("user-narrative-v4", "user_narrative", tier="bulk"), "chronicles.chronicle"),
     (row("pick-why-v1", tier="bulk"), "narrator.pick_why"),                                  # a known owner IA-034 does not name
     (row("patterns-v1", "pattern_review"), "rest.learning"),
     (row("mystery-v9", "other"), None),                                                     # rest.other is not a capability
@@ -147,4 +150,4 @@ def test_each_envelope_warns_at_80_and_95_percent_on_its_own(envelope: str, shar
 
 
 def test_the_version_is_its_own() -> None:
-    assert capability_costs.VERSION == "capability-costs-v1" and capability_costs.UNATTRIBUTED == "sin_capacidad"
+    assert capability_costs.VERSION == "capability-costs-v2" and capability_costs.UNATTRIBUTED == "sin_capacidad"

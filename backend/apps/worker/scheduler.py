@@ -1164,6 +1164,47 @@ async def _family_forecasts() -> None:
     await asyncio.to_thread(_family_forecasts_now)
 
 
+OUTCOME_CAL_HOUR, OUTCOME_CAL_MINUTE = 5, 15
+"""IA-408: a quarter of an hour after the Bogotá day begins (00:00 in Bogotá is 05:00 UTC): the fit of the day AD-B11 applies to a figure
+read that day."""
+
+
+@_booked("outcome_cal_fit")
+def _outcome_cal_fit_now() -> None:
+    """IA-408 (AD-B11, shadow) and IA-475 (AD-B14): the day's fit of each calibrator fitted on every outcome that a protocol passed,
+    written to ``intel.outcome_calibrators`` while ``FBI_OUTCOME_CAL`` is ``shadow`` (the default); the corners and yellow cards of branch
+    D are settled by the match's count, read through the families' door (``scripts.ia_outcome_cal_fit.day_counts``). No reader reads it
+    until the owner signs and a later change, behind its own switch, does. The run's row counts the fits written. Never raises."""
+    from scripts.ia_outcome_cal_fit import day_counts
+
+    from fbi.outcomecal import store
+
+    if store.mode() != "shadow":
+        job_book.skip("FBI_OUTCOME_CAL=off")
+        return
+    try:
+        at = now()
+        with _connect() as conn:
+            try:
+                counts = day_counts(conn, at=at)
+            except Exception as exc:  # branch D waits for the next day; the fits of AD-B11 do not
+                log.error("outcome_cal.counts_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+                conn.rollback()
+                counts = {}
+            fitted = store.fit_day(conn, at=at, counts=counts)
+            written = store.save(conn, fitted, fitted_at=at, code_version=code_version())
+            conn.commit()
+        job_book.count(written)
+        log.info("outcome_cal.fitted", written=written, below_minimum=sum(f.fit is None for f in fitted), version=store.VERSION)
+    except Exception as exc:
+        log.error("outcome_cal.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _outcome_cal_fit() -> None:
+    """Daily: the calibrators fitted on every outcome (fbi.outcomecal), in shadow."""
+    await asyncio.to_thread(_outcome_cal_fit_now)
+
+
 async def _match_knowledge_sweep() -> None:
     """The same over the last year and a bit (daily): the pass above only looks at the matches of the last days."""
     new_run_id()
@@ -1730,29 +1771,39 @@ async def _availability_shadow() -> None:
     await asyncio.to_thread(_availability_shadow_now)
 
 
-async def _period_stats() -> None:
-    """PM-05-01 (BE-098): the closing pass of the statistics by half - the finished matches of the last week, settled, of the competitions
-    the availability matrix grades A or B in corners, once each (``fbi.ingestion.period_stats``). Only while ``FBI_STATS_BY_PERIOD`` is on;
-    at most 40 requests a pass and 400 a day, of the lane ``estadisticas_contexto``. Never raises."""
-    from scripts.capture_odds import _client
+PERIOD_STATS_TIMEOUT = 20 * 60.0
+"""The most the worker waits for one pass's process: a pass asks at most 40 requests (``period_stats.PASS_MAX``) and writes their rows, in
+about a minute; less than the job's deadline (``fbi.ops.run_watchdog``: 30 minutes) and than the half hour between two starts."""
+PERIOD_STATS_MEMORY_MIB = 384
 
+
+def _period_stats_now() -> None:
+    """PM-05-01 (BE-098) and PM-13-05 (BE-119): START the closing pass of the statistics by half - the finished matches of the last week,
+    settled, of the competitions the availability matrix grades A or B in corners, once each - in a process of its own
+    (``scripts.period_stats``), never here (PM-13-05: no new job of the plan runs inside the worker). The same pass and the same caps as
+    before (at most 40 requests a pass and 400 a day, of the lane ``estadisticas_contexto``); the process opens and closes its own ledger
+    row. Only while ``FBI_STATS_BY_PERIOD`` is on and the container has the room the process needs (``period_stats.FILL_HEADROOM_MIB``,
+    the night's fill's: same client, same database work); without it, a ledger row says so and nothing starts. Never raises."""
     from fbi.ingestion import period_stats
-    from fbi.providers.api_football import ApiFootballProvider
 
-    new_run_id()
     if period_stats.mode() != "on":
         return
     try:
-        with _connect() as conn:
-            provider = ApiFootballProvider(_client(max_requests=period_stats.PASS_MAX))
-            try:
-                report = await period_stats.refresh_period_stats(conn, provider)
-            finally:
-                await provider.aclose()
-        if report.requests or report.errors:
-            log.info("period_stats.run", **{k: v for k, v in report.as_json().items() if k != "errors"}, errors=report.errors[:3])
+        if _no_room(period_stats.JOB, False, period_stats.FILL_HEADROOM_MIB):
+            return
+        done = subprocess.run([sys.executable, "-m", "scripts.period_stats", "run", "--max-memory-mib", str(PERIOD_STATS_MEMORY_MIB)],
+                              cwd=APP_DIR, capture_output=True, text=True, timeout=PERIOD_STATS_TIMEOUT, check=False,
+                              env={**os.environ, **LEAN_ENV})
+        log.info("period_stats.run", exit=done.returncode, last=_tail(done))
+    except subprocess.TimeoutExpired:
+        log.error("period_stats.timeout", seconds=PERIOD_STATS_TIMEOUT)
     except Exception as exc:
         log.error("period_stats.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _period_stats() -> None:
+    new_run_id()
+    await asyncio.to_thread(_period_stats_now)
 
 
 PERIOD_FILL_TIMEOUT = 5 * 3600.0
@@ -2525,6 +2576,199 @@ async def _stall_check() -> None:
     await asyncio.to_thread(_stall_check_now)
 
 
+COVERAGE_CHECK_HOUR, COVERAGE_CHECK_MINUTE = 11, 40
+"""IA-392: 11:40 UTC (06:40 in Bogotá), when the Bogotá day before has closed and its last matches have been played - not at the daily
+backup (04:18), the Monday restore test (06:00-06:41) or the hour of the research monitor (12:05)."""
+
+
+@_booked("coverage_check")
+def _coverage_check_now() -> None:
+    """IA-392 (plan, front 10, 10.2): the readers' chronicle coverage of the Bogotá day before and its cost, judged against what the plan
+    asks (``fbi.ops.coverage_alarm``). Each alarm is an error line of the run, so the run is ``failed`` and says which; the day's
+    figures go to its info line. Read-only: nothing is decided, changed or written besides the run's own row. Never raises."""
+    from fbi.api.services import chronicle_coverage
+    from fbi.ops import coverage_alarm
+
+    try:
+        with _connect() as conn:
+            figures = chronicle_coverage.of_days(conn, at=now(), days=coverage_alarm.MIN_DAYS_BEFORE + 6)
+        days = figures["days"]
+        day, before = days[-2], days[:-2]  # the last closed day; today is still being played
+        job_book.count(int(day.get("eligible") or 0))
+        alarms = coverage_alarm.judge(day, before)
+        log.info("ops.coverage_check", day=day["day"], line=chronicle_coverage.line(day), alarms=[a.key for a in alarms],
+                 version=coverage_alarm.VERSION)
+        for a in alarms:
+            log.error("ops.coverage_alarm", error=f"{a.key}: {a.text_es}", alarm=a.key, day=day["day"])
+    except Exception as exc:
+        log.error("ops.coverage_check.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _coverage_check() -> None:
+    """Daily: did the readers' chronicle cover the day before, and at what cost (fbi.ops.coverage_alarm)."""
+    await asyncio.to_thread(_coverage_check_now)
+
+
+OWNER_PARLAYS_DAY, OWNER_PARLAYS_HOUR, OWNER_PARLAYS_MINUTE = "mon", 13, 5
+"""IA-396: Mondays at 13:05 UTC (08:05 in Bogotá), when the week before has closed and its last parlays are settled - not at the daily
+backup (04:18), the Monday restore test (06:00-06:41), the coverage alarm (11:40) or the hour of the research monitor (12:05)."""
+
+
+@_booked("owner_parlays_weekly")
+def _owner_parlays_now() -> None:
+    """IA-396: the owner's weekly report of his own parlays, sent to his Telegram chat only (``fbi.ops.owner_parlays``). His figures go to
+    that message and nowhere else: the run's row counts the parlays read, the log line says it was sent. Nothing is written. Never raises."""
+    from fbi.notify.service import ChannelError, channel_from_env
+    from fbi.ops import owner_parlays
+
+    try:
+        at = now()
+        with _connect() as conn:
+            owner = owner_parlays.owner_id(conn)
+            parlays = [] if owner is None else owner_parlays.load(conn, owner, until=at)
+        if owner is None:
+            log.warning("ops.owner_parlays.no_owner", version=owner_parlays.VERSION)
+            return
+        made = owner_parlays.report(parlays, at=at)
+        job_book.count(made.counted)
+        channel = channel_from_env()
+        if channel is None:
+            log.warning("ops.owner_parlays.no_channel", version=owner_parlays.VERSION)
+            return
+        try:
+            channel.send(made.title, made.body)
+        except ChannelError as exc:
+            log.error("ops.owner_parlays.failed", error=str(exc)[:200])
+            return
+        finally:
+            channel.close()
+        log.info("ops.owner_parlays.sent", week=made.week[0].isoformat(), version=owner_parlays.VERSION)
+    except Exception as exc:
+        log.error("ops.owner_parlays.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _owner_parlays() -> None:
+    """Weekly: the owner's own parlays, to him only (fbi.ops.owner_parlays)."""
+    await asyncio.to_thread(_owner_parlays_now)
+
+
+OWNER_STAKES_DAY, OWNER_STAKES_HOUR, OWNER_STAKES_MINUTE = "mon", 13, 10
+"""IA-405: after the owner's parlays (13:05), on the same Monday."""
+
+
+@_booked("owner_stakes_weekly")
+def _owner_stakes_now() -> None:
+    """IA-405: the units in shadow of the selections of the day beside one fixed unit, to the owner's Telegram only
+    (``fbi.ops.owner_stakes``). Reads; writes nothing but the run's row, which counts the settled selections. Never raises."""
+    from fbi.notify.service import ChannelError, channel_from_env
+    from fbi.ops import owner_stakes
+
+    try:
+        at = now()
+        with _connect() as conn:
+            lines = owner_stakes.load(conn, until=at.astimezone(owner_stakes.TZ).date())
+        title, text, counted = owner_stakes.report(lines, at=at)
+        job_book.count(counted)
+        channel = channel_from_env()
+        if channel is None:
+            log.warning("ops.owner_stakes.no_channel", version=owner_stakes.VERSION)
+            return
+        try:
+            channel.send(title, text)
+        except ChannelError as exc:
+            log.error("ops.owner_stakes.failed", error=str(exc)[:200])
+            return
+        finally:
+            channel.close()
+        log.info("ops.owner_stakes.sent", lines=counted, version=owner_stakes.VERSION)
+    except Exception as exc:
+        log.error("ops.owner_stakes.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _owner_stakes() -> None:
+    """Weekly: the units in shadow, to the owner only (fbi.ops.owner_stakes)."""
+    await asyncio.to_thread(_owner_stakes_now)
+
+
+EXA_CUT_MINUTES = 30
+EXA_DAY_HOUR, EXA_DAY_MINUTE = 5, 20
+"""IA-402: the day's report the morning after, at 00:20 in Bogotá (05:20 UTC), when the day's last kick-off has its row in the research
+register - not at the daily backup (04:18) nor during the Monday restore test (06:00-06:41)."""
+
+
+def _exa_send(title: str, text: str) -> bool:
+    """IA-402: one message to the owner's Telegram chat; False (and a log line) when there is no channel or it fails."""
+    from fbi.ai import exa_cuts
+    from fbi.notify.service import ChannelError, channel_from_env
+
+    channel = channel_from_env()
+    if channel is None:
+        log.warning("ai.exa_cuts.no_channel", version=exa_cuts.VERSION)
+        return False
+    try:
+        channel.send(title, text)
+    except ChannelError as exc:
+        log.error("ai.exa_cuts.send_failed", error=str(exc)[:200])
+        return False
+    finally:
+        channel.close()
+    return True
+
+
+@_booked("exa_cut_check")
+def _exa_cut_check_now() -> None:
+    """IA-402 (owner's decision of 16-dec-2026): when Exa's envelope closes the day's searches, the owner hears it once that day, with the
+    matches of the day left without a search (``fbi.ai.exa_cuts``). The run's row counts one when it told him. Never raises."""
+    from fbi.ai import exa_cuts
+    from fbi.ai.calendar import DAY_TZ
+    from fbi.ai.config import AiSettings
+
+    try:
+        at = now()
+        with _connect() as conn:
+            if exa_cuts.sent_today(conn, job=exa_cuts.CUT_JOB, day=at.astimezone(DAY_TZ).date()):
+                job_book.skip("ya avisado hoy")
+                return
+            notice = exa_cuts.cut_notice(conn, at=at, settings=AiSettings.from_env())
+        if notice is None:
+            job_book.skip("sobre abierto")
+            return
+        if _exa_send("Exa: búsquedas cortadas", exa_cuts.text_cut(notice)):
+            job_book.count(1)
+            log.info("ai.exa_cuts.cut_sent", reason=notice.reason, waiting=len(notice.waiting), version=exa_cuts.VERSION)
+    except Exception as exc:
+        log.error("ai.exa_cuts.cut_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _exa_cut_check() -> None:
+    """Every half hour: did Exa's envelope close today's searches (fbi.ai.exa_cuts)."""
+    await asyncio.to_thread(_exa_cut_check_now)
+
+
+@_booked("exa_day_report")
+def _exa_day_report_now() -> None:
+    """IA-402: the closed Bogotá day's research, to the owner: researched, left without a search for money (which), the day's Exa spend and
+    what the missing ones would have cost (``fbi.ai.exa_cuts``); IA-440: and the researched ones left without their search before kick-off
+    (which). The run's row counts one when it was sent. Never raises."""
+    from fbi.ai import exa_cuts
+
+    try:
+        at = now()
+        with _connect() as conn:
+            report = exa_cuts.day_report(conn, day=exa_cuts.yesterday(at), at=at)
+        if _exa_send("Investigación web del día", exa_cuts.text_day(report)):
+            job_book.count(1)
+            log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
+                     refreshed=report.refreshed, no_refresh=len(report.no_refresh), version=exa_cuts.VERSION)
+    except Exception as exc:
+        log.error("ai.exa_cuts.day_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _exa_day_report() -> None:
+    """Daily: the day before's web research and its cuts, to the owner (fbi.ai.exa_cuts)."""
+    await asyncio.to_thread(_exa_day_report_now)
+
+
 OWN_LOOP_JOBS = frozenset({"fixtures_sync", "results_sync", "historical_backfill", "reference_refresh",
                            "catalogue_refresh", "final_prematch", "context_refresh", "context_due", "results_repair",
                            "odds_book_refresh", "live_match_capture", "lineup_watch", "period_stats"})
@@ -2846,6 +3090,8 @@ async def main() -> None:
     else:
         log.warning("worker.family_forecasts_off",
                     hint="FBI_FAMILY_FORECASTS=0: the goals of each half, the corners and the cards are not being forecast")
+    scheduler.add_job(_outcome_cal_fit, "cron", hour=OUTCOME_CAL_HOUR, minute=OUTCOME_CAL_MINUTE, timezone="UTC", id="outcome_cal_fit",
+                      max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     from fbi.ops.synthetic import EVERY_MINUTES as SYNTHETIC_MINUTES
     from fbi.ops.synthetic import config_from_env as synthetic_config
 
@@ -3187,6 +3433,16 @@ async def main() -> None:
     scheduler.add_job(_stall_check, "interval", minutes=STALL_CHECK_MINUTES, id="stall_check", max_instances=1,
                       coalesce=True, misfire_grace_time=STALL_CHECK_MINUTES * 60,
                       next_run_time=moment + timedelta(minutes=15))
+    scheduler.add_job(_coverage_check, "cron", hour=COVERAGE_CHECK_HOUR, minute=COVERAGE_CHECK_MINUTE, timezone="UTC",
+                      id="coverage_check", max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
+    scheduler.add_job(_owner_parlays, "cron", day_of_week=OWNER_PARLAYS_DAY, hour=OWNER_PARLAYS_HOUR, minute=OWNER_PARLAYS_MINUTE,
+                      timezone="UTC", id="owner_parlays_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    scheduler.add_job(_owner_stakes, "cron", day_of_week=OWNER_STAKES_DAY, hour=OWNER_STAKES_HOUR, minute=OWNER_STAKES_MINUTE,
+                      timezone="UTC", id="owner_stakes_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    scheduler.add_job(_exa_cut_check, "interval", minutes=EXA_CUT_MINUTES, id="exa_cut_check", max_instances=1, coalesce=True,
+                      misfire_grace_time=EXA_CUT_MINUTES * 60, next_run_time=moment + timedelta(minutes=12))
+    scheduler.add_job(_exa_day_report, "cron", hour=EXA_DAY_HOUR, minute=EXA_DAY_MINUTE, timezone="UTC", id="exa_day_report",
+                      max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     scheduler.add_listener(_on_missed, EVENT_JOB_MISSED)
     scheduler.add_listener(_on_error, EVENT_JOB_ERROR)
     # PM-13-05 (OPS-010): the memory of each job, by sampling (FBI_WORKER_MEMWATCH=0 turns it off).

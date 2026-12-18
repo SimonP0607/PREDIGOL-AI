@@ -112,14 +112,22 @@ export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
           </Phase>
         </div>
       );
-    default:
-      // postponed, cancelled, abandoned, not played: only the reading that was written before it
+    default: {
+      // postponed, cancelled, abandoned, not played: the reading that was written before it, said as such (UX-325, Intelligence's
+      // third request of 14-dic); a match that will not be played does not keep an analysis of a game that will not happen
+      const gone = ctx.phase === "cancelled" || ctx.phase === "not_played";
       return (
-        <div className="space-y-8" data-testid="analysis-tab" data-phase="before">
-          <Phase phase="before">
-            <PriorReading ctx={ctx} />
+        <div
+          className="space-y-8"
+          data-testid="analysis-tab"
+          data-phase="before"
+          data-not-played={ctx.phase}
+        >
+          <Phase phase="before" subtitle={t(`match.analysisTab.notPlayed.${ctx.phase}`)}>
+            {gone ? null : <PriorReading ctx={ctx} />}
           </Phase>
         </div>
       );
+    }
   }
 }

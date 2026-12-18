@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from fbi.ai import context as ctx
 from fbi.api.cache import shared
 from fbi.api.contracts.center import (
     Absence,
@@ -52,6 +54,7 @@ from fbi.api.contracts.center import (
     SeasonRound,
     SeasonStage,
     Side,
+    StageMatchday,
     StandingLine,
     StandingsTable,
     TableRow,
@@ -66,8 +69,12 @@ from fbi.api.repositories import center as repo
 from fbi.api.services import absence_importance as importance
 from fbi.api.services import center_tie
 from fbi.api.services.live_quality import completeness
+from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
+from fbi.competitions.confederation import confederation
+from fbi.competitions.importance import mode as importance_facts_mode
 from fbi.competitions.phases import VERSION as PHASES_VERSION
+from fbi.competitions.phases import Match as PhaseMatch
 from fbi.competitions.phases import TableMap, current_stage
 from fbi.competitions.stages import phase_of, stage_of
 from fbi.competitions.tables import load_season, match_tables, newest_maps
@@ -260,7 +267,8 @@ def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list
     cs = int(fx["competition_season_id"])
     home, away = int(fx["home_team_id"]), int(fx["away_team_id"])
     stage = stage_of(fx.get("round"))
-    found = match_tables(conn, cs, fx.get("round"), fx["kickoff_at"], home, away)
+    season = load_season(conn, cs)
+    found = match_tables(conn, cs, fx.get("round"), fx["kickoff_at"], home, away, season=season)
     if found is None:
         if not fetch_value(conn, repo.SEASON_HAS_TABLE, {"cs": cs}):
             return [], "No league table is stored for this competition-season (cups often have none).", []
@@ -292,11 +300,50 @@ def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list
     for r in fetch_all(conn, repo.COMPETITION_TABLE, {"cs": cs, "at": found.snapshot_at}):
         if r["group_key"] in keys:
             full.setdefault(str(r["group_key"]), []).append(_table_row(r))
+    zoned = {k: _zoned(full.get(k, []), league_season=_league_season(fx.get("provider_league_id"), fx.get("season")), key=k,
+                       country=fx.get("competition_country"), pairs=_stage_pairs(season.matches, found.maps[k].stage),
+                       table=found.maps[k]) for k in keys}  # IA-391: each row with the zone the reading tells of its side
     tables = [StandingsTable(key=k, label=found.maps[k].label, stage=found.maps[k].stage,
                              stages=list(found.maps[k].stages), phase=found.maps[k].phase, kind=found.maps[k].kind,
                              method=found.maps[k].method, agreement=f"{found.maps[k].agree}/{found.maps[k].counted}",
-                             note=found.maps[k].note, is_current=False, rows=full.get(k, [])) for k in keys]
+                             note=found.maps[k].note, is_current=False, rows=zoned[k][0], zones_reviewed=zoned[k][1]) for k in keys]
     return lines, "No row for either team in the table of this match's stage.", tables
+
+
+def _league_season(league: Any, season: Any) -> tuple[int, int] | None:
+    """IA-391: the key the zone reviews are kept by (``fbi.ai.context.REVIEWED_ZONES``); None without one."""
+    return None if league is None or season is None else (int(league), int(season))
+
+
+def _stage_pairs(matches: Sequence[PhaseMatch], stage: str | None) -> list[tuple[int, int]]:
+    """IA-391: who plays whom in a table's stage - what tells apart the groups the provider files under one name (IA-348)."""
+    return [] if stage is None else [(m.home, m.away) for m in matches if m.stage == stage]
+
+
+ZONED_TABLES: frozenset[str] = frozenset({"full", "group"})
+"""IA-391: the kinds of table whose rows are given a zone - the table of a league stage of the season, whole or one of its groups
+(``fbi.competitions.phases``): the tables the packet reads a side's stakes from. A ranking, an aggregate (Colombia's «Tabla Anual») or a
+table no stage maps (the Eerste Divisie's four period tables: the measurement of 15-dic-2026 read «Promotion - Eredivisie (Promotion)»
+of a period's first as a straight promotion; it leads to the play-off) gives none."""
+
+
+def _zoned(rows: list[TableRow], *, league_season: tuple[int, int] | None, key: str, country: str | None,
+           pairs: list[tuple[int, int]], table: TableMap | None) -> tuple[list[TableRow], bool]:
+    """IA-391 (UX/UI, 15-dic-2026): each row of a table with the zone the reading tells of that side (``fbi.ai.context.row_zones``,
+    with every correction the packet makes) and, with FBI_CONTEXT_PLACES on, its concrete place. Only in the table of a league stage
+    (``ZONED_TABLES``, mapped to a stage). A season whose zones nobody read against its rules, or a table worded otherwise than at that
+    review, gives none: the web then marks the provider's words. The second value says whether the table's zones were read at all
+    (``StandingsTable.zones_reviewed``): with it, a row with no zone is in none."""
+    if league_season is None or not rows or table is None or table.kind not in ZONED_TABLES or table.stage is None:
+        return rows, False
+    conf = confederation(country)
+    zones = ctx.row_zones([ctx.TableRow(r.team_id, r.rank, r.points, r.played, r.description) for r in rows],
+                          league_season=league_season, group=key, pairs=pairs, uefa=conf == "UEFA", confederation=conf,
+                          reserves=frozenset(r.team_id for r in rows if ctx.reserve_team(r.team)),
+                          with_places=ctx.places_mode() == "on")
+    if zones is None:
+        return rows, False
+    return [r.model_copy(update={"zone": z[0], "place": z[1]}) if (z := zones.get(r.team_id)) else r for r in rows], True
 
 
 # ── Live board ─────────────────────────────────────────────────────────────
@@ -616,6 +663,15 @@ def admin_overview(conn: Conn, *, frontend_version: str | None = None) -> Envelo
     return ok(body, data_as_of=moment)
 
 
+def _matchdays(conn: Conn, cs_id: int) -> dict[str, StageMatchday]:
+    """PM-05-08 (BE-121): «Jornada X de Y» of each league stage of the season whose calendar is whole (``fbi.api.services.stage_matchday``)."""
+    calendar = fetch_all(conn, repo.STAGE_CALENDAR, {"cs": cs_id})
+    current_row = fetch_one(conn, repo.CURRENT_ROUNDS, {"cs": cs_id})
+    current = [str(r) for r in current_row["rounds"]] if current_row and current_row["rounds"] else []
+    return {stage: StageMatchday(current=m.current, total=m.total, basis=m.basis)
+            for stage, m in stage_matchdays(calendar, current).items()}
+
+
 @shared(60)
 def competition_table(conn: Conn, competition_id: int, *, season: int | None = None) -> Envelope[CompetitionTable | None]:
     """A competition season's tables, each kept apart and mapped to the stage it ranks (its newest
@@ -633,13 +689,19 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
                            status=DataStatus.EMPTY)
     at, maps = newest
     rows_by_key: dict[str, list[TableRow]] = {}
-    flat: list[TableRow] = []
     for r in fetch_all(conn, repo.COMPETITION_TABLE, {"cs": int(chosen["id"]), "at": at}):
-        row = _table_row(r)
-        rows_by_key.setdefault(str(r["group_key"]), []).append(row)
-        flat.append(row)
+        rows_by_key.setdefault(str(r["group_key"]), []).append(_table_row(r))
+    zone_key = fetch_one(conn, repo.COMPETITION_ZONE_KEY, {"c": competition_id}) or {}
+    map_of = {m.key: m for m in maps}
+    zoned = {k: _zoned(v, league_season=_league_season(zone_key.get("provider_league_id"), chosen["season"]), key=k,
+                       country=zone_key.get("country"), table=map_of.get(k),
+                       pairs=_stage_pairs(structure.matches, map_of[k].stage if k in map_of else None))
+             for k, v in rows_by_key.items()}  # IA-391: each row with the zone the reading tells of its side
+    rows_by_key = {k: v[0] for k, v in zoned.items()}
+    flat = [row for rows in rows_by_key.values() for row in rows]
     current = current_stage(structure.stages, now())
     order = {s.name: s.ordinal for s in structure.stages}
+    matchdays = _matchdays(conn, int(chosen["id"])) if importance_facts_mode() == "on" else {}
 
     def rank(m: TableMap) -> tuple[int, int, str]:
         first = min((order.get(x, 999) for x in m.stages), default=999)
@@ -650,7 +712,8 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
         key=m.key, label=m.label, stage=m.stage, stages=list(m.stages), phase=m.phase, kind=m.kind, method=m.method,
         agreement=f"{m.agree}/{m.counted}", note=m.note,
         is_current=current is not None and m.stage == current.name,
-        rows=rows_by_key.get(m.key, [])) for m in sorted(maps, key=rank)]
+        rows=rows_by_key.get(m.key, []), zones_reviewed=zoned[m.key][1] if m.key in zoned else False,
+        matchday=matchdays.get(m.stage) if m.stage and m.kind in ("full", "group") else None) for m in sorted(maps, key=rank)]
     per_stage = {s.name: sum(1 for m in maps if m.stage == s.name) for s in structure.stages}
     last_finished: dict[str, datetime] = {}
     for match in structure.matches:

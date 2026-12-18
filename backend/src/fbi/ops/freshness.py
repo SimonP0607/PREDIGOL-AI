@@ -175,9 +175,21 @@ def read_triage(conn: Conn, at: datetime, stage: Stage) -> Reading:
     return Reading(stage, status, f"La propuesta más antigua espera hace {days} días (límite {TRIAGE_DAYS}).", days, float(TRIAGE_DAYS), "días", oldest)
 
 
+QUEUED: Final[frozenset[str]] = frozenset({
+    "pattern:signal:rumour_against", "pattern:signal:data_not_model_ready", "pattern:signal:nothing_to_play_for", "pattern:signal:rotation_risk",
+    "pattern:signal:market_against_strong", "pattern:signal:market_dispersion", "ai:f57ad5f5a74e69699ca3a6ad", "ai:485bcb5f89c0c1013829f3b2",
+    "ai:442fea6041495ecbffadd429",
+})
+"""The accepted hypotheses (``dedup_key``) whose experiment is queued: a protocol registered for them (``fbi.research.exp_protocol.TESTS``, IA-399; a test
+holds the two equal, so that ops does not import research and the import cycle does not grow)."""
+
+
 def read_experiment(conn: Conn, at: datetime, stage: Stage) -> Reading:
+    """Accepted hypotheses with no experiment past the grace. One whose protocol is registered (``QUEUED``) has its experiment queued: it counts from its
+    signature and is looked at when its sample is there, so it is not «without experiment»."""
     n = int(_one(conn, "SELECT count(*) FROM analytics.research_hypotheses WHERE status = 'ACCEPTED' "
-                       "AND cardinality(experiment_ids) = 0 AND decided_at < %s", (at - timedelta(hours=ACCEPTED_GRACE_HOURS),))[0])
+                       "AND cardinality(experiment_ids) = 0 AND decided_at < %s AND (dedup_key IS NULL OR NOT dedup_key = ANY(%s))",
+                 (at - timedelta(hours=ACCEPTED_GRACE_HOURS), sorted(QUEUED)))[0])
     status: Status = "parada" if n else "al_dia"
     return Reading(stage, status, f"{n} hipótesis aceptadas sin experimento pasadas {ACCEPTED_GRACE_HOURS} horas.", float(n), 0.0, "hipótesis")
 

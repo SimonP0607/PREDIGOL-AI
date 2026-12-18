@@ -34,6 +34,8 @@ import {
   type ProfileTab,
 } from "./model";
 import { phaseTable, stageLabel } from "./phaseTable";
+import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
+import { marksIn } from "@/product/shared/zoneMarkModel";
 
 const RESULT_TONE: Record<FormItem["result"], string> = {
   W: "bg-positive-soft text-positive",
@@ -320,7 +322,7 @@ function StandingLine({ detail }: { detail: TeamDetail }) {
   );
 }
 
-function TableExcerpt({
+export function TableExcerpt({
   competitionId,
   teamId,
   teamName,
@@ -350,7 +352,10 @@ function TableExcerpt({
       </Section>
     );
   const own = phase.rows.find((r) => r.team_id === teamId);
-  const zones = phase.rows.some((r) => r.description);
+  // UX-325 and UX-326: one mark per meaning, by the season's rules when the table's zones were reviewed (IA-391), else by the
+  // provider's own description; the legend names only the marks the table has, and which of the two they come from
+  const reviewed = phase.table?.zones_reviewed === true;
+  const marks = marksIn(phase.rows, reviewed);
   const stage = phase.table?.stage ?? phase.table?.phase ?? null;
   const sub = [
     stage ? stageLabel(stage, getLocale() === "es") : null,
@@ -423,14 +428,7 @@ function TableExcerpt({
                 >
                   <td className="py-1.5 text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden
-                        title={r.description ?? undefined}
-                        className={cn(
-                          "h-3.5 w-1 rounded-full",
-                          r.description ? "bg-primary" : "bg-transparent",
-                        )}
-                      />
+                      <RowMark row={r} reviewed={reviewed} />
                       {r.rank}
                     </span>
                   </td>
@@ -449,12 +447,7 @@ function TableExcerpt({
           </tbody>
         </table>
       </Card>
-      {zones ? (
-        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-          <span aria-hidden className="h-3 w-1 rounded-full bg-primary" />
-          {tt("teamtable.zone")}
-        </p>
-      ) : null}
+      <MarksLegend marks={marks} reviewed={reviewed} testId="profile-table-marks" />
     </Section>
   );
 }

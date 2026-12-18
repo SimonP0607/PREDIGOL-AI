@@ -16,6 +16,7 @@ import type { ReadingFact, ReadingParam } from "@/lib/api/v1/types_reading";
 import { roundLabel } from "@/product/match/model";
 import { selectionLabel } from "@/product/shared/markets";
 import CODES from "./codes.json";
+import { placeWords } from "./places";
 
 export const READING_CODES: readonly string[] = CODES;
 
@@ -217,21 +218,30 @@ function writers(): Record<string, (p: P) => string | null> {
     value_price: valuePrice,
     stakes_zone: (p) => {
       const team = str(p, "team");
-      const zone = known(`match.facts.zone.${str(p, "zone") ?? ""}`);
+      const code = str(p, "zone");
+      const zone = known(`match.facts.zone.${code ?? ""}`);
       if (!team || !zone) return null;
       const rank = int(p, "rank");
-      return t("match.facts.stakes_zone", {
-        team,
-        rank: rank === null ? "" : t("match.facts.rank", { rank }),
-        zone,
-      });
+      const at = rank === null ? "" : t("match.facts.rank", { rank });
+      // with the concrete place (FBI_CONTEXT_PLACES on) the sentence names it as the chronicle does: «en puestos de Europa League»
+      const place = placeWords(str(p, "place"), code);
+      return place
+        ? t("match.facts.stakes_place", { team, rank: at, place: place.bare })
+        : t("match.facts.stakes_zone", { team, rank: at, zone });
     },
     stakes_gap_up: (p) => gap(p, "stakes_gap_up"),
     stakes_gap_down: (p) => gap(p, "stakes_gap_down"),
     stakes_pressure: (p) => {
       const team = str(p, "team");
-      const key = `match.facts.pressure.${str(p, "pressure") ?? ""}`;
-      return team && hasKey(key) ? t(key, { team }) : null;
+      const pressure = str(p, "pressure");
+      const key = `match.facts.pressure.${pressure ?? ""}`;
+      if (!team || !hasKey(key)) return null;
+      // what it fights for, by name when the place says it - never for relegation: a side there fights NOT to go down
+      const place =
+        pressure === "europe" || pressure === "promotion"
+          ? placeWords(str(p, "place"), pressure)
+          : null;
+      return place ? t("match.facts.pressure_place", { team, place: place.the }) : t(key, { team });
     },
     first_leg: (p) => {
       const h = int(p, "home_goals");
@@ -354,8 +364,18 @@ function writers(): Record<string, (p: P) => string | null> {
       const player = str(p, "player");
       const goals = int(p, "goals");
       if (!team || !player || goals === null) return null;
-      const minutes = int(p, "minutes");
       const scored = counted("goals", goals);
+      // IA-349: the goals of the side's latest matches, never a season's - «lleva 4 goles en 8 partidos recientes», the matches
+      // being those he played. A fact read before IA-349 has no `matches`: its sentence says «de los últimos partidos».
+      const matches = int(p, "matches");
+      if (matches !== null && matches > 0)
+        return t("match.facts.top_scorer_recent", {
+          team,
+          player,
+          goals: scored,
+          matches: counted("recent_matches", matches),
+        });
+      const minutes = int(p, "minutes");
       return minutes === null
         ? t("match.facts.top_scorer", { team, player, goals: scored })
         : t("match.facts.top_scorer_minutes", {
@@ -463,9 +483,20 @@ function missing(p: P): string | null {
 
 function gap(p: P, code: "stakes_gap_up" | "stakes_gap_down"): string | null {
   const team = str(p, "team");
-  const zone = known(`match.facts.zone.${str(p, "zone") ?? ""}`);
+  const zoneCode = str(p, "zone");
+  const zone = known(`match.facts.zone.${zoneCode ?? ""}`);
   const g = int(p, "gap");
-  return team && zone && g !== null ? t(`match.facts.${code}`, { team, count: g, zone }) : null;
+  if (!team || !zone || g === null) return null;
+  // the place of a distance is the one above (or below) the side, never its own: «a 4 puntos de los puestos de ascenso directo»
+  const place = placeWords(str(p, "place"), zoneCode);
+  // UX-325: no distance at all is a tie, as the chronicle says it - never «le saca 0 puntos» or «está a 0 puntos»
+  if (g === 0)
+    return place
+      ? t("match.facts.stakes_gap_tied_place", { team, place: place.the })
+      : t("match.facts.stakes_gap_tied", { team, zone });
+  return place
+    ? t(`match.facts.${code}_place`, { team, count: g, place: place.the })
+    : t(`match.facts.${code}`, { team, count: g, zone });
 }
 
 function streak(p: P, code: "streak_unbeaten" | "streak_winless"): string | null {

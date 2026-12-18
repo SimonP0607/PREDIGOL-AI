@@ -236,6 +236,83 @@ describe("the Análisis with key figures", () => {
     expect(html).toContain("Liga BetPlay");
   });
 
+  test("the points to the zone name the concrete place when the reading carries it, never a code it does not know", () => {
+    const reading = (facts: ReadingFact[]): MatchReading => ({
+      fixture_id: 11,
+      version: "reading-v1",
+      complete: true,
+      data_at: "2026-10-25T10:30:00Z",
+      forecast_at: null,
+      sections: [{ key: "context", facts }],
+    });
+    const gap = (team: string, zone: string, place?: string): ReadingFact => ({
+      code: "stakes_gap_up",
+      params: { team, gap: 4, zone, ...(place ? { place } : {}) },
+      ref: "packet:table",
+    });
+    const html = (facts: ReadingFact[]) =>
+      renderToStaticMarkup(
+        <ReadingView load={load(reading(facts))} teams={{ home: "Blackburn", away: "Pumas" }} />,
+      );
+    // FBI_CONTEXT_PLACES on: the play-off of a division that sends teams up
+    expect(
+      html([gap("Blackburn", "promotion", "playoff"), gap("Pumas", "europe", "uel")]),
+    ).toContain("4 a playoff de ascenso");
+    expect(
+      html([gap("Blackburn", "promotion", "playoff"), gap("Pumas", "europe", "uel")]),
+    ).toContain("4 a Europa League");
+    // the own tournament's next phase, once Intelligence sends it
+    expect(html([gap("Pumas", "playoff")])).toContain("4 a la siguiente fase");
+    // a zone this page does not know: no cell with a raw code
+    const unknown = html([gap("Pumas", "galactic_zone")]);
+    expect(unknown).not.toContain("galactic_zone");
+    // UX-325: no distance is a tie, never «0 a título» (Al-Nassr in production on 15-dic)
+    const level = renderToStaticMarkup(
+      <ReadingView
+        load={load(
+          reading([
+            {
+              code: "stakes_gap_up",
+              params: { team: "Al-Nassr", gap: 0, zone: "title" },
+              ref: "packet:table",
+            },
+          ]),
+        )}
+        teams={{ home: "Al-Hilal", away: "Al-Nassr" }}
+      />,
+    );
+    expect(level).toContain("Igualado con título");
+    expect(level).not.toContain("0 a título");
+    // UX-326 (IA-390): a side in no zone takes its rank from its distance (Colchester, 22.º, in production on 15-dic)
+    const ranked = renderToStaticMarkup(
+      <ReadingView
+        load={load(
+          reading([
+            {
+              code: "stakes_gap_down",
+              params: {
+                team: "Colchester",
+                gap: 0,
+                zone: "relegation",
+                place: "relegation",
+                rank: 22,
+              },
+              ref: "packet:table",
+            },
+            {
+              code: "stakes_zone",
+              params: { team: "Port Vale", zone: "promotion", place: "playoff", rank: 7 },
+              ref: "packet:table",
+            },
+          ]),
+        )}
+        teams={{ home: "Colchester", away: "Port Vale" }}
+      />,
+    );
+    expect(ranked).toContain("22.º");
+    expect(ranked).toContain("7.º");
+  });
+
   test("in English", () => {
     setLocale("en");
     const { reading, home, away } = match(4);

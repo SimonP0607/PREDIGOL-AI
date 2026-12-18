@@ -20,6 +20,7 @@ yet. It is OPENED from 00:05 Bogotá (``open_day``) with the same reading at tha
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any, Literal
@@ -198,12 +199,16 @@ def due_pass(kickoff: datetime, *, at: datetime, done: dict[str, datetime], line
     return None
 
 
-def due_passes(conn: psycopg.Connection[Any], *, at: datetime, only: set[int] | None = None) -> list[Due]:
-    """The passes due now for today's matches with a market, highest priority first."""
+def due_passes(conn: psycopg.Connection[Any], *, at: datetime, only: set[int] | None = None,
+               also: Callable[[DayFixture], bool] | None = None) -> list[Due]:
+    """The passes due now for today's matches with a market, highest priority first. ``also`` (IA-400): a match it says yes to is due even
+    without a market - the cycle passes the research order's level A when that order is on, because the research of a priority match does not
+    wait for a price (a Primera A final the provider has not priced yet)."""
     if not opened(at):
         return []
     day = local_day(at)
-    fixtures = [f for f in universe(conn, day=day, at=at) if f.has_market and (only is None or f.fixture_id in only)]
+    fixtures = [f for f in universe(conn, day=day, at=at)
+                if (f.has_market or (also is not None and also(f))) and (only is None or f.fixture_id in only)]
     if not fixtures:
         return []
     ids = [f.fixture_id for f in fixtures]

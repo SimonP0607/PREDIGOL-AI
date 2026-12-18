@@ -32,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from fbi.ai import cache, fact_writer, gates, source_policy
 from fbi.ai.absences import absences_as_of, checked_at_as_of
-from fbi.ai.budget_v3 import exa_budget
+from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.config import AiSettings
 from fbi.ai.evidence import (
     TIER_RANK,
@@ -485,7 +485,8 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
         key = search_key(query, bucket, level)
         cached = cache.get(conn, "search", key, at=at)
         if cached is None:
-            if exa_envelope and not exa_budget(conn, at=at, settings=settings).allowed:
+            # IA-402: a match outside the priority competitions leaves EXA_RESERVE of the day's cap to the priority ones
+            if exa_envelope and not exa_budget(conn, at=at, settings=settings, keep=Decimal(0) if priority else EXA_RESERVE).allowed:
                 out.skipped = "budget_exa"  # Exa's own envelope (budget v3): spent for the month, or for today
                 if tried == 1:
                     return out

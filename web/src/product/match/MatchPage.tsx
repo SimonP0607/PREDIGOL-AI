@@ -259,8 +259,10 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const shownMarkets = view.data?.data.markets;
   const pricesShown = shownMarkets?.status === "ok" && (shownMarkets.data?.length ?? 0) > 0;
   const noPrices = useNoPrices();
+  const played =
+    knownPhase === "finished" || knownPhase === "awaiting" || knownPhase === "abandoned";
   const tabs = coverage
-    ? tabsForCoverage(availability, { pricesShown, noPrices })
+    ? tabsForCoverage(availability, { pricesShown, noPrices, played })
     : tabsFor(noPrices);
   const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
   // Plan UX, A6: which matches readers open, from where, and which sections they read.
