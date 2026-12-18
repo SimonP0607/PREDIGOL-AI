@@ -29,6 +29,19 @@ Mientras la proyección del mes esté dentro del 95 % del sobre, un día no reci
 - No cambia el sobre mensual (US$ 185) ni la cifra diaria (US$ 6).
 - Con la regla nueva, el 17-dic el tope de la búsqueda previa habría sido US$ 4,50 y los 22 partidos de esa pasada habrían cabido.
 
+## Dos cambios más, por orden del dueño del 18-dic
+
+1. **El sobre mensual de Claude sube de US$ 185 a US$ 200** («dejarlo en vez de 185 a 200»). Queda registrado como `envelopes-v4`. La cifra del servidor se cambia con el kit sa12, que solo admite 185 o 200.
+2. **Un partido de nivel A o B no pierde su búsqueda por el reparto del día.** Solo lo frenan los cortes duros (el mes o el tope del día agotados) y el sobre de Exa. Nivel A son las competiciones prioritarias; nivel B, las de primer y segundo nivel y los partidos de equipos que alguien sigue.
+
+## Cómo se reparte el dinero entre días
+
+No es a partes iguales. Cada mañana se toma lo que queda del mes y se reparte según los partidos que se esperan cada día: un sábado recibe hasta varias veces la media y un martes, menos. Lo que un día no gasta vuelve al fondo y se reparte entre los días que quedan. El suelo de este cambio solo evita que un día ligero reciba tan poco que corte la búsqueda; lo que no use ese día se guarda igual para el fin de semana.
+
+## Lo que todavía no cubre
+
+El nivel depende de la competición, no del equipo. Benfica – Tondela (Taça de Portugal) era nivel C. Con el suelo nuevo habría tenido su búsqueda, pero no está protegido por regla. Falta un nivel por equipo: que un partido de un club grande cuente como prioritario en cualquier competición.
+
 ## El informe de la mañana
 
 Decía «sin investigar por presupuesto: 0» y debajo una lista de 9 partidos. Ahora separa las dos búsquedas:

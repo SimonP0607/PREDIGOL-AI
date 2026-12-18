@@ -194,3 +194,9 @@ def test_a_light_day_gets_the_owners_daily_figure_while_the_month_has_room_ia480
     assert b3.light_day_floor(Decimal("3.50"), available=Decimal("104.50"), projected=Decimal("176"), **floor) == Decimal("3.50"), \
         "the month projects past 95 % of the envelope: the share by load decides alone"
     assert b3.light_day_floor(Decimal("0"), available=Decimal("0"), projected=Decimal("10"), **floor) == Decimal("0")
+
+
+def test_the_levels_whose_search_the_days_share_never_cuts_are_a_and_b_ia480() -> None:
+    from fbi.ai import cycle
+
+    assert frozenset({"A", "B"}) == cycle.PROTECTED_LEVELS
