@@ -1,0 +1,71 @@
+{
+  "position": {
+    "Goalkeeper": "Portero",
+    "Defender": "Defensa",
+    "Midfielder": "Centrocampista",
+    "Attacker": "Delantero"
+  },
+  "tabsLabel": "Secciones del jugador",
+  "tabs": {
+    "summary": "Resumen",
+    "matches": "Partidos",
+    "stats": "Estadísticas",
+    "career": "Trayectoria"
+  },
+  "ageLabel": "Edad",
+  "nationality": "Nacionalidad",
+  "height": "Altura",
+  "compare": "Comparar con otro jugador",
+  "fig": {
+    "apps": "partidos",
+    "starts": "de titular",
+    "minutes": "minutos",
+    "rating": "valoración",
+    "goals": "goles",
+    "assists": "asistencias"
+  },
+  "ratingNote": "Valoración: media de la que publica el proveedor, de 1 a 10.",
+  "form": "Forma",
+  "formHowMany": "Cuántos partidos",
+  "lastN": "Últimos {n}",
+  "minutesN": "{n} minutos",
+  "startsOf": "titular en {starts} de {played}",
+  "legendStart": "Minutos de titular",
+  "legendBench": "Desde el banquillo",
+  "legendGoal": "Gol",
+  "formHint": "Del más antiguo (izquierda) al más reciente (derecha).",
+  "starter": "titular",
+  "fromBench": "desde el banquillo",
+  "assistsN_one": "{count} asistencia",
+  "assistsN_other": "{count} asistencias",
+  "matchesHint": "Cifras del proveedor tras cada partido; el número de color es su valoración, de 1 a 10.",
+  "careerAll": "Toda",
+  "byCompetition": "Temporada por competición",
+  "col": {
+    "apps": "PJ",
+    "starts": "Tit.",
+    "minutes": "Min",
+    "goals": "Goles",
+    "assists": "Asist.",
+    "yellow": "Am.",
+    "red": "Roj.",
+    "rating": "Val."
+  },
+  "clubs": "Clubes",
+  "transfers": "Traspasos",
+  "transfersNone": "Sin traspasos en los datos guardados.",
+  "transferLine": "De {from} a {to}",
+  "transferType": {
+    "loan": "Cesión",
+    "free": "Libre",
+    "backFromLoan": "Vuelta de cesión"
+  },
+  "trophies": "Palmarés",
+  "trophiesNone": "Sin títulos en los datos guardados.",
+  "trophyPlace": {
+    "winner": "Campeón",
+    "second": "Subcampeón"
+  },
+  "matchesN_one": "{count} partido",
+  "matchesN_other": "{count} partidos"
+}
