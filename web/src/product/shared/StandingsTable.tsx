@@ -9,7 +9,7 @@ import type { TableRow } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
 import { fmtLine } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
-import { rankedRows } from "./standings";
+import { rankedRows, type Split } from "./standings";
 import { marksIn } from "./zoneMarkModel";
 import { MarksLegend, RowMark } from "./zoneMarks";
 
@@ -60,17 +60,28 @@ export function FullTable({
   label,
   marks = false,
   reviewed = false,
+  split = "all",
 }: {
   rows: TableRow[];
   mine: ReadonlySet<number>;
   label: string;
   marks?: boolean;
   reviewed?: boolean;
+  /** The games it counts (UX-331): all, or the home or away ones ranked by points (zones belong to the whole table). */
+  split?: Split;
 }) {
-  const legend = marks ? marksIn(rows, reviewed) : [];
+  const zoned = marks && split === "all";
+  const legend = zoned ? marksIn(rows, reviewed) : [];
   return (
     <>
-      <FullTableBody rows={rows} mine={mine} label={label} marks={marks} reviewed={reviewed} />
+      <FullTableBody
+        rows={rows}
+        mine={mine}
+        label={label}
+        marks={zoned}
+        reviewed={reviewed}
+        split={split}
+      />
       <MarksLegend marks={legend} reviewed={reviewed} testId="table-marks" className="mt-2" />
     </>
   );
@@ -82,19 +93,21 @@ function FullTableBody({
   label,
   marks,
   reviewed,
+  split,
 }: {
   rows: TableRow[];
   mine: ReadonlySet<number>;
   label: string;
   marks: boolean;
   reviewed: boolean;
+  split: Split;
 }) {
   return (
     <table className="w-full table-fixed text-xs">
       <caption className="sr-only">{label}</caption>
       <StandingsHead size="compact" />
       <tbody className="divide-y divide-border/40">
-        {rankedRows(rows, "all").map(({ rank, row, figures: f }) => (
+        {rankedRows(rows, split).map(({ rank, row, figures: f }) => (
           <tr
             key={row.team_id}
             className={cn(mine.has(row.team_id) && "bg-primary/8 font-semibold")}

@@ -21,6 +21,9 @@ import { cn } from "@/lib/utils";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
 import { TeamStatsHub } from "./stats/TeamStatsHub";
+import { DifficultyCard } from "./DifficultyBlock";
+import { difficultyWindow, useScheduleDifficulty } from "./useScheduleDifficulty";
+import { t as td } from "./difficultyText";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
   formOf,
@@ -558,6 +561,8 @@ function Body({
 }) {
   const { stats: statsV2 } = useStatsSwitches();
   const id = detail.team.id;
+  // PM-08-05 (UX-332): asked only for the summary, while FBI_SCHEDULE_DIFFICULTY is on
+  const difficulty = useScheduleDifficulty(id, tab === "summary");
   const next = detail.upcoming[0];
   const form = formOf(detail.recent, id);
   const competition = tableCompetition(detail);
@@ -687,6 +692,19 @@ function Body({
                 <MatchLine key={m.id} m={m} teamId={id} />
               ))}
             </Card>
+          </Section>
+        ) : null}
+        {difficulty ? (
+          <Section
+            title={td("difficulty.title")}
+            right={
+              <span className="text-caption text-muted-foreground">
+                {difficultyWindow(difficulty)}
+              </span>
+            }
+            testId="profile-difficulty"
+          >
+            <DifficultyCard v={difficulty} />
           </Section>
         ) : null}
       </div>

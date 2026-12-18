@@ -456,6 +456,27 @@ export const live = {
     queryFn: () => v1.matchPeriodStats(id),
     staleTime: MINUTE,
   }),
+  /** The API keeps it 60 s per match. A 404 (switch off) is not retried. */
+  matchReferee: (id: string) => ({
+    queryKey: ["v1", "match-referee", id],
+    queryFn: () => v1.matchReferee(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
+  /** The API keeps it 5 minutes per competition and season (its matches change only when a result lands). A 404 is not retried. */
+  competitionExpectedTable: (id: string, season?: number) => ({
+    queryKey: ["v1", "competition-expected-table", id, season ?? null],
+    queryFn: () => v1.competitionExpectedTable(id, season),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
+  /** The API keeps it 60 s per team. A 404 (switch off) is not retried. */
+  teamScheduleDifficulty: (id: string) => ({
+    queryKey: ["v1", "team-schedule-difficulty", id],
+    queryFn: () => v1.teamScheduleDifficulty(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
   /** Recomputed once a night (08:00 UTC): ten minutes is as fresh as it gets. */
   adminAvailability: {
     queryKey: ["v1", "admin", "availability", "matrix"],

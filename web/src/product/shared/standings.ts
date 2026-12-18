@@ -92,6 +92,21 @@ export function hasSplits(rows: TableRow[]): boolean {
   return rows.some((r) => (r.home?.played ?? null) !== null || (r.away?.played ?? null) !== null);
 }
 
+function complete(s: TableSplit | null | undefined): boolean {
+  if (!s) return false;
+  return [s.played, s.wins, s.draws, s.losses, s.goals_for, s.goals_against].every(
+    (n) => typeof n === "number" && Number.isFinite(n) && n >= 0,
+  );
+}
+
+/**
+ * Whether every row brings its home and away games complete (UX-331): only then may a reader's page offer «Local» and
+ * «Visitante», so a side never shows half a table (`rankedRows` leaves out a row without that side).
+ */
+export function hasCompleteSplits(rows: TableRow[]): boolean {
+  return rows.length > 1 && rows.every((r) => complete(r.home) && complete(r.away));
+}
+
 export interface TableSection {
   /** The stage, or "aggregate:<stages>" / "other" for tables that rank no single stage. */
   id: string;

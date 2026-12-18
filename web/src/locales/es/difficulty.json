@@ -1,0 +1,48 @@
+{
+  "title": "Dificultad del calendario",
+  "window_one": "Próximo partido · 60 días",
+  "window_other": "Próximos {count} · 60 días",
+  "indexLabel": "Fuerza media de los rivales, tal como se les enfrenta",
+  "uncertain": "Incierto",
+  "above": "Rivales valorados por encima de la media de su liga: {gap} puntos.",
+  "below": "Rivales valorados por debajo de la media de su liga: {gap} puntos.",
+  "inside": "Rivales en la media de su liga ({gap} puntos).",
+  "gapOnly": "{gap} puntos frente a la media de su liga.",
+  "interval": "Intervalo del 95 %: {low} a {high}",
+  "leagueInside": "la media de la {league} ({mean}) queda dentro",
+  "leagueAbove": "la media de la {league} ({mean}) queda por encima",
+  "leagueBelow": "la media de la {league} ({mean}) queda por debajo",
+  "noInterval": "Sin intervalo: falta cuánto se movió la valoración de algún rival.",
+  "fewRated_one": "{teams} tiene pocos partidos valorados: su valoración aún está cerca del valor de partida.",
+  "fewRated_other": "{teams} tienen pocos partidos valorados: su valoración aún está cerca del valor de partida.",
+  "unrated_one": "1 rival sin valoración no cuenta en la media.",
+  "unrated_other": "{count} rivales sin valoración no cuentan en la media.",
+  "asHome": "Como local",
+  "asAway": "Como visitante",
+  "matches_one": "1 partido",
+  "matches_other": "{count} partidos",
+  "venue": {
+    "home": "Local",
+    "away": "Visitante",
+    "neutral": "Campo neutral"
+  },
+  "adjust": {
+    "home": "Valoración {elo} · −65 en casa",
+    "away": "Valoración {elo} · +65 fuera",
+    "neutral": "Valoración {elo} · campo neutral"
+  },
+  "fewTag": "Pocos partidos valorados",
+  "unratedRow": "Sin valoración",
+  "unratedHint": "No cuenta en la media",
+  "hint": "Tal como se les enfrenta: la valoración de cada rival, más 65 si se juega fuera y menos 65 en casa, que es la ventaja de jugar en casa.",
+  "how": "Cómo se calcula",
+  "aria": "Fuerza media de los rivales, {index}",
+  "ariaInterval": "; intervalo del 95 % de {low} a {high}",
+  "ariaLeague": "; media de su liga, {mean}",
+  "legend": {
+    "index": "Media de los rivales",
+    "interval": "Intervalo del 95 %",
+    "league": "Media de su liga",
+    "rival": "Cada rival"
+  }
+}

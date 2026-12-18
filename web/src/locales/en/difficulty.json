@@ -1,0 +1,48 @@
+{
+  "title": "Schedule difficulty",
+  "window_one": "Next match · 60 days",
+  "window_other": "Next {count} · 60 days",
+  "indexLabel": "Mean strength of the rivals, as the team faces them",
+  "uncertain": "Uncertain",
+  "above": "Rivals rated above their league's average: {gap} points.",
+  "below": "Rivals rated below their league's average: {gap} points.",
+  "inside": "Rivals at their league's average ({gap} points).",
+  "gapOnly": "{gap} points against their league's average.",
+  "interval": "95 % interval: {low} to {high}",
+  "leagueInside": "the {league} average ({mean}) falls inside",
+  "leagueAbove": "the {league} average ({mean}) falls above",
+  "leagueBelow": "the {league} average ({mean}) falls below",
+  "noInterval": "No interval: how much some rival's rating moved is missing.",
+  "fewRated_one": "{teams} has few rated matches: its rating is still close to the starting value.",
+  "fewRated_other": "{teams} have few rated matches: their ratings are still close to the starting value.",
+  "unrated_one": "1 rival without a rating is left out of the mean.",
+  "unrated_other": "{count} rivals without a rating are left out of the mean.",
+  "asHome": "At home",
+  "asAway": "Away",
+  "matches_one": "1 match",
+  "matches_other": "{count} matches",
+  "venue": {
+    "home": "Home",
+    "away": "Away",
+    "neutral": "Neutral venue"
+  },
+  "adjust": {
+    "home": "Rating {elo} · −65 at home",
+    "away": "Rating {elo} · +65 away",
+    "neutral": "Rating {elo} · neutral venue"
+  },
+  "fewTag": "Few rated matches",
+  "unratedRow": "No rating",
+  "unratedHint": "Left out of the mean",
+  "hint": "As the team faces them: each rival's rating, plus 65 away and minus 65 at home, the advantage of playing at home.",
+  "how": "How it is computed",
+  "aria": "Mean strength of the rivals, {index}",
+  "ariaInterval": "; 95 % interval from {low} to {high}",
+  "ariaLeague": "; their league's average, {mean}",
+  "legend": {
+    "index": "Mean of the rivals",
+    "interval": "95 % interval",
+    "league": "Their league's average",
+    "rival": "Each rival"
+  }
+}
