@@ -200,3 +200,21 @@ def test_the_levels_whose_search_the_days_share_never_cuts_are_a_and_b_ia480() -
     from fbi.ai import cycle
 
     assert frozenset({"A", "B"}) == cycle.PROTECTED_LEVELS
+
+
+def test_a_match_is_as_important_as_the_clubs_that_play_it_ia480() -> None:
+    """17-dec-2026: Real Ávila - Real Madrid (Copa del Rey) was level B and Benfica - Tondela (Taça de Portugal) level C."""
+    from datetime import UTC, datetime
+
+    from fbi.ai import day, research_order
+
+    def match(league: int, tier: int | None, club: str | None, market: bool = True) -> day.DayFixture:
+        return day.DayFixture(1, datetime(2026, 12, 17, 20, tzinfo=UTC), 1, "Copa", "X", tier, "H", "A", market, None, None, 0.0, False,
+                              league, club)
+
+    assert research_order.level_of(match(143, 3, "A")) == "A", "a club of a priority league makes its cup match level A"
+    assert research_order.level_of(match(96, 3, "B")) == "B" and research_order.level_of(match(96, 3, None)) == "C"
+    assert research_order.level_of(match(96, None, None, market=False)) == "D"
+    assert research_order.level_of(match(39, 1, None)) == "A", "the competition's own level is kept"
+    assert set(day.CLUB_A_EXTRA) == set(research_order.EXTRA_A) and 239 in day.CLUB_A_LEAGUES and 39 in day.CLUB_A_LEAGUES
+    assert day.CLUB_LEVELS == {1: "A", 2: "B"}

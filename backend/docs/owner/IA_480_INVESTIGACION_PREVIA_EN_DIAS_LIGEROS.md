@@ -38,9 +38,15 @@ Mientras la proyección del mes esté dentro del 95 % del sobre, un día no reci
 
 No es a partes iguales. Cada mañana se toma lo que queda del mes y se reparte según los partidos que se esperan cada día: un sábado recibe hasta varias veces la media y un martes, menos. Lo que un día no gasta vuelve al fondo y se reparte entre los días que quedan. El suelo de este cambio solo evita que un día ligero reciba tan poco que corte la búsqueda; lo que no use ese día se guarda igual para el fin de semana.
 
-## Lo que todavía no cubre
+## Un partido vale lo que valen sus clubes
 
-El nivel depende de la competición, no del equipo. Benfica – Tondela (Taça de Portugal) era nivel C. Con el suelo nuevo habría tenido su búsqueda, pero no está protegido por regla. Falta un nivel por equipo: que un partido de un club grande cuente como prioritario en cualquier competición.
+Orden del dueño del 18-dic: el nivel no puede depender solo de la competición. Ahora un partido toma el mejor de dos niveles, el de su competición y el de sus clubes:
+
+- **Nivel A** si uno de los dos clubes juega en una liga nacional prioritaria (Inglaterra, España, Alemania, Francia, Italia, Portugal y la Primera A de Colombia), sea cual sea la competición del partido.
+- **Nivel B** si uno juega en una primera o segunda división.
+- Una copa continental no sube a un club: un equipo pequeño que llegó a la Conference League no es un club grande en su copa nacional.
+
+Comprobado con los partidos reales del 17-dic, en solo lectura: Real Ávila – Real Madrid, Granada – Athletic, Fleetwood – Everton, Benfica – Tondela y União de Leiria – Porto pasan a nivel A. Con nivel A se investigan en las dos pasadas aunque no haya tope libre, y el reparto del día no los corta.
 
 ## El informe de la mañana
 

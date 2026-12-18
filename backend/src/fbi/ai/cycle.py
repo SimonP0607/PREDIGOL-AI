@@ -595,7 +595,8 @@ def news_covered(d: Due, settings: AiSettings) -> bool:
     if not (settings.news_priority and d.pass_kind in ("first", "pre", "request")):
         return False
     league = d.fixture.provider_league_id
-    return group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
+    return (group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
+            or d.fixture.club_level == "A")  # IA-480: a club of a priority league, in whatever competition it plays
 
 
 def _level_a(fixture: DayFixture) -> bool:
