@@ -1,5 +1,6 @@
 """PM-08-02: the block «Árbitro designado» (``fbi.people.referee_block``) - the intervals checked against an independent computation, the
-gate of the matrix (B or better), the short samples, the contract, and nothing exposed (DM-08)."""
+gate of the matrix (B or better), the short samples, the contract, and its only reader: the readers' route of BE-122 (DM-08 signed on
+17-dic-2026)."""
 
 from __future__ import annotations
 
@@ -54,7 +55,7 @@ def test_the_block_appears_only_with_b_or_better() -> None:
     assert rb.gate({"referee": None, "yellow_cards": "A", "events": "A"}) == dict.fromkeys(rb.NEEDS, "sin_medir")
 
 
-def test_the_block_fits_the_reader_contract_and_is_never_exposed() -> None:
+def test_the_block_fits_the_reader_contract_and_the_script_says_not_exposed() -> None:
     block = rb.RefereeBlock(1, datetime(2026, 11, 20, tzinfo=UTC), "construido", 7, "Wilmar Roldán", "Colombia", 31,
                             [rb.rate("cards_per_match", 140, 30, 4000, 900), rb.share("red_card_share", 4, 30, 80, 900),
                              rb.share("penalty_share", 9, 31, 250, 950)],
@@ -73,14 +74,17 @@ def test_the_constants_and_the_switch() -> None:
     assert "sin cruces con equipos" in rb.RULE
 
 
-def test_no_route_page_or_packet_reads_the_block() -> None:
+def test_only_the_readers_route_reads_the_block() -> None:
+    """BE-080 built it unexposed; DM-08 was signed on 17-dic-2026 and BE-122 gave it one reader, ``GET /matches/{id}/referee`` behind
+    ``FBI_REFEREE_BLOCK``. No packet and nothing that decides, prices or judges a pick reads it."""
     src = Path(rb.__file__).resolve().parents[1]
-    readers = sorted(str(p.relative_to(src)) for p in src.rglob("*.py")
+    readers = sorted(p.relative_to(src).as_posix() for p in src.rglob("*.py")
                      if ("referee_block" in p.read_text(encoding="utf-8") or "RefereeBlockOut" in p.read_text(encoding="utf-8"))
-                     and p.name not in ("referee_block.py", "referees.py"))
-    assert readers == [], readers
-    routers = (src / "api" / "routers").rglob("*.py")
-    assert not [p for p in routers if "RefereeBlockOut" in p.read_text(encoding="utf-8")]
+                     and p.relative_to(src).as_posix() not in ("people/referee_block.py", "api/contracts/referees.py"))
+    assert readers == ["api/app.py", "api/contracts/auth.py", "api/routers/auth.py", "api/routers/referee_block.py",
+                       "api/services/referee_block.py", "api/switches.py"], readers
+    routers = sorted(p.name for p in (src / "api" / "routers").rglob("*.py") if "RefereeBlockOut" in p.read_text(encoding="utf-8"))
+    assert routers == ["referee_block.py"]
 
 
 def test_no_crossing_of_a_referee_with_a_team() -> None:
