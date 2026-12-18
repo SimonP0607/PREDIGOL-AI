@@ -18,7 +18,10 @@ from fbi.api.contracts.common import Contract
 from fbi.api.envelope import Section
 
 Calibration = Literal["CALIBRATED", "UNCALIBRATED"]
-Basis = Literal["champion", "no_champion", "needs_price", "not_applicable"]
+Basis = Literal["champion", "verified", "no_champion", "needs_price", "not_applicable"]
+"""``verified`` (IA-479): the model's own number, measured against matches already played and found to need no correction (AD-B14,
+«PASA (sin ajuste)»): CALIBRATED with no calibrator."""
+Side = Literal["home", "away"]
 
 
 class ForecastOutcome(Contract):
@@ -86,16 +89,22 @@ class FamilyLine(Contract):
 
     line: Decimal = Field(description="0 for a market that has no line (the result of the count, double chance, HT/FT).")
     known_at: datetime = Field(description="When the family said it. A newer set replaces it only when an outcome moved by half a point.")
+    calibration: Calibration | None = Field(
+        default=None, description="IA-479: this line's own state. A market may hold a line a calibrator corrected and one that needed none.")
+    basis: Basis | None = Field(default=None, description="IA-479: how this line is calibrated (champion or verified), or why it is not.")
     outcomes: list[ForecastOutcome]
 
 
 class FamilyMarket(Contract):
-    """A market that one of the families (corners, cards, yellow cards, the goals of the halves) forecasts. Research: it is the model's own number,
-    UNCALIBRATED, with no interval, and it is shown to the Admin Console's preview alone (plan F10; the owner has not decided that users see it)."""
+    """A market that one of the families (corners, cards, yellow cards, the goals of the halves) forecasts. The Admin Console's preview gets every
+    line as the family stated it - the model's own number, UNCALIBRATED, with no interval. A reader (IA-479, ``FBI_FAMILY_READERS``) gets only
+    the lines the owner signed, each with its calibrated number: no model, no fair odds, no interval, nothing uncalibrated."""
 
     family: str = Field(description="GOALS_HALF, CORNERS, CARDS or YELLOW.")
     market: str = Field(description="The key of the market catalogue (CORNERS_OU, OU_1H, HTFT...).")
-    model: str
+    side: Side | None = Field(default=None, description="IA-479: whose count a market of one team reads (CORNERS_OU_HOME: home); null for "
+                                                       "a market of the whole match.")
+    model: str | None = Field(default=None, description="The model that priced it. Admin preview only: null for a reader.")
     calibration: Calibration
     rule: str | None = Field(
         description="The key of the settlement rule that grades a bet on this market (goals_1h@v1, corners_ft@v1...): the count it is graded on. "

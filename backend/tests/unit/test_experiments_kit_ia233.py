@@ -35,7 +35,9 @@ def test_the_experiments_have_a_container_of_their_own_with_hard_limits() -> Non
     mine, ops, worker = services["experiments"], services["ops"], services["worker"]
     assert mine["container_name"] == "predigol-experiments" != worker["container_name"], "never inside the worker"
     assert mine["profiles"] == ["ops"] and mine["restart"] == "no", "it only exists while a launch runs"
-    assert mine["environment"] == ops["environment"] and mine["image"] == ops["image"], "the same code and the same app.env as operations"
+    assert mine["image"] == ops["image"], "the same code and the same app.env as operations"
+    assert {k: v for k, v in mine["environment"].items() if k != "FBI_DATABASE_URL"} == \
+        {k: v for k, v in ops["environment"].items() if k != "FBI_DATABASE_URL"}, "the same settings but the database role (SEG-010)"
     assert float(default_of(mine["cpus"])) <= 1, "one CPU at most: the API, the worker and the database keep theirs during a match"
     limit = default_of(mine["mem_limit"])
     assert limit.endswith("m")
@@ -88,3 +90,21 @@ def test_the_owner_has_the_command_and_the_order_of_activation() -> None:
         assert word in doc, word
     assert doc.index(f"`{launcher.RUNNER_SWITCH}=ops` con el kit auditado") < doc.index("systemctl enable --now predigol-research.timer`."), \
         "the switch first, the weekly timer after: the two never run the same research"
+
+
+def test_seg010_the_experiments_and_the_weekly_research_connect_as_the_worker_never_as_the_owner() -> None:
+    """H-NEW-02: the container runs code of analysis every day (pandas, statsmodels, the experiments): it connects with the worker's role,
+    whose privileges are what the experiments use (tests/integration/test_db_roles.py), and never with the owner's. ``ops`` keeps the owner
+    for migrations and maintenance, and the weekly research no longer runs there."""
+    services = compose()["services"]
+    mine, ops, worker = services["experiments"], services["ops"], services["worker"]
+    assert mine["environment"]["FBI_DATABASE_URL"] == worker["environment"]["FBI_DATABASE_URL"] == \
+        "postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi"
+    assert "://fbi:" not in mine["environment"]["FBI_DATABASE_URL"] and "${POSTGRES_PASSWORD}" not in mine["environment"]["FBI_DATABASE_URL"]
+    assert ops["environment"]["FBI_DATABASE_URL"].startswith("postgresql+psycopg://fbi:"), "operations is still the owner's"
+    research = (VPS / "bin" / "research-run.sh").read_text(encoding="utf-8")
+    code = "\n".join(line for line in research.splitlines() if not line.lstrip().startswith("#"))
+    assert re.search(r'^experiments python -m scripts\.experiment_run "\$JOB" --memory-mb 1536 "\$@"', code, flags=re.M)
+    assert "\nops " not in code, "never the owner's container"
+    limit = int(default_of(mine["mem_limit"])[:-1])
+    assert limit > 1536, "the launcher ends the research first (its own 2048 MB would be over the container's limit), and says why"

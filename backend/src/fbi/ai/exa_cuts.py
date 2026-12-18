@@ -53,8 +53,8 @@ MONEY: Final[Mapping[str, str]] = {
 CLAUDE: Final = ("presupuesto agotado", "presupuesto de la pasada", "cerca del límite")
 """IA-440: the words of ``MONEY`` that are the production budget's (``fbi.ai.usage.budget``: its state, its share for the pass, its margin), which
 is Claude's money: Exa's envelope is ``sobre de Exa agotado`` and the cap of the pass ``tope de partidos``."""
-CLAUDE_NOTE: Final = ("«cerca del límite», «presupuesto de la pasada» y «presupuesto agotado» son del presupuesto diario de Claude, no del de "
-                      "Exa.")
+CLAUDE_NOTE: Final = ("El corte fue del presupuesto diario de Claude, no del de Exa («cerca del límite», «presupuesto de la pasada» y "
+                      "«presupuesto agotado» son suyos).")
 """IA-440: said once, in the head of the morning message, when a listed match was cut for one of those words."""
 NO_PASS: Final = "sin_pasada"
 """The register's reason of a match that was to be played and no pass reached (a postponed one counts among the other reasons)."""
@@ -192,10 +192,12 @@ def text_day(r: DayReport) -> str:
     keeps its room and the second takes what is left. The counts of both and ``CLAUDE_NOTE`` go in the head: the channel keeps the first
     4.000 characters of a message (``fbi.notify.service``), so only the end of a long list can be lost."""
     head = [f"Investigación web del {r.day.strftime('%d-%m-%Y')} (día de Bogotá)",
-            f"Partidos con cuota: {r.with_market} · investigados: {r.searched} · sin investigar por presupuesto o tope: {len(r.cut)} · "
-            f"sin pasada: {r.no_pass} · otros motivos: {r.other}"]
-    if r.refreshed or r.no_refresh:
-        head.append(f"Con búsqueda antes del partido: {r.refreshed} · sin ella por presupuesto o tope: {len(r.no_refresh)}")
+            f"Partidos con cuota: {r.with_market}.",
+            f"1) Investigación de la mañana: {r.searched} de {r.with_market}. Sin ella por presupuesto o tope: {len(r.cut)} · "
+            f"sin pasada: {r.no_pass} · otros motivos: {r.other}."]
+    if r.refreshed or r.no_refresh:  # IA-480: the two searches told apart - the owner read «0 sin investigar» beside a list of nine
+        head.append(f"2) Búsqueda antes del partido, la que actualiza las noticias: {r.refreshed} la tuvieron · "
+                    f"{len(r.no_refresh)} se quedaron sin ella por presupuesto o tope.")
     head.append(f"Exa gastó US$ {_money(r.spent_usd)} ese día.")
     per, extra = r.per_match_usd, r.extra_usd
     if per is not None and extra is not None and r.cut:
@@ -204,12 +206,12 @@ def text_day(r: DayReport) -> str:
     if any(line.why in CLAUDE for line in (*r.cut, *r.no_refresh)):
         head.append(CLAUDE_NOTE)
     if not r.cut:
-        head.append("Ningún partido se quedó sin investigar por presupuesto.")
+        head.append("Ningún partido se quedó sin su investigación de la mañana por presupuesto.")
         if not r.no_refresh:
             return "\n".join(head)
-    body = _listed("Sin investigar por presupuesto o tope:", r.cut, MAX_LINES) if r.cut else []
+    body = _listed("Sin ninguna investigación, por presupuesto o tope:", r.cut, MAX_LINES) if r.cut else []
     if r.no_refresh:
-        body += _listed("Investigados, pero sin búsqueda antes del partido por presupuesto o tope:", r.no_refresh,
+        body += _listed("Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:", r.no_refresh,
                         max(0, MAX_LINES - len(r.cut)))
     return "\n".join([*head, *body])
 

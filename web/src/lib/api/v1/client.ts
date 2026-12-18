@@ -96,9 +96,12 @@ import type {
   IntelState,
 } from "./types_intel";
 import type { IntelFamilies } from "./types_families";
+import type { ScheduleDifficultyOut } from "./types_difficulty";
+import type { ExpectedTableOut } from "./types_expected";
 import type {
   PairStatus,
   RefereeActionResult,
+  RefereeBlockOut,
   RefereeDetail,
   RefereeList,
   RefereeMergeBody,
@@ -854,6 +857,17 @@ export const v1 = {
   /** PM-10-03: the statistics of a match by half. 404 while FBI_MATCH_HALVES is off. */
   matchPeriodStats: (id: number | string) =>
     getJson<Envelope<MatchPeriodStats>>(`/matches/${id}/period-stats`),
+  /** BE-122 (PM-08-02): the block «Árbitro designado». 404 while FBI_REFEREE_BLOCK is off; `not_available` when nothing may be drawn. */
+  matchReferee: (id: number | string) =>
+    getJson<Envelope<RefereeBlockOut>>(`/matches/${id}/referee`),
+  /** BE-123 (PM-08-05): the difficulty of a team's coming matches. 404 while FBI_SCHEDULE_DIFFICULTY is off; `not_available` without a rated rival. */
+  teamScheduleDifficulty: (id: number | string) =>
+    getJson<Envelope<ScheduleDifficultyOut>>(`/teams/${id}/schedule-difficulty`),
+  /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */
+  competitionExpectedTable: (id: number | string, season?: number) =>
+    getJson<Envelope<ExpectedTableOut>>(
+      `/competitions/${id}/expected-table${season === undefined ? "" : `?season=${season}`}`,
+    ),
   /** C-16, private: the matrix of every graded competition and the last week of changes and shadow discrepancies. */
   adminAvailabilityMatrix: () =>
     getJson<Envelope<AvailabilityPrivate>>("/admin/availability/matrix"),

@@ -85,7 +85,7 @@ def test_it_serves_the_tables_of_the_rules_file_with_the_teams_of_predigol(monke
     assert reclas.kind == "aggregate" and reclas.rows[0].wins is not None and reclas.rows[0].average is None
     assert [p.competition for p in reclas.places][:1] == ["CONMEBOL Libertadores 2027"]
     assert {p.state for p in reclas.places} <= {"calculado", "provisional", "pendiente", "no_calculado"}
-    assert data.unverified_decisions == 4
+    assert data.unverified_decisions == 0, "the owner confirmed the four decisions (BE-129)"
     # what is left to play counts in the tables of tournament II and the reclasificación, never in the (final) average
     assert data.remaining, "the cuadrangulares and the final of the Liga II were still to be played on 20-nov"
     for m in data.remaining:

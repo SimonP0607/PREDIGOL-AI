@@ -1,5 +1,6 @@
 """PM-08-05: the difficulty of the coming matches (``fbi.competitions.schedule_difficulty``) - the formula recomputed independently for ten
-teams, the home advantage, the uncertainty, the flags, and the switch born off (in shadow: DM-14)."""
+teams, the home advantage, the uncertainty, the flags, the switch born off, and its only reader: the readers' route of BE-123 (DM-14
+signed on 17-dic-2026)."""
 
 from __future__ import annotations
 
@@ -77,12 +78,17 @@ def test_the_switch_is_born_off_and_the_formula_says_it_is_not_a_forecast() -> N
     assert "no un pronóstico" in sd.FORMULA
 
 
-def test_no_route_page_or_packet_reads_it() -> None:
+def test_only_the_readers_route_reads_it() -> None:
+    """BE-079 built it in shadow; DM-14 was signed on 17-dic-2026 and BE-123 gave it one reader, ``GET /teams/{id}/schedule-difficulty``
+    behind ``FBI_SCHEDULE_DIFFICULTY``. No packet and nothing that decides, prices or judges a pick reads it."""
     from pathlib import Path
 
     src = Path(sd.__file__).resolve().parents[1]
-    readers = [p for p in src.rglob("*.py") if "schedule_difficulty" in p.read_text(encoding="utf-8") and p.name != "schedule_difficulty.py"]
-    assert readers == [], readers
+    readers = sorted(p.relative_to(src).as_posix() for p in src.rglob("*.py")
+                     if "schedule_difficulty" in p.read_text(encoding="utf-8")
+                     and p.relative_to(src).as_posix() != "competitions/schedule_difficulty.py")
+    assert readers == ["api/app.py", "api/contracts/auth.py", "api/contracts/schedule_difficulty.py", "api/routers/auth.py",
+                       "api/routers/schedule_difficulty.py", "api/services/schedule_difficulty.py", "api/switches.py"], readers
 
 
 # ── RP-6.4: the note of an uneven recent calendar ─────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ encendido. Es una cifra que puede leerse como pronóstico, así que **espera la 
 
 ## Qué es
 
-Los puntos que cada equipo habría sumado según el xG de sus partidos ya jugados (`fbi.stats.expected_table`, `expected-table-v1`):
+Los puntos que cada equipo habría sumado según el xG de sus partidos ya jugados (`fbi.competitions.expected_table`; en `fbi.stats` hasta BE-124, `expected-table-v1`):
 
 * partidos: los terminados de la temporada con resultado registrado y con el xG de **los dos** equipos
   (`core.fixture_team_stats.expected_goals`, fuente `api-football`, la fila más nueva de cada lado). Un partido sin el xG de los dos se

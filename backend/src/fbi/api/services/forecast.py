@@ -35,6 +35,7 @@ user never gets them: the preview alone gets a section of its own (``families``)
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -88,6 +89,37 @@ NOMARKET: Final = frozenset({("OU", Decimal("2.5")), ("BTTS", Decimal("0"))})
 NEEDS_PRICE: Final = "needs_price"
 """The markets whose stable seal passed AD-B03 v2 (IA-403, measured on 16-dec-2026: 1X2 and total goals at 2.5; both teams to score did not,
 so it keeps the 6-hour rule). A market joins only with its own PASA and the owner's signature."""
+FAMILY_SWITCH: Final = "FBI_FAMILY_READERS"
+"""IA-479: OFF while the line is absent. On, a reader gets the section ``families`` with the lines of ``family-v1`` the owner signed
+(17-dec-2026: the count calibrators of AD-B07, the four of AD-B11 and the eight lines of AD-B14), each with its calibrated number."""
+FAMILY_COUNT_LINES: Final[Mapping[str, frozenset[Decimal]]] = {
+    "corners_side": frozenset(Decimal(x) for x in ("3.5", "4.5", "5.5", "6.5")),
+    "cards_total": frozenset(Decimal(x) for x in ("3.5", "4.5", "5.5")),
+    "cards_side": frozenset(Decimal(x) for x in ("1.5", "2.5")),
+}
+"""The lines of each family of ``count-cal-v1`` a reader gets, calibrated by the family's signed CHAMPION (AD-B07, VALIDADO): the ones
+``family-v1`` states among the preregistered ladder. The corners of the whole match are not here: their lines were judged one by one in AD-B14."""
+FAMILY_VERIFIED: Final = frozenset({
+    ("CORNERS_OU", Decimal("12.5")), ("CORNERS_1X2", Decimal("0")), ("YELLOW_OU", Decimal("2.5")),
+    ("YELLOW_OU_HOME", Decimal("1.5")), ("YELLOW_OU_HOME", Decimal("2.5")), ("YELLOW_OU_AWAY", Decimal("1.5"))})
+"""AD-B14's «PASA (sin ajuste)» of 16-dec-2026, signed by the owner on 17-dec-2026 («Firmo AD-B14»): the model's own number was measured
+against matches already played and needed no correction (``docs/owner/IA_410_CORNERS_Y_AMARILLAS_CON_TODOS_LOS_RESULTADOS.md``). ``basis``
+verified. A line joins only with its own PASA and the owner's signature."""
+VERIFIED: Final = "verified"
+FAMILY_OF_COUNT_KEY: Final[Mapping[str, str]] = {
+    "CORNERS_OU_HOME": "corners_side", "CORNERS_OU_AWAY": "corners_side", "CARDS_OU": "cards_total",
+    "CARDS_OU_HOME": "cards_side", "CARDS_OU_AWAY": "cards_side"}
+"""The family of ``count-cal-v1`` that calibrates each market key a reader gets (``fbi.countcal.calibrator.FAMILY_OF_KEY``; a test holds
+them equal). Written here, with ``COUNT_CHAMPIONS_SQL`` and ``count_calibrated``, because ``fbi.countcal`` also holds the private
+evaluation of selections and nothing that serves a reader imports it (``tests/unit/test_count_private_evaluation.py``)."""
+COUNT_CHAMPIONS_SQL: Final = """
+SELECT DISTINCT ON (c.family) c.family, c.params, c.verdict, s.role
+  FROM intel.count_calibrator_signatures s JOIN intel.count_calibrators c ON c.id = s.calibrator_id
+ WHERE s.at <= %(at)s
+ ORDER BY c.family, s.at DESC, s.id DESC
+"""
+"""The newest signature of each family of counts by ``at`` (the rule of ``fbi.countcal.store.champions``): a family has a champion only
+when that signature says CHAMPION and its calibrator's verdict is VALIDADO."""
 FAMILY_VERSION: Final = "family-v1"
 """The forecasts of the families of counts (``fbi.families.forecast.VERSION``; a test holds the two equal): the goals of each half, the corners and the
 cards. Research and uncalibrated. The forecast of the product never reads them; the Admin Console's preview does, in a section of its own."""
@@ -169,6 +201,80 @@ def with_seal(current: list[dict[str, Any]], sealed: list[dict[str, Any]], *, ke
             out.extend(alt or ())
         elif rs:
             out.extend(rs)
+    return out
+
+
+def families_for_readers() -> bool:
+    """IA-479: whether a reader may get the signed lines of the families (``FBI_FAMILY_READERS``, off by default)."""
+    return user_switch(FAMILY_SWITCH, default=False)
+
+
+def side_of(key: str) -> str | None:
+    """Whose count a market key reads: home, away, or None for the whole match."""
+    return "home" if key.endswith("_HOME") else "away" if key.endswith("_AWAY") else None
+
+
+def count_calibrated(p_over: float, a: float, b: float) -> float:
+    """``count-cal-v1``: the calibrated probability of «over» from the model's (``fbi.countcal.calibrator.transform``; a test holds them
+    equal): the logistic of ``a * logit(p) + b``, with the model's number kept away from 0 and 1."""
+    p = min(max(p_over, 1e-6), 1.0 - 1e-6)
+    return 1.0 / (1.0 + math.exp(-(a * math.log(p / (1.0 - p)) + b)))
+
+
+def _count_champions(conn: Conn, at: datetime) -> dict[str, tuple[float, float]]:
+    """IA-479: the slope and the shift of the signed CHAMPION of each family of counts at ``at`` (reading only)."""
+    out: dict[str, tuple[float, float]] = {}
+    for r in fetch_all(conn, COUNT_CHAMPIONS_SQL, {"at": at}):
+        params = r["params"] if isinstance(r["params"], Mapping) else {}
+        if r["role"] == "CHAMPION" and r["verdict"] == "VALIDADO" and "a" in params and "b" in params:
+            out[str(r["family"])] = (float(params["a"]), float(params["b"]))
+    return out
+
+
+def signed_family_sets(rows: list[dict[str, Any]], *, counts: Mapping[str, tuple[float, float]],
+                       outcomes: Mapping[tuple[str, Decimal], Stored]) -> list[dict[str, Any]]:
+    """IA-479: of the newest sets of ``family-v1``, the ones a reader may see, each with its calibrated number and no interval (pure). In this
+    order: the signed CHAMPION of ``outcome-cal-v1`` for that very market and line; the signed CHAMPION of ``count-cal-v1`` for a line of
+    ``FAMILY_COUNT_LINES`` (it maps the model's «over»; «under» is the rest); a line of ``FAMILY_VERIFIED`` as the model stated it. Every
+    other set is left out: a reader is never given a number nobody calibrated."""
+    sets: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
+    for r in rows:
+        sets.setdefault((str(r["market_key"]), Decimal(r["line"])), []).append(r)
+    out: list[dict[str, Any]] = []
+    for key, rs in sets.items():
+        raw = {str(r["selection"]): float(r["p"]) for r in rs}
+        total = sum(raw.values())
+        if total <= 0:
+            continue
+        cal: Mapping[str, float] | None = None
+        basis = "champion"
+        stored = outcomes.get(key)
+        family = FAMILY_OF_COUNT_KEY.get(key[0])
+        if stored is not None:
+            if set(raw) == set(stored.selections()):
+                cal = stored.apply({k: v / total for k, v in raw.items()})
+        elif family is not None and key[1] in FAMILY_COUNT_LINES.get(family, frozenset()) and family in counts:
+            if set(raw) == {"Over", "Under"}:
+                over = count_calibrated(raw["Over"] / total, *counts[family])
+                cal = {"Over": over, "Under": 1.0 - over}
+        elif key in FAMILY_VERIFIED:
+            cal, basis = {k: v / total for k, v in raw.items()}, VERIFIED
+        if cal is None:
+            continue
+        out.extend({**r, "p": Decimal(str(round(cal[str(r["selection"])], 6))), "p_lo": None, "p_hi": None,
+                    "calibration": CALIBRATED, "basis": basis} for r in rs)
+    return out
+
+
+def _family_champions(conn: Conn, at: datetime) -> dict[tuple[str, Decimal], Stored]:
+    """IA-479: the signed CHAMPION of ``outcome-cal-v1`` of each target read from ``family-v1`` (AD-B11's branch B, AD-B14's branch D)."""
+    out: dict[tuple[str, Decimal], Stored] = {}
+    for t in outcome_store.TARGETS:
+        if t.source != FAMILY_VERSION:
+            continue
+        stored = outcome_store.champion(conn, market=t.market, line=float(t.line), at=at)
+        if stored is not None:
+            out[(t.market, Decimal(str(t.line)))] = stored
     return out
 
 
@@ -325,11 +431,17 @@ def _why_none(fixture: dict[str, Any]) -> tuple[str, str]:
     return "no_forecast_yet", "PrediGol has no forecast for this match yet."
 
 
-def _families(conn: Conn, fixture_id: int, at: datetime) -> Section[list[FamilyMarket]]:
+def _families(conn: Conn, fixture_id: int, at: datetime, *, preview: bool = True) -> Section[list[FamilyMarket]]:
     """What the families forecast for the match, by family and market, each line with the probability of every outcome. The same rule as the
-    forecast: the newest set of each market and line known by ``at``. The model's own number, uncalibrated, with no interval; the fair odds
-    are 1 / probability, which only this preview shows."""
+    forecast: the newest set of each market and line known by ``at``. For the preview, the model's own number, uncalibrated, with no interval;
+    the fair odds are 1 / probability, which only the preview shows. For a reader (IA-479), only the signed lines, calibrated
+    (``signed_family_sets``): no model, no fair odds."""
     rows = fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": FAMILY_VERSION, "at": at})
+    if rows and not preview:
+        rows = signed_family_sets(rows, counts=_count_champions(conn, at), outcomes=_family_champions(conn, at))
+        if not rows:
+            return section([], status=DataStatus.NOT_AVAILABLE, code=NOT_CALIBRATED,
+                           reason="PrediGol shows a forecast only once it is calibrated: none of these markets is yet.")
     if not rows:
         return section([], status=DataStatus.EMPTY, code="no_family_forecast",
                        reason="The families have forecast nothing for this match: they forecast the matches about to be played of the competitions "
@@ -343,13 +455,15 @@ def _families(conn: Conn, fixture_id: int, at: datetime) -> Section[list[FamilyM
         lines: list[FamilyLine] = []
         for line, rs in sorted(by_line.items()):
             best = max(rs, key=lambda r: r["p"])  # the first of them if two tie
-            lines.append(FamilyLine(line=line, known_at=rs[0]["known_at"], outcomes=[ForecastOutcome(
-                selection=str(r["selection"]), probability=r["p"], low=r["p_lo"], high=r["p_hi"], likely=r is best,
-                fair_odds=_fair_odds(r["p"])) for r in rs]))
+            lines.append(FamilyLine(
+                line=line, known_at=rs[0]["known_at"], calibration=rs[0]["calibration"], basis=rs[0]["basis"],
+                outcomes=[ForecastOutcome(selection=str(r["selection"]), probability=r["p"], low=r["p_lo"], high=r["p_hi"], likely=r is best,
+                                          fair_odds=_fair_odds(r["p"]) if preview else None) for r in rs]))
         newest = max(by_line.values(), key=lambda rs: rs[0]["known_at"])[0]
         rule = rule_of(key)
         out.append(FamilyMarket(
-            family=family, market=key, model=str(newest["model_name"]), calibration=newest["calibration"],
+            family=family, market=key, side=side_of(key),  # type: ignore[arg-type]
+            model=str(newest["model_name"]) if preview else None, calibration=newest["calibration"],
             rule=None if rule is None else rule.key, known_at=max(ln.known_at for ln in lines),
             data_cutoff_at=newest["data_cutoff_ts"], lines=lines))
     return section(out)
@@ -403,5 +517,5 @@ def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime |
         fixture_id=int(fixture["id"]), kickoff_at=fixture["kickoff_at"], status_group=str(fixture["status_group"]),
         forecast=forecast, value=_value(conn, fixture_id) if preview else None,
         picks=_picks(conn, fixture_id) if preview else None,
-        families=_families(conn, fixture_id, moment) if preview else None)
+        families=_families(conn, fixture_id, moment, preview=preview) if preview or families_for_readers() else None)
     return ok(data, data_as_of=max((m.known_at for m in markets), default=None))

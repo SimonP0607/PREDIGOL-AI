@@ -580,6 +580,10 @@ COVERAGE_VERSION = "news-coverage-v1"
 """The version of the coverage rule (``web_choice`` and the press search of ``fbi.ai.collectors``): a pass it covered says so (``web_priority``)."""
 
 
+PROTECTED_LEVELS: Final = frozenset({"A", "B"})
+"""IA-480: the levels of the research order whose search the day's share never cuts (``_pass``)."""
+
+
 def news_covered(d: Due, settings: AiSettings) -> bool:
     """Whether a due pass is searched for news whatever the caps say (pure): ``FBI_AI_NEWS_PRIORITY`` on, a pass that reads the web (first, pre,
     the owner's «run now») and a competition of groups 1-3 - or, with the research order on (``FBI_AI_RESEARCH_ORDER``, the owner's D1), a
@@ -591,7 +595,8 @@ def news_covered(d: Due, settings: AiSettings) -> bool:
     if not (settings.news_priority and d.pass_kind in ("first", "pre", "request")):
         return False
     league = d.fixture.provider_league_id
-    return group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
+    return (group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
+            or d.fixture.club_level == "A")  # IA-480: a club of a priority league, in whatever competition it plays
 
 
 def _level_a(fixture: DayFixture) -> bool:
@@ -866,14 +871,22 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
 
     # the web (first and pre passes; the most important matches; only a stale cached answer is asked again)
     barrier: str | None = None  # why a match that asked for research was not read
+    # IA-480 (the owner's order of 18-dec-2026): a match of levels A or B of the research order - the competitions and the teams most
+    # readers look for - does not lose its search to the day's share or to the pass's: only the day's hard stops (the bulk tier only, or
+    # nothing left) and Exa's own envelope keep it from the web. On 17-dec-2026 Real Madrid, Everton, Athletic and four matches of the
+    # Conference League lost their search before kick-off to the pass's share with the month two fifths spent.
+    protected = (research_order.level_of(due.fixture) in PROTECTED_LEVELS
+                 and budget_of(conn, at=at, settings=settings).state not in ("CHEAP_ONLY", "EXHAUSTED"))
+    if protected and kind in ("first", "pre"):
+        counts["web_protected"] = 1
     skipped: str | None = None  # RP-5.3: why the web, once chosen, was not asked (``Collected.skipped``); kept only with the register on
     if kind not in ("first", "pre", "request"):
         barrier = "no_search_pass"
     elif not web:
         barrier = "no_allowance"
-    elif not deep:
+    elif not deep and not protected:
         barrier = "near_budget"
-    elif not budget_of(conn, at=at, settings=settings).pass_allows(kind):
+    elif not protected and not budget_of(conn, at=at, settings=settings).pass_allows(kind):
         barrier = "pass_budget"
     else:
         # the tiered search (sources-v2): up to three levels for a match with candidates, the levels of the topics asked for

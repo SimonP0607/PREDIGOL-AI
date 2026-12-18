@@ -164,26 +164,28 @@ def test_the_envelopes_replace_the_joint_ceiling_and_the_old_rule_is_the_way_bac
 
 
 def test_the_owners_envelopes_are_versioned_and_none_rises_above_its_figure() -> None:
-    v1, v2, v3 = capability_budget.ENVELOPE_DECISIONS
+    v1, v2, v3, v4 = capability_budget.ENVELOPE_DECISIONS
     assert (v1.version, v1.decided_on, v1.joint_ceiling_applies, dict(v1.envelopes)) == (
         "envelopes-v1", "2026-11-16", True, capability_budget.DECISION_12), "the history is kept as it was"
     assert (v2.version, v2.decided_on, v2.joint_ceiling_applies) == ("envelopes-v2", "2026-11-17", False)
     assert dict(v2.envelopes) == {"production": D(185), "exa": D(35), "lab": D(55)}, "the history is kept as it was"
     assert (v3.version, v3.decided_on, v3.by, v3.joint_ceiling_applies) == ("envelopes-v3", "2026-12-15", "el dueño (IA-393)", False)
-    assert dict(v3.envelopes) == {"production": D(185), "exa": D(100), "lab": D(55)} and capability_budget.ENVELOPES_IN_FORCE is v3
+    assert dict(v3.envelopes) == {"production": D(185), "exa": D(100), "lab": D(55)}, "the history is kept as it was"
+    assert (v4.version, v4.decided_on, v4.by, v4.joint_ceiling_applies) == ("envelopes-v4", "2026-12-18", "el dueño (IA-480)", False)
+    assert dict(v4.envelopes) == {"production": D(200), "exa": D(100), "lab": D(55)} and capability_budget.ENVELOPES_IN_FORCE is v4
     cap = capability_budget.envelope_cap
-    assert (cap("production", D(185)), cap("lab", D(55)), cap("exa", D(100))) == (D(185), D(55), D(100))
-    assert (cap("production", D(250)), cap("lab", D(200)), cap("exa", D(150))) == (D(185), D(55), D(100)), "never above the decision"
+    assert (cap("production", D(185)), cap("lab", D(55)), cap("exa", D(100))) == (D(185), D(55), D(100)), "185 until the kit says 200"
+    assert (cap("production", D(250)), cap("lab", D(200)), cap("exa", D(150))) == (D(200), D(55), D(100)), "never above the decision"
     assert (cap("lab", D(15)), cap("lab", D(0)), cap("lab", D(-3)), cap("other", D(10))) == (D(15), D(0), D(0), D(0)), "lower stays lower"
     assert (cap("exa", D(35)), cap("exa", D(50))) == (D(35), D(50)), "Exa rises only as far as the environment says (IA-393: 50 until the kit)"
-    for e, d in capability_budget.declared(v3.envelopes).items():
+    for e, d in capability_budget.declared(v4.envelopes).items():
         assert D(d["declared_usd"]) <= D(d["envelope_usd"]), e
 
 
 def test_the_joint_ceiling_was_replaced_by_the_first_decision_without_it_whatever_came_after() -> None:
     """IA-393: a new decision about the envelopes does not change which one replaced the joint ceiling."""
     assert budget_v3.JOINT_CEILING_REPLACED_BY == "envelopes-v2" != capability_budget.ENVELOPES_IN_FORCE.version
-    assert [d.version for d in capability_budget.ENVELOPE_DECISIONS if not d.joint_ceiling_applies] == ["envelopes-v2", "envelopes-v3"]
+    assert [d.version for d in capability_budget.ENVELOPE_DECISIONS if not d.joint_ceiling_applies] == ["envelopes-v2", "envelopes-v3", "envelopes-v4"]
     assert len({d.version for d in capability_budget.ENVELOPE_DECISIONS}) == len(capability_budget.ENVELOPE_DECISIONS), "never reused"
 
 
