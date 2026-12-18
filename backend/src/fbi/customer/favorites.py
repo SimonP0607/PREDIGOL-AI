@@ -17,6 +17,11 @@ shared and cached, and the page applies the reader's favourites on top. Every pe
                  halves...) by the key the catalogue gives them (``corners_over_under.FT.match``). Apart from ``markets``:
                  the five classic ones keep their own list, limit and meaning. Only the reader's order of the markets they
                  see changes; no pick, probability or price.
+    bookmakers   («Mis casas», BE-132; plan de correcciones UX, AP-P10; DM-08) up to MAX_BOOKMAKERS bookmakers among the
+                 ones with a closing price in a match of the last BOOKMAKER_WINDOW_DAYS days (``recent_bookmakers``): the
+                 page adds «En tus casas: 1,90» or «No está en tus casas» and hides nothing. One already kept stays when it
+                 stops pricing. Only the houses' names: never what the reader stakes there. The API keeps them behind
+                 FBI_MY_BOOKS (off: none is shown and a save leaves them as they are).
     welcome      once per account, after the consents: «Tu fútbol» (the favourites, the suggested already ticked; skipping
                  keeps them) and «Qué es PrediGol» - then Home. ``customer.preferences.onboarded_at`` records it; existing
                  accounts see the one screen of favourites too, and never the rest again. FBI_ONBOARDING=0 sends every
@@ -30,7 +35,7 @@ read, not the picks they take).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal
@@ -48,6 +53,10 @@ MAX_MARKETS: Final = 7
 """The five classic markets and the two families (AP-B05, D14): seven in all."""
 MAX_CATALOG: Final = 10
 """Markets of the catalogue a reader may follow besides the markets above (widens without a migration)."""
+MAX_BOOKMAKERS: Final = 10
+"""The houses of «Mis casas» (BE-132; widens without a migration)."""
+BOOKMAKER_WINDOW_DAYS: Final = 30
+"""A house can be chosen when it has a closing price in a match of the last this many days (UX's answer of 18-dic-2026)."""
 FOLLOWABLE_MARKETS: Final = ("1X2", "OU", "BTTS", "AH", "DC")
 """The markets PrediGol reads and a reader may follow (the product's MarketKey: a test keeps both lists the same)."""
 FAMILIES: Final = {"CORNERS": "family.corners", "CARDS": "family.cards"}
@@ -107,6 +116,8 @@ class Extras:
     players: tuple[int, ...] = ()
     markets: tuple[str, ...] = ()
     catalog: tuple[str, ...] = ()
+    bookmakers: tuple[int, ...] = ()
+    """«Mis casas» (BE-132): ``market.bookmakers`` ids, in the order chosen."""
 
 
 @dataclass(frozen=True)
@@ -128,8 +139,22 @@ CHOSEN_SQL = (
 
 EXTRAS_SQL = (
     "SELECT kind, ref_id, COALESCE(market_key, catalog_key) FROM customer.favorites WHERE user_id = %s "
-    "AND kind IN ('player', 'market', 'catalog') ORDER BY created_at, ref_id NULLS LAST, market_key, catalog_key"
+    "AND kind IN ('player', 'market', 'catalog', 'bookmaker') ORDER BY created_at, ref_id NULLS LAST, market_key, catalog_key"
 )
+
+RECENT_BOOKMAKERS_SQL = """
+SELECT b.id, b.provider_bookmaker_id, b.name
+  FROM market.bookmakers b
+ WHERE b.id IN (SELECT o.bookmaker_id
+                  FROM core.fixtures f JOIN market.final_prematch_odds o ON o.fixture_id = f.id
+                 WHERE f.kickoff_at > %(now)s - make_interval(days => %(days)s) AND f.kickoff_at <= %(now)s)
+ ORDER BY b.name, b.id
+"""
+"""The houses a reader may choose (BE-132): the ones with a closing price in a match that kicked off in the window. A house's
+closing prices are the ones Cuotas and Mercados showed last; reading them through the matches of the window (about 3,200 in
+December 2026) takes 0.3 s warm and 1.9 s cold in production, where a scan of the window's quotes took 19 s."""
+
+BOOKMAKERS_SQL = "SELECT id, provider_bookmaker_id, name FROM market.bookmakers WHERE id = ANY(%s)"
 
 SUGGESTED_SQL = """
 SELECT 'league' AS kind, c.id FROM core.competitions c
@@ -231,17 +256,51 @@ def extras(conn: psycopg.Connection[Any], user_id: int) -> Extras:
     return Extras(players=tuple(int(r[1]) for r in rows if r[0] == "player"),
                   markets=tuple(_FAMILY_OF_KEY.get(str(r[2]), str(r[2])) for r in rows
                                 if r[0] == "market" or (r[0] == "catalog" and str(r[2]) in _FAMILY_OF_KEY)),
-                  catalog=tuple(str(r[2]) for r in rows if r[0] == "catalog" and str(r[2]) not in _FAMILY_OF_KEY))
+                  catalog=tuple(str(r[2]) for r in rows if r[0] == "catalog" and str(r[2]) not in _FAMILY_OF_KEY),
+                  bookmakers=tuple(int(r[1]) for r in rows if r[0] == "bookmaker"))
+
+
+@dataclass(frozen=True)
+class Bookmaker:
+    """A house of «Mis casas» (BE-132): PrediGol's id (the one Mercados gives in ``books``), the provider's (the one Cuotas and
+    «Comparar casas» give) and its name. The two ids differ for most houses."""
+
+    id: int
+    provider_id: int
+    name: str
+
+
+def recent_bookmakers(conn: psycopg.Connection[Any], *, now: datetime) -> tuple[Bookmaker, ...]:
+    """The houses a reader may choose: a closing price in a match of the last BOOKMAKER_WINDOW_DAYS days, by name."""
+    rows = conn.execute(RECENT_BOOKMAKERS_SQL, {"now": now, "days": BOOKMAKER_WINDOW_DAYS}).fetchall()
+    return tuple(Bookmaker(int(r[0]), int(r[1]), str(r[2])) for r in rows)
+
+
+def bookmakers(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, Bookmaker]:
+    """These houses by id (the ones a reader keeps, whether or not they still price)."""
+    if not ids:
+        return {}
+    return {int(r[0]): Bookmaker(int(r[0]), int(r[1]), str(r[2]))
+            for r in conn.execute(BOOKMAKERS_SQL, (list(ids),)).fetchall()}
 
 
 def validate_extras(conn: psycopg.Connection[Any], players: Sequence[int], markets: Sequence[str],
                     *, already: Extras | None = None, catalog: Sequence[str] = (),
-                    catalog_valid: Callable[[str], bool] | None = None) -> Extras:
-    """The players and markets a reader may keep: within the limits, players who appeared in a line-up of a league
-    PrediGol follows, markets PrediGol reads. One the reader already follows is kept without asking again (a player ages out
-    of the window; a favourite never blocks a save). Refuses (422) rather than trims."""
+                    catalog_valid: Callable[[str], bool] | None = None, bookmakers: Sequence[int] = (),
+                    bookmaker_valid: Collection[int] = frozenset()) -> Extras:
+    """The players, markets and houses a reader may keep: within the limits, players who appeared in a line-up of a league
+    PrediGol follows, markets PrediGol reads, houses in ``bookmaker_valid`` (the ones with a recent price). One the reader
+    already follows is kept without asking again (a player ages out of the window, a house stops pricing; a favourite never
+    blocks a save). Refuses (422) rather than trims."""
     want_players, want_markets = _unique(players), _unique([str(m) for m in markets])
     want_catalog = _unique([str(k) for k in catalog])
+    want_books = _unique([int(b) for b in bookmakers])
+    if len(want_books) > MAX_BOOKMAKERS:
+        raise CustomerError(422, "too_many_bookmakers", f"at most {MAX_BOOKMAKERS} bookmakers")
+    kept_books = already.bookmakers if already else ()
+    if unknown_book := [b for b in want_books if b not in kept_books and b not in bookmaker_valid]:
+        raise CustomerError(422, "unknown_bookmaker",
+                            f"not a bookmaker with a price in the last {BOOKMAKER_WINDOW_DAYS} days: {unknown_book[0]}")
     if len(want_catalog) > MAX_CATALOG:
         raise CustomerError(422, "too_many_catalog_markets", f"at most {MAX_CATALOG} catalogue markets")
     kept_catalog = already.catalog if already else ()
@@ -261,45 +320,53 @@ def validate_extras(conn: psycopg.Connection[Any], players: Sequence[int], marke
         if missing := [i for i in new if i not in known]:
             raise CustomerError(422, "unknown_player",
                                 f"not a player of a league PrediGol follows: {missing[0]}")
-    return Extras(players=tuple(want_players), markets=tuple(want_markets), catalog=tuple(want_catalog))
+    return Extras(players=tuple(want_players), markets=tuple(want_markets), catalog=tuple(want_catalog),
+                  bookmakers=tuple(want_books))
 
 
 INSERT_SQL = (
     "INSERT INTO customer.favorites (user_id, kind, ref_id, league_id, team_id, player_id, market_key, catalog_key, "
-    "created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING"
+    "bookmaker_id, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING"
 )
 
 
 def replace(user_id: int, leagues: Sequence[int], teams: Sequence[int], *, at: datetime,
             players: Sequence[int] | None = None, markets: Sequence[str] | None = None,
-            catalog: Sequence[str] | None = None, catalog_valid: Callable[[str], bool] | None = None) -> Saved:
-    """The reader's favourites become exactly these (idempotent). ``players`` / ``markets`` / ``catalog`` left out (None)
-    keep what the reader has - a page from before 3.1 (or from before BE-025) never clears them. ``catalog_valid`` says
-    whether a NEW catalogue key is one the catalogue can show: the API passes it (the taxonomy lives in PrediGol Intelligence's
-    packages, which this layer never loads); without it no new key is accepted. Returns what they are now,
+            catalog: Sequence[str] | None = None, catalog_valid: Callable[[str], bool] | None = None,
+            bookmakers: Sequence[int] | None = None, bookmaker_valid: Collection[int] = frozenset()) -> Saved:
+    """The reader's favourites become exactly these (idempotent). ``players`` / ``markets`` / ``catalog`` / ``bookmakers``
+    left out (None) keep what the reader has - a page from before 3.1 (or from before BE-025, or BE-132) never clears them.
+    ``catalog_valid`` says whether a NEW catalogue key is one the catalogue can show: the API passes it (the taxonomy lives in
+    PrediGol Intelligence's packages, which this layer never loads); without it no new key is accepted. ``bookmaker_valid``
+    are the houses a reader may add (``recent_bookmakers``); without them no new house is accepted. Returns what they are now,
     what was added and what was removed - the page records each as an event (favorite_added / favorite_removed)."""
     with write_connection() as conn:
         want = validate(conn, leagues, teams)
         conn.execute("SELECT pg_advisory_xact_lock(hashtext('customer.favorites'), %s)", (user_id % 2**31,))
         before = chosen(conn, user_id) or Chosen((), ())
         before_extras = extras(conn, user_id)
-        want_extras = (before_extras if players is None and markets is None and catalog is None else
-                       validate_extras(conn, before_extras.players if players is None else players,
-                                       before_extras.markets if markets is None else markets,
-                                       already=before_extras,
-                                       catalog=before_extras.catalog if catalog is None else catalog,
-                                       catalog_valid=catalog_valid))
+        want_extras = (before_extras if players is None and markets is None and catalog is None and bookmakers is None
+                       else validate_extras(conn, before_extras.players if players is None else players,
+                                            before_extras.markets if markets is None else markets,
+                                            already=before_extras,
+                                            catalog=before_extras.catalog if catalog is None else catalog,
+                                            catalog_valid=catalog_valid,
+                                            bookmakers=before_extras.bookmakers if bookmakers is None else bookmakers,
+                                            bookmaker_valid=bookmaker_valid))
         removed = Chosen(leagues=tuple(i for i in before.leagues if i not in want.leagues),
                          teams=tuple(i for i in before.teams if i not in want.teams))
         added = Chosen(leagues=tuple(i for i in want.leagues if i not in before.leagues),
                        teams=tuple(i for i in want.teams if i not in before.teams))
         extras_removed = Extras(players=tuple(i for i in before_extras.players if i not in want_extras.players),
                                 markets=tuple(m for m in before_extras.markets if m not in want_extras.markets),
-                                catalog=tuple(k for k in before_extras.catalog if k not in want_extras.catalog))
+                                catalog=tuple(k for k in before_extras.catalog if k not in want_extras.catalog),
+                                bookmakers=tuple(b for b in before_extras.bookmakers if b not in want_extras.bookmakers))
         extras_added = Extras(players=tuple(i for i in want_extras.players if i not in before_extras.players),
                               markets=tuple(m for m in want_extras.markets if m not in before_extras.markets),
-                              catalog=tuple(k for k in want_extras.catalog if k not in before_extras.catalog))
-        for kind, ids in (("league", removed.leagues), ("team", removed.teams), ("player", extras_removed.players)):
+                              catalog=tuple(k for k in want_extras.catalog if k not in before_extras.catalog),
+                              bookmakers=tuple(b for b in want_extras.bookmakers if b not in before_extras.bookmakers))
+        for kind, ids in (("league", removed.leagues), ("team", removed.teams), ("player", extras_removed.players),
+                          ("bookmaker", extras_removed.bookmakers)):
             if ids:
                 conn.execute("DELETE FROM customer.favorites WHERE user_id = %s AND kind = %s AND ref_id = ANY(%s)",
                              (user_id, kind, list(ids)))
@@ -312,24 +379,25 @@ def replace(user_id: int, leagues: Sequence[int], teams: Sequence[int], *, at: d
             conn.execute("DELETE FROM customer.favorites WHERE user_id = %s AND kind = 'catalog' "
                          "AND catalog_key = ANY(%s)", (user_id, removed_catalog))
         # The reader's order: a favourite is listed by when it was chosen, and the ones of one save a microsecond apart in
-        # the order sent (leagues, teams, players, then markets) - so the list reads back as the reader put it.
+        # the order sent (leagues, teams, players, houses, then markets) - so the list reads back as the reader put it.
         step = 0
-        for kind, ids in (("league", added.leagues), ("team", added.teams), ("player", extras_added.players)):
+        for kind, ids in (("league", added.leagues), ("team", added.teams), ("player", extras_added.players),
+                          ("bookmaker", extras_added.bookmakers)):
             for ref in ids:
                 conn.execute(INSERT_SQL, (user_id, kind, ref, ref if kind == "league" else None,
                                           ref if kind == "team" else None, ref if kind == "player" else None, None, None,
-                                          at + timedelta(microseconds=step)))
+                                          ref if kind == "bookmaker" else None, at + timedelta(microseconds=step)))
                 step += 1
         for key in extras_added.markets:
             if key in FAMILIES:  # a family is kept as a ``catalog`` row under its reserved key
-                conn.execute(INSERT_SQL, (user_id, "catalog", None, None, None, None, None, FAMILIES[key],
+                conn.execute(INSERT_SQL, (user_id, "catalog", None, None, None, None, None, FAMILIES[key], None,
                                           at + timedelta(microseconds=step)))
             else:
-                conn.execute(INSERT_SQL, (user_id, "market", None, None, None, None, key, None,
+                conn.execute(INSERT_SQL, (user_id, "market", None, None, None, None, key, None, None,
                                           at + timedelta(microseconds=step)))
             step += 1
         for key in extras_added.catalog:
-            conn.execute(INSERT_SQL, (user_id, "catalog", None, None, None, None, None, key,
+            conn.execute(INSERT_SQL, (user_id, "catalog", None, None, None, None, None, key, None,
                                       at + timedelta(microseconds=step)))
             step += 1
     return Saved(now=want, added=added, removed=removed, extras=want_extras, extras_added=extras_added,
