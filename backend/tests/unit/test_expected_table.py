@@ -8,7 +8,7 @@ import math
 import pytest
 from scipy.stats import skellam
 
-from fbi.stats import expected_table as xt
+from fbi.competitions import expected_table as xt
 
 
 @pytest.mark.parametrize("a,b", [(0.4, 2.7), (1.0, 1.0), (1.5, 0.9), (3.2, 0.3), (0.05, 0.05), (4.8, 2.1)])

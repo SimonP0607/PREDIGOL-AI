@@ -13,7 +13,7 @@ with its sample, the calculation version, the document's identifier and the date
   and a check can find it again; ``computed_at`` is its ``known_at``.
 
 ``tests/unit/test_stats_reading_architecture.py`` forbids the packages of Intelligence to import the modules that CALCULATE these figures
-(``fbi.stats.team``, ``player``, ``data``, ``extras``, ``job``, ``expected_table``); ``tests/integration/test_stats_reading_db.py`` holds every
+(``fbi.stats.team``, ``player``, ``data``, ``extras``, ``job``, and ``fbi.competitions.expected_table``, here until BE-124); ``tests/integration/test_stats_reading_db.py`` holds every
 reading equal to the answer of C-13 for the same entity. It writes nothing and decides nothing: it is a read of stored data, one indexed SELECT."""
 
 from __future__ import annotations

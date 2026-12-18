@@ -12,7 +12,7 @@ import psycopg
 import pytest
 from scripts import expected_table as command
 
-from fbi.stats import expected_table as xt
+from fbi.competitions import expected_table as xt
 from tests.integration.helpers import scalar
 
 pytestmark = pytest.mark.integration
