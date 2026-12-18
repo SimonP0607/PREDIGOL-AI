@@ -98,6 +98,7 @@ import type {
 import type { IntelFamilies } from "./types_families";
 import type { ScheduleDifficultyOut } from "./types_difficulty";
 import type { ExpectedTableOut } from "./types_expected";
+import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
   PairStatus,
   RefereeActionResult,
@@ -986,6 +987,15 @@ export const v1 = {
       limit: q.limit ?? 100,
     }),
   player: (id: number | string) => getJson<Envelope<PlayerDetail | null>>(`/players/${id}`),
+  /** BE-126: his matches of one competition season, sheet by sheet, and their sums. 404 while FBI_PROFILES is off. */
+  playerMatches: (id: number | string, competitionId?: number, season?: number) =>
+    getJson<Envelope<PlayerMatchesOut>>(`/players/${id}/matches`, {
+      competition_id: competitionId,
+      season,
+    }),
+  /** BE-133: his latest `limit` matches of every competition (1 to 20). Before BE-133 the API ignores `scope`. */
+  playerMatchesAll: (id: number | string, limit: number) =>
+    getJson<Envelope<PlayerMatchesOut>>(`/players/${id}/matches`, { scope: "all", limit }),
   /** Referees as people (plan F3): the list, the queue of doubts, one person and the decisions on them. */
   referees: (q: { q?: string | undefined; limit?: number; offset?: number } = {}) =>
     getJson<Envelope<RefereeList>>("/admin/referees", {

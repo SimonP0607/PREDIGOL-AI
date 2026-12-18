@@ -1,13 +1,14 @@
 /**
  * The profile of a player (plan maestro unificado, UX-156; maqueta 13), in tabs since UX-327 (Módulo de Jugadores, fase 2;
- * láminas J02 a J04 aprobadas por el dueño el 18-dic-2026): Resumen, Partidos, Estadísticas y Trayectoria, with what the API
- * has today. Never shown here: a photo (his initials until the rights are settled), injuries or any medical detail, the
- * estimated line-up, the players' engine or player markets - all private. Shots per match, the match sheet that opens,
- * «Total · Por partido · Por 90» with its splits, the next match and his news wait for the data of fase 0.
+ * láminas J02 a J04 aprobadas por el dueño el 18-dic-2026): Resumen, Partidos, Estadísticas y Trayectoria. Since UX-335 the
+ * sheets of fase 0 (BE-126) give the shots of «Temporada», the match sheet that opens (J03) and «Total · Por partido · Por
+ * 90» with its families and splits (J04). Never shown here: a photo (his initials until the rights are settled), injuries or
+ * any medical detail, the estimated line-up, the players' engine or player markets - all private. The shots in the form
+ * (across competitions), the next match and his news still wait for their data.
  *
  * Shown only while FBI_PROFILES is on (`/auth/me`).
  */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
@@ -18,6 +19,7 @@ import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale } from "@/lib/i18n";
 import { fmtInt, localFixed } from "@/lib/i18n/format";
 import { formatDate, formatDateYear } from "@/lib/time";
+import { useBoxWidth } from "@/lib/useBoxWidth";
 import { cn } from "@/lib/utils";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { countryFromEnglish } from "@/product/matches/country";
@@ -38,6 +40,9 @@ import {
   type FormPoint,
 } from "./playerModel";
 import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
+import { figureOf, isAll, shotPoints, shotSummary, splitOf } from "./playerSheet";
+import { SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
+import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
 
 function Block({
   title,
@@ -179,10 +184,15 @@ function PlayerTabs({ value, onChange }: { value: PlayerTab; onChange: (v: Playe
   );
 }
 
-/** Lámina J02 «Temporada»: his newest season in a competition, in six figures; the competition is chosen when there are more. */
-function SeasonFigures({ d }: { d: PlayerDetail }) {
+/**
+ * Lámina J02 «Temporada»: his newest season in a competition, in six figures, and in eight with his shots and shots on target
+ * when that season has its sheets (BE-126); the competition is chosen when there are more.
+ */
+function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const rows = latestSeasonRows(d.seasons.data ?? []);
   const [pick, setPick] = useState(0);
+  const chosen = rows.length > 0 ? rows[Math.min(pick, rows.length - 1)] : undefined;
+  const sheet = useSheetNamed(playerId, chosen?.competition ?? null, chosen?.season ?? null);
   if (rows.length === 0)
     return (
       <Block title={t("profiles.player.season")}>
@@ -191,6 +201,9 @@ function SeasonFigures({ d }: { d: PlayerDetail }) {
     );
   const s = rows[Math.min(pick, rows.length - 1)]!;
   const rating = ratingOf(s.avg_rating);
+  const season = sheet ? splitOf(sheet, "season") : null;
+  const shots = season ? figureOf(season, "shots_total") : null;
+  const onTarget = season ? figureOf(season, "shots_on_target") : null;
   const figures = [
     { key: "apps", value: fmtInt(s.apps) },
     { key: "starts", value: fmtInt(s.starts) },
@@ -198,6 +211,12 @@ function SeasonFigures({ d }: { d: PlayerDetail }) {
     { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
     { key: "goals", value: fmtInt(s.goals) },
     { key: "assists", value: fmtInt(s.assists) },
+    ...(season
+      ? [
+          { key: "shots", value: fmtInt(shots?.total ?? null) },
+          { key: "onTarget", value: fmtInt(onTarget?.total ?? null) },
+        ]
+      : []),
   ];
   return (
     <Block
@@ -225,7 +244,7 @@ function SeasonFigures({ d }: { d: PlayerDetail }) {
         )
       }
     >
-      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <dl className={cn("grid gap-2", season ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6")}>
         {figures.map((f) => (
           <div
             key={f.key}
@@ -253,29 +272,12 @@ function SeasonFigures({ d }: { d: PlayerDetail }) {
   );
 }
 
-/** How wide the chart's box is, so the drawing is made at that width and keeps its height (UX-329). */
-function useBoxWidth(fallback: number) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState(fallback);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([entry]) => {
-      const w = Math.round(entry?.contentRect.width ?? 0);
-      if (w > 0) setWidth(Math.max(240, w));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
-
 /**
  * Minutes as bars (a darker one: from the bench) and a dot per goal over each match, oldest on the left. The drawing takes
  * the width of its box and is always 112 px high: scaled up from a phone's 320, it grew with the box (237 px at 1440).
  */
 function FormChart({ points, label }: { points: FormPoint[]; label: string }) {
-  const [box, W] = useBoxWidth(320);
+  const [box, W] = useBoxWidth<HTMLDivElement>(320);
   const H = 112;
   const slot = W / Math.max(points.length, 1);
   const bar = Math.min(28, slot * 0.6);
@@ -335,17 +337,36 @@ function FormChart({ points, label }: { points: FormPoint[]; label: string }) {
   );
 }
 
-/** Lámina J02 «Forma»: his last 5 or 10 matches played - minutes, starter or bench, goals. */
-function Form({ d }: { d: PlayerDetail }) {
+/**
+ * Lámina J02 «Forma»: his last 5 or 10 matches of every competition - with his shots and shots on target when the sheets of
+ * every competition answer (BE-133); else minutes, starter or bench, and goals, from the player's page.
+ */
+function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const [n, setN] = useState<5 | 10>(10);
+  const every = usePlayerSheetAll(playerId).data?.data ?? null;
+  const shots = every && isAll(every) && every.matches.length > 0 ? shotPoints(every, n) : null;
   const points = formPoints(d.matches.data ?? [], n);
-  if (points.length === 0) return null;
-  const sum = formSummary(points);
+  if (!shots && points.length === 0) return null;
+  const sum = shots ? shotSummary(shots) : formSummary(points);
+  const shotSum = shots ? shotSummary(shots) : null;
   const line = [
+    t("playerprofile.formAll"),
     t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }),
     t("playerprofile.startsOf", { starts: sum.starts, played: sum.played }),
     t("profiles.player.goalsN", { count: sum.goals }),
-  ].join(" · ");
+    shotSum && shotSum.shots !== null
+      ? [
+          t("playerprofile.sheet.shotsN", { count: shotSum.shots }),
+          shotSum.onTarget !== null
+            ? t("playerprofile.sheet.onTargetN", { n: shotSum.onTarget })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Block
       title={t("playerprofile.form")}
@@ -377,8 +398,24 @@ function Form({ d }: { d: PlayerDetail }) {
       }
     >
       <p className="text-sm text-muted-foreground">{line}</p>
-      <FormChart points={points} label={line} />
+      {shots ? (
+        <ShotsFormChart points={shots} label={line} />
+      ) : (
+        <FormChart points={points} label={line} />
+      )}
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
+        {shots ? (
+          <>
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="h-3 w-3 rounded-sm bg-muted-foreground/40" />
+              {t("playerprofile.legendShots")}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
+              {t("playerprofile.legendOnTarget")}
+            </li>
+          </>
+        ) : null}
         <li className="flex items-center gap-1.5">
           <span aria-hidden className="h-3 w-3 rounded-sm bg-muted-foreground/70" />
           {t("playerprofile.legendStart")}
@@ -437,12 +474,20 @@ function Career({ d }: { d: PlayerDetail }) {
 }
 
 /** Resumen: the season in figures and the form; beside them on a wide screen, his clubs and the comparison. */
-function SummaryTab({ d, onTab }: { d: PlayerDetail; onTab: (v: PlayerTab) => void }) {
+function SummaryTab({
+  d,
+  playerId,
+  onTab,
+}: {
+  d: PlayerDetail;
+  playerId: string;
+  onTab: (v: PlayerTab) => void;
+}) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
       <div className="flex min-w-0 flex-col gap-4">
-        <SeasonFigures d={d} />
-        <Form d={d} />
+        <SeasonFigures d={d} playerId={playerId} />
+        <Form d={d} playerId={playerId} />
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         <Block
@@ -465,8 +510,8 @@ function SummaryTab({ d, onTab }: { d: PlayerDetail; onTab: (v: PlayerTab) => vo
   );
 }
 
-/** Lámina J03 with today's data: every match he played, newest first, with his minutes, goals and the provider's rating. */
-function MatchesTab({ d }: { d: PlayerDetail }) {
+/** The list from the player's page (all competitions): what Partidos shows when his sheets do not answer. */
+function PlayedList({ d }: { d: PlayerDetail }) {
   const rows = playedMatches(d.matches.data ?? []);
   if (rows.length === 0)
     return (
@@ -579,7 +624,21 @@ function Seasons({ d }: { d: PlayerDetail }) {
   );
 }
 
-/** Estadísticas: the rates per 90 on his position's distribution (EA-103, with FBI_STATS_V2) and his seasons in full. */
+/** Lámina J03: a competition season's matches with his sheet (BE-126); the list he had before when the sheets do not answer. */
+function MatchesTab({ d, playerId }: { d: PlayerDetail; playerId: string }) {
+  return (
+    <SheetMatches
+      playerId={playerId}
+      position={positionKey(d.player.position)}
+      fallback={<PlayedList d={d} />}
+    />
+  );
+}
+
+/**
+ * Estadísticas: lámina J04 with his sheets (BE-126), the rates per 90 on his position's distribution (EA-103, with
+ * FBI_STATS_V2) and his seasons in full.
+ */
 function StatsTab({
   d,
   playerId,
@@ -591,6 +650,7 @@ function StatsTab({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      <SheetStats playerId={playerId} position={positionKey(d.player.position)} />
       {statsV2 ? <PlayerStatsHub playerId={playerId} /> : null}
       <Block title={t("playerprofile.byCompetition")}>
         <Seasons d={d} />
@@ -734,13 +794,13 @@ export function PlayerPage({ playerId }: { playerId: string }) {
         className="min-w-0"
       >
         {tab === "matches" ? (
-          <MatchesTab d={d} />
+          <MatchesTab d={d} playerId={playerId} />
         ) : tab === "stats" ? (
           <StatsTab d={d} playerId={playerId} statsV2={statsV2} />
         ) : tab === "career" ? (
           <CareerTab d={d} />
         ) : (
-          <SummaryTab d={d} onTab={go} />
+          <SummaryTab d={d} playerId={playerId} onTab={go} />
         )}
       </div>
     </div>

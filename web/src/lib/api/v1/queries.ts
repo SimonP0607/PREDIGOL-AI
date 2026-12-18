@@ -379,6 +379,20 @@ export const live = {
     queryFn: () => v1.players(q),
   }),
   player: (id: string) => ({ queryKey: ["v1", "player", id], queryFn: () => v1.player(id) }),
+  /** BE-126: one competition season of his sheets (the latest he played without a choice). A 404 is not retried. */
+  playerMatches: (id: string, competitionId?: number, season?: number) => ({
+    queryKey: ["v1", "player-matches", id, competitionId ?? null, season ?? null],
+    queryFn: () => v1.playerMatches(id, competitionId, season),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
+  /** BE-133: his latest matches of every competition. */
+  playerMatchesAll: (id: string, limit: number) => ({
+    queryKey: ["v1", "player-matches-all", id, limit],
+    queryFn: () => v1.playerMatchesAll(id, limit),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
   /** Referees as people (plan F3). Every decision invalidates the `["v1", "referees"]` prefix. */
   referees: (q: { q?: string | undefined; offset?: number } = {}) => ({
     queryKey: ["v1", "referees", "list", q.q ?? "", q.offset ?? 0],

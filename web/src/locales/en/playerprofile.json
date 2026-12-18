@@ -22,7 +22,9 @@
     "minutes": "minutes",
     "rating": "rating",
     "goals": "goals",
-    "assists": "assists"
+    "assists": "assists",
+    "shots": "shots",
+    "onTarget": "on target"
   },
   "ratingNote": "Rating: the mean of the one the provider publishes, from 1 to 10.",
   "form": "Form",
@@ -33,7 +35,10 @@
   "legendStart": "Minutes as a starter",
   "legendBench": "From the bench",
   "legendGoal": "Goal",
+  "legendShots": "Shots",
+  "legendOnTarget": "On target",
   "formHint": "Oldest on the left, newest on the right.",
+  "formAll": "All competitions",
   "starter": "starter",
   "fromBench": "from the bench",
   "assistsN_one": "{count} assist",
@@ -67,5 +72,146 @@
     "second": "Runner-up"
   },
   "matchesN_one": "{count} match",
-  "matchesN_other": "{count} matches"
+  "matchesN_other": "{count} matches",
+  "sheet": {
+    "pick": "Competition and season",
+    "allCompetitions": "All competitions · last {n}",
+    "venueLabel": "Matches by venue",
+    "venue": {
+      "all": "All",
+      "home": "Home",
+      "away": "Away"
+    },
+    "shotsN_one": "{count} shot",
+    "shotsN_other": "{count} shots",
+    "onTargetN": "{n} on target",
+    "minuteMark": "{n}′",
+    "captain": "captain",
+    "started": "Starter",
+    "bench": "From the bench",
+    "open": "See his figures in this match",
+    "seeMatch": "See the match",
+    "detailNote": "The provider's figures at full time.",
+    "noDetail": "The provider gave no player figures for this match: only the minutes.",
+    "more_one": "See {count} more match",
+    "more_other": "See {count} more matches",
+    "noneVenue": "No matches at this venue.",
+    "col": {
+      "date": "Date",
+      "match": "Match",
+      "result": "Res.",
+      "minutes": "Min",
+      "goals": "Goals",
+      "assists": "Ast.",
+      "shots_total": "Shots",
+      "shots_on_target": "On target",
+      "passes_key": "Key passes",
+      "dribbles_success": "Dribbles",
+      "fouls_drawn": "Fouled",
+      "cards": "Cards",
+      "rating": "Rating",
+      "detail": "Detail",
+      "saves": "Saves",
+      "goals_conceded": "Conceded",
+      "penalties_saved": "Pens saved",
+      "passes_total": "Passes"
+    },
+    "colLong": {
+      "result": "Result: W won, D drew, L lost.",
+      "minutes": "Minutes played",
+      "assists": "Assists",
+      "fouls_drawn": "Fouls suffered",
+      "cards": "Cards: yellow and red",
+      "penalties_saved": "Penalties saved"
+    },
+    "label": {
+      "minutes": "Minutes",
+      "goals": "Goals",
+      "assists": "Assists",
+      "shots_total": "Shots",
+      "shots_on_target": "On target",
+      "passes_key": "Key passes",
+      "passes_total": "Passes",
+      "passes_accurate": "Accurate passes",
+      "dribbles_success": "Dribbles",
+      "dribbles_attempts": "Dribbles tried",
+      "duels_won": "Duels won",
+      "duels_total": "Duels",
+      "fouls_drawn": "Fouls suffered",
+      "fouls_committed": "Fouls committed",
+      "offsides": "Offsides",
+      "tackles": "Tackles",
+      "interceptions": "Interceptions",
+      "blocks": "Blocks",
+      "dribbled_past": "Dribbled past",
+      "yellow_cards": "Yellow cards",
+      "red_cards": "Red cards",
+      "saves": "Saves",
+      "goals_conceded": "Goals conceded",
+      "penalties_scored": "Penalties scored",
+      "penalties_missed": "Penalties missed",
+      "penalties_won": "Penalties won",
+      "penalties_committed": "Penalties conceded",
+      "penalties_saved": "Penalties saved"
+    },
+    "ratio": {
+      "shots_on_target_pct": "% on target",
+      "conversion_pct": "Goals per shot",
+      "pass_accuracy_pct": "Pass accuracy",
+      "duels_won_pct": "Duels won",
+      "dribbles_success_pct": "Dribbles completed",
+      "save_pct": "% saved"
+    },
+    "define": {
+      "conversion_pct": "Goals divided by shots, over the matches that measure both.",
+      "duels_won": "Duels he won, out of all he contested."
+    },
+    "family": {
+      "attack": "Attack",
+      "goalkeeping": "Goalkeeping",
+      "creation": "Creation",
+      "duels": "Dribbles and duels",
+      "defence": "Defence",
+      "discipline": "Discipline",
+      "penalties": "Penalties"
+    },
+    "modeLabel": "How it is counted",
+    "mode": {
+      "total": "Total",
+      "match": "Per match",
+      "p90": "Per 90"
+    },
+    "windowLabel": "Which matches",
+    "window": {
+      "last5": "Last 5",
+      "last10": "Last 10",
+      "season": "Season"
+    },
+    "startsN": "{n} starts",
+    "inTotal": "{n} in total",
+    "ofN": "{a} of {b}",
+    "note": {
+      "total": "Each figure is the sum of the chosen matches. Cards and penalties are always counted in total.",
+      "match": "Big figure: the mean per match; below, the total. Cards and penalties are always counted in total.",
+      "p90": "Big figure: per 90 minutes; below, the total. Cards and penalties are always counted in total."
+    },
+    "shortNote": "Under {min} minutes the mean is in grey: a single match moves it a lot.",
+    "divisions": "Splits",
+    "split": {
+      "home": "Home",
+      "away": "Away",
+      "starter": "Starter",
+      "bench": "From the bench",
+      "last5": "Last 5",
+      "last10": "Last 10",
+      "season": "Season"
+    },
+    "divCol": {
+      "split": "Split",
+      "minutes": "Min"
+    },
+    "shortSample": "short sample",
+    "divNote": "Per 90 minutes. Under {min} minutes, in grey: a single match moves them a lot, so they are context, not for comparing.",
+    "empty": "The provider gives no player figures in this competition: only the minutes."
+  }
 }
