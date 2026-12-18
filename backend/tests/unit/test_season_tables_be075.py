@@ -145,7 +145,7 @@ def test_the_reclasificacion_is_the_providers_tabla_anual() -> None:
 
 def test_the_earlier_seasons_with_their_decisions_are_the_providers_tables() -> None:
     applied = st.apply_decisions(matches(), st.load_decisions(239))
-    assert not applied.problems and len(applied.applied) == 4 and applied.unverified == 4
+    assert not applied.problems and len(applied.applied) == 4 and applied.unverified == 0, "the owner confirmed all four (BE-129)"
     for season, prefix, label in ((2024, "Apertura", "Primera A: Apertura"), (2024, "Clausura", "Primera A: Clausura"),
                                   (2025, "Clausura", "Primera A, Clausura 2025")):
         pattern = re.compile(rf"^{prefix} - [0-9]+$")
@@ -175,7 +175,7 @@ def test_the_relegation_table_is_the_published_one_and_chico_and_jaguares_go_dow
                                                                                    {CHICO, JAGUARES})
     assert table.rows[-1]["team"] == JAGUARES and table.rows[-1]["average"] == "31/38"
     assert table.rounding == {"2_half_up": "igual", "3_half_up": "igual", "2_down": "igual", "3_down": "igual"}
-    assert table.unverified_decisions == 4  # Nacional-Junior 2024, the two awarded matches of 2025, Inter-América 2026
+    assert table.unverified_decisions == 0  # Nacional-Junior 2024, the two of 2025 and Inter-América 2026: confirmed by the owner (BE-129)
 
 
 def test_a_tie_in_the_average_is_broken_on_the_points_of_2026_only() -> None:
@@ -254,10 +254,10 @@ def test_a_decision_over_a_score_that_changed_is_not_applied(tmp_path: Path) -> 
         st.load_decisions(239, tmp_path)
 
 
-def test_the_repository_decision_files_validate_and_none_is_verified_yet() -> None:
+def test_the_repository_decision_files_validate_and_the_owner_confirmed_all_four() -> None:
     files = st.load_decisions(239)
     assert sorted(files) == [2024, 2025, 2026]
-    assert [x.verified for d in files.values() for x in d.decisions] == [False] * 4
+    assert [x.verified for d in files.values() for x in d.decisions] == [True] * 4, "BE-129: «SI LOS CONFIRMO», 18-dic-2026"
 
 
 # ── nothing is shown ────────────────────────────────────────────────────────────────────────────────────────────────────────────
