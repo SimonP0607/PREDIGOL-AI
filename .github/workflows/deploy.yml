@@ -161,7 +161,14 @@ jobs:
               state="$(head -n 1 <<< "$out")"
               echo "[$i] $state"
               case "$state" in
-                "STATE: deployed"*) echo "$out" | tail -n 8; echo "### Deployed" >> "$GITHUB_STEP_SUMMARY"; echo "\`$state\`" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+                "STATE: deployed"*)
+                  echo "$out" | tail -n 8
+                  # SEG-006 (H-CI-03): smoke, roles, verification and reads must all be 0; otherwise it is deployed but NOT good.
+                  if [[ "$state" != *"smoke=0 roles=0 verify=0 verify_not_ok=0 post_reads=0"* ]]; then
+                    { echo "### Deployed WITH FAILURES"; echo "\`$state\`"; echo "Read chain.log, smoke.log and verify.log on the server."; } >> "$GITHUB_STEP_SUMMARY"
+                    exit 1
+                  fi
+                  echo "### Deployed" >> "$GITHUB_STEP_SUMMARY"; echo "\`$state\`" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
                 "STATE: stopped"*) echo "$out"; { echo "### The chain STOPPED"; echo '```'; echo "$out"; echo '```'; echo "Nothing is rolled back by itself: read chain.log on the server and decide."; } >> "$GITHUB_STEP_SUMMARY"; exit 1 ;;
               esac
             else
