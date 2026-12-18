@@ -7,7 +7,7 @@
  *
  * Shown only while FBI_PROFILES is on (`/auth/me`).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
@@ -253,60 +253,85 @@ function SeasonFigures({ d }: { d: PlayerDetail }) {
   );
 }
 
-/** Minutes as bars (a darker one: from the bench) and a dot per goal over each match, oldest on the left. */
+/** How wide the chart's box is, so the drawing is made at that width and keeps its height (UX-329). */
+function useBoxWidth(fallback: number) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry?.contentRect.width ?? 0);
+      if (w > 0) setWidth(Math.max(240, w));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/**
+ * Minutes as bars (a darker one: from the bench) and a dot per goal over each match, oldest on the left. The drawing takes
+ * the width of its box and is always 112 px high: scaled up from a phone's 320, it grew with the box (237 px at 1440).
+ */
 function FormChart({ points, label }: { points: FormPoint[]; label: string }) {
-  const W = 320;
+  const [box, W] = useBoxWidth(320);
+  const H = 112;
   const slot = W / Math.max(points.length, 1);
   const bar = Math.min(28, slot * 0.6);
   const base = 104;
   const tall = 64;
   return (
-    <svg
-      viewBox={`0 0 ${W} 112`}
-      width="100%"
-      role="img"
-      aria-label={label}
-      data-testid="player-form-chart"
-    >
-      <line x1="0" y1={base} x2={W} y2={base} className="stroke-border" strokeWidth="1" />
-      {points.map((p, i) => {
-        const h = Math.max(3, (Math.min(p.minutes, 90) / 90) * tall);
-        const x = i * slot + (slot - bar) / 2;
-        const top = base - h;
-        return (
-          <g key={p.fixtureId}>
-            <title>
-              {[
-                t("profiles.player.against", { team: p.opponent ?? "—" }),
-                t("profiles.player.min", { n: p.minutes }),
-                p.bench ? t("playerprofile.fromBench") : t("playerprofile.starter"),
-                p.goals > 0 ? t("profiles.player.goalsN", { count: p.goals }) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </title>
-            <rect
-              x={x}
-              y={top}
-              width={bar}
-              height={h}
-              rx="4"
-              className={p.bench ? "fill-border" : "fill-muted-foreground/70"}
-            />
-            {Array.from({ length: Math.min(p.goals, 3) }, (_, k) => (
-              <circle
-                key={k}
-                cx={x + bar / 2}
-                cy={top - 9 - k * 12}
-                r="5"
-                className="fill-foreground stroke-card"
-                strokeWidth="2"
+    <div ref={box} className="w-full">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
+        className="block"
+        role="img"
+        aria-label={label}
+        data-testid="player-form-chart"
+      >
+        <line x1="0" y1={base} x2={W} y2={base} className="stroke-border" strokeWidth="1" />
+        {points.map((p, i) => {
+          const h = Math.max(3, (Math.min(p.minutes, 90) / 90) * tall);
+          const x = i * slot + (slot - bar) / 2;
+          const top = base - h;
+          return (
+            <g key={p.fixtureId}>
+              <title>
+                {[
+                  t("profiles.player.against", { team: p.opponent ?? "—" }),
+                  t("profiles.player.min", { n: p.minutes }),
+                  p.bench ? t("playerprofile.fromBench") : t("playerprofile.starter"),
+                  p.goals > 0 ? t("profiles.player.goalsN", { count: p.goals }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </title>
+              <rect
+                x={x}
+                y={top}
+                width={bar}
+                height={h}
+                rx="4"
+                className={p.bench ? "fill-border" : "fill-muted-foreground/70"}
               />
-            ))}
-          </g>
-        );
-      })}
-    </svg>
+              {Array.from({ length: Math.min(p.goals, 3) }, (_, k) => (
+                <circle
+                  key={k}
+                  cx={x + bar / 2}
+                  cy={top - 9 - k * 12}
+                  r="5"
+                  className="fill-foreground stroke-card"
+                  strokeWidth="2"
+                />
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
