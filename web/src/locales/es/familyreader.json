@@ -1,0 +1,37 @@
+{
+  "title": "Córners, tarjetas y mitades",
+  "count_one": "1 línea · calibrada",
+  "count_other": "{count} líneas · todas calibradas",
+  "group": {
+    "corners": "Córners",
+    "cards": "Tarjetas",
+    "halves": "Mitades"
+  },
+  "market": {
+    "CORNERS_OU": "Córners totales",
+    "CORNERS_OU_HOME": "Córners de {team}",
+    "CORNERS_OU_AWAY": "Córners de {team}",
+    "CORNERS_1X2": "Quién tiene más córners",
+    "CARDS_OU": "Tarjetas totales",
+    "CARDS_OU_HOME": "Tarjetas de {team}",
+    "CARDS_OU_AWAY": "Tarjetas de {team}",
+    "YELLOW_OU": "Amarillas totales",
+    "YELLOW_OU_HOME": "Amarillas de {team}",
+    "YELLOW_OU_AWAY": "Amarillas de {team}",
+    "HSH": "Mitad con más goles",
+    "HSH_HOME": "Mitad con más goles de {team}",
+    "HSH_AWAY": "Mitad con más goles de {team}"
+  },
+  "line": "Línea",
+  "over": "Más de",
+  "under": "Menos de",
+  "basis": {
+    "champion": "Corregida",
+    "verified": "Comprobada"
+  },
+  "legend": {
+    "champion": "Corregida: PrediGol corrigió la probabilidad del modelo con partidos ya jugados.",
+    "verified": "Comprobada: PrediGol comprobó con partidos ya jugados que la probabilidad del modelo no necesitaba corrección."
+  },
+  "noRange": "Sin rango medido: estas cifras no llevan intervalo."
+}
