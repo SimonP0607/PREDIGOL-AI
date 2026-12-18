@@ -21,6 +21,7 @@ rest of ``fbi.people``.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Protocol
 
@@ -74,3 +75,28 @@ def zeros(sheet: Sheet, detailed: Collection[tuple[int, str]], first: Mapping[st
     if (sheet.fixture_id, sheet.team_side) not in detailed:
         return {}
     return {c: 0.0 for c, at in first.items() if c in sheet.counts and sheet.counts[c] is None and sheet.kickoff_at >= at}
+
+
+@dataclass(frozen=True, slots=True)
+class SideSheet:
+    """A team's sheet in one match folded into one line (BE-126): a counter has a value when any of its players has one. The detailed
+    sides and the first matches of a season read from these lines are the ones read from every player's line, with a few hundred rows
+    instead of thousands: what a reader of one player asks the database for."""
+
+    fixture_id: int
+    team_side: str
+    kickoff_at: datetime
+    counts: Mapping[str, float | None]
+
+
+def accurate_passes(accuracy: float | None, passes: float | None) -> float | None:
+    """The accurate passes of a sheet. API-Football fills ``passes.accuracy`` with the COUNT of accurate passes (measured in production on
+    18-nov-2026: 86 % of the sheets with 20+ passes have it at or below the passes); a value above the passes and at most 100 is a
+    percentage; anything else, or no passes, is None. The reading of C-13's pass accuracy (``fbi.stats.player``), kept equal by a test."""
+    if accuracy is None or passes is None or passes <= 0:
+        return None
+    if accuracy <= passes:
+        return accuracy
+    if accuracy <= 100:
+        return accuracy / 100.0 * passes
+    return None
