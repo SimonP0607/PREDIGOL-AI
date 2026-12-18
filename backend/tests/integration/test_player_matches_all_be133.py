@@ -60,8 +60,10 @@ def test_his_latest_matches_of_every_competition_each_read_with_its_own_season(d
     order = [cups[2], league[89], league[88], cups[1], league[87], league[86], league[85], cups[0], league[84], league[83]]
     assert [m.fixture_id for m in got.matches] == order, "the latest first, both competitions mixed"
     by = {m.fixture_id: m for m in got.matches}
-    assert all(by[f].competition is not None and by[f].competition.name == "Copa EA" and by[f].season == 2034 for f in cups)
-    assert by[league[89]].competition is not None and by[league[89]].competition.name == "Liga EA" and by[league[89]].season == 2034
+    labels = [(None if m.competition is None else m.competition.name, m.season) for m in (by[f] for f in cups)]
+    assert labels == [("Copa EA", 2034)] * 3
+    last = by[league[89]]
+    assert last.competition is not None and last.competition.name == "Liga EA" and last.season == 2034
     assert (by[cups[2]].goals_for, by[cups[2]].goals_against, by[cups[2]].result) == (1, 1, "D") and by[cups[2]].rating == 6.5
     assert by[cups[0]].figures.goals is None, "before the cup's first goal: the league's first goal does not count"
     assert by[cups[1]].figures.goals == 1 and by[cups[2]].figures.goals == 0, "after the cup's first goal the NULL is a 0"
@@ -90,7 +92,7 @@ def test_the_limit_and_what_does_not_go_with_all(db: psycopg.Connection[Any], se
     assert [m.fixture_id for m in early.matches] == [league[85], cups[0], league[84]], "nothing after the moment asked"
     for given in ({"competition_id": 1}, {"season": 2034}):
         with pytest.raises(ApiError) as e:
-            svc.build(db, ids["Delantero BE126"], scope="all", at=AT, **given)  # type: ignore[arg-type]
+            svc.build(db, ids["Delantero BE126"], scope="all", at=AT, **given)
         assert e.value.status == 422
     season = svc.build(db, ids["Delantero BE126"], at=AT)
     assert season.scope == "season" and season.competition is not None and season.competition.name == "Copa EA"
