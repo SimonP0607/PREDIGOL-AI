@@ -1,10 +1,12 @@
 """The block «Árbitro designado»: what the referee of a match does, with its sample and its interval, against his league (plan PM,
-PM-08-02). BUILT, NOT EXPOSED.
+PM-08-02).
 
-``FBI_REFEREE_BLOCK`` (off by default) and **no route, page or packet reads it**: a block about a named person needs the lawyer's answer
-on Ley 1581 (DM-08) before any reader sees it. The block holds only his public professional performance - cards and penalties in the
-matches he refereed - never anything of his person beyond the name and country the provider publishes, and no crossing of a referee with
-a team (the card's scope). Until the owner has that answer it is read only with ``python -m scripts.referee_block`` (read only).
+A block about a named person waited for the lawyer's answer on Ley 1581 (DM-08): the lawyer and the owner signed it on 17-dic-2026. Readers
+get it through ``GET /matches/{id}/referee`` (``fbi.api.services.referee_block``, BE-122) only while ``FBI_REFEREE_BLOCK`` is on (off by
+default), with the figures the matrix does not grade B or better sent without their numbers; no packet and nothing that decides a pick
+reads it. The block holds only his public professional performance - cards and penalties in the matches he refereed - never anything of
+his person beyond the name and country the provider publishes, and no crossing of a referee with a team (the card's scope). The owner
+reads any match's block with ``python -m scripts.referee_block`` (read only), whatever the switch says.
 
 What it says, as of a moment (like every pre-match reader):
 
@@ -55,7 +57,8 @@ RULE: Final = (
 
 
 def mode(env: Mapping[str, str] | None = None) -> str:
-    """``off`` unless the switch says on; even on, no reader reads the block until the lawyer has answered (DM-08)."""
+    """``off`` unless the switch says on: the readers' route answers only with it on (``fbi.api.switches.referee_block_on``, the same
+    word and the same values)."""
     e = os.environ if env is None else env
     return "on" if e.get(SWITCH, "0").strip().lower() in ("1", "on", "true", "yes") else "off"
 
@@ -200,11 +203,12 @@ class RefereeBlock:
     visibility: dict[str, str]
     levels: dict[str, str | None]
 
-    def as_json(self) -> dict[str, Any]:
+    def as_json(self, *, exposed: bool = False) -> dict[str, Any]:
+        """The block as the reader's contract reads it; ``exposed`` is True only when the readers' route answers it."""
         return {"version": VERSION, "fixture_id": self.fixture_id, "as_of": self.at.isoformat(), "state": self.state,
                 "referee": None if self.referee_id is None else {"id": self.referee_id, "name": self.name, "country": self.country},
                 "matches": self.matches, "figures": [f.as_json() for f in self.figures], "visibility": self.visibility,
-                "levels": self.levels, "rule": RULE, "exposed": False}
+                "levels": self.levels, "rule": RULE, "exposed": exposed}
 
 
 def _one(cur: psycopg.Cursor[dict[str, Any]], sql: str, params: dict[str, Any]) -> dict[str, Any]:
