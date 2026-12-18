@@ -169,6 +169,7 @@ class Me(Contract):
     my_books: bool = Field(default=False, description="«Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5) (FBI_MY_BOOKS, off by default).")
     referee_block: bool = Field(default=False, description="The block «Árbitro designado» in a match's Resumen, from GET /matches/{id}/referee (plan PM, PM-08-02; FBI_REFEREE_BLOCK, off by default).")
     schedule_difficulty: bool = Field(default=False, description="The difficulty of a team's coming matches in its profile, from GET /teams/{id}/schedule-difficulty (plan PM, PM-08-05; FBI_SCHEDULE_DIFFICULTY, off by default).")
+    expected_table: bool = Field(default=False, description="The expected table with the provider's xG on a competition's page, from GET /competitions/{id}/expected-table (plan PM, PM-09-06; FBI_EXPECTED_TABLE, off by default).")
     stakes: bool = Field(default=False, description="Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3) (FBI_STAKES, off by default).")
     trend_builder: bool = Field(default=False, description="The parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7) (FBI_TREND_BUILDER, off by default).")
     transparency_export: bool = Field(default=False, description="The download of the published picks (CSV and JSON, with the calibration and its uncertainty) in «Cómo le va a PrediGol» (plan PM, PM-14-08; FBI_TRANSPARENCY_EXPORT, off by default; it needs the page open).")
