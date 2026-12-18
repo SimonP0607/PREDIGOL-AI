@@ -30,6 +30,7 @@ import "@/live/pipelineText";
 import "@/product/competitions/text";
 import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
+import "@/product/teams/profileText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
 import "@/product/odds/match/oddsPageText";
