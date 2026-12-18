@@ -13,6 +13,9 @@ that add the sheets up (season, last 5, last 10, home, away, starter, bench).
   figure), and ``short_sample`` below ``MIN_MINUTES``. The ratios sum both terms over the matches that measure both.
 * 404 while ``FBI_PROFILES`` is off, like the player's page; 404 for a player that does not exist, or a competition or season he has no
   appearance in.
+* **All competitions** (BE-133, lámina J02, the form of the player's summary): with ``scope="all"`` the answer is his latest ``limit``
+  appearances of every competition, each sheet read with the first matches of its own competition season, each match naming its
+  competition and season, and the splits of the latest 5 and 10. A competition or a season does not go with it (422).
 
 Reads only; writes nothing; 0 provider requests. Never a forecast.
 """
@@ -34,6 +37,7 @@ from fbi.api.contracts.player_matches import (
     MatchFigures,
     PlayerMatchesOut,
     RatioKey,
+    Scope,
     SeasonChoice,
     SheetCompetition,
     SheetMatch,
@@ -50,6 +54,9 @@ from fbi.people import player_sheet as ps
 from fbi.statmath import formulas as fx
 
 FIRSTS_SECONDS: Final = 600
+ALL_LIMIT: Final = 10
+"""His latest appearances of every competition that ``scope="all"`` gives by default (BE-133)."""
+ALL_LIMIT_MAX: Final = 20
 STATS_COLUMNS: Final[tuple[str, ...]] = (
     "goals", "assists", "shots_total", "shots_on", "passes_total", "passes_key", "passes_accuracy_pct", "tackles", "blocks",
     "interceptions", "duels_total", "duels_won", "dribbles_attempts", "dribbles_success", "fouls_drawn", "fouls_committed", "yellow_cards",
@@ -105,6 +112,28 @@ SELECT ps.fixture_id, f.kickoff_at, ps.team_side, ps.minutes, NOT COALESCE(ps.is
 """
 """His appearances of the competition season, the latest first, with whether his team's sheet has detail (the pass's lines: minutes > 0
 and a known player)."""
+ALL_MATCHES_SQL: Final = f"""
+SELECT ps.fixture_id, f.kickoff_at, ps.team_side, ps.minutes, NOT COALESCE(ps.is_substitute, false) AS started, ps.is_captain,
+       NULLIF(ps.rating, 0)::float AS rating, {", ".join("ps." + c for c in STATS_COLUMNS)},
+       t.id AS team_id, t.name AS team_name, t.provider_team_id AS team_provider_id, t.logo_url AS team_logo,
+       o.id AS opponent_id, o.name AS opponent_name, o.provider_team_id AS opponent_provider_id, o.logo_url AS opponent_logo,
+       r.goals_home, r.goals_away, cs.id AS cs_id, cs.season, c.id AS competition_id, c.name AS competition_name,
+       c.country AS competition_country,
+       EXISTS (SELECT 1 FROM core.fixture_player_stats m JOIN core.players mp ON mp.provider_player_id = m.provider_player_id
+                WHERE m.fixture_id = ps.fixture_id AND m.team_side = ps.team_side AND m.source = 'api-football' AND m.minutes > 0
+                  AND m.{ps.DETAIL_MARK} IS NOT NULL) AS detailed
+  FROM core.fixture_player_stats ps
+  JOIN core.fixtures f ON f.id = ps.fixture_id
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+  JOIN core.competitions c ON c.id = cs.competition_id
+  JOIN core.teams t ON t.id = CASE ps.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END
+  JOIN core.teams o ON o.id = CASE ps.team_side WHEN 'home' THEN f.away_team_id ELSE f.home_team_id END
+  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
+ WHERE ps.provider_player_id = %(pid)s AND ps.source = 'api-football' AND ps.minutes > 0 AND f.kickoff_at <= %(now)s
+ ORDER BY f.kickoff_at DESC, ps.fixture_id DESC
+ LIMIT %(limit)s
+"""
+"""His latest appearances of every competition (BE-133), with each one's competition season; the same columns as ``MATCHES_SQL``."""
 EXTRAS_SQL: Final = f"""
 SELECT DISTINCT ON (fixture_id) fixture_id, {", ".join(EXTRA_COLUMNS)}
   FROM core.fixture_player_extras
@@ -214,7 +243,7 @@ def _team(r: Mapping[str, Any], prefix: str) -> TeamRef:
                    logo_url=r[f"{prefix}_logo"])
 
 
-def _match(r: Mapping[str, Any], figures: Mapping[str, float | None]) -> SheetMatch:
+def _match(r: Mapping[str, Any], figures: Mapping[str, float | None], *, labelled: bool = False) -> SheetMatch:
     home = r["team_side"] == "home"
     gf = ga = None
     if r["goals_home"] is not None and r["goals_away"] is not None:
@@ -226,12 +255,30 @@ def _match(r: Mapping[str, Any], figures: Mapping[str, float | None]) -> SheetMa
         fixture_id=int(r["fixture_id"]), kickoff_at=r["kickoff_at"], team=_team(r, "team"), opponent=_team(r, "opponent"),
         venue="home" if home else "away", goals_for=gf, goals_against=ga, result=result, started=bool(r["started"]),
         minutes=int(r["minutes"]), captain=r["is_captain"], rating=None if r["rating"] is None else round(float(r["rating"]), 2),
-        detailed=bool(r["detailed"]), figures=MatchFigures.model_validate({f: _int(figures.get(f)) for f in FIGURES}))
+        detailed=bool(r["detailed"]), figures=MatchFigures.model_validate({f: _int(figures.get(f)) for f in FIGURES}),
+        competition=SheetCompetition(id=int(r["competition_id"]), name=str(r["competition_name"]), country=r["competition_country"])
+        if labelled else None, season=int(r["season"]) if labelled else None)
+
+
+def _all(conn: Conn, pid: int, moment: datetime, limit: int) -> tuple[list[SheetMatch], list[SheetSplit]]:
+    """His latest ``limit`` appearances of every competition, each sheet read with its own competition season's first matches, and the
+    splits of the latest 5 and 10 (BE-133); no appearance: no matches and no splits, like a player without a competition season."""
+    found = fetch_all(conn, ALL_MATCHES_SQL, {"pid": pid, "now": moment, "limit": limit})
+    if not found:
+        return [], []
+    extras = {int(r["fixture_id"]): r
+              for r in fetch_all(conn, EXTRAS_SQL, {"pid": pid, "fixtures": [int(m["fixture_id"]) for m in found]})}
+    firsts = {cs: season_firsts(conn, cs) for cs in dict.fromkeys(int(m["cs_id"]) for m in found)}
+    read = [(m, figures_of(m, extras.get(int(m["fixture_id"])), bool(m["detailed"]), firsts[int(m["cs_id"])])) for m in found]
+    lines = [Line(int(m["minutes"]), bool(m["started"]), str(m["team_side"]), f) for m, f in read]
+    return [_match(m, f, labelled=True) for m, f in read], [split_of("last5", lines[:5]), split_of("last10", lines[:10])]
 
 
 def build(conn: Conn, player_id: int, *, competition_id: int | None = None, season: int | None = None,
-          at: datetime | None = None) -> PlayerMatchesOut:
+          at: datetime | None = None, scope: Scope = "season", limit: int = ALL_LIMIT) -> PlayerMatchesOut:
     moment = at or _now()
+    if scope == "all" and (competition_id is not None or season is not None):
+        raise ApiError(422, "invalid_scope", "scope=all takes no competition or season")
     player = fetch_one(conn, PLAYER_SQL, {"id": player_id})
     if player is None:
         raise ApiError(404, "not_found", "not found")
@@ -239,6 +286,12 @@ def build(conn: Conn, player_id: int, *, competition_id: int | None = None, seas
     rows = fetch_all(conn, CHOICES_SQL, {"pid": pid, "now": moment})
     choices = [SeasonChoice(competition=SheetCompetition(id=int(r["competition_id"]), name=str(r["name"]), country=r["country"]),
                             season=int(r["season"]), matches=int(r["matches"]), minutes=int(r["minutes"])) for r in rows]
+    if scope == "all":
+        latest, sums = _all(conn, pid, moment, max(1, min(limit, ALL_LIMIT_MAX)))
+        return PlayerMatchesOut(
+            version="player-matches-v1", player_id=int(player["id"]), player_name=str(player["name"]), scope="all", competition=None,
+            season=None, choices=choices, matches=latest, splits=sums, min_minutes=MIN_MINUTES, rule=RULE_ES,
+            rating_label=RATING_ES, source=SOURCE_ES)
     wanted = [i for i, r in enumerate(rows) if (competition_id is None or int(r["competition_id"]) == competition_id)
               and (season is None or int(r["season"]) == season)]
     if (competition_id is not None or season is not None) and not wanted:
@@ -261,7 +314,8 @@ def build(conn: Conn, player_id: int, *, competition_id: int | None = None, seas
         splits=splits, min_minutes=MIN_MINUTES, rule=RULE_ES, rating_label=RATING_ES, source=SOURCE_ES)
 
 
-def public(conn: Conn, player_id: int, *, competition_id: int | None = None, season: int | None = None) -> Envelope[PlayerMatchesOut]:
+def public(conn: Conn, player_id: int, *, competition_id: int | None = None, season: int | None = None, scope: Scope = "season",
+           limit: int = ALL_LIMIT) -> Envelope[PlayerMatchesOut]:
     if not profiles_on():
         raise ApiError(404, "not_found", "not found")
-    return ok(build(conn, player_id, competition_id=competition_id, season=season))
+    return ok(build(conn, player_id, competition_id=competition_id, season=season, scope=scope, limit=limit))
