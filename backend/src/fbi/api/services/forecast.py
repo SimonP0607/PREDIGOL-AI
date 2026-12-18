@@ -286,6 +286,15 @@ def _fair_odds(p: Decimal) -> Decimal | None:
     return (Decimal(1) / p).quantize(Decimal("0.01")) if p > 0 else None
 
 
+INTERVAL_FOR_READERS: Final = "IA-476"
+"""IA-476 (UX's question of 17-dec-2026, 20:05 UTC: the stable seal's 1X2 came to readers with an interval of less than a point, «56,2-56,5 %»,
+in 94 of 95 matches): a calibrated number's interval (``fbi.forecasting.single_figure``) is the model's own interval passed through the
+champion calibrator with the same price. With a ``logit2`` that leans on the market, it says how far the calibrated number moves when the
+model's moves inside its interval, the price held still - not the calibrator's uncertainty nor the price's, so it is narrower than the
+uncertainty of the number a reader reads. A reader gets no interval (the page says «sin rango medido», which is true); the Admin Console's
+preview keeps it, beside the model's own number."""
+
+
 def _markets(rows: list[dict[str, Any]], *, preview: bool) -> list[ForecastMarket]:
     grouped: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
     for r in rows:
@@ -300,7 +309,8 @@ def _markets(rows: list[dict[str, Any]], *, preview: bool) -> list[ForecastMarke
             calibration=first["calibration"], basis=first["basis"], known_at=first["known_at"],
             data_cutoff_at=first["data_cutoff_ts"],
             outcomes=[ForecastOutcome(
-                selection=str(r["selection"]), probability=r["p"], low=r["p_lo"], high=r["p_hi"], likely=r is best,
+                selection=str(r["selection"]), probability=r["p"], likely=r is best,
+                low=r["p_lo"] if preview else None, high=r["p_hi"] if preview else None,  # IA-476: a reader, no interval
                 fair_odds=_fair_odds(r["p"]) if preview else None,
                 model_probability=r["p_model"] if preview else None) for r in rs]))
     return out

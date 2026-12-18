@@ -165,7 +165,7 @@
    "sin_pruebas": 36
   },
   "decision_v1": {
-   "archivos": 130,
+   "archivos": 131,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/compare_probabilities.py",
@@ -275,7 +275,7 @@
    },
    "por_clase": {
     "módulo": 48,
-    "prueba": 59,
+    "prueba": 60,
     "ruta": 10,
     "script": 9,
     "trabajo": 3,
@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 206,
+   "archivos": 208,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -538,6 +538,7 @@
     "backend/src/fbi/people/availability.py",
     "backend/src/fbi/people/identity/store.py",
     "backend/src/fbi/picks/daily.py",
+    "backend/src/fbi/picks/news_link.py",
     "backend/src/fbi/players/lineup_estimate.py",
     "backend/src/fbi/proposals/__init__.py",
     "backend/src/fbi/research/protocol.py",
@@ -568,7 +569,7 @@
     "news": 7,
     "observability": 1,
     "people": 2,
-    "picks": 1,
+    "picks": 2,
     "players": 1,
     "proposals": 1,
     "research": 1,
@@ -577,14 +578,14 @@
     "web": 1
    },
    "por_clase": {
-    "módulo": 90,
-    "prueba": 87,
+    "módulo": 91,
+    "prueba": 88,
     "ruta": 19,
     "script": 5,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 119
+   "sin_pruebas": 120
   },
   "extract_v1": {
    "archivos": 23,
@@ -765,7 +766,7 @@
    "sin_pruebas": 42
   },
   "forecast_v2": {
-   "archivos": 46,
+   "archivos": 47,
    "consumidores": [
     "backend/scripts/ia_coherence_audit.py",
     "backend/scripts/ia_decision_v2.py",
@@ -773,6 +774,7 @@
     "backend/scripts/ia_single_figure.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
     "backend/src/fbi/api/contracts/intelligence/match_v2.py",
+    "backend/src/fbi/api/services/forecast.py",
     "backend/src/fbi/api/services/market_probs.py",
     "backend/src/fbi/api/services/match_intelligence.py",
     "backend/src/fbi/api/services/match_intelligence_v2.py",
@@ -798,7 +800,7 @@
    "escriben": [],
    "etiqueta": "forecast-v2 (cifra única)",
    "paquetes": {
-    "api": 5,
+    "api": 6,
     "chronicle": 7,
     "decision": 3,
     "forecasting": 5,
@@ -809,11 +811,11 @@
    "por_clase": {
     "módulo": 16,
     "prueba": 20,
-    "ruta": 5,
+    "ruta": 6,
     "script": 4,
     "trabajo": 1
    },
-   "sin_pruebas": 26
+   "sin_pruebas": 27
   },
   "haiku_arm": {
    "archivos": 86,

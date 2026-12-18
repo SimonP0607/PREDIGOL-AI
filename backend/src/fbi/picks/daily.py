@@ -67,6 +67,11 @@ review by the rules alone satisfied v4. Now:
 The item freezes whether its match had the day's pass and a web search. No claim about returns is made: it is a
 process rule - every pick of the day was read by PrediGol Intelligence on its day, with the news it found.
 The parlays keep ``context-v1`` (a recent review) - a parlay or a user's builder spans days the AI has not opened.
+
+``daily-set-v8`` (17 Dec 2026, IA-477, the owner's order) is the rule of the EVALUATION set alone, and only while
+``FBI_DAY_PICKS_RULE=argued``: the owner's preview is then chosen by its argument (``fbi.picks.argued``: the calibrated
+probability of Intelligence at a price worth it, the owner's bands of odds, a researched match, a fact in its favour and no
+news against). The set of qualified picks - the only one a reader is shown - is chosen by ``daily-set-v5`` either way.
 """
 
 from __future__ import annotations
@@ -79,12 +84,15 @@ from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 import psycopg
+import structlog
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai.team_claims import team_claims
 from fbi.ai.team_claims import words as team_words
 from fbi.parlays.engine import Candidate, GateConfig, Leg, assess
+
+log = structlog.get_logger(__name__)
 
 RULE_VERSION = "daily-set-v5"
 DAY_TZ = ZoneInfo("America/Bogota")
@@ -397,11 +405,12 @@ class DailyReport:
     by_source: dict[str, int] = field(default_factory=dict)
 
 
-def _set_id(conn: psycopg.Connection[Any], day: date, source: Source, at: datetime) -> int:
+def set_id_of(conn: psycopg.Connection[Any], day: date, source: Source, at: datetime, *, rule: str = RULE_VERSION) -> int:
+    """The day's set of ``source``, created when it does not exist yet (with the rule that creates it; each item names its own)."""
     with conn.cursor() as cur:
         cur.execute("INSERT INTO picks.daily_sets (day, timezone, source, rule_version, status, created_at, updated_at) "
                     "VALUES (%s, %s, %s, %s, 'BUILDING', %s, %s) ON CONFLICT (day, source) DO NOTHING RETURNING id",
-                    (day, str(DAY_TZ), source, RULE_VERSION, at, at))
+                    (day, str(DAY_TZ), source, rule, at, at))
         row = cur.fetchone()
         if row is not None:
             return int(row[0])
@@ -411,10 +420,52 @@ def _set_id(conn: psycopg.Connection[Any], day: date, source: Source, at: dateti
         return int(found[0])
 
 
+ITEM_SQL = (
+    "INSERT INTO picks.daily_set_items (set_id, rank, pick_id, fixture_id, market_key, selection, "
+    "line, stage, selected_at, odds, bookmaker_id, price_at, p_model, p_low, p_push, p_market, ev, "
+    "model_version_id, inputs) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    "%s, %s, %s, %s) ON CONFLICT DO NOTHING")
+
+
+def insert_item(cur: psycopg.Cursor[Any], *, set_id: int, rank: int, x: Ranked, at: datetime, inputs: Jsonb) -> int:
+    """Freeze ``x`` as the item ``rank`` of the set; 1 when it was written, 0 when the set already held it."""
+    c, r = x.leg.candidate, x.row
+    assert c.price is not None and c.price_at is not None and c.p_market_fair is not None
+    stage = stage_of((c.kickoff_at - at).total_seconds() / 60)
+    cur.execute(ITEM_SQL, (set_id, rank, c.pick_id, c.fixture_id, c.market_key, c.selection, c.line, stage, at, c.price,
+                           r.get("bookmaker_id"), c.price_at, c.p_model, x.p_low, c.p_push or 0, c.p_market_fair,
+                           x.leg.ev, int(r["model_version_id"]), inputs))
+    return max(cur.rowcount, 0)
+
+
+def _build_argued(conn: psycopg.Connection[Any], report: DailyReport, *, at: datetime) -> None:
+    """IA-477: the evaluation set by ``daily-set-v8`` (``fbi.picks.argued``), inside a savepoint. A failure of its reads leaves the set as
+    it is for this pass and is logged: it never brings the rule before it back and it never stops the pipeline."""
+    from fbi.picks import argued
+
+    try:
+        with conn.transaction():
+            created, added = argued.build(conn, at=at)
+    except Exception as exc:  # the pass goes on without today's evaluation picks; the next one tries again
+        log.error("daily.argued_failed", rule=argued.RULE_VERSION, error=type(exc).__name__, detail=str(exc)[:300])
+        return
+    report.sets_created += created
+    report.items_added += added
+    if added:
+        report.by_source["evaluation"] = report.by_source.get("evaluation", 0) + added
+
+
 def build_daily_sets(conn: psycopg.Connection[Any], *, at: datetime) -> DailyReport:
-    """Add to today's (and tomorrow's) sets whatever now earns a place. Idempotent; never removes."""
+    """Add to today's (and tomorrow's) sets whatever now earns a place. Idempotent; never removes. IA-477: with
+    ``FBI_DAY_PICKS_RULE=argued`` the evaluation set is chosen by its argument (``fbi.picks.argued``, ``daily-set-v8``); the set of
+    qualified picks, the only one a reader is shown, is chosen as before either way."""
+    from fbi.picks import argued
+
     report = DailyReport()
     for source in SOURCES:
+        if source == "evaluation" and argued.enabled():
+            _build_argued(conn, report, at=at)
+            continue
         rows = load_candidates(conn, at=at, until=at + HORIZON, include_shadow=source == "evaluation")
         ranked = staged(rows, at=at, source=source)
         ai = ai_view(conn, ranked, at=at)
@@ -444,23 +495,13 @@ def build_daily_sets(conn: psycopg.Connection[Any], *, at: datetime) -> DailyRep
                 continue
             if existing is None:
                 report.sets_created += 1
-            set_id = int(existing["id"]) if existing else _set_id(conn, day, source, at)
+            set_id = int(existing["id"]) if existing else set_id_of(conn, day, source, at)
             with conn.cursor() as cur:
                 for n, x in enumerate(chosen, start=taken + 1):
-                    c, r = x.leg.candidate, x.row
-                    assert c.price is not None and c.price_at is not None and c.p_market_fair is not None
-                    stage = stage_of((c.kickoff_at - at).total_seconds() / 60)
-                    cur.execute(
-                        "INSERT INTO picks.daily_set_items (set_id, rank, pick_id, fixture_id, market_key, selection, "
-                        "line, stage, selected_at, odds, bookmaker_id, price_at, p_model, p_low, p_push, p_market, ev, "
-                        "model_version_id, inputs) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-                        "%s, %s, %s, %s) ON CONFLICT DO NOTHING",
-                        (set_id, n, c.pick_id, c.fixture_id, c.market_key, c.selection, c.line, stage, at, c.price,
-                         r.get("bookmaker_id"), c.price_at, c.p_model, x.p_low, c.p_push or 0, c.p_market_fair,
-                         x.leg.ev, int(r["model_version_id"]),
-                         Jsonb(frozen_inputs(x, at=at, source=source, rule=RULE_VERSION, ai=ai))))
-                    report.items_added += max(cur.rowcount, 0)
-                    report.by_source[source] = report.by_source.get(source, 0) + max(cur.rowcount, 0)
+                    written = insert_item(cur, set_id=set_id, rank=n, x=x, at=at,
+                                          inputs=Jsonb(frozen_inputs(x, at=at, source=source, rule=RULE_VERSION, ai=ai)))
+                    report.items_added += written
+                    report.by_source[source] = report.by_source.get(source, 0) + written
                 cur.execute("UPDATE picks.daily_sets SET updated_at = %s WHERE id = %s", (at, set_id))
     with conn.cursor() as cur:
         # A day whose last minute has passed is complete; settlement marks it settled.
