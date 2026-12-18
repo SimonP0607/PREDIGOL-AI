@@ -57,10 +57,6 @@
   "coming": "Coming to this profile: what is at stake in its competition, news, absences and suspensions (state, source and date only) and its history.",
   "player": {
     "none": "No data yet.",
-    "apps": "Apps",
-    "minutes": "Min",
-    "goals": "Goals",
-    "assists": "Ast.",
     "against": "vs {team}",
     "min": "{n}'",
     "goalsN_one": "{count} goal",
@@ -70,14 +66,11 @@
     "missing": "This player does not exist or has no data.",
     "age": "{n} years",
     "season": "Season",
-    "last": "Latest matches",
-    "club": "See his club: {team}",
     "career": "Career",
     "caps": "Caps",
     "capsN_one": "{count} match for {team} in the stored data",
     "capsN_other": "{count} matches for {team} in the stored data",
-    "capsNone": "No matches for his national team in the stored data.",
-    "coming": "Coming to this profile: availability (state, source and date only), form and per-90 rates with their sample."
+    "capsNone": "No matches for his national team in the stored data."
   },
   "teams": {
     "title": "Teams",

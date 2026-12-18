@@ -1,0 +1,69 @@
+{
+  "position": {
+    "Goalkeeper": "Goalkeeper",
+    "Defender": "Defender",
+    "Midfielder": "Midfielder",
+    "Attacker": "Forward"
+  },
+  "tabsLabel": "Player sections",
+  "tabs": {
+    "summary": "Summary",
+    "matches": "Matches",
+    "stats": "Statistics",
+    "career": "Career"
+  },
+  "ageLabel": "Age",
+  "nationality": "Nationality",
+  "height": "Height",
+  "compare": "Compare with another player",
+  "fig": {
+    "apps": "matches",
+    "starts": "starts",
+    "minutes": "minutes",
+    "rating": "rating",
+    "goals": "goals",
+    "assists": "assists"
+  },
+  "ratingNote": "Rating: the mean of the one the provider publishes, from 1 to 10.",
+  "form": "Form",
+  "formHowMany": "How many matches",
+  "lastN": "Last {n}",
+  "minutesN": "{n} minutes",
+  "startsOf": "started {starts} of {played}",
+  "legendStart": "Minutes as a starter",
+  "legendBench": "From the bench",
+  "legendGoal": "Goal",
+  "formHint": "Oldest on the left, newest on the right.",
+  "starter": "starter",
+  "fromBench": "from the bench",
+  "assistsN_one": "{count} assist",
+  "assistsN_other": "{count} assists",
+  "matchesHint": "The provider's figures after each match; the coloured number is its rating, from 1 to 10.",
+  "careerAll": "All",
+  "byCompetition": "Season by competition",
+  "col": {
+    "apps": "Apps",
+    "starts": "St.",
+    "minutes": "Min",
+    "goals": "Goals",
+    "assists": "Ast.",
+    "yellow": "YC",
+    "red": "RC",
+    "rating": "Rat."
+  },
+  "clubs": "Clubs",
+  "transfers": "Transfers",
+  "transfersNone": "No transfers in the stored data.",
+  "transferLine": "From {from} to {to}",
+  "transferType": {
+    "loan": "Loan",
+    "free": "Free",
+    "backFromLoan": "Back from loan"
+  },
+  "trophies": "Honours",
+  "trophiesNone": "No titles in the stored data.",
+  "trophyPlace": {
+    "winner": "Winner",
+    "second": "Runner-up"
+  }
+}
