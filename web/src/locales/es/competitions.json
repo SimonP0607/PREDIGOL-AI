@@ -84,10 +84,15 @@
     "averageLong": "Promedio: puntos entre partidos jugados",
     "zoneToday": "Hoy",
     "noZone": "Sin cupo",
+    "noZoneRelegation": "Fuera del descenso",
+    "noZonePromotion": "Sin ascenso",
     "tied": "Empatado: lo decide el reglamento",
     "zone": {
       "continental": "Cupo internacional",
-      "relegation": "Descenso"
+      "relegation": "Descenso",
+      "promotion": "Ascenso",
+      "relegationPlayoff": "Desempate por el descenso",
+      "nextPhase": "Siguiente fase"
     },
     "zoneState": {
       "definitivo": "definitivo",

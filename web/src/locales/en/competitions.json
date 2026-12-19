@@ -84,10 +84,15 @@
     "averageLong": "Average: points divided by matches played",
     "zoneToday": "Today",
     "noZone": "No place",
+    "noZoneRelegation": "Clear of relegation",
+    "noZonePromotion": "No promotion",
     "tied": "Level: the regulation decides",
     "zone": {
       "continental": "International place",
-      "relegation": "Relegation"
+      "relegation": "Relegation",
+      "promotion": "Promotion",
+      "relegationPlayoff": "Relegation decider",
+      "nextPhase": "Next round"
     },
     "zoneState": {
       "definitivo": "final",

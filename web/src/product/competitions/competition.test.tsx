@@ -28,6 +28,7 @@ import { matchdayText } from "./matchday";
 import { hasCompleteSplits, rankedRows } from "@/product/shared/standings";
 import { chosenTab, competitionModules, familyLevel } from "./model";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
+import { averageText, noZoneWord } from "./seasonZones";
 
 afterAll(() => setLocale("es"));
 
@@ -271,9 +272,38 @@ describe("the season tables computed from the regulation", () => {
 
   test("the average shows the quotient cut to three decimals and the relegation zone", async () => {
     const out = await html(<SeasonTablesBlock data={TABLES} view="descenso" />);
-    expect(out).toContain("1.793");
+    // in Spanish «1,793»: «1.793» reads one thousand seven hundred and ninety-three (o24, 19-dic)
+    expect(out).toContain("1,793");
+    expect(out).not.toContain("1.793");
     expect(out).toContain("Descenso");
     expect(out).toContain("Tabla definitiva");
+    // six columns: on a phone the table slides inside its box instead of breaking the team's name
+    expect(out).toContain('data-testid="season-table-scroll"');
+    expect(out).toContain("min-w-[26rem]");
+  });
+
+  test("o24 (19-dic): a second division's top places go up; a row outside every zone says so in the table's terms", async () => {
+    const reclas = TABLES.tables.find((x) => x.key === "reclasificacion")!;
+    const average = TABLES.tables.find((x) => x.kind === "average")!;
+    const promotion = {
+      ...reclas,
+      places: [],
+      zones: [{ ...reclas.zones[0]!, kind: "promotion", target: "Liga BetPlay DIMAYOR 2027" }],
+    };
+    const out = await html(
+      <SeasonTablesBlock data={{ ...TABLES, tables: [promotion] }} view="reclasificacion" />,
+    );
+    expect(out).toContain("Ascenso");
+    expect(out).not.toContain("Cupo internacional");
+    expect(noZoneWord(promotion)).toBe("Sin ascenso");
+    expect(noZoneWord(reclas)).toBe("Sin cupo");
+    expect(noZoneWord(average)).toBe("Fuera del descenso");
+    expect(noZoneWord({ ...reclas, zones: [] })).toBe("—");
+    expect(averageText(null)).toBe("—");
+    setLocale("en");
+    expect(averageText("1.793")).toBe("1.793");
+    expect(noZoneWord(average)).toBe("Clear of relegation");
+    setLocale("es");
   });
 
   test("a place that depends on a champion not known yet is pending, never guessed", async () => {
