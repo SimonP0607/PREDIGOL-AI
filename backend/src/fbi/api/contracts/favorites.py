@@ -1,5 +1,5 @@
-"""A reader's favourite leagues, teams, players and markets, the welcome and the hints (plan UX, A13 and 3.1): what the page
-reads and sends. The favourites order and filter what a reader is shown; they never change a pick, a probability, a state
+"""A reader's favourite leagues, teams, players and markets, the houses they play at (BE-132), the welcome and the hints (plan
+UX, A13 and 3.1): what the page reads and sends. The favourites order and filter what a reader is shown; they never change a pick, a probability, a state
 or a price."""
 
 from __future__ import annotations
@@ -25,6 +25,19 @@ class PlayerBadge(Contract):
                                          "follows, to tell two players of one name apart; None when unknown.")
 
 
+class BookmakerBadge(Contract):
+    """A house of «Mis casas» (plan de correcciones UX, AP-P10; DM-08; BE-132)."""
+
+    id: int = Field(description="PrediGol's id of the house (market.bookmakers): the one the match's catalogue («Mercados») "
+                                "gives in ``books[].bookmaker_id``, and the one ``PUT /me/favorites`` takes.")
+    provider_id: int = Field(description="API-Football's id of the house: the one Cuotas gives (``bookmakers[].id`` and "
+                                         "the ``books`` of «Comparar casas»). It differs from ``id`` for most houses.")
+    name: str
+    recent: bool = Field(description="True when the house has a closing price in a match of the last 30 days. A house the "
+                                     "reader keeps stays when it stops pricing: the page says «Sin cuotas en los últimos 30 "
+                                     "días».")
+
+
 class FavoritesView(Contract):
     leagues: list[CompetitionBadge] = Field(description="The leagues the reader follows, in the order chosen.")
     teams: list[TeamBadge]
@@ -46,6 +59,10 @@ class FavoritesView(Contract):
     max_catalog_markets: int = Field(default=10, description="How many catalogue markets a reader may follow.")
     personalization: bool = Field(description="FBI_PERSONALIZATION: false gives every reader the common view (Home "
                                               "without «Hoy en tus ligas»).")
+    bookmakers: list[BookmakerBadge] = Field(default_factory=list, description="«Mis casas» (BE-132): the houses the reader "
+                                             "plays at, in the order chosen. Empty while FBI_MY_BOOKS is off (``my_books`` "
+                                             "in ``/auth/me``).")
+    max_bookmakers: int = Field(default=10, description="How many houses a reader may keep.")
 
 
 class FavoritesIn(BaseModel):
@@ -60,6 +77,10 @@ class FavoritesIn(BaseModel):
     catalog_markets: list[str] | None = Field(default=None, max_length=20, description="Left out: the catalogue markets "
                                               "the reader follows stay (a page from before BE-025 never clears them); "
                                               "[] clears them.")
+    bookmakers: list[int] | None = Field(default=None, max_length=20, description="«Mis casas» (BE-132), PrediGol's ids of "
+                                         "the houses: left out, the houses the reader keeps stay; [] clears them. A new one "
+                                         "must have a closing price in a match of the last 30 days. Ignored while "
+                                         "FBI_MY_BOOKS is off.")
 
 
 class FavoriteOptions(Contract):
@@ -72,6 +93,9 @@ class FavoriteOptions(Contract):
     players: list[PlayerBadge] = Field(default_factory=list, description="Players who appeared in a line-up of those "
                                        "leagues whose name matches the search (three letters or more; without accents or "
                                        "case), at most 20.")
+    bookmakers: list[BookmakerBadge] = Field(default_factory=list, description="«Mis casas» (BE-132): the houses with a "
+                                             "closing price in a match of the last 30 days, by name, and the ones the reader "
+                                             "keeps that no longer price (``recent`` false). Empty while FBI_MY_BOOKS is off.")
 
 
 class OnboardingState(Contract):
