@@ -243,4 +243,5 @@ def test_a_restart_schedules_the_catch_up_only_when_no_full_pass_ended_lately(mo
     monkeypatch.setattr(scheduler, "_connect", lambda: conn)
     assert scheduler._stats_pass_needed() is needed
     if not fail:
-        assert "stopped_reason IS NULL" in conn.sql and conn.params == (scheduler.STATS_CATCH_UP_HOURS,)
+        assert "stopped_reason IS NULL" in conn.sql and "NOT LIKE" in conn.sql, "a short pass (BE-128) is not a full pass"
+        assert conn.params == (scheduler.STATS_CATCH_UP_HOURS, "%" + scheduler.STATS_RECALC_MARK)

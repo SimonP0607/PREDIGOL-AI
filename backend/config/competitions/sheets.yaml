@@ -1,0 +1,116 @@
+# The sheet of each tracked domestic league (IA-483, Plan Maestro 4.1 and 4.2): its DIVISION in its country's pyramid, which the provider
+# does not give (core.competitions.tier is a quality tier, not the division), and whether it is a second division with heavy press.
+# A new version is a new `version` and `checked_on`; git keeps every earlier one. Nothing here is a rule of the competition:
+# those are config/rules/ (fbi.competitions.rules).
+schema: competition-sheets/1
+version: 1
+checked_on: 2026-12-19
+review_by: 2027-07-01
+source: "Pirámide pública de ligas de cada país (federación nacional y su página «football league system»); anotada por Intelligence el 19-dic-2026 sobre las 104 ligas seguidas en producción."
+review_state: annotated  # annotated: written by Intelligence from the public pyramid; reviewed: read against the federation's own document
+press_source: "Recomendación del dueño del 18-dic-2026: segundas divisiones con mucha prensa (Inglaterra, Alemania...); lista inicial de Intelligence, por confirmar con el dueño."
+leagues:
+  - {league_id: 128, name: "Liga Profesional Argentina", country: "Argentina", division: 1, pyramid: men, scope: national}
+  - {league_id: 129, name: "Primera Nacional", country: "Argentina", division: 2, pyramid: men, scope: national}
+  - {league_id: 188, name: "A-League", country: "Australia", division: 1, pyramid: men, scope: national}
+  - {league_id: 218, name: "Bundesliga", country: "Austria", division: 1, pyramid: men, scope: national}
+  - {league_id: 219, name: "2. Liga", country: "Austria", division: 2, pyramid: men, scope: national}
+  - {league_id: 144, name: "Jupiler Pro League", country: "Belgium", division: 1, pyramid: men, scope: national}
+  - {league_id: 145, name: "Challenger Pro League", country: "Belgium", division: 2, pyramid: men, scope: national}
+  - {league_id: 344, name: "Primera División", country: "Bolivia", division: 1, pyramid: men, scope: national}
+  - {league_id: 475, name: "Paulista - A1", country: "Brazil", division: 1, pyramid: men, scope: regional, note: "Campeonato estatal de São Paulo: primera división de un torneo regional, no de la pirámide nacional."}
+  - {league_id: 71, name: "Serie A", country: "Brazil", division: 1, pyramid: men, scope: national}
+  - {league_id: 72, name: "Serie B", country: "Brazil", division: 2, pyramid: men, scope: national}
+  - {league_id: 172, name: "First League", country: "Bulgaria", division: 1, pyramid: men, scope: national}
+  - {league_id: 479, name: "Canadian Premier League", country: "Canada", division: 1, pyramid: men, scope: national}
+  - {league_id: 265, name: "Primera División", country: "Chile", division: 1, pyramid: men, scope: national}
+  - {league_id: 266, name: "Primera B", country: "Chile", division: 2, pyramid: men, scope: national}
+  - {league_id: 169, name: "Super League", country: "China", division: 1, pyramid: men, scope: national}
+  - {league_id: 712, name: "Liga Femenina", country: "Colombia", division: 1, pyramid: women, scope: national}
+  - {league_id: 239, name: "Primera A", country: "Colombia", division: 1, pyramid: men, scope: national}
+  - {league_id: 240, name: "Primera B", country: "Colombia", division: 2, pyramid: men, scope: national}
+  - {league_id: 210, name: "HNL", country: "Croatia", division: 1, pyramid: men, scope: national}
+  - {league_id: 318, name: "1. Division", country: "Cyprus", division: 1, pyramid: men, scope: national}
+  - {league_id: 345, name: "Czech Liga", country: "Czech-Republic", division: 1, pyramid: men, scope: national}
+  - {league_id: 119, name: "Superliga", country: "Denmark", division: 1, pyramid: men, scope: national}
+  - {league_id: 120, name: "1. Division", country: "Denmark", division: 2, pyramid: men, scope: national}
+  - {league_id: 242, name: "Liga Pro", country: "Ecuador", division: 1, pyramid: men, scope: national}
+  - {league_id: 233, name: "Premier League", country: "Egypt", division: 1, pyramid: men, scope: national}
+  - {league_id: 887, name: "Second League", country: "Egypt", division: 2, pyramid: men, scope: national, note: "Second Division A de Egipto."}
+  - {league_id: 44, name: "FA WSL", country: "England", division: 1, pyramid: women, scope: national}
+  - {league_id: 39, name: "Premier League", country: "England", division: 1, pyramid: men, scope: national}
+  - {league_id: 40, name: "Championship", country: "England", division: 2, pyramid: men, scope: national, press: high}
+  - {league_id: 41, name: "League One", country: "England", division: 3, pyramid: men, scope: national}
+  - {league_id: 42, name: "League Two", country: "England", division: 4, pyramid: men, scope: national}
+  - {league_id: 43, name: "National League", country: "England", division: 5, pyramid: men, scope: national}
+  - {league_id: 50, name: "National League - North", country: "England", division: 6, pyramid: men, scope: national, note: "Paso 2 del National League System (nivel 6)."}
+  - {league_id: 51, name: "National League - South", country: "England", division: 6, pyramid: men, scope: national, note: "Paso 2 del National League System (nivel 6)."}
+  - {league_id: 58, name: "Non League Premier - Isthmian", country: "England", division: 7, pyramid: men, scope: national, note: "Paso 3 del National League System (nivel 7)."}
+  - {league_id: 59, name: "Non League Premier - Northern", country: "England", division: 7, pyramid: men, scope: national, note: "Paso 3 del National League System (nivel 7)."}
+  - {league_id: 931, name: "Non League Premier - Southern Central", country: "England", division: 7, pyramid: men, scope: national, note: "Paso 3 del National League System (nivel 7)."}
+  - {league_id: 60, name: "Non League Premier - Southern South", country: "England", division: 7, pyramid: men, scope: national, note: "Paso 3 del National League System (nivel 7)."}
+  - {league_id: 244, name: "Veikkausliiga", country: "Finland", division: 1, pyramid: men, scope: national}
+  - {league_id: 64, name: "Feminine Division 1", country: "France", division: 1, pyramid: women, scope: national}
+  - {league_id: 61, name: "Ligue 1", country: "France", division: 1, pyramid: men, scope: national}
+  - {league_id: 62, name: "Ligue 2", country: "France", division: 2, pyramid: men, scope: national, press: high}
+  - {league_id: 78, name: "Bundesliga", country: "Germany", division: 1, pyramid: men, scope: national}
+  - {league_id: 82, name: "Frauen Bundesliga", country: "Germany", division: 1, pyramid: women, scope: national}
+  - {league_id: 79, name: "2. Bundesliga", country: "Germany", division: 2, pyramid: men, scope: national, press: high}
+  - {league_id: 80, name: "3. Liga", country: "Germany", division: 3, pyramid: men, scope: national}
+  - {league_id: 197, name: "Super League 1", country: "Greece", division: 1, pyramid: men, scope: national}
+  - {league_id: 271, name: "NB I", country: "Hungary", division: 1, pyramid: men, scope: national}
+  - {league_id: 323, name: "Indian Super League", country: "India", division: 1, pyramid: men, scope: national}
+  - {league_id: 324, name: "I-League", country: "India", division: 2, pyramid: men, scope: national, note: "Segunda categoría desde 2022-23; la Indian Super League es la primera."}
+  - {league_id: 357, name: "Premier Division", country: "Ireland", division: 1, pyramid: men, scope: national}
+  - {league_id: 383, name: "Ligat Ha'al", country: "Israel", division: 1, pyramid: men, scope: national}
+  - {league_id: 135, name: "Serie A", country: "Italy", division: 1, pyramid: men, scope: national}
+  - {league_id: 139, name: "Serie A Women", country: "Italy", division: 1, pyramid: women, scope: national}
+  - {league_id: 136, name: "Serie B", country: "Italy", division: 2, pyramid: men, scope: national, press: high}
+  - {league_id: 98, name: "J1 League", country: "Japan", division: 1, pyramid: men, scope: national}
+  - {league_id: 99, name: "J2 League", country: "Japan", division: 2, pyramid: men, scope: national}
+  - {league_id: 100, name: "J3 League", country: "Japan", division: 3, pyramid: men, scope: national}
+  - {league_id: 262, name: "Liga MX", country: "Mexico", division: 1, pyramid: men, scope: national}
+  - {league_id: 263, name: "Liga de Expansión MX", country: "Mexico", division: 2, pyramid: men, scope: national}
+  - {league_id: 88, name: "Eredivisie", country: "Netherlands", division: 1, pyramid: men, scope: national}
+  - {league_id: 89, name: "Eerste Divisie", country: "Netherlands", division: 2, pyramid: men, scope: national}
+  - {league_id: 103, name: "Eliteserien", country: "Norway", division: 1, pyramid: men, scope: national}
+  - {league_id: 304, name: "Liga Panameña de Fútbol", country: "Panama", division: 1, pyramid: men, scope: national}
+  - {league_id: 250, name: "Division Profesional - Apertura", country: "Paraguay", division: 1, pyramid: men, scope: national, note: "Apertura de la primera división de Paraguay (el proveedor separa Apertura y Clausura)."}
+  - {league_id: 252, name: "Division Profesional - Clausura", country: "Paraguay", division: 1, pyramid: men, scope: national, note: "Clausura de la primera división de Paraguay (el proveedor separa Apertura y Clausura)."}
+  - {league_id: 281, name: "Primera División", country: "Peru", division: 1, pyramid: men, scope: national}
+  - {league_id: 106, name: "Ekstraklasa", country: "Poland", division: 1, pyramid: men, scope: national}
+  - {league_id: 94, name: "Primeira Liga", country: "Portugal", division: 1, pyramid: men, scope: national}
+  - {league_id: 95, name: "Segunda Liga", country: "Portugal", division: 2, pyramid: men, scope: national}
+  - {league_id: 305, name: "Stars League", country: "Qatar", division: 1, pyramid: men, scope: national}
+  - {league_id: 306, name: "Second Division", country: "Qatar", division: 2, pyramid: men, scope: national}
+  - {league_id: 283, name: "Liga I", country: "Romania", division: 1, pyramid: men, scope: national}
+  - {league_id: 235, name: "Premier League", country: "Russia", division: 1, pyramid: men, scope: national}
+  - {league_id: 307, name: "Pro League", country: "Saudi-Arabia", division: 1, pyramid: men, scope: national}
+  - {league_id: 308, name: "Division 1", country: "Saudi-Arabia", division: 2, pyramid: men, scope: national}
+  - {league_id: 179, name: "Premiership", country: "Scotland", division: 1, pyramid: men, scope: national}
+  - {league_id: 180, name: "Championship", country: "Scotland", division: 2, pyramid: men, scope: national}
+  - {league_id: 183, name: "League One", country: "Scotland", division: 3, pyramid: men, scope: national}
+  - {league_id: 286, name: "Super Liga", country: "Serbia", division: 1, pyramid: men, scope: national}
+  - {league_id: 332, name: "Super Liga", country: "Slovakia", division: 1, pyramid: men, scope: national}
+  - {league_id: 506, name: "2. liga", country: "Slovakia", division: 2, pyramid: men, scope: national}
+  - {league_id: 288, name: "Premier Soccer League", country: "South-Africa", division: 1, pyramid: men, scope: national}
+  - {league_id: 292, name: "K League 1", country: "South-Korea", division: 1, pyramid: men, scope: national}
+  - {league_id: 293, name: "K League 2", country: "South-Korea", division: 2, pyramid: men, scope: national}
+  - {league_id: 140, name: "La Liga", country: "Spain", division: 1, pyramid: men, scope: national}
+  - {league_id: 141, name: "Segunda División", country: "Spain", division: 2, pyramid: men, scope: national, press: high}
+  - {league_id: 113, name: "Allsvenskan", country: "Sweden", division: 1, pyramid: men, scope: national}
+  - {league_id: 549, name: "Damallsvenskan", country: "Sweden", division: 1, pyramid: women, scope: national}
+  - {league_id: 114, name: "Superettan", country: "Sweden", division: 2, pyramid: men, scope: national}
+  - {league_id: 207, name: "Super League", country: "Switzerland", division: 1, pyramid: men, scope: national}
+  - {league_id: 296, name: "Thai League 1", country: "Thailand", division: 1, pyramid: men, scope: national}
+  - {league_id: 203, name: "Süper Lig", country: "Turkey", division: 1, pyramid: men, scope: national}
+  - {league_id: 204, name: "1. Lig", country: "Turkey", division: 2, pyramid: men, scope: national}
+  - {league_id: 253, name: "Major League Soccer", country: "USA", division: 1, pyramid: men, scope: national}
+  - {league_id: 254, name: "NWSL Women", country: "USA", division: 1, pyramid: women, scope: national}
+  - {league_id: 255, name: "USL Championship", country: "USA", division: 2, pyramid: men, scope: national}
+  - {league_id: 333, name: "Premier League", country: "Ukraine", division: 1, pyramid: men, scope: national}
+  - {league_id: 301, name: "Pro League", country: "United-Arab-Emirates", division: 1, pyramid: men, scope: national}
+  - {league_id: 303, name: "Division 1", country: "United-Arab-Emirates", division: 2, pyramid: men, scope: national}
+  - {league_id: 268, name: "Primera División", country: "Uruguay", division: 1, pyramid: men, scope: national}
+  - {league_id: 269, name: "Segunda División", country: "Uruguay", division: 2, pyramid: men, scope: national}
+  - {league_id: 299, name: "Primera División", country: "Venezuela", division: 1, pyramid: men, scope: national}

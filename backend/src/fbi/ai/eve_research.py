@@ -40,7 +40,7 @@ import psycopg
 
 from fbi.ai import research_order
 from fbi.ai.calendar import DAY_TZ, day_bounds, local_day
-from fbi.ai.collectors import SearchFn, collect_web
+from fbi.ai.collectors import SearchFn, collect_web, plan_kind
 from fbi.ai.config import AiSettings
 from fbi.ai.day import DayFixture, universe
 from fbi.intel.day_priority import group_of
@@ -120,7 +120,7 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings | N
     todo = eligible(fixtures, searched=searched, extra=EXTRA if settings.research_order else frozenset(), need_market=not settings.research_order)
     report.candidates = len(todo)
     for f in todo:
-        got = collect_web(conn, settings, f.fixture_id, at=at, search=search, levels=1, priority=True)
+        got = collect_web(conn, settings, f.fixture_id, at=at, search=search, levels=1, priority=True, plan=plan_kind("A", "eve"))
         if commit:
             conn.commit()
         if got.skipped:

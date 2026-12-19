@@ -22,7 +22,8 @@ PRODUCTION'S MONTH is projected, not only counted:
 
 THE DAY'S ALLOCATION is what is left, less the reserve (US$10 that only production may use, released in the last 5 days), shared in
 proportion to each day's expected load: from 0.5 to ``FBI_AI_DAILY_MAX_FACTOR`` times the average, never above the soft target's
-ceiling. Its hard cap is 1.5 times it, and never more than what is left.
+ceiling. Its hard cap is 1.5 times it, and never more than what is left. IA-480: while the month projects within 95 % of the envelope, a
+day is not given less than the owner's daily figure (or the average of what is left, if that is less): ``light_day_floor``.
 
 STATES, by the projection against the envelope (a fixed percentage of the day no longer decides alone):
 
@@ -181,6 +182,18 @@ def daily_allocation(*, available: Decimal, days_left: int, weight: float, ceili
         return Decimal(0)
     average = available / days_left
     return _money(min(average * Decimal(str(round(weight, 4))), ceiling, available))
+
+
+def light_day_floor(daily: Decimal, *, target: Decimal, available: Decimal, days_left: int, projected: Decimal,
+                    monthly: Decimal) -> Decimal:
+    """IA-480: a day with few matches is not given less than the owner's daily figure while the month has room for it. The share by
+    load gave a light day half the average: on 17-dec-2026, US$ 3.51 with US$ 114 left for 15 days, and the search before the match
+    stopped at three quarters of it - nine matches (Real Madrid, Everton, Benfica, four of the Conference League) went without. The
+    floor is the owner's figure (``FBI_AI_DAILY_BUDGET_USD``) or the average of what is left, whichever is less, and only while the
+    month's projection is within ``AJUSTE_AT`` of the envelope: past it, the share by load decides alone, as before."""
+    if monthly <= 0 or days_left <= 0 or available <= 0 or projected > monthly * Decimal(str(AJUSTE_AT)):
+        return daily
+    return max(daily, _money(min(target, available / days_left)))
 
 
 def project_month(*, spent_month: Decimal, spent_today: Decimal, unit_cost: Decimal | None, load_today: float,
@@ -422,6 +435,8 @@ def budget(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings)
     weight = day_weight(load_today=load_today, loads_rest=rest, days_left=days_left, factor=settings.daily_max_factor)
     ceiling = settings.daily_budget * settings.daily_max_factor
     daily = daily_allocation(available=available, days_left=days_left, weight=weight, ceiling=ceiling)
+    daily = light_day_floor(daily, target=settings.daily_budget, available=available, days_left=days_left, projected=fc.projected,
+                            monthly=monthly)
     cap = _money(min(remaining, daily * HARD_FACTOR))
     limit = limit_state(conn, at=at, workspace=settings.workspace)
     state, reasons = state_of(monthly=monthly, spent_month=before + today, spent_today=today, daily=daily, cap=cap,

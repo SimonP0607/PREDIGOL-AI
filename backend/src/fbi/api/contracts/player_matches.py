@@ -5,6 +5,11 @@ measured in that match, read with PrediGol's rule for its NULL (``fbi.people.pla
 NULL counter is a 0 from the first match of the season in which the provider records it; anything else stays null - not measured, never
 a 0. The splits add the sheets up: total, per match and per 90 over the matches that measure each figure, and the ratios over the matches
 that measure both of their terms. Nothing here is a forecast.
+
+Version 1.1.0 (BE-133): ``?scope=all`` gives his latest appearances of every competition instead of one competition season (up to
+``limit``, 10 by default), for the form of the player's summary («Todas las competiciones», lámina J02). Each sheet is read with the
+first matches of its own competition season; each match names its ``competition`` and ``season``; ``competition`` and ``season`` of
+the answer are null; and the splits are ``last5`` and ``last10`` only.
 """
 
 from __future__ import annotations
@@ -16,7 +21,7 @@ from pydantic import Field
 
 from fbi.api.contracts.common import Contract, TeamRef
 
-PLAYER_MATCHES_VERSION = "1.0.0"
+PLAYER_MATCHES_VERSION = "1.1.0"
 MIN_MINUTES = 450
 """A rate on fewer minutes is shown in grey (``short_sample``): five full matches, the minimum of the player's per-90 figures."""
 RULE_ES = ("Una cifra que el proveedor deja vacía en un partido con estadísticas por jugador cuenta como 0, desde el primer partido de la "
@@ -25,6 +30,7 @@ SOURCE_ES = "Datos de API-Football."
 RATING_ES = "Valoración del proveedor, de 1 a 10."
 
 SplitKey = Literal["season", "last5", "last10", "home", "away", "starter", "bench"]
+Scope = Literal["season", "all"]
 RatioKey = Literal["shots_on_target_pct", "conversion_pct", "pass_accuracy_pct", "duels_won_pct", "dribbles_success_pct", "save_pct"]
 
 
@@ -90,6 +96,9 @@ class SheetMatch(Contract):
     detailed: bool = Field(description="True when the provider gave player statistics for his team in that match; false: only the "
                                        "minutes, and every figure is null.")
     figures: MatchFigures
+    competition: SheetCompetition | None = Field(default=None, description="The match's competition with `scope=all` (BE-133); null "
+                                                 "in the list of one competition season, where it is the one shown.")
+    season: int | None = Field(default=None, description="The match's season with `scope=all`; null otherwise.")
 
 
 class SplitFigure(Contract):
@@ -124,11 +133,15 @@ class PlayerMatchesOut(Contract):
     version: Literal["player-matches-v1"]
     player_id: int
     player_name: str
+    scope: Scope = Field(default="season", description="`season`: the matches of one competition season (the latest he played, or the "
+                                                        "one asked). `all` (BE-133): his latest matches of every competition, up to "
+                                                        "`limit`.")
     competition: SheetCompetition | None = Field(description="The competition season shown; null when he has no appearance with a sheet.")
     season: int | None
     choices: list[SeasonChoice] = Field(description="Every competition season with his appearances, the latest first: the selector.")
-    matches: list[SheetMatch] = Field(description="His appearances (minutes > 0) of that competition season, the latest first.")
-    splits: list[SheetSplit]
+    matches: list[SheetMatch] = Field(description="His appearances (minutes > 0) of that competition season, or with `scope=all` of "
+                                               "every competition, the latest first.")
+    splits: list[SheetSplit] = Field(description="The seven splits of a competition season; with `scope=all`, `last5` and `last10`.")
     min_minutes: int = Field(description="Below these minutes with data a rate is a short sample (450).")
     rule: str = Field(description="«" + RULE_ES + "»")
     rating_label: str = Field(description="«" + RATING_ES + "»")

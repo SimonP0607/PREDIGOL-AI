@@ -84,9 +84,9 @@ def test_a_researched_match_whose_pass_before_kick_off_was_cut_for_money_is_told
     assert [(line.fixture_id, line.why) for line in r.no_refresh] == [(world.fixtures["F1"], "cerca del límite")]
     assert [line.why for line in r.cut] == ["sobre de Exa agotado", "tope de partidos"], "F2 keeps the reason of its first row"
     text = ec.text_day(r)
-    assert "Con búsqueda antes del partido: 0 · sin ella por presupuesto o tope: 1" in text
+    assert "0 la tuvieron · 1 se quedaron sin ella por presupuesto o tope." in text
     assert text.count(ec.CLAUDE_NOTE) == 1, "F1's reason is Claude's budget"
-    assert text.endswith("Investigados, pero sin búsqueda antes del partido por presupuesto o tope:\n"
+    assert text.endswith("Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:\n"
                          "· Daily League: F1-H - F1-A (09:00, nivel C, cerca del límite)")
 
 

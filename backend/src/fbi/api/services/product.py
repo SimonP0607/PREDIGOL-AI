@@ -168,7 +168,7 @@ def _with_why(conn: Conn, all_cards: list[PickCard], *, owner: bool) -> tuple[li
     known = pick_why.kept(conn, ((c.pick_id, c.fixture_id, c.market_key, c.selection, c.line) for c in all_cards))
     news = pick_why.news_of(conn, (c.fixture_id for c in all_cards), at=clock_now())
     out = [c.model_copy(update={"why": PickWhy(**known.get(c.pick_id, {"verdict": None})),
-                                "news": [PickNews(**n) for n in pick_why.linked(c.market_key, c.selection, news.get(c.fixture_id, []))]})
+                                "news": [PickNews(**n) for n in pick_why.linked(c.market_key, c.selection, news.get(c.fixture_id, []), card=True)]})
            for c in all_cards]
     fallen = sum(1 for c in out if pick_why.falls(known.get(c.pick_id)))
     if word == "on":

@@ -363,9 +363,30 @@ def parlay_policy() -> MarketPolicy:
     return MarketPolicy(enabled=parlay_markets_v2_on(), state_of=lambda bet_id: cat.for_bet(bet_id).state)
 
 
+def without_interval(p: Probability) -> Probability:
+    """The same figure with no interval (IA-482). The interval of a stored figure is the model's own, passed through the champion
+    calibrator with the price held still (``fbi.api.services.forecast.INTERVAL_FOR_READERS``, IA-476): narrower than the uncertainty of
+    the number a reader reads - «56-56 %» beside a 56 - so a reader gets none, here as in the forecast. The owner's projection keeps it."""
+    if isinstance(p.interval_pct, Missing):
+        return p
+    return p.model_copy(update={"interval_pct": _missing("sin_datos")})
+
+
+def for_reader(answer: MarketProbs) -> MarketProbs:
+    """The public C-14 as a reader gets it: every ``model`` figure without its interval. Nothing else changes."""
+    if not answer.markets.items:
+        return answer
+    markets = [m.model_copy(update={"selections": [
+        s.model_copy(update={"model": without_interval(s.model)}) if isinstance(s.model, Probability) else s for s in m.selections]})
+        for m in answer.markets.items]
+    return answer.model_copy(update={"markets": answer.markets.model_copy(update={"items": markets})})
+
+
 @shared(CACHE_SECONDS)
 def _public_cached(conn: Conn, fixture_id: int) -> Envelope[MarketProbs]:
-    return ok(to_public(build(conn, fixture_id), MarketProbs))
+    projected = to_public(build(conn, fixture_id), MarketProbs)
+    assert isinstance(projected, MarketProbs)
+    return ok(for_reader(projected))
 
 
 def public(conn: Conn, fixture_id: int) -> Envelope[MarketProbs]:
