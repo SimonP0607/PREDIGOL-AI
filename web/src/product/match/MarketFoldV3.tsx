@@ -4,13 +4,13 @@
  * itself (the same SelectablePrice, so Mi parlay is called exactly as before) on the right -, «Comparar casas» a tap away and,
  * under the market, what PrediGol says in one line (marketMarks). No «Seguir» on the row: «Personalizar mercados» does it.
  */
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
 import { t as t3 } from "./marketsV3Text";
-import { fmtLine } from "@/lib/i18n/format";
+import { fmtLine, toNumber } from "@/lib/i18n/format";
 import { live } from "@/lib/api/v1/queries";
 import { useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
@@ -22,6 +22,7 @@ import { present } from "@/lib/api/v1/types_intelligence";
 import type { MarketMarks } from "@/lib/api/v1/types_stats";
 import { Age, BooksTable } from "./MarketFold";
 import { PriceRow } from "./prices";
+import { MyBooksContext, myHouseOf } from "./myBooks";
 import { MoreButton } from "./ui";
 
 /** «Más de 2,5», «Valencia +0,5»: a selection of a row, with its line when the market has lines. */
@@ -64,6 +65,8 @@ function Rows({
   choose: Choose | undefined;
   probs: RowProbs;
 }) {
+  // «Mis casas» (BE-132, P16): what the reader's houses pay beside each best price; nothing while FBI_MY_BOOKS is off
+  const books = useContext(MyBooksContext);
   return (
     <>
       {rows.map((r) => (
@@ -77,6 +80,9 @@ function Rows({
                 choose={choose}
                 note={r.cells[i] ? <Age at={r.cells[i]?.capturedAt} /> : null}
                 prob={probs(c.selection, r.line)}
+                mine={
+                  books ? myHouseOf(toNumber(r.cells[i]?.odds), r.houses?.[i], books.mine) : null
+                }
               />
             ))}
           </ul>

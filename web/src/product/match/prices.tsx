@@ -14,6 +14,8 @@ import { OddsPill } from "@/product/shared/Bits";
 import { marketName } from "@/product/shared/markets";
 import { priceVariants } from "@/product/shared/price";
 import { priceChooser, type Choose } from "./choose";
+import type { MyHouse } from "./myBooks";
+import { t as tb } from "@/product/favorites/myBooksText";
 import type { MatchCtx } from "./context";
 import {
   ageLevel,
@@ -169,6 +171,7 @@ export function PriceRow({
   choose,
   note,
   prob,
+  mine,
 }: {
   label: string;
   price: BestPrice | null;
@@ -177,15 +180,36 @@ export function PriceRow({
   note?: ReactNode;
   /** PrediGol's probability of the selection, beside its price (second audit); nothing when the API sends none. */
   prob?: { pct: number; preliminary: boolean } | null | undefined;
+  /** «Mis casas» (BE-132, P16): what the reader's houses pay; the price on the right stays the best of all. */
+  mine?: MyHouse | null | undefined;
 }) {
   return (
     <li className="flex min-h-11 items-center justify-between gap-3 border-t border-border/60 py-1 first:border-t-0">
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium">{label}</span>
-        <span className="truncate text-micro leading-4 text-subtle-foreground">
-          {price ? price.bookmaker : t("match.prices.noPrice")}
-          {price && note ? <> · {note}</> : null}
-        </span>
+        {price && mine?.kind === "mine" ? (
+          <span className="truncate text-micro leading-4 text-subtle-foreground" data-mine="mine">
+            {mine.name} · <span className="text-positive">{tb("mybooks.yours")}</span>
+            {note ? <> · {note}</> : null}
+          </span>
+        ) : (
+          <span className="truncate text-micro leading-4 text-subtle-foreground">
+            {price ? price.bookmaker : t("match.prices.noPrice")}
+            {price && note ? <> · {note}</> : null}
+          </span>
+        )}
+        {price && mine?.kind === "elsewhere" ? (
+          <span
+            className="numeric truncate text-micro leading-4 text-foreground-soft"
+            data-mine="elsewhere"
+          >
+            {tb("mybooks.inYours", { odds: formatOdds(String(mine.odds)), house: mine.name })}
+          </span>
+        ) : price && mine?.kind === "none" ? (
+          <span className="truncate text-micro leading-4 text-subtle-foreground" data-mine="none">
+            {tb("mybooks.notInYours")}
+          </span>
+        ) : null}
       </span>
       <span className="flex shrink-0 items-center gap-3">
         {prob ? (

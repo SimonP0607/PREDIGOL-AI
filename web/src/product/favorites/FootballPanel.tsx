@@ -12,11 +12,13 @@ import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { FavoritesView } from "@/lib/api/v1/types_favorites";
 import { t } from "@/lib/i18n";
+import { useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
 import { FavoritesPicker } from "./FavoritesPicker";
 import { trackChanges } from "./analytics";
-import { beforeOf, bodyOf, changes, choiceOf, limitsOf, type Choice } from "./model";
+import { beforeOf, bodyOf, changes, choiceOf, limitsOf, withBooks, type Choice } from "./model";
+import { t as tb } from "./myBooksText";
 
 function Current({ view }: { view: FavoritesView }) {
   return (
@@ -52,6 +54,32 @@ function Current({ view }: { view: FavoritesView }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** «Mis casas» as the reader keeps them (BE-132, lámina U09), the ones that stopped pricing marked «sin cuotas». */
+function MyBooks({ view }: { view: FavoritesView }) {
+  const books = view.bookmakers ?? [];
+  if (books.length === 0) return null;
+  return (
+    <section aria-labelledby="my-books" className="space-y-2" data-testid="my-books">
+      <h3 id="my-books" className="text-sm font-semibold">
+        {tb("mybooks.title")}
+      </h3>
+      <ul className="flex flex-wrap gap-1.5">
+        {books.map((b) => (
+          <li
+            key={b.id}
+            className="rounded-full border border-border bg-card px-2.5 py-1 text-caption"
+          >
+            {b.name}
+            {b.recent ? null : (
+              <span className="text-muted-foreground"> · {tb("mybooks.stale")}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -126,6 +154,7 @@ function TeamBells({ view }: { view: FavoritesView }) {
 
 export function FootballPanel() {
   const qc = useQueryClient();
+  const { myBooks } = useUxFixSwitches();
   const favorites = useQuery(live.favorites);
   const [editing, setEditing] = useState<Choice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -197,6 +226,7 @@ export function FootballPanel() {
         <div className="space-y-3">
           <Current view={view} />
           <TeamBells view={view} />
+          {myBooks ? <MyBooks view={view} /> : null}
           {saved ? (
             <p role="status" className="text-sm text-positive" data-testid="football-saved">
               {t("onboarding.panel.saved")}
@@ -205,7 +235,7 @@ export function FootballPanel() {
           <button
             type="button"
             onClick={() => {
-              setEditing(choiceOf(view));
+              setEditing(myBooks ? withBooks(choiceOf(view), view) : choiceOf(view));
               setSaved(false);
             }}
             data-testid="football-edit"

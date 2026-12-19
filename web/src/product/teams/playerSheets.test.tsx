@@ -356,6 +356,23 @@ describe("UX-335 · the sheets' model", () => {
     expect(lines.some((l) => l.key === "offsides")).toBe(false);
     expect(detailLines(THREE[2]!)).toEqual([]);
   });
+
+  test("a player's goalkeeping figures read 0 since BE-125 (seen in Haaland on 19-dic): left out, a goalkeeper keeps them", () => {
+    const m = {
+      ...THREE[0]!,
+      figures: { ...THREE[0]!.figures, saves: 0, goals_conceded: 0, penalties_saved: 0 },
+    };
+    const keys = (position: Parameters<typeof detailLines>[1]) =>
+      detailLines(m, position).map((l) => l.key);
+    for (const k of ["saves", "goals_conceded", "penalties_saved"] as const) {
+      expect(keys("Attacker")).not.toContain(k);
+      expect(keys(null)).not.toContain(k);
+      expect(keys("Goalkeeper")).toContain(k);
+    }
+    // a player who did keep goal: his saves show
+    const keeping = { ...m, figures: { ...m.figures, saves: 2 } };
+    expect(detailLines(keeping, "Defender").map((l) => l.key)).toContain("saves");
+  });
 });
 
 describe("UX-335 · lámina J03, Partidos", () => {

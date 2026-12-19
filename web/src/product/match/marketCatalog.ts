@@ -20,6 +20,7 @@ import { t, translateOr } from "@/lib/i18n";
 import { fmtLine, toNumber } from "@/lib/i18n/format";
 import { MARKETS, marketName } from "@/product/shared/markets";
 import { bookRows, openingNote } from "./books";
+import { housesOf, type House } from "./myBooks";
 import { SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
 
 type Sides = { home: string; away: string };
@@ -59,6 +60,8 @@ export interface ViewRow {
   cells: Array<BestPrice | null>;
   /** Every bookmaker's price of this row's selections (empty when not loaded). */
   books: BookLine[];
+  /** Per cell, every house's price with its id, for «Mis casas» (BE-132); null for a cell without a price or books loaded. */
+  houses?: Array<House[] | null> | undefined;
   /** Under a tile, per cell: «primera cuota vista 2,10» when the best price is no longer the first one seen. */
   notes?: Array<string | null> | undefined;
 }
@@ -219,6 +222,13 @@ export function boardView(
       line: r.line,
       cells: r.cells,
       books: boardBooks(market, mine, r.line ?? 0),
+      houses: r.cells.map((c) => {
+        if (!c || all === null) return null;
+        const q = mine.find(
+          (s) => s.selection === c.selection && same(toNumber(s.line) ?? 0, c.line),
+        );
+        return q ? housesOf(q.books) : null;
+      }),
       notes:
         lines === null
           ? r.cells.map((c) => (c ? openingNote(mine, c.selection, 0, c.odds) : null))
@@ -302,6 +312,7 @@ export function catalogView(m: MarketCatalogMarket, sides: Sides): MarketView {
       line: lines === null ? null : line,
       cells: cells.map((s) => (s ? catalogPrice(m, s) : null)),
       books: catalogBooks(cells),
+      houses: cells.map((s) => (s ? housesOf(s.books) : null)),
     }));
   const parlay = m.market_key && FIVE.has(m.market_key) ? m.market_key : null;
   return {
