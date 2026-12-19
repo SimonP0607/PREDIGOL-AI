@@ -103,6 +103,9 @@ at worst, and a duplicated tick costs nothing at all.
   * ``stats_documents``  once a night at 07:20 UTC (and 12 minutes after the worker starts, unless a full pass ended in the last 20 hours: OPS-026), only while ``FBI_STATS_AGG`` is ``on`` (off
     by default): the statistics documents of plan EA (``fbi.stats.job``: percentiles, pulse, goals by interval, survival of 0-0, game
     states, trends) into ``analytics.stat_documents``. Database only; no provider, no model; nothing a model, a pick or a decision reads.
+  * ``stats_recalc``  at :10 and :40 of every hour, only while ``FBI_STATS_AGG`` is ``on`` and ``FBI_STATS_RECALC`` is on (off by default):
+    ONLY starts the short pass of those documents (``scripts.stats_recalc``, ``fbi.stats.recalc``, BE-128) in a process of its own, for
+    the seasons with a match that ended since the last pass; never from 07:05 to 08:20 UTC nor in the first 50 minutes of a worker.
   * ``availability_refresh``  once a night at 08:00 UTC (attempts again at 08:40 and 11:20 when the first found no room), only while
     ``FBI_AVAILABILITY_REFRESH`` is on (the default; ``0`` turns it off): ONLY starts the recalculation of the availability matrix
     (``scripts.availability_refresh``, ``fbi.coverage.job``, PM-02-03) in a process of its own with a 512 MiB cap, and only when the
@@ -1641,6 +1644,8 @@ async def _stats_documents() -> None:
 
 STATS_CATCH_UP_HOURS = 20
 """PM-13-05 (OPS-026): the catch-up pass that follows a start of the worker runs only when no full pass ended in this many hours."""
+STATS_RECALC_MARK = "+recalc"
+"""``fbi.stats.recalc.MARK`` (a test keeps them equal): what ends the ``code_version`` of a short pass's row in ``analytics.stat_runs``."""
 
 
 def _stats_pass_needed(hours: int = STATS_CATCH_UP_HOURS) -> bool:
@@ -1648,11 +1653,13 @@ def _stats_pass_needed(hours: int = STATS_CATCH_UP_HOURS) -> bool:
     nine restarts of the worker in a day (every merge deploys) started nine passes twelve minutes after each, 26 to 35 minutes long, that
     grew the process by 470 to 1,930 MiB each and at least five stopped at the 35-minute limit: the biggest peaks of the day, for
     documents the nightly pass (07:20 UTC) rewrites anyway. It is needed only when no pass finished whole (no ``stopped_reason``) in the
-    last ``hours``. Whatever fails to answer says yes: the behaviour of before."""
+    last ``hours``; a short pass (BE-128: its ``code_version`` ends in ``+recalc``) computes only some seasons and does not count.
+    Whatever fails to answer says yes: the behaviour of before."""
     try:
         with _connect() as conn:
             row = conn.execute("SELECT 1 FROM analytics.stat_runs WHERE finished_at IS NOT NULL AND stopped_reason IS NULL "
-                               "AND finished_at > now() - make_interval(hours => %s) LIMIT 1", (hours,)).fetchone()
+                               "AND finished_at > now() - make_interval(hours => %s) AND COALESCE(code_version, '') NOT LIKE %s LIMIT 1",
+                               (hours, "%" + STATS_RECALC_MARK)).fetchone()
         return row is None
     except Exception as exc:
         log.warning("worker.stats_pass_check_failed", error=f"{type(exc).__name__}: {exc}"[:200])
@@ -1804,6 +1811,45 @@ def _period_stats_now() -> None:
 async def _period_stats() -> None:
     new_run_id()
     await asyncio.to_thread(_period_stats_now)
+
+
+STATS_RECALC_TIMEOUT = 15 * 60.0
+"""The most the worker waits for one short pass's process: the pass stops by itself at ``fbi.stats.recalc.MAX_SECONDS`` (10 minutes);
+less than the job's deadline (``fbi.ops.run_watchdog``: 20 minutes) and than the half hour between two starts."""
+STATS_RECALC_MEMORY_MIB = 768
+"""``scripts.stats_recalc.DEFAULT_CAP_MIB``: address space, not resident memory (measured in production on 18-dic-2026, see BE-128)."""
+STATS_RECALC_HEADROOM_MIB = 384
+"""The room the container must have before a short pass starts (``_no_room``); without it a ledger row says so and nothing starts."""
+
+
+def _stats_recalc_now() -> None:
+    """Fase 0 del módulo Jugadores (BE-128): START the short pass of the statistics documents - the competition seasons with a match that
+    ended since the last pass, with the nightly pass's own function - in a process of its own (``scripts.stats_recalc``), never here
+    (PM-13-05: no new job of the plan runs inside the worker). Only while ``FBI_STATS_AGG`` and ``FBI_STATS_RECALC`` are on, outside the
+    nightly pass's window (``fbi.stats.recalc.quiet``) and when the container has ``STATS_RECALC_HEADROOM_MIB`` free; without the room,
+    a ledger row says so and nothing starts. The process opens and closes its own ledger row when there is something to compute. Never
+    raises."""
+    from fbi.stats import job as stats_job
+    from fbi.stats import recalc
+
+    if stats_job.mode() != "on" or not recalc.on() or recalc.quiet(now()):
+        return
+    try:
+        if _no_room(recalc.JOB, False, STATS_RECALC_HEADROOM_MIB):
+            return
+        done = subprocess.run([sys.executable, "-m", "scripts.stats_recalc", "run", "--max-memory-mib", str(STATS_RECALC_MEMORY_MIB)],
+                              cwd=APP_DIR, capture_output=True, text=True, timeout=STATS_RECALC_TIMEOUT, check=False,
+                              env={**os.environ, **LEAN_ENV})
+        log.info("stats_recalc.run", exit=done.returncode, last=_tail(done))
+    except subprocess.TimeoutExpired:
+        log.error("stats_recalc.timeout", seconds=STATS_RECALC_TIMEOUT)
+    except Exception as exc:
+        log.error("stats_recalc.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _stats_recalc() -> None:
+    new_run_id()
+    await asyncio.to_thread(_stats_recalc_now)
 
 
 PERIOD_FILL_TIMEOUT = 5 * 3600.0
@@ -2529,7 +2575,7 @@ WORKER_JOB_TYPES = frozenset({
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
-    "player_forecast_shadow", "stats_documents", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
+    "player_forecast_shadow", "stats_documents", "stats_recalc", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
     "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
     "context_facts", "analysis_v1", "pick_explanations", "parlay_explanations", "parlay_lab", "eve_research",
@@ -3185,6 +3231,14 @@ async def main() -> None:
                               run_date=moment + timedelta(minutes=12), id="stats_documents_catch_up", max_instances=1)
         else:
             log.info("worker.stats_documents_catch_up_skipped", hint=f"a full pass ended in the last {STATS_CATCH_UP_HOURS} hours")
+        from fbi.stats import recalc as stats_recalc
+
+        if stats_recalc.on():
+            scheduler.add_job(_deadline("stats_recalc", "stats_recalc", _stats_recalc), "cron",
+                              minute=",".join(str(m) for m in stats_recalc.MINUTES), timezone="UTC", id="stats_recalc", max_instances=1,
+                              coalesce=True, misfire_grace_time=10 * 60, start_date=moment + timedelta(minutes=stats_recalc.AFTER_START))
+        else:
+            log.info("worker.stats_recalc_off", hint="FBI_STATS_RECALC is not on: the statistics documents move once a night (BE-128)")
     else:
         log.info("worker.stats_documents_off", hint="FBI_STATS_AGG is not on: no statistics documents are computed (plan EA)")
     from fbi.coverage import job as cov_job
