@@ -22,7 +22,9 @@
     "minutes": "minutos",
     "rating": "valoración",
     "goals": "goles",
-    "assists": "asistencias"
+    "assists": "asistencias",
+    "shots": "tiros",
+    "onTarget": "a puerta"
   },
   "ratingNote": "Valoración: media de la que publica el proveedor, de 1 a 10.",
   "form": "Forma",
@@ -33,7 +35,10 @@
   "legendStart": "Minutos de titular",
   "legendBench": "Desde el banquillo",
   "legendGoal": "Gol",
+  "legendShots": "Tiros",
+  "legendOnTarget": "A puerta",
   "formHint": "Del más antiguo (izquierda) al más reciente (derecha).",
+  "formAll": "Todas las competiciones",
   "starter": "titular",
   "fromBench": "desde el banquillo",
   "assistsN_one": "{count} asistencia",
@@ -67,5 +72,146 @@
     "second": "Subcampeón"
   },
   "matchesN_one": "{count} partido",
-  "matchesN_other": "{count} partidos"
+  "matchesN_other": "{count} partidos",
+  "sheet": {
+    "pick": "Competición y temporada",
+    "allCompetitions": "Todas las competiciones · últimos {n}",
+    "venueLabel": "Partidos por campo",
+    "venue": {
+      "all": "Todos",
+      "home": "Local",
+      "away": "Visitante"
+    },
+    "shotsN_one": "{count} tiro",
+    "shotsN_other": "{count} tiros",
+    "onTargetN": "{n} a puerta",
+    "minuteMark": "{n}′",
+    "captain": "capitán",
+    "started": "Titular",
+    "bench": "Desde el banquillo",
+    "open": "Ver sus cifras de este partido",
+    "seeMatch": "Ver el partido",
+    "detailNote": "Cifras del proveedor al terminar el partido.",
+    "noDetail": "El proveedor no dio cifras por jugador de este partido: solo los minutos.",
+    "more_one": "Ver {count} partido más",
+    "more_other": "Ver {count} partidos más",
+    "noneVenue": "Sin partidos en este campo.",
+    "col": {
+      "date": "Fecha",
+      "match": "Partido",
+      "result": "Res.",
+      "minutes": "Min",
+      "goals": "Goles",
+      "assists": "Asist.",
+      "shots_total": "Tiros",
+      "shots_on_target": "A puerta",
+      "passes_key": "Pases clave",
+      "dribbles_success": "Regates",
+      "fouls_drawn": "Faltas rec.",
+      "cards": "Tarj.",
+      "rating": "Valoración",
+      "detail": "Detalle",
+      "saves": "Paradas",
+      "goals_conceded": "Encajados",
+      "penalties_saved": "Pen. parados",
+      "passes_total": "Pases"
+    },
+    "colLong": {
+      "result": "Resultado: G, ganó; E, empató; P, perdió.",
+      "minutes": "Minutos jugados",
+      "assists": "Asistencias",
+      "fouls_drawn": "Faltas recibidas",
+      "cards": "Tarjetas: amarillas y rojas",
+      "penalties_saved": "Penaltis parados"
+    },
+    "label": {
+      "minutes": "Minutos",
+      "goals": "Goles",
+      "assists": "Asistencias",
+      "shots_total": "Tiros",
+      "shots_on_target": "A puerta",
+      "passes_key": "Pases clave",
+      "passes_total": "Pases",
+      "passes_accurate": "Pases precisos",
+      "dribbles_success": "Regates",
+      "dribbles_attempts": "Regates intentados",
+      "duels_won": "Duelos ganados",
+      "duels_total": "Duelos",
+      "fouls_drawn": "Faltas recibidas",
+      "fouls_committed": "Faltas cometidas",
+      "offsides": "Fueras de juego",
+      "tackles": "Entradas",
+      "interceptions": "Intercepciones",
+      "blocks": "Bloqueos",
+      "dribbled_past": "Veces regateado",
+      "yellow_cards": "Amarillas",
+      "red_cards": "Rojas",
+      "saves": "Paradas",
+      "goals_conceded": "Goles encajados",
+      "penalties_scored": "Penaltis marcados",
+      "penalties_missed": "Penaltis fallados",
+      "penalties_won": "Penaltis provocados",
+      "penalties_committed": "Penaltis cometidos",
+      "penalties_saved": "Penaltis parados"
+    },
+    "ratio": {
+      "shots_on_target_pct": "% a puerta",
+      "conversion_pct": "Goles por tiro",
+      "pass_accuracy_pct": "Acierto en el pase",
+      "duels_won_pct": "Duelos ganados",
+      "dribbles_success_pct": "Regates logrados",
+      "save_pct": "% de paradas"
+    },
+    "define": {
+      "conversion_pct": "Goles divididos entre tiros, en los partidos que miden las dos cifras.",
+      "duels_won": "Duelos que ganó, de todos los que disputó."
+    },
+    "family": {
+      "attack": "Ataque",
+      "goalkeeping": "Portería",
+      "creation": "Creación",
+      "duels": "Regate y duelos",
+      "defence": "Defensa",
+      "discipline": "Disciplina",
+      "penalties": "Penaltis"
+    },
+    "modeLabel": "Cómo se cuenta",
+    "mode": {
+      "total": "Total",
+      "match": "Por partido",
+      "p90": "Por 90"
+    },
+    "windowLabel": "Qué partidos",
+    "window": {
+      "last5": "Últimos 5",
+      "last10": "Últimos 10",
+      "season": "Temporada"
+    },
+    "startsN": "{n} de titular",
+    "inTotal": "{n} en total",
+    "ofN": "{a} de {b}",
+    "note": {
+      "total": "Cada cifra es la suma de los partidos elegidos. Las tarjetas y los penaltis se cuentan siempre en total.",
+      "match": "Cifra grande: media por partido; debajo, el total. Las tarjetas y los penaltis se cuentan siempre en total.",
+      "p90": "Cifra grande: por 90 minutos; debajo, el total. Las tarjetas y los penaltis se cuentan siempre en total."
+    },
+    "shortNote": "Con menos de {min} minutos, la media va en gris: un solo partido la mueve mucho.",
+    "divisions": "Divisiones",
+    "split": {
+      "home": "Local",
+      "away": "Visitante",
+      "starter": "Titular",
+      "bench": "Desde el banquillo",
+      "last5": "Últimos 5",
+      "last10": "Últimos 10",
+      "season": "Temporada"
+    },
+    "divCol": {
+      "split": "Tramo",
+      "minutes": "Min"
+    },
+    "shortSample": "muestra corta",
+    "divNote": "Por 90 minutos. Con menos de {min} minutos, en gris: un solo partido las mueve mucho y sirven de contexto, no para comparar.",
+    "empty": "El proveedor no da cifras por jugador en esta competición: solo los minutos."
+  }
 }

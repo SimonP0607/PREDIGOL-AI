@@ -23,6 +23,7 @@ import type {
   MatchForecast,
 } from "@/lib/api/v1/types_forecast";
 import { ForecastView } from "./ForecastBlock";
+import { basesIn, lineCount, readerGroups } from "./familyReaderModel";
 import {
   barPercent,
   basisNote,
@@ -827,5 +828,193 @@ describe("the data the Resumen says it does not have", () => {
     const en = (enMatch.analysis.block as Record<string, string>)[name];
     expect(es && es.length > 2).toBe(true);
     expect(en && en.length > 2).toBe(true);
+  });
+});
+
+// ── UX-334: a reader's corners, cards and halves (IA-479, FBI_FAMILY_READERS) ──
+
+describe("UX-334: «Córners, tarjetas y mitades» for a reader", () => {
+  const cal = (
+    family: string,
+    key: string,
+    lines: FamilyLine[],
+    side: "home" | "away" | null = null,
+  ): FamilyMarket => ({
+    family,
+    market: key,
+    side,
+    model: null,
+    calibration: "CALIBRATED",
+    rule: null,
+    known_at: KNOWN,
+    data_cutoff_at: "2026-10-23T08:30:00Z",
+    lines,
+  });
+  const ou = (
+    line: string,
+    over: number,
+    basis: "champion" | "verified" = "champion",
+  ): FamilyLine => ({
+    line,
+    known_at: KNOWN,
+    calibration: "CALIBRATED",
+    basis,
+    outcomes: [
+      {
+        selection: "Over",
+        probability: over.toFixed(4),
+        low: null,
+        high: null,
+        likely: over >= 0.5,
+        fair_odds: null,
+      },
+      {
+        selection: "Under",
+        probability: (1 - over).toFixed(4),
+        low: null,
+        high: null,
+        likely: over < 0.5,
+        fair_odds: null,
+      },
+    ],
+  });
+  const three = (sels: [string, number][], basis: "champion" | "verified"): FamilyLine => ({
+    line: "0.00",
+    known_at: KNOWN,
+    calibration: "CALIBRATED",
+    basis,
+    outcomes: sels.map(([s, p]) => ({
+      selection: s,
+      probability: p.toFixed(4),
+      low: null,
+      high: null,
+      likely: false,
+      fair_odds: null,
+    })),
+  });
+  const markets = (): FamilyMarket[] => [
+    // the API's order is not the page's: halves first here, corners of a team before the total
+    cal("GOALS_HALF", "HSH", [
+      three(
+        [
+          ["1st Half", 0.32],
+          ["Draw", 0.26],
+          ["2nd Half", 0.42],
+        ],
+        "champion",
+      ),
+    ]),
+    cal("CORNERS", "CORNERS_OU_HOME", [ou("4.50", 0.51), ou("3.50", 0.68)], "home"),
+    cal("CORNERS", "CORNERS_OU", [ou("12.50", 0.18, "verified"), ou("9.50", 0.54)]),
+    cal("CORNERS", "CORNERS_1X2", [
+      three(
+        [
+          ["Home", 0.52],
+          ["Draw", 0.1],
+          ["Away", 0.38],
+        ],
+        "verified",
+      ),
+    ]),
+    cal("YELLOW", "YELLOW_OU_AWAY", [ou("1.50", 0.58, "verified")], "away"),
+    // never drawn for a reader: an uncalibrated line, and a family the page does not know
+    cal("CARDS", "CARDS_OU", [{ ...ou("3.50", 0.61), calibration: "UNCALIBRATED" }]),
+    cal("SHOTS", "SHOTS_OU", [ou("20.50", 0.5)]),
+  ];
+
+  test("groups, markets and lines in the page's order; only calibrated lines", () => {
+    const groups = readerGroups(markets());
+    expect(groups.map((g) => g.key)).toEqual(["corners", "cards", "halves"]);
+    expect(groups[0]?.markets.map((m) => m.market.market)).toEqual([
+      "CORNERS_OU",
+      "CORNERS_OU_HOME",
+      "CORNERS_1X2",
+    ]);
+    expect(groups[0]?.markets[0]?.lines.map((l) => l.value)).toEqual([9.5, 12.5]);
+    expect(groups[0]?.markets[0]?.kind).toBe("ou");
+    expect(groups[0]?.markets[2]?.kind).toBe("outcomes");
+    expect(groups[1]?.markets.map((m) => m.market.market)).toEqual(["YELLOW_OU_AWAY"]);
+    expect(lineCount(groups)).toBe(7);
+    expect(basesIn(groups)).toEqual(["champion", "verified"]);
+  });
+
+  test("a reader sees the block folded, under the three markets, with every line's basis told once at the foot", () => {
+    setLocale("es");
+    const out = render(
+      {
+        status: "success",
+        envelope: envelope(
+          withFamilies(forecast(threeMarkets(), false), familiesSection(markets())),
+        ),
+      },
+      false,
+    );
+    const at = out.indexOf('data-testid="forecast-families-reader"');
+    expect(at).toBeGreaterThan(out.lastIndexOf('data-testid="forecast-market"'));
+    const block = out.slice(at);
+    expect(block).not.toMatch(/<details[^>]*\bopen\b/);
+    expect(block).toContain("Córners, tarjetas y mitades");
+    expect(block).toContain("7 líneas · todas calibradas");
+    expect(block).toContain("Córners totales");
+    expect(block).toContain("Córners de Nashville SC");
+    expect(block).toContain("Amarillas de Inter Miami");
+    expect(block).toContain("Quién tiene más córners");
+    expect(block).toContain("Nashville SC 52\u00a0%");
+    expect(block).toContain("Mitad con más goles");
+    expect(block).toContain("1.ª parte 32\u00a0%");
+    expect(block).toContain("2.ª parte 42\u00a0%");
+    expect(block).toContain("Más de");
+    expect(block).toContain("Menos de");
+    expect(block).toContain("Corregida");
+    expect(block).toContain("Comprobada");
+    expect(block).toContain(
+      "PrediGol comprobó con partidos ya jugados que la probabilidad del modelo no necesitaba corrección.",
+    );
+    expect(block).toContain("Sin rango medido: estas cifras no llevan intervalo.");
+    expect(block.match(/Sin rango medido/g)).toHaveLength(1);
+    // nothing uncalibrated, nothing the page does not know, no model and no fair odds
+    expect(block).not.toContain("Tarjetas totales");
+    expect(block).not.toContain("SHOTS");
+    expect(block).not.toContain("Modelo:");
+  });
+
+  test("the console's preview keeps its research block and never gets the reader's", () => {
+    const out = render(
+      loaded(
+        withFamilies(
+          forecast(threeMarkets({ fair: true }), true),
+          familiesSection(familyMarkets()),
+        ),
+      ),
+      true,
+    );
+    expect(out).not.toContain('data-testid="forecast-families-reader"');
+    expect(out).toContain('data-testid="forecast-families"');
+  });
+
+  test("no section, a section not ok, or nothing calibrated: no block", () => {
+    for (const families of [
+      null,
+      { status: "not_available", data: [], reason: "not_calibrated" } as Section<FamilyMarket[]>,
+      familiesSection([
+        cal("CARDS", "CARDS_OU", [{ ...ou("3.50", 0.61), calibration: "UNCALIBRATED" }]),
+      ]),
+    ]) {
+      const out = render(loaded(withFamilies(forecast(threeMarkets(), false), families)), false);
+      expect(out).not.toContain('data-testid="forecast-families-reader"');
+    }
+  });
+
+  test("in English", () => {
+    setLocale("en");
+    const out = render(
+      loaded(withFamilies(forecast(threeMarkets(), false), familiesSection(markets()))),
+      false,
+    );
+    expect(out).toContain("Corners, cards and halves");
+    expect(out).toContain("7 lines · all calibrated");
+    expect(out).toContain("Nashville SC corners");
+    expect(out).toContain("Checked: PrediGol checked with matches already played");
+    setLocale("es");
   });
 });

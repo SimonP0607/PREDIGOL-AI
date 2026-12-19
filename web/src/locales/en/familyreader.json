@@ -1,0 +1,37 @@
+{
+  "title": "Corners, cards and halves",
+  "count_one": "1 line · calibrated",
+  "count_other": "{count} lines · all calibrated",
+  "group": {
+    "corners": "Corners",
+    "cards": "Cards",
+    "halves": "Halves"
+  },
+  "market": {
+    "CORNERS_OU": "Total corners",
+    "CORNERS_OU_HOME": "{team} corners",
+    "CORNERS_OU_AWAY": "{team} corners",
+    "CORNERS_1X2": "Who takes more corners",
+    "CARDS_OU": "Total cards",
+    "CARDS_OU_HOME": "{team} cards",
+    "CARDS_OU_AWAY": "{team} cards",
+    "YELLOW_OU": "Total yellow cards",
+    "YELLOW_OU_HOME": "{team} yellow cards",
+    "YELLOW_OU_AWAY": "{team} yellow cards",
+    "HSH": "Half with more goals",
+    "HSH_HOME": "{team}: half with more goals",
+    "HSH_AWAY": "{team}: half with more goals"
+  },
+  "line": "Line",
+  "over": "Over",
+  "under": "Under",
+  "basis": {
+    "champion": "Corrected",
+    "verified": "Checked"
+  },
+  "legend": {
+    "champion": "Corrected: PrediGol corrected the model's probability with matches already played.",
+    "verified": "Checked: PrediGol checked with matches already played that the model's probability needed no correction."
+  },
+  "noRange": "No measured range: these figures carry no interval."
+}
