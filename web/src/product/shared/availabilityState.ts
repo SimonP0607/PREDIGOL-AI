@@ -278,7 +278,12 @@ export function inSentence(label: string): string {
   if (first === undefined || second === undefined) return label;
   const capital = first !== first.toLocaleLowerCase();
   const lowerNext = second !== second.toLocaleUpperCase() && second === second.toLocaleLowerCase();
-  return capital && lowerNext ? first.toLocaleLowerCase() + label.slice(first.length) : label;
+  if (!capital || !lowerNext) return label;
+  // «Más/Menos goles» is one label: the word after its slash goes to lower case too («más/menos goles»)
+  return (first.toLocaleLowerCase() + label.slice(first.length)).replace(
+    /\/(\p{Lu})(?=\p{Ll})/gu,
+    (_, c: string) => `/${c.toLocaleLowerCase()}`,
+  );
 }
 
 /** «a, b y c» (or «a, b ni c» after a negation), in the reader's language. */

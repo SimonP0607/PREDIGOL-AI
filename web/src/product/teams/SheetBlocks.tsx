@@ -166,8 +166,16 @@ function detailValue(line: DetailLine): string {
 }
 
 /** The sheet that opens under a match: every measured figure, how he played and the link to the match. */
-function MatchDetail({ m, id }: { m: SheetMatch; id: string }) {
-  const lines = detailLines(m);
+function MatchDetail({
+  m,
+  id,
+  position,
+}: {
+  m: SheetMatch;
+  id: string;
+  position: PositionKey | null;
+}) {
+  const lines = detailLines(m, position);
   const how = [
     m.started ? t("playerprofile.sheet.started") : t("playerprofile.sheet.bench"),
     m.captain ? t("playerprofile.sheet.captain") : null,
@@ -405,7 +413,7 @@ export function SheetMatches({
                     />
                     <span className="sr-only">{t("playerprofile.sheet.open")}</span>
                   </button>
-                  {isOpen ? <MatchDetail m={m} id={id} /> : null}
+                  {isOpen ? <MatchDetail m={m} id={id} position={position} /> : null}
                 </li>
               );
             })}
@@ -506,7 +514,7 @@ export function SheetMatches({
                     {isOpen ? (
                       <tr>
                         <td colSpan={cols.length + 6} className="bg-elevated/40">
-                          <MatchDetail m={m} id={id} />
+                          <MatchDetail m={m} id={id} position={position} />
                         </td>
                       </tr>
                     ) : null}

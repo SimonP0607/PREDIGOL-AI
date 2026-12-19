@@ -321,12 +321,17 @@ export type DetailLine =
   | { key: "dribbles_success" | "duels_won"; value: number; of: number | null };
 
 /** The measured figures of a match, with «21 · 76 %» for passes and «2 de 3» for dribbles and duels. */
-export function detailLines(m: SheetMatch): DetailLine[] {
+/** A goalkeeper's own figures: since BE-125 a player's empty ones read 0, which says nothing in his sheet. */
+const KEEPER_ONLY: ReadonlySet<FigureKey> = new Set(["saves", "goals_conceded", "penalties_saved"]);
+
+export function detailLines(m: SheetMatch, position?: PositionKey | null): DetailLine[] {
   const f = m.figures;
   const lines: DetailLine[] = [];
   for (const key of DETAIL_ORDER) {
     const v = f[key];
     if (v === null || v === undefined) continue;
+    // «Paradas 0 · Goles encajados 0» under a forward's match: left out, unless he did keep goal
+    if (position !== "Goalkeeper" && KEEPER_ONLY.has(key) && v === 0) continue;
     if (key === "passes_total") {
       const acc =
         f.passes_accurate !== null && v > 0 && f.passes_accurate <= v

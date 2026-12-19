@@ -42,6 +42,7 @@ import "@/product/parlays/parlayWhyText";
 import "@/product/parlays/builderOptText";
 import "@/product/teams/teamTableText";
 import "@/product/picks/selectionsText";
+import "@/product/favorites/myBooksText";
 
 function keys(node: Catalog, prefix = ""): string[] {
   return Object.entries(node).flatMap(([k, v]) =>

@@ -1,0 +1,17 @@
+{
+  "title": "My bookmakers",
+  "count": "{n} of {max}",
+  "help": "Tick the bookmakers you play at. In Markets you will see their best price when it is not the best of all.",
+  "stale": "no odds",
+  "staleNote": "The bookmakers with odds in the last 30 days are listed. One without odds for more than 30 days stays saved until you remove it.",
+  "never": "We never hide a price or keep what you stake. You can remove your bookmakers whenever you like.",
+  "none": "There are no bookmakers with recent odds to choose yet.",
+  "yours": "your bookmaker",
+  "inYours": "At yours: {odds} · {house}",
+  "notInYours": "Not at your bookmakers",
+  "only": "Only my bookmakers",
+  "onlyLabel": "Only the markets of my bookmakers",
+  "change": "Change",
+  "note": "«At yours»: the best price among the bookmakers you ticked in Profile, when it is not the best of all; the Mi parlay price is still the best of all. We never hide a price.",
+  "onlyEmpty": "None of these markets has a price at your bookmakers."
+}
