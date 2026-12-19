@@ -38,6 +38,14 @@ THE EDGES
 * **A match on the day he left is the old club's.** A transfer dated the day of his last match for the club neither undoes the move
   nor loses the match: it counts for the club he left, and the new streak starts that day.
 * **The same club on both sides of a phantom is one streak** (A, a club of one day, A).
+* **A match against the club he is at is that club's** (``spells-v2``, the owner's decision of 18-dic-2026). In a match between his club and
+  another, the provider sometimes puts a man on the other side: a crossed squad sheet with no statistics to turn it, statistics in the
+  wrong block, or both blocks of the match the wrong way round (``fbi.people.sides``). Measured on 18-dic-2026, 8,352 streaks of one
+  match at the opponent lay between two streaks at his own club - Haaland's «Newcastle» of 4-feb-2026 among them - and 4,589 more were
+  the same mistake at the end of a history or before a move. So a ``seen`` at another club in a match AGAINST the club of his open
+  streak (``against``) counts for the open streak and opens nothing. It is decided on the day of the match, never by what comes later:
+  a transfer that took him to the other club is dated on or before that day and has already opened its streak, so it is never undone,
+  and a move nobody recorded shows at his next match for the new club.
 * **A transfer with no date cannot be placed in time** and is left out by the reader of the database, not here.
 
 Because every rule looks only at the events up to the day in question, ``club_at(build(events), D)`` is the same as
@@ -55,7 +63,10 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Final
 
-VERSION: Final = "spells-v1"
+VERSION: Final = "spells-v2"
+COMPATIBLE: Final = ("spells-v1", VERSION)
+"""The versions whose rows this rule writes again only when it changes what they say: a row of ``spells-v1`` that ``spells-v2`` gives
+unchanged keeps its version and the day it was built (``fbi.people.player_history``), so a new version does not re-date the history."""
 
 KINDS: Final = ("squad", "left", "joined", "seen")
 """The kinds of event, in the order in which they act within one day (the later one has the last word)."""
@@ -77,6 +88,8 @@ class Event:
     """The match of a ``seen`` event (what is counted once even if two sources both carry it); 0 for the others."""
     via: str | None = None
     """The provider's wording of the move (``Loan``, ``Free``, ``€ 80M``, ``Return from loan``) for ``left`` and ``joined``."""
+    against: int = 0
+    """The provider's id of the other club of a ``seen`` match (0: not known, or not a club): ``spells-v2`` reads it."""
 
     def __post_init__(self) -> None:
         if self.kind not in _RANK:
@@ -119,8 +132,8 @@ class _Run:
     matches: set[int] = field(default_factory=set)
 
 
-def _order(event: Event) -> tuple[date, int, int, int, str]:
-    return event.day, _RANK[event.kind], event.club, event.ref, event.via or ""
+def _order(event: Event) -> tuple[date, int, int, int, str, int]:
+    return event.day, _RANK[event.kind], event.club, event.ref, event.via or "", event.against
 
 
 def _open(runs: list[_Run]) -> _Run | None:
@@ -160,6 +173,11 @@ def _joined(runs: list[_Run], event: Event) -> None:
 
 def _seen(runs: list[_Run], event: Event) -> None:
     cur = _open(runs)
+    if cur is not None and cur.club != event.club and event.against == cur.club:
+        # spells-v2: a match against the club he is at is that club's (see THE EDGES)
+        cur.matches.add(event.ref)
+        cur.last = max(cur.last, event.day)
+        return
     if cur is not None and cur.club == event.club:
         cur.matches.add(event.ref)
         cur.last = max(cur.last, event.day)

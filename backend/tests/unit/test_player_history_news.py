@@ -84,3 +84,12 @@ def test_every_streak_of_the_man_has_to_be_news_or_as_stored() -> None:
     assert not ph.is_news([older, open_now], [other, news], today=TODAY), "one streak of another kind spoils it"
     late = row(valid_to=date(2026, 9, 1), matches=8, last_evidence=date(2026, 8, 30))
     assert not ph.is_news([older, open_now], [late, news], today=TODAY), "a late match in the old streak is not news, even beside news"
+
+
+def test_the_same_streaks_whatever_compatible_version_built_them() -> None:
+    """spells-v2 (BE-131): a row of spells-v1 the new rule gives unchanged is not rewritten (nor re-dated); any other change is."""
+    old = [row(version="spells-v1")]
+    assert ph.same_streaks(old, [row(version="spells-v2")])
+    assert not ph.same_streaks([row(version="spells-v0")], [row(version="spells-v2")]), "an unknown version is rewritten"
+    assert not ph.same_streaks(old, [row(club=70_002, version="spells-v2")]), "another club is a change"
+    assert not ph.same_streaks(old, []), "a man without streaks now is a change"

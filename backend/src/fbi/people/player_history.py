@@ -233,10 +233,13 @@ def read_facts(conn: psycopg.Connection[Any], players: Sequence[int], teams: dic
         cur.execute(STAT_ROWS_SQL, {"players": list(players)})
         statistics = [(int(p), int(m), d, str(s), int(h), int(a)) for p, m, d, s, h, a in cur.fetchall()]
         placed, facts.nowhere = placed_matches(sheet, statistics, crossed)
+        sides_of = {m: (h, a) for _, m, _, _, h, a in (*sheet, *statistics)}
         for player, fixture, day, team_id in placed:
             club = club_by_our_id(team_id)
             if club is not None:
-                facts.events[player].append(sp.Event(day, "seen", club, ref=fixture))
+                home, away = sides_of[fixture]
+                against = club_by_our_id(away if team_id == home else home) or 0
+                facts.events[player].append(sp.Event(day, "seen", club, ref=fixture, against=against))
         cur.execute(SQUADS_SQL, {"players": list(players)})
         for player, team_id, first, last in cur.fetchall():
             club = club_by_our_id(int(team_id))
@@ -257,6 +260,12 @@ SPELL_COLUMNS: Final = ("provider_player_id, ordinal, provider_team_id, team_nam
 def spell_rows(player: int, built: sp.Build, names: dict[int, str | None]) -> list[SpellRow]:
     return [(player, n, s.club, names.get(s.club), s.valid_from, s.valid_to, s.source, s.matches, s.last_evidence, s.via, sp.VERSION)
             for n, s in enumerate(built.spells)]
+
+
+def same_streaks(current: Sequence[SpellRow], wanted: Sequence[SpellRow]) -> bool:
+    """The stored streaks say what the rule says: every field but the version, which may be any of ``spells.COMPATIBLE``. A new version of
+    the rule rewrites (and re-dates, ``built_at``) only the men whose streaks it changes (spells-v2, 18-dic-2026)."""
+    return len(current) == len(wanted) and all(a[:10] == b[:10] and a[10] in sp.COMPATIBLE for a, b in zip(current, wanted, strict=True))
 
 
 NEWS_DAYS: Final = 1
@@ -496,7 +505,7 @@ def _build_spells(conn: psycopg.Connection[Any], players: Sequence[int], teams: 
             report.spells += len(wanted)
             report.phantoms += built.phantoms
             current = stored.get(player, [])
-            if wanted == current:
+            if same_streaks(current, wanted):
                 continue
             report.players_changed += 1
             report.spells_deleted += len(current)
@@ -646,7 +655,8 @@ COUNTS: Final = (
         SELECT count(*) FROM (SELECT valid_to, lead(valid_from) OVER (PARTITION BY provider_player_id ORDER BY ordinal) AS nxt
                                 FROM core.player_spells) x
          WHERE nxt IS NOT NULL AND (valid_to IS NULL OR valid_to > nxt)"""),
-    ("spells_of_another_version", f"SELECT count(*) FROM core.player_spells WHERE version <> '{sp.VERSION}'"),
+    ("spells_of_another_version", "SELECT count(*) FROM core.player_spells WHERE version NOT IN ("
+                                  + ", ".join(f"'{v}'" for v in sp.COMPATIBLE) + ")"),
     ("caps", "SELECT count(*) FROM core.player_national_caps"),
     ("caps_players", "SELECT count(DISTINCT provider_player_id) FROM core.player_national_caps"),
     ("caps_fixtures", "SELECT count(DISTINCT fixture_id) FROM core.player_national_caps"),
@@ -744,8 +754,10 @@ SELECT to_char(day, 'YYYY-MM') AS month, count(*) AS sheets, count(DISTINCT fixt
 def sheets_that_look_crossed(conn: psycopg.Connection[Any], *, now: datetime | None = None, days: int = 180) -> dict[str, Any]:
     """The squad sheets that look crossed BY THE HISTORY (plan F8.11, decision 9): at least five men of one sheet whose only match with the
     club they are listed at was this one, between two stints at the club the match was against - the signature of a sheet filed under the
-    wrong side. It is a figure, not a correction: the statistics of the match fix what they can (``fbi.people.sides``), and what they cannot
-    stays as the provider gave it until the owner decides (decision 9). Per month of the last ``days`` days, so a rise is seen when it starts."""
+    wrong side. It is a figure, not a correction: the statistics of the match fix what they can (``fbi.people.sides``). Since ``spells-v2``
+    (the owner's decision 9 of 18-dic-2026) a match against the club a man is at is that club's, so these stints are no longer written and
+    the figure should stay at 0: a sheet it counts is one the rule did not reach. Per month of the last ``days`` days, so a rise is seen when
+    it starts."""
     at = now or datetime.now(UTC)
     with conn.cursor() as cur:
         cur.execute(LOOK_CROSSED_SQL, {"since": (at - timedelta(days=days)).date(), "men": LOOK_CROSSED_MEN})
