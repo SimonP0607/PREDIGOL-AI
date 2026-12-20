@@ -221,6 +221,9 @@ describe("a label inside a sentence (UX-323)", () => {
     expect(inSentence("Goles evitados")).toBe("goles evitados");
     expect(inSentence("Estadísticas de jugador")).toBe("estadísticas de jugador");
     expect(inSentence("Line-ups")).toBe("line-ups");
+    // o23 (19-dic): a title with a slash is one label, «más/menos», not «más/Menos»
+    expect(inSentence("Más/Menos goles · Visitante")).toBe("más/menos goles · Visitante");
+    expect(inSentence("Tarjetas: más/menos")).toBe("tarjetas: más/menos");
   });
 
   test("an acronym, a figure or an initial keeps its case", () => {

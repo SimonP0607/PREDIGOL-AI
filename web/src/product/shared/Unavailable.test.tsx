@@ -195,6 +195,29 @@ describe("one note per screen", () => {
     expect(en).toBe("Not available yet: cards. It will come when published.");
     setLocale("es");
   });
+
+  test("Cuotas, priced: a market with fewer than three houses is on screen with its price, not «aún no disponible» (20-dic)", () => {
+    setLocale("es");
+    const few = { kind: "pendiente", step: "cuota", reason: "ok" } as const;
+    const prob = { kind: "pendiente", step: "probabilidad", reason: "ok" } as const;
+    const entries = [
+      { subject: "hándicap asiático", state: few },
+      { subject: "córners: doble oportunidad", state: few },
+      { subject: "tiros: 1X2", state: prob },
+    ];
+    const priced = text(renderToStaticMarkup(<UnavailableNotes entries={entries} priced />));
+    expect(priced).toContain(
+      "Con menos de 3 casas: hándicap asiático y córners: doble oportunidad. Ves su precio, pero aún no es una cuota vigente.",
+    );
+    // a probability still pending keeps its own line
+    expect(priced).toContain("Aún no disponible: tiros: 1X2. Llegará cuando se publique.");
+    // without `priced` (Mi parlay, Picks) the line does not change
+    const plain = text(renderToStaticMarkup(<UnavailableNotes entries={entries} />));
+    expect(plain).not.toContain("Con menos de 3 casas");
+    expect(plain).toContain(
+      "Aún no disponibles: hándicap asiático, córners: doble oportunidad y tiros: 1X2.",
+    );
+  });
 });
 
 describe("contrast (WCAG AA) of the tokens the states use", () => {

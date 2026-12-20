@@ -53,7 +53,8 @@
     "probabilidad": "PrediGol aún no calculó esta probabilidad. La cuota del mercado sigue valiendo.",
     "reglas": "Todavía no hay un precio que este módulo pueda usar. Lo demás del partido sigue valiendo.",
     "group_one": "Aún no disponible: {subjects}. Llegará cuando se publique.",
-    "group_other": "Aún no disponibles: {subjects}. Llegarán cuando se publiquen."
+    "group_other": "Aún no disponibles: {subjects}. Llegarán cuando se publiquen.",
+    "fewHouses": "Con menos de 3 casas: {subjects}. Ves su precio, pero aún no es una cuota vigente."
   },
   "review": {
     "title": "Estamos revisando {subject}.",

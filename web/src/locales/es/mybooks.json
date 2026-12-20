@@ -1,0 +1,17 @@
+{
+  "title": "Mis casas",
+  "count": "{n} de {max}",
+  "help": "Marca las casas donde juegas. En Mercados verás su mejor precio cuando no sea el mejor de todas.",
+  "stale": "sin cuotas",
+  "staleNote": "Salen las casas con cuotas en los últimos 30 días. Una casa sin cuotas desde hace más de 30 días sigue guardada hasta que la quites.",
+  "never": "Nunca ocultamos un precio ni guardamos lo que apuestas. Puedes quitar tus casas cuando quieras.",
+  "none": "Todavía no hay casas con cuotas recientes para elegir.",
+  "yours": "tu casa",
+  "inYours": "En tus casas: {odds} · {house}",
+  "notInYours": "No está en tus casas",
+  "only": "Solo mis casas",
+  "onlyLabel": "Solo los mercados de mis casas",
+  "change": "Cambiar",
+  "note": "«En tus casas»: el mejor precio entre las casas que marcaste en Perfil, cuando no es el mejor de todas; la cuota de Mi parlay sigue siendo la mejor de todas. Nunca ocultamos un precio.",
+  "onlyEmpty": "Ninguno de estos mercados tiene precio en tus casas."
+}
