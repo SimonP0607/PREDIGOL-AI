@@ -176,7 +176,7 @@ function Markets({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
     return <p className="text-sm text-muted-foreground">{t("odds.byMatch.sheet.noBook")}</p>;
   return (
     <div className="space-y-3">
-      <MatrixNotes module="odds" fixtureId={fixtureId} subjectOf={(m) => titleOf(m.key)} />
+      <MatrixNotes module="odds" fixtureId={fixtureId} subjectOf={(m) => titleOf(m.key)} priced />
       <label className="relative block">
         <span className="sr-only">{t("odds.byMatch.sheet.search")}</span>
         <Search
