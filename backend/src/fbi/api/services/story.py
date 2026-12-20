@@ -337,7 +337,8 @@ MOVE_CODE: Final = "table_move"
 LAST_CODE: Final = "stage_last_match"
 SECURED_CODE: Final = "next_phase_secured"
 ENOUGH_CODE: Final = "next_phase_enough"
-CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE})
+RIVALS_CODE: Final = "table_rivals"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -445,6 +446,55 @@ def move_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+RIVAL_GAP: Final = 3
+"""IA-484: the points of one win - two sides further apart do not change places with the result of their match."""
+RIVAL_ZONES: Final = frozenset({"promotion", "europe", "playoff", "relegation"})
+
+
+def rival_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-484 (Plan Maestro 5.2, «rival directo»): THE TWO SIDES OF THE MATCH ARE ON EITHER SIDE OF A LINE OF THEIR TABLE, A WIN APART
+    AT MOST - a fact of the story for a sentence the code writes (``fbi.narrative.job.rivals_told``); no model is sent it. From the
+    packet's ``standings`` (each side's points) and ``stakes`` (its zone, as the chronicle tells it: ``_told_zone``), and only where the
+    arithmetic of the match is offered (``table_moves``: the own stage, both sides in one table whose ranks follow its points, three
+    points a win):
+
+      one side is in a zone that leads up, abroad or to the next phase and the other is in no zone - or one is in the relegation
+      zone and the other in none - and the side with more points has at most ``RIVAL_GAP`` more.
+
+    Nothing of two sides in the same zone or in two different ones, of the leader and the second (the table's own sentence tells the
+    lead), of a side with no match and no point in its table, of a lower part of a split league counted from 1, nor of a zone that is
+    not told as one. What is told is the table as it stands - who is inside, who is outside and by how many points - never what the
+    match «decides». One fact, on the side that is IN the zone, with the reference of its points (``P:standings.<side>.points``)."""
+    standings, stakes, fixture = _obj(content.get("standings")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    if not _obj(content.get("table_moves")):
+        return []
+    read: dict[str, tuple[str, int, int, str | None]] = {}
+    for side in SIDES:
+        row, s, team = _obj(standings.get(side)), _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
+        rank, points = _int(s.get("rank")), _int(row.get("points"))
+        if not team or rank is None or rank < 1 or points is None or reading_service.not_started(content, side) \
+                or reading_service.part_ranked_anew(row, rank):
+            return []
+        zone = _told_zone(s.get("zone"), rank)
+        if zone == _UNTOLD:
+            return []
+        read[side] = (str(team), rank, points, zone)
+    if _obj(standings.get("home")).get("group") != _obj(standings.get("away")).get("group"):
+        return []
+    inside = [side for side in SIDES if read[side][3] is not None]
+    if len(inside) != 1 or read[inside[0]][3] not in RIVAL_ZONES:
+        return []
+    mine = inside[0]
+    other = "away" if mine == "home" else "home"
+    (team, rank, points, zone), (rival, rival_rank, rival_points, _) = read[mine], read[other]
+    gap = rival_points - points if zone == "relegation" else points - rival_points
+    # the side in the relegation zone is the one behind; the side in a zone that leads up is the one ahead - and by a win at most
+    if gap < 0 or gap > RIVAL_GAP or (rank < rival_rank) == (zone == "relegation") or rank == rival_rank:
+        return []
+    return [Fact(f"P:standings.{mine}.points", mine, RIVALS_CODE,
+                 {"side": mine, "team": team, "rival": rival, "zone": str(zone), "gap": gap})]
+
+
 LAST_STAGES: Final[dict[str, tuple[str, str]]] = {
     "league stage": ("la fase de liga", "the league phase"), "league phase": ("la fase de liga", "the league phase"),
     "group stage": ("la fase de grupos", "the group stage"), "regular season": ("la fase regular", "the regular season"),
@@ -533,7 +583,7 @@ def enough_facts(content: Mapping[str, Any]) -> list[Fact]:
 
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *last_facts(content), *secured_facts(content),
+    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *rival_facts(content), *last_facts(content), *secured_facts(content),
              *enough_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)

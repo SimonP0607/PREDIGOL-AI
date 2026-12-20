@@ -2186,6 +2186,53 @@ def moves_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+RIVALS_BY_CODE: Final = "IA-484"
+"""IA-484 (19-dic-2026, Plan Maestro 5.2 «rival directo»): THE TWO SIDES ARE ON EITHER SIDE OF A LINE OF THE TABLE. The chronicle told each
+side's place and its distance to the nearest zone, and never that the side across that line is the one it plays: «Sassuolo es 17.º,
+con 1 punto de margen sobre la zona de descenso» and «Parma es 18.º, en zona de descenso» were two sentences about two tables. Read
+on production on 19-dic-2026 (the newest packet of the 396 matches of the next five days; 336 with both sides in one table): 19
+matches put a side inside a zone against one outside it, three points apart at most - 10 on the relegation line, 4 on a promotion
+one, 4 on the next phase's and 1 on the international places'. The story keeps it as a fact only the code tells
+(``fbi.api.services.story.rival_facts``) and the code writes it after what the match would change in the table:
+
+  «Sassuolo tiene 1 punto más que Parma, que está en zona de descenso.»
+  «Brentford, en plazas internacionales, tiene 3 puntos más que Newcastle, que está fuera de ellas.»
+  «Levante y Getafe están igualados a puntos: Getafe está en zona de descenso y Levante, fuera de ella.»
+
+The zone in its own words alone (``TABLE_ZONES`` of the zone, never an exact place of stakes-v6: the two sides may be several places
+apart). The table as it stands: no «duelo directo», no «se juegan», nothing of what a result would decide - that is ``moves_told``."""
+
+
+def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-484: the sentence of two sides on either side of a line of their table, as the code writes it - {lang: the sentence} - or
+    None. None for a version whose model tells the table itself, and for a zone with no words here."""
+    if not inp.table_by_code:
+        return None
+    facts = [f for f in inp.facts if f.code == story_service.RIVALS_CODE]
+    if len(facts) != 1:
+        return None
+    p = facts[0].params
+    zone, gap, side = TABLE_ZONES.get((str(p.get("zone")), None)), _whole(p.get("gap")), p.get("side")
+    if zone is None or gap is None or not 0 <= gap <= story_service.RIVAL_GAP or side not in ("home", "away"):
+        return None
+    mine, other = (inp.home, inp.away) if side == "home" else (inp.away, inp.home)
+    down = p.get("zone") == "relegation"
+    if gap == 0:
+        first, second = (other, mine) if down else (mine, other)  # the side ahead in the table first
+        es = (f"{first} y {second} están igualados a puntos: {mine} está en {zone.es} y {other}, fuera de {zone.it}.")
+        en = f"{first} and {second} are level on points: {mine} are in {zone.en} and {other} are outside {zone.it_en}."
+    elif down:
+        pts_es, pts_en = _points(gap)
+        es = f"{other} tiene {pts_es} más que {mine}, que está en {zone.es}."
+        en = f"{other} have {pts_en} more than {mine}, who are in {zone.en}."
+    else:
+        pts_es, pts_en = _points(gap)
+        es = f"{mine}, en {zone.es}, tiene {pts_es} más que {other}, que está fuera de {zone.it}."
+        en = f"{mine}, in {zone.en}, have {pts_en} more than {other}, who are outside {zone.it_en}."
+    refs = [facts[0].ref]
+    return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
+
+
 LAST_BY_CODE: Final = "IA-372"
 """IA-372 (PM-05-08, «la importancia del partido», 13-dic-2026): THE LAST MATCH OF THE STAGE. The packet already counted each side's
 matches left in its stage and whether the calendar they were counted on is the whole stage (IA-347), and nothing told the reader that
@@ -2303,6 +2350,10 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     moves = moves_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(moves[lang])
+    rivals = rivals_told(inp)
+    if rivals is not None:
+        for lang in ("es", "en"):
+            out[lang].append(dict(rivals[lang]))
     tie = tie_told(inp)
     if tie is not None:
         for lang in ("es", "en"):

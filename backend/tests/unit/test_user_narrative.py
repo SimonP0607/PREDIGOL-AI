@@ -359,7 +359,8 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
     never_sent = story.CODE_ONLY  # IA-352, IA-354, IA-372, IA-376, IA-389: each side's position, what the match would change in the
     # table, that it is the last match of the stage, that a side is already through to the next phase and what its last match must
     # give a side to go through are the code's alone
-    assert never_sent == {story.RANK_CODE, story.MOVE_CODE, story.LAST_CODE, story.SECURED_CODE, story.ENOUGH_CODE}
+    assert never_sent == {story.RANK_CODE, story.MOVE_CODE, story.LAST_CODE, story.SECURED_CODE, story.ENOUGH_CODE,
+                          story.RIVALS_CODE}  # IA-484: and that the two sides are on either side of a line of their table
     # - no model is sent them, no prompt explains them
     assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
     assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \
