@@ -2802,6 +2802,14 @@ def _exa_day_report_now() -> None:
         at = now()
         with _connect() as conn:
             report = exa_cuts.day_report(conn, day=exa_cuts.yesterday(at), at=at)
+            try:  # IA-485: the month's money and the day ahead; a failure of this reading never keeps the report from going
+                from dataclasses import replace
+
+                from fbi.ai.config import AiSettings
+
+                report = replace(report, month=exa_cuts.month_view(conn, at=at, settings=AiSettings.from_env()))
+            except Exception as exc:
+                log.warning("ai.exa_cuts.month_failed", error=f"{type(exc).__name__}: {exc}"[:300])
         if _exa_send("Investigación web del día", exa_cuts.text_day(report)):
             job_book.count(1)
             log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
