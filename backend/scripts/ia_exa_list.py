@@ -4,7 +4,7 @@
 
 For each list kept of a match already played with its confirmed matchday squad: of the players it gave as out, how many were not in the
 squad (true), how many started, how many were on the bench, and how many names the squad tables do not know; beside it, the same count for
-the absences the extractor stored of the same match from the web (``ai.evidence``, origin web, assertion out). Exit 0; 2 when it cannot run.
+the absences the extractor stored of the same match from the web before kick-off (``fbi.ai.evidence.LOAD_SQL``: origin web, out). Exit 0; 2 when it cannot run.
 """
 
 from __future__ import annotations
@@ -20,13 +20,13 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-from fbi.ai import exa_list
+from fbi.ai import evidence, exa_list
 from fbi.core.config import settings as core
 
 OK, CANNOT = 0, 2
 
 KEPT_SQL = """
-SELECT c.payload, f.id AS fixture_id, f.home_team_id, f.away_team_id, th.name AS home, ta.name AS away
+SELECT c.payload, f.id AS fixture_id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home, ta.name AS away
   FROM ai.research_cache c
   JOIN core.fixtures f ON f.id = (c.payload ->> 'fixture_id')::bigint
   JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
@@ -36,14 +36,6 @@ SELECT c.payload, f.id AS fixture_id, f.home_team_id, f.away_team_id, th.name AS
 """
 SQUAD_SQL = "SELECT team_side, player_name, is_starter FROM core.fixture_lineup_players WHERE fixture_id = %(fixture)s"
 MEMBERS_SQL = "SELECT team_id, player_name FROM core.squad_members WHERE team_id = ANY(%(teams)s)"
-WEB_SQL = """
-SELECT DISTINCT e.team_id, e.attributes ->> 'player_name' AS player
-  FROM ai.evidence e
- WHERE e.fixture_id = %(fixture)s AND e.subject_type IS NULL AND e.origin = 'web' AND e.assertion = 'out'
-   AND e.attributes ->> 'player_name' IS NOT NULL
-"""
-
-
 def tokens(name: str | None) -> list[str]:
     plain = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
     return "".join(ch if ch.isalnum() else " " for ch in plain).split()
@@ -100,9 +92,11 @@ def cmd_report(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             team_of = {"home": int(k["home_team_id"]), "away": int(k["away_team_id"])}
             cur.execute(MEMBERS_SQL, {"teams": list(team_of.values())})
             members = [dict(r) for r in cur.fetchall()]
-            cur.execute(WEB_SQL, {"fixture": k["fixture_id"]})
+            cur.execute(evidence.LOAD_SQL, {"fixture": k["fixture_id"], "at": k["kickoff_at"]})  # v1's own reading of the match
             side_of = {v: s for s, v in team_of.items()}
-            web = [(side_of[int(r["team_id"])], str(r["player"])) for r in cur.fetchall() if r["team_id"] in side_of]
+            web = [(side_of[int(r["team_id"])], str(r["attributes"]["player_name"])) for r in cur.fetchall()
+                   if r["origin"] == "web" and str(r["story_key"] or "").endswith(":out") and r["team_id"] in side_of
+                   and isinstance(r["attributes"], dict) and r["attributes"].get("player_name")]
             items = [x for x in (k["payload"].get("items") or []) if isinstance(x, dict) and x.get("status") == "out"]
             listed = score([(str(x["side"]), str(x["player"])) for x in items], squad, members, team_of)
             read = score(web, squad, members, team_of)
