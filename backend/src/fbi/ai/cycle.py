@@ -49,7 +49,7 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import coverage_registry, entity_research, gates, research, research_order
+from fbi.ai import coverage_registry, entity_research, exa_list, gates, research, research_order
 from fbi.ai import review_retirement as retire
 from fbi.ai.analysis import ValueOption, build_cards, store_analysis
 from fbi.ai.batch import CYCLE_LOCK, BatchClient, BatchQueue, abandon_unsent, open_counts
@@ -920,6 +920,14 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
                 report.counts[f"web_skipped_{got.skipped}"] += 1
             skipped = got.skipped
             conn.commit()
+        if kind == "pre" and exa_list.mode() == "shadow" and research_order.level_of(due.fixture) == "A":
+            # IA-486: the list Exa writes itself, kept in shadow for the measure - nothing reads it, and it never stops the pass
+            try:
+                counts[f"exa_list_{exa_list.shadow(conn, settings, fid, at=at, ledger=ledger, transport=transport)}"] = 1
+                conn.commit()
+            except Exception as exc:
+                conn.rollback()
+                counts[f"exa_list_error_{type(exc).__name__}"[:60]] = 1
         if research_mode != "off":
             spent, ran = _research_v2(conn, settings, report, counts, fid, at=at, ledger=ledger, search=search, provider=provider,
                                       transport=transport, levels=levels, replaces=research_mode == "on")

@@ -329,6 +329,10 @@
  ],
  "fuera_de_sombra": [
   {
+   "interruptor": "FBI_EXA_LIST",
+   "motivo": "no figura entre los 26 en sombra de producción del 26-nov-2026: nace apagado el 21-dic-2026 (IA-486); en shadow guarda en ai.research_cache la lista de bajas que escribe Exa y nadie la lee"
+  },
+  {
    "interruptor": "FBI_AI_AGENTS",
    "motivo": "no figura entre los 26 en sombra de producción (su valor es otro o no está definido); el código documenta un modo shadow"
   },

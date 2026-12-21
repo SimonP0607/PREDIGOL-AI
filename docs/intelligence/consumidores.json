@@ -423,11 +423,12 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 209,
+   "archivos": 211,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
     "backend/scripts/ia_baseline_report.py",
+    "backend/scripts/ia_exa_list.py",
     "backend/scripts/ia_news_stories.py",
     "backend/scripts/ia_players.py",
     "backend/scripts/intel_baseline.sql",
@@ -573,19 +574,19 @@
     "players": 1,
     "proposals": 1,
     "research": 1,
-    "scripts": 5,
+    "scripts": 6,
     "shadowjobs": 2,
     "web": 1
    },
    "por_clase": {
     "módulo": 91,
-    "prueba": 89,
+    "prueba": 90,
     "ruta": 19,
-    "script": 5,
+    "script": 6,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 120
+   "sin_pruebas": 121
   },
   "extract_v1": {
    "archivos": 23,
