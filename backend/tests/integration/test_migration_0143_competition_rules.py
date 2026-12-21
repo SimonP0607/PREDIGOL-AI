@@ -86,7 +86,7 @@ def test_0143_records_versions_append_only_and_goes_back_clean(migrated_database
             # 13 on 16-nov-2026; Colombia v2 on 20-nov (BE-075); IA-149's two shadow versions were never recorded until the owner's
             # cotejo made them coded (IA-395, 15-dec-2026): a shadow version still never is. IA-489: 15 files more, 8 of them in shadow
             coded = [f for f in files if f.rules.state != "shadow"]
-            assert len(files) == 31 and all(x.created for x in first) and len(first) == len(coded) == 23
+            assert len(files) == 31 and all(x.created for x in first) and len(first) == len(coded) == 26
             assert not any(x.created for x in again), "the same content twice writes nothing"
             recorded = store.loaded(c)
             assert {(r["league_id"], r["version"]) for r in recorded} == {f.key for f in coded}

@@ -35,13 +35,14 @@ from __future__ import annotations
 import fnmatch
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Final, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from fbi.competitions import ranking as rk
 from fbi.competitions.rules import (
@@ -130,11 +131,35 @@ class Decision(_Model):
     """True only when the owner confirmed the change; his words go beside it, in the file (BE-129: the four of 2024 to 2026, 18-dic-2026)."""
 
 
+class Adjustment(_Model):
+    """IA-490: points a disciplinary body added to or took from a club in a phase's table (a sanction), with the decision it comes from.
+    The table counts them in the club's points (``fbi.competitions.ranking.rows_of``); its row keeps its results as they were."""
+
+    team: int = Field(ge=1)
+    """The provider's team id."""
+    points: int = Field(ge=-60, le=60)
+    phase: str = Field(pattern=r"^[a-z0-9_]{2,40}\.[a-z0-9_]{2,40}$")
+    """The phase's table it applies to: ``<tournament key>.<phase key>`` of the rules file."""
+    source: str = Field(pattern=r"^https://[^\s]+$", max_length=600)
+    decided_on: date
+    evidence: str = Field(min_length=20, max_length=1200)
+    verified: bool = False
+    """True only when the owner confirmed it, as for a decision on a match (kept for the record; the reader's note on results decided off
+    the pitch does not count adjustments)."""
+
+    @model_validator(mode="after")
+    def _not_zero(self) -> Adjustment:
+        if self.points == 0:
+            raise ValueError("an adjustment adds or takes points")
+        return self
+
+
 class Decisions(_Model):
     schema_: Literal["competition-decisions/1"] = Field(alias="schema")
     league_id: int = Field(ge=1)
     season: int = Field(ge=1990, le=2100)
     decisions: tuple[Decision, ...] = ()
+    adjustments: tuple[Adjustment, ...] = ()
 
 
 def load_decisions(league_id: int, root: Path = RULES_DIR) -> dict[int, Decisions]:
@@ -159,6 +184,9 @@ class Applied:
     matches: tuple[Match, ...]
     applied: tuple[dict[str, Any], ...]
     problems: tuple[str, ...]
+    adjustments: tuple[dict[str, Any], ...] = ()
+    """IA-490: the points adjustments of the season applied to a phase's table (``Adjustment``). Not counted in ``unverified``: the
+    reader's note for those speaks of results decided off the pitch, and an adjustment is no result; each keeps its source."""
 
     @property
     def unverified(self) -> int:
@@ -516,7 +544,8 @@ class Reading:
         return {"version": self.version, "league_id": self.league_id, "season": self.season,
                 "rules_version": self.rules_version, "champions": self.champions,
                 "tables": [t.as_json() for t in self.tables], "phases": [t.as_json() for t in self.phases],
-                "decisions": {"applied": list(self.decisions.applied), "sin_verificar": self.decisions.unverified},
+                "decisions": {"applied": list(self.decisions.applied), "adjustments": list(self.decisions.adjustments),
+                              "sin_verificar": self.decisions.unverified},
                 "problems": list(self.decisions.problems)}
 
 
@@ -537,6 +566,13 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
             reading.places = _places(table, reading, champs, cup_winners or {})
         tables.append(reading)
     phases: list[TableReading] = []
+    season_adjustments = () if decisions is None or season not in decisions else decisions[season].adjustments
+    keys = {f"{t.key}.{p.key}" for t, p in rules.phases()}
+    used: list[dict[str, Any]] = []
+    problems = list(applied.problems)
+    for a in season_adjustments:
+        if a.phase not in keys:
+            problems.append(f"adjustment {season}/{a.team} ({a.points:+d}): the rules have no phase {a.phase}: not applied")
     for t, p in rules.phases():
         if p.format != "league" or p.ranking is None:
             continue
@@ -544,11 +580,22 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
         if not own:
             continue
         complete = phase_complete(p, own)
-        ranked = rk.rank([m.result() for m in own if m.counts], p.ranking, points=rules.points,
-                         teams=sorted({x for m in own for x in (m.home, m.away)}), complete=complete,
-                         legs=p.legs_between_pair, zones=p.zones, size=p.teams)
+        teams = sorted({x for m in own for x in (m.home, m.away)})
+        adjust: dict[int, int] = {}
+        mine = [a for a in season_adjustments if a.phase == f"{t.key}.{p.key}"]
+        for a in mine:
+            if a.team not in teams:
+                problems.append(f"adjustment {season}/{a.team} ({a.points:+d}): the club plays no match of {a.phase}: not applied")
+                continue
+            adjust[a.team] = adjust.get(a.team, 0) + a.points
+            used.append({"season": season, "team": a.team, "points": a.points, "phase": a.phase, "decided_on": a.decided_on.isoformat(),
+                         "source": a.source, "verified": a.verified})
+        ranked = rk.rank([m.result() for m in own if m.counts], p.ranking, points=rules.points, teams=teams, complete=complete,
+                         legs=p.legs_between_pair, zones=p.zones, size=p.teams, adjustments=adjust or None)
         rows = [_row_json(pl.position, pl.row, pl) for pl in ranked.places]
         phases.append(TableReading(f"{t.key}.{p.key}", f"{t.name} · {p.name}", "phase", complete, rows,
                                    _zone_states(p.zones, rows, complete), pending=_count_pending(own),
                                    unverified_decisions=_unverified(own)))
+    if used or problems != list(applied.problems):
+        applied = replace(applied, adjustments=tuple(used), problems=tuple(problems))
     return Reading(rules.league_id, season, rules.version, tuple(tables), tuple(phases), champs, applied)

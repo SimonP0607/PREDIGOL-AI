@@ -10,7 +10,7 @@ competitions:
   - {league_id: 219, name: 2. Liga, country: Austria, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 218, name: Bundesliga, country: Austria, type: league, status: coded, detail: "Season 2026 (2026/27) coded from Österreichische Fußball-Bundesliga, Spielbetriebsrichtlinien für die höchste Spielklasse der Österreichischen Fußball-Bundesliga, Spieljahr 2026/27 (IA-491, 21-dic-2026)."}
   - {league_id: 145, name: Challenger Pro League, country: Belgium, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
-  - {league_id: 144, name: Jupiler Pro League, country: Belgium, type: league, status: not_coded, reason: pending_review, detail: "Season 2026 (2026/27) coded in shadow from the RBFA Book P (12-10-2026) and Book B title 7 (IA-489, 21-dic-2026). In shadow until its computed table matches the provider's."}
+  - {league_id: 144, name: Jupiler Pro League, country: Belgium, type: league, status: coded, detail: "Season 2026 (2026/27) coded from the RBFA Book P (12-10-2026) and Book B title 7 (IA-489, 21-dic-2026). With its points deductions (decisions/2026.yaml, IA-490)."}
   - {league_id: 344, name: Primera División, country: Bolivia, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 475, name: Paulista - A1, country: Brazil, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 71, name: Serie A, country: Brazil, type: league, status: coded}
@@ -27,7 +27,7 @@ competitions:
   - {league_id: 119, name: Superliga, country: Denmark, type: league, status: coded, detail: "Season 2026 (2026/27) coded from Divisionsforeningen, Turneringsregler for Herre-DM 2026-2027 (IA-491, 21-dic-2026)."}
   - {league_id: 242, name: Liga Pro, country: Ecuador, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 233, name: Premier League, country: Egypt, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
-  - {league_id: 40, name: Championship, country: England, type: league, status: not_coded, reason: pending_review, detail: "Season 2026 (2026/27) coded in shadow from the EFL Regulations 2026/27 v3.1 (IA-489, 21-dic-2026); the play-offs widen to 3rd-8th. In shadow until its computed table matches the provider's."}
+  - {league_id: 40, name: Championship, country: England, type: league, status: coded, detail: "Season 2026 (2026/27) coded from the EFL Regulations 2026/27 v3.1 (IA-489, 21-dic-2026); the play-offs widen to 3rd-8th. With its points deductions (decisions/2026.yaml, IA-490)."}
   - {league_id: 44, name: FA WSL, country: England, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 41, name: League One, country: England, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 42, name: League Two, country: England, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
@@ -47,7 +47,7 @@ competitions:
   - {league_id: 383, name: Ligat Ha'al, country: Israel, type: league, status: not_coded, reason: pending_review, detail: "Season 2026 (2026/27) coded in shadow from Israel Football Association, Championship Regulations (men), August 2026 version (IA-491, 21-dic-2026). In shadow until its computed table matches the provider's."}
   - {league_id: 135, name: Serie A, country: Italy, type: league, status: coded, detail: "Seasons 2025 (C.U. 331/A) and 2026 (C.U. 244/A) as two versions."}
   - {league_id: 139, name: Serie A Women, country: Italy, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
-  - {league_id: 136, name: Serie B, country: Italy, type: league, status: not_coded, reason: pending_review, detail: "Season 2026 (2026/27) coded in shadow from FIGC C.U. 25/A of 28-07-2026 and NOIF arts. 49 and 51 (IA-489, 21-dic-2026). In shadow until its computed table matches the provider's."}
+  - {league_id: 136, name: Serie B, country: Italy, type: league, status: coded, detail: "Season 2026 (2026/27) coded from FIGC C.U. 25/A of 28-07-2026 and NOIF arts. 49 and 51 (IA-489, 21-dic-2026). With its points deductions (decisions/2026.yaml, IA-490)."}
   - {league_id: 98, name: J1 League, country: Japan, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 99, name: J2 League, country: Japan, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}
   - {league_id: 100, name: J3 League, country: Japan, type: league, status: not_coded, reason: not_yet_coded, detail: "No official regulation read and linked yet (16-nov-2026)."}

@@ -1,0 +1,15 @@
+# Points a disciplinary body took from a club, Jupiler Pro League 2026/27 (provider league 144, season 2026) - IA-490.
+schema: competition-decisions/1
+league_id: 144
+season: 2026
+adjustments:
+  - team: 554
+    points: -1
+    phase: season.league
+    source: https://www.voetbalkrant.com/nieuws/2026-12-01/beslissing-belgengate-in-club-brugge-anderlecht-gevallen-anderlecht-verliest-club
+    decided_on: 2026-12-01
+    evidence: >-
+      Anderlecht: the Disciplinary Council for professional football struck off its point of the 1-1 at Club Brugge of 8-nov-2026 (five
+      Belgian-trained players on the match sheet, art. B6.108; «het wedstrijdpunt van Anderlecht geschrapt», art. B4.100), the score
+      kept. Club Brugge and Anderlecht appealed to the Belgian Court of Arbitration for Sport: re-read when it rules. The provider's
+      table of 21-dic-2026 gives Anderlecht 31 points, its results 32.

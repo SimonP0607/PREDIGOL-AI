@@ -1,0 +1,22 @@
+# Points a disciplinary body took from a club, Serie B 2026/27 (provider league 136, season 2026) - IA-490.
+schema: competition-decisions/1
+league_id: 136
+season: 2026
+adjustments:
+  - team: 863
+    points: -2
+    phase: season.league
+    source: https://www.figc.it/it/federazione/news/violazioni-amministrative-2-punti-di-penalizzazione-alla-juve-stabia-6-al-crotone-5-al-trapani-e-7-al-siracusa-o8y5dxvf
+    decided_on: 2026-05-28
+    evidence: >-
+      Juve Stabia: two points for administrative breaches, «da scontare nella prima stagione sportiva utile successiva» (Tribunale
+      Federale Nazionale, Dispositivo n. 213 of 28-may-2026; FIGC news of that day).
+  - team: 863
+    points: -2
+    phase: season.league
+    source: https://www.figc.it/it/federazione/news/respinto-il-reclamo-della-juve-stabia-confermata-la-penalizzazione-di-2-punti-i92jm24u
+    decided_on: 2026-09-24
+    evidence: >-
+      Juve Stabia: two points «da scontare nella corrente stagione sportiva» for the missing documents on its new owners (Tribunale
+      Federale Nazionale, 24-sep-2026); the Corte Federale d'Appello rejected the appeal on 10-nov-2026. With the first, the provider's
+      table of 20-dic-2026 gives the club 19 points, its results 23.
