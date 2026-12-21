@@ -25,8 +25,8 @@ def test_every_season_the_code_mends_is_a_reviewed_season() -> None:
     assert set(ctx.WITHHELD_ZONES) | set(ctx.ZONE_PLACES) <= set(ctx.REVIEWED_ZONES), "the list names every season read, mended or not"
     for (league, season), name in ctx.REVIEWED_ZONES.items():
         assert league > 0 and season in (2026, 2027) and name.strip() and "(" in name, (league, season, name)
-    assert len(ctx.REVIEWED_ZONES) == 56 and len(set(ctx.REVIEWED_ZONES.values())) == 56, (
-        "51 seasons read on 13-dic-2026 and five on 14-dic (IA-375, IA-377, IA-382)")
+    assert len(ctx.REVIEWED_ZONES) == 80 and len(set(ctx.REVIEWED_ZONES.values())) == 80, (
+        "51 seasons read on 13-dic-2026, five on 14-dic (IA-375, IA-377, IA-382) and 24 on 21-dic (IA-487)")
     assert ctx.zones_reviewed((50, 2026)) and ctx.zones_reviewed((64, 2026)), "IA-382: the National League North and the Première Ligue"
     assert ctx.zones_reviewed((2, 2026)) and ctx.zones_reviewed((3, 2026)), "the league phase of the Champions League and the Europa League"
     assert ctx.zones_reviewed((475, 2027)) and not ctx.zones_reviewed((475, 2026)), "IA-377: the Paulistão of 2027, not of 2026"
@@ -35,7 +35,7 @@ def test_every_season_the_code_mends_is_a_reviewed_season() -> None:
 def test_a_season_is_reviewed_by_its_league_and_its_season() -> None:
     assert ctx.zones_reviewed((39, 2026)), "the Premier League 2026-27"
     assert not ctx.zones_reviewed((39, 2027)), "its next season is read again: the zones change with the season"
-    assert not ctx.zones_reviewed((207, 2026)), "a league nobody read (the Swiss Super League)"
+    assert not ctx.zones_reviewed((207, 2027)), "a season nobody read (the Swiss Super League's next)"
     assert not ctx.zones_reviewed((0, 0)), "a match whose league or season is not known"
     assert ctx.zones_reviewed((219, 2026)) and ctx.zones_reviewed((323, 2026)), "seasons the code mends were read"
 

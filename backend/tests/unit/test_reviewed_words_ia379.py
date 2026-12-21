@@ -28,12 +28,16 @@ def rows(words: tuple[tuple[int, str], ...], size: int = 0) -> list[ctx.TableRow
     return [ctx.TableRow(100 + r, r, 30 - r, 10, worded.get(r)) for r in ranks]
 
 
+SILENT = {(58, 2026), (59, 2026), (931, 2026), (60, 2026), (324, 2026), (308, 2026), (288, 2026), (306, 2026), (506, 2026)}
+"""IA-487: the nine seasons whose tables the provider worded with no zone at all when they were read (21-dic-2026)."""
+
+
 def test_every_reviewed_season_has_the_words_its_review_read_and_no_other_season_has_any() -> None:
     assert set(REVIEWED_WORDS) == set(ctx.REVIEWED_ZONES)
     for season, tables in REVIEWED_WORDS.items():
         assert tables, season
         for group, words in tables.items():
-            assert group.strip() and words, (season, group)
+            assert group.strip() and (words or season in SILENT), (season, group)
             assert list(words) == sorted(words), (season, group, "sorted")
             assert all(rank >= 1 and description.strip() for rank, description in words), (season, group)
 
@@ -41,7 +45,7 @@ def test_every_reviewed_season_has_the_words_its_review_read_and_no_other_season
 def test_a_table_worded_as_its_review_read_it_tells_its_zones_whatever_the_order_of_its_rows() -> None:
     for season, tables in REVIEWED_WORDS.items():
         for group, words in tables.items():
-            table = rows(words, size=max(r for r, _ in words) + 2)
+            table = rows(words, size=max((r for r, _ in words), default=10) + 2)
             assert ctx.words_reviewed(season, group, table), (season, group)
             assert ctx.words_reviewed(season, group, list(reversed(table))), (season, group, "any order")
 

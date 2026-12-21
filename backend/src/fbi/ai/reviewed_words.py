@@ -13,7 +13,8 @@ description and that description, sorted - the words a description-less rank doe
 stored at or before 13-dic-2026 20:00 UTC, after the reviews of 13-dic (IA-362, IA-363, IA-368); the league phase of the Champions
 League and of the Europa League (read on 14-dic) and the Paulistão of 2027 (its one table, of 29-nov) had the same words then as at their
 reviews. IA-382 (read on 14-dic-2026): the National League North from its table of 12-dic 18:10 UTC and the Première Ligue from its table
-of 13-dic 04:03 UTC, the newest of each that day. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
+of 13-dic 04:03 UTC, the newest of each that day. IA-487 (read on 21-dic-2026): 24 leagues from the newest table of each stored
+that day (8 to 21-dic). A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
 never because its words look right."""
 
 from __future__ import annotations
@@ -799,8 +800,268 @@ REVIEWED_WORDS: Final[dict[tuple[int, int], dict[str, Words]]] = {
             (12, "Relegation - Seconde Ligue Women"),
         ),
     },
+    (318, 2026): {  # 1. Division (Cyprus)
+        "1-division": (
+            (1, "Promotion - Cyprus League (Championship Group)"),
+            (2, "Promotion - Cyprus League (Championship Group)"),
+            (3, "Promotion - Cyprus League (Championship Group)"),
+            (4, "Promotion - Cyprus League (Championship Group)"),
+            (5, "Promotion - Cyprus League (Championship Group)"),
+            (6, "Promotion - Cyprus League (Championship Group)"),
+            (7, "Cyprus League (Relegation Group)"),
+            (8, "Cyprus League (Relegation Group)"),
+            (9, "Cyprus League (Relegation Group)"),
+            (10, "Cyprus League (Relegation Group)"),
+            (11, "Cyprus League (Relegation Group)"),
+            (12, "Cyprus League (Relegation Group)"),
+            (13, "Cyprus League (Relegation Group)"),
+            (14, "Cyprus League (Relegation Group)"),
+        ),
+    },
+    (383, 2026): {  # Ligat Ha'al (Israel)
+        "Ligat Al": (
+            (1, "Promotion - Ligat ha'Al (Championship Group)"),
+            (2, "Promotion - Ligat ha'Al (Championship Group)"),
+            (3, "Promotion - Ligat ha'Al (Championship Group)"),
+            (4, "Promotion - Ligat ha'Al (Championship Group)"),
+            (5, "Promotion - Ligat ha'Al (Championship Group)"),
+            (6, "Promotion - Ligat ha'Al (Championship Group)"),
+            (7, "Ligat ha'Al (Relegation Group)"),
+            (8, "Ligat ha'Al (Relegation Group)"),
+            (9, "Ligat ha'Al (Relegation Group)"),
+            (10, "Ligat ha'Al (Relegation Group)"),
+            (11, "Ligat ha'Al (Relegation Group)"),
+            (12, "Ligat ha'Al (Relegation Group)"),
+            (13, "Ligat ha'Al (Relegation Group)"),
+            (14, "Ligat ha'Al (Relegation Group)"),
+        ),
+    },
+    (283, 2026): {  # Liga I (Romania)
+        "Liga I": (
+            (1, "Promotion - Superliga (Championship Group)"),
+            (2, "Promotion - Superliga (Championship Group)"),
+            (3, "Promotion - Superliga (Championship Group)"),
+            (4, "Promotion - Superliga (Championship Group)"),
+            (5, "Promotion - Superliga (Championship Group)"),
+            (6, "Promotion - Superliga (Championship Group)"),
+            (7, "Superliga (Relegation Group)"),
+            (8, "Superliga (Relegation Group)"),
+            (9, "Superliga (Relegation Group)"),
+            (10, "Superliga (Relegation Group)"),
+            (11, "Superliga (Relegation Group)"),
+            (12, "Superliga (Relegation Group)"),
+            (13, "Superliga (Relegation Group)"),
+            (14, "Superliga (Relegation Group)"),
+            (15, "Superliga (Relegation Group)"),
+            (16, "Superliga (Relegation Group)"),
+        ),
+    },
+    (218, 2026): {  # Bundesliga (Austria)
+        "Bundesliga": (
+            (1, "Promotion - Bundesliga (Championship Group)"),
+            (2, "Promotion - Bundesliga (Championship Group)"),
+            (3, "Promotion - Bundesliga (Championship Group)"),
+            (4, "Promotion - Bundesliga (Championship Group)"),
+            (5, "Promotion - Bundesliga (Championship Group)"),
+            (6, "Promotion - Bundesliga (Championship Group)"),
+            (7, "Bundesliga (Relegation Group)"),
+            (8, "Bundesliga (Relegation Group)"),
+            (9, "Bundesliga (Relegation Group)"),
+            (10, "Bundesliga (Relegation Group)"),
+            (11, "Bundesliga (Relegation Group)"),
+            (12, "Bundesliga (Relegation Group)"),
+        ),
+    },
+    (286, 2026): {  # Super Liga (Serbia)
+        "Super Liga": (
+            (1, "Promotion - Mozzart Bet Super Liga (Championship Group)"),
+            (2, "Promotion - Mozzart Bet Super Liga (Championship Group)"),
+            (3, "Promotion - Mozzart Bet Super Liga (Championship Group)"),
+            (4, "Promotion - Mozzart Bet Super Liga (Championship Group)"),
+            (5, "Promotion - Mozzart Bet Super Liga (Championship Group)"),
+            (6, "Promotion - Mozzart Bet Super Liga (Championship Group)"),
+            (7, "Mozzart Bet Super Liga (Relegation Group)"),
+            (8, "Mozzart Bet Super Liga (Relegation Group)"),
+            (9, "Mozzart Bet Super Liga (Relegation Group)"),
+            (10, "Mozzart Bet Super Liga (Relegation Group)"),
+            (11, "Mozzart Bet Super Liga (Relegation Group)"),
+            (12, "Mozzart Bet Super Liga (Relegation Group)"),
+            (13, "Mozzart Bet Super Liga (Relegation Group)"),
+            (14, "Mozzart Bet Super Liga (Relegation Group)"),
+        ),
+    },
+    (172, 2026): {  # First League (Bulgaria)
+        "A PFG": (
+            (1, "Promotion - efbet League (Championship Group)"),
+            (2, "Promotion - efbet League (Championship Group)"),
+            (3, "Promotion - efbet League (Championship Group)"),
+            (4, "Promotion - efbet League (Championship Group)"),
+            (5, "Promotion - efbet League (Conference League Group)"),
+            (6, "Promotion - efbet League (Conference League Group)"),
+            (7, "Promotion - efbet League (Conference League Group)"),
+            (8, "Promotion - efbet League (Conference League Group)"),
+            (9, "efbet League (Relegation Group)"),
+            (10, "efbet League (Relegation Group)"),
+            (11, "efbet League (Relegation Group)"),
+            (12, "efbet League (Relegation Group)"),
+            (13, "efbet League (Relegation Group)"),
+            (14, "efbet League (Relegation Group)"),
+        ),
+    },
+    (235, 2026): {  # Premier League (Russia)
+        "Premier League": (
+            (13, "Premier League (Relegation)"),
+            (14, "Premier League (Relegation)"),
+            (15, "Relegation - FNL"),
+            (16, "Relegation - FNL"),
+        ),
+    },
+    (262, 2026): {  # Liga MX (Mexico)
+        "Liga MX: Apertura": (
+            (1, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (2, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (3, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (4, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (5, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (6, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (7, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+            (8, "Promotion - Liga MX (Apertura - Play Offs: Quarter-finals)"),
+        ),
+        "Liga MX: Clausura": (
+            (1, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (2, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (3, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (4, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (5, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (6, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (7, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+            (8, "Promotion - Liga MX (Clausura: Quarter-finals)"),
+        ),
+    },
+    (263, 2026): {  # Liga de Expansión MX (Mexico)
+        "Primera A: Apertura": (
+            (1, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (2, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (3, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (4, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (5, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (6, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (7, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+            (8, "Promotion - Liga de Expansion MX (Apertura - Play Offs: Quarter-finals)"),
+        ),
+    },
+    (99, 2026): {  # J2 League (Japan)
+        "J2 League": (
+            (1, "Promotion"),
+            (2, "Promotion"),
+            (3, "Promotion Play-offs"),
+            (4, "Promotion Play-offs"),
+            (5, "Promotion Play-offs"),
+            (6, "Promotion Play-offs"),
+            (18, "Relegation"),
+            (19, "Relegation"),
+            (20, "Relegation"),
+        ),
+    },
+    (305, 2026): {  # Stars League (Qatar)
+        "Stars League": (
+            (1, "Promotion - AFC Champions League (League phase)"),
+            (2, "Promotion - AFC Champions League 2"),
+            (3, "Promotion - Gulf Club Champions League"),
+            (11, "QSL (Relegation)"),
+            (12, "Relegation - QSL 2"),
+        ),
+    },
+    (100, 2026): {  # J3 League (Japan)
+        "J3 League": (
+            (1, "Promotion - J2 League"),
+            (2, "Promotion - J2 League"),
+            (3, "Promotion - J3 League (Promotion - Play Offs)"),
+            (4, "Promotion - J3 League (Promotion - Play Offs)"),
+            (5, "Promotion - J3 League (Promotion - Play Offs)"),
+            (6, "Promotion - J3 League (Promotion - Play Offs)"),
+            (19, "J3 League (Relegation)"),
+            (20, "Relegation"),
+        ),
+    },
+    (119, 2026): {  # Superliga (Denmark)
+        "Superliga": (
+            (1, "Play-offs"),
+            (2, "Play-offs"),
+            (3, "Play-offs"),
+            (4, "Play-offs"),
+            (5, "Play-offs"),
+            (6, "Play-offs"),
+            (7, "Relegation Playoffs"),
+            (8, "Relegation Playoffs"),
+            (9, "Relegation Playoffs"),
+            (10, "Relegation Playoffs"),
+            (11, "Relegation Playoffs"),
+            (12, "Relegation Playoffs"),
+        ),
+    },
+    (120, 2026): {  # 1. Division (Denmark)
+        "1. Division": (
+            (1, "Promotion Play-offs"),
+            (2, "Promotion Play-offs"),
+            (3, "Promotion Play-offs"),
+            (4, "Promotion Play-offs"),
+            (5, "Promotion Play-offs"),
+            (6, "Promotion Play-offs"),
+            (7, "Relegation Playoffs"),
+            (8, "Relegation Playoffs"),
+            (9, "Relegation Playoffs"),
+            (10, "Relegation Playoffs"),
+            (11, "Relegation Playoffs"),
+            (12, "Relegation Playoffs"),
+        ),
+    },
+    (207, 2026): {  # Super League (Switzerland)
+        "Super League": (
+            (1, "Play-offs"),
+            (2, "Play-offs"),
+            (3, "Play-offs"),
+            (4, "Play-offs"),
+            (5, "Play-offs"),
+            (6, "Play-offs"),
+            (7, "Relegation Play-offs"),
+            (8, "Relegation Play-offs"),
+            (9, "Relegation Play-offs"),
+            (10, "Relegation Play-offs"),
+            (11, "Relegation Play-offs"),
+            (12, "Relegation Play-offs"),
+        ),
+    },
+    (58, 2026): {  # Non League Premier - Isthmian (England)
+        "Regular Season": (),
+    },
+    (59, 2026): {  # Non League Premier - Northern (England)
+        "Regular Season": (),
+    },
+    (931, 2026): {  # Non League Premier - Southern Central (England)
+        "Regular Season": (),
+    },
+    (60, 2026): {  # Non League Premier - Southern South (England)
+        "Regular Season": (),
+    },
+    (324, 2026): {  # I-League (India)
+        "Regular Season": (),
+    },
+    (308, 2026): {  # Division 1 (Saudi-Arabia)
+        "Regular Season": (),
+    },
+    (288, 2026): {  # Premier Soccer League (South-Africa)
+        "Premier Soccer League": (),
+    },
+    (306, 2026): {  # Second Division (Qatar)
+        "Regular Season": (),
+    },
+    (506, 2026): {  # 2. liga (Slovakia)
+        "Regular Season": (),
+    },
 }
 """The words of each reviewed season's tables when it was reviewed: (provider league, season) -> table (group) -> its (rank, description)
-pairs, sorted."""
+pairs, sorted. IA-487: an empty tuple is a table the provider worded with no zone at all when it was read (nine leagues on 21-dic-2026,
+from their tables of 13 to 21-dic): nothing of it is told, and a word the provider adds later is not told until the table is read again."""
 
 __all__ = ["REVIEWED_WORDS", "Words"]
