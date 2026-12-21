@@ -116,3 +116,12 @@ def test_a_run_that_told_the_owner_today_is_the_one_that_counted_a_row(db: psyco
     assert not ec.sent_today(db, job=ec.CUT_JOB, day=DAY)
     run(ec.CUT_JOB, AT + timedelta(hours=2), 1)
     assert ec.sent_today(db, job=ec.CUT_JOB, day=DAY)
+
+
+def test_the_months_money_and_todays_levels_are_read_ia485(db: psycopg.Connection[Any], world: World) -> None:
+    view = ec.month_view(db, at=AT, settings=settings())
+    assert view.exa_spent == Decimal("0.03") and view.exa_envelope > 0 and view.claude_envelope > 0
+    assert view.claude_spent >= 0 and view.claude_projected >= view.claude_spent
+    assert sum(view.levels.values()) == 6 and set(view.levels) <= {"A", "B", "C", "D"}  # the six matches of the day
+    lines = view.text()
+    assert lines[0].startswith("Presupuesto del mes · Claude: US$ ") and lines[1].startswith("Hoy: 6 partidos · nivel A ")

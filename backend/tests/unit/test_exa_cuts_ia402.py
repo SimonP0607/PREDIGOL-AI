@@ -218,3 +218,20 @@ def test_a_match_is_as_important_as_the_clubs_that_play_it_ia480() -> None:
     assert research_order.level_of(match(39, 1, None)) == "A", "the competition's own level is kept"
     assert set(day.CLUB_A_EXTRA) == set(research_order.EXTRA_A) and 239 in day.CLUB_A_LEAGUES and 39 in day.CLUB_A_LEAGUES
     assert day.CLUB_LEVELS == {1: "A", 2: "B"}
+
+
+def test_the_months_money_and_the_day_ahead_go_in_the_head_ia485() -> None:
+    from dataclasses import replace
+    from datetime import date
+    from decimal import Decimal
+
+    bare = ec.DayReport(date(2026, 12, 20), 118, 118, (), 0, 0, Decimal("2.16"))
+    month = ec.MonthView(Decimal("85.93"), Decimal("108.05"), Decimal(200), Decimal("37.59"), Decimal(100), {"A": 15, "B": 7, "C": 1, "D": 3})
+    text = ec.text_day(replace(bare, month=month))
+    assert ("Presupuesto del mes · Claude: US$ 85,93 de 200,00; al ritmo del calendario cerraría en unos US$ 108,05. "
+            "Exa: US$ 37,59 de 100,00.") in text
+    assert "Hoy: 26 partidos · nivel A 15 · B 7 · C 1 · D 3." in text
+    assert ec.text_day(bare) == "\n".join(line for line in text.split("\n") if not line.startswith(("Presupuesto del mes", "Hoy:")))
+    over = ec.MonthView(Decimal(150), Decimal(213), Decimal(200), Decimal(60), Decimal(100), {})
+    lines = over.text()
+    assert len(lines) == 1 and "(POR ENCIMA del sobre)" in lines[0]

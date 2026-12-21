@@ -94,6 +94,32 @@ class Line:
 
 
 @dataclass(frozen=True, slots=True)
+class MonthView:
+    """IA-485 (the owner's order of 18-dec-2026: «una proyección de presupuesto»): where the month's money stands the morning the report is
+    sent, and the day ahead by research level. ``claude_projected``: the month's spend by its last day as the budget itself projects it
+    from the calendar (``fbi.ai.budget_v3.forecast``) - an estimate, said as one. ``levels``: today's matches by level
+    (``fbi.ai.research_order.level_of``)."""
+
+    claude_spent: Decimal
+    claude_projected: Decimal
+    claude_envelope: Decimal
+    exa_spent: Decimal
+    exa_envelope: Decimal
+    levels: Mapping[str, int]
+
+    def text(self) -> list[str]:
+        over = self.claude_projected > self.claude_envelope
+        lines = [f"Presupuesto del mes · Claude: US$ {_money(self.claude_spent)} de {_money(self.claude_envelope)}; al ritmo del calendario "
+                 f"cerraría en unos US$ {_money(self.claude_projected)}" + (" (POR ENCIMA del sobre)." if over else ".")
+                 + f" Exa: US$ {_money(self.exa_spent)} de {_money(self.exa_envelope)}."]
+        total = sum(self.levels.values())
+        if total:
+            lines.append(f"Hoy: {total} partidos · nivel A {self.levels.get('A', 0)} · B {self.levels.get('B', 0)} · "
+                         f"C {self.levels.get('C', 0)} · D {self.levels.get('D', 0)}.")
+        return lines
+
+
+@dataclass(frozen=True, slots=True)
 class DayReport:
     """A closed day: ``with_market`` (the register's indicator), ``searched``, ``cut`` (left without a search for money or a place in the caps),
     ``no_pass`` (no pass reached them, or no row yet), ``other`` (every other reason) and what Exa spent that Bogotá day.
@@ -110,6 +136,8 @@ class DayReport:
     spent_usd: Decimal
     refreshed: int = 0
     no_refresh: tuple[Line, ...] = ()
+    month: MonthView | None = None
+    """IA-485: the month's money and the day ahead; None when it could not be read (the report goes without it)."""
 
     @property
     def per_match_usd(self) -> Decimal | None:
@@ -180,6 +208,19 @@ def day_report(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day
                      refreshed=sum(m.refreshed for m in d.matches), no_refresh=lines(no_refresh))
 
 
+def month_view(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings) -> MonthView:
+    """IA-485: the month's money as the budgets read it now, and today's matches by research level. Reading only."""
+    from fbi.ai.usage import budget as claude_budget
+
+    claude, exa = claude_budget(conn, at=at, settings=settings), budget_v3.exa_budget(conn, at=at, settings=settings)
+    projected = budget_v3.forecast(conn, at=at).projected
+    levels: dict[str, int] = {}
+    for f in universe(conn, day=at.astimezone(DAY_TZ).date(), at=at):
+        level = research_order.level_of(f)
+        levels[level] = levels.get(level, 0) + 1
+    return MonthView(Decimal(claude.spent_month), projected, Decimal(claude.monthly), exa.spent_month, exa.envelope, levels)
+
+
 def _listed(title: str, of: tuple[Line, ...], room: int) -> list[str]:
     """A list of the message (pure): its title, up to ``room`` matches by name and the rest counted."""
     shown = [line.text() for line in of[:room]]
@@ -207,8 +248,10 @@ def text_day(r: DayReport) -> str:
         head.append(CLAUDE_NOTE)
     if not r.cut:
         head.append("Ningún partido se quedó sin su investigación de la mañana por presupuesto.")
-        if not r.no_refresh:
-            return "\n".join(head)
+    if r.month is not None:  # IA-485: in the head, so the 4.000 characters of the channel never cut it
+        head.extend(r.month.text())
+    if not r.cut and not r.no_refresh:
+        return "\n".join(head)
     body = _listed("Sin ninguna investigación, por presupuesto o tope:", r.cut, MAX_LINES) if r.cut else []
     if r.no_refresh:
         body += _listed("Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:", r.no_refresh,
@@ -259,5 +302,26 @@ def yesterday(at: datetime) -> date:
     return at.astimezone(DAY_TZ).date() - timedelta(days=1)
 
 
-__all__ = ["CLAUDE", "CLAUDE_NOTE", "CLOSED", "CUT_JOB", "DAY_JOB", "MAX_LINES", "MONEY", "NO_PASS", "VERSION", "CutNotice", "DayReport", "Line",
-           "cut_notice", "day_report", "money_reason", "sent_today", "text_cut", "text_day", "yesterday"]
+__all__ = [
+    "CLAUDE",
+    "CLAUDE_NOTE",
+    "CLOSED",
+    "CUT_JOB",
+    "DAY_JOB",
+    "MAX_LINES",
+    "MONEY",
+    "NO_PASS",
+    "VERSION",
+    "CutNotice",
+    "DayReport",
+    "Line",
+    "MonthView",
+    "cut_notice",
+    "day_report",
+    "money_reason",
+    "month_view",
+    "sent_today",
+    "text_cut",
+    "text_day",
+    "yesterday",
+]

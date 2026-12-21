@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 
 import fbi.coverage.resolve as resolve
 from fbi.coverage.resolve import Cell, MatchInputs
-from fbi.market.eligibility import MIN_BOOKS, spec_for_key
+from fbi.market.eligibility import spec_for_key
 from fbi.market.in_force import key_of
 from fbi.market.rules import rule_for
 from fbi.odds.quote_current import CurrentQuote
@@ -65,8 +65,7 @@ def test_properties_of_every_market(raw: list[tuple[int, int, str, str]], covere
         if spec is None or rule_for(spec) is None:
             assert not m.settleable                       # no rule: never settleable
         books = max((s.books for s in m.selections), default=0)
-        if books < MIN_BOOKS:
-            assert not m.price_in_force                   # fewer than 3 houses: never a price in force (Mi parlay's condition)
+        assert m.price_in_force == (books > 0)            # one house is a price in force (the owner, 21-dic-2026; BE-135)
         assert m.modules["cuotas"].ok == (books > 0)      # Cuotas: one house is enough (the owner, 21-dic-2026; BE-134)
         if m.prob_authorised:
             assert m.prob_computed and m.catalogue_state == "evaluable" and users
@@ -128,7 +127,7 @@ def test_the_body_names_the_rules_and_every_core_market() -> None:
 def test_cuotas_shows_a_price_from_one_house_while_mi_parlay_keeps_its_three() -> None:
     """BE-134 (decisión del dueño del 21-dic-2026): «una cuota se enseña al lector desde que la publica una sola casa, en todos los mercados
     y siempre»; the other houses are for comparing. Cuotas takes a market priced by one or two houses; Mi parlay, still unchanged
-    (pending the owner), and the price in force keep their 3 houses."""
+    (pending the owner then), and the price in force kept their 3 houses; since BE-135 (the owner, 21-dic-2026) they take one too."""
     s = SPECS[0]
     for houses in (1, 2):
         qs = tuple(quote(0, b, sel, "2.5" if s.has_line else "0") for b in range(1, houses + 1) for sel in ("Over", "Under", "Home", "Away"))
@@ -137,6 +136,7 @@ def test_cuotas_shows_a_price_from_one_house_while_mi_parlay_keeps_its_three() -
         assert priced, houses
         for m in priced:
             assert m.modules["cuotas"].ok and m.modules["cuotas"].reason is None
-            assert not m.price_in_force
+            assert m.price_in_force                       # BE-135: Mi parlay takes one house too
+            assert all("menos_de_3_casas" not in x.mi_parlay for x in m.selections if x.books > 0)
     empty = resolve.resolve(inputs(()))
     assert all(not m.modules["cuotas"].ok and m.modules["cuotas"].reason == "sin_precio" for m in empty.markets)
