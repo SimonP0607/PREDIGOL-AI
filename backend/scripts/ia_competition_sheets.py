@@ -1,8 +1,11 @@
-"""The sheets of the competitions (IA-483, Plan Maestro 4.1 and 4.2), from the command line. Read-only: nothing is written anywhere.
+"""The sheets and cards of the competitions (IA-483, IA-488; Plan Maestro 4.1 to 4.3), from the command line. Read-only: nothing is written.
 
     python -m scripts.ia_competition_sheets check                 # the base holds to its schema (no database)
     python -m scripts.ia_competition_sheets status [--json]       # every tracked competition: what is known of it and what is not
     python -m scripts.ia_competition_sheets show --league 239     # one sheet
+    python -m scripts.ia_competition_sheets card --league 239     # one card: sheet, rules and what the provider gives of its season
+    python -m scripts.ia_competition_sheets card --json           # every tracked competition's card, and the counts
+    python -m scripts.ia_competition_sheets watch [--json]        # what must be read again today (the owner's morning report says it too)
     python -m scripts.ia_competition_sheets levels [--days 14]    # per day: the matches of each research level today and with the division rule
 
 Exit 0; 1 when a check fails (an invalid base, a tracked league without a division); 2 when it cannot run.
@@ -21,10 +24,11 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.ai import competition_watch, research_order
 from fbi.ai import context as ai_context
-from fbi.ai import research_order
 from fbi.ai.calendar import local_day
 from fbi.ai.day import universe
+from fbi.competitions import card as cd
 from fbi.competitions import sheet as sh
 from fbi.core.config import settings as core
 
@@ -42,7 +46,7 @@ SELECT c.provider_league_id, c.name, c.country, c.competition_type, c.tier, c.ge
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ia_competition_sheets", description=(__doc__ or "").split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("check", "status", "show", "levels"))
+    ap.add_argument("command", choices=("check", "status", "show", "card", "watch", "levels"))
     ap.add_argument("--league", type=int, help="show: the provider's league id")
     ap.add_argument("--days", type=int, default=14, help="levels: how many days ahead (default 14)")
     ap.add_argument("--json", action="store_true", dest="as_json")
@@ -67,7 +71,8 @@ def cmd_check(_args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         base = sh.read()
     except sh.SheetError as exc:
         return {"valid": False, "problem": str(exc)}, NO
-    return {"valid": True, "version": base.sheets.version, "leagues": len(base.sheets.leagues), "sha256": base.sha256,
+    return {"valid": True, "version": base.sheets.version, "competitions": len(base.sheets.competitions),
+            "leagues": len(base.sheets.leagues), "sha256": base.sha256,
             "checked_on": base.sheets.checked_on.isoformat(), "review_by": base.sheets.review_by.isoformat()}, OK
 
 
@@ -89,6 +94,31 @@ def cmd_show(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return found[0].as_json(), OK
 
 
+def cmd_card(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    today = datetime.now(UTC).date()
+    with connect(args.dsn) as conn:
+        found = competition_watch.cards(conn, today, args.league)
+    if args.league is not None:
+        if not found:
+            return {"error": f"league {args.league} is not a tracked competition"}, NO
+        return {"card": found[0].as_json(), "text": found[0].text()}, OK
+    counts: dict[str, dict[str, int]] = {}
+    for c in found:
+        for k, v in c.data.items():
+            counts.setdefault(k, {}).setdefault(v, 0)
+            counts[k][v] += 1
+    return {"version": cd.VERSION, "coverage": sh.coverage([c.sheet for c in found]), "data": counts,
+            "cards": [c.as_json() for c in found]}, OK
+
+
+def cmd_watch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    today = datetime.now(UTC).date()
+    with connect(args.dsn) as conn:
+        items = cd.watch(competition_watch.cards(conn, today), today=today)
+    return {"items": [{"league_id": w.league_id, "name": w.name, "country": w.country, "finding": w.finding, "detail": w.detail,
+                       "next_days": w.next_days} for w in items], "text": cd.text_watch(items, limit=len(items) or 1)}, OK
+
+
 def cmd_levels(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     now = datetime.now(UTC)
     days: list[dict[str, Any]] = []
@@ -105,7 +135,7 @@ def cmd_levels(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return {"days": days, "total": total, "switch_on": research_order.by_division_on()}, OK
 
 
-COMMANDS = {"check": cmd_check, "status": cmd_status, "show": cmd_show, "levels": cmd_levels}
+COMMANDS = {"check": cmd_check, "status": cmd_status, "show": cmd_show, "card": cmd_card, "watch": cmd_watch, "levels": cmd_levels}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -115,6 +145,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except psycopg.Error as exc:
         print(json.dumps({"error": f"database: {type(exc).__name__}"}), file=sys.stderr)
         return CANNOT
+    if args.command in ("card", "watch") and not args.as_json and "text" in out:
+        print(out["text"])
+        return code
     if args.as_json or args.command != "status":
         print(json.dumps(out, ensure_ascii=False, indent=None if args.as_json else 2))
         return code
