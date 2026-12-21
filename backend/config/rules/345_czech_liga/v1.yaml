@@ -1,0 +1,95 @@
+# Chance Liga (provider league 345), season 2026/27. LFA Rozpis celostátních soutěží 2026/27 arts. 2.2-2.6, 3.1-3.7, 13;
+# Soutěžní řád FAČR (from 26.6.2026) §§ 14, 17: 30 rounds, then a title group (1-6), a placement play-off (7-10) and a survival group (11-16).
+schema: competition-rules/1
+league_id: 345
+competition: Czech Liga
+country: Czech Republic
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Ligová fotbalová asociace (LFA)
+    title: Rozpis celostátních soutěží LFA pro soutěžní ročník 2026/27
+    url: https://www.lfafotbal.cz/dokument/728-rozpis-celostatnich-soutezi-lfa-2026-2027
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 2.2, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.7, 13.1-13.4, Příloha II
+    sha256: 74ef5dba127db7fb38ef962251a8814853c1c3e1b6142a8610a11a6f27f22a6e
+  - publisher: Fotbalová asociace České republiky (FAČR)
+    title: Soutěžní řád FAČR (účinnost od 26. 6. 2026)
+    url: https://www.lfafotbal.cz/dokument/729-soutezni-rad-facr-ucinnost-od-26-6-2026
+    checked_at: 2026-12-21
+    applies_to: competitions from 26 June 2026
+    articles: § 14 (1), § 17 (3)-(4)
+    edition: s účinností od 26. 6. 2026
+    sha256: 2aa7ce271ab02c79e7f0c591f8f8531fdc97fbaa9b0b198ae4b830f8d018b883
+tournaments:
+  - key: season
+    name: Chance Liga
+    phases:
+      - key: zakladni_cast
+        name: Základní část
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - [12][0-9]", "Regular Season - 30"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - {criterion: fair_play, note: "higher place in the LFA Fair-play competition (Rozpis 3.1 criterion 7)"}
+            - lots
+          in_progress:
+            - goal_difference
+            - goals_for
+          h2h: {mode: once}
+          note: "Rozpis 3.1 ranks the table after the regular phase; while it is played, SŘ § 17 (4) applies goal difference then goals scored and the teams share the place."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Skupina O titul, note: "Rozpis 2.5.1"}
+          - {kind: next_phase, from: 7, to: 10, target: "Play-off o umístění (two-legged semi-finals 7v10 and 8v9, then a two-legged final)", note: "Rozpis 2.5.2: aggregate, extra time in the second leg, penalties"}
+          - {kind: next_phase, from: 11, to: 16, target: Skupina O záchranu, note: "Rozpis 2.5.3"}
+      - key: nadstavba
+        name: Nadstavba (Skupina O titul and Skupina O záchranu)
+        format: groups
+        rounds: ["Regular Season - 3[1-5]", "Championship Round - *", "Relegation Round - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        ranking: &final
+          tiebreakers:
+            - {criterion: official_decision, note: "Rozpis 3.2: 1 more points won in the regular phase; 2-4 head-to-head points, goal difference and goals in the regular-phase matches; 5-6 goal difference and goals over the whole competition; 7 Fair-play; 8 lots. Criterion 1 and the regular-phase scope of 2-4 are not schema criteria."}
+          in_progress:
+            - goal_difference
+            - goals_for
+          note: "Ties on total points after all regular and nadstavba matches; during the season SŘ § 17 (4)."
+        note: "Rozpis 2.5.1-2.5.3: each group plays once (Příloha II); clubs carry all points from the regular phase (no halving); the standing is table 'final'. The provider does not use these labels yet; 'Regular Season - 31' to '35' or 'Championship Round - *' / 'Relegation Round - *' are the labels expected."
+tables:
+  - key: final
+    name: Konečné pořadí 1. ligy
+    kind: aggregate
+    counts: ["season.zakladni_cast", "season.nadstavba"]
+    ranking: *final
+    zones:
+      - {kind: champion, from: 1, to: 1, target: Mistr ČR, note: "Rozpis 14.1"}
+      - {kind: continental, from: 1, to: 2, target: UEFA Champions League, note: "Rozpis 13.1"}
+      - {kind: continental, from: 3, to: 3, target: UEFA Europa League, note: "Rozpis 13.2, 13.4 (the Pohár FAČR winner takes the other Europa League place)"}
+      - {kind: continental, from: 4, to: 4, target: UEFA Conference League, conditional: true, note: "Rozpis 13.3-13.4: Europa League instead if the Pohár FAČR winner finishes 1st-3rd"}
+      - {kind: continental, from: 5, to: 5, target: UEFA Conference League, conditional: true, note: "Rozpis 13.4: only if the Pohár FAČR winner finishes 1st-4th"}
+      - {kind: relegation_playoff, from: 14, to: 15, target: baráž against the 2nd and 3rd of the Chance Národní Liga, note: "Rozpis 2.6, 3.7: two legs, aggregate, extra time in the second leg, penalties; 14th v 3rd, 15th v 2nd"}
+      - {kind: relegation, from: 16, to: 16, target: Chance Národní Liga, note: "Rozpis 3.5"}
+    note: "Rozpis 3.2-3.4: places 1-6 by the Skupina O titul and 11-16 by the Skupina O záchranu; places 7-10 come from the Play-off o umístění (final winner 7th, loser 8th, semi-final losers 9th-10th by regular-phase place), not from points."
+gaps:
+  - topic: tiebreak
+    reason: "Rozpis 3.2 breaks ties in the groups first on regular-phase points and on head-to-head in regular-phase matches only, which the schema cannot express; it is left to the caller (official_decision)."
+  - topic: playoff
+    reason: "The Play-off o umístění (places 7-10) and the baráž are not coded as phases: the provider's labels for them are not known; their rules are in the zone notes."
+  - topic: continental
+    reason: "The entry rounds of the UEFA places of Rozpis art. 13 follow UEFA's access list; not coded. The places themselves are coded as the Rozpis states them."
+  - topic: format
+    reason: "The provider does not use labels for the nadstavba yet; the patterns written are the expected ones."
