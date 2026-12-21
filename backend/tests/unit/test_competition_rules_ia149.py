@@ -59,7 +59,7 @@ def test_the_scenarios_and_the_profiles_read_them_and_no_shadow_version_is_left(
     lib = rl.library()
     coded = {f.rules.league_id for f in lib.files if f.rules.state == "coded"}  # scenario_store.live_seasons
     assert TORNEO in coded and COPA in coded
-    shadow = {(v["league_id"] if isinstance(v, dict) else int(str(v).split()[0])) for v in rl.summary(lib)["shadow_versions"]}
+    shadow = {int(str(v).split()[0]) for v in rl.summary(lib)["shadow_versions"]}  # «136 v1»
     assert TORNEO not in shadow and COPA not in shadow
     assert shadow == IA489_SHADOW, "IA-489: the first wave's versions whose computed table does not match the provider's yet"
 
@@ -196,4 +196,5 @@ def test_load_records_both_versions_and_has_no_shadow_left(capsys: pytest.Captur
     assert code == 0
     planned = out["planned"]
     assert isinstance(planned, list) and {TORNEO, COPA} <= {p["league_id"] for p in planned}
-    assert {int(str(x).split()[0]) if not isinstance(x, dict) else x["league_id"] for x in out["shadow_not_recorded"]} == IA489_SHADOW
+    shadow = out["shadow_not_recorded"]
+    assert isinstance(shadow, list) and {int(str(x["league_id"] if isinstance(x, dict) else str(x).split()[0])) for x in shadow} == IA489_SHADOW
