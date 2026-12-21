@@ -2,8 +2,8 @@
  * The profile of a player (plan maestro unificado, UX-156; maqueta 13), in tabs since UX-327 (Módulo de Jugadores, fase 2;
  * láminas J02 a J04 aprobadas por el dueño el 18-dic-2026): Resumen, Partidos, Estadísticas y Trayectoria. Since UX-335 the
  * sheets of fase 0 (BE-126) give the shots of «Temporada», the match sheet that opens (J03) and «Total · Por partido · Por
- * 90» with its families and splits (J04). Never shown here: a photo (his initials until the rights are settled), injuries or
- * any medical detail, the estimated line-up, the players' engine or player markets - all private. The shots in the form
+ * 90» with its families and splits (J04). Since UX-342 (decision of the owner of 21-dic) his photo and why he is out, as the
+ * provider gives them. Never shown here: the estimated line-up, the players' engine or player markets - all private. The shots in the form
  * (across competitions), the next match and his news still wait for their data.
  *
  * Shown only while FBI_PROFILES is on (`/auth/me`).
@@ -25,6 +25,8 @@ import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { countryFromEnglish } from "@/product/matches/country";
 import { RatingBadge } from "@/product/match/ui";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/injury";
+import { t as ts } from "@/product/shared/matchSheetsText";
 import { PlayerStatsHub } from "./stats/PlayerStatsHub";
 import { ageOf } from "./model";
 import { t } from "./profileText";
@@ -87,7 +89,8 @@ function Header({ d }: { d: PlayerDetail }) {
   return (
     <header className="space-y-4" data-testid="entity-header" data-kind="player">
       <div className="flex min-w-0 items-center gap-4">
-        <PlayerPhoto src={null} name={p.name} size={64} className="rounded-full" />
+        {/* the provider's photo (decision of the owner of 21-dic); initials when there is none or it fails */}
+        <PlayerPhoto src={p.photo_url ?? null} name={p.name} size={64} className="rounded-full" />
         <div className="min-w-0 flex-1">
           <p className="text-label text-muted-foreground" data-testid="player-position">
             {position ? t(`playerprofile.position.${position}`) : t("intelligence.entity.player")}
@@ -109,6 +112,7 @@ function Header({ d }: { d: PlayerDetail }) {
           ) : null}
         </div>
       </div>
+      <Availability d={d} />
       {facts.length > 0 ? (
         <dl className="grid grid-cols-3 gap-x-6 gap-y-3" data-testid="profile-facts">
           {facts.map((f) => (
@@ -129,6 +133,86 @@ function Header({ d }: { d: PlayerDetail }) {
         {t("playerprofile.compare")}
       </Link>
     </header>
+  );
+}
+
+/**
+ * «Baja» or «Duda» and why, with the match or the dates and the source (decision of the owner of 21-dic; UX-342). Nothing when the
+ * provider says nothing: «Apto» is never claimed.
+ */
+function Availability({ d }: { d: PlayerDetail }) {
+  const now = currentAbsence(d.absences?.data ?? [], d.sidelined?.data ?? []);
+  if (!now) return null;
+  const reason = injuryLabel(now.reason);
+  const when = [
+    now.fixtureAt
+      ? ts("matchsheets.availability.forMatch", { date: formatDate(now.fixtureAt) })
+      : null,
+    now.since
+      ? ts("matchsheets.availability.since", { date: formatDateYear(now.since, "UTC") })
+      : null,
+    now.until
+      ? ts("matchsheets.availability.until", { date: formatDateYear(now.until, "UTC") })
+      : null,
+  ].filter(Boolean);
+  return (
+    <div
+      className={cn(
+        "rounded-xl border px-3 py-2 text-sm",
+        now.state === "out" ? "border-negative/40 bg-negative/5" : "border-warning/40 bg-warning/5",
+      )}
+      data-testid="player-availability"
+      data-state={now.state}
+    >
+      <p className="font-semibold">
+        {ts(`matchsheets.availability.${now.state}`)}
+        {reason ? ` · ${reason}` : null}
+      </p>
+      {when.length > 0 ? (
+        <p className="text-caption text-muted-foreground">{when.join(" · ")}</p>
+      ) : null}
+      <p className="text-micro text-subtle-foreground">{ts("matchsheets.availability.source")}</p>
+    </div>
+  );
+}
+
+/** «Lesiones y bajas» of Trayectoria: the provider's list, newest first (UX-342). */
+function Injuries({ d }: { d: PlayerDetail }) {
+  const [all, setAll] = useState(false);
+  const rows = injuryHistory(d.sidelined?.data ?? []);
+  if (rows.length === 0) return <None text={ts("matchsheets.availability.historyNone")} />;
+  const shown = all ? rows : rows.slice(0, 8);
+  return (
+    <>
+      <ol className="space-y-2.5" data-testid="player-injuries">
+        {shown.map((s, i) => (
+          <li key={`${s.start}-${i}`} className="text-sm">
+            <span className="block font-semibold">{injuryLabel(s.type)}</span>
+            <span className="block text-caption text-muted-foreground">
+              {s.start && s.end
+                ? ts("matchsheets.availability.range", {
+                    from: formatDateYear(s.start, "UTC"),
+                    to: formatDateYear(s.end, "UTC"),
+                  })
+                : s.start
+                  ? ts("matchsheets.availability.from", { date: formatDateYear(s.start, "UTC") })
+                  : "—"}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {rows.length > 8 ? (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+        >
+          {ts("matchsheets.availability.more", { n: rows.length })}
+        </button>
+      ) : null}
+      <p className="text-caption text-subtle-foreground">{ts("matchsheets.availability.source")}</p>
+    </>
   );
 }
 
@@ -733,6 +817,9 @@ function CareerTab({ d }: { d: PlayerDetail }) {
       </Block>
       <Block title={t("playerprofile.trophies")}>
         <Trophies d={d} />
+      </Block>
+      <Block title={ts("matchsheets.availability.history")} testId="player-injuries-block">
+        <Injuries d={d} />
       </Block>
       <Block title={t("profiles.player.caps")} testId="player-caps">
         <p className="text-sm">

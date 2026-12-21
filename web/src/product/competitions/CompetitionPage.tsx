@@ -30,7 +30,7 @@ import type {
   LeaderListName,
 } from "@/lib/api/v1/types_center";
 import type { MatchSummary } from "@/lib/api/v1/types";
-import { useAuth, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
+import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
 import { FullTable } from "@/product/shared/StandingsTable";
 import { countryLabel } from "@/product/matches/country";
@@ -348,6 +348,8 @@ const LEADER_KINDS: readonly LeaderListName[] = [
 ];
 
 export function LeadersTab({ reference }: { reference: CompetitionReference }) {
+  // «Jugadores» (UX-339), with the shots, key passes, dribbles and rating PrediGol computes: one tap away while it is on
+  const { playersHub } = useUxFixSwitches();
   const lists = reference.leaders.status === "ok" ? reference.leaders.data : [];
   const kinds = LEADER_KINDS.filter((k) => lists.some((l) => l.kind === k && l.rows.length > 0));
   const [kind, setKind] = useState<LeaderListName | null>(null);
@@ -414,6 +416,17 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
         })}
       </ol>
       <p className="text-caption text-subtle-foreground">{t("competitions.leaders.source")}</p>
+      {playersHub ? (
+        <Link
+          to="/teams"
+          search={{ tab: "players", c: reference.competition_id } as never}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          data-testid="competition-leaders-hub"
+        >
+          {t("competitions.leaders.allPlayers")}
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </Link>
+      ) : null}
     </Block>
   );
 }

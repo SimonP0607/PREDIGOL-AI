@@ -115,7 +115,7 @@ describe("the leaders mix the provider's lists and PrediGol's, each as it is", (
     expect(formatValue(7.52, "mean", "es-CO")).toBe("7,52");
   });
 
-  test("the block names the source's rules and never draws a photo", async () => {
+  test("the block names the source's rules and draws the provider's photo", async () => {
     const lists = hubLists("total", PROVIDER, COMPUTED);
     const markup = await html(
       <LeadersBlock
@@ -132,8 +132,8 @@ describe("the leaders mix the provider's lists and PrediGol's, each as it is", (
     expect(markup).toContain("450 minutos o más");
     expect(markup).toContain("Valoración del proveedor, de 1 a 10.");
     expect(markup).toContain("solo en total");
-    expect(markup).not.toContain("<img");
-    expect(markup).not.toContain("media.example");
+    // the provider's photo, by the owner's decision of 21-dic (UX-342)
+    expect(markup).toContain('src="https://media.example/p.png"');
   });
 });
 
@@ -232,9 +232,9 @@ describe("the competitions, the address and the switch", () => {
     expect(nav).not.toContain("players_hub");
   });
 
-  test("no probability, photo or medical detail in the tab's code", () => {
+  test("no probability of a player in the tab's code", () => {
     const src = readFileSync(new URL("./PlayersHub.tsx", import.meta.url), "utf8");
-    for (const banned of ["photo_url", "probab", "sidelined", "injur", "absences"]) {
+    for (const banned of ["probab", "player_markets", "forecast"]) {
       expect(src.replace(/^ \*.*$/gm, "")).not.toContain(banned);
     }
   });

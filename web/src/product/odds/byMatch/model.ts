@@ -8,6 +8,7 @@ import type {
   BookmakerRef,
   CompetitionBadge,
   OddsBoardPage,
+  OddsBookLine,
   OddsBoardRow,
   OddsMarketInfo,
   OddsSelectionPrice,
@@ -185,4 +186,12 @@ export function competitionChips(
   return [...count.entries()]
     .map(([id, n]) => ({ id, name: competitions.get(id)?.name ?? "—", count: n }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/**
+ * How many houses price the line shown (UX-340; the owner's rule of 21-dic: a price is shown from the first house that publishes
+ * it, always). A house counts when it prices at least one selection of the line.
+ */
+export function housesOf(line: OddsBookLine): number {
+  return line.books.filter((b) => b.odds.some((o) => o !== null)).length;
 }

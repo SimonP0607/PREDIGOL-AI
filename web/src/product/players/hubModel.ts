@@ -43,6 +43,8 @@ export interface HubEntry {
   value: number;
   /** Minutes behind the figure; null when the source does not tell. */
   minutes: number | null;
+  /** The provider's photo (decision of the owner of 21-dic); null: initials. */
+  photo: string | null;
 }
 
 export interface HubList {
@@ -73,6 +75,7 @@ function fromProvider(kind: LeaderKind, list: LeaderList | undefined): HubList |
       team: r.team,
       value,
       minutes: r.minutes,
+      photo: r.photo_url,
     });
   }
   return entries.length ? { kind, mode: "total", minMinutes: 0, entries } : null;
@@ -98,6 +101,7 @@ function fromComputed(
       team: e.team?.name ?? null,
       value: e.value,
       minutes: e.minutes_with_data,
+      photo: null,
     })),
   };
 }

@@ -43,6 +43,7 @@ import "@/product/parlays/builderOptText";
 import "@/product/teams/teamTableText";
 import "@/product/picks/selectionsText";
 import "@/product/favorites/myBooksText";
+import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
 
 function keys(node: Catalog, prefix = ""): string[] {

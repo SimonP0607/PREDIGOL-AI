@@ -200,7 +200,6 @@ export function MatrixNotes({
   subjectOf,
   only,
   blockName,
-  priced = false,
   className,
 }: {
   module: MatrixModule;
@@ -211,8 +210,6 @@ export function MatrixNotes({
   only?: (market: MarketAvailability) => boolean;
   /** The words of a block (Noticias). */
   blockName?: (key: string) => string;
-  /** The markets it names are on screen with their price (Cuotas): see `UnavailableNotes`. */
-  priced?: boolean;
   className?: string;
 }): ReactNode {
   const { mode, availability } = useMatrixReading(module, fixtureId);
@@ -229,7 +226,7 @@ export function MatrixNotes({
   if (entries.length === 0) return null;
   return (
     <div data-testid={`matrix-note-${module}`} data-mode={mode}>
-      <UnavailableNotes entries={entries} priced={priced} className={className} />
+      <UnavailableNotes entries={entries} className={className} />
     </div>
   );
 }

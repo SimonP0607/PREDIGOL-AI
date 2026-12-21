@@ -2,8 +2,9 @@
 /** One match's markets and movement (UX-142, sheets C03 and C04): the book's order and the movement's four figures. */
 import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import type { MatchOddsBook, OddsBookMarket } from "@/lib/api/v1/types_odds_explorer";
+import type { MatchOddsBook, OddsBookLine, OddsBookMarket } from "@/lib/api/v1/types_odds_explorer";
 import { bookView, moveFacts } from "./MatchOdds";
+import { housesOf } from "./model";
 
 setLocale("es");
 
@@ -49,5 +50,27 @@ describe("a match's prices", () => {
       now: 2.05,
     });
     expect(moveFacts([])).toBeNull();
+  });
+});
+
+describe("how many houses price a line (UX-340; a price shows from the first house, 21-dic)", () => {
+  test("a house counts when it prices at least one selection; one house is enough", () => {
+    const line = (books: (string | null)[][]) =>
+      ({
+        line: null,
+        selections: [],
+        books: books.map((odds, i) => ({ bookmaker_id: i + 1, odds })),
+      }) as unknown as OddsBookLine;
+    expect(housesOf(line([["2.10", null, "3.40"]]))).toBe(1);
+    expect(
+      housesOf(
+        line([
+          ["2.10", "3.00"],
+          [null, null],
+          [null, "3.10"],
+        ]),
+      ),
+    ).toBe(2);
+    expect(housesOf(line([]))).toBe(0);
   });
 });

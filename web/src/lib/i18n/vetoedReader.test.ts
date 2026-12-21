@@ -35,6 +35,7 @@ import "@/product/news/frontText";
 import "@/product/news/itemText";
 import "@/product/match/marketsV3Text";
 import "@/product/favorites/myBooksText";
+import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
 
 /** Namespaces a reader's pages read: the first veto's list plus the ones it did not watch (AP-Q02). */
@@ -80,6 +81,7 @@ const READER = [
   "marketsv3",
   "transparencyindex",
   "mybooks",
+  "matchsheets",
   "playershub",
 ] as const;
 
