@@ -73,8 +73,9 @@ def test_a_known_discrepancy_is_recorded_once(world, monkeypatch: pytest.MonkeyP
     assert report.matches == 1 and report.errors == []
     rows = c.execute("SELECT module, subject, shown, matrix, reason FROM analytics.availability_discrepancies WHERE fixture_id = %s "
                      "ORDER BY module, subject", (fid,)).fetchall()
-    assert ("cuotas", "corners_over_under.FT.match", True, False, "menos_de_3_casas") in rows
-    assert report.written == len(rows) and report.by_module["cuotas"] == 1
+    # two houses: Cuotas shows the market and so does the matrix (the owner, 21-dic-2026; BE-134): no «cuotas» discrepancy any more
+    assert not [r for r in rows if r[0] == "cuotas"]
+    assert report.written == len(rows) and report.by_module.get("cuotas", 0) == 0
     again = availability_shadow.run(c, at=AT + timedelta(minutes=30), code_version="test")
     assert again.written == 0
     assert c.execute("SELECT count(*) FROM analytics.availability_discrepancies").fetchone() == (len(rows),)

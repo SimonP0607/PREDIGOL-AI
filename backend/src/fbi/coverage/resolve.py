@@ -23,7 +23,8 @@ own. Nothing is decided here that a module does not already decide: every state 
                                 (``fbi.market.settle_coverage``, Mi parlay's own test)
  7    ``modules``               Mi parlay: the verdict of every selection exactly as ``fbi.userdata.records.validate_parlay`` gives
                                 it for one leg (``fbi.market.eligibility.verdict`` is CALLED, never rewritten); Picks: only an
-                                ``evaluable`` market with a forecast; Cuotas: a price in force
+                                ``evaluable`` market with a forecast; Cuotas: a price of one house or more
+                                (the owner, 21-dic-2026: the houses compare, they never decide what is shown)
 ====  ========================  ==============================================================================================
 
 The states of a match are never stored: ``load`` reads what they rest on (one read of each table per match) and ``resolve`` is pure. The
@@ -351,7 +352,10 @@ def _market(inputs: MatchInputs, key: str, quotes: Sequence[CurrentQuote], selec
         False, refusals.most_common(1)[0][0] if refusals else "market_not_priced")
     picks = (ModuleVerdict(True) if state == "evaluable" and computed
              else ModuleVerdict(False, "MERCADO_NO_EVALUABLE" if state != "evaluable" else "SIN_PROBABILIDAD"))
-    cuotas = ModuleVerdict(True) if in_force else ModuleVerdict(False, "menos_de_3_casas" if quotes else "sin_precio")
+    # Decisión del dueño del 21-dic-2026 (BE-134): Cuotas shows a price from the first house that publishes it, in every market and
+    # always; the other houses are for comparing which one pays best, never a condition to show it. ``price_in_force`` (3 houses) stays
+    # the condition of Mi parlay (``fbi.market.eligibility``) and the fair price keeps its own 3 houses (IA-232).
+    cuotas = ModuleVerdict(True) if quotes else ModuleVerdict(False, "sin_precio")
     exists = bool(quotes) or bool(cell and cell.k > 0)
     reason = None
     if rule is None:
