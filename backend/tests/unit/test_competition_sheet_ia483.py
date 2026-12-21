@@ -30,8 +30,9 @@ def test_the_base_holds_to_its_schema_and_says_where_it_comes_from() -> None:
     s = BASE.sheets
     assert s.version >= 1 and s.checked_on < s.review_by and len(s.source) > 20 and len(BASE.sha256) == 64
     assert len(s.leagues) == len({e.league_id for e in s.leagues}) >= 104
+    assert len(s.competitions) == len({e.league_id for e in s.competitions}) >= 200  # IA-488: every tracked competition
     out, code = cli.cmd_check(cli.build_parser().parse_args(["check"]))
-    assert code == cli.OK and out["valid"] is True and out["leagues"] == len(s.leagues)
+    assert code == cli.OK and out["valid"] is True and out["leagues"] == len(s.leagues) and out["competitions"] == len(s.competitions)
 
 
 @pytest.mark.parametrize(("league", "division", "level"), [
@@ -51,12 +52,13 @@ def test_a_league_the_base_does_not_list_has_no_division() -> None:
 
 def test_heavy_press_is_said_of_a_mens_national_second_division_only() -> None:
     with pytest.raises(ValueError, match="heavy press"):
-        sh.LeagueEntry(league_id=1, name="Liga", country="Xx", division=1, pyramid="men", scope="national", press="high")
+        sh.LeagueEntry(league_id=1, name="Liga", country="Xx", official="Liga", kind="league", division=1, pyramid="men",
+                       scope="national", press="high", review_by=date(2027, 7, 1), unconfirmed=("source",))
 
 
 def test_an_invalid_base_is_refused(tmp_path: Path) -> None:
     bad = tmp_path / "sheets.yaml"
-    bad.write_text(sh.SHEETS_FILE.read_text(encoding="utf-8").replace("version: 1", "version: 0", 1), encoding="utf-8")
+    bad.write_text(sh.SHEETS_FILE.read_text(encoding="utf-8").replace("version: 2", "version: 0", 1), encoding="utf-8")
     with pytest.raises(sh.SheetError):
         sh.read(bad)
 
@@ -74,10 +76,10 @@ def test_the_sheet_says_what_is_known_and_what_is_not() -> None:
     assert bare.rules_status == "reglamento_no_codificado" and bare.rules_reason and {"rules", "zones"} <= set(bare.gaps)
 
     unknown = sh.sheet_of(row(999_999), today=TODAY, zones_reviewed=lambda _k: False)
-    assert unknown.division is None and unknown.level_by_division is None and "division" in unknown.gaps
+    assert unknown.division is None and unknown.level_by_division is None and {"division", "sheet"} <= set(unknown.gaps)
 
     cup = sh.sheet_of(row(999_998, kind="domestic_cup"), today=TODAY, zones_reviewed=lambda _k: False)
-    assert cup.zones_reviewed is None and "division" not in cup.gaps and "zones" not in cup.gaps
+    assert cup.zones_reviewed is None and "division" not in cup.gaps and "zones" not in cup.gaps and "sheet" in cup.gaps
 
     no_season = sh.sheet_of(row(39, season=None), today=TODAY)
     assert no_season.rules_reason == "no_season" and no_season.zones_reviewed is None

@@ -1,0 +1,69 @@
+# Russian Premier League (provider league 235), season 2026/27. Reglament of the Alfa-Bank Russian Premier League, season
+# 2026-2027 (RFS / RPL), arts. 4.5, 8.1 and 18. Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 235
+competition: Premier League
+country: Russia
+version: 1
+state: shadow
+pending: "IA-491: la tabla calculada ordena distinto que la del proveedor a equipos igualados; se activa cuando coincida."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Russian Football Union (RFS) / Russian Premier League (RPL)
+    title: Reglament of the Alfa-Bank Russian Premier League (Alfa-Bank Championship of Russia among Premier League clubs), season 2026-2027
+    url: https://www.rfs.ru/subject/1/documents/preview?documentId=2164
+    published: 2026-06-25
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 4.5.1-4.5.3.3, 4.7, 8.1, 18.1-18.5
+    sha256: 66222b4ece2ddb764ab6874f956e67a7854ce7afc371f54367fa31670a6a4414
+tournaments:
+  - key: season
+    name: Russian Premier League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 18.3, first criterion: results between the tied teams (points, wins, goal difference, goals scored)"}
+            - {criterion: h2h_goal_difference, note: "head-to-head wins come before this in art. 18.3 and are not representable; see gaps"}
+            - h2h_goals_for
+            - wins
+            - goal_difference
+            - goals_for
+            - away_wins
+            - away_goals_for
+            - {criterion: disciplinary_points, note: "yellow and red cards only: sending-off (incl. two yellows) 3, caution 1"}
+            - {criterion: playoff, when: complete, note: "art. 18.5: extra match (or tournament) between the teams for the final table, set by the RPL"}
+          in_progress:
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - wins
+            - goal_difference
+            - goals_for
+            - away_wins
+            - away_goals_for
+            - disciplinary_points
+            - {criterion: prior_phase_rank, note: "art. 18.4: position in the previous season's final table (current table only)"}
+          h2h: {mode: once}
+          note: "Art. 18.3: in the current table the head-to-head criterion is not applied to teams level on points that have not played an equal number of matches between them. For two teams the chain is exact (equal head-to-head points imply equal head-to-head wins)."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: relegation_playoff, from: 13, to: 14, target: "two-legged play-off (Perekhodnye Matchi) against the 4th and 3rd of the Pervaya Liga respectively", note: "art. 4.5.3; not played, or only by the 14th, when fewer eligible Pervaya Liga clubs (4.5.3.1, 4.5.3.3)"}
+          - {kind: relegation, from: 15, to: 16, target: Pervaya Liga, note: "art. 4.5.1"}
+gaps:
+  - topic: tiebreak
+    reason: "Art. 18.3 ranks head-to-head wins right after head-to-head points; the schema has no head-to-head wins criterion, so with three or more teams level the coded chain can differ. Whether head-to-head is recomputed among a subset is not stated."
+  - topic: tiebreak
+    reason: "In-season, head-to-head is skipped for teams that have not played an equal number of matches between them (art. 18.3); this condition is not representable and is not applied by the code. The previous-season position (18.4) for a club promoted from the Pervaya Liga is not stated."
+  - topic: playoff
+    reason: "The Perekhodnye Matchi are governed by a separate RFS regulation (art. 1 definitions), not read: how a level tie is decided and the provider's round labels are not coded, so the play-off phase is not written."
+  - topic: continental
+    reason: "The regulation fixes no continental places; not coded."

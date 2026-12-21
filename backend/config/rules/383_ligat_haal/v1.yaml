@@ -1,0 +1,69 @@
+# Ligat ha'Al / Ligat Winner (provider league 383), season 2026/27. IFA Championship Regulations (men), August 2026 version,
+# arts. 7, 49-52: 26 matches, then an upper play-off (1-6, two rounds) and a lower play-off (7-14, one round).
+schema: competition-rules/1
+league_id: 383
+competition: Ligat Ha'al
+country: Israel
+version: 1
+state: shadow
+pending: "IA-491: un club tiene 9 puntos menos en la tabla del proveedor (una sanción que no se ha leído); se activa cuando coincida."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Israel Football Association
+    title: Championship Regulations (men), August 2026 version
+    url: https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "arts. 7(a), 49, 50(a)-(c), 51, 52"
+    edition: "August 2026"
+tournaments:
+  - key: season
+    name: Ligat ha'Al
+    phases:
+      - key: regular
+        name: Regular season
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-6]"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking: &ifa
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 50(c)(1)-(2)"}
+            - {criterion: wins, note: "art. 50(c)(3)"}
+            - {criterion: goals_for, note: "art. 50(c)(4)"}
+            - {criterion: official_decision, note: "art. 50(c)(5): the same order on the matches between the tied clubs only (head-to-head wins have no criterion here, so the tie is left open); (6) two clubs still level for the title, relegation or a place in a competition: one deciding match, extra time and penalties; (7) at the end of the regular season, for the play-off draw: the tied clubs' places in the previous season"}
+          note: "Art. 50 ranks every league table; it does not distinguish the table while the season is played."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Upper play-off, note: "art. 52(a)(1)(a)"}
+          - {kind: next_phase, from: 7, to: 14, target: Lower play-off, note: "art. 52(a)(1)(b)"}
+      - key: upper_playoff
+        name: Upper play-off
+        format: league
+        rounds: ["Championship Round - *", "Championship Group - *"]
+        teams: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        ranking: *ifa
+        note: "art. 52(a)(2): two rounds, home and away; order set by the League and Cup Committee. The regulation does not say whether the regular-season points are kept. The provider does not use these labels yet; 'Championship Round - N' or 'Championship Group - N' is expected."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 52(b), art. 51(b): champion of Israel"}
+      - key: lower_playoff
+        name: Lower play-off
+        format: league
+        rounds: ["Relegation Round - *", "Relegation Group - *"]
+        teams: 8
+        schedule: single_round_robin
+        matches_per_team: 7
+        ranking: *ifa
+        note: "art. 52(a)(3): one round. The regulation does not say whether the regular-season points are kept. Labels not used by the provider yet; 'Relegation Round - N' or 'Relegation Group - N' is expected."
+        zones:
+          - {kind: relegation, last: 2, target: Liga Leumit, note: "art. 52(c): places 13 and 14 at the end of the lower play-off"}
+gaps:
+  - topic: table
+    reason: "Art. 52 says the clubs are ranked at the end of each play-off but not whether the regular-season points (or goals) are carried into it; the play-off tables are not to be read from their matches alone, nor with carried points."
+  - topic: tiebreak
+    reason: "Art. 50(c)(5) re-applies 'the same order of priorities' to the matches between the tied clubs (whether head-to-head points come first is not said, and head-to-head wins have no criterion in the schema); it is left open after goals scored, as are the deciding match (6) and the previous-season order for the play-off draw (7)."
+  - topic: continental
+    reason: "The regulation read does not allocate the UEFA places; they depend on the UEFA access list and the State Cup; not coded."

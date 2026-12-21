@@ -1,0 +1,81 @@
+# EFL Championship (provider league 40), season 2026/27. EFL Regulations 2026/27 (v3.1), regulations 5, 9 and 10.
+schema: competition-rules/1
+league_id: 40
+competition: Championship
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The English Football League
+    title: EFL Regulations 2026/27 (v3.1)
+    url: https://images.gc.eflservices.co.uk/8374c4e0-c95f-11f1-bbd2-73c36057a203.pdf
+    published: 2026-10-16
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: regs. 5.2, 9.1-9.9, 10.1.1, 10.1.2, 10.1.4 (with the guidance notes)
+tournaments:
+  - key: season
+    name: Championship
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 24
+        schedule: other
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "reg. 9.2: the League records of the tied clubs against each other"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - wins
+            - away_goals_for
+            - {criterion: disciplinary_points, note: "reg. 9.4-9.6: penalty points, caution 4, DOGSO 10, second caution 10, serious foul play/violent conduct/spitting/offensive language 12; the text says counted after 42 League matches"}
+            - {criterion: red_cards_fewer, note: "reg. 9.7: only sending-off offences carrying 12 penalty points"}
+            - {criterion: playoff, when: decisive, note: "reg. 9.8 deciding match(es); the guidance says in practice only for automatic promotion or relegation places"}
+          h2h: {mode: once}
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: Premier League, note: "reg. 10.1.1(b)"}
+          - {kind: playoff_place, from: 3, to: 8, target: Championship Play-Off Competition (winner promoted), note: "reg. 10.1.1(b), six clubs from 2026/27"}
+          - {kind: relegation, from: 22, to: 24, target: League One, note: "reg. 10.1.2(b)"}
+      - key: playoff_qf
+        name: Play-Off Quarter-Finals
+        format: knockout
+        rounds: ["Quarter-finals", "Play-offs - Quarter-finals", "Promotion Play-offs - Quarter-finals"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "5th v 8th and 6th v 7th, at the higher placed club (reg. 10.1.1 guidance)"
+        note: "New from 2026/27; the provider does not list these rounds yet, the labels are the ones expected. How a level match is decided is left to the Board (reg. 10.1.4) and is not coded."
+      - key: playoff_sf
+        name: Play-Off Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals", "Play-offs - Semi-finals", "Promotion Play-offs - Semi-finals"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: []
+          seeding: "3rd v the lowest ranked quarter-final winner, 4th v the highest ranked (re-seeded; reg. 10.1.1 guidance)"
+        note: "The provider does not list these rounds yet; the labels are the ones expected. Tie-deciding rules are left to the Board (reg. 10.1.4) and are not coded."
+      - key: playoff_final
+        name: Play-Off Final
+        format: knockout
+        rounds: ["Final", "Play-offs - Final", "Promotion Play-offs - Final"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "the two semi-final winners; the winner is promoted to the Premier League (reg. 10.1.1(b))"
+        note: "The provider does not list this round yet; the labels are the ones expected. Venue and tie-deciding rules are left to the Board (reg. 10.1.4) and are not coded."
+gaps:
+  - topic: format
+    reason: "The regulations fix 24 clubs (reg. 5.2) but not the fixture format or the number of matches; the provider lists 46 rounds. Schedule left as 'other'."
+  - topic: playoff
+    reason: "How a level play-off match or tie is decided (extra time, penalties) and the final's venue are for the Board (reg. 10.1.4) and are not in the regulations read."
+  - topic: tiebreak
+    reason: "Reg. 9.4 counts penalty points 'following the completion of 42 League matches' in a 46-match division; the exact window is unclear. Reg. 9.7 counts only 12-point sending-offs, which red_cards_fewer approximates."

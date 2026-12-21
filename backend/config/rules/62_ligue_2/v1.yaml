@@ -1,0 +1,72 @@
+# Ligue 2 (provider league 62), season 2026/27. LFP Règlement des Compétitions 2026/2027 (version of 08.09.2026), articles 518 to 519 ter.
+schema: competition-rules/1
+league_id: 62
+competition: Ligue 2
+country: France
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Ligue de Football Professionnel
+    title: Règlement des Compétitions de la LFP 2026/2027 (version du 08.09.2026)
+    url: https://www.lfp.fr/assets/26_27_Reglement_Competitions_08_09_2026_45d0881157.pdf
+    published: 2026-09-08
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 518, 518 bis, 518 ter, 519, 519 bis, 519 ter
+tournaments:
+  - key: season
+    name: Ligue 2
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - h2h_points
+            - h2h_goal_difference
+            - goals_for
+            - wins
+            - away_wins
+            - {criterion: disciplinary_points, note: "yellow card 1 point, red card 3 points; fewest wins"}
+            - lots
+          h2h: {mode: once, requires_all_played: true}
+          note: "Art. 518 ter: rules 2 and 3 (between them) apply only once both matches between the clubs are played; until then rules 4 to 7 apply in that order."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: Ligue 1, note: "art. 519, subject to the participation conditions of the Règlement Administratif"}
+          - {kind: playoff_place, from: 3, to: 5, target: "Ligue 2 play-offs, winner plays the barrage against the 16th of Ligue 1", note: "arts. 519, 519 ter 1"}
+          - {kind: relegation_playoff, from: 16, to: 16, target: two-legged barrage against the winner of the Ligue 3 accession play-off, note: "art. 519 bis"}
+          - {kind: relegation, from: 17, to: 18, target: Ligue 3, note: "art. 519 bis"}
+      - key: play_offs
+        name: Play-offs Ligue 2
+        format: knockout
+        rounds: ["Play-offs*", "Promotion Play-offs*", "Quarter-finals", "Semi-finals"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Round 1: 4th v 5th at the 4th; round 2: that winner at the 3rd. Single matches; level after normal time goes straight to penalties (art. 519 ter 1)"
+        note: "The provider does not list these rounds yet; the labels are the ones expected. The winner plays the Ligue 1 barrage, which the provider files under Ligue 1."
+      - key: barrage
+        name: Barrage d'accession-relégation Ligue 2 / Ligue 3
+        format: knockout
+        rounds: ["Relegation Play-offs*", "Final"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "16th of Ligue 2 v winner of the Ligue 3 accession play-off; first leg at the Ligue 3 club, return at the Ligue 2 club (arts. 519 bis, 519 ter 2)"
+        note: "The provider does not list these matches yet; the labels are the ones expected. Extra time is two periods of 15 minutes in the return leg."
+gaps:
+  - topic: promotion
+    reason: "Promotion is subject to the participation conditions of Title 1 of the Règlement Administratif (not read) and to repêchage decisions (art. 520); only the sporting places are coded."
+  - topic: seeding
+    reason: "The Ligue 3 club in the Ligue 2 barrage comes from the FFF's Ligue 3 play-off, which this regulation does not set."
+notes:
+  - "Art. 518 quater (early stop of the season: performance index, play-offs and barrages at the LFP's decision) is not coded."

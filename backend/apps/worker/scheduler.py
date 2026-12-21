@@ -2816,6 +2816,30 @@ def _exa_day_report_now() -> None:
                      refreshed=report.refreshed, no_refresh=len(report.no_refresh), version=exa_cuts.VERSION)
     except Exception as exc:
         log.error("ai.exa_cuts.day_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+    _competition_watch_now()
+
+
+def _competition_watch_now() -> None:
+    """IA-488 (Plan Maestro, first axis, 4.2): after the morning report, the competitions whose knowledge must be read again - an entry of
+    the sheet past its date, a new season the rules do not cover, a league that plays soon with its zones unread, a table the provider now
+    words otherwise than at its review (``fbi.ai.competition_watch``). A message only when there is something; read-only. Never raises."""
+    from fbi.ai import competition_watch
+    from fbi.competitions import card
+
+    try:
+        at = now()
+        with psycopg.connect(settings.database.psycopg_url, connect_timeout=5, autocommit=True,
+                             options="-c default_transaction_read_only=on -c statement_timeout=120000") as conn:
+            items = competition_watch.watch_items(conn, today=at.date())
+        if items is None:
+            log.warning("ai.competition_watch.unread", version=card.VERSION)
+            return
+        if items and _exa_send("Competiciones por revisar", card.text_watch(items)):
+            log.info("ai.competition_watch.sent", items=len(items), soon=sum(1 for w in items if w.next_days > 0), version=card.VERSION)
+        elif not items:
+            log.info("ai.competition_watch.none", version=card.VERSION)
+    except Exception as exc:
+        log.error("ai.competition_watch.failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 async def _exa_day_report() -> None:

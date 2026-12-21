@@ -1,0 +1,70 @@
+# A-League Men (provider league 188), season 2026/27. APL official web page "A-League Men 2026/27 Competition Rules Summary".
+schema: competition-rules/1
+league_id: 188
+competition: A-League
+country: Australia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Australian Professional Leagues
+    title: Official Documents and Rules, section 3 (A-League Men 2026/27 Competition Rules Summary)
+    url: https://aleagues.com.au/more/official-documents/
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "Competition Format - Regular Season; Procedures to Determine Placings after Regular Season; Competition Format - Finals Series; Procedures to Determine the Winner of Finals Matches; Elimination Finals; Semi Finals; Grand Final"
+tournaments:
+  - key: season
+    name: A-League Men
+    phases:
+      - key: regular
+        name: Regular Season
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 12
+        schedule: other
+        matches_per_team: 26
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - h2h_points
+            - h2h_goal_difference
+            - {criterion: fair_play, note: "lowest Fair Play Points"}
+            - away_goal_difference
+            - {criterion: official_decision, note: "next: away goals per away match, home goal difference, home goals per home match, then coin toss (two clubs) or lots (three or more); per-match criteria are not computed here, so the tie is left open"}
+          h2h: {mode: once}
+          note: "26 rounds; each club meets every other at least twice and some three times. The criteria are stated for the end of the Regular Season."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: Finals Series semi-finals}
+          - {kind: next_phase, from: 3, to: 6, target: "Finals Series elimination finals (3 v 6, 4 v 5)"}
+          - {kind: eliminated, from: 7, to: 12}
+      - key: elimination_finals
+        name: Elimination Finals
+        format: knockout
+        rounds: ["Elimination Finals"]
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "3rd v 6th and 4th v 5th, hosted by the 3rd and the 4th"}
+        note: "Label expected, not yet used by the provider for season 2026."
+      - key: semi_finals
+        name: Semi Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "1st v the lowest-ranked elimination final winner, 2nd v the highest-ranked; 1st and 2nd choose the leg they host; no away goals rule"}
+        note: "Label expected, not yet used by the provider for season 2026."
+      - key: grand_final
+        name: Grand Final
+        format: knockout
+        rounds: ["Final"]
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "the higher-placed finalist is the home club"}
+        note: "Label expected, not yet used by the provider for season 2026. The winner is the A-League Men Champion."
+gaps:
+  - topic: tiebreak
+    reason: "Only the end-of-season order is stated; the in-season order is not. Away goals per away match, home goal difference and home goals per home match are not coded (official_decision ends the list)."
+  - topic: continental
+    reason: "AFC places are not on the page read; not coded."
+  - topic: format
+    reason: "The source is the APL's official summary of the competition rules; the full regulation was not found published."

@@ -1,4 +1,5 @@
-"""The sheet of a competition (IA-483, Plan Maestro 4.1 and 4.2): what PrediGol knows about a competition in ONE reading, and what it does not.
+"""The sheet of a competition (IA-483, IA-488; Plan Maestro 4.1 and 4.2): what PrediGol knows about a competition in ONE reading, and what it
+does not.
 
 WHY
 ---
@@ -21,7 +22,17 @@ WHAT IT HOLDS
   is A, and so is a second division with heavy press; every other men's national league is B. A women's league, a regional championship, a cup and
   a competition without a sheet answer None: their level is the one they had.
 
-Nothing here reads the database, a model or the web, and nothing is inferred: a league the file does not list has no division.
+IA-488 (the owner's first axis, 21-dic-2026: «Cada competición debe tener una ficha estructurada»): the base covers every tracked
+competition, not only the leagues - 200 on 21-dic-2026, leagues, cups, super cups, continental, intercontinental and national-team
+competitions - and says of each its official name and its other names, its kind (a super cup and a friendly are kinds of their own: the
+catalogue's four types do not say them), its confederation (the international ones too, which the country «World» does not give), the body
+that runs it, how the season is decided (``format``, ``legs``, ``final_phase``), whether an annual table or averages decide places, whether
+reserve sides may play or go up, the competitions it is linked to (``feeds``: the division above and below, the continental competitions its
+places lead to, the super cup its winner plays), its official source and the date by which ITS entry must be read again (``review_by``).
+A field nobody could confirm is in ``unconfirmed``; the sheet lists it among the gaps. What the provider gives (teams, rounds, dates, tables,
+statistics) is not written here: ``fbi.competitions.card`` reads it from the database beside this sheet.
+
+Nothing here reads the database, a model or the web, and nothing is inferred: a competition the file does not list has no sheet.
 """
 
 from __future__ import annotations
@@ -32,20 +43,40 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from fbi.competitions import rules as rl
 
-SCHEMA: Final = "competition-sheets/1"
+SCHEMA: Final = "competition-sheets/2"
 SHEETS_FILE: Final = Path(__file__).resolve().parents[3] / "config" / "competitions" / "sheets.yaml"
 
 Pyramid = Literal["men", "women"]
 Scope = Literal["national", "regional"]
 ReviewState = Literal["annotated", "reviewed"]
 Level = Literal["A", "B"]
+Kind = Literal["league", "cup", "league_cup", "supercup", "continental_clubs", "continental_supercup", "intercontinental",
+               "national_teams", "national_teams_qualifiers", "friendlies"]
+"""What a competition is. ``league_cup``: a cup for the league's clubs only (EFL Cup, Taça da Liga); ``continental_supercup``: UEFA Super
+Cup, Recopa, CAF Super Cup; ``intercontinental``: the Club World Cup and the Intercontinental Cup."""
+Confederation = Literal["UEFA", "CONMEBOL", "CONCACAF", "CAF", "AFC", "OFC", "FIFA"]
+Format = Literal["league", "league_then_split", "league_then_playoffs", "split_season", "groups_then_knockout",
+                 "league_phase_then_knockout", "knockout", "single_match", "friendlies"]
+"""How the season is decided. ``league``: the table, nothing after it (a play-off against another division does not count);
+``league_then_split``: the table splits into groups that go on (championship and relegation groups); ``league_then_playoffs``: play-offs,
+a finals series, a liguilla or cuadrangulares decide the title or the competition's own promotion places; ``split_season``: two or more
+tournaments in one season, each with its champion (Apertura and Clausura); ``league_phase_then_knockout``: one league phase of all the
+teams (UEFA since 2024)."""
+Legs = Literal["single", "two_legged", "mixed"]
+Aggregate = Literal["annual_table", "averages", "annual_and_averages"]
+"""Tables beyond the season's own that decide places: an annual table of the season's tournaments, averages of several seasons."""
+Reserves = Literal["barred", "allowed"]
+"""Whether reserve and B sides may play in it (``allowed``) or may not play or go up from it (``barred``)."""
+Via = Literal["promotion", "relegation", "qualification", "winner"]
+Field_ = Literal["official", "aka", "kind", "organiser", "format", "legs", "final_phase", "aggregate", "reserves", "feeds", "source",
+                 "confederation"]
 
 
 class SheetError(ValueError):
@@ -56,52 +87,99 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
 
-class LeagueEntry(_Model):
+class Feed(_Model):
+    to: str = Field(min_length=2, max_length=120)
+    via: Via
+
+
+class Source(_Model):
+    publisher: str = Field(min_length=2, max_length=160)
+    url: str = Field(pattern=r"^https://[^\s]+$", max_length=300)
+
+
+class CompetitionEntry(_Model):
     league_id: int = Field(ge=1)
     name: str = Field(min_length=2, max_length=120)
+    """The provider's name, as the catalogue spells it."""
     country: str = Field(min_length=2, max_length=60)
-    division: int = Field(ge=1, le=12)
-    pyramid: Pyramid
-    scope: Scope
+    official: str = Field(min_length=2, max_length=160)
+    aka: tuple[str, ...] = Field(default=(), max_length=6)
+    kind: Kind
+    confederation: Confederation | None = None
+    organiser: str | None = Field(default=None, max_length=160)
+    division: int | None = Field(default=None, ge=1, le=12)
+    pyramid: Pyramid | None = None
+    scope: Scope | None = None
     press: Literal["high"] | None = None
-    note: str | None = Field(default=None, max_length=300)
+    format: Format | None = None
+    legs: Legs | None = None
+    final_phase: str | None = Field(default=None, max_length=300)
+    aggregate: Aggregate | None = None
+    reserves: Reserves | None = None
+    feeds: tuple[Feed, ...] = ()
+    source: Source | None = None
+    review_by: date
+    """The day by which this entry must be read again: two weeks after the provider's season ends, when the next one's format is known."""
+    unconfirmed: tuple[Field_, ...] = ()
+    note: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
-    def _press(self) -> LeagueEntry:
+    def _coherent(self) -> CompetitionEntry:
+        league = self.kind == "league"
+        if league and (self.division is None or self.pyramid is None or self.scope is None):
+            raise ValueError(f"{self.league_id}: a league says its division, its pyramid and its scope")
+        if not league and (self.division is not None or self.pyramid is not None or self.scope is not None or self.press is not None):
+            raise ValueError(f"{self.league_id}: only a league has a division")
         if self.press is not None and not (self.division == 2 and self.pyramid == "men" and self.scope == "national"):
             raise ValueError(f"{self.league_id}: heavy press is said of a men's national second division only")
+        if len(set(self.aka)) != len(self.aka) or self.official in self.aka:
+            raise ValueError(f"{self.league_id}: a name is listed twice")
+        if len(set(self.unconfirmed)) != len(self.unconfirmed):
+            raise ValueError(f"{self.league_id}: an unconfirmed field is listed twice")
+        if self.source is None and "source" not in self.unconfirmed:
+            raise ValueError(f"{self.league_id}: an entry without its official source says so (unconfirmed: source)")
         return self
 
 
+LeagueEntry = CompetitionEntry
+"""IA-483's name, kept for its readers."""
+
+
 class Sheets(_Model):
-    schema_: Literal["competition-sheets/1"] = Field(alias="schema")
+    schema_: Literal["competition-sheets/2"] = Field(alias="schema")
     version: int = Field(ge=1)
     checked_on: date
     review_by: date
     source: str = Field(min_length=20, max_length=400)
     review_state: ReviewState
     press_source: str = Field(min_length=20, max_length=400)
-    leagues: tuple[LeagueEntry, ...] = Field(min_length=1)
+    competitions: tuple[CompetitionEntry, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _coherent(self) -> Sheets:
-        ids = [e.league_id for e in self.leagues]
+        ids = [e.league_id for e in self.competitions]
         if len(set(ids)) != len(ids):
-            raise ValueError("a league id is listed twice")
+            raise ValueError("a competition id is listed twice")
         if self.review_by <= self.checked_on:
             raise ValueError("review_by comes after checked_on")
+        if any(e.review_by <= self.checked_on for e in self.competitions):
+            raise ValueError("an entry's review_by comes after checked_on")
         return self
 
+    @property
+    def leagues(self) -> tuple[CompetitionEntry, ...]:
+        return tuple(e for e in self.competitions if e.kind == "league")
 
-def _index(sheets: Sheets) -> dict[int, LeagueEntry]:
-    return {e.league_id: e for e in sheets.leagues}
+
+def _index(sheets: Sheets) -> dict[int, CompetitionEntry]:
+    return {e.league_id: e for e in sheets.competitions}
 
 
 @dataclass(frozen=True, slots=True)
 class Loaded:
     sheets: Sheets
     sha256: str
-    by_id: Mapping[int, LeagueEntry] = field(repr=False, compare=False, default_factory=dict)
+    by_id: Mapping[int, CompetitionEntry] = field(repr=False, compare=False, default_factory=dict)
 
 
 def read(path: Path = SHEETS_FILE) -> Loaded:
@@ -118,7 +196,7 @@ def loaded() -> Loaded:
     return read()
 
 
-def entry_of(league_id: int | None, *, base: Loaded | None = None) -> LeagueEntry | None:
+def entry_of(league_id: int | None, *, base: Loaded | None = None) -> CompetitionEntry | None:
     if league_id is None:
         return None
     return (base or loaded()).by_id.get(league_id)
@@ -132,14 +210,14 @@ def division_of(league_id: int | None, *, base: Loaded | None = None) -> int | N
 def level_for(league_id: int | None, *, base: Loaded | None = None) -> Level | None:
     """The research level a league's division gives, or None when the division says nothing of it (module docstring)."""
     e = entry_of(league_id, base=base)
-    if e is None or e.pyramid != "men" or e.scope != "national":
+    if e is None or e.kind != "league" or e.pyramid != "men" or e.scope != "national":
         return None
     if e.division == 1 or (e.division == 2 and e.press == "high"):
         return "A"
     return "B"
 
 
-Gap = Literal["division", "rules", "zones", "review"]
+Gap = Literal["sheet", "division", "rules", "zones", "review", "unconfirmed"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,11 +231,8 @@ class Sheet:
     gender: str | None
     age_group: str | None
     season: int | None
-    division: int | None
-    pyramid: Pyramid | None
-    scope: Scope | None
-    press: str | None
-    note: str | None
+    entry: CompetitionEntry | None
+    """The base's entry (identity, format, links, source), or None for a competition the base does not list."""
     rules_status: str
     """coded, or ``reglamento_no_codificado``."""
     rules_version: int | None
@@ -171,14 +246,42 @@ class Sheet:
     base_review_by: date
     base_review_state: ReviewState
     review_due: bool
+    """The base is past its date, or this entry is past its own ``review_by``."""
     gaps: tuple[Gap, ...]
-    """What is NOT known of it: the division (a league the base does not list), the rules (not coded for its season), the zones (not reviewed), and
-    ``review`` when the base itself is past its date or was never compared with the federation's document."""
+    """What is NOT known of it: its sheet (a competition the base does not list), the division (a league without one), the rules (not coded
+    for its season), the zones (not reviewed), ``review`` when the entry is past its date or was never compared with the organiser's
+    document, and ``unconfirmed`` when a field of the entry could not be confirmed."""
+
+    @property
+    def division(self) -> int | None:
+        return None if self.entry is None else self.entry.division
+
+    @property
+    def pyramid(self) -> Pyramid | None:
+        return None if self.entry is None else self.entry.pyramid
+
+    @property
+    def scope(self) -> Scope | None:
+        return None if self.entry is None else self.entry.scope
+
+    @property
+    def press(self) -> str | None:
+        return None if self.entry is None else self.entry.press
+
+    @property
+    def note(self) -> str | None:
+        return None if self.entry is None else self.entry.note
 
     def as_json(self) -> dict[str, Any]:
+        e = self.entry
+        identity: dict[str, Any] | None = None if e is None else {
+            "official": e.official, "aka": list(e.aka), "kind": e.kind, "confederation": e.confederation, "organiser": e.organiser,
+            "format": e.format, "legs": e.legs, "final_phase": e.final_phase, "aggregate": e.aggregate, "reserves": e.reserves,
+            "feeds": [f.model_dump() for f in e.feeds], "source": None if e.source is None else e.source.model_dump(),
+            "review_by": e.review_by.isoformat(), "unconfirmed": list(e.unconfirmed)}
         return {"league_id": self.league_id, "name": self.name, "country": self.country, "kind": self.kind, "quality_tier": self.quality_tier,
                 "gender": self.gender, "age_group": self.age_group, "season": self.season, "division": self.division, "pyramid": self.pyramid,
-                "scope": self.scope, "press": self.press, "note": self.note,
+                "scope": self.scope, "press": self.press, "note": self.note, "sheet": identity,
                 "rules": {"status": self.rules_status, "version": self.rules_version, "reason": self.rules_reason, "gaps": list(self.rules_gaps)},
                 "zones_reviewed": self.zones_reviewed, "level_by_division": self.level_by_division,
                 "base": {"version": self.base_version, "checked_on": self.base_checked_on.isoformat(),
@@ -204,9 +307,11 @@ def sheet_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[t
     zones: bool | None = None
     if kind == LEAGUE and season is not None and zones_reviewed is not None:
         zones = bool(zones_reviewed((league, season)))
-    due = today > b.sheets.review_by
+    due = today > b.sheets.review_by or (e is not None and today > e.review_by)
     gaps: list[Gap] = []
-    if kind == LEAGUE and e is None:
+    if e is None:
+        gaps.append("sheet")
+    if kind == LEAGUE and (e is None or e.division is None):
         gaps.append("division")
     if not coded:
         gaps.append("rules")
@@ -214,13 +319,13 @@ def sheet_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[t
         gaps.append("zones")
     if due or (e is not None and b.sheets.review_state != "reviewed"):
         gaps.append("review")
+    if e is not None and e.unconfirmed:
+        gaps.append("unconfirmed")
     return Sheet(
         league_id=league, name=str(row["name"]), country=None if row.get("country") is None else str(row["country"]), kind=kind,
         quality_tier=None if row.get("tier") is None else int(row["tier"]),
         gender=None if row.get("gender") is None else str(row["gender"]),
-        age_group=None if row.get("age_group") is None else str(row["age_group"]), season=season,
-        division=None if e is None else e.division, pyramid=None if e is None else e.pyramid, scope=None if e is None else e.scope,
-        press=None if e is None else e.press, note=None if e is None else e.note,
+        age_group=None if row.get("age_group") is None else str(row["age_group"]), season=season, entry=e,
         rules_status="coded" if coded else "reglamento_no_codificado",
         rules_version=answer.rules.version if isinstance(answer, rl.Coded) else None,
         rules_reason=answer.reason if isinstance(answer, rl.NotCoded) else ("no_season" if answer is None else None),
@@ -233,15 +338,22 @@ def sheet_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[t
 def coverage(sheets: list[Sheet]) -> dict[str, Any]:
     """How much is known, counted: per kind of competition, how many have each thing and how many lack it."""
     leagues = [s for s in sheets if s.kind == LEAGUE]
+    with_entry = [s for s in sheets if s.entry is not None]
     return {"competitions": len(sheets), "leagues": len(leagues),
+            "with_sheet": len(with_entry), "without_sheet": sorted(s.league_id for s in sheets if s.entry is None),
+            "kinds": {k: sum(1 for s in with_entry if s.entry is not None and s.entry.kind == k) for k in get_args(Kind)},
+            "with_confederation": sum(1 for s in with_entry if s.entry is not None and s.entry.confederation is not None),
+            "with_format": sum(1 for s in with_entry if s.entry is not None and s.entry.format is not None),
+            "with_source": sum(1 for s in with_entry if s.entry is not None and s.entry.source is not None),
+            "with_unconfirmed": sum(1 for s in with_entry if s.entry is not None and s.entry.unconfirmed),
             "leagues_with_division": sum(s.division is not None for s in leagues),
             "leagues_without_division": sorted(s.league_id for s in leagues if s.division is None),
             "rules_coded": sum(s.rules_status == "coded" for s in sheets),
             "leagues_zones_reviewed": sum(s.zones_reviewed is True for s in leagues),
             "level_by_division": {lv: sum(s.level_by_division == lv for s in leagues) for lv in ("A", "B")},
             "first_divisions": sum(s.division == 1 and s.pyramid == "men" and s.scope == "national" for s in leagues),
-            "review_due": any(s.review_due for s in sheets)}
+            "review_due": sorted(s.league_id for s in sheets if s.review_due)}
 
 
-__all__ = ["LEAGUE", "SCHEMA", "SHEETS_FILE", "LeagueEntry", "Loaded", "Sheet", "SheetError", "Sheets", "coverage", "division_of", "entry_of",
-           "level_for", "loaded", "read", "sheet_of"]
+__all__ = ["LEAGUE", "SCHEMA", "SHEETS_FILE", "CompetitionEntry", "Feed", "LeagueEntry", "Loaded", "Sheet", "SheetError", "Sheets", "Source",
+           "coverage", "division_of", "entry_of", "level_for", "loaded", "read", "sheet_of"]

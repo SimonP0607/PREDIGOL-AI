@@ -1,0 +1,65 @@
+# LaLiga Hypermotion, Segunda División (provider league 141), season 2026/27. RFEF competition norms 2026-2027, articles 13-17.
+schema: competition-rules/1
+league_id: 141
+competition: Segunda División
+country: Spain
+version: 1
+state: shadow
+pending: "IA-489: la tabla calculada ordena distinto que la del proveedor a equipos igualados (el desempate durante la temporada no está escrito); se activa cuando coincida."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Real Federación Española de Fútbol
+    title: Normas reguladoras y bases de competición de los Campeonatos Nacionales de Liga de Primera y Segunda División, temporada 2026-2027
+    url: https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_y_Segunda_Division.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 13, 14, 15, 16, 17
+    sha256: 35b0a9e4a011325a5dd1144b790cf986bdcdb33a2c2b1c4cf6fed7872d6146ac
+tournaments:
+  - key: season
+    name: Segunda División
+    phases:
+      - key: league
+        name: Liga regular
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 22
+        schedule: double_round_robin
+        matches_per_team: 42
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 17, more than two clubs: a table of the matches between them only; the next criterion only for two clubs still level in it"}
+            - h2h_goal_difference
+            - goal_difference
+            - goals_for
+            - fair_play
+            - {criterion: playoff, note: "match on neutral ground designated by the RFEF"}
+          tiebreakers_if_two:
+            - {criterion: h2h_goal_difference, note: "art. 17, two clubs"}
+            - goal_difference
+            - goals_for
+            - fair_play
+            - playoff
+          h2h: {mode: once}
+          note: "art. 17 speaks of the final classification; how the table is ordered while the season is played is not fixed there."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: Primera División, note: "art. 15.1-15.2; a reserve team (filial) cannot be promoted, its place goes to the next eligible club (art. 16.2)"}
+          - {kind: playoff_place, from: 3, to: 6, target: Play Off por el Ascenso a Primera División, note: "art. 14.B, 15.3; a reserve team cannot take part, its place goes to the next eligible club (art. 16.2)"}
+          - {kind: relegation, from: 19, to: 22, target: Primera Federación, note: "art. 15.5"}
+      - key: playoff
+        name: Play Off por el Ascenso a Primera División
+        format: knockout
+        rounds: ["*Play Offs*", "*Play-offs*", "*Play-Offs*"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, better_league_position]
+          seeding: "3rd v 6th and 4th v 5th, first leg at the lower placed; the winners meet, first leg at the lower placed; the winner is promoted (art. 14.B)"
+        note: "The provider does not use labels for these matches yet; the patterns are the labels expected. art. 14.B: after extra time, the better regular-season position goes through."
+gaps:
+  - topic: tiebreak
+    reason: "The norms give the tie-breakers of the final classification only (art. 17); the in-season order (with head-to-head incomplete) is not fixed by them."
+  - topic: playoff
+    reason: "The provider's round labels for the promotion play-off are not known yet; the phase's patterns are an expectation."

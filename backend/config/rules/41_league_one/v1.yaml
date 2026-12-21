@@ -1,0 +1,77 @@
+# EFL League One (provider league 41), season 2026/27. EFL Regulations 2026/27 (v3.1), regulations 5, 9 and 10.
+# Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 41
+competition: League One
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The English Football League
+    title: EFL Regulations 2026/27 (v3.1)
+    url: https://images.gc.eflservices.co.uk/8374c4e0-c95f-11f1-bbd2-73c36057a203.pdf
+    published: 2026-10-16
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: regs. 5.2, 9.1-9.9, 10.1.2 (with its guidance), 10.1.4
+    edition: v3.1
+    sha256: bd406b2ddce7d8f144c67f34fc51ab0c682bc1fdc64cf3abf0ae792b2a467dea
+tournaments:
+  - key: season
+    name: League One
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 24
+        schedule: other
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "reg. 9.2: the League records of the tied clubs against each other"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - wins
+            - away_goals_for
+            - {criterion: disciplinary_points, note: "reg. 9.4-9.6: penalty points, caution 4, DOGSO 10, second caution 10, serious foul play/violent conduct/spitting/offensive language 12; the text says counted after 42 League matches"}
+            - {criterion: red_cards_fewer, note: "reg. 9.7: only sending-off offences carrying 12 penalty points"}
+            - {criterion: playoff, when: decisive, note: "reg. 9.8 deciding match(es); the guidance says in practice only for automatic promotion or relegation places"}
+          h2h: {mode: once}
+          note: "Reg. 9.1 speaks of the end of the season; the regulations do not give a separate in-season order."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: Championship, note: "reg. 10.1.2(a)"}
+          - {kind: playoff_place, from: 3, to: 6, target: League One Play-Off Competition (winner promoted to the Championship), note: "reg. 10.1.2(a)"}
+          - {kind: relegation, from: 21, to: 24, target: League Two, note: "reg. 10.1.2(b), the four lowest; reg. 5.2 fixes 24 clubs"}
+      - key: playoff_sf
+        name: Play-Off Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals", "Play-offs - Semi-finals", "Promotion Play-offs - Semi-finals"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: []
+          seeding: "3rd v 6th and 4th v 5th; the higher placed club at home in the second leg unless the Board agrees otherwise (reg. 10.1.2 guidance)"
+        note: "The provider does not list these rounds yet; the labels are the ones expected. How a level tie is decided is left to the Board (reg. 10.1.4) and is not coded."
+      - key: playoff_final
+        name: Play-Off Final
+        format: knockout
+        rounds: ["Final", "Play-offs - Final", "Promotion Play-offs - Final"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "the two semi-final winners; the winner plays in the Championship next season (reg. 10.1.2(a))"
+        note: "The provider does not list this round yet; the labels are the ones expected. Venue and tie-deciding rules are left to the Board (reg. 10.1.4) and are not coded."
+gaps:
+  - topic: format
+    reason: "The regulations fix 24 clubs (reg. 5.2) but not the fixture format or the number of matches; the provider lists 46 rounds. Schedule left as 'other'."
+  - topic: playoff
+    reason: "How a level play-off match or tie is decided (extra time, penalties) and the final's venue are for the Board (reg. 10.1.4) and are not in the regulations read."
+  - topic: tiebreak
+    reason: "Reg. 9.4 counts penalty points 'following the completion of 42 League matches' in a 46-match division; the exact window is unclear. Reg. 9.7 counts only 12-point sending-offs, which red_cards_fewer approximates."
+notes:
+  - "Reg. 10.1.2(c): if the Championship has fewer than 20 clubs, the number promoted and relegated between it and League One is agreed between them; never certified from the table."

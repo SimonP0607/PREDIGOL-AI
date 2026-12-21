@@ -643,6 +643,11 @@ WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (303, 2026): frozenset({"relegation"}),
     (333, 2026): frozenset({"relegation"}),
     (887, 2026): frozenset({"relegation"}),
+    (305, 2026): frozenset({"europe"}),
+    (100, 2026): frozenset({"relegation"}),
+    (119, 2026): frozenset({"europe", "relegation"}),
+    (120, 2026): frozenset({"promotion", "relegation"}),
+    (207, 2026): frozenset({"europe", "relegation"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
 league id, season) - read in public sources and the day they were read. Nothing of such a zone is told: not the zone, not the distance to
@@ -687,7 +692,28 @@ IA-363 - the review of the zones of every league with matches in the five days o
   the limit of foreign players).
 * Second Division A of Egypt 2026-27 (887, 2026): the provider words the 18th to the 20th «Relegation». The season has 20 sides in one
   group, the top three go up and FOUR go down to the Second Division B (vetogate.com, 25-jul-2026, two pieces). The measurement told
-  «El Dakhleya es 16.º en la tabla, con 2 puntos de margen sobre los puestos de descenso directo» of a margin to the 18th."""
+  «El Dakhleya es 16.º en la tabla, con 2 puntos de margen sobre los puestos de descenso directo» of a margin to the 18th.
+
+IA-487 (Plan Maestro, first axis, 4.1) - the review of the 24 leagues whose season goes on and nobody had read, all read on 21-dic-2026:
+
+* Qatar Stars League 2026-27 (305, 2026): the provider words the 1st to the 3rd as AFC and Gulf places of 2027/28. The AFC has not fixed
+  Qatar's 2027/28 slots (nst.com.my, 21-abr-2026, «AFC has denied that allocations ... have been finalised»), and the season's article
+  gives another order (en.wikipedia «2026-27 Qatar Stars League»: 1st-2nd Elite, 3rd Two, 5th-6th Gulf). Its 11th (play-off) and 12th
+  (down) are as worded.
+* J3 League 2026-27 (100, 2026): the provider words the 19th «J3 League (Relegation)» and the 20th «Relegation». The J3-JFL exchange
+  depends on how many JFL clubs the J.League admits - none (no exchange), one or two (jleague.jp/outline/j3/, the case of two admitted
+  clubs and the case of none, when «no exchange between J3 and JFL clubs takes place») - and that is not known yet.
+* Danish Superliga 2026-27 (119, 2026): the provider words the 7th to the 12th «Relegation Playoffs». After 22 rounds the league splits
+  1st-6th and 7th-12th with the points carried, and the 11th and the 12th go down straight - no relegation play-off (en.wikipedia
+  «2026-27 Danish Superliga»: «Points and goals carried over in full», «Relegation to 1st Division» on the 11th and the 12th). Its
+  1st-6th «Play-offs» are the championship round: read as the next phase of the league, which it is. Nothing continental is worded.
+* Danish 1st Division 2026-27 (120, 2026): the provider words the 1st to the 6th «Promotion Play-offs» and the 7th to the 12th
+  «Relegation Playoffs». The top two go up and the bottom two go down (tvfodbold.dk, 17-nov-2026: «Top 2 rykker op i Superligaen»,
+  «Bund 2 rykker ned i 2. division»); whether the 3rd and the 10th play a play-off, the sources read disagree.
+* Swiss Super League 2026-27 (207, 2026): the provider words the 7th to the 12th «Relegation Play-offs». The 11th plays the Challenge
+  League's runner-up and the 12th goes down (en.wikipedia «2026-27 Swiss Super League»: «play against relegation (last place) and the
+  relegation play-off (second-to-last place)»; fclugano.com, 28-nov-2025): the 12th would read «playoff de descenso». The 1st-6th
+  «Play-offs» are the championship group of the five last rounds: read as the next phase of the league, which it is."""
 
 
 def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:
@@ -802,6 +828,30 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (2, 2026): "UEFA Champions League (World)",
     (3, 2026): "UEFA Europa League (World)",
     (475, 2027): "Paulista - A1 (Brazil)",
+    (318, 2026): "1. Division (Cyprus)",
+    (383, 2026): "Ligat Ha'al (Israel)",
+    (283, 2026): "Liga I (Romania)",
+    (218, 2026): "Bundesliga (Austria)",
+    (286, 2026): "Super Liga (Serbia)",
+    (172, 2026): "First League (Bulgaria)",
+    (235, 2026): "Premier League (Russia)",
+    (262, 2026): "Liga MX (Mexico)",
+    (263, 2026): "Liga de Expansión MX (Mexico)",
+    (99, 2026): "J2 League (Japan)",
+    (305, 2026): "Stars League (Qatar)",
+    (100, 2026): "J3 League (Japan)",
+    (119, 2026): "Superliga (Denmark)",
+    (120, 2026): "1. Division (Denmark)",
+    (207, 2026): "Super League (Switzerland)",
+    (58, 2026): "Non League Premier - Isthmian (England)",
+    (59, 2026): "Non League Premier - Northern (England)",
+    (931, 2026): "Non League Premier - Southern Central (England)",
+    (60, 2026): "Non League Premier - Southern South (England)",
+    (324, 2026): "I-League (India)",
+    (308, 2026): "Division 1 (Saudi-Arabia)",
+    (288, 2026): "Premier Soccer League (South-Africa)",
+    (306, 2026): "Second Division (Qatar)",
+    (506, 2026): "2. liga (Slovakia)",
 }
 """IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
 the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
@@ -838,7 +888,22 @@ four went down from it in 2025-26 (Curzon Ashton, Alfreton Town, Peterborough Sp
 finale réunissant les quatre premières équipes», «1er au 4e : demi-finale», «11e et 12e : relégation» (fr.wikipedia «Championnat de France
 féminin de football 2026-2027»), as the provider's words of 13-dic: «Promotion - Premiere Ligue Women (Play Offs: Semi-finals)» from the
 1st to the 4th, «Relegation - Seconde Ligue Women» on the 11th and the 12th. A season is added the day its zones are read against its own
-rules, with the source in the commit that adds it; a season is never added because the provider's words look right."""
+rules, with the source in the commit that adds it; a season is never added because the provider's words look right.
+
+IA-487, on 21-dic-2026 (the Plan Maestro's first axis): the 24 leagues whose season goes on and nobody had read, each against the rules of
+its 2026-27 season (``backend/docs/owner/IA_487_ZONAS_DE_24_LIGAS_REVISADAS.md`` gives every source). As worded: the 1. Division of Cyprus
+(the CFA's 2026/27 rules, art. 5 and 7: 14 sides, 6 and 8 after 26 rounds, the points kept, the last three of the second group down),
+Ligat Ha'Al (6 and 8 after 26 rounds), Liga I (6 and 10 after 30, the points halved), the Austrian Bundesliga (6 and 6 after 22, not
+halved from 2026-27), the Serbian SuperLiga (6 and 8 after 26; 11th to 14th down, the play-off for staying up abolished, danas.rs,
+16-jul-2026), the efbet League (the BFU's regulations of 24-jun-2026: groups of 4, 4 and 6 after 26 rounds, the 14th down), the Russian
+Premier League (15th and 16th down, 13th and 14th to play-offs), Liga MX (the top eight to the quarter-finals, the play-in abolished from
+the Apertura 2026, no relegation in 2026-27) and the Liga de Expansión MX (the top eight to the quarter-finals; no promotion: its
+«Promotion - Liga de Expansion MX (...)» is its own play-off), and the J2 League (jleague.jp/outline/j2/: two up, 3rd to 6th play-off,
+three down). Mended (``WITHHELD_ZONES``): the Qatar Stars League, the J3 League, the Danish Superliga and 1st Division and the Swiss Super
+League. Nine tables carry no words at all - the four step-3 leagues of England (champion up, 2nd to 7th play-off, 19th to 22nd down), the
+I-League (Mohammedan withdrawn on 1-dic-2026, its matches annulled), the Saudi First Division, South Africa's Premiership, Qatar's second
+tier (replaced by the QSL 2 in 2026-27) and the Slovak 2. liga: reviewed with no words, so a word the provider adds later is not told
+until it is read (``fbi.ai.reviewed_words``)."""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:

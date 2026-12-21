@@ -1,0 +1,58 @@
+# Ligue 1 (provider league 61), season 2026/27. LFP Règlement des Compétitions 2026/2027 (version of 08.09.2026), articles 518 to 519 ter.
+schema: competition-rules/1
+league_id: 61
+competition: Ligue 1
+country: France
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Ligue de Football Professionnel
+    title: Règlement des Compétitions de la LFP 2026/2027 (version du 08.09.2026)
+    url: https://www.lfp.fr/assets/26_27_Reglement_Competitions_08_09_2026_45d0881157.pdf
+    published: 2026-09-08
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 518, 518 bis, 518 ter, 519, 519 ter
+tournaments:
+  - key: season
+    name: Ligue 1
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - h2h_points
+            - h2h_goal_difference
+            - goals_for
+            - wins
+            - away_wins
+            - {criterion: disciplinary_points, note: "yellow card 1 point, red card 3 points; fewest wins"}
+            - lots
+          h2h: {mode: once, requires_all_played: true}
+          note: "Art. 518 ter: rules 2 and 3 (between them) apply only once both matches between the clubs are played; until then rules 4 to 7 apply in that order."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: relegation_playoff, from: 16, to: 16, target: two-legged barrage against the winner of the Ligue 2 play-offs, note: "art. 519"}
+          - {kind: relegation, from: 17, to: 18, target: Ligue 2, note: "art. 519"}
+      - key: barrage
+        name: Barrage d'accession-relégation
+        format: knockout
+        rounds: ["Final"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "16th of Ligue 1 v winner of the Ligue 2 play-offs (3rd-5th); first leg at the Ligue 2 club, return at the Ligue 1 club (art. 519 ter 2)"
+        note: "The provider labelled these matches 'Final' in 2025/26 (v1); expected the same this season. Extra time is two periods of 15 minutes in the return leg."
+gaps:
+  - topic: continental
+    reason: "UEFA places depend on the access list and the Coupe de France; the Règlement des Compétitions does not fix them. Not coded."
+notes:
+  - "Art. 518 quater (early stop of the season: performance index, play-offs and barrage at the LFP's decision) is not coded."
