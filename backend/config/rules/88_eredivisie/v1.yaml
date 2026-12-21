@@ -1,0 +1,88 @@
+# Eredivisie (provider league 88), season 2026/27. KNVB Reglement Wedstrijden Betaald Voetbal art. 17 (Reglementen Betaald
+# Voetbal, juli 2026), Promotie- en degradatieregeling 2026/'27, Reglement play-off Europees ticket 2026/'27 and Reglement
+# play-off promotie/degradatie 2026/'27. Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 88
+competition: Eredivisie
+country: Netherlands
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglementen Betaald Voetbal, juli 2026 (Reglement Wedstrijden Betaald Voetbal)
+    url: https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: Reglement Wedstrijden Betaald Voetbal art. 17 (1-4, 6)
+    edition: juli 2026
+    sha256: cac430075bf4ec86a958d706e1c26060bb01a9ce77d74a802ab5a2de94d6ccce
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Promotie- en degradatieregeling betaald voetbal seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30190/promotie--en-degradatieregeling-betaald-voetbal-seizoen-2026-27
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 2-7
+    edition: 01/08/2026
+    sha256: 44a3046885d1d79b0e19456ef700f255a0731c0c354b9e4644f9e7589c93c3c5
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglement play-off Europees ticket betaald voetbal seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30196/reglement-play-off-europees-ticket-seizoen-2026-27
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1-5
+    edition: 01/08/2026
+    sha256: 9b7849b8aa02af75c8d4f9bfa1961bfba9048ff02e383ea20d69d917093f0663
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglement play-off promotie/degradatie betaald voetbal seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30197/reglement-play-off-promotie-degradatie-2026-27
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 2-4
+    sha256: ecc65b475989d5da728fa03727afdb8a56ac8c1681406d389d21e146594279c1
+tournaments:
+  - key: season
+    name: Eredivisie
+    phases:
+      - key: league
+        name: Regular competition
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - {criterion: playoff, when: complete, note: "art. 17.4 a: a deciding match or series; for ties on places of the European-ticket or promotion/relegation play-off, fewest disciplinary points (yellow 1, red 3, second yellow 3) and then lots instead (POET art. 4.2, POPD art. 2)"}
+          in_progress:
+            - goal_difference
+            - goals_for
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+          in_progress_fallback: alphabetical
+          h2h: {mode: once}
+          note: "art. 17.1 (during the competition): level on points, more points dropped (verliespunten) ranks lower before goal difference - not a coded criterion, it only separates teams with different numbers of matches played; still level after head-to-head, alphabetical order of the club names. art. 17.4 (after the competition): the list above."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 17.6 a"}
+          - {kind: continental, from: 1, to: 1, target: UEFA Champions League league phase 2027/28, conditional: true, note: "POET art. 1.1, subject to the final UEFA access list 2027/28"}
+          - {kind: continental, from: 2, to: 2, target: UEFA Champions League third qualifying round 2027/28, conditional: true, note: "POET art. 1.2, subject to the UEFA access list"}
+          - {kind: continental, from: 3, to: 3, target: UEFA Europa League second qualifying round 2027/28, conditional: true, note: "POET art. 1.4; moves to the Europa League league phase or to 4th depending on the KNVB Beker winner (art. 2.2-2.3)"}
+          - {kind: playoff_place, from: 4, to: 7, target: play-off Europees ticket (UEFA Conference League second qualifying round), conditional: true, note: "POET art. 2.1; becomes 5-8, or the 8th replaces the cup winner, depending on the KNVB Beker winner (art. 2.2-2.4)"}
+          - {kind: relegation_playoff, from: 16, to: 16, target: play-off promotie/degradatie with six Eerste Divisie teams, note: "P/D art. 6; the 17th instead if a licence lapses before the end of the competition (art. 3)"}
+          - {kind: relegation, from: 17, to: 18, target: Eerste Divisie, note: "P/D art. 2"}
+        note: "Team count and schedule: the regulations read do not state them; 18 teams and 34 matches are the provider's season."
+gaps:
+  - topic: format
+    reason: "The documents read do not state the number of clubs or the double round robin; teams and schedule are the provider's season."
+  - topic: playoff
+    reason: "The European-ticket play-off (single-match semi-finals and final, extra time and penalties) and the promotion/relegation play-off (two-legged rounds) are not coded as phases: the provider's round labels for them are not known."
+  - topic: continental
+    reason: "All European places are stated subject to the final UEFA access list 2027/28 (POET art. 1) and shift with the KNVB Beker winner; the zones are conditional and never certified from the table."

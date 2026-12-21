@@ -56,7 +56,9 @@ def test_the_coverage_lists_the_84_tracked_leagues_each_coded_or_with_a_reason()
     coded = {c.league_id for c in lib.coverage.competitions if c.status == "coded"}
     # the five big European leagues, Colombia, Brazil, Argentina, MLS, Liga MX - and the Champions League among the cups; since IA-395
     # (the owner's cotejo, 15-dec-2026) Colombia's Primera B (240) and its Copa (241) too
-    assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2, 240, 241}
+    assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2, 240, 241,
+                     # IA-489 (21-dic-2026): the first wave of the Plan Maestro's first axis whose computed table matches the provider's
+                     62, 94, 179, 88, 79, 188}
     libertadores = lib.coverage.entry(13)
     assert libertadores is not None and libertadores.status == "not_coded" and libertadores.reason == "source_unreachable"
 
@@ -87,9 +89,9 @@ def test_a_competition_without_a_file_is_reglamento_no_codificado_with_the_cover
 
 
 def test_a_season_the_file_does_not_cover_is_not_coded_never_borrowed_from_another_season() -> None:
-    answer = rl.rules_for(61, 2026)  # Ligue 1: only the 2025/26 regulation was read
+    answer = rl.rules_for(61, 2027)  # Ligue 1: the 2025/26 (v1) and 2026/27 (v2, IA-489) regulations were read
     assert isinstance(answer, rl.NotCoded) and answer.reason == "season_not_covered"
-    assert isinstance(rl.rules_for(61, 2025), rl.Coded)
+    assert isinstance(rl.rules_for(61, 2025), rl.Coded) and isinstance(rl.rules_for(61, 2026), rl.Coded)
     assert isinstance(rl.rules_for(239, 2025), rl.NotCoded)  # Colombia: only 2026
 
 
@@ -219,5 +221,5 @@ def test_two_versions_cannot_answer_for_the_same_season_on_the_same_days(tmp_pat
 def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -> None:
     lib = rl.Library.read()
     s = rl.summary(lib, {39: "Premier League", 777777: "Not listed"})
-    assert s["leagues"] == 84 and s["leagues_coded"] == 11 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395
+    assert s["leagues"] == 84 and s["leagues_coded"] == 17 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395; 17 since IA-489
     assert s["not_coded_by_reason"]["source_unreachable"] == 1
