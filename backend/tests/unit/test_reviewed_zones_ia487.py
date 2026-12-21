@@ -17,7 +17,7 @@ SIZE = {(318, 2026): 14, (383, 2026): 14, (283, 2026): 16, (218, 2026): 12, (286
 TITLE_ONLY = {1: ("title", "title")}
 EIGHT = dict.fromkeys(range(1, 9), ("playoff", "playoff"))
 SIX = dict.fromkeys(range(1, 7), ("playoff", "playoff"))
-TOLD: dict[tuple[int, int], dict[int, tuple[str, str | None]]] = {
+TOLD: dict[tuple[int, int], dict[int, tuple[str, str]]] = {
     (318, 2026): TITLE_ONLY,  # the two groups after the split are no places (IA-297, IA-356)
     (383, 2026): TITLE_ONLY,
     (283, 2026): TITLE_ONLY,
