@@ -394,6 +394,7 @@ export function useUxFixSwitches(): {
   myBooks: boolean;
   stakes: boolean;
   trendBuilder: boolean;
+  playersHub: boolean;
 } {
   const u = useContext(AuthContext)?.user;
   return {
@@ -403,6 +404,7 @@ export function useUxFixSwitches(): {
     myBooks: u?.my_books === true,
     stakes: u?.stakes === true,
     trendBuilder: u?.trend_builder === true,
+    playersHub: u?.players_hub === true,
   };
 }
 

@@ -14,6 +14,7 @@ PAIRS = (
     ("FBI_MY_BOOKS", "my_books", switches.my_books_on),
     ("FBI_STAKES", "stakes", switches.stakes_on),
     ("FBI_TREND_BUILDER", "trend_builder", switches.trend_builder_on),
+    ("FBI_PLAYERS_HUB", "players_hub", switches.players_hub_on),
 )
 
 

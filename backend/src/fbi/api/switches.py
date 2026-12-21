@@ -215,6 +215,9 @@ STAKES: Final = "FBI_STAKES"
 TREND_BUILDER: Final = "FBI_TREND_BUILDER"
 """The parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, after Intelligence validates contract C-18."""
 
+PLAYERS_HUB: Final = "FBI_PLAYERS_HUB"
+"""The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026): OFF while the line is absent, ``=1`` turns it on (the API recreated). PM turns it on in an announced window, once UX's screen is deployed; the UX session verifies it as a reader."""
+
 CALENDAR_FEED: Final = "FBI_CALENDAR_FEED"
 """A reader's subscribable calendar of the teams they follow (plan PM, PM-14-06; BE-084): OFF while the line is absent - every route of
 ``fbi.api.routers.calendar_feed`` answers 404, the secret links included - and ``=1`` opens them (the API recreated). Turned on only
@@ -448,6 +451,11 @@ def stakes_on() -> bool:
 def trend_builder_on() -> bool:
     """Whether the parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7) is on (``FBI_TREND_BUILDER``, off by default)."""
     return user_switch(TREND_BUILDER, default=False)
+
+
+def players_hub_on() -> bool:
+    """Whether the section «Jugadores» beside «Equipos» (módulo Jugadores, fase 3; lámina J01) is on (``FBI_PLAYERS_HUB``, off by default)."""
+    return user_switch(PLAYERS_HUB, default=False)
 
 def calendar_feed_on() -> bool:
     """Whether readers get the subscribable calendar (``FBI_CALENDAR_FEED``, off by default)."""
