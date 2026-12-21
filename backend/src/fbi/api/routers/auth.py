@@ -69,6 +69,7 @@ from fbi.api.switches import (
     parlay_markets_v2_on,
     player_markets_on,
     player_profile_extras_on,
+    players_hub_on,
     prob_icons_on,
     profiles_on,
     reader_odds_on,
@@ -138,6 +139,7 @@ def me_of(p: Principal, row: dict[str, Any] | None = None) -> Me:
         expected_table=expected_table_on(),
         stakes=stakes_on(),
         trend_builder=trend_builder_on(),
+        players_hub=players_hub_on(),
         transparency_export=transparency_export_on(),
         matrix_modules=MatrixModules(**{m: matrix_mode(m) for m in MATRIX_MODULES}),
     )

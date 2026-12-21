@@ -1,0 +1,64 @@
+{
+  "title": "Teams and players",
+  "tabs": {
+    "label": "Teams or players",
+    "teams": "Teams",
+    "players": "Players"
+  },
+  "filters": {
+    "competition": "Competition",
+    "team": "Team",
+    "teamAll": "All teams",
+    "position": "Position",
+    "positionAll": "All",
+    "nationality": "Nationality",
+    "nationalityAll": "All"
+  },
+  "search": "Search for a player",
+  "results": "Players found",
+  "none": "No players for «{q}».",
+  "noneFiltered": "No player with those filters.",
+  "leaders": {
+    "title": "Leaders",
+    "season": "Season {season}",
+    "matches": "{n} matches with player statistics",
+    "choose": "Choose the list",
+    "mode": "Total or per 90 minutes",
+    "total": "Total",
+    "per90": "Per 90 minutes",
+    "more": "See all {n}",
+    "fewer": "See fewer",
+    "minutes": "{n} min",
+    "kind": {
+      "goals": "Goals",
+      "shots_on_target": "Shots on target",
+      "assists": "Assists",
+      "shots_total": "Shots",
+      "passes_key": "Key passes",
+      "dribbles_success": "Dribbles",
+      "rating": "Rating",
+      "cards": "Yellow cards"
+    },
+    "ties": "Equal values share a place.",
+    "per90Rule": "«Per 90 minutes» and the rating only count players with {n} minutes or more.",
+    "providerOnly": "Goals, assists and yellow cards are the provider's lists: total only.",
+    "none": "This competition does not publish player statistics this season.",
+    "noneMore": "You see the goals, assists and yellow cards the provider gives; what does not arrive is never shown as 0.",
+    "empty": "No leaders in this competition yet."
+  },
+  "squad": {
+    "title": "{team} squad",
+    "count": "{n} players",
+    "player": "Player",
+    "apps": "Apps",
+    "minutes": "Min",
+    "goals": "G",
+    "assists": "A",
+    "rating": "Rtg",
+    "sortBy": "Sort by {col}",
+    "legend": "Tap a header to sort. «Rtg»: the provider's mean rating. «—»: the league does not give it.",
+    "none": "This team has no players loaded yet."
+  },
+  "hint": "Choose a team to see its squad, or search for a player by name.",
+  "updated": "Figures updated when each match ends."
+}
