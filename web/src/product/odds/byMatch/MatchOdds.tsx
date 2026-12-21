@@ -31,6 +31,8 @@ import { selectionLabel, type Sides } from "../explorer/selections";
 import { movementLines, moveSummary } from "../explorer/history";
 import { timeExtent } from "../movement";
 import type { MovePoint } from "../movement";
+import { housesOf } from "./model";
+import { t as ts } from "@/product/shared/matchSheetsText";
 
 const MovementChart = lazy(() => import("../explorer/MovementChart"));
 
@@ -97,7 +99,15 @@ function MarketCard({
       data-testid="match-odds-market"
       data-market={m.info.key}
     >
-      <h3 className="text-subheading">{marketTitle(m.info)}</h3>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-subheading">{marketTitle(m.info)}</h3>
+        <span
+          className="numeric shrink-0 text-caption text-muted-foreground"
+          data-testid="match-odds-houses"
+        >
+          {ts("matchsheets.houses", { count: housesOf(line) })}
+        </span>
+      </div>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr className="text-left text-label text-subtle-foreground">
@@ -176,7 +186,7 @@ function Markets({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
     return <p className="text-sm text-muted-foreground">{t("odds.byMatch.sheet.noBook")}</p>;
   return (
     <div className="space-y-3">
-      <MatrixNotes module="odds" fixtureId={fixtureId} subjectOf={(m) => titleOf(m.key)} priced />
+      <MatrixNotes module="odds" fixtureId={fixtureId} subjectOf={(m) => titleOf(m.key)} />
       <label className="relative block">
         <span className="sr-only">{t("odds.byMatch.sheet.search")}</span>
         <Search

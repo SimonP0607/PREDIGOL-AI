@@ -16,6 +16,7 @@ import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { sectionCodeText } from "@/components/system/sectionCode";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
+import { injuryLabel } from "@/product/shared/injury";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
 import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormChip } from "./model";
 import { captionLabels } from "./tableLabel";
@@ -640,7 +641,9 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                         className="text-caption text-muted-foreground"
                         title={a.reason ?? undefined}
                       >
-                        {t(`match.absences.reason.${absenceReason(a.reason)}`)}
+                        {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
+                        {injuryLabel(a.reason) ??
+                          t(`match.absences.reason.${absenceReason(a.reason)}`)}
                       </span>
                       <span
                         className={cn(

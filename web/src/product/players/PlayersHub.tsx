@@ -7,7 +7,7 @@
  *   passes, dribbles and mean rating from the match sheets (BE-127), in «Total · Por 90 minutos» (450 minutes or more);
  * - a team's squad as a table that sorts by column (GET /players?team_id).
  * J01's «Destacados de la fecha» and the table «Explorar» of a whole competition wait for their data (no endpoint yet): they are
- * not drawn. No photo (the monogram stays until the lawyer answers), no medical detail and no probability of a player.
+ * not drawn. Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDown, ChevronRight, Search, Trophy } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { fieldVariants } from "@/components/ui/field";
+import { PlayerPhoto } from "@/components/football/Logos";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { PlayerSummary } from "@/lib/api/v1/types_center";
@@ -65,21 +66,9 @@ function nationLabel(english: string): string {
   return countryFromEnglish(english) ?? english;
 }
 
-function Monogram({ name }: { name: string }) {
-  const letters = name
-    .split(/[\s.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-  return (
-    <span
-      aria-hidden
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-elevated text-caption font-semibold text-muted-foreground"
-    >
-      {letters || "·"}
-    </span>
-  );
+/** The provider's photo (decision of the owner of 21-dic; UX-342), his initials when there is none or it fails. */
+function Face({ name, photo }: { name: string; photo?: string | null | undefined }) {
+  return <PlayerPhoto src={photo ?? null} name={name} size={36} className="shrink-0" />;
 }
 
 function PlayerLink({
@@ -164,7 +153,7 @@ export function LeadersBlock({
             <span className="numeric w-6 shrink-0 text-caption text-muted-foreground">
               {e.rank}
             </span>
-            <Monogram name={e.name} />
+            <Face name={e.name} photo={e.photo} />
             <PlayerLink id={e.playerId} className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{e.name}</span>
               <span className="block truncate text-caption text-muted-foreground">
@@ -385,7 +374,7 @@ function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
               params={{ playerId: String(p.id) }}
               className="flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-elevated"
             >
-              <Monogram name={p.name} />
+              <Face name={p.name} photo={p.photo_url} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{p.name}</span>
                 <span className="block truncate text-caption text-muted-foreground">

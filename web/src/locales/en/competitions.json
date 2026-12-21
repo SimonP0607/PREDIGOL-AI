@@ -134,7 +134,8 @@
       "topyellowcards": "Yellow cards",
       "topredcards": "Red cards"
     },
-    "source": "Source: the leaders the data provider publishes."
+    "source": "Source: the leaders the data provider publishes.",
+    "allPlayers": "More leaders in Players: shots, key passes, dribbles and rating"
   },
   "coverage": {
     "title": "What data PrediGol has",

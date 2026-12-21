@@ -134,7 +134,8 @@
       "topyellowcards": "Amarillas",
       "topredcards": "Rojas"
     },
-    "source": "Fuente: los líderes que publica el proveedor de datos."
+    "source": "Fuente: los líderes que publica el proveedor de datos.",
+    "allPlayers": "Más líderes en Jugadores: tiros, pases clave, regates y valoración"
   },
   "coverage": {
     "title": "Qué datos tiene PrediGol",

@@ -322,45 +322,20 @@ function GroupLine({ group }: { group: UnavailableGroup }) {
  */
 export function UnavailableNotes({
   entries,
-  priced = false,
   className,
 }: {
   entries: ReadonlyArray<{ subject: string; state: Unavailable | null }>;
-  /**
-   * The subjects are on screen with their price (Cuotas' sheet lists only the markets of its book). A market whose price is not in
-   * force (fewer than three houses) is then not «aún no disponible»: the reader sees its price (decision of the owner, 20-dic).
-   */
-  priced?: boolean;
   className?: string | undefined;
 }) {
-  const fewHouses = (s: Unavailable | null) =>
-    priced && s?.kind === "pendiente" && s.step === "cuota";
-  const few = [...new Set(entries.filter((e) => fewHouses(e.state)).map((e) => e.subject))];
-  const groups = groupUnavailable(priced ? entries.filter((e) => !fewHouses(e.state)) : entries);
-  if (groups.length === 0 && few.length === 0) return null;
-  // the line of the few houses goes where the pending one would, before «en revisión»
-  const before = groups.filter((g) => g.kind !== "en_revision");
-  const after = groups.filter((g) => g.kind === "en_revision");
+  const groups = groupUnavailable(entries);
+  if (groups.length === 0) return null;
   return (
     <aside
       aria-label={t("availability.notesLabel")}
       data-testid="unavailable-notes"
       className={cn("space-y-2", className)}
     >
-      {before.map((g) => (
-        <GroupLine key={g.kind} group={g} />
-      ))}
-      {few.length > 0 ? (
-        <p
-          data-unavailable="pendiente"
-          data-testid="unavailable-few-houses"
-          className="flex items-start gap-2 text-caption text-muted-foreground"
-        >
-          <Clock aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>{t("availability.pending.fewHouses", { subjects: listText(few) })}</span>
-        </p>
-      ) : null}
-      {after.map((g) => (
+      {groups.map((g) => (
         <GroupLine key={g.kind} group={g} />
       ))}
     </aside>
