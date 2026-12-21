@@ -5,7 +5,8 @@ The five markets of today (1X2, OU, BTTS, AH, DC of the match, full time) keep e
 quarter line. With ``FBI_PARLAY_MARKETS_V2`` on, a selection of any other market is taken when its market has a settlement rule of
 IA-070 (``fbi.market.rules.rule_for``), the catalogue does not hold it ``no_ofrecer``, the match's competition season records what
 the rule settles on (``fbi.market.settle_coverage``, 80 % of its finished matches), at least ``MIN_BOOKS`` houses price it now, and
-its line is not a quarter. Nothing here changes Mi parlay's other rules (two to ten legs, one per match, the outlier price).
+its line is not a quarter. One house is enough (``PARLAY_MIN_BOOKS``; the owner, 21-dic-2026, BE-135): the other houses only
+choose the best price. Nothing here changes Mi parlay's other rules (two to ten legs, one per match, the outlier price).
 """
 
 from __future__ import annotations
@@ -22,6 +23,11 @@ from fbi.odds.quote_taxonomy import BetSpec, extracted_specs
 
 CORE: Final = frozenset({"1X2", "OU", "BTTS", "AH", "DC"})
 MIN_BOOKS: Final = 3
+"""Houses for a market's coverage grade of the matrix (``fbi.coverage.levels``): comparing prices, never a condition to show one."""
+PARLAY_MIN_BOOKS: Final = 1
+"""Houses Mi parlay needs to take a selection: one (decisión del dueño del 21-dic-2026, BE-135: «Mi parlay debe aceptar una selección
+desde que la publica una sola casa»; until then 3). Below it - no house prices the selection now - the reason stays ``menos_de_3_casas``,
+the contract's word for a selection without enough houses."""
 
 
 def quarter_line(line: Decimal) -> bool:
@@ -57,7 +63,7 @@ def verdict(spec: BetSpec, *, line: Decimal, books: int, state: str, started: bo
         return Verdict(False, "no_ofrecer", rule)
     if covered is not None and not covered(rule):
         return Verdict(False, "sin_cobertura", rule)
-    if books < MIN_BOOKS:
+    if books < PARLAY_MIN_BOOKS:
         return Verdict(False, "menos_de_3_casas", rule)
     if quarter_line(line):
         return Verdict(False, "linea_de_cuarto", rule)

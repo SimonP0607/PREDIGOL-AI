@@ -78,10 +78,15 @@ def test_a_market_out_of_the_catalogue_or_a_wrong_word_is_refused(priced: None) 
     assert records._catalogue_leg(None, _leg("Home"), _fixture(), AT, policy)[0] == "invalid_selection"  # type: ignore[arg-type]
 
 
-def test_fewer_than_three_houses_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_one_house_is_enough_and_none_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-135 (decisión del dueño del 21-dic-2026): «Mi parlay debe aceptar una selección desde que la publica una sola casa»; until then
+    fewer than three were refused. With no house pricing the selection it is still refused."""
     quotes = [_quote(1, "Over", "1.9"), _quote(1, "Under", "1.9")]
     monkeypatch.setattr("fbi.market.in_force.book", lambda conn, fid: SimpleNamespace(quotes=quotes))
     policy = records.MarketPolicy(enabled=True, state_of=lambda bet: "en_calibracion")
+    refused, price = records._catalogue_leg(None, _leg(), _fixture(), AT, policy)  # type: ignore[arg-type]
+    assert refused is None and price is not None and price["n_bookmakers"] == 1
+    monkeypatch.setattr("fbi.market.in_force.book", lambda conn, fid: SimpleNamespace(quotes=[]))
     assert records._catalogue_leg(None, _leg(), _fixture(), AT, policy)[0] == "market_not_priced"  # type: ignore[arg-type]
 
 
