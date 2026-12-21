@@ -72,10 +72,10 @@ def compare_match(conn: Conn, fixture_id: int, *, at: datetime, catalogue: Any, 
             matrix_parlay[subject] = mine is not None and not mine
             reasons[subject] = f"{s.parlay.reason}/{(mine[0] if mine else 'ok') if mine is not None else 'sin_estado'}"
         shown_listed[m.key] = True
-        matrix_listed[m.key] = bool(state and state.price_in_force)
+        matrix_listed[m.key] = bool(state and state.modules["cuotas"].ok)
         shown_model[m.key] = any(not isinstance(s.model, Missing) for s in m.selections)
         matrix_model[m.key] = bool(state and state.prob_authorised)
-    listed_reasons = {k: ("menos_de_3_casas" if not v else "solo_matriz") for k, v in matrix_listed.items()}
+    listed_reasons = {k: ("sin_precio" if not v else "solo_matriz") for k, v in matrix_listed.items()}
     out = shadow.compare(fixture_id, "mercados_parlay", shown_parlay, matrix_parlay, reasons=reasons)
     out += shadow.compare(fixture_id, "cuotas", shown_listed, matrix_listed, reasons=listed_reasons)
     out += shadow.compare(fixture_id, "probabilidad", shown_model, matrix_model,
