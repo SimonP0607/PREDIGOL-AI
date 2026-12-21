@@ -1,0 +1,70 @@
+# National League (provider league 43), season 2026/27. The National League's own rules published on its competition-rules
+# page are the 2025/26 edition and are not used. Read instead, for 2026/27: The FA Handbook 2026-27, Section 27 (Standardised
+# Rules, mandatory at Steps 1-6, rule 12) and Section 21 (National League System Regulations, reg. 3.1 and 5.2), and the EFL
+# Regulations 2026/27 (reg. 10.1.3) for promotion to League Two. Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 43
+competition: National League
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Football Association
+    title: The FA Handbook 2026-27, Section 27 - Standardised Rules
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-27---standardised-rules.ashx
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, Steps 1-6 of the National League System
+    articles: rule 12.1-12.7
+    sha256: 4d80c5b36d85a8c56e5ad61735ca895f41d3d4af236f52fbe81185589b62c525
+  - publisher: The Football Association
+    title: The FA Handbook 2026-27, Section 21 - National League System Regulations
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-21---national-league-system-regulations.ashx
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: regs. 3.1, 5.2 (Step 1 and Step 2)
+    sha256: 2b9d7074a1acdeb08d61a76253f9decff5c0fa49d238195840211ace249e08b6
+  - publisher: The English Football League
+    title: EFL Regulations 2026/27 (v3.1)
+    url: https://images.gc.eflservices.co.uk/8374c4e0-c95f-11f1-bbd2-73c36057a203.pdf
+    published: 2026-10-16
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: regs. 7.1, 7.8, 10.1.3
+    edition: v3.1
+    sha256: bd406b2ddce7d8f144c67f34fc51ab0c682bc1fdc64cf3abf0ae792b2a467dea
+tournaments:
+  - key: season
+    name: National League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 24
+        schedule: other
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - {criterion: h2h_points, note: "rule 12.2.4: the better playing record of the two clubs in their head-to-head matches; 'better playing record' is not defined further"}
+            - {criterion: playoff, when: decisive, note: "rule 12.2.5: deciding match(es) on neutral ground when it is necessary to separate the clubs"}
+          h2h: {mode: once, max_teams: 2}
+          note: "Rule 12.2 orders the table at the end of the playing season; points deductions count. The head-to-head step is worded for two clubs only; with more clubs still level after wins, rule 12.2.5 follows."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 1, target: League Two, conditional: true, note: "EFL reg. 10.1.3(a): the champion is eligible to apply for promotion, subject to the EFL criteria (reg. 7) and conditions"}
+          - {kind: relegation, from: 21, to: 24, target: National League North / South (Step 2), note: "FA NLS reg. 5.2: the bottom four at Step 1; Step 1 has at most 24 clubs (reg. 3.1)"}
+        note: "24 teams is the provider's season (FA NLS reg. 3.1 sets 24 as the maximum at Step 1)."
+gaps:
+  - topic: playoff
+    reason: "The National League play-off for the second promotion place (format, seeding, venue, tie rules) is set by the National League's own play-off rules; only the 2025/26 edition is published and the 2026/27 one was not found. EFL reg. 10.1.3(a) says the runner-up is decided by league position or by a play-off approved by the EFL Board. Neither play-off places nor play-off phases are coded."
+  - topic: promotion
+    reason: "Promotion to League Two depends on the EFL membership criteria and application (EFL regs. 7 and 10.1.3); if a club fails them the Board may reduce the number of clubs exchanged (reg. 10.1.3(b)). Who takes the place of an ineligible champion is not settled in the documents read."
+  - topic: format
+    reason: "The documents read do not fix the fixture format or the number of matches; the provider lists 46 rounds. Schedule left as 'other'."
+  - topic: tiebreak
+    reason: "Rule 12.2.4 does not define 'better playing record' (coded as head-to-head points) and covers two clubs only; no in-season order is given."
+  - topic: relegation
+    reason: "Rules 12.5-12.7 reduce or alter relegation when clubs above Step 1 or Step 2 are not eligible, resign or are removed; never certified from the table."

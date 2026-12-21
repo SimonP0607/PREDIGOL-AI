@@ -1,0 +1,99 @@
+# Meiji Yasuda J3 League (provider league 100), season 2026/27 (provider key 2026). J.League 2026/27 league match regulations
+# arts. 7, 18, 19; J.League Rules arts. 20, 20-2; J2 Promotion Play-offs and J3-JFL play-off 2026/27 regulations. Parameters only.
+schema: competition-rules/1
+league_id: 100
+competition: J3 League
+country: Japan
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Japan Professional Football League (J.League)
+    title: 2026/27 Meiji Yasuda J1/J2/J3 League match regulations (リーグ戦試合実施要項)
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/meiji_yasuda_j1_j2_j3_league_match_regulations.pdf
+    checked_at: 2026-12-21
+    applies_to: J1, J2 and J3 league season 2026/27
+    articles: arts. 7, 18, 19
+    sha256: 881c368c4883db22047ff2ca57fe152a1b602855391c221a10a81170ae9a68c1
+  - publisher: Japan Professional Football League (J.League)
+    title: J.League Rules (Jリーグ規約)
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/jleague_terms_and_conditions.pdf
+    checked_at: 2026-12-21
+    applies_to: in force for 2026/27 (promotion/relegation clauses name the 2026/27 play-offs)
+    articles: arts. 20, 20-2, 40
+    edition: last amended 2026-11-24
+    sha256: 94d81938e668cacc25b83a1174709dffa92dc83e50e0c73e6b8a05b35fe9be7a
+  - publisher: Japan Professional Football League (J.League)
+    title: Meiji Yasuda J2 Promotion Play-offs 2026/27 match regulations
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/meiji_yasuda_j2_promotion_playoffs_match_regulations.pdf
+    checked_at: 2026-12-21
+    applies_to: J2 Promotion Play-offs 2026/27
+    articles: arts. 2, 3, 6
+    sha256: 81898158b9d0d329607f46324e946acf44fe0272c6490197a906cac43d09be2e
+  - publisher: Japan Professional Football League (J.League)
+    title: 2026/27 J3-JFL promotion/relegation play-off match regulations
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/j3_jfl_promotion_relegation_playoff_match_regulations.pdf
+    checked_at: 2026-12-21
+    applies_to: J3-JFL play-off 2026/27
+    articles: arts. 2, 3, 7
+    sha256: ba9bb3014d907f5d0f940fdc5a7e158bc8936742c5ce2715cc23c798b668f44a
+  - publisher: Japan Professional Football League (J.League)
+    title: J3 competition overview 2026/27 (大会概要)
+    url: https://www.jleague.jp/outline/j3/
+    checked_at: 2026-12-21
+    applies_to: J3 season 2026/27 (2026-08-08 to 2027-05-23)
+    articles: format, points, final ranking, J2-J3 and J3-JFL exchange
+tournaments:
+  - key: season
+    name: J3 League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "art. 19(1)3: record between the tied clubs, points first"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: lots, when: decisive, note: "art. 19(2): only when the Chairman deems it necessary, e.g. for promotion/relegation"}
+          h2h: {mode: once}
+          note: "Art. 19 orders the final table only. Clubs still level otherwise share the place (art. 19(3)). The regulation does not say whether head-to-head is reapplied to a subset; computed once among the tied clubs."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: J2 League, note: "Rules art. 20(1); a club without a J1 or J2 licence is not promoted (art. 20(2))."}
+          - {kind: playoff_place, from: 3, to: 6, target: J2 Promotion Play-offs, note: "Only clubs with a J1 or J2 licence take part; 7th and below never move up (Rules art. 20(3))."}
+          - {kind: relegation, from: 20, to: 20, target: loses J.League membership (JFL), conditional: true, note: "Rules art. 20-2(1)1 and (2)1: only if the JFL champion, or two JFL clubs, are approved for J.League entry by the Board."}
+          - {kind: relegation_playoff, from: 19, to: 20, target: two-legged J3-JFL play-off against the JFL runner-up, conditional: true, note: "Rules art. 20-2: the 20th if only the JFL runner-up is approved; the 19th if two JFL clubs are approved; none if no JFL club is approved."}
+      - key: promotion_playoffs
+        name: J2 Promotion Play-offs
+        format: knockout
+        rounds: ["Promotion Play-offs*", "Play-offs*", "Semi-finals", "Final"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [better_league_position]
+          seeding: "Semi-finals 3rd v 6th and 4th v 5th, then a final; every match at the higher-placed J3 club (art. 3(1))."
+        note: "Labels expected, not yet used by the provider for this season. 90 minutes, no extra time: a draw goes to the higher-placed J3 club (art. 6). Fewer eligible clubs: byes as in art. 3(2)-(4); if neither top-two club holds a licence, both semi-final winners go up (art. 3(5))."
+      - key: j3_jfl_playoff
+        name: J3-JFL play-off
+        format: knockout
+        rounds: ["Relegation Play-offs*", "J3-JFL*"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "J3 club (20th or 19th) v JFL runner-up; first leg at the JFL club, second at the J3 club (art. 3)."
+        note: "Labels expected; the provider may not list these matches under J3 at all. Art. 7 counts wins over the two legs (equivalent to points over two legs), then goal difference over both, then 30 minutes extra time and penalties after the second leg."
+gaps:
+  - topic: tiebreak
+    reason: "The regulation gives the tie-breakers of the final table only; the in-season order is not fixed there."
+  - topic: promotion
+    reason: "Promotion and play-off eligibility depend on J1/J2 licence decisions (Rules art. 20(2)-(3)); licence status is not coded, so promotion is never certified from the table alone."
+  - topic: relegation
+    reason: "Loss of J3 membership depends on which JFL clubs the J.League Board approves for entry and on the JFL final table (Rules art. 20-2); neither is coded, so the bottom zones are conditional."

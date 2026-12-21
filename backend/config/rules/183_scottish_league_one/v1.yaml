@@ -1,0 +1,69 @@
+# Scottish League One (provider league 183), season 2026/27. SPFL Rules and Regulations as at 29 July 2026, Section C
+# (C6, C20-C22, C30-C33, C35-C38). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 183
+competition: League One
+country: Scotland
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Scottish Professional Football League Limited
+    title: The Rules and Regulations of the Scottish Professional Football League (as at 29 July 2026)
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2029%20July%202026).pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: C6, C8, C20-C22, C30-C33, C35-C38, C41
+    edition: As at 29 July 2026
+    sha256: 998bb3824b484d9b8488f02a8aefeca0e9e07a19fa8bce6fd10a9e6020f9d789
+tournaments:
+  - key: season
+    name: League One
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "C36, league matches between the relevant clubs"}
+            - h2h_goal_difference
+            - {criterion: playoff, when: decisive, note: "C37: a deciding match on neutral ground (extra time, penalties) only when the title, promotion, relegation, a play-off place or another competition depends on it"}
+          h2h: {mode: once}
+          note: "C38: clubs still level whose positions decide nothing finish in equal positions. C36 speaks of the end of the season; the in-season order is not fixed."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "C41"}
+          - {kind: promotion, from: 1, to: 1, target: Championship, note: "C21"}
+          - {kind: playoff_place, from: 2, to: 4, target: Championship/League One Play-Off, note: "C31-C32; a club not meeting the Championship Membership Criteria is replaced by the next club that does (C33)"}
+          - {kind: relegation_playoff, from: 9, to: 9, target: League One/League Two Play-Off, note: "C31-C32"}
+          - {kind: relegation, from: 10, to: 10, target: League Two, note: "C20"}
+        note: "C6 fixes ten clubs; the number of league matches is not fixed in the Rules outside the Premiership (C15-C17). The provider lists 36 rounds."
+      - key: championship_playoff
+        name: Championship/League One Play-Off
+        format: knockout
+        rounds: ["Promotion Play-offs - *"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "9th of the Championship v 4th (Championship club at home in the 2nd leg); 2nd v 3rd (2nd at home in the 2nd leg); final between the winners, the club higher in the League at home in the 2nd leg, C32"
+        note: "Not among the provider's labels yet; 'Promotion Play-offs - *' is the label expected, and these ties may be filed under the Championship instead."
+      - key: league_two_playoff
+        name: League One/League Two Play-Off
+        format: knockout
+        rounds: ["Relegation Play-offs - *"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "9th v 4th of League Two (9th at home in the 2nd leg); 2nd v 3rd of League Two; final between the winners, the club higher in the League at home in the 2nd leg, C32"
+        note: "Not among the provider's labels yet; 'Relegation Play-offs - *' is the label expected, and these ties may be filed under League Two instead."
+gaps:
+  - topic: format
+    reason: "The Rules fix ten clubs (C6) but not the number of league matches or how often clubs meet in League One; schedule is left 'other' and matches_per_team is not coded."
+  - topic: tiebreak
+    reason: "C36-C38 rank the clubs at the end of the season; the order while the season is played is not fixed by the Rules."

@@ -1,0 +1,76 @@
+# Challenger Pro League (provider league 145, Belgium; «afdeling profvoetbal 1B»), season 2026/27 (provider season 2026).
+# RBFA Bondsreglement Boek P (Pro League, file of 19-10-2026) arts. P1.1, P7.94-P7.98, and Boek B title 7 (applies to pro
+# football unless Boek P says otherwise, P1.1) arts. B7.22, B7.25, B7.42; the Pro League's announcement of the 2026-27
+# format (15 clubs). Parameters only; the text is not reproduced.
+# 15 clubs, home and away (P7.95): 28 matches per club over the provider's 30 rounds. The 1st promotes (unless a U23 team);
+# 2nd-5th non-U23 clubs play a two-round promotion play-off; the last two drop to the 1ste afdeling VV/FFA.
+schema: competition-rules/1
+league_id: 145
+competition: Challenger Pro League
+country: Belgium
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement Boek P (Pro League)
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_P_proleague.pdf
+    checked_at: 2026-12-21
+    applies_to: professional football 2026/27
+    articles: P1.1, P7.94-P7.98
+    sha256: 2c5dbb0f84bd1e1d1c930508009cbd97e64b016334ef8979eb720089b4868a7f
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement Boek B (title 7, Competities)
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_B.pdf
+    checked_at: 2026-12-21
+    applies_to: all RBFA competitions 2026/27
+    articles: B7.22, B7.25, B7.42
+    sha256: 0ebac08c9b411fc3d1f33886f44fc4f898f109a083330ce97a9048dfe9b8f56c
+  - publisher: Pro League
+    title: Challenger Pro League heeft nieuw format zonder quota voor U23 (2 June 2026)
+    url: https://www.proleague.be/nieuws/challenger-pro-league-heeft-nieuw-format-zonder-quota-voor-u23
+    published: 2026-06-02
+    checked_at: 2026-12-21
+    applies_to: Challenger Pro League from 2026/27
+    articles: format summary (15 clubs, promotion, play-offs, relegation)
+tournaments:
+  - key: season
+    name: Challenger Pro League 2026/27
+    phases:
+      - key: league
+        name: Kampioenschap
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 15
+        schedule: double_round_robin
+        matches_per_team: 28
+        ranking:
+          tiebreakers:
+            - wins
+            - goal_difference
+            - goals_for
+            - away_wins
+            - away_goal_difference
+            - away_goals_for
+            - {criterion: playoff, note: "B7.42 7°: a test match, with extra time and penalties if needed"}
+          note: "B7.42: the same criteria rank the table during the season and at its end. Boek P sets no other order for 1B."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: Jupiler Pro League, note: "P7.95: a U23 team can be champion but not promote; then the best placed first team goes up. Subject to the 1A licence."}
+          - {kind: playoff_place, from: 2, to: 5, conditional: true, target: promotion play-off, note: "P7.96: the 2nd-5th clubs that are not U23 teams and meet the licence/transfer-ban conditions; a U23 team is replaced by the next first team"}
+          - {kind: relegation, from: 14, to: 15, target: 1ste afdeling VV/FFA, note: "P7.97; a U23 team whose first team drops from 1A is deemed last (P7.98)"}
+      - key: promotion_playoff
+        name: Promotie play-off
+        format: knockout
+        rounds: ["Promotion Play-offs*", "Promotion Playoffs*"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "Round 1: 2nd v 5th, 3rd v 4th (non-U23 ranking); round 2 between the winners; the better ranked plays the return at home (P7.96)"
+        note: "Expected labels; the provider does not use any yet. The winner promotes. A level tie is settled by B7.25 (goals over the two legs, extra time in the second, penalties), the general rule for separating two teams; away goals are not a criterion."
+gaps:
+  - topic: promotion
+    reason: "Promotion of the champion and of the play-off winner depends on U23 status and on the 1A licence (P7.95-P7.96: the losing finalist or the next licensed club can take the place); never certified from the table."
+  - topic: playoff
+    reason: "P7.96 skips a play-off tie when the next first team in line finished in a relegation place; the replacement of U23 and unlicensed clubs is not computed."

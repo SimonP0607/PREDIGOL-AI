@@ -50,7 +50,7 @@ def test_the_repository_rules_and_coverage_validate() -> None:
 def test_the_coverage_lists_the_84_tracked_leagues_each_coded_or_with_a_reason() -> None:
     lib = rl.Library.read()
     leagues = [c for c in lib.coverage.competitions if c.type == "league"]
-    assert len(leagues) == 84  # 81 on 16-nov-2026, plus Venezuela (299) and Colombia's Primera B (240) on 19-nov (PM-00-02),
+    assert len(leagues) == 85  # IA-491: the National League (43); 81 on 16-nov-2026, plus Venezuela (299) and Colombia's Primera B (240) on 19-nov (PM-00-02),
     # plus Uruguay (268) on 20-nov (batch 4, OPS-014; IA-149)
     assert all(c.status == "coded" or (c.reason and c.detail) for c in lib.coverage.competitions)
     coded = {c.league_id for c in lib.coverage.competitions if c.status == "coded"}
@@ -59,7 +59,9 @@ def test_the_coverage_lists_the_84_tracked_leagues_each_coded_or_with_a_reason()
     assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2, 240, 241,
                      # IA-489 (21-dic-2026): the first wave of the Plan Maestro's first axis whose computed table matches the provider's
                      62, 94, 179, 88, 79, 188,
-                     40, 136, 144}  # IA-490: with their points deductions
+                     40, 136, 144,  # IA-490: with their points deductions
+                     218, 207, 119, 345, 210, 172, 333, 106,  # IA-491: the second wave
+                     180, 183, 41, 42, 43, 80, 145, 332, 98, 99, 100, 296}  # IA-491: the third wave
     libertadores = lib.coverage.entry(13)
     assert libertadores is not None and libertadores.status == "not_coded" and libertadores.reason == "source_unreachable"
 
@@ -222,5 +224,5 @@ def test_two_versions_cannot_answer_for_the_same_season_on_the_same_days(tmp_pat
 def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -> None:
     lib = rl.Library.read()
     s = rl.summary(lib, {39: "Premier League", 777777: "Not listed"})
-    assert s["leagues"] == 84 and s["leagues_coded"] == 20 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395; 17 since IA-489
+    assert s["leagues"] == 85 and s["leagues_coded"] == 40 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395; 17 since IA-489
     assert s["not_coded_by_reason"]["source_unreachable"] == 1

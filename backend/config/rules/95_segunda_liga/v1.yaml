@@ -1,0 +1,69 @@
+# Liga Portugal 2 / Segunda Liga (provider league 95), season 2026/27. Liga Portugal, Regulamento das Competições 2026/27,
+# arts. 17, 18, 25, 26, 31 and Annex V (B teams). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 95
+competition: Segunda Liga
+country: Portugal
+version: 1
+state: shadow
+pending: "IA-491: la tabla calculada ordena distinto que la del proveedor a equipos igualados; se activa cuando coincida."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Liga Portuguesa de Futebol Profissional (Liga Portugal)
+    title: Regulamento das Competições Organizadas pela Liga Portugal 2026/27
+    url: https://www.ligaportugal.pt/backoffice/assets/20260701_RC_2026_27_f53785bcd4.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 17, 18, 19, 22, 25, 26, 29, 31; Annex V arts. 7, 9
+    edition: amendments up to the AG of 30.06.2026
+    sha256: 6ff749baf9a3da7698983e097d25cb573f4c029ce65e7fca1e52c02be3e8a550
+tournaments:
+  - key: season
+    name: Liga Portugal 2
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 18.1 a), the match or matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 18.1 b)"}
+            - goal_difference
+            - wins
+            - goals_for
+            - {criterion: playoff, when: complete, note: "art. 18.2: two clubs, one match on neutral ground (extra time, penalties); more than two, a single round-robin on neutral ground, then art. 18.1 again"}
+          in_progress:
+            - h2h_points
+            - goal_difference
+            - wins
+            - goals_for
+          h2h: {mode: once}
+          note: "art. 18.3-4: each matchday uses the art. 18.1 criteria, but 18.1 b) (head-to-head goal difference) is skipped while the two matches between the tied clubs are not both played; clubs still level share the place. The in_progress chain omits b) always (see gaps)."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 29"}
+          - {kind: promotion, from: 1, to: 2, target: Liga Portugal 1, note: "art. 22.1, clubs meeting the licensing requirements; a B team never goes up and the next club takes the place (Annex V arts. 7.4, 9 b)"}
+          - {kind: playoff_place, from: 3, to: 3, target: two-legged playoff against the 16th of Liga Portugal 1, note: "arts. 22.2, 31.1: the best placed club after the promotion places, B teams excluded"}
+          - {kind: relegation_playoff, from: 16, to: 16, target: playoff against the Liga 3 club indicated by the FPF, note: "arts. 26.4, 31.5"}
+          - {kind: relegation, from: 17, to: 18, target: Liga 3, note: "art. 26.3"}
+      - key: promotion_playoff
+        name: Playoff Liga Portugal 1 / Liga Portugal 2
+        format: knockout
+        rounds: ["Promotion Play-offs - *"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "16th of Liga Portugal 1 v the best placed non-B club of Liga Portugal 2 after the promotion places; order of legs by draw (art. 31.1)"
+        note: "The provider has no label for these matches in this season yet; 'Promotion Play-offs - *' is the label expected, and they may be filed under the Liga Portugal 1 instead."
+gaps:
+  - topic: playoff
+    reason: "The format of the playoff between the 16th of Liga Portugal 2 and the Liga 3 club (legs, what decides a level tie) is set by the FPF-Liga Portugal contract (art. 31.5), which was not read; only the place is coded, no phase."
+  - topic: promotion
+    reason: "B teams cannot be promoted and are skipped for the playoff place (Annex V arts. 7.4, 9 b; art. 31.1), and a B team goes down automatically if its first team is relegated to Liga Portugal 2 (Annex V art. 9 d); clubs failing licensing lose their place (arts. 22.5, 26.5-26.6). Which teams are B teams is not in this file, so the zones are the table positions only."
+  - topic: tiebreak
+    reason: "art. 18.3 drops only criterion b) while the two matches between the tied clubs are not both played; the schema cannot condition one head-to-head criterion, so the in-progress chain omits b) even for pairs that have played both matches."
