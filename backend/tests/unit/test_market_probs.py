@@ -72,7 +72,9 @@ def test_history_of_one_side_reads_only_that_side() -> None:
     (4, "-0.25", 5, "evaluable", True, "linea_de_cuarto"),
     (45, "9.5", 5, "en_calibracion", False, "interruptor_apagado"),
     (45, "9.5", 5, "en_calibracion", True, "ok"),
-    (45, "9.5", 2, "en_calibracion", True, "menos_de_3_casas"),
+    (45, "9.5", 2, "en_calibracion", True, "ok"),                # one or two houses are enough (the owner, 21-dic-2026; BE-135)
+    (45, "9.5", 1, "en_calibracion", True, "ok"),
+    (45, "9.5", 0, "en_calibracion", True, "menos_de_3_casas"),  # no house prices it now
     (45, "9.5", 5, "no_ofrecer", True, "no_ofrecer"),
 ])
 def test_what_mi_parlay_takes(bet: int, line: str, books: int, state: str, switch: bool, expected: str) -> None:
