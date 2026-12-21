@@ -1,0 +1,14 @@
+# Points a disciplinary body took from a club, Championship 2026/27 (provider league 40, season 2026) - IA-490.
+schema: competition-decisions/1
+league_id: 40
+season: 2026
+adjustments:
+  - team: 41
+    points: -4
+    phase: season.league
+    source: https://www.efl.com/news/2026/may/19/efl-statement-southampton-football-club/
+    decided_on: 2026-05-19
+    evidence: >-
+      Southampton: an Independent Disciplinary Commission expelled the club from the 2026 play-offs and deducted four points «that will
+      be applied to the 2026/27 Championship table» (EFL statement of 19-may-2026); the League Arbitration Panel dismissed the appeal on
+      20-may-2026 (EFL statement of that day). The provider's table of 20-dic-2026 gives Southampton 35 points, its results 39.

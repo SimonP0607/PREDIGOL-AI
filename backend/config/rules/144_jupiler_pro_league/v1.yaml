@@ -5,8 +5,6 @@ league_id: 144
 competition: Jupiler Pro League
 country: Belgium
 version: 1
-state: shadow
-pending: "IA-489: la tabla calculada no coincide con la del proveedor (un club con 1 punto menos: una sanción que no se ha leído); se activa cuando coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

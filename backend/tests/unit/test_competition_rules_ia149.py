@@ -50,7 +50,7 @@ def test_a_coded_answer_of_another_competition_is_unchanged() -> None:
     assert set(answer.as_json()) == {"status", "league_id", "season", "version", "file", "sha256", "gaps", "reader"}
 
 
-IA489_SHADOW = {40, 136, 144, 141, 203, 307, 3, 848}
+IA489_SHADOW = {141, 203, 307, 3, 848}  # IA-490: 40, 136 and 144 coded with their points deductions
 """IA-489 (21-dic-2026): rules coded in shadow until their computed table matches the provider's (a sanction not read, a tie-break order
 during the season not written, a table not compared)."""
 

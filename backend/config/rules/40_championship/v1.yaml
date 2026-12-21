@@ -4,8 +4,6 @@ league_id: 40
 competition: Championship
 country: England
 version: 1
-state: shadow
-pending: "IA-489: la tabla calculada no coincide con la del proveedor (un club con 4 puntos menos: una sanción que no se ha leído); se activa cuando coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

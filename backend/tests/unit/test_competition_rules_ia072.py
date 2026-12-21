@@ -58,7 +58,8 @@ def test_the_coverage_lists_the_84_tracked_leagues_each_coded_or_with_a_reason()
     # (the owner's cotejo, 15-dec-2026) Colombia's Primera B (240) and its Copa (241) too
     assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2, 240, 241,
                      # IA-489 (21-dic-2026): the first wave of the Plan Maestro's first axis whose computed table matches the provider's
-                     62, 94, 179, 88, 79, 188}
+                     62, 94, 179, 88, 79, 188,
+                     40, 136, 144}  # IA-490: with their points deductions
     libertadores = lib.coverage.entry(13)
     assert libertadores is not None and libertadores.status == "not_coded" and libertadores.reason == "source_unreachable"
 
@@ -221,5 +222,5 @@ def test_two_versions_cannot_answer_for_the_same_season_on_the_same_days(tmp_pat
 def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -> None:
     lib = rl.Library.read()
     s = rl.summary(lib, {39: "Premier League", 777777: "Not listed"})
-    assert s["leagues"] == 84 and s["leagues_coded"] == 17 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395; 17 since IA-489
+    assert s["leagues"] == 84 and s["leagues_coded"] == 20 and s["tracked_missing_from_coverage"] == [777777]  # 240 since IA-395; 17 since IA-489
     assert s["not_coded_by_reason"]["source_unreachable"] == 1

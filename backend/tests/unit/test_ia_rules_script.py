@@ -31,4 +31,4 @@ def test_load_dry_run_plans_every_file_and_writes_nothing(capsys: pytest.Capture
     code, out = _run(capsys, "load", "--dry-run")
     assert code == 0 and out["dry_run"] is True
     planned = out["planned"]
-    assert isinstance(planned, list) and len(planned) == 23  # 13 until Colombia v2 (BE-075, 20-nov-2026); 16 since 240 and 241 (IA-395); 23 since IA-489 (its shadow ones are not loaded)
+    assert isinstance(planned, list) and len(planned) == 26  # 26 since IA-490; 13 until Colombia v2 (BE-075, 20-nov-2026); 16 since 240 and 241 (IA-395); 23 since IA-489 (its shadow ones are not loaded)
