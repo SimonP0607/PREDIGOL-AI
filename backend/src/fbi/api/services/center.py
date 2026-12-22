@@ -157,7 +157,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     absence_rows = fetch_all(conn, repo.ABSENCES, {
         "f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
         "current_only": fx["status_group"] in ("scheduled", "live")})
-    seasons = _player_seasons(conn, fx, [r["provider_player_id"] for r in (*lineup_players, *absence_rows)])
+    provider = _player_seasons(conn, fx, [r["provider_player_id"] for r in (*lineup_players, *absence_rows)])
+    seasons = provider | _counted_seasons(conn, fx)
     team_of = {"home": fx["home_pid"], "away": fx["away_pid"]}
     players_by_side: dict[str, list[LineupPlayer]] = {}
     for r in lineup_players:
@@ -167,7 +168,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
                 for r in absence_rows]
-    absences = _with_importance(absences)
+    absences = _with_importance(absences, [provider.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
     standings, no_table, standing_tables = _match_standings(conn, fx)
     facts_row = _with_referee_identity(conn, fixture_id, fetch_one(conn, repo.FIXTURE_FACTS, f))
     stage, tie = center_tie.stage_and_tie(conn, fx)
@@ -226,12 +227,13 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     return ok(body)
 
 
-def _with_importance(absences: list[Absence]) -> list[Absence]:
-    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``)."""
+def _with_importance(absences: list[Absence], seasons: Sequence[MatchPlayerSeason | None]) -> list[Absence]:
+    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``), from the provider's season of each one
+    (``seasons``, in the same order), as the reading of the match marks them (``absence_marks``)."""
     out = list(absences)
     for side in {a.side for a in absences}:
         idx = [i for i, a in enumerate(absences) if a.side == side]
-        found = importance.marks([(absences[i].type, absences[i].position, absences[i].season) for i in idx])
+        found = importance.marks([(absences[i].type, absences[i].position, seasons[i]) for i in idx])
         for i, m in zip(idx, found, strict=True):
             out[i] = absences[i].model_copy(update={"importance": m})
     return out
@@ -274,6 +276,35 @@ def _player_seasons(conn: Conn, fx: Row, players: list[Any]) -> dict[tuple[int, 
         pid = int(r.pop("provider_player_id"))
         out[(pid, team)] = MatchPlayerSeason(**r, team_matches=team_matches.get(team))
     return out
+
+
+KNOWN_SHARE: Final = 0.8
+"""The share of a team's matches that tell who played from which its men's season is counted here, not taken from the provider."""
+
+
+@shared(player_appearances.COUNT_SECONDS)
+def _team_season(conn: Conn, team_id: int, cs_id: int) -> dict[int, MatchPlayerSeason]:
+    """The season of every man of a team in a competition, by the provider's number, as his page and his club's say it (UX-379): the
+    provider's own total only adds up the matches with its sheet of the players, and in the second division of Colombia it gave F. Montero
+    4 matches and 3 goals of his 30. Empty when fewer than ``KNOWN_SHARE`` of the team's matches tell who played."""
+    played = fetch_all(conn, repo.TEAM_SEASON_MATCHES, {"team": team_id, "cs": cs_id})
+    club = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, cs_id)
+    if not played or club.known < KNOWN_SHARE * len(played):
+        return {}
+    newest = max(r["kickoff_at"] for r in played)
+    return {man: MatchPlayerSeason(
+        appearances=s.apps, lineups=s.starts, minutes=s.minutes, goals=s.figures["goals"], assists=s.figures["assists"],
+        yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], team_matches=len(played), observed_at=newest)
+        for man, s in club.men.items()}
+
+
+def _counted_seasons(conn: Conn, fx: Row) -> dict[tuple[int, int | None], MatchPlayerSeason]:
+    """``_team_season`` of both teams, by man and team as ``_player_seasons`` gives the provider's (UX-384)."""
+    cs = fx.get("competition_season_id")
+    if cs is None:
+        return {}
+    return {(man, fx[f"{side}_pid"]): season for side in ("home", "away")
+            for man, season in _team_season(conn, int(fx[f"{side}_team_id"]), int(cs)).items()}
 
 
 def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list[StandingsTable]]:
@@ -474,7 +505,7 @@ def _squad(conn: Conn, team_id: int, at: datetime | None) -> list[Row]:
     or without them (``fbi.api.services.player_appearances``); the ones with most minutes first."""
     moment = at or now()
     played = fetch_all(conn, repo.TEAM_LIST_MATCHES, {"team": team_id, "since": moment - PLAYER_WINDOW, "at": moment})
-    sums = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, played[0]["league"] if played else None)
+    sums = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, played[0]["league"] if played else None).men
     out: list[Row] = []
     for r in fetch_all(conn, repo.PLAYERS_OF_TEAM, {"team": team_id, "played": sorted(sums)}):
         s = sums.get(int(r["provider_player_id"]))
