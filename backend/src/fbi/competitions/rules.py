@@ -63,6 +63,9 @@ Criterion = Literal[
     # IA-492: the points a club has dropped so far (the Netherlands rank level clubs on it while the season is being played: of two
     # clubs on the same points, the one with fewer matches played goes first)
     "points_lost_fewer",
+    # IA-500: the points before the half of an odd number was rounded, where a group starts with half the points of the phase before it
+    # (``Phase.halved``): of two clubs level, the one that was not rounded up, or the one that was rounded down, goes first
+    "exact_points",
     # computed from the matches between the tied teams only
     "h2h_points", "h2h_goal_difference", "h2h_goals_for", "h2h_away_goals_for", "h2h_wins",
     # computed from the results of each team's opponents (UEFA league phase)
@@ -74,7 +77,7 @@ Criterion = Literal[
 H2H_CRITERIA: Final = frozenset({"h2h_points", "h2h_goal_difference", "h2h_goals_for", "h2h_away_goals_for", "h2h_wins"})
 EXTERNAL_CRITERIA: Final = frozenset({"fair_play", "disciplinary_points", "red_cards_fewer", "yellow_cards_fewer",
                                       "club_coefficient", "coefficient_table", "prior_phase_rank", "seed_priority",
-                                      "lots", "playoff", "official_decision"})
+                                      "exact_points", "lots", "playoff", "official_decision"})
 TERMINAL_CRITERIA: Final = frozenset({"lots", "playoff", "official_decision"})
 """Criteria that end the list: nothing the code can compute decides them, and nothing may follow them."""
 
@@ -217,6 +220,17 @@ class Knockout(_Model):
     seeding: str | None = Field(default=None, max_length=400)
 
 
+class Halved(_Model):
+    """IA-500: the clubs of a group start with half the points they won in the phases it carries (``Phase.carries``): Romania, Austria until
+    2025/26."""
+
+    odd: Literal["up", "down"]
+    """An odd number of points: its half is rounded up (Romania) or down (Austria)."""
+    matches: bool
+    """Whether the matches and the goals of those phases count in the group's table too (Austria: 32 matches a club at the end) or only the
+    halved points do (Romania: ten)."""
+
+
 class Phase(_Model):
     key: str = Field(pattern=r"^[a-z0-9_]{2,40}$")
     name: str = Field(min_length=2, max_length=120)
@@ -231,6 +245,8 @@ class Phase(_Model):
     carries: tuple[str, ...] = ()
     """IA-492: earlier phases of the same tournament (their keys) whose matches this phase's table counts too, points and goals in full: the
     group of a league that splits is ranked on the whole season (Scotland, Austria, Bulgaria...). The clubs ranked are the phase's own."""
+    halved: Halved | None = None
+    """IA-500: only half of the points carried count."""
     withdrawn: int = Field(default=0, ge=0, le=8)
     """IA-492: clubs of a group phase that withdrew and were not replaced: their groups have that many clubs fewer than ``group_size`` and
     their matches do not exist (AFC Challenge League 2026/27: a group of three)."""
@@ -255,6 +271,10 @@ class Phase(_Model):
         chains = () if self.ranking is None else (self.ranking.tiebreakers, self.ranking.tiebreakers_if_two or (), self.ranking.in_progress or ())
         if not self.carries and any(t.matches != "all" for chain in chains for t in chain):
             raise ValueError(f"{self.key}: a criterion on part of the matches needs the phases it carries")
+        if self.halved is not None and not self.carries:
+            raise ValueError(f"{self.key}: half the points of no phase: the phases carried are named")
+        if self.halved is None and any(t.criterion == "exact_points" for chain in chains for t in chain):
+            raise ValueError(f"{self.key}: exact_points is told only where the points carried are halved")
         size = self.table_size
         for z in self.zones:
             if size is not None and z.from_ is not None and z.to is not None and z.to > size:
@@ -511,6 +531,7 @@ class CompetitionRules(_Model):
         if len(set(keys)) != len(keys):
             raise ValueError("tournament keys repeat")
         phases = {(t.key, p.key) for t in self.tournaments for p in t.phases}
+        halved = {(t.key, p.key) for t in self.tournaments for p in t.phases if p.halved is not None}
         for t in self.tournaments:
             if t.title is not None and t.title not in {p.key for p in t.phases if p.ranking is not None} | {x.key for x in self.tables}:
                 raise ValueError(f"{t.key}: the title is decided by {t.title!r}, neither a ranked phase of it nor a table of the file")
@@ -519,6 +540,8 @@ class CompetitionRules(_Model):
                 tk, _, pk = ref.partition(".")
                 if tk not in keys or (pk != "*" and (tk, pk) not in phases):
                     raise ValueError(f"table {table.key} counts {ref!r}, which is not a phase of this file")
+                if any(a == tk and pk in ("*", b) for a, b in halved):
+                    raise ValueError(f"table {table.key} adds up {ref!r}, whose clubs start with half their points: it would count them twice")
             for ref in table.ties_on:
                 if tuple(ref.partition(".")[::2]) not in phases:
                     raise ValueError(f"table {table.key} breaks ties on {ref!r}, which is not a phase of this file")

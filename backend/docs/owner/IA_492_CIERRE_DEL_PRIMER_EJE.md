@@ -1,4 +1,4 @@
-# IA-492 a IA-499 · Cierre del primer eje: reglamentos, fases finales, 2027 y vigilancia (4.1, 4.2 y 4.3)
+# IA-492 a IA-500 · Cierre del primer eje: reglamentos, fases finales, 2027 y vigilancia (4.1, 4.2 y 4.3)
 
 **Estado (22-dic): probado en local y comprobado en producción en solo lectura. Sin interruptor nuevo ni migración. Lo que ve el lector sigue detrás de `FBI_COMPETITION_TABLES`, ya encendido.**
 
@@ -51,6 +51,8 @@ La tabla de la competición, la ficha del equipo, la del partido y la crónica d
 En los nueve días medidos (645 partidos, del 15 al 24 de diciembre), los equipos de liga de los que se dice una plaza o su distancia a ella pasan de 87 a 140 de 1.006, y los que tienen algo más que el puesto, de 834 a 890. Ninguno pierde nada.
 
 **Rumanía y la liga india (IA-499).** No tenían documento publicado; tienen la página oficial de cada liga y ya tienen reglamento. Rumanía: el corte tras 30 jornadas, los descensos y su promoción, y las sanciones de diciembre a CFR Cluj (11 puntos) y Petrolul (8), que se pueden apelar. India: los desempates de su reglamento y los play-offs de seis; si baja el último de los trece se queda en blanco, porque las fuentes no coinciden.
+
+**La mitad de los puntos (IA-500).** Rumanía empieza sus dos grupos con la mitad de los puntos de la fase regular, redondeada hacia arriba, y con los goles a cero. El motor ya lo cuenta (`halved` en la fase): la tabla del grupo, lo que está decidido en ella y el desempate, que primero mira qué club no necesitó el redondeo y después los puntos de la fase regular. Ninguna página de la liga lo explica: son las reglas de la prensa, comprobadas con las tablas finales de 2023/24, 2024/25 y 2025/26, las nueve iguales a las del proveedor puesto por puesto. El mismo cálculo, redondeando hacia abajo y con los goles de todo el año, da las cifras de Austria de esas tres temporadas, cuando también partía los puntos. En la temporada 2025/26 de Rumanía, repetida día a día, el motor hizo 218 afirmaciones y ninguna fue falsa.
 
 ## Errores que ya veía el lector
 
@@ -140,7 +142,6 @@ Sin documento publicado el 22 de diciembre: Super League de Grecia, la segunda d
 - No dice en qué grupo jugaría cada equipo después del corte de una liga que se parte, ni los mejores terceros de la Copa Asiática: hacen falta palabras nuevas en la web.
 - Grecia y la segunda división de la India no tienen reglamento publicado: de sus equipos se dice el puesto.
 - Las plazas europeas de las ligas que se parten en grupos (Austria, Suiza, Escocia, Dinamarca, Chequia, Chipre, Israel, Serbia, Eslovaquia, Bulgaria y Rumanía) se deciden en el grupo por el título: se escriben en marzo, con su lectura programada.
-- No cuenta a la mitad los puntos de la fase regular, como hace Rumanía al partirse: se escribe antes del 14 de marzo.
 
 ## Las setenta y dos competiciones nuevas
 

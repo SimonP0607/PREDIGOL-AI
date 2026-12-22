@@ -165,6 +165,8 @@ FIELD_WORDS: Final[dict[str, str]] = {
     "official": "nombre oficial", "aka": "otros nombres", "kind": "tipo", "confederation": "confederación", "organiser": "organizador",
     "format": "formato", "legs": "partidos por cruce", "final_phase": "fase final", "aggregate": "otras tablas", "reserves": "filiales",
     "feeds": "relaciones", "source": "fuente"}
+HALF_WORDS: Final[dict[str | None, str]] = {
+    None: "los puntos", "up": "la mitad de los puntos, redondeada hacia arriba,", "down": "la mitad de los puntos, redondeada hacia abajo,"}
 NOT_CODED_WORDS: Final[dict[str, str]] = {
     "no_official_source_read": "no hay un documento oficial leído", "source_unreachable": "el documento no se pudo abrir",
     "not_yet_coded": "aún sin escribir", "season_not_covered": "los escritos son de otra temporada", "version_retired": "versión retirada",
@@ -205,6 +207,8 @@ class PhaseSummary:
     """What decides a tie of a knock-out phase, in order; empty when the regulation read does not say it."""
     carries: tuple[str, ...] = ()
     """The earlier phases whose points its table keeps (IA-492)."""
+    halved: str | None = None
+    """``up`` or ``down``: only half of those points count, an odd one rounded that way (IA-500)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,7 +239,8 @@ def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
             phases.append(PhaseSummary(t.name, p.name, p.format, p.table_size, p.schedule,
                                        None if p.knockout is None else p.knockout.legs,
                                        () if p.ranking is None else tuple(str(tb.criterion) for tb in p.ranking.tiebreakers), zones,
-                                       () if p.knockout is None else tuple(map(str, p.knockout.level)), tuple(q.name for q in t.carried(p))))
+                                       () if p.knockout is None else tuple(map(str, p.knockout.level)), tuple(q.name for q in t.carried(p)),
+                                       None if p.halved is None else p.halved.odd))
     return RulesSummary(r.version, (r.points.win, r.points.draw, r.points.loss), tuple(phases),
                         tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps), r.points.shootout,
                         None if r.provider_zones is None else r.provider_zones.why)
@@ -283,7 +288,8 @@ class Card:
                     "sources": [list(s) for s in r.sources],
                     "gaps": list(r.gaps),
                     "phases": [{"tournament": p.tournament, "phase": p.phase, "format": p.format, "teams": p.teams, "schedule": p.schedule,
-                                "legs": p.legs, "level": list(p.level), "carries": list(p.carries), "tiebreakers": list(p.tiebreakers),
+                                "legs": p.legs, "level": list(p.level), "carries": list(p.carries), "halved": p.halved,
+                                "tiebreakers": list(p.tiebreakers),
                                 "zones": list(p.zones)} for p in r.phases]},
                 "data": dict(self.data), "card_gaps": list(self.gaps)}
 
@@ -323,7 +329,7 @@ class Card:
                 lines.append(f"  {p.tournament} / {p.phase}: {p.format}, {p.teams or '?'} equipos, {p.schedule}"
                              + (f", {p.legs} partido(s) por cruce, un empate lo decide: {', '.join(LEVEL_WORDS[x] for x in p.level) or 'no publicado'}"
                                 if p.legs else "")
-                             + (f", con los puntos de: {', '.join(p.carries)}" if p.carries else "")
+                             + (f", con {HALF_WORDS[p.halved]} de: {', '.join(p.carries)}" if p.carries else "")
                              + (f", desempate: {', '.join(p.tiebreakers)}" if p.tiebreakers else "")
                              + (f", zonas: {', '.join(p.zones)}" if p.zones else ""))
         zones = {True: "revisadas", False: "sin revisar", None: "no aplica"}[s.zones_reviewed]

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from fbi.competitions.rules import H2H_CRITERIA, Points, Ranking, Tiebreak, Zone
 
@@ -22,7 +22,8 @@ THREE_ONE_ZERO: Final = Points()
 EXTERNAL_UNITS: Final = (
     "External criteria are given by the caller as numbers per team: fair_play, coefficient_table and prior_phase_rank as a "
     "RANK (1 = best); disciplinary_points and card counts as points (fewer = better); club_coefficient as the coefficient "
-    "(higher = better); seed_priority as 1 for a seeded team and 0 otherwise; lots as the order drawn (1 = first).")
+    "(higher = better); seed_priority as 1 for a seeded team and 0 otherwise; lots as the order drawn (1 = first); exact_points as "
+    "the points lost to the rounding of a half (``halved``; more = better).")
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +107,16 @@ def rows_of(results: Iterable[Result], points: Points, *, teams: Iterable[int] =
     return rows
 
 
+def halved(results: Iterable[Result], points: Points, teams: Iterable[int], *, odd: Literal["up", "down"],
+           adjustments: Mapping[int, int] | None = None) -> tuple[dict[int, int], dict[int, float]]:
+    """IA-500: the points each club starts a group with when only half of those of the phases it carries count (``rules.Halved``), and what
+    ``exact_points`` compares: the half point the rounding took from it (+0.5), gave it (-0.5) or neither. ``results`` and ``adjustments``
+    (the sanctions) are those of the phases carried."""
+    rows = rows_of(results, points, teams=teams, adjustments=adjustments)
+    start = {t: -(-rows[t].points // 2) if odd == "up" else rows[t].points // 2 for t in dict.fromkeys(teams)}
+    return start, {t: rows[t].points / 2 - n for t, n in start.items()}
+
+
 @dataclass(frozen=True, slots=True)
 class Place:
     position: int
@@ -166,6 +177,8 @@ class _Ctx:
     scopes: Mapping[str, Sequence[Result]] = field(default_factory=dict)
     """IA-492: ``earlier`` (the matches of the phases carried into this table) and ``own`` (those of its own phase), for the criteria the
     regulation computes on one of the two alone (``Tiebreak.matches``)."""
+    scope_adjustments: Mapping[str, Mapping[int, int]] = field(default_factory=dict)
+    """IA-500: the points a sanction added or took in each of the two: «the points of the regular season» are those of its table."""
     opponents: dict[int, list[int]] = field(default_factory=dict)
 
 
@@ -263,7 +276,8 @@ def _values(ctx: _Ctx, criterion: str, group: Sequence[int], h2h_set: Sequence[i
         return None
     if criterion in _COMPUTED:
         f = _COMPUTED[criterion]
-        rows_now = ctx.rows if scope == "all" else rows_of(results, ctx.points, teams=group)
+        rows_now = ctx.rows if scope == "all" else rows_of(
+            results, ctx.points, teams=group, adjustments={t: n for t, n in ctx.scope_adjustments.get(scope, {}).items() if t in group})
         return {t: float(f(rows_now[t])) for t in group}
     if criterion == "points_lost_fewer":  # the points dropped on the pitch: a sanction takes points away, it does not drop them there
         rows = [ctx.rows[t] for t in group]
@@ -350,7 +364,8 @@ def rank(results: Sequence[Result], ranking: Ranking, *, points: Points = THREE_
          complete: bool, legs: int | None = None, zones: Sequence[Zone] = (), size: int | None = None,
          adjustments: Mapping[int, int] | None = None, external: Mapping[str, Mapping[int, float]] | None = None,
          names: Mapping[int, str] | None = None, members: Iterable[int] | None = None,
-         scopes: Mapping[str, Sequence[Result]] | None = None) -> Table:
+         scopes: Mapping[str, Sequence[Result]] | None = None,
+         scope_adjustments: Mapping[str, Mapping[int, int]] | None = None) -> Table:
     """The table of ``results`` under ``ranking``.
 
     ``complete``: every match of the phase has been played (end-of-season criteria apply). ``legs``: how many matches two teams
@@ -358,8 +373,8 @@ def rank(results: Sequence[Result], ranking: Ranking, *, points: Points = THREE_
     (criteria marked ``decisive``). ``external``: the numbers of criteria not in the results, by criterion and team.
     ``names``: only for an in-progress fallback that is alphabetical (UEFA). ``members``: rank only these teams (a group, a
     conference) while their rows count every result given - a conference table counts the inter-conference matches.
-    ``scopes``: the results, among those given, of the phases carried into this table (``earlier``) and of its own phase (``own``), for
-    the criteria the regulation computes on one of the two alone.
+    ``scopes``: the results of the phases carried into this table (``earlier``) and of its own phase (``own``), for the criteria the
+    regulation computes on one of the two alone; ``scope_adjustments``: the sanctions of each.
     """
     rows = rows_of(results, points, teams=teams, adjustments=adjustments)
     ranked = list(rows) if members is None else list(dict.fromkeys(members))
@@ -368,7 +383,7 @@ def rank(results: Sequence[Result], ranking: Ranking, *, points: Points = THREE_
     n = size if size is not None else len(ranked)
     in_progress = not complete and ranking.in_progress is not None
     ctx = _Ctx(results=results, rows=rows, points=points, ranking=ranking, zones=zones, size=n, complete=complete,
-               legs=legs, external=external or {}, scopes=scopes or {})
+               legs=legs, external=external or {}, scopes=scopes or {}, scope_adjustments=scope_adjustments or {})
     by_points = sorted(ranked, key=lambda t: (-rows[t].points, t))
     places: list[Place] = []
     pos = 1

@@ -495,7 +495,8 @@ def _aggregate(rules: CompetitionRules, table: Table, season: int, matches: Sequ
     members = sorted({t for m in counted for t in (m.home, m.away)})
     ranked = rk.rank(results, table.ranking, points=rules.points, teams=members, complete=complete, zones=table.zones,
                      adjustments=points or None, external=external,
-                     scopes={"earlier": [m.result() for m in _of_phase(refs[0][1], matches, season) if m.counts]})
+                     scopes={"earlier": [m.result() for m in _of_phase(refs[0][1], matches, season) if m.counts]},
+                     scope_adjustments={"earlier": (adjusted or {}).get(f"{refs[0][0].key}.{refs[0][1].key}", {})})
     rows = [_row_json(p.position, p.row, p) for p in ranked.places]
     return TableReading(table.key, table.name, table.kind, complete, rows, _zone_states(table.zones, rows, complete),
                         pending=_count_pending(counted),
@@ -734,28 +735,47 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
                          "source": a.source, "verified": a.verified})
         adjusted[f"{t.key}.{p.key}"] = adjust
         adjust = dict(adjust)
-        for q in carried:  # a sanction of the regular season goes with the club into its group
+        brought: dict[int, int] = {}
+        """The sanctions of the phases carried: they go with the club into its group."""
+        for q in carried:
             for club, n in adjusted.get(f"{t.key}.{q.key}", {}).items():
+                brought[club] = brought.get(club, 0) + n
+        earlier = [m.result() for m in past if m.counts]
+        whole = [*past, *own]
+        """The matches whose goals the table counts."""
+        if p.halved is None:
+            for club, n in brought.items():
                 adjust[club] = adjust.get(club, 0) + n
-        results = [m.result() for m in (*past, *own) if m.counts]
-        scopes = {"earlier": [m.result() for m in past if m.counts], "own": [m.result() for m in own if m.counts]} if carried else None
-        legs = _legs(p, carried)
+        else:  # IA-500: the points before the split count half, their goals only where the regulation keeps them
+            start, exact = rk.halved(earlier, rules.points, teams, odd=p.halved.odd, adjustments={c: n for c, n in brought.items() if c in teams})
+            if p.halved.matches:
+                raw = rk.rows_of(earlier, rules.points, teams=teams)
+                start = {club: n - raw[club].points for club, n in start.items()}
+            else:
+                whole = list(own)
+            for club, n in start.items():
+                adjust[club] = adjust.get(club, 0) + n
+            external = {**(external or {}), "exact_points": exact}
+        results = [m.result() for m in whole if m.counts]
+        scopes = {"earlier": earlier, "own": [m.result() for m in own if m.counts]} if carried else None
+        sanctioned = {"earlier": brought} if brought else None
+        legs = _legs(p, carried) if p.halved is None or p.halved.matches else p.legs_between_pair
         if p.format == "groups":
             for label, members in groups_of(p, own, compositions).items():
                 ranked = rk.rank(results, p.ranking, points=rules.points, members=members, complete=complete, legs=legs,
                                  zones=p.zones, size=len(members), adjustments={a: n for a, n in adjust.items() if a in members} or None,
-                                 external=external, scopes=scopes)
+                                 external=external, scopes=scopes, scope_adjustments=sanctioned)
                 rows = [_row_json(pl.position, pl.row, pl) for pl in ranked.places]
-                mine_only = [m for m in (*past, *own) if m.home in members or m.away in members]
+                mine_only = [m for m in whole if m.home in members or m.away in members]
                 phases.append(TableReading(f"{t.key}.{p.key}:{label}", f"{t.name} · {p.name} · {label}", "group", complete, rows,
                                            _zone_states(p.zones, rows, complete), pending=_count_pending(mine_only),
                                            unverified_decisions=_unverified(mine_only), fixtures=frozenset(m.fixture for m in mine_only)))
             continue
         ranked = rk.rank(results, p.ranking, points=rules.points, teams=teams, complete=complete, legs=legs, zones=p.zones, size=p.teams,
                          adjustments={a: n for a, n in adjust.items() if a in teams} or None, external=external,
-                         members=teams if carried else None, scopes=scopes)
+                         members=teams if carried else None, scopes=scopes, scope_adjustments=sanctioned)
         rows = [_row_json(pl.position, pl.row, pl) for pl in ranked.places]
-        counted = own if not carried else [m for m in (*past, *own) if m.home in teams or m.away in teams]
+        counted = own if not carried else [m for m in whole if m.home in teams or m.away in teams]
         phases.append(TableReading(f"{t.key}.{p.key}", f"{t.name} · {p.name}", "phase", complete, rows,
                                    _zone_states(p.zones, rows, complete), pending=_count_pending(counted),
                                    unverified_decisions=_unverified(counted), fixtures=frozenset(m.fixture for m in counted)))

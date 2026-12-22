@@ -118,7 +118,7 @@ def test_what_a_reader_is_told_of_them() -> None:
 
 def test_romania_and_the_indian_league_are_told_by_their_own_page() -> None:
     romania = rules(283)
-    assert {g.topic for g in romania.gaps} == {"table", "tiebreak", "playoff"} and romania.provider_zones is not None
+    assert {g.topic for g in romania.gaps} == {"tiebreak", "playoff"} and romania.provider_zones is not None
     assert zw.told_table(283, 2026, "Liga I", 16) is not None
     taken = {a.team: a.points for a in st.load_decisions(283)[2026].adjustments}
     assert taken == {2246: -11, 2598: -8}, "CFR Cluj and Petrolul, by the FRF's licensing commission (9 and 10-dec-2026)"
