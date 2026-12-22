@@ -207,6 +207,11 @@ finals:
 # of a cup in config/rules is in one of the two lists, or has its own words below (a test).
 title_alone: [46, 47, 97, 101, 182, 185, 294, 302, 504, 547, 551, 556, 560, 677, 826, 895, 5, 7, 38]
 
+# What a league or group stage is called where the provider's label says another thing: the words of ``Phase.stage_called`` of its rulebook (the
+# women's league of Colombia files its cuadrangulares as «Promotion Group», and they give no promotion).
+stages:
+  Quadrangular: {es: Cuadrangulares, en: Quadrangular}
+
 competitions:
   # ── England ──
   40:  # Championship
@@ -530,6 +535,7 @@ competitions:
   479:  # Canadian Premier League: https://www.cplsoccer.com/news/cpl-to-use-four-team-playoff-format-in-2026
     labels: [Semi-finals, Final]
   712:  # Liga Femenina (Colombia): https://www.publimetro.co/deportes/2026/09/13/semifinales-de-la-liga-femenina-ya-estan-listas-dos-clasicos-definiran-a-las-finalistas-del-2026/
+    title: [semifinales, final]
     labels: [Semi-finals, Final]
   # ── Asia and Oceania ──
   98:  # J1 League: the special tournament of the first half of 2026, whose last round played off every place

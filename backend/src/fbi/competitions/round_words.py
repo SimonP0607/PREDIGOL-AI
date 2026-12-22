@@ -152,12 +152,20 @@ class Prize(_Model):
                      decides_en=f"the title, which gives a place in {self.en}", said=("final",), title=True, last=True)
 
 
+class Stage(_Model):
+    """What a stage of match days is called, for a list or a header."""
+
+    es: str = Field(min_length=4, max_length=60)
+    en: str = Field(min_length=4, max_length=60)
+
+
 class RoundWordsFile(_Model):
     schema_: Literal["round-words/1"] = Field(alias="schema")
     checked_at: date
     ties: dict[str, Words]
     finals: dict[int, Prize] = Field(default_factory=dict)
     title_alone: tuple[int, ...] = ()
+    stages: dict[str, Stage] = Field(default_factory=dict)
     competitions: dict[int, CompetitionWords]
 
     @model_validator(mode="after")
@@ -236,6 +244,16 @@ def is_tie(label: str | None) -> bool:
     return reading is not None and reading.kind in ("knockout", "qualifying")
 
 
+def stage_called(league: int | None, season: int | None, label: str | None, *, library: rl.Library | None = None,
+                 file: RoundWordsFile | None = None) -> Stage | None:
+    """What a match day's stage is called when its label says another thing, by the season's rulebook (``Phase.stage_called``); else None."""
+    if league is None or season is None or not label:
+        return None
+    answer = (library or rl.library()).rules_for(int(league), int(season))
+    found = answer.rules.phase_of_round(label.strip()) if isinstance(answer, rl.Coded) else None
+    return None if found is None or found[1].stage_called is None else (file or words_file()).stages.get(found[1].stage_called)
+
+
 def told(league: int | None, season: int | None, label: str | None, *, kind: str | None = None, on: date | None = None,
          library: rl.Library | None = None, file: RoundWordsFile | None = None) -> RoundTold | None:
     """What is told of the round of a match: ``None`` when its label says it. ``league`` and ``season`` are the provider's; ``kind`` is the
@@ -275,5 +293,5 @@ def told(league: int | None, season: int | None, label: str | None, *, kind: str
     return RoundTold(None)
 
 
-__all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Division", "NamedTie", "Prize", "RoundTold", "RoundWordsFile", "Words", "is_tie", "keys", "read",
-           "told", "words_file"]
+__all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Division", "NamedTie", "Prize", "RoundTold", "RoundWordsFile", "Stage", "Words", "is_tie", "keys",
+           "read", "stage_called", "told", "words_file"]

@@ -8,6 +8,7 @@ from typing import Final
 
 from fbi.api.contracts.common import RoundName
 from fbi.competitions import round_words
+from fbi.competitions.stages import match_day_of
 
 NO_NAME: Final = RoundName(es="Eliminatoria", en="Knock-out tie")
 """A tie of a league that no rulebook says what it is: never its label, which would call a promotion play-off «Final»."""
@@ -18,6 +19,9 @@ LEAGUE: Final = "domestic_league"
 @lru_cache(maxsize=4096)
 def round_name(league: int | None, season: int | None, label: str | None, competition_type: str | None = None) -> RoundName | None:
     """The name of a round, or None when its label says it (a match day, most rounds of a cup, a league's play-offs for its title)."""
+    called, day = round_words.stage_called(league, season, label), match_day_of(label)
+    if called is not None:
+        return RoundName(es=called.es if day is None else f"{called.es} · Jornada {day}", en=called.en if day is None else f"{called.en} · Matchday {day}")
     told = round_words.told(league, season, label, kind="league" if competition_type == LEAGUE else "cup")
     if told is None:
         return None

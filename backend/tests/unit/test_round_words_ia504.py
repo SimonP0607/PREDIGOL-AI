@@ -286,3 +286,12 @@ def test_the_basic_chronicles_first_sentence(x: un.NarrativeInput, es: str, en: 
     pair = basic._intro(x, x.facts)
     assert pair is not None and pair[:2] == (es, en)
     assert refused(es, "es", x) == "" and refused(en, "en", x) == "", "and it passes the checks of any chronicle"
+
+
+def test_a_stage_the_provider_calls_what_it_is_not_has_its_own_name() -> None:
+    """The cuadrangulares of Colombia's women's league are filed as «Promotion Group», and nobody goes up from them (IA-514's rulebook)."""
+    named = round_name(712, 2026, "Promotion Group - 4", "domestic_league")
+    assert named is not None and (named.es, named.en) == ("Cuadrangulares · Jornada 4", "Quadrangular · Matchday 4")
+    assert round_name(712, 2026, "Regular Season - 4", "domestic_league") is None
+    assert round_name(712, 2026, "Final", "domestic_league") is None, "the final of its title is called by its label"
+    assert {p.stage_called for f in rl.library().files for _t, p in f.rules.phases()} - {None} == set(rw.words_file().stages)
