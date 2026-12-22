@@ -5,6 +5,8 @@ league_id: 333
 competition: Premier League
 country: Ukraine
 version: 1
+state: retired
+retired_reason: "It left the relegation play-offs («Final», two ties of two legs) out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

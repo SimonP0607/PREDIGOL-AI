@@ -1,0 +1,174 @@
+# CONCACAF Nations League (provider league 536), edition 2026/27: the provider files it under season 2025. 2026-2027 Concacaf Nations League
+# Regulations, approved by the Concacaf Council on 31-01-2026 (art. 35.1), article 12. Parameters only; the text is not reproduced. The
+# English text prevails (art. 32.1).
+# 41 teams in three leagues; the provider's 37 are the number that play a group stage (12 + 16 + 9), without the four pre-seeded to the
+# quarterfinals.
+# The provider's one label "Semi-finals" runs to 9 June 2027, the day of the League C semifinals: it covers the finals of the three leagues.
+# Checked on 21-12-2026: on the 90 group matches of the edition these rules give the places Concacaf announced in the nine groups (League B
+# group D on goals scored), and its two level ties, Mexico v Jamaica 3-3 and Aruba v Martinique, went on away goals.
+schema: competition-rules/1
+league_id: 536
+competition: CONCACAF Nations League
+country: World
+version: 1
+seasons: [2025]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: 2026-2027 Concacaf Nations League Regulations (English)
+    url: https://images.concacaf.com/image/private/fl_attachment/prd/ufkveyaw2b8ax3kcrgm3.pdf
+    checked_at: 2026-12-22
+    applies_to: Concacaf Nations League 2026/27
+    articles: "arts. 1.1-1.3, 5.2, 6.2-6.4, 7.8, 12-12.38, 32.1, 35.1"
+    edition: Concacaf Council, 31 January 2026
+    sha256: 424c6e35df8e075ef92421bda23d9e493526e8826eb91437db64de8dd2f642fe
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: 2026/27 Concacaf Nations League November Schedule Confirmed
+    url: https://www.concacaf.com/competitions/nations-league/news/2026-27-concacaf-nations-league-november-schedule-confirmed
+    published: 2026-10-09
+    checked_at: 2026-12-22
+    applies_to: edition 2026/27, quarterfinals and Play-In (pairings, second leg, dates)
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: 2027 Concacaf Nations League Semifinal Matchups and Schedule Confirmed
+    url: https://www.concacaf.com/competitions/nations-league/news/2027-concacaf-nations-league-semifinal-matchups-and-schedule-confirmed
+    published: 2026-11-18
+    checked_at: 2026-12-22
+    applies_to: edition 2026/27, finals of Leagues A, B and C (pairings, dates)
+tournaments:
+  - key: season
+    name: Concacaf Nations League 2026/27
+    note: "League A 16 teams (the top four of the Concacaf Ranking of 20 July 2026 start in the quarterfinals, the other 12 play the groups), League B 16, League C 9 (12.1.1-12.1.3). It qualifies for the 2027 Concacaf Gold Cup (5.2)."
+    phases:
+      - key: league_a
+        name: League A - Group Stage
+        format: groups
+        rounds: ["League A - [0-9]*"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: swiss
+        matches_per_team: 4
+        ranking: &group_stage
+          tiebreakers:
+            - {criterion: goal_difference, note: "12.6.2, all group matches"}
+            - {criterion: goals_for, note: "12.6.3, all group matches"}
+            - {criterion: h2h_points, note: "12.6.4, matches between the teams still level"}
+            - {criterion: h2h_goal_difference, note: "12.6.5, only with more than two teams"}
+            - {criterion: h2h_goals_for, note: "12.6.6, only with more than two teams"}
+            - {criterion: disciplinary_points, note: "12.6.8, fewest in all group matches; yellow 1, second yellow (indirect red) 3, direct red 4, yellow and direct red 5"}
+            - {criterion: lots, note: "12.6.9"}
+          tiebreakers_if_two:
+            - {criterion: goal_difference, note: "12.6.2, all group matches"}
+            - {criterion: goals_for, note: "12.6.3, all group matches"}
+            - {criterion: h2h_points, note: "12.6.4"}
+            - {criterion: h2h_away_goals_for, note: "12.6.7, only between two teams"}
+            - {criterion: disciplinary_points, note: "12.6.8, fewest in all group matches; yellow 1, second yellow (indirect red) 3, direct red 4, yellow and direct red 5"}
+            - {criterion: lots, note: "12.6.9"}
+          h2h: {mode: once}
+          note: "12.6: one order for the groups of the three leagues. It does not say that the head-to-head is applied again when it separates some of the teams."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: Quarterfinals, note: "12.9"}
+          - {kind: continental, from: 3, to: 4, per_group: true, target: 2027 Concacaf Gold Cup Prelims, note: "12.7"}
+          - {kind: relegation, from: 5, to: 6, per_group: true, target: League B, note: "12.8.1"}
+          - {kind: playoff_place, from: 5, to: 6, per_group: true, target: "Play-In, for a place in the 2027 Concacaf Gold Cup Prelims", note: "12.11"}
+        note: "12.2: Swiss style, four matches each inside the group of six, two at home and two away. September-October 2026. The provider files the matches under two labels."
+      - key: league_b
+        name: League B - Group Stage
+        format: groups
+        rounds: ["League B - [0-9]*"]
+        teams: 16
+        groups: 4
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking: *group_stage
+        zones:
+          - {kind: promotion, from: 1, to: 1, per_group: true, target: League A, note: "12.8.2"}
+          - {kind: continental, from: 1, to: 1, per_group: true, target: 2027 Concacaf Gold Cup, note: "12.7"}
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: League B Finals, note: "12.23"}
+          - {kind: continental, from: 2, to: 2, per_group: true, conditional: true, target: 2027 Concacaf Gold Cup Prelims, note: "12.7: only the best two of the four runners-up"}
+          - {kind: relegation, from: 4, to: 4, per_group: true, target: League C, note: "12.8.2"}
+        note: "12.3: each opponent twice. 12.4: one team of the group (or a neutral venue) hosts all the matches of each two matchdays, so the team named first is often not at home. September-October and November 2026."
+      - key: league_c
+        name: League C - Group Stage
+        format: groups
+        rounds: ["League C - [0-9]*"]
+        teams: 9
+        groups: 3
+        group_size: 3
+        schedule: double_round_robin
+        matches_per_team: 4
+        ranking: *group_stage
+        zones:
+          - {kind: promotion, from: 1, to: 1, per_group: true, target: League B, note: "12.8.3"}
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: League C Finals, note: "12.31"}
+          - {kind: playoff_place, from: 1, to: 1, per_group: true, target: "Play-In, for a place in the 2027 Concacaf Gold Cup Prelims", note: "12.11"}
+          - {kind: promotion, from: 2, to: 2, per_group: true, conditional: true, target: League B, note: "12.8.3: only the best of the three runners-up"}
+          - {kind: next_phase, from: 2, to: 2, per_group: true, conditional: true, target: League C Finals, note: "12.31: only the best of the three runners-up"}
+          - {kind: playoff_place, from: 2, to: 2, per_group: true, conditional: true, target: "Play-In, for a place in the 2027 Concacaf Gold Cup Prelims", note: "12.11: only the best of the three runners-up"}
+        note: "12.3: each opponent twice. 12.5: one team of the group (or a neutral venue) hosts all its matches, so the team named first is often not at home. September-October 2026."
+      - key: play_in
+        name: Leagues A and C Play-In
+        format: knockout
+        rounds: ["Play-In Final"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, extra_time, penalties]
+          seeding: "12.12: the best 5th of League A v the best runner-up of League C, the other 5th v the third best winner of League C, the best 6th v the second best winner, the other 6th v the best winner; the League A team at home in the second leg (Concacaf, 09-10-2026)"
+        note: "12.13-12.14: goals over the two legs, away goals, extra time of two periods of 15 minutes (away goals no longer count double), penalties. The four winners go to the 2027 Gold Cup Prelims (12.11). 12-17 November 2026."
+      - key: quarter_finals
+        name: League A Quarterfinals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, extra_time, penalties]
+          seeding: "12.10: the 4th of the Concacaf Ranking v the best group winner, the 3rd v the other group winner, the 2nd v the best runner-up, the 1st v the other runner-up; the better ranked team at home in the second leg (Concacaf, 09-10-2026)"
+        note: "12.13-12.14, as the Play-In. Winners to the League A Finals and to the 2027 Gold Cup, losers to the Gold Cup Prelims (12.9). 12-17 November 2026."
+      - key: semi_finals
+        name: Finals of Leagues A, B and C - Semifinals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 12
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "1 v 4 and 2 v 3 in each league: League A by the quarterfinals only (points, goal difference, goals, away goals, cards, lots; 12.16-12.17), League B by the group stage (12.24-12.25), League C the best winner v the best runner-up and the other two winners (12.32-12.33); centralised venues"
+        note: "12.19, 12.27, 12.35: level after 90 minutes, penalties at once, no extra time. League A 25 March, League B 26 March, League C 9 June 2027 (Concacaf, 18-11-2026)."
+      - key: third_place
+        name: Finals of Leagues A, B and C - Third-place match
+        format: knockout
+        rounds: ["3rd Place Final"]
+        teams: 6
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "the two losing semifinalists of each league"
+        note: "12.19, 12.27, 12.35: penalties at once, no extra time. League A 28 March, League B 29 March, League C 12 June 2027. Label expected, not yet used by the provider."
+      - key: final
+        name: Finals of Leagues A, B and C - Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 6
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the two winning semifinalists of each league"
+        note: "12.20, 12.28, 12.36: two periods of 15 minutes, then penalties. League A's final decides the champion of the competition (12.15), the other two the champions of Leagues B and C (12.23, 12.31). League A 28 March, League B 29 March, League C 12 June 2027. Label expected, one for the three finals as with the semifinals."
+gaps:
+  - topic: tiebreak
+    reason: "12.6.5-12.6.6 (more than two teams) or 12.6.7 (two teams) follow from how many are level after points, goal difference and goals scored; the code chooses the list by how many are level on points alone. When three are level on points and only two of them on the rest, the list applied is not the one of 12.6."
+  - topic: table
+    reason: "The orders across groups are not coded as tables: winners and runners-up of League A's groups (12.10.2), fifths and sixths (12.12), runners-up of Leagues B and C (12.7, 12.8.3, 12.11, 12.31), winners of Leagues B and C (12.12, 12.24, 12.32). The places that depend on them are marked conditional."
+  - topic: seeding
+    reason: "The rankings of the quarterfinal winners (12.16) and of the group winners for the finals of Leagues B and C (12.24, 12.32) go from goals scored to goals scored away, cards and lots, not through the head-to-head of 12.6; they are not coded."
+notes:
+  - "12.10.1 seeds the quarterfinals on the Concacaf Ranking of 20 July 2026; Concacaf's note of 09-10-2026 says the one after the September-October window. The four pre-seeded teams keep the same order in both."
+  - "The regulations put promotion and relegation at the end of the group stage (12.8); Concacaf's notes of June and July 2026 say at the end of the competition."

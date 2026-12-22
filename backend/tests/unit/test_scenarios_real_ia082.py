@@ -97,8 +97,7 @@ def test_colombia_never_proves_no_objective_while_its_relegation_average_is_not_
     assert any("tabla_promedio_no_calculada" in m for m in reading["teams"][str(MILLONARIOS)]["motivos"])
 
 
-@pytest.mark.parametrize(("league", "season", "fixture"), [(82, 2026, 170768), (281, 2026, 32914), (5, 2026, 134466),
-                                                           (549, 2026, 174774), (72, 2026, 25780)])
+@pytest.mark.parametrize(("league", "season", "fixture"), [(281, 2026, 32914), (549, 2026, 174774), (72, 2026, 25780)])
 def test_doc1_competitions_without_coded_rules_assert_nothing(league: int, season: int, fixture: int) -> None:
     answer = rl.rules_for(league, season)
     assert isinstance(answer, rl.NotCoded), fixture

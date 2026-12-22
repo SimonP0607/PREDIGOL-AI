@@ -1,0 +1,126 @@
+# CONMEBOL Sudamericana 2027 (provider league 11, season 2027). Manual de Clubes CONMEBOL Sudamericana 2027, v 1.0, approved by
+# the CONMEBOL Council on 20-11-2026 and published on 16-12-2026: chapter 2 (format, scoring, tie-breakers) and the calendar
+# annex. Parameters only; the text is not reproduced.
+# New in 2027 against the 2026 manual (read for comparison): the Primera Fase
+# is home and away (2026: one match, penalties after a draw), 173 matches (2026: 157). Group stage, play-offs and tie-breakers
+# unchanged.
+# IA-492 (22-dec-2026): active before the season starts. Its rules, run on the closed 2026 edition (same group stage and tie-breakers),
+# give the provider's final table in the seven groups that can be compared (in the eighth the provider files one club under another's id).
+schema: competition-rules/1
+league_id: 11
+competition: CONMEBOL Sudamericana
+country: World
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Confederación Sudamericana de Fútbol (CONMEBOL)
+    title: Manual de Clubes CONMEBOL Sudamericana 2027 (versión digital, español)
+    url: https://cdn.conmebol.com/wp-content/uploads/2026/12/CS-ES-Manual-de-Clubes-2027-Version-Digital.pdf
+    published: 2026-12-16
+    checked_at: 2026-12-21
+    applies_to: CONMEBOL Sudamericana 2027
+    articles: "Sobre el Manual, 1.1.2, 2.1-2.2.3.5, 2.3, 2.4.1-2.4.5, Anexo Calendario 2027"
+    edition: v 1.0
+    sha256: e479c9b36642b738ad3d3400224213f6fc59e6a1c6c59f01abf3ca4a0540a99a
+  - publisher: Confederación Sudamericana de Fútbol (CONMEBOL)
+    title: Manual de Clubes CONMEBOL Sudamericana 2026 (versión actualizada, febrero de 2026)
+    url: https://cdn.conmebol.com/wp-content/uploads/2025/12/CS-2026-Manual-de-Clubes-ESP-Feb26.pdf
+    checked_at: 2026-12-21
+    applies_to: CONMEBOL Sudamericana 2026 (read only to compare with 2027)
+    articles: 1.1.2, 2.1, 2.2.1, 2.4.2-2.4.5
+    sha256: ab8bab858def7e9ce1a866fbec02eb90d18ae7223fe42bfa154c1597e2bd84ea
+tournaments:
+  - key: season
+    name: CONMEBOL Sudamericana 2027
+    note: "44 clubs enter, joined by the 4 Fase 3 losers and the 8 group thirds of the Libertadores 2027; 173 matches (1.1.2). Every tie is home and away except the final, a single match (2.1)."
+    phases:
+      - key: primera_fase
+        name: Fase Preliminar - Primera Fase
+        format: knockout
+        rounds: ["Qualification Round 1", "Qualification Round 2"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "national ties: the 4 clubs of each of Bolivia, Chile, Colombia, Ecuador, Paraguay, Peru, Uruguay and Venezuela drawn into 2 ties; the 2 best placed in their association's order at home in the second leg; the 16 winners go to the group stage (2.2.1, 2.2.1.1)"
+        note: "2.4.2: level on points over the two legs, then goal difference, then penalties; no away goals, no extra time. The provider's two 2027 labels span 3-10 March, the first and second legs of this phase in the calendar annex (no other phase is played then): both are coded here, to be confirmed against its fixtures."
+      - key: group_stage
+        name: Fase de Grupos
+        format: groups
+        rounds: ["Group Stage - *"]
+        teams: 32
+        groups: 8
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "2.4.3, 1st criterion i: only the group matches between the clubs level on points"}
+            - {criterion: h2h_goal_difference, note: "1st criterion ii"}
+            - {criterion: h2h_goals_for, note: "1st criterion iii"}
+            - {criterion: goal_difference, note: "2nd criterion: all group matches"}
+            - {criterion: goals_for, note: "3rd criterion: all group matches"}
+            - red_cards_fewer
+            - yellow_cards_fewer
+            - {criterion: lots, note: "6th criterion, sorteo"}
+          h2h: {mode: once}
+          note: "2.4.3 applies to any place during the group stage. Once a criterion has been applied the earlier ones are not used again, even if new ties remain."
+        zones:
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: Octavos de Final, note: "2.2.2"}
+          - {kind: playoff_place, from: 2, to: 2, per_group: true, target: "Playoffs de Octavos de Final, against a group third of the Libertadores 2027", note: "2.2.2, 2.2.3.1"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true}
+        note: "Argentina (6), Brazil (6), the 4 Libertadores Fase 3 losers and the 16 Primera Fase winners; no two clubs of one country in a group (2.2.2). Label expected, not yet used by the provider for 2027 (it labelled the Libertadores 2026 group stage 'Group Stage - N'). Matchdays 7 April to 26 May 2027 (calendar annex)."
+      - key: playoffs
+        name: Playoffs de Octavos de Final
+        format: knockout
+        rounds: ["Knockout Round Play-offs", "Round of 32"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "fixed: Sudamericana runners-up ranked 9-16 v Libertadores group thirds ranked 17-24 (9 v 24, 10 v 23 ... 16 v 17); the Libertadores thirds at home in the first leg; clubs of one country can meet (2.2.2, 2.2.3.1)"
+        note: "2.4.4. The provider filed the 2026 play-offs as 'Round of 32'; for 2027 it has not used a label yet. Calendar annex: 21 and 28 July 2027."
+      - key: round_of_16
+        name: Octavos de Final
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "group winners (pot 1) drawn against the play-off winners (pot 2), who are at home in the first leg (2.2.3.2.1)"
+        note: "Up to the semi-finals the club with the lower number in the 1-24 ordering is at home in the second leg (2.2.3.2.1). Label expected, not yet used by the provider for 2027."
+      - key: quarter_semi
+        name: Cuartos de Final y Semifinales
+        format: knockout
+        rounds: ["Quarter-finals", "Semi-finals"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "fixed: winner A v winner H, B v G, C v F, D v E (S1-S4), then S1 v S4 and S2 v S3; the lower number in the 1-24 ordering at home in the second leg (2.2.3.3-2.2.3.4)"
+        note: "Labels expected, not yet used by the provider for 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "single match at a venue fixed beforehand by CONMEBOL; the club with the lower number in the 1-24 ordering is team A (2.2.3.5)"
+        note: "2.4.5: two periods of 15 minutes, then penalties. Calendar annex: Saturday 20 November 2027, dates of the finals subject to change. Label expected."
+gaps:
+  - topic: seeding
+    reason: "The three orderings of 2.2.2 (Sudamericana group winners 1-8, runners-up 9-16, Libertadores group thirds 17-24), which set the play-off pairings, home advantage and team A in the final, are not coded as tables; ties in them follow 2.4.3."
+  - topic: tiebreak
+    reason: "2.4.3 criteria 4 and 5 (fewer red cards, fewer yellow cards) do not say how a second yellow card or cards to officials count."
+  - topic: continental
+    reason: "The manual says only that the champion plays the CONMEBOL Recopa against the Libertadores 2027 champion, away in the second leg (2.3); other places the champion may earn are not stated there and are not coded."
+notes:
+  - "The Libertadores 2027 group thirds and Fase 3 losers enter here (2.2.2, 2.2.3.1): see 13_conmebol_libertadores/v1.yaml."

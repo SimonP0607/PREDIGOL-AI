@@ -5,6 +5,8 @@ league_id: 183
 competition: League One
 country: Scotland
 version: 1
+state: retired
+retired_reason: "The labels it expected for its play-off with League Two are not the provider's («Semi-finals», «Final»), and it held the Championship's, which the provider files there: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

@@ -4,6 +4,8 @@ league_id: 140
 competition: La Liga
 country: Spain
 version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-492, 22-dic-2026): the order while the season is played was not written and v1 applied the head-to-head after one match; LALIGA's official table waits for all the matches between the level clubs. The rest is v1's."
 seasons: [2025, 2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

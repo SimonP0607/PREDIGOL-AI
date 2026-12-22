@@ -1,0 +1,73 @@
+# Süper Kupa (provider league 551, named "Super Cup" there), the Turkcell Süper Kupa 2026 played in January 2027 (provider season key 2026).
+# TFF, Süper Kupa Müsabakaları Statüsü (Board 17-12-2025, in force 18-12-2025) and the TFF's own notices for this edition. Parameters only;
+# the text is not reproduced.
+# The statute names no season: the TFF published it for 2025/26 and applies it to this edition by name (notices of 23-05, 30-09 and
+# 02-12-2026). Its list of statutes had no later one on 22-12-2026. The notice of 07-12-2026 repeats the tie rule for these matches.
+# Two semi-finals and a final, all one match on neutral ground: extra time, then penalties (arts. 2(1), 2(5)).
+schema: competition-rules/1
+league_id: 551
+competition: Super Cup
+country: Turkey
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Süper Kupa Müsabakaları Statüsü
+    url: https://www.tff.org/Resources/TFF/Documents/STATULER/2025-2026/Super-Kupa-Musabakalari-Statusu.pdf
+    published: 2025-12-18
+    checked_at: 2026-12-22
+    applies_to: statute in force since 18-12-2025, applied by the TFF to the edition of January 2027
+    articles: arts. 1, 2, 6(1), 10.C, 16, 17
+    edition: Board 17.12.2025 no. 63
+    sha256: c02847e3437417a76a603b0400050b5c06cb98b4f3c1677d3349423747c644b7
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Turkcell Süper Kupa 2026 Yarı Final Kurası Riva'da Çekildi
+    url: https://www.tff.org/default.aspx?pageID=267&ftxtID=52116
+    published: 2026-12-07
+    checked_at: 2026-12-22
+    applies_to: edition of January 2027 (single matches, extra time and penalties, grounds and dates)
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Turkcell Süper Kupa 2026 Tarihleri Belli Oldu
+    url: https://www.tff.org/default.aspx?ftxtID=51493&pageID=267
+    published: 2026-09-30
+    checked_at: 2026-12-22
+    applies_to: edition of January 2027 (pairings under the statute; last edition with four clubs)
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Statüler (list of the TFF's statutes)
+    url: https://www.tff.org/default.aspx?pageID=133
+    checked_at: 2026-12-22
+    applies_to: no Super Cup statute later than that of 18-12-2025 is listed
+tournaments:
+  - key: super_kupa
+    name: Turkcell Süper Kupa 2026 (January 2027)
+    note: "Four clubs (art. 1): the 1st and 2nd of the Süper Lig and the two finalists of the Türkiye Kupası, all of 2025/26; when a club is in both, the 3rd (and the 4th) of the Süper Lig comes in."
+    phases:
+      - key: semi_finals
+        name: Yarı Final
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Fixed by art. 2(2), with no draw: league champion v cup runner-up and cup winner v league runner-up (art. 2(3) when a club is in both). This edition: Galatasaray v Konyaspor and Trabzonspor v Fenerbahçe (TFF, 30 September 2026); the draw of 7 December only set the cities"
+        note: "Art. 2(5): two periods of 15 minutes, then penalties. Neutral grounds (art. 2(1)): Adana on 4 January and İzmir on 5 January 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners (art. 2(4))"
+        note: "Art. 2(5), as in the semi-finals. Neutral ground: Antalya, 9 January 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: format
+    reason: "The statute was published for 2025/26 and carries no season; that it governs this edition is said by the TFF's notices, not by its text. Last season's came out on 18 December, for matches in January: to be looked at again before 4 January 2027. The label 'Final' is expected, not seen."
+notes:
+  - "The TFF says this is the last edition with four clubs (30-09-2026): nothing here holds for a later one."
+  - "Art. 10.C: yellow cards of the league and of the cup do not count here, nor these there."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

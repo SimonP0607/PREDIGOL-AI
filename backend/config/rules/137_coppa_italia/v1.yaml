@@ -1,0 +1,134 @@
+# Coppa Italia, «Coppa Italia Frecciarossa» (provider league 137), season 2026/27 (provider season key 2026). Lega Serie A, Regolamento
+# Generale Competizioni 2026/2027 (last revision August 2026), chapter 21: the cup regulation of C.U. 253 of 27-05-2024, valid for
+# 2024/25, 2025/26 and 2026/27 (21.14). Parameters only; the text is not reproduced.
+# Preliminary round to quarter-finals: one match, penalties straight after 90 minutes. Semi-finals home and away and a one-match final:
+# extra time (2 x 15 minutes), then penalties. No away-goals rule.
+# The provider's labels were matched by date and number of clubs: "Round of 128" is the turno preliminare (8 clubs, from 8 August 2026),
+# "Round of 64" the trentaduesimi, "Round of 32" the sedicesimi.
+schema: competition-rules/1
+league_id: 137
+competition: Coppa Italia
+country: Italy
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Lega Calcio Serie A
+    title: Regolamento Generale Competizioni Lega Serie A, stagione sportiva 2026/2027 (chapter 21, Regolamento Coppa Italia Frecciarossa)
+    url: https://images.legaseriea.it/image/private/fl_attachment/prd/aegoankwttfmjaamki5o.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "4, 21.1-21.5, 21.9.3, 21.13.2, 21.14, 22 (C.U. 253 of 27 May 2024; calendar C.U. 200 of 25 May 2026)"
+    edition: Ultima revisione Agosto 2026
+    sha256: 19ec5b0248c3b9423a9f19b328d48d15fbfb4af8ec230452155d85d303d4a4fc
+  - publisher: Lega Calcio Serie A
+    title: "Comunicato Ufficiale n. 209 del 24 giugno 2026: Tabellone Coppa Italia Frecciarossa 2026/2027"
+    url: https://images.legaseriea.it/image/private/fl_attachment/prd/jviyjl2naohigmnprshx.pdf
+    published: 2026-06-24
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (publication of the bracket)
+    sha256: 20f03fb046b3a3c270d966e6ba5613a69101ecc678365b8f61ba7923f55e0356
+  - publisher: Lega Calcio Serie A
+    title: Tabellone Coppa Italia Frecciarossa 2026-27 (updated bracket)
+    url: https://images.legaseriea.it/image/private/fl_attachment/prd/q20j4zzcyjebpb9gyw14.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (positions 1-44, dates of the rounds)
+    sha256: 65d2799eb4919292c318a9a96f086961763739fd8449c63bbd2d456e3432080a
+  - publisher: Lega Calcio Serie A
+    title: "Comunicato Ufficiale n. 210 del 24 giugno 2026: Trentaduesimi, programmazione delle gare"
+    url: https://images.legaseriea.it/image/private/fl_attachment/prd/olvoijnxpjvnljlfifk7.pdf
+    published: 2026-06-24
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (a home side changed under 21.5)
+    sha256: 1e46911c37fe7b27647d10183e65ce1912d4c2ad00e03f83d36705ed41652c97
+tournaments:
+  - key: coppa
+    name: Coppa Italia 2026/27
+    note: "21.2-21.3: 44 clubs (Serie A, Serie B and 4 of Serie C) placed 1 to 44 in a fixed tennis-style bracket by the ranking of the season before: 8 start in the preliminary round, 28 in the trentaduesimi and the 8 seeds in the ottavi. In single matches the lower number is at home."
+    phases:
+      - key: preliminare
+        name: Turno preliminare
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "21.3.1-21.3.2: positions 37-40 (promoted to Serie B) at home against 41-44 (the Serie C clubs); pairings fixed by the bracket."
+        note: "4 ties: the provider's label says 128, the round has 8 clubs. No extra time."
+      - key: trentaduesimi
+        name: Trentaduesimi di finale
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "21.3.1, 21.3.3: positions 9-24 at home against 25-36 and the 4 preliminary winners; pairings fixed by the bracket."
+        note: "16 ties: the provider's label says 64, the round has 32 clubs. No extra time."
+      - key: sedicesimi
+        name: Sedicesimi di finale
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "21.3.4: the 16 winners, paired by the bracket; the lower number at home."
+        note: "8 ties: the provider's label says 32, the round has 16 clubs. No extra time."
+      - key: ottavi
+        name: Ottavi di finale
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "21.3.1, 21.3.5: the 8 seeds (1 the cup holder, 2 the Serie A champion or the runner-up if it is the same club, then by league place), who cannot meet each other here, at home against the 8 winners; pairings fixed by the bracket."
+        note: "8 ties. No extra time."
+      - key: quarti
+        name: Quarti di finale
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "21.3.6: paired by the bracket; the lower number at home."
+        note: "4 ties, 3 and 10 February 2027. No extra time."
+      - key: semifinali
+        name: Semifinali
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "21.3.7: paired by the bracket; the lower number at home in the second leg."
+        note: "Total goals over the two matches, then two periods of 15 minutes, then penalties; no away-goals criterion. Label expected, not yet used by the provider (3 March and 21 April 2027)."
+      - key: finale
+        name: Finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "21.3.8: in principle at the Stadio Olimpico in Rome, or where the League Council decides; the nominal home side is drawn."
+        note: "Two periods of 15 minutes, then penalties. Label expected, not yet used by the provider (19 May 2027)."
+gaps:
+  - topic: seeding
+    reason: "The bracket (positions 1-44, chapter 22) follows the season before and cannot be held by the schema, so it is not computed. The home side can also change: two clubs sharing a stadium on the same day (21.3.2-21.3.7), an exchange of venue (21.5; Palermo v Lecce in the trentaduesimi, C.U. 210) or clubs under one owner moved apart in the bracket (21.3.1)."
+  - topic: continental
+    reason: "Chapter 21 does not say which UEFA competition the winner enters; not coded."
+  - topic: format
+    reason: "The labels 'Semi-finals' and 'Final' are the ones expected, not seen in the provider's season yet."
+notes:
+  - "21.13.2: the League asks the FIGC to cancel the yellow cards left after the first three rounds, before the seeds enter."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

@@ -71,6 +71,7 @@ from fbi.api.services import center_tie
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
+from fbi.competitions import standing_order
 from fbi.competitions.confederation import confederation
 from fbi.competitions.importance import mode as importance_facts_mode
 from fbi.competitions.phases import VERSION as PHASES_VERSION
@@ -275,8 +276,10 @@ def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list
         return [], (f"No stored table ranks this match's stage ({stage or 'no round label'}): the provider tables "
                     "each phase and group apart, and none of them covers this round. A table of another phase is "
                     "never shown in its place."), []
-    rows = {(int(r["team_id"]), str(r["group_key"])): r
-            for r in fetch_all(conn, repo.STANDING_ROWS, {"cs": cs, "at": found.snapshot_at, "teams": [home, away]})}
+    # IA-495: the places of the regulation where the provider's order of level clubs is known not to be the official one
+    places = standing_order.places(conn, cs, found.snapshot_at, league=fx.get("provider_league_id"), season=fx.get("season"))
+    rows = {(int(r["team_id"]), str(r["group_key"])): r for r in standing_order.apply(
+        fetch_all(conn, repo.STANDING_ROWS, {"cs": cs, "at": found.snapshot_at, "teams": [home, away]}), places)}
     checked = fetch_value(conn, repo.TABLE_CHECKED, {"cs": cs})
     state, reason = table_reason(found.snapshot_at, found.last_finished_before, checked, None)
     lines = []
@@ -297,7 +300,7 @@ def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list
             selection=found.choice.reason, team_logo=r["team_logo"]))
     keys = list(dict.fromkeys(found.choice.keys.values()))
     full: dict[str, list[TableRow]] = {}
-    for r in fetch_all(conn, repo.COMPETITION_TABLE, {"cs": cs, "at": found.snapshot_at}):
+    for r in standing_order.apply(fetch_all(conn, repo.COMPETITION_TABLE, {"cs": cs, "at": found.snapshot_at}), places):
         if r["group_key"] in keys:
             full.setdefault(str(r["group_key"]), []).append(_table_row(r))
     zoned = {k: _zoned(full.get(k, []), league_season=_league_season(fx.get("provider_league_id"), fx.get("season")), key=k,
@@ -689,9 +692,10 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
                            status=DataStatus.EMPTY)
     at, maps = newest
     rows_by_key: dict[str, list[TableRow]] = {}
-    for r in fetch_all(conn, repo.COMPETITION_TABLE, {"cs": int(chosen["id"]), "at": at}):
-        rows_by_key.setdefault(str(r["group_key"]), []).append(_table_row(r))
     zone_key = fetch_one(conn, repo.COMPETITION_ZONE_KEY, {"c": competition_id}) or {}
+    for r in standing_order.reorder(conn, fetch_all(conn, repo.COMPETITION_TABLE, {"cs": int(chosen["id"]), "at": at}), cs_id=int(chosen["id"]),
+                                    at=at, league=zone_key.get("provider_league_id"), season=int(chosen["season"])):  # IA-495
+        rows_by_key.setdefault(str(r["group_key"]), []).append(_table_row(r))
     map_of = {m.key: m for m in maps}
     zoned = {k: _zoned(v, league_season=_league_season(zone_key.get("provider_league_id"), chosen["season"]), key=k,
                        country=zone_key.get("country"), table=map_of.get(k),

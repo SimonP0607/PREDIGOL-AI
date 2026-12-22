@@ -1,0 +1,183 @@
+# UEFA Nations League (provider league 5), season 2026/27 (provider season key 2026). Regulations of the UEFA Nations League 2026/27, as
+# amended on 15 September 2026 (before matchday 1): Chapter II (articles 12-19) and Annexes A-C. Parameters only; the text is not
+# reproduced.
+# The next edition (2028/29) has three leagues of 18, so promotion and relegation are special this season: only the two worst
+# fourth-placed teams of League A go down directly, nobody goes down directly from Leagues B and C, all of League D goes up to League C and
+# there are no League C/D play-offs (Circular Letter 58/2026).
+# Checked: run on the 156 results of the league phase (scores from Wikipedia), these rules give UEFA's final order in the 14 groups, four
+# of them (A2, A3, A4, C1) settled by the tie-breakers, and its lists of promoted teams and play-off teams of Leagues B, C and D.
+schema: competition-rules/1
+league_id: 5
+competition: UEFA Nations League
+country: World
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Nations League 2026/27 (PDF)
+    url: https://documents.uefa.com/api/khub/maps/vUJm6ai5bN3uETZzWmNNxQ/attachments/EiroyGax12t2Mixop4J~zg-vUJm6ai5bN3uETZzWmNNxQ/content
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "12.01, 13.01-13.02, 14.01-14.02, 15.01, 16.01-16.04, 17.01-17.08, 18.01-18.05, 19.01-19.06, 80.01, Annexes A-C"
+    edition: 15 September 2026
+    sha256: 55446249cbdc66a740db1f2e2ffb983e4059428bc760f10b42cffe87f0a4e040
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Nations League 2026/27, II - Competition System (online reader, same text as the PDF)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Nations-League-2026/27/II-Competition-System-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "12-19"
+  - publisher: Union des Associations Européennes de Football
+    title: Circular Letter No. 58/2026, Updates to the 2026/27 and 2028/29 UEFA Nations League and the 2026-28 European Qualifiers
+    url: https://editorial.uefa.com/resources/02a9-219f1f402437-f40293ffae95-1000/20260918_circular_2026_58_en.pdf
+    published: 2026-09-18
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (new promotion, relegation and play-off system; dates of the knock-out matches)
+    articles: sections A-C
+    sha256: e0876a00e88d3dd47f676166a5d2d183ad3d73d5fea734bbbc286c14ae84c85e
+  - publisher: Union des Associations Européennes de Football
+    title: "2026/27 Nations League: Quarter-final qualification, promotion, play-offs and relegation"
+    url: https://www.uefa.com/uefanationsleague/news/02ab-2209792f2fda-6a523d4500bb-1000--nations-league-latest-on-quarter-final-qualification-prom/
+    published: 2026-11-20
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, league phase (final group standings, to compare the order)
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA European Football Championship 2026-28 (PDF)
+    url: https://documents.uefa.com/api/khub/maps/Fg9l5AdrtfTsg4qWT_64Eg/attachments/Kz1XmiYRfceKi~s__rFwKA-Fg9l5AdrtfTsg4qWT_64Eg/content
+    checked_at: 2026-12-22
+    applies_to: UEFA EURO 2028 (read only for what the Nations League gives there; used in gaps)
+    articles: "13.02, 16.02"
+    edition: 29 July 2026
+    sha256: 09ead0b565181a37a3d474645171891ecdf8607756fa54ec3a330085f0885419
+tournaments:
+  - key: season
+    name: UEFA Nations League 2026/27
+    note: "54 teams in 14 groups: Leagues A, B and C of 16 in four groups of four, League D of 6 in two groups of three (12.01, Annex B). League phase 24 September to 17 November 2026, quarter-finals and play-offs 25 to 30 March 2027, finals 9 to 13 June 2027 (Annex A)."
+    phases:
+      - key: league_a
+        name: League A - league phase
+        format: groups
+        rounds: ["League A - *"]
+        teams: 16
+        groups: 4
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking: &unl
+          tiebreakers:
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - wins
+            - away_wins
+            - {criterion: disciplinary_points, note: "players and team officials: red card 3, yellow card 1, expulsion for two yellow cards in one match 3"}
+            - {criterion: coefficient_table, note: "position in the 2026/27 UEFA Nations League access list, Annex C"}
+          h2h: {mode: reapply}
+          note: "15.01, on completion of the league phase: criteria a) to c) again among the teams still level, then e) to k) over all group matches."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: quarter-finals, note: "17.01"}
+          - {kind: relegation_playoff, from: 3, to: 4, per_group: true, conditional: true, target: League A/B play-offs, note: "16.01 a): only the two lowest-ranked third-placed teams (11th-12th overall) and the two highest-ranked fourth-placed teams (13th-14th); the other two third-placed teams stay in League A"}
+          - {kind: relegation, from: 4, to: 4, per_group: true, conditional: true, target: League B 2028/29, note: "19.03 b): only the two lowest-ranked fourth-placed teams (15th-16th overall)"}
+      - key: league_b
+        name: League B - league phase
+        format: groups
+        rounds: ["League B - *"]
+        teams: 16
+        groups: 4
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking: *unl
+        zones:
+          - {kind: promotion, from: 1, to: 1, per_group: true, target: League A 2028/29, note: "19.03 a)"}
+          - {kind: playoff_place, from: 2, to: 2, per_group: true, target: "League A/B play-offs, for a place in League A", note: "16.01 a)"}
+          - {kind: relegation_playoff, from: 4, to: 4, per_group: true, target: "League B/C play-offs, the loser going to League C", note: "16.01 b), 19.03 d)"}
+        note: "The four third-placed teams stay in League B (19.04 f, 19.06 b)."
+      - key: league_c
+        name: League C - league phase
+        format: groups
+        rounds: ["League C - *"]
+        teams: 16
+        groups: 4
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking: *unl
+        zones:
+          - {kind: promotion, from: 1, to: 1, per_group: true, target: League B 2028/29, note: "19.03 a)"}
+          - {kind: playoff_place, from: 2, to: 2, per_group: true, target: "League B/C play-offs, for a place in League B", note: "16.01 b)"}
+        note: "The third- and fourth-placed teams stay in League C: no relegation and no League C/D play-offs this season (19.04 i-j, 19.06 c)."
+      - key: league_d
+        name: League D - league phase
+        format: groups
+        rounds: ["League D - *"]
+        teams: 6
+        groups: 2
+        group_size: 3
+        schedule: double_round_robin
+        matches_per_team: 4
+        ranking: *unl
+        zones:
+          - {kind: promotion, from: 1, to: 3, per_group: true, target: League C 2028/29, note: "19.06 c): all six teams, whatever their place; there is no League D in 2028/29"}
+        note: "Groups of three: four matches per team over the six matchdays."
+      - key: playoffs_ab
+        name: League A/B play-offs
+        format: knockout
+        rounds: ["Play-offs A/B"]
+        teams: 8
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the four League A teams, seeded, drawn against the four League B runners-up, who are at home in the first leg (16.01 a, 16.02, 16.04)"}
+        note: "16.03, 18.01: no away-goals rule. The winners play in League A and the losers in League B in 2028/29 (19.03 c). 25 to 30 March 2027."
+      - key: playoffs_bc
+        name: League B/C play-offs
+        format: knockout
+        rounds: ["Play-offs B/C"]
+        teams: 8
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the four fourth-placed teams of League B, seeded, drawn against the four League C runners-up, who are at home in the first leg (16.01 b, 16.02, 16.04)"}
+        note: "16.03, 18.01: no away-goals rule. The winners play in League B and the losers in League C in 2028/29 (19.03 d). 25 to 30 March 2027."
+      - key: quarter_finals
+        name: League A quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals - League A"]
+        teams: 8
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the four group winners, seeded, drawn against a runner-up of another group, who is at home in the first leg (17.02-17.03)"}
+        note: "17.03, 18.01: no away-goals rule. 25 to 30 March 2027. The winners go to the finals; nobody leaves League A here (19.04 a-b)."
+      - key: semi_finals
+        name: Finals - semi-finals
+        format: knockout
+        rounds: ["Semi-finals", "Semi-finals - League A"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "drawn; at stadiums fixed by UEFA; a host that qualifies plays semi-final 1 as team A (17.04-17.06)"}
+        note: "18.02. 9 and 10 June 2027 (Circular 58/2026). Labels expected, not yet used by the provider for season 2026 (its quarter-finals carry the suffix ' - League A')."
+      - key: third_place
+        name: Finals - third-place match
+        format: knockout
+        rounds: ["3rd Place Final", "3rd place"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: [penalties], seeding: "the two beaten semi-finalists; the loser of semi-final 1 is team A (17.07)"}
+        note: "18.03: penalties straight after normal time, no extra time. 13 June 2027. Labels expected (the provider's in other finals tournaments), not yet used for season 2026."
+      - key: final
+        name: Finals - final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "the winner of semi-final 1 is team A (17.07)"}
+        note: "18.02. 13 June 2027. Label expected, not yet used by the provider for season 2026."
+gaps:
+  - topic: table
+    reason: "The comparison of teams of different groups (19.01-19.02: place in the group, points, goal difference, goals, away goals, wins, away wins, disciplinary points, access list) is not coded as a table. It decides which third- and fourth-placed teams of League A play off, stay or go down: those zones are conditional."
+  - topic: continental
+    reason: "The interim overall ranking also gives play-off places for UEFA EURO 2028, to group winners of Leagues A, B and C not qualified otherwise, then to the best League D group winner and the best-ranked teams left (EURO regulations 2026-28, 16.02 b-d). It depends on the European Qualifiers of 2027 and is not in this regulation: not coded."
+  - topic: tiebreak
+    reason: "15.01 gives the criteria on completion of the league phase; no official statement of the order while it was being played was found. The league phase ended on 17-11-2026."
+notes:
+  - "The legend of the calendar in Annex A still names League C/D play-offs. Articles 12.01, 16.01 and 19.06 as amended have none, and Circular 58/2026 says so: not coded."

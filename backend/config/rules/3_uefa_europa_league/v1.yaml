@@ -1,11 +1,10 @@
 # UEFA Europa League (provider league 3), season 2026/27. Regulations of the UEFA Europa League 2026/27, Chapter II (Competition System).
+# IA-492 (22-dec-2026): active - its table has the provider's points, goals and order on every match both count.
 schema: competition-rules/1
 league_id: 3
 competition: UEFA Europa League
 country: World
 version: 1
-state: shadow
-pending: "IA-489: la comprobación contra la tabla del proveedor no encontró la tabla de la fase liga que comparar; se activa cuando se compare y coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -60,7 +59,7 @@ tournaments:
       - key: knockout
         name: Knockout phase (play-offs to semi-finals)
         format: knockout
-        rounds: ["Knockout Round Play-offs", "Round of 16", "Quarter-finals", "Semi-finals"]
+        rounds: ["Knockout Round Play-offs", "Round of 32", "Round of 16", "Quarter-finals", "Semi-finals"]
         schedule: ties
         knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "play-offs 9/10 v 23/24, 11/12 v 21/22, 13/14 v 19/20, 15/16 v 17/18; round of 16 v pairs 1/2 to 7/8; seeded side hosts the return leg (19.02-19.04)"}
         note: "Articles 20.01, 20.03, 21.01. Labels expected, not yet used by the provider for season 2026."

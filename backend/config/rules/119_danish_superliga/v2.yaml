@@ -1,0 +1,91 @@
+# 3F Superliga (provider league 119), season 2026/27. Divisionsforeningen, Turneringsregler for Herre-DM 2026-2027, §§ 5.3, 6.1, 8.1-8.4:
+# a Grundspil of 22 rounds, then a Mesterskabsspil (1-6) and a qualifying pool (7-12) of 10 rounds each, points and goals carried, and a
+# one-match final between the winner of that pool and a Mesterskabsspil team for Denmark's lowest-ranked UEFA place.
+# Version 2 (22-dec-2026): the provider's labels of 2025/26 are known, so the Slutspil (which now carries the Grundspil) has them and the European play-off is a phase.
+schema: competition-rules/1
+league_id: 119
+competition: Superliga
+country: Denmark
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Divisionsforeningen
+    title: Turneringsregler for Herre-DM 2026-2027
+    url: https://cms.divisionsforeningen.dk/assets/9594e52f-ba79-4e16-bb11-44e7f89e2344
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (linked from divisionsforeningen.dk/love-og-regler)
+    articles: §§ 5.2, 5.3, 6.1, 8.1, 8.2, 8.3, 8.4, 9.1
+    sha256: fd134321e8d92842a62ab78201cfcf43f1d92d261a70545c4e4b6cb07147a4e2
+  - publisher: Divisionsforeningen
+    title: Datoplan 2026/27, forår 2027 (adopted in March 2026)
+    url: https://cms.divisionsforeningen.dk/assets/34cac0fc-4df5-4650-aa74-4022a138638a
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the date of round 33 (linked from divisionsforeningen.dk/datoplaner-herre-dm)
+    sha256: 73608e65e6d5026329ac7710e70ce5a7e450ef5335c364a3b3aa250e16bd3245
+tournaments:
+  - key: season
+    name: Superliga
+    title: final
+    phases:
+      - key: grundspil
+        name: Grundspil
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-2]"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: &dk
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "§ 8.4 (1), the matches between the tied teams"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - {criterion: playoff, when: decisive, note: "§ 8.4: replay(s) on neutral ground when the place matters for medals, UEFA, promotion or relegation; other places by lots drawn by the administrator"}
+          h2h: {mode: once}
+          note: "§§ 8.2-8.4 rank each pool; the rules do not separate the order during the season from the final one, nor say how the head-to-head works for three or more teams (computed among the tied teams)."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Mesterskabsspil, note: "§ 5.3"}
+          - {kind: next_phase, from: 7, to: 12, target: pool playing to stay in the Superliga, note: "§ 5.3"}
+      - key: slutspil
+        name: Slutspil (Mesterskabsspil and the pool of places 7-12)
+        format: groups
+        rounds: ["Regular Season - 2[3-9]", "Regular Season - 3[0-2]", "Championship Round - *", "Relegation Round - *", "Championship Group - *", "Relegation Group - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [grundspil]
+        ranking: *dk
+        note: "§ 5.3: each pool plays home and away (10 rounds); the six teams carry all points and goals from the 22 Grundspil matches (no halving), so the table of each pool counts both phases; the places are in table 'final'. 'Championship Group - *' and 'Relegation Group - *' (23 to 32) are the labels the provider used in 2025/26; the other patterns are kept in case it changes them."
+      - key: europa_playoff
+        name: Europa Playoff (final for Denmark's lowest-ranked UEFA place)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "winner of the 7-12 pool (no. 7; no. 8 if no. 7 won the DBU Cup) away at the best Mesterskabsspil team not qualified for UEFA's competitions (§ 5.3)"
+        note: "§ 5.3: extra time is 2 x 15 minutes. Round 33, on 3 June 2027 in the date plan. Label as the provider used it in 2025/26 (1 match, 21 May 2026)."
+tables:
+  - key: final
+    name: Superliga final table
+    kind: aggregate
+    counts: ["season.grundspil", "season.slutspil"]
+    within: ["season.slutspil"]
+    ranking: *dk
+    zones:
+      - {kind: champion, from: 1, to: 1, target: Danmarksmester i fodbold, note: "§ 9.1"}
+      - {kind: playoff_place, from: 7, to: 8, target: one-match final for Denmark's lowest-ranked UEFA place, conditional: true, note: "§ 5.3: the winner of the 7-12 pool (no. 7), or no. 8 if no. 7 won the DBU Cup, plays away at the best Mesterskabsspil team not already qualified for UEFA under UEFA's rules; extra time and penalties"}
+      - {kind: relegation, from: 11, to: 12, target: 1. division, note: "§ 5.3, § 6.1 (a)"}
+    note: "§ 5.3 numbers the 7-12 pool's winner 'no. 7' and its 5th-6th 'nos. 11 and 12': the Mesterskabsspil teams hold places 1-6 and the pool 7-12; points and goals count all 32 rounds."
+gaps:
+  - topic: continental
+    reason: "Denmark's UEFA places and which Mesterskabsspil team meets the pool winner depend on UEFA's access rules and the DBU Cup; not coded."
+  - topic: tiebreak
+    reason: "§ 5.3 carries points and goals into the Slutspil but does not say whether the head-to-head criteria of § 8.4 count the Grundspil matches too; the tables of the pools and the final table count both phases."

@@ -5,18 +5,22 @@ league_id: 383
 competition: Ligat Ha'al
 country: Israel
 version: 1
-state: shadow
-pending: "IA-491: un club tiene 9 puntos menos en la tabla del proveedor (una sanción que no se ha leído); se activa cuando coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: Israel Football Association
     title: Championship Regulations (men), August 2026 version
     url: https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf
-    checked_at: 2026-12-21
+    checked_at: 2026-12-22
     applies_to: season 2026/27
     articles: "arts. 7(a), 49, 50(a)-(c), 51, 52"
     edition: "August 2026"
+  - publisher: Israeli Professional Football Leagues administration
+    title: Round 27 of Ligat Winner 2025/26, first round of the play-offs (article of the leagues' site, in Hebrew)
+    url: https://www.football.co.il/article/177823/
+    published: 2026-04-16
+    checked_at: 2026-12-22
+    applies_to: "season 2025/26: the play-offs start with the points of the regular season"
 tournaments:
   - key: season
     name: Ligat ha'Al
@@ -33,7 +37,7 @@ tournaments:
             - {criterion: goal_difference, note: "art. 50(c)(1)-(2)"}
             - {criterion: wins, note: "art. 50(c)(3)"}
             - {criterion: goals_for, note: "art. 50(c)(4)"}
-            - {criterion: official_decision, note: "art. 50(c)(5): the same order on the matches between the tied clubs only (head-to-head wins have no criterion here, so the tie is left open); (6) two clubs still level for the title, relegation or a place in a competition: one deciding match, extra time and penalties; (7) at the end of the regular season, for the play-off draw: the tied clubs' places in the previous season"}
+            - {criterion: official_decision, note: "art. 50(c)(5): the same order on the matches between the tied clubs only (whether the points between them come first is not said, so the tie is left open); (6) two clubs still level for the title, relegation or a place in a competition: one deciding match, extra time and penalties; (7) at the end of the regular season, for the play-off draw: the tied clubs' places in the previous season"}
           note: "Art. 50 ranks every league table; it does not distinguish the table while the season is played."
         zones:
           - {kind: next_phase, from: 1, to: 6, target: Upper play-off, note: "art. 52(a)(1)(a)"}
@@ -45,8 +49,9 @@ tournaments:
         teams: 6
         schedule: double_round_robin
         matches_per_team: 10
+        carries: [regular]
         ranking: *ifa
-        note: "art. 52(a)(2): two rounds, home and away; order set by the League and Cup Committee. The regulation does not say whether the regular-season points are kept. The provider does not use these labels yet; 'Championship Round - N' or 'Championship Group - N' is expected."
+        note: "art. 52(a)(2): two rounds, home and away; order set by the League and Cup Committee. Regular-season points and goals carried in full, as in 2025/26 (see gaps: the regulation does not say it). Label 'Championship Group - N' as the provider used it in 2025/26."
         zones:
           - {kind: champion, from: 1, to: 1, note: "art. 52(b), art. 51(b): champion of Israel"}
       - key: lower_playoff
@@ -56,14 +61,15 @@ tournaments:
         teams: 8
         schedule: single_round_robin
         matches_per_team: 7
+        carries: [regular]
         ranking: *ifa
-        note: "art. 52(a)(3): one round. The regulation does not say whether the regular-season points are kept. Labels not used by the provider yet; 'Relegation Round - N' or 'Relegation Group - N' is expected."
+        note: "art. 52(a)(3): one round. Regular-season points and goals carried in full, as in 2025/26 (see gaps: the regulation does not say it). Label 'Relegation Group - N' as the provider used it in 2025/26."
         zones:
           - {kind: relegation, last: 2, target: Liga Leumit, note: "art. 52(c): places 13 and 14 at the end of the lower play-off"}
 gaps:
   - topic: table
-    reason: "Art. 52 says the clubs are ranked at the end of each play-off but not whether the regular-season points (or goals) are carried into it; the play-off tables are not to be read from their matches alone, nor with carried points."
+    reason: "Art. 52 says the clubs are ranked at the end of each play-off but not whether the regular-season points (or goals) are carried into it. They are coded as carried in full because the league did so in 2025/26: the play-offs started with the gaps of the regular season and the champion ended with 36 matches and 79 points (59 after the 26 of the regular season)."
   - topic: tiebreak
-    reason: "Art. 50(c)(5) re-applies 'the same order of priorities' to the matches between the tied clubs (whether head-to-head points come first is not said, and head-to-head wins have no criterion in the schema); it is left open after goals scored, as are the deciding match (6) and the previous-season order for the play-off draw (7)."
+    reason: "Art. 50(c)(5) re-applies 'the same order of priorities' to the matches between the tied clubs (whether head-to-head points come first is not said); it is left open after goals scored, as are the deciding match (6) and the previous-season order for the play-off draw (7)."
   - topic: continental
     reason: "The regulation read does not allocate the UEFA places; they depend on the UEFA access list and the State Cup; not coded."

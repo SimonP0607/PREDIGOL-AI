@@ -6,6 +6,8 @@ league_id: 88
 competition: Eredivisie
 country: Netherlands
 version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-492, 22-dic-2026): the points dropped (verliespunten), the first criterion while the season is played (art. 17.1), had no criterion in the schema; v2 applies it. The rest is v1's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

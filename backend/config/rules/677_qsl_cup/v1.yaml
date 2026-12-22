@@ -1,0 +1,112 @@
+# QSL Cup (provider league 677), season 2026/27 (provider season key 2026). Qatar Stars League, the format it announced for this edition on
+# 08-09-2026 and its official schedule (bulletin of 08-09-2026, updated on 03-12-2026). Parameters only; the text is not reproduced.
+# The regulation text of this cup is not published: a letter of the league (22-01-2026, on the 2025/26 cup) speaks of approved regulations,
+# but neither the QFA's list for 2026/27 nor the league's own list has them. This file rests on the league's official page and documents,
+# which do not give the criteria for clubs level on points: the final order between them is left open (see gaps).
+# One table of 19 clubs, not groups: the first eight go to single-match quarter-finals. A level knock-out match goes straight to penalties.
+# The provider's labels "Group Stage - 1" to "Group Stage - 4" are the four rounds of the first stage. It still has round 4 on its earlier
+# dates (from 7 January 2027); the update of 3 December moved it to 26-28 December 2026.
+schema: competition-rules/1
+league_id: 677
+competition: QSL Cup
+country: Qatar
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Qatar Stars League
+    title: QSL Cup 2026-2027 season (format of the edition)
+    url: https://www.qsl.qa/en/news/qsl-cup-2026-2027-season
+    published: 2026-09-08
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (clubs, levels, first stage, places to the quarter-finals, level knock-out matches)
+  - publisher: Qatar Stars League
+    title: جدول مباريات كأس QSL للموسم الرياضي 2026-2027 (match schedule of the QSL Cup, bulletin no. 25)
+    url: https://www.qsl.qa/sites/default/files/2026-09/%D8%AC%D8%AF%D9%88%D9%84%20%D8%A8%D8%B7%D9%88%D9%84%D8%A9%20%D9%83%D8%A3%D8%B3%20QSL%20%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85%202026-%202027.pdf
+    published: 2026-09-08
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (matches 1-43, bracket from the quarter-finals to the final)
+    sha256: 58a7f42c97e8e6bc56bb0f9b772d513db15bed8906006361ada5ca0fc640d909
+  - publisher: Qatar Stars League
+    title: QSL Cup schedule updated (rounds 3 and 4, quarter-finals, semi-finals and final)
+    url: https://www.qsl.qa/sites/default/files/2026-12/Schedule%20QSL%20Cup.pdf
+    published: 2026-12-03
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (matches 19-43, dates in force, same bracket)
+    sha256: 88f9fce279e05a94b722fe468d0e042613a3294984a2c8e5d39bb187eb20d51d
+  - publisher: Qatar Stars League
+    title: QSL Cup, Current Standing
+    url: https://www.qsl.qa/en/qsl_cup/standings
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, points per result and order shown during the first stage (after round 3)
+  - publisher: Qatar Stars League
+    title: تحديث على جدول مباريات كأس QSL للموسم الرياضي 2025-2026 (bulletin no. 2 of 2026, final table of the 2025/26 league stage and its play-off pairings)
+    url: https://www.qsl.qa/sites/default/files/2026-01/%E2%80%8E%E2%81%A8%D8%AA%D8%AD%D8%AF%D9%8A%D8%AB%20%D8%B9%D9%84%D9%89%20%D8%AC%D8%AF%D9%88%D9%84%20%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA%20%D9%83%D8%A3%D8%B3%20QSL%20%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85%20%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%202025-2026%E2%81%A9.pdf
+    published: 2026-01-22
+    checked_at: 2026-12-22
+    applies_to: season 2025/26, the edition before (used in gaps only; no parameter comes from it)
+    sha256: 2427fc70f778e1ae5f8ad8fe5688c2ae33ed7d8eb78ade41ebda400b23d1d8bd
+tournaments:
+  - key: cup
+    name: QSL Cup 2026/27
+    note: "11 clubs of the Doha Bank Stars League (Al Sadd withdrew) and the 8 second-division clubs of the Jetour League, in five levels by their places of the season before; first stage, quarter-finals, semi-finals and final (announcement and schedule of 8 September 2026)."
+    phases:
+      - key: first_stage
+        name: First stage
+        format: league_phase
+        rounds: ["Group Stage - *"]
+        teams: 19
+        schedule: swiss
+        ranking:
+          tiebreakers:
+            - {criterion: official_decision, note: "the announcement gives no criterion for clubs level on points and no regulation of the cup is published: the final order between them is left open"}
+          in_progress:
+            - {criterion: goal_difference, note: "order of the league's own table, not a written rule"}
+            - {criterion: goals_for, note: "order of the league's own table, not a written rule"}
+          note: "While the stage is played: the league's own table. On 22-12-2026, after round 3, six clubs on 7 points, four on 3 and three on 1 stood by goal difference and then goals scored. Points per result (3, 1, 0) also read from that table."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: quarter-finals, note: "announcement of 8 September 2026"}
+          - {kind: eliminated, from: 9, to: 19, note: "announcement of 8 September 2026"}
+        note: "Matches against clubs of other levels, 20 September to 28 December 2026. The announcement says four per club, but the schedule has 36 matches: without Al Sadd one club rests in each round, so Al Gharafa, Al Arabi, Al Shahania and Al Markhiya play three. No number per club is coded for that reason."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "QF1 1st v 8th, QF2 4th v 5th, QF3 2nd v 7th, QF4 3rd v 6th of the first stage; grounds to be set by the league (schedule)."
+        note: "20-21 March 2027. No extra time. Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Winner of QF1 v winner of QF2, winner of QF3 v winner of QF4; grounds to be set by the league (schedule)."
+        note: "One match each, 25 March 2027. No extra time in any knock-out round. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The two semi-final winners; ground to be set by the league (schedule)."
+        note: "One match, 29 March 2027. No extra time in any knock-out round. Label expected, not yet used by the provider."
+gaps:
+  - topic: tiebreak
+    reason: "The announcement does not say how clubs level on points are ranked and no regulation of the cup is published. While the stage is played the file follows the league's own table (goal difference, goals scored). The final table of 2025/26 went by goal difference too: two clubs level on that and on goals shared 11th place, and the pairings then took one as 11th and the other as 12th without a stated reason. Nothing written fixes the order for 2026/27: the 8th place must not be read from a tie."
+  - topic: table
+    reason: "Four clubs play three matches and the other fifteen four; nothing read says whether that is corrected in the table, and the league's own table does not correct it."
+  - topic: continental
+    reason: "Nothing read gives the winner a place in another competition; none is coded."
+  - topic: format
+    reason: "'Quarter-finals', 'Semi-finals' and 'Final' are the labels expected, not seen in the provider's season yet."

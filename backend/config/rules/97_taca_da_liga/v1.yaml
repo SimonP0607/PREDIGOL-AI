@@ -1,0 +1,83 @@
+# Taça da Liga (provider league 97), season 2026/27: the Allianz CUP 2026-27. Liga Portugal, Regulamento das Competições 2026-27 (amended up
+# to 30-06-2026), Anexo III, Regulamento da Taça da Liga. Parameters only; the text is not reproduced.
+# Eight clubs, quarter-finals and a Final Four, all one match: level after 90 minutes, penalties at once, with no extra time (art. 11.2).
+# The whole bracket is fixed by the places of 2025/26 (arts. 9-10); there is no draw.
+# The other document on the same page, "Regulamento Taça da Liga (época 2027-28)", has a league phase and a play-off: it is not this season's.
+schema: competition-rules/1
+league_id: 97
+competition: Taça da Liga
+country: Portugal
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Liga Portugal
+    title: Regulamento das Competições organizadas pela Liga Portugal 2026-27, Anexo III (Regulamento da Taça da Liga)
+    url: https://www.ligaportugal.pt/backoffice/assets/20260701_RC_2026_27_f53785bcd4.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 8, 15, 16, 32; Anexo III arts. 3, 5, 6, 9, 10, 11, 27
+    edition: amended up to 30-06-2026
+    sha256: 6ff749baf9a3da7698983e097d25cb573f4c029ce65e7fca1e52c02be3e8a550
+  - publisher: Liga Portugal
+    title: Definidos os quartos de final da Allianz CUP 2026/2027
+    url: https://www.ligaportugal.pt/news/27935/definidos-os-quartos-de-final-da-allianz-cup-20262027
+    published: 2026-05-16
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (the eight clubs and the four ties)
+  - publisher: Liga Portugal
+    title: Definidas as meias-finais da Final Four
+    url: https://www.ligaportugal.pt/noticias/28980/definidas-as-meias-finais-da-final-four
+    published: 2026-10-29
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (semi-final pairings; a quarter-final decided on penalties after 90 minutes)
+  - publisher: Liga Portugal
+    title: Horários da Final Four da 20.ª edição da Allianz CUP
+    url: https://www.ligaportugal.pt/noticias/29025/horarios-da-final-four-da-20.a-edicao-da-allianz-cup
+    published: 2026-11-03
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates and ground of the Final Four)
+tournaments:
+  - key: cup
+    name: Taça da Liga 2026/27
+    note: "Eight clubs (Anexo III art. 6.2): the first six of the Liga Portugal 1 and the first two of the Liga Portugal 2 of 2025/26. B teams are left out (art. 3.1)."
+    phases:
+      - key: quartos
+        name: Quartos de final
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Art. 9, by the places of 2025/26, the first named at home: tie 1, 1st of the Liga 1 v 2nd of the Liga 2; tie 2, 2nd v 1st of the Liga 2; tie 3, 3rd v 6th; tie 4, 4th v 5th"
+        note: "Art. 11.2: level after 90 minutes, penalties, no extra time. 27 to 29 October 2026."
+      - key: meias
+        name: Meias-finais (Final Four)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Arts. 10.2-10.3: winner of tie 1 v winner of tie 3 and winner of tie 2 v winner of tie 4, the first named as the home side"
+        note: "Art. 11.2: no extra time. Neutral or neutralised ground set each season (art. 10.5): Leiria, 5 and 6 January 2027."
+      - key: final
+        name: Final (Final Four)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Art. 10.4: winner of semi-final 1, as the home side, v winner of semi-final 2"
+        note: "Art. 11.2 is the same for the final: no extra time. Leiria, 9 January 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: continental
+    reason: "Anexo III gives the winner a trophy and prize money and states no place in a UEFA competition (art. 4): nothing is coded about it."
+notes:
+  - "Liga Portugal says this is the last edition with this format (29-10-2026); its regulation for 2027-28 is already published: nothing here holds for that season."
+  - "Art. 27: what Anexo III does not settle follows the general regulation of the Liga Portugal competitions."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

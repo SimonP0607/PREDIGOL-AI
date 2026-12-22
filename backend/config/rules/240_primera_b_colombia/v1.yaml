@@ -17,7 +17,8 @@ league_id: 240
 competition: Primera B
 country: Colombia
 version: 1
-state: coded
+state: retired
+retired_reason: "Superseded by v2 (IA-492, 22-dic-2026): the round label expected for the final of tournament II is the provider's label of the Repechaje, so the reclasificación counted the Repechaje and left the final out (Quindío 76 points instead of 80). The rest is v1's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

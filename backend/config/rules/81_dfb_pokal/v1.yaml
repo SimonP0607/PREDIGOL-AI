@@ -1,0 +1,118 @@
+# DFB-Pokal, Vereinspokal der Herren (provider league 81), season 2026/27 (provider season key 2026). DFB-Spielordnung (Stand 1. Juli
+# 2026, the edition in force on dfb.de on 21-12-2026), §§ 45, 46 and 58. Parameters only; the text is not reproduced.
+# Five rounds and the final, all one match: a level match goes to extra time (2 x 15 minutes), then penalties (§ 46 Nr. 2.1.2, 2.3).
+# The provider's labels: "Round of 64" is the first round, "Round of 32" the second, "Round of 16" the Achtelfinale.
+schema: competition-rules/1
+league_id: 81
+competition: DFB Pokal
+country: Germany
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Deutscher Fußball-Bund
+    title: Spielordnung und Schiedsrichterordnung (Heft 04), Stand 1. Juli 2026
+    url: https://assets.dfb.de/uploads/000/336/416/original_Heft_04_Spielordnung_Schiedsrichterordnung_20260701.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: § 42 Nr. 4, § 45 Nr. 1.3, § 46 Nr. 2.1.1, 2.1.2 and 2.3, § 58 Nr. 1
+    edition: Stand 1. Juli 2026
+    sha256: 392ba7bf736004dac329748e91eadfba2e2cd26096d74bdeab32452b99269d69
+  - publisher: Deutscher Fußball-Bund
+    title: Durchführungsbestimmungen zur DFB-Spielordnung und weitere Richtlinien (Heft 05), Stand 30. November 2026
+    url: https://assets.dfb.de/uploads/000/342/133/original_Heft_05_Durchfuehrungsbestimmungen_20261130.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: §§ 37, 49, 52
+    edition: Stand 30. November 2026
+    sha256: 1be720ad7b8e59c9cea5edf27cfcbe25ad6b967283a7064dbc1cfbb7e575f7e4
+  - publisher: Deutscher Fußball-Bund
+    title: DFB-Pokal, Modus
+    url: https://www.dfb.de/maenner/wettbewerbe/dfb-pokal/modus
+    checked_at: 2026-12-21
+    applies_to: current season (the same draw and tie rules, official web page)
+  - publisher: Deutscher Fußball-Bund
+    title: Wettbewerbsinformationen zum DFB-Pokal, Pokalsaison 2026/2027
+    url: https://www.dfb.de/maenner/wettbewerbe/dfb-pokal/wettbewerbsinformationen
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (dates of the rounds)
+tournaments:
+  - key: pokal
+    name: DFB-Pokal 2026/27
+    note: "§ 45 Nr. 1.3: 64 teams, those of the Bundesliga and 2. Bundesliga of the season before, the first four of the 3. Liga, the 21 regional cup winners and further places for the largest regional associations; no second teams of licensed clubs."
+    phases:
+      - key: round_1
+        name: 1. Hauptrunde
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Two pots: amateur teams, with the clubs promoted to the 2. Bundesliga and its 15th (and 16th if it stayed up) of the season before; and the other Bundesliga and 2. Bundesliga teams. The amateur pot is drawn first and is at home; when one pot is empty the rest of the other meet each other."
+        note: "32 ties. § 46 Nr. 2.1.1-2.1.2. Amateur teams are those below the 2. Bundesliga."
+      - key: round_2
+        name: 2. Hauptrunde
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Two pots by the division of the current season: amateur teams, drawn first and at home, and Bundesliga and 2. Bundesliga; when one pot is empty the rest of the other meet each other, first drawn at home."
+        note: "16 ties. § 46 Nr. 2.1.1-2.1.2."
+      - key: achtelfinale
+        name: Achtelfinale
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "One pot; the first drawn is at home, but an amateur team is always at home against a licensed one."
+        note: "8 ties. § 46 Nr. 2.1.1-2.1.2."
+      - key: viertelfinale
+        name: Viertelfinale
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "One pot; the first drawn is at home, but an amateur team is always at home against a licensed one."
+        note: "4 ties, 2-3 and 9-10 February 2027. § 46 Nr. 2.1.1-2.1.2."
+      - key: halbfinale
+        name: Halbfinale
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "One pot; the first drawn is at home, but an amateur team is always at home against a licensed one."
+        note: "§ 46 Nr. 2.1.1-2.1.2. Label expected, not yet used by the provider (20-21 April 2027)."
+      - key: endspiel
+        name: Endspiel
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at the venue fixed by DFB GmbH & Co. KG (§ 46 Nr. 2.1.1)."
+        note: "§ 46 Nr. 2.3. Label expected, not yet used by the provider (29 May 2027, Berlin)."
+gaps:
+  - topic: continental
+    reason: "§ 58 Nr. 1 gives the cup winner the right to be entered in the UEFA competitions without naming which one, and lets the DFB enter the beaten finalist when the winner has qualified for the Champions League. The places depend on the UEFA access list, not read; not coded."
+  - topic: seeding
+    reason: "Every round is a draw (§ 46 Nr. 2.1.1); no bracket is fixed, so none is coded. The pots depend on each club's division, which this file does not hold."
+  - topic: format
+    reason: "The labels 'Semi-finals' and 'Final' are the ones expected, not seen in the provider's season yet."
+notes:
+  - "Durchführungsbestimmungen § 49 Nr. 2: a club cannot give up home advantage in a cup match."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

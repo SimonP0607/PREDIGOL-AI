@@ -1,0 +1,93 @@
+# UEFA European Under-21 Championship (provider league 38, "UEFA U21 Championship"), final tournament 2027 in Albania and Serbia (provider
+# season key 2027). Regulations of the UEFA European Under-21 Championship 2025-27, edition of 29 July 2026: Chapter II (articles 12 and
+# 16-19) and Annex A.1.2. Parameters only; the text is not reproduced.
+# Only the final tournament: the provider's season 2027 holds its group stage (16 to 23 June 2027). The qualifying competition (articles
+# 13-15) is not under these labels.
+schema: competition-rules/1
+league_id: 38
+competition: UEFA European Under-21 Championship
+country: World
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA European Under-21 Championship 2025-27 (PDF)
+    url: https://documents.uefa.com/api/khub/maps/io6Ajbl5Fohkk2hZY_RCAg/attachments/8JA4E1eb0pG9jgYOZNaw1A-io6Ajbl5Fohkk2hZY_RCAg/content
+    checked_at: 2026-12-22
+    applies_to: 2025-27 competition, final tournament of 2027
+    articles: "12.02-12.03, 13.01, 13.03, 16.01-16.02, 17.01-17.05, 18.01-18.02, 19.02-19.06, 20.05, Annex A.1.2"
+    edition: 29 July 2026
+    sha256: 23dbc503a424276397ad3b805e85817bbd3bd728081cbf1a0f91f8c91971e9bf
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA European Under-21 Championship 2025-27, II - Competition System (online reader, same text as the PDF)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Under-21-Championship-2025-27/II-Competition-System-Online
+    checked_at: 2026-12-22
+    applies_to: 2025-27 competition, final tournament of 2027
+    articles: "12-19"
+  - publisher: Union des Associations Européennes de Football
+    title: 2027 Under 21 EURO final tournament schedule
+    url: https://www.uefa.com/under21/news/02ab-222b97bbc59d-20d4f9dac2ed-1000--2027-under-21-euro-final-tournament-schedule-confirmed/
+    published: 2026-11-27
+    checked_at: 2026-12-22
+    applies_to: final tournament of 2027 (groups, dates, Olympic play-off if required)
+tournaments:
+  - key: finals
+    name: UEFA European Under-21 Championship 2027, final tournament
+    note: "16 teams: the two hosts, the nine group winners and the best runner-up of the qualifying group stage, and four play-off winners (13.01, 13.03). 16 June to 3 July 2027. Every match is a single match."
+    phases:
+      - key: group_stage
+        name: Group stage
+        format: groups
+        rounds: ["Group Stage - *"]
+        teams: 16
+        groups: 4
+        group_size: 4
+        schedule: single_round_robin
+        matches_per_team: 3
+        ranking:
+          tiebreakers:
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - {criterion: disciplinary_points, note: "players and team officials: red card 3, yellow card 1, expulsion for two yellow cards in one match 3"}
+            - {criterion: coefficient_table, note: "UEFA men's Under-21 national team coefficient rankings used for the final draw, Annex A.1.2 b)"}
+          h2h: {mode: reapply}
+          note: "18.01, on completion of the group stage: criteria a) to c) again among the teams still level, then e) to h) over all group matches. 18.02 puts a penalty shoot-out before the disciplinary points in one case: see gaps."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: quarter-finals, note: "17.03"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true}
+        note: "The hosts are A1 (Serbia) and B1 (Albania). The last two matches of a group kick off at the same time (17.02)."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "fixed: QF1 winner A v runner-up C, QF2 winner C v runner-up A, QF3 winner B v runner-up D, QF4 winner D v runner-up B (17.03)"}
+        note: "19.02. 26 and 27 June 2027. Label expected, not yet used by the provider for season 2027."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (17.04)"}
+        note: "19.02. 30 June 2027. Label expected, not yet used by the provider for season 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "winner of semi-final 1 v winner of semi-final 2 (17.05)"}
+        note: "19.02. 3 July 2027, Tirana. There is no third-place match (12.02). Label expected, not yet used by the provider for season 2027."
+gaps:
+  - topic: tiebreak
+    reason: "18.02: two teams, and only two, with the same points, goals scored and goals conceded that meet in their last group match and draw it are placed by a penalty shoot-out, before disciplinary points and coefficient. The schema has no such criterion. The order of level teams while a group is being played is not stated either."
+  - topic: playoff
+    reason: "19.05-19.06: an Olympic play-off, one match with extra time and penalties, is played only if UEFA confirms the need for it (uefa.com: the two beaten semi-finalists, 3 July 2027). Not coded as a phase; the label the provider would give it is not known."
+  - topic: continental
+    reason: "uefa.com says this tournament decides UEFA's three places at the 2028 Olympic men's football tournament; the regulation does not say how they are given or which associations are eligible. Not coded."

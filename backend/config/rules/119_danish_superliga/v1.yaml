@@ -5,6 +5,8 @@ league_id: 119
 competition: Superliga
 country: Denmark
 version: 1
+state: retired
+retired_reason: "Its Slutspil counted only its own ten rounds, expected labels the provider does not use («Championship Group - N», «Relegation Group - N») and left the European play-off out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

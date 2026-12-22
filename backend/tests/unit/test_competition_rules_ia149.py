@@ -19,7 +19,8 @@ TORNEO, COPA = 240, 241
 
 # The provider's round labels of season 2026 in production (core.fixtures, read-only, 20-nov-2026 21:09 UTC).
 LABELS_240 = ["Apertura - 1", "Apertura - 15", "Apertura Quadrangular - 1", "Apertura Quadrangular - 6", "Apertura - Final",
-              "Clausura - 1", "Clausura - 15", "Clausura - Quadrangular - 1", "Clausura - Quadrangular - 6"]
+              "Clausura - 1", "Clausura - 15", "Clausura - Quadrangular - 1", "Clausura - Quadrangular - 6",
+              "Final", "Clausura - Final"]  # IA-492: the final of tournament II and the Repechaje, as the provider files them
 LABELS_241 = ["Group Stage - 1", "Group Stage - 5", "Play-offs", "Round of 16", "Quarter-finals", "Semi-finals"]
 
 
@@ -50,19 +51,19 @@ def test_a_coded_answer_of_another_competition_is_unchanged() -> None:
     assert set(answer.as_json()) == {"status", "league_id", "season", "version", "file", "sha256", "gaps", "reader"}
 
 
-IA489_SHADOW = {141, 203, 307, 3, 848,  # IA-490: 40, 136 and 144 coded with their points deductions
-                271, 286, 318, 383, 235, 95, 204, 89, 44}  # IA-491
-"""IA-489 (21-dic-2026): rules coded in shadow until their computed table matches the provider's (a sanction not read, a tie-break order
-during the season not written, a table not compared)."""
+IN_SHADOW = {714, 887}
+"""IA-489 (21-dic-2026): rules coded in shadow until their computed table matches the official one (a sanction not read, a tie-break order
+during the season not written, a table not compared). IA-492 made the fourteen of that day active; what is left is Egypt's second division,
+whose regulation was read in a scanned copy."""
 
 
-def test_the_scenarios_and_the_profiles_read_them_and_no_shadow_version_is_left() -> None:
+def test_the_scenarios_and_the_profiles_read_them_and_the_shadow_versions_are_known() -> None:
     lib = rl.library()
     coded = {f.rules.league_id for f in lib.files if f.rules.state == "coded"}  # scenario_store.live_seasons
     assert TORNEO in coded and COPA in coded
     shadow = {int(str(v).split()[0]) for v in rl.summary(lib)["shadow_versions"]}  # «136 v1»
     assert TORNEO not in shadow and COPA not in shadow
-    assert shadow == IA489_SHADOW, "IA-489: the first wave's versions whose computed table does not match the provider's yet"
+    assert shadow == IN_SHADOW
 
 
 @pytest.mark.parametrize(("league", "sha", "edition"), [
@@ -198,4 +199,4 @@ def test_load_records_both_versions_and_has_no_shadow_left(capsys: pytest.Captur
     planned = out["planned"]
     assert isinstance(planned, list) and {TORNEO, COPA} <= {p["league_id"] for p in planned}
     shadow = out["shadow_not_recorded"]
-    assert isinstance(shadow, list) and {int(str(x["league_id"] if isinstance(x, dict) else str(x).split()[0])) for x in shadow} == IA489_SHADOW
+    assert isinstance(shadow, list) and {int(str(x["league_id"] if isinstance(x, dict) else str(x).split()[0])) for x in shadow} == IN_SHADOW

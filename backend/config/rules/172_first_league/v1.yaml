@@ -5,6 +5,8 @@ league_id: 172
 competition: First League
 country: Bulgaria
 version: 1
+state: retired
+retired_reason: "Its three groups counted only their own matches, places 9 to 14 broke ties on both phases (art. 4(2) b: the first alone) and the two play-offs were left out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

@@ -4,6 +4,8 @@ league_id: 136
 competition: Serie B
 country: Italy
 version: 1
+state: retired
+retired_reason: "The labels it expected for the play-offs are not the provider's («Quarter-finals», «Semi-finals», «Final»): version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

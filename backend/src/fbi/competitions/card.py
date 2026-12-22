@@ -20,7 +20,9 @@ WHAT
 * ``card_of`` - the card itself (pure), from that row, the sheet and the rules.
 * ``watch`` - what must be read again, today (pure): an entry past its date, a competition with no entry, a season its rules do not cover
   any more, a league that plays in the next 14 days with its zones unread, a table whose provider words changed since its review, a season
-  whose teams are not the rules' teams. ``text_watch`` words it for the owner's morning report.
+  whose teams are not the rules' teams. ``text_watch`` words it for the owner's morning report. Since IA-494 the watch also has the seasons
+  the provider opens, the rulebooks whose table is no longer the provider's and the readings with a date
+  (``fbi.competitions.season_watch``).
 
 Nothing here writes anything or asks the provider or a model anything.
 """
@@ -29,8 +31,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
-from typing import Any, Final, Literal
+from datetime import date, timedelta
+from typing import Any, Final, Literal, get_args
 
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
@@ -53,7 +55,10 @@ WITH comp AS (
 )
 SELECT comp.provider_league_id, comp.name, comp.country, comp.competition_type, comp.tier, comp.gender, comp.age_group,
        comp.season, comp.start_date, comp.end_date,
-       (SELECT count(*) FROM core.team_season_memberships m WHERE m.competition_season_id = comp.season_id) AS teams,
+       coalesce(nullif((SELECT count(*) FROM core.team_season_memberships m WHERE m.competition_season_id = comp.season_id), 0),
+                (SELECT count(DISTINCT x.team) FROM core.fixtures f
+                  CROSS JOIN LATERAL (VALUES (f.home_team_id), (f.away_team_id)) x(team)
+                  WHERE f.competition_season_id = comp.season_id)) AS teams,
        (SELECT count(*) FROM core.season_rounds_latest r WHERE r.competition_season_id = comp.season_id) AS rounds,
        (SELECT array_to_string(cr.rounds, ' | ') FROM core.season_current_round cr
          WHERE cr.competition_season_id = comp.season_id ORDER BY cr.observed_at DESC LIMIT 1) AS current_round,
@@ -94,7 +99,8 @@ SELECT comp.provider_league_id, comp.name, comp.country, comp.competition_type, 
        AND f.kickoff_at >= now() - make_interval(days => %(window)s)) rc ON true
  ORDER BY comp.competition_type, comp.country NULLS FIRST, comp.name
 """
-"""The tracked competitions (``league`` None) or one, with their newest season and what the provider gives of it (module docstring)."""
+"""The tracked competitions (``league`` None) or one, with their newest season and what the provider gives of it (module docstring). Its
+teams are the ones the provider lists for the season; until it lists them (22 new seasons on 22-dic-2026), the ones on its calendar."""
 
 TABLE_WORDS_SQL: Final = """
 SELECT x.group_key, x.rank, x.description
@@ -112,6 +118,12 @@ STAT_NAMES: Final[dict[str, str]] = {
     "team_stats": "estadística de equipo", "shots": "tiros", "corners": "córners", "fouls": "faltas", "cards": "tarjetas",
     "player_stats": "estadística de jugadores", "lineups": "alineaciones", "form": "forma reciente", "home_away": "local y visitante",
     "scorers": "goleadores", "assists": "asistentes", "clean_sheets": "porterías a cero", "table": "clasificación"}
+
+
+LEVEL_WORDS: Final[dict[str, str]] = {
+    "points_over_legs": "los puntos de los dos partidos", "aggregate": "el marcador global", "away_goals": "los goles fuera de casa",
+    "extra_time": "la prórroga", "penalties": "los penales", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
+"""``Knockout.level`` in the owner's words."""
 
 
 def availability(have: int | None, of: int | None) -> Availability:
@@ -134,6 +146,10 @@ class PhaseSummary:
     legs: int | None
     tiebreakers: tuple[str, ...]
     zones: tuple[str, ...]
+    level: tuple[str, ...] = ()
+    """What decides a tie of a knock-out phase, in order; empty when the regulation read does not say it."""
+    carries: tuple[str, ...] = ()
+    """The earlier phases whose points its table keeps (IA-492)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +160,8 @@ class RulesSummary:
     sources: tuple[tuple[str, str], ...]
     """(title, the day it was read) of each source."""
     gaps: tuple[str, ...]
+    shootout: int = 0
+    """What the winner of the penalties after a level match of a table takes on top (IA-492)."""
 
 
 def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
@@ -159,9 +177,10 @@ def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
                 f"{z.kind} {z.from_}-{z.to}" if z.from_ is not None else f"{z.kind} últimos {z.last}" for z in p.zones)
             phases.append(PhaseSummary(t.name, p.name, p.format, p.table_size, p.schedule,
                                        None if p.knockout is None else p.knockout.legs,
-                                       () if p.ranking is None else tuple(str(tb.criterion) for tb in p.ranking.tiebreakers), zones))
+                                       () if p.ranking is None else tuple(str(tb.criterion) for tb in p.ranking.tiebreakers), zones,
+                                       () if p.knockout is None else tuple(map(str, p.knockout.level)), tuple(q.name for q in t.carried(p))))
     return RulesSummary(r.version, (r.points.win, r.points.draw, r.points.loss), tuple(phases),
-                        tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps))
+                        tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps), r.points.shootout)
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,15 +219,17 @@ class Card:
                 "table": {"at": self.table_at, "rows": self.table_rows, "groups": self.table_groups, "with_words": self.table_words,
                           "words_changed": self.words_changed},
                 "rules_summary": None if r is None else {
-                    "version": r.version, "points": list(r.points), "sources": [list(s) for s in r.sources], "gaps": list(r.gaps),
+                    "version": r.version, "points": list(r.points), "shootout_point": r.shootout, "sources": [list(s) for s in r.sources],
+                    "gaps": list(r.gaps),
                     "phases": [{"tournament": p.tournament, "phase": p.phase, "format": p.format, "teams": p.teams, "schedule": p.schedule,
-                                "legs": p.legs, "tiebreakers": list(p.tiebreakers), "zones": list(p.zones)} for p in r.phases]},
+                                "legs": p.legs, "level": list(p.level), "carries": list(p.carries), "tiebreakers": list(p.tiebreakers),
+                                "zones": list(p.zones)} for p in r.phases]},
                 "data": dict(self.data), "card_gaps": list(self.gaps)}
 
     def text(self) -> str:
         """The card in Spanish, for a person."""
         s, e = self.sheet, self.sheet.entry
-        lines = [f"{s.name} ({s.country or '-'}) · liga {s.league_id} · temporada {s.season or '-'}"]
+        lines = [f"{s.name} ({s.country or '-'}, {s.continent or 'continente sin dato'}) · liga {s.league_id} · temporada {s.season or '-'}"]
         if e is None:
             lines.append("Sin ficha en la base.")
         else:
@@ -220,6 +241,7 @@ class Card:
                          + (f" · tabla: {e.aggregate}" if e.aggregate else "") + (f" · filiales: {e.reserves}" if e.reserves else ""))
             if e.feeds:
                 lines.append("Relaciones: " + "; ".join(f"{f.via} → {f.to}" for f in e.feeds))
+            lines.extend(f"Cambio en {c.season}{'' if c.official else ' (según la prensa)'}: {c.what}" for c in e.changes)
             lines.append(f"Fuente: {e.source.url if e.source else 'sin confirmar'} · revisar antes del {e.review_by.isoformat()}"
                          + (f" · sin confirmar: {', '.join(e.unconfirmed)}" if e.unconfirmed else ""))
         lines.append(f"Temporada del proveedor: {self.start or '-'} a {self.end or '-'} · {self.teams} equipos · {self.rounds} rondas"
@@ -228,11 +250,14 @@ class Card:
             lines.append(f"Reglamento: no codificado ({s.rules_reason or '-'})")
         else:
             r = self.rules
-            lines.append(f"Reglamento v{r.version}: puntos {r.points[0]}-{r.points[1]}-{r.points[2]} · fuentes: "
+            lines.append(f"Reglamento v{r.version}: puntos {r.points[0]}-{r.points[1]}-{r.points[2]}"
+                         + (f", y {r.shootout} más al que gana los penales tras un empate" if r.shootout else "") + " · fuentes: "
                          + "; ".join(f"{t} ({d})" for t, d in r.sources))
             for p in r.phases:
                 lines.append(f"  {p.tournament} / {p.phase}: {p.format}, {p.teams or '?'} equipos, {p.schedule}"
-                             + (f", {p.legs} partido(s) por cruce" if p.legs else "")
+                             + (f", {p.legs} partido(s) por cruce, un empate lo decide: {', '.join(LEVEL_WORDS[x] for x in p.level) or 'no publicado'}"
+                                if p.legs else "")
+                             + (f", con los puntos de: {', '.join(p.carries)}" if p.carries else "")
                              + (f", desempate: {', '.join(p.tiebreakers)}" if p.tiebreakers else "")
                              + (f", zonas: {', '.join(p.zones)}" if p.zones else ""))
         zones = {True: "revisadas", False: "sin revisar", None: "no aplica"}[s.zones_reviewed]
@@ -283,11 +308,23 @@ def card_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[tu
                 words_changed=words_changed, gaps=tuple(gaps))
 
 
-Finding = Literal["entry_due", "no_sheet", "season_not_covered", "zones_unread", "words_changed", "teams_differ"]
+Finding = Literal["review_planned", "season_open", "starts_soon", "points_differ", "result_missing", "order_differs", "rounds_unknown",
+                  "legs_differ", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread", "words_changed", "teams_differ",
+                  "entry_due", "no_sheet"]
+"""What must be looked at. The first ten are IA-494's (``fbi.competitions.season_watch``); the rest, the card's own (``watch``)."""
 FINDING_NAMES: Final[dict[str, str]] = {
+    "review_planned": "lectura programada", "season_open": "el proveedor abrió una temporada", "starts_soon": "temporada sin reglamento",
+    "points_differ": "puntos que no salen de los resultados", "result_missing": "partido sin resultado",
+    "order_differs": "orden distinto entre igualados",
+    "rounds_unknown": "rondas que el reglamento no conoce", "legs_differ": "cruces con otro número de partidos",
+    "decision_stale": "una decisión guardada ya no encaja", "shadow_ready": "reglamento en sombra listo para activar",
     "entry_due": "ficha vencida", "no_sheet": "sin ficha", "season_not_covered": "temporada nueva sin reglamento",
     "zones_unread": "juega con zonas sin revisar", "words_changed": "el proveedor cambió las palabras de la tabla",
     "teams_differ": "equipos distintos de los del reglamento"}
+FINDING_ORDER: Final[dict[str, int]] = {f: i for i, f in enumerate(get_args(Finding))}
+"""The order they are told in: what has a date or changes a table first, housekeeping last."""
+OVER_DAYS: Final = 7
+"""IA-494: a season that ended longer ago than this, with nothing left to play, is not asked to be read again for its table's words."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -300,12 +337,19 @@ class WatchItem:
     next_days: int
 
     def line(self) -> str:
-        return f"{self.name} ({self.country or '-'}, {self.league_id}): {FINDING_NAMES[self.finding]}" + (
-            f" - {self.detail}" if self.detail else "")
+        where = "" if self.finding == "review_planned" else f" ({self.country or '-'}, {self.league_id})"
+        return f"{self.name}{where}: {FINDING_NAMES[self.finding]}" + (f" - {self.detail}" if self.detail else "")
 
 
-def watch(cards: Sequence[Card], *, today: date) -> list[WatchItem]:
+def _next_is_written(league: int, season: int | None, lib: rl.Library) -> bool:
+    """IA-494: a rulebook of a later season is active: the one the card shows is over, and nobody will write its own (Ecuador and the
+    Concacaf Champions Cup in December 2026, with 2027 already written)."""
+    return season is not None and any(max(f.rules.seasons) > season and f.rules.state == "coded" for f in lib.versions(league))
+
+
+def watch(cards: Sequence[Card], *, today: date, library: rl.Library | None = None) -> list[WatchItem]:
     """What must be read again today (pure; module docstring), the competitions that play soonest first."""
+    lib = library or rl.library()
     out: list[WatchItem] = []
     for c in cards:
         s, e = c.sheet, c.sheet.entry
@@ -317,11 +361,11 @@ def watch(cards: Sequence[Card], *, today: date) -> list[WatchItem]:
             add("no_sheet")
         elif today > e.review_by:
             add("entry_due", f"revisar desde el {e.review_by.isoformat()}")
-        if s.rules_reason == "season_not_covered":
+        if s.rules_reason == "season_not_covered" and not _next_is_written(s.league_id, s.season, lib):
             add("season_not_covered", f"temporada {s.season}")
         if s.kind == sh.LEAGUE and s.zones_reviewed is False and c.next_days > 0:
             add("zones_unread", f"{c.next_days} partidos en {NEXT_DAYS} días")
-        if c.words_changed:
+        if c.words_changed and (c.next_days > 0 or c.end is None or c.end >= today - timedelta(days=OVER_DAYS)):
             add("words_changed", f"temporada {s.season}")
         if s.kind == sh.LEAGUE and c.rules is not None and c.teams and c.rules.phases:  # a cup's teams include its qualifiers
             first = c.rules.phases[0]
@@ -330,17 +374,23 @@ def watch(cards: Sequence[Card], *, today: date) -> list[WatchItem]:
     return sorted(out, key=lambda w: (-w.next_days, w.name, w.finding))
 
 
-def text_watch(items: Sequence[WatchItem], *, limit: int = 12) -> str:
-    """The watch, in Spanish, for the owner's morning report: a count and the first ``limit`` items."""
+def by_urgency(items: Sequence[WatchItem]) -> list[WatchItem]:
+    """IA-494: what has a date or changes a table first (``FINDING_ORDER``); within each, the competitions that play soonest."""
+    return sorted(items, key=lambda w: (FINDING_ORDER[w.finding], -w.next_days, w.name))
+
+
+def text_watch(items: Sequence[WatchItem], *, limit: int = 15) -> str:
+    """The watch, in Spanish, for the owner's morning report: a count and the first ``limit`` items, the most urgent first."""
     if not items:
         return "Competiciones: nada que revisar hoy."
     soon = sum(1 for w in items if w.next_days > 0)
-    head = f"Competiciones por revisar: {len(items)} ({soon} juegan en los próximos {NEXT_DAYS} días)."
-    rest = [f"· {w.line()}" for w in items[:limit]]
+    head = f"Competiciones por revisar: {len(items)} ({soon} juegan en los próximos {NEXT_DAYS} días). Es trabajo de Intelligence."
+    rest = [f"· {w.line()[:330]}" for w in by_urgency(items)[:limit]]
     if len(items) > limit:
         rest.append(f"· y {len(items) - limit} más (python -m scripts.ia_competition_sheets watch)")
     return "\n".join([head, *rest])
 
 
-__all__ = ["CARD_SQL", "NEXT_DAYS", "STATS", "TABLE_WORDS_SQL", "VERSION", "WINDOW_DAYS", "Availability", "Card", "Finding", "PhaseSummary",
-           "RulesSummary", "WatchItem", "availability", "card_of", "rules_summary", "text_watch", "watch"]
+__all__ = ["CARD_SQL", "FINDING_NAMES", "FINDING_ORDER", "NEXT_DAYS", "STATS", "TABLE_WORDS_SQL", "VERSION", "WINDOW_DAYS", "Availability",
+           "Card", "Finding", "PhaseSummary", "RulesSummary", "WatchItem", "availability", "by_urgency", "card_of", "rules_summary", "text_watch",
+           "watch"]

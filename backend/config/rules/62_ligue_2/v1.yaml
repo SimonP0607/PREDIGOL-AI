@@ -4,6 +4,8 @@ league_id: 62
 competition: Ligue 2
 country: France
 version: 1
+state: retired
+retired_reason: "The labels it expected for the promotion play-offs are not the provider's («Promotion - Playoffs»): version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

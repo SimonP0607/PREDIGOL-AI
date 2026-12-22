@@ -82,6 +82,7 @@ from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as center_repo
 from fbi.api.repositories import profiles as q
 from fbi.api.switches import profiles_on
+from fbi.competitions import standing_order
 from fbi.competitions.rules import NotCoded, rules_for
 from fbi.core.clock import now
 from fbi.people import availability as av
@@ -226,6 +227,10 @@ def _season_stats(conn: Conn, team_id: int, campaign: Sequence[Row]) -> tuple[Se
     records = []
     for sid in newest:
         rows, st = by_season[sid], standing.get(sid) or {}
+        if st.get("rank") is not None:  # IA-495: its official place where the provider's order of level clubs is not the official one
+            place = standing_order.places(conn, sid, st["snapshot_at"], league=st["provider_league_id"], season=st["season"]
+                                          ).get((str(st["group_key"]), team_id))
+            st = st if place is None else {**st, "rank": place.rank}
         records.append(CompetitionRecord(
             competition=EntityRef(id=int(rows[0]["competition_id"]), name=str(rows[0]["competition"])),
             season=_or(seasons.get(sid, {}).get("season")), record=_record(rows, team_id),
@@ -561,6 +566,8 @@ def build_competition(conn: Conn, competition_id: int, *, at: datetime | None = 
         season = SeasonRef(season=int(s["season"]), start=_or(_day(s["start_date"])), end=_or(_day(s["end_date"])),
                            current=bool(s["is_current"]))
         rows = fetch_all(conn, q.STANDINGS, {"season": sid})
+        if rows:  # IA-495
+            rows = standing_order.reorder(conn, rows, cs_id=sid, at=rows[0]["snapshot_at"], league=c["provider_league_id"], season=int(s["season"]))
         table = [ProfileTableRow(rank=int(r["rank"]), team=EntityRef(id=int(r["team_id"]), name=str(r["name"])),
                           group=_or(_text(r["group"])), played=int(r["played"] or 0), points=int(r["points"] or 0),
                           goals_for=int(r["goals_for"] or 0), goals_against=int(r["goals_against"] or 0))

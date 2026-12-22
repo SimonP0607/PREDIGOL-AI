@@ -1,0 +1,165 @@
+# Copa do Brasil (provider league 73), edition 2027 (provider season key 2027). CBF Regulamento Específico da Competição (REC) 2027 of
+# 10-12-2026: 128 clubs, nine knockout phases. Phases 1-4 and the final are one match (penalties after a draw, no extra time); phases 5-8
+# are home and away (points of the two legs, then goal difference, then penalties). Every tie is a group of two starting at zero points.
+# IA-492 (22-dec-2026): active before the season starts. The 20 ties of its first phase, already on the provider's calendar, and the 125 of
+# the 2026 edition have the rounds and the legs written here.
+schema: competition-rules/1
+league_id: 73
+competition: Copa Do Brasil
+country: Brazil
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Confederação Brasileira de Futebol
+    title: Regulamento Específico da Competição - Copa do Brasil 2027
+    url: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf
+    published: 2026-12-10
+    checked_at: 2026-12-21
+    applies_to: edition 2027
+    articles: arts. 2, 4, 10-25, 46
+    sha256: 51e0bd2bb885761b1d310b38604e95b62e79d82b5949a1a6445e44c97ff64d2d
+  - publisher: Confederação Brasileira de Futebol
+    title: Copa do Brasil - Tabela Básica, edição 2027
+    url: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/Tabela_Basica_Copa_do_Brasil_2027_f1630f74ac.pdf
+    published: 2026-12-10
+    checked_at: 2026-12-21
+    applies_to: edition 2027 (base dates of each phase)
+    edition: Emissão 10/12/2026
+    sha256: 74bf5b31d1274e35953cda77a75cfe8e5c4e711af20739cc7a932489b544b6ec
+  - publisher: Confederação Brasileira de Futebol
+    title: Sorteio da Fase 1 da Copa do Brasil 2027 - Regras e procedimento do sorteio
+    url: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/Sorteio_da_Fase_1_da_Copa_do_Brasil_2027_a74974a83e.pdf
+    checked_at: 2026-12-21
+    applies_to: edition 2027, phase 1 draw
+    edition: Diretoria de Competições, dezembro de 2026
+    sha256: 8491b37754bb88295a5af3e93ecf81da216d3efd194ef63dc271816675d0a96e
+  - publisher: Confederação Brasileira de Futebol
+    title: Manual de Competições CBF 2026
+    url: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/Manual_de_Competicoes_CBF_2026_f5b02a4e04.pdf
+    published: 2026-01-27
+    checked_at: 2026-12-21
+    applies_to: points per result in CBF competitions (the edition in force; REC art. 1 a) refers to the Manual without a year)
+    articles: item 2.1
+    sha256: 944b81d3877e9b11df8c8ee694391a345b1812eaaea367fd862f94fb9a775382
+  - publisher: Confederação Brasileira de Futebol
+    title: Regulamento Específico da Competição - Copa do Brasil 2026
+    url: https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2026_66989a5426.pdf
+    published: 2026-01-06
+    checked_at: 2026-12-21
+    applies_to: edition 2026 (compared only, for the changes noted)
+    articles: arts. 10, 13-22, 25
+    sha256: 3f26faa8031ed699de74456102f9cada86e6fe4989d586b5e51faa22d5bd22df
+tournaments:
+  - key: cup
+    name: Copa do Brasil 2027
+    phases:
+      - key: fase_1
+        name: 1ª Fase
+        format: knockout
+        rounds: ["1/256-finals"]
+        teams: 40
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The 40 Criterion-3 clubs lowest in the RNC 2027, 2026 state champions excluded; 20 ties drawn by geographic proximity, no two clubs of the same state; home side drawn (art. 13)."
+        note: "The provider's label for the 20 phase-1 matches (base date 6 January 2027). Art. 22 I: a draw goes straight to penalties."
+      - key: fase_2
+        name: 2ª Fase
+        format: knockout
+        rounds: ["1/128-finals", "Round of 256"]
+        teams: 80
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "20 phase-1 winners and the other 60 Criterion-3 clubs (2026 state champions included); proximity draw, no ties between clubs of the same state nor between Série B 2027 clubs; home side drawn (art. 14)."
+        note: "Labels expected, not yet used by the provider (base date 27 January 2027)."
+      - key: fase_3
+        name: 3ª Fase
+        format: knockout
+        rounds: ["1/64-finals", "Round of 128"]
+        teams: 48
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "40 phase-2 winners and the 8 clubs of art. 2 § 2 (six 2026 regional-cup, Série C and Série D champions; the two best Série B 2026 clubs not promoted), who do not meet each other and play at home; proximity draw (art. 15)."
+        note: "Labels expected, not yet used by the provider (base date 3 February 2027)."
+      - key: fase_4
+        name: 4ª Fase
+        format: knockout
+        rounds: ["1/32-finals", "Round of 64"]
+        teams: 24
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The 24 phase-3 winners; proximity draw; home side drawn (art. 16)."
+        note: "Labels expected, not yet used by the provider (base date 10 February 2027)."
+      - key: fase_5
+        name: 5ª Fase
+        format: knockout
+        rounds: ["1/16-finals", "Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "12 phase-4 winners and the 20 Série A 2027 clubs; Bloco I (1st-16th of them in the RNC 2027) drawn against Bloco II (17th-32nd), home order drawn (art. 17)."
+        note: "Labels expected, not yet used by the provider. Art. 22 II: points of the two legs, then the better goal difference over them, then penalties; no extra time, no away goals."
+      - key: oitavas
+        name: 6ª Fase (Oitavas de final)
+        format: knockout
+        rounds: ["1/8-finals", "Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "Open draw of the 16, home order drawn (art. 18)."
+        note: "Labels expected, not yet used by the provider."
+      - key: quartas
+        name: 7ª Fase (Quartas de final)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "Open draw of the 8, home order drawn (art. 19)."
+        note: "Label expected, not yet used by the provider."
+      - key: semifinal
+        name: 8ª Fase (Semifinal)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "Open draw of the 4 quarter-final winners, home order drawn (art. 20); unlike 2026 (REC 2026 art. 20), the bracket is not set at the quarter-final draw."
+        note: "Label expected, not yet used by the provider."
+      - key: final
+        name: 9ª Fase (Final)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Single match at a stadium set by the CBF (art. 24); base date 5 December 2027 (Tabela Básica)."
+        note: "Label expected, not yet used by the provider. Art. 22 I: a draw goes straight to penalties."
+gaps:
+  - topic: format
+    reason: "The provider uses only '1/256-finals' (phase 1) for 2027 so far; the labels of phases 2-9 are expected, with two spellings where the provider's style for this cup is unknown, not seen."
+  - topic: seeding
+    reason: "Every pairing and home order is drawn (arts. 13-20); the proximity method for phases 2-4 is left to a Diretriz Técnica (art. 46) published so far for phase 1 only. No bracket is coded."
+  - topic: continental
+    reason: "Art. 4 gives the champion a CONMEBOL Libertadores 2028 group-stage place and the runner-up a preliminary-phase place; §§ 1-9 pass them to the Série A 2027 table in several cases. A knockout file has no table to hold them: not coded."
+notes:
+  - "Base dates (Tabela Básica and CBF calendar of 9-10-2026): phase 1 on 6 January, phase 2 on 27 January, phase 3 on 3 February, phase 4 on 10 February 2027; phase 5 on four dates (24 February, 3 and 17 March, 21 April); round of 16 on 12 May, 2, 20 and 23 June; final on 5 December 2027."
+  - "Yellow cards are reset at the end of phases 4 and 7 (art. 25)."

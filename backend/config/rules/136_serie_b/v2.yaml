@@ -1,0 +1,99 @@
+# Serie B (provider league 136), season 2026/27. FIGC Comunicato Ufficiale N. 25/A (derogation to arts. 49 and 51 NOIF) and NOIF arts. 49, 51.
+# Version 2 (22-dec-2026): the three rounds of the promotion play-off under the labels the provider used in 2025/26 ('Quarter-finals',
+# 'Semi-finals', 'Final'); that of the play-out is still an expected one.
+schema: competition-rules/1
+league_id: 136
+competition: Serie B
+country: Italy
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Comunicato Ufficiale N. 25/A - Deroga art. 51 NOIF, classifica finale, play off e play out Campionato Serie B s.s. 2026/2027
+    url: https://files.figc.it/version/c:M2I0MGFhZDctYTM0NC00:NDEyMzFhYTUtOTM4OC00/25%20-%20Deroga%20Art.%2051%20NOIF%20-%20Classifica%20finale%2C%20play%20off%20e%20play%20out%20Campionato%20Serie%20B%20ss%202026-2027.pdf
+    published: 2026-07-28
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: classifica finale, promozione, play-off, retrocessione, play-out
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Norme Organizzative Interne della FIGC, Titolo III (aggiornato al C.U. 209/A del 06-05-2026), arts. 49 and 51
+    url: https://files.figc.it/view/acePublic/alias/contentid/1qzg5l96u12qfpnd689/0/tit3_noif_art_da47a70_------------aggiornato-al_CU209A_del_06-05-2026.pdf
+    checked_at: 2026-12-21
+    applies_to: format and points (20 clubs, home and away, 3-1-0)
+    articles: art. 49 c. 1 b), art. 51 cc. 1-2
+tournaments:
+  - key: season
+    name: Serie B
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "classifica avulsa: points in the matches among all the tied clubs"}
+            - h2h_goal_difference
+            - goal_difference
+            - goals_for
+            - lots
+          h2h: {mode: once}
+          note: "C.U. 25/A replaces the play-off rules of NOIF art. 51 cc. 3-5 for this season: no deciding match, ties go straight to the classifica avulsa."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: Serie A}
+          - {kind: promotion, from: 3, to: 3, conditional: true, target: Serie A, note: "only when the 3rd finishes more than 14 points ahead of the 4th"}
+          - {kind: playoff_place, from: 3, to: 8, conditional: true, target: promotion play-off (one place in Serie A), note: "played when the 3rd is not more than 14 points ahead of the 4th, whatever the other gaps"}
+          - {kind: relegation_playoff, from: 16, to: 17, conditional: true, target: two-legged play-out, note: "only when the 17th is not more than 4 points behind the 16th"}
+          - {kind: relegation, from: 17, to: 17, conditional: true, target: Serie C, note: "only when the 17th is more than 4 points behind the 16th"}
+          - {kind: relegation, from: 18, to: 20, target: Serie C}
+      - key: playoff_preliminary
+        name: Play-off, turno preliminare
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, better_league_position]
+          seeding: "5th v 8th and 6th v 7th, at the higher placed club; no penalties"
+        note: "C.U. 25/A, play-off points 1 and 2. Label as the provider used it in 2025/26."
+      - key: playoff_semifinal
+        name: Play-off, semifinali
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "3rd v winner of 6th-7th, 4th v winner of 5th-8th; return leg at the 3rd/4th; no extra time"
+        note: "C.U. 25/A, play-off points 3 and 4. Label as the provider used it in 2025/26. 'aggregate' here is the goal difference over the two legs."
+      - key: playoff_final
+        name: Play-off, finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "the two semi-final winners; return leg at the better placed club"
+        note: "Only if the two finished level on points in the league: the return leg goes to extra time and penalties instead of league position. Label as the provider used it in 2025/26."
+      - key: playout
+        name: Play-out
+        format: knockout
+        rounds: ["Relegation*", "Play-out*", "Play Out*"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "17th v 16th, first leg at the 17th; the winner stays in Serie B"
+        note: "Only if the two finished level on points in the league: the return leg goes to extra time and penalties instead of league position. Label expected, not yet used by the provider: the play-out of 2025/26 was played and is not among its labels. If it comes as 'Final', the rules of that phase are the same."
+gaps:
+  - topic: tiebreak
+    reason: "C.U. 25/A fixes the final classification; the in-season order is not fixed in it."

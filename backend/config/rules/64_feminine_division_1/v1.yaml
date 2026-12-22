@@ -1,0 +1,76 @@
+# Arkema Première Ligue (provider league 64 «Feminine Division 1», France), season 2026/27. LFFP, Titre 3: Règlement des
+# Compétitions 2026-2027, arts. 300, 303, 304 and 305. Parameters only; the text is not reproduced.
+# 12 clubs, home and away; then the first four play single-match semi-finals and final, whose winner is the champion.
+# The official PDF was read as text through a page reader: fff.fr refused the direct download (403), so there is no SHA-256. Its cover
+# still carries a «saison 2025-2026» line next to «saison 2026-2027»; the running header of its pages says 2026-2027.
+schema: competition-rules/1
+league_id: 64
+competition: Feminine Division 1
+country: France
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Fédération Française de Football / Ligue Féminine de Football Professionnel (LFFP)
+    title: "LFFP, Titre 3: Règlement des Compétitions 2026-2027 et annexes"
+    url: https://media.fff.fr/uploads/documents/lffp-titre-3-reglement-des-competitions-2026-2027-et-annexes.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "arts. 300, 303.1, 303.3.1, 303.3.2, 304.1, 304.2, 305.1.1, 305.1.2, 305.1.3"
+  - publisher: Fédération Française de Football
+    title: "Compétitions féminines : le calendrier 2026-2027"
+    url: https://www.fff.fr/article/16277-competitions-feminines-le-calendrier-2026-2027.html
+    published: 2026-02-18
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (22 rounds, play-offs of the first four and their dates)
+tournaments:
+  - key: season
+    name: Arkema Première Ligue 2026/27
+    phases:
+      - key: regular
+        name: Saison régulière
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "304.2 a"}
+            - {criterion: h2h_goal_difference, note: "304.2 b"}
+            - {criterion: goal_difference, note: "304.2 c"}
+            - {criterion: goals_for, note: "304.2 d, over all matches"}
+            - {criterion: lots, note: "304.2 e; the 2024/25 rules had an extra match here instead"}
+          h2h: {mode: once}
+          note: "304.2 makes no difference between the table during the season and at its end."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: play-offs for the title (semi-finals), note: "305.1.1"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: "UEFA women's competitions (France's places 1-3)", note: "305.1.3: place 1 goes to the play-off winner, places 2 and 3 to the two best of the regular season other than it; the 1st and 2nd always take one of the three"}
+          - {kind: continental, from: 3, to: 4, conditional: true, target: "UEFA women's competitions (France's places 1-3)", note: "305.1.3: the 3rd takes one unless the 4th wins the play-offs; the 4th only by winning them"}
+          - {kind: relegation, from: 11, to: 12, target: Seconde Ligue, note: "303.3.1 a and 303.3.2 a; the 11th is kept if a place falls vacant before the next season starts (303.3.1 c), the 12th never (303.1)"}
+        note: "First in the regular season is not the champion: the title goes to the winner of the play-off final (305.1.3)."
+      - key: semi_finals
+        name: Play-offs, demi-finales
+        format: knockout
+        rounds: ["Semi-finals", "Play-offs - Semi-finals"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "1st v 4th and 2nd v 3rd, at the better placed club of the regular season (305.1.2)"
+        note: "Labels expected: the provider lists only the regular season so far. Week-end of 15-05-2027."
+      - key: final
+        name: Play-offs, finale
+        format: knockout
+        rounds: ["Final", "Play-offs - Final"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the two semi-final winners, at the better placed club of the regular season (305.1.2)"
+        note: "Labels expected: the provider lists only the regular season so far. Week-end of 05-06-2027. The winner is the champion and takes UEFA place 1 (305.1.3)."
+gaps:
+  - topic: continental
+    reason: "305.1.3 says who takes France's three UEFA places, not which competition or round each one gives (UEFA access list): the two zones are conditional."
+  - topic: tiebreak
+    reason: "304.2 does not say whether head-to-head is counted again among the clubs still level once it separates some of them (computed once here), nor how it counts before the clubs have met twice."
