@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -59,6 +61,30 @@ def _hit(row: Row, name_now: str | None = None) -> SearchHitV2Private:
                               popularity=float(row["popularity"]), rank=round(float(row["rank"]), 4))
 
 
+def _club(name: str) -> str:
+    """A club's name without case, accents or punctuation: «St. Blazey» and «St Blazey» are one."""
+    return "".join(c for c in unicodedata.normalize("NFKD", name).casefold() if c.isalnum())
+
+
+def one_per_club(rows: list[Row], names: Mapping[tuple[str, int], str]) -> list[Row]:
+    """The rows with each club once (IA-506). The provider files some clubs under two ids - East Bengal, with its league in one and its Asian
+    matches in the other -, and the box listed two hits a reader could not tell apart: the same name and the same country. The one with more
+    matches in the competitions followed stays, in the place of the best placed. On 22-dec-2026 three pairs had the same name and country in the
+    whole index, and the three were one club each. A club with no country known is left as it is."""
+    place: dict[tuple[str, str], int] = {}
+    out: list[Row] = []
+    for row in rows:
+        club = (_club(names.get((row["kind"], int(row["entity_id"])), row["label"])), row["sublabel"] or "")
+        if row["kind"] != "team" or not all(club):
+            out.append(row)
+        elif club not in place:
+            place[club] = len(out)
+            out.append(row)
+        elif float(row["popularity"]) > float(out[place[club]]["popularity"]):
+            out[place[club]] = row
+    return out
+
+
 def _fixture(row: Row) -> SearchFixtureHit:
     return SearchFixtureHit(id=int(row["id"]), label=f"{row['home']} v {row['away']}", sublabel=row["competition"] or "",
                             kickoff_at=row["kickoff_at"], home_team_id=int(row["home_team_id"]),
@@ -91,9 +117,9 @@ def build(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
         rows = repo.entities(conn, key, per_group) if key else []
         names = repo.names_now(conn, rows)
         by_group: dict[str, list[SearchHitV2Private]] = {g: [] for g in KIND_GROUP.values()}
-        for row in rows:
+        for row in one_per_club(rows, names):
             by_group[KIND_GROUP[row["kind"]]].append(_hit(row, names.get((row["kind"], int(row["entity_id"])))))
-        team_ids = [h.id for kind in TEAM_KINDS for h in by_group[KIND_GROUP[kind]]][:PER_GROUP]
+        team_ids = [int(r["entity_id"]) for kind in TEAM_KINDS for r in rows if r["kind"] == kind][:PER_GROUP]  # of a club told once, both
         fixtures = [_fixture(r) for r in repo.fixtures(conn, team_ids, per_group)]
         groups = {g: _listing(hits) for g, hits in by_group.items()} | {"fixtures": _listing(fixtures)}
         close = [] if rows or not key else repo.suggestions(conn, key)
