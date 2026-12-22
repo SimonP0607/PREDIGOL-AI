@@ -120,6 +120,32 @@ def test_a_hit_shows_the_name_its_page_shows() -> None:
     assert service._hit(row).label == "Popayan"
 
 
+def _row(entity: int, label: str, popularity: float, *, kind: str = "team", country: str | None = "India") -> dict[str, object]:
+    return {"kind": kind, "entity_id": entity, "label": label, "sublabel": country, "popularity": popularity}
+
+
+def test_a_club_the_provider_has_under_two_ids_is_told_once() -> None:
+    """IA-506: East Bengal's league is filed under one id and its Asian matches under another."""
+    asia, league, other = _row(1, "East Bengal", 7), _row(2, "East Bengal II", 32), _row(3, "Bengaluru", 40)
+    names = {("team", 2): "East Bengal"}  # the index still has the provider's name
+    assert service.one_per_club([asia, other, league], names) == [league, other], "the one that plays, in the place of the best placed"
+    assert service.one_per_club([league, asia], names) == [league]
+    assert service.one_per_club([asia, league], {}) == [asia, league], "two names are two clubs"
+    dotted, plain = _row(4, "St. Blazey", 1, country="England"), _row(5, "St Blazey", 0, country="England")
+    assert service.one_per_club([plain, dotted], {}) == [dotted]
+
+
+@pytest.mark.parametrize("pair", [
+    (_row(1, "River Plate", 9, country="Argentina"), _row(2, "River Plate", 3, country="Uruguay")),
+    (_row(1, "Independiente", 9, country=None), _row(2, "Independiente", 3, country=None)),  # nobody says they are of one country
+    (_row(1, "East Bengal", 9), _row(2, "East Bengal W", 3)),
+    (_row(1, "India", 9, kind="national_team"), _row(2, "India", 3, kind="national_team")),
+    (_row(1, "J. Singh", 9, kind="player"), _row(2, "J. Singh", 3, kind="player")),
+])
+def test_two_that_may_not_be_the_same_club_are_both_told(pair: tuple[dict[str, object], dict[str, object]]) -> None:
+    assert service.one_per_club(list(pair), {}) == list(pair)
+
+
 class _Conn:
     def __enter__(self) -> _Conn:
         return self
