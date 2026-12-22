@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract
+from fbi.api.contracts.common import Contract, RoundName
 from fbi.api.envelope import Section
 
 Side = Literal["home", "away"]
@@ -842,6 +842,7 @@ class LeaderList(Contract):
 class SeasonRound(Contract):
     ordinal: int
     round: str
+    round_name: RoundName | None = Field(default=None, description="The round by its competition's rules, when the label is not its name (IA-504).")
     stage: str
     phase: str
     dates: list[date]

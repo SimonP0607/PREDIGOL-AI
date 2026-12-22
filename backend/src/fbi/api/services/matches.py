@@ -33,6 +33,7 @@ from fbi.api.contracts.matches import (
 from fbi.api.envelope import DataStatus, Envelope, listing, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import fixtures as repo
+from fbi.api.services.round_names import round_name
 from fbi.core import match_state
 from fbi.core.clock import now
 from fbi.core.config import settings
@@ -91,6 +92,7 @@ def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forec
     return MatchSummary(
         id=row["id"], provider_fixture_id=row["provider_fixture_id"], kickoff_at=row["kickoff_at"],
         status_short=row["status_short"], status_group=row["status_group"], round=row["round"],
+        round_name=round_name(row["provider_league_id"], row["season"], row["round"], row["competition_type"]),
         competition=CompetitionRef(
             id=row["competition_id"], name=row["competition_name"], country=row["competition_country"],
             provider_league_id=row["provider_league_id"], season=row["season"],

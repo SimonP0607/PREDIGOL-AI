@@ -6,7 +6,7 @@
  * the team was read lately and no match is left unconfirmed; otherwise the figures are what PrediGol could see (rest is
  * at most what they show, the matches at least) and `reason` says why.
  */
-import type { Iso } from "./types";
+import type { Iso, RoundName } from "./types";
 
 export type CalendarReason = "never_fetched" | "stale" | "unconfirmed_match";
 /** provider_calendar: both sides stand on the team's whole list. tracked_competitions: at least one is only what PrediGol follows. */
@@ -22,6 +22,8 @@ export interface CalendarMatch {
   competition_type: string | null;
   country: string | null;
   round: string | null;
+  /** The round by its competition's rules when `round` is not its name. Absent from an older API. */
+  round_name?: RoundName | null;
   /** Was the team at home. */
   home: boolean;
   opponent: string | null;

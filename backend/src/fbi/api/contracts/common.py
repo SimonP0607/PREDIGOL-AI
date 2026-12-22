@@ -29,6 +29,17 @@ class TeamRef(Contract):
     logo_url: str | None = Field(default=None, description="The provider's crest URL, as stored. Null: not told.")
 
 
+class RoundName(Contract):
+    """What a knock-out round is called for the reader when the provider's label is not its name (IA-504): the promotion play-off a league
+    files as «Final», the preliminary round a cup files as «Round of 32». By the competition's own rules (``fbi.competitions.round_words``)."""
+
+    es: str = Field(description="«Final del playoff de ascenso»; «Eliminatoria» when no rulebook says what the tie is.")
+    en: str
+    decides_es: str | None = Field(default=None, description="What the tie decides, after «El partido decide…» («una plaza en la Premier League la "
+                                                             "próxima temporada»). Null when its rules do not say.")
+    decides_en: str | None = None
+
+
 class CompetitionRef(Contract):
     id: int
     name: str

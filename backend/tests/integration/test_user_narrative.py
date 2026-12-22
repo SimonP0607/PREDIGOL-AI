@@ -1052,6 +1052,7 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     content = {**STORY, "fixture": {**STORY["fixture"], "round": "Semi-finals"},
                "phase": {"tie": {"format": "two_legged", "leg": 1, "legs": 2, "outlook": {"kind": "first_leg"}}}}
     fid, _, ids = match(db, world, seed, content=content)
+    of_competition(db, seed, league=45, season=2026, kind="cup")  # a cup: its label is the round's name (IA-504)
     db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE id = %s", (fid,))
     inp = un.build_input(db, fid, at=RUN_AT)
     assert not isinstance(inp, str) and inp.tie == {"kind": "first_leg", "round_size": 1}
@@ -1087,6 +1088,49 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
                            (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchone()
     assert basic_row is not None and basic_row[0]["es"][0]["sentences"][0]["text"] == \
         "Manchester United recibe a Liverpool en la ida de las semifinales de Premier League."
+
+
+def of_competition(db: psycopg.Connection[Any], seed: Seed, *, league: int, season: int, kind: str) -> None:
+    """The seed's competition and season, filed by the provider as another one's."""
+    db.execute("UPDATE core.competitions SET provider_league_id = %s, type = %s WHERE id = (SELECT competition_id FROM core.competition_seasons "
+               "WHERE id = %s)", (league, kind, seed.season_id))
+    db.execute("UPDATE core.competition_seasons SET season = %s WHERE id = %s", (season, seed.season_id))
+
+
+def test_a_tie_is_called_and_decides_what_its_competitions_rules_say_ia504(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-504: the provider files the final of England's second-division promotion play-offs as «Final» of the league. The model is given the
+    tie's own name, an answer that tells the league's final is refused and asked again, and the code says what the tie decides."""
+    content = {**STORY, "fixture": {**STORY["fixture"], "round": "Final"},
+               "phase": {"tie": {"format": "single", "leg": 1, "legs": 1, "outlook": {"kind": "single_match"}}}}
+    fid, _, ids = match(db, world, seed, content=content)
+    db.execute("UPDATE core.fixtures SET round = 'Final' WHERE id = %s", (fid,))
+    with db.transaction(force_rollback=True):  # Italy's: two legs by its rules, and the provider has filed only one match
+        of_competition(db, seed, league=136, season=2026, kind="league")
+        half = un.build_input(db, fid, at=RUN_AT)
+        assert not isinstance(half, str) and "kind" not in half.tie and half.tie["told"].legs == 2
+    with db.transaction(force_rollback=True):  # a league with no rulebook for the season
+        of_competition(db, seed, league=72, season=2026, kind="league")
+        unsaid = un.build_input(db, fid, at=RUN_AT)
+        assert not isinstance(unsaid, str) and unsaid.tie["told"].words is None
+    of_competition(db, seed, league=40, season=2026, kind="league")
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str) and inp.tie["told"].phase == "season.playoff_final" and inp.tie["kind"] == "single_match"
+    wrong, right = answer(ids), answer(ids)
+    wrong["es"]["summary"][0] = S("El Manchester United y el Liverpool se enfrentan en la final de la Premier League.", "P:fixture")
+    wrong["en"]["summary"][0] = S("Manchester United and Liverpool meet in the Premier League final.", "P:fixture")
+    right["es"]["summary"][0] = S("El Manchester United y el Liverpool se enfrentan en la final del playoff de ascenso.", "P:fixture")
+    right["en"]["summary"][0] = S("Manchester United and Liverpool meet in the final of the promotion play-offs.", "P:fixture")
+    model = Model(wrong, right)
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
+    assert '"round_es": "la final del playoff de ascenso"' in model.asked[0].user and '"round": "Final"' not in model.asked[0].user
+    assert "without saying of what" in model.asked[1].user
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None
+    lead = [s["text"] for s in shown["es"][0]["sentences"]]
+    assert lead[0] == "El Manchester United y el Liverpool se enfrentan en la final del playoff de ascenso."
+    assert lead[-1] == "El partido decide una plaza en la Premier League la próxima temporada."
 
 
 def test_the_coverage_of_the_day_counts_who_was_told_and_why_the_rest_was_not_ia341(

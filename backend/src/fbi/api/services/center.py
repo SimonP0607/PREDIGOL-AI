@@ -73,6 +73,7 @@ from fbi.api.services import absence_importance as importance
 from fbi.api.services import center_tie, computed_standings, player_appearances
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
+from fbi.api.services.round_names import round_name
 from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import standing_order
@@ -697,7 +698,10 @@ def competition_reference(conn: Conn, competition_id: int, *, season: int | None
     current_row = fetch_one(conn, repo.CURRENT_ROUNDS, cs)
     current = list(current_row["rounds"]) if current_row and current_row["rounds"] else []
     round_rows = fetch_all(conn, repo.COMPETITION_ROUNDS, cs)
-    rounds = [SeasonRound(ordinal=int(x["ordinal"]), round=str(x["round"]), stage=stage_of(str(x["round"])),
+    league = fetch_one(conn, repo.COMPETITION_ROUND_KEY, {"c": competition_id}) or {}
+    rounds = [SeasonRound(ordinal=int(x["ordinal"]), round=str(x["round"]),
+                          round_name=round_name(league.get("provider_league_id"), int(chosen["season"]), str(x["round"]),
+                                                league.get("competition_type")), stage=stage_of(str(x["round"])),
                           phase=phase_of(str(x["round"])), dates=list(x["dates"] or []),
                           is_current=str(x["round"]) in current) for x in round_rows]
     provenance = None

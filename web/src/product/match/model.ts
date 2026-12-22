@@ -24,7 +24,7 @@ import { MARKETS, selectionLabel } from "@/product/shared/markets";
 import { countryFromEnglish } from "@/product/matches/country";
 import { plainName } from "@/lib/plainName";
 
-export { roundLabel } from "@/product/shared/rounds";
+export { matchRound, roundLabel } from "@/product/shared/rounds";
 
 // ── Phase ───────────────────────────────────────────────────────────────────
 

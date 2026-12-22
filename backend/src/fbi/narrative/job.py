@@ -116,6 +116,7 @@ from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
 from fbi.api.services.story import Fact
+from fbi.competitions import round_words
 from fbi.competitions.confederation import EUROPEAN, confederation
 
 log = structlog.get_logger(__name__)
@@ -487,7 +488,8 @@ class NarrativeInput:
     ``TIE_KINDS``; absent when the packet does not know), and how many matches the competition's season files under the round's label
     (``round_size``: a label with more than its round can hold is not the round's name). The model is told both in words
     (``spelled_out``) and the checks read them (``_legs_problem``, ``_round_problem``); they are not facts of the story nor part of
-    the hash."""
+    the hash. IA-504: and ``told``, what the competition's rules say the tie is when the provider's label is not its name
+    (``round_told``)."""
     story_unranked: str = ""
     """IA-352: the hash of the same story without each side's position (``fbi.api.services.story.Story.unranked``): the story a
     chronicle may have been written from before the position was a fact of it (``carry``). Not part of the hash."""
@@ -680,6 +682,38 @@ def round_named(label: Any, size: Any = None) -> tuple[str, str, str] | None:
     return None
 
 
+ROUND_BY_RULES: Final = "IA-504"
+"""IA-504 (the owner's second axis, 22-dic-2026: «Rondas con su nombre y lo que deciden»). In a league the provider's label of a knock-out
+tie is not its name: it files as «Final» the promotion play-off of a second division, the tie that keeps a club in the first one or the match
+for the last European place. Of the 15 readers' chronicles of 22-nov to 21-dic-2026 of a tie for one of those, 14 told a final: «Atlético
+Goianiense recibe a Vila Nova en la final de la Serie B… con el título en juego para ambos equipos» (a place in the Serie A), «Varbergs BoIS
+FC y Orgryte IS se enfrentan en la final de la Allsvenskan» (a place in it). Now the competition's rules say what the tie is
+(``fbi.competitions.round_words``): the model is given that name and never the label, a sentence that names its round says which («la final
+del playoff de ascenso», never «la final»), no sentence tells a title it does not decide, and what it does decide is written by the code
+(``decides_told``). A tie of a league that no rulebook says what it is has no name at all."""
+ROUND_UNSAID: Final = ("not known: the provider's label of this tie is not its name - NEVER name the round (no final, semi-final, quarter-final "
+                       "nor any other), nor say that it is not known: write only that it is a knockout match of the league")
+NOT_THE_TITLE: Final = ("a match for the title of the competition, nor its final or semi-finals without saying of what: call the round only by "
+                        "[round_es] / [round_en], whole, and say nothing of what it decides (PrediGol adds that sentence itself)")
+LAST_NEVER: Final = "that anybody goes through, advances or reaches another round (nothing comes after this tie)"
+
+
+def round_told(tie: Mapping[str, Any] | None) -> round_words.RoundTold | None:
+    """IA-504: what the competition's rules say the match's tie is; None when the provider's label says it."""
+    told = (tie or {}).get("told")
+    return told if isinstance(told, round_words.RoundTold) else None
+
+
+def round_called(label: Any, tie: Mapping[str, Any] | None) -> tuple[str, str] | None:
+    """How the round of the match is called, in Spanish and in English: by the competition's rules when they name it (``round_told``), by the
+    provider's label when it is the round's name (``round_named``); None when nobody can call it by a name."""
+    told = round_told(tie)
+    if told is not None:
+        return None if told.words is None else (told.words.es, told.words.en)
+    named = round_named(label, (tie or {}).get("round_size"))
+    return None if named is None else (named[1], named[2])
+
+
 def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """IA-336 to IA-339: what a fact of a past match says, in words nobody reads backwards, added to its params in what the model is
     sent - never part of the story, of its hash or of what a sentence is checked against. In seven days of readers' chronicles (to
@@ -696,23 +730,36 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
     match_intro   round_es, round_en  the name of its round (IA-344: ``round_named``);  tie_es, tie_en  how the round is settled, as
                   the packet's phase knows it and in the words to tell it with (``TIE_SAID``), or that it is not known;  tie_never
                   what it must not be told as (``TIE_NEVER``) - for a round with a name or a tie the phase knows, never for a
-                  match day"""
+                  match day. IA-504: a tie the competition's rules name (``round_told``) is given that name and not the provider's label
+    match_kind    kind        IA-504: a «final» that is not the title's is a knockout"""
     p = f.params
     if f.code == "match_intro":
-        size = (tie or {}).get("round_size")
+        size, by_rules = (tie or {}).get("round_size"), round_told(tie)
         kind = str((tie or {}).get("kind"))
-        named, said = round_named(p.get("round"), size), TIE_SAID.get(kind)
+        named, said = round_called(p.get("round"), tie), TIE_SAID.get(kind)
         intro: dict[str, Any] = {}
-        if said is not None or named is not None:  # a round with a name, or a tie the phase knows: never a match day
+        if said is not None or named is not None or by_rules is not None:  # a round with a name, or a tie the phase knows: never a match day
             intro["tie_es"], intro["tie_en"] = said or (TIE_NOT_KNOWN, TIE_NOT_KNOWN)
-            never = [TIE_NEVER.get(kind) if said is not None else TIE_NEVER_UNKNOWN, FINAL_NEVER if named and named[0] == "final" else None]
+            never = [TIE_NEVER.get(kind) if said is not None else TIE_NEVER_UNKNOWN]
+            if by_rules is None:
+                never.append(FINAL_NEVER if named is not None and round_class(p.get("round")) == "final" else None)
+            else:
+                never.append(LAST_NEVER if by_rules.words is not None and by_rules.words.last else None)
+                never.append(NOT_THE_TITLE if by_rules.words is not None and not by_rules.words.title else None)
             if any(never):
                 intro["tie_never"] = "; ".join(n for n in never if n)
+        if by_rules is not None:
+            intro["round"] = None  # the provider's label: not the tie's name
         if named is not None:
-            intro["round_es"], intro["round_en"] = named[1], named[2]
+            intro["round_es"], intro["round_en"] = named
+        elif by_rules is not None:
+            intro["round_es"] = intro["round_en"] = ROUND_UNSAID
         elif not round_holds(p.get("round"), size):
             intro["round_es"] = intro["round_en"] = ROUND_NOT_KNOWN.format(n=size)
         return intro
+    if f.code == "match_kind" and p.get("kind") == "final":
+        by_rules = round_told(tie)
+        return {} if by_rules is None or (by_rules.words is not None and by_rules.words.title) else {"kind": "knockout"}
     if f.code == "result":
         order = p.get("order")
         return {"when": RESULT_WHEN[order - 1]} if isinstance(order, int) and 1 <= order <= len(RESULT_WHEN) else {}
@@ -910,6 +957,12 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
         with conn.cursor(row_factory=tuple_row) as cur:
             cur.execute(ROUND_SIZE_SQL, {"fixture": fixture_id, "round": str(fx["round"])})
             tie["round_size"] = int((cur.fetchone() or (0,))[0])
+    by_rules = round_words.told(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
+                                kind=basis.fixture.get("competition_type"), on=basis.fixture["kickoff_at"].date())
+    if by_rules is not None:  # IA-504
+        tie["told"] = by_rules
+        if by_rules.legs == 2 and kind == "single_match":
+            del tie["kind"]  # the rules give the tie two legs: the other one is not in the provider's calendar yet
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
                           facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
@@ -2330,11 +2383,25 @@ def enough_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+def decides_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-504: what the match's tie decides, as the code writes it from the competition's rules - {lang: sentence} - or None when the tie is
+    called by the provider's label or its rules do not say («La eliminatoria decide una plaza en la Serie A la próxima temporada.»). Only a
+    match the packet knows to be the whole tie decides by itself."""
+    told, intro = round_told(inp.tie), next((f for f in inp.facts if f.code == "match_intro"), None)
+    if told is None or told.words is None or told.words.decides_es is None or intro is None:
+        return None
+    kind = inp.tie.get("kind")
+    one_match = kind in ("single_match", "replay") and told.legs in (None, 1)
+    es, en = ("El partido", "The match") if one_match else ("La eliminatoria" if kind in TIE_KINDS else "El cruce", "The tie")
+    return {"es": {"text": f"{es} decide {told.words.decides_es}.", "refs": [intro.ref], "by": BY_CODE},
+            "en": {"text": f"{en} decides {told.words.decides_en}.", "refs": [intro.ref], "by": BY_CODE}}
+
+
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
     last match of the stage (IA-372), which of them is already through to the next phase (IA-376), what its last match must give a side
-    to go through whatever the others do (IA-389), what the match would change in the table (IA-354) and what each result of a second
-    leg is worth (IA-339)."""
+    to go through whatever the others do (IA-389), what the match would change in the table (IA-354), what a tie decides (IA-504) and
+    what each result of a second leg is worth (IA-339)."""
     out = table_told(inp)
     last = last_told(inp)
     if last is not None:
@@ -2354,10 +2421,10 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     if rivals is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(rivals[lang]))
-    tie = tie_told(inp)
-    if tie is not None:
-        for lang in ("es", "en"):
-            out[lang].append(dict(tie[lang]))
+    for told in (decides_told(inp), tie_told(inp)):
+        if told is not None:
+            for lang in ("es", "en"):
+                out[lang].append(dict(told[lang]))
     return out
 
 
@@ -6073,12 +6140,17 @@ _TIE_IS: Final = {"single_match": "one match settles it", "first_leg": "it is th
                   "replay": "it is a replay", "series": "it is one game of a series"}
 
 
+def _of_the_lead(section: str, cited: Sequence[Fact]) -> bool:
+    """Whether a sentence tells what the match is: the lead, or a sentence that cites the lead's facts."""
+    return section == "summary" or any(f.code in LEAD_CODES for f in cited)
+
+
 def _legs_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, section: str) -> str | None:
     """IA-344: a sentence that says how the round is settled - in one match, over two legs, today - when the packet's phase says
     otherwise or does not say. Nothing is read in a sentence that cites news (a claim tells what its source tells)."""
     kind = inp.tie.get("kind")
     known = _TIE_IS.get(str(kind), "no fact tells how the round is settled")
-    lead = section == "summary" or any(f.code in LEAD_CODES for f in cited)
+    lead = _of_the_lead(section, cited)
     if section == "h2h" and not lead:
         return None  # the head-to-head counts matches («a single-match head-to-head», «el único precedente»): it tells no round
     m = ONE_MATCH_SURE[lang].search(whole) or (ONE_MATCH_LEAD[lang].search(whole) if lead else None)
@@ -6159,12 +6231,53 @@ def _rounds_said(whole: str, lang: str) -> list[tuple[str, str]]:
     return said
 
 
-def _round_problem(whole: str, lang: str, inp: NarrativeInput) -> str | None:
+TITLE_TOLD: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\btitulos?\b|\b(?:sub)?campeon\w*|\bcoronar\w*|\bcetro\b|\btrofeos?\b"),
+    "en": re.compile(r"\btitles?\b|\bchampions?\b(?! league)|\brunners?-up\b|\bcrowned\b|\btroph(?:y|ies)\b|\bsilverware\b"),
+}
+"""IA-504: the words of a title in a sentence that tells what the match is - read only of a tie that is not the title's. Never «the
+Championship»: it is a division a tie gives a place in."""
+
+
+def _own_and_next(cls: str) -> set[str]:
+    """The rounds a sentence may name of a match of a round: its own and the one after it, where its winner goes."""
+    if cls in ROUND_ORDER and cls != "final":
+        return {cls, ROUND_ORDER[ROUND_ORDER.index(cls) + 1]}
+    if cls[:1] in "npq" and cls[1:].isdigit():
+        return {cls, f"{cls[0]}{int(cls[1:]) + 1}"}
+    return {cls}
+
+
+def _round_by_rules_problem(bare: str, lang: str, told: round_words.RoundTold, label: Any, *, lead: bool) -> str | None:
+    """IA-504: a sentence about a tie the competition's rules name, or nobody does. ``bare``: the folded sentence without the competition's
+    name; ``lead``: whether it tells what the match is. A round of a cup may also be told by its size when it has the clubs its label says."""
+    words, said = told.words, _rounds_said(bare, lang)
+    by_size = _own_and_next(cls) if told.sized and (cls := round_class(label)) is not None else set()
+    if words is None:
+        if said:
+            return f"names a round ({said[0][1]!r}) of a tie whose name is not known: the provider's label is not it"
+    else:
+        for cls, name in said:
+            if cls not in words.said and not (words.title and cls in by_size):
+                return f"names a round ({name!r}) that is not the match's own, {words.en!r}, nor the next one"
+        if said and not words.title and not any(x in bare for x in words.own(lang)):
+            return f"names a round ({said[0][1]!r}) without saying of what: the tie is {words.en!r}, and the title's is another"
+        if words.last and (m := AFTER_THE_FINAL[lang].search(bare)) is not None:
+            return f"tells a round after the last one ({m.group(0)!r}): nothing comes after {words.en!r}"
+    if lead and (words is None or not words.title) and (m := TITLE_TOLD[lang].search(bare)) is not None:
+        return f"tells a title ({m.group(0)!r}) of a tie that is not the title's"
+    return None
+
+
+def _round_problem(whole: str, lang: str, inp: NarrativeInput, *, lead: bool = True) -> str | None:
     """IA-344: a sentence that names another round than the one the match is (its own, or the next one, where its winner goes). Only
-    for a round with a name here (``round_named``): a match day, or a label nobody has given a name, is not judged."""
+    for a round with a name here (``round_named``): a match day, or a label nobody has given a name, is not judged. IA-504: a tie the
+    competition's rules name is judged by their words (``_round_by_rules_problem``)."""
     intro = next((f for f in inp.facts if f.code == "match_intro"), None)
     label, size = (intro.params.get("round") if intro is not None else None), inp.tie.get("round_size")
     bare = whole.replace(fold(inp.competition), " ") if inp.competition else whole
+    if (told := round_told(inp.tie)) is not None:
+        return _round_by_rules_problem(bare, lang, told, label, lead=lead)
     if not round_holds(label, size):
         said = _rounds_said(bare, lang)
         return (f"names a round ({said[0][1]!r}) when the provider files {size} matches under «{label}»: that is not the round's name"
@@ -6175,11 +6288,7 @@ def _round_problem(whole: str, lang: str, inp: NarrativeInput) -> str | None:
     own = named[0]
     if own == "final" and (m := AFTER_THE_FINAL[lang].search(bare)) is not None:
         return f"tells a round after the final ({m.group(0)!r}): its winner wins it, nobody goes through"
-    allowed = {own}
-    if own in ROUND_ORDER and own != "final":
-        allowed.add(ROUND_ORDER[ROUND_ORDER.index(own) + 1])
-    elif own[:1] in "npq" and own[1:].isdigit():
-        allowed.add(f"{own[0]}{int(own[1:]) + 1}")
+    allowed = _own_and_next(own)
     for cls, words in _rounds_said(bare, lang):
         if cls not in allowed:
             return f"names a round ({words!r}) that is not the match's own, {named[2]!r}, nor the next one"
@@ -6633,7 +6742,7 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     if not any(r in news for r in refs):  # IA-344: what a news item says of a round is its source's to say
         if (why := _legs_problem(fold(text), lang, cited, inp, section)) is not None:
             return why
-        if (why := _round_problem(fold(text), lang, inp)) is not None:
+        if (why := _round_problem(fold(text), lang, inp, lead=_of_the_lead(section, cited))) is not None:
             return why
     factor = descriptive_factor(refs, inp.validated)  # Intelligence's own rule (fbi.ai.brief), read, never changed
     if factor is not None:
