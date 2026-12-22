@@ -22,6 +22,7 @@ import { formatKickoff } from "@/lib/time";
 import { Card, EmptyState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { REGIONS, regionOf, type Region } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
+import { plain } from "@/product/matches/country";
 import { LeagueRow } from "./CompetitionTeams";
 import { countryName, isNation, teamLabel } from "./model";
 import { parseTeamsSearch } from "./teamsSearch";
@@ -73,12 +74,13 @@ export function countsCountries(region: Region): boolean {
 export const NATIONS_SHOWN = 6;
 
 /**
- * The national side a shortcut stands for among the answers of the search: the team named after that country (the provider's
- * English name), never a club that merely contains the word. None when the search has not answered or knows no such side.
+ * The national side a shortcut stands for among the answers of the search: the team of that country (the provider's English
+ * name) named after it, in the reader's language or in the provider's, never a club that merely contains the word. None when
+ * the search has not answered or knows no such side.
  */
 export function nationOf(results: readonly TeamSummary[], english: string): TeamSummary | null {
-  const want = english.trim().toLowerCase();
-  return results.find((r) => isNation(r) && r.name.trim().toLowerCase() === want) ?? null;
+  const want = plain(english);
+  return results.find((r) => isNation(r) && plain(r.country ?? "") === want) ?? null;
 }
 
 /** The competitions by country, the reader's own country (Colombia) first, then alphabetical. */
