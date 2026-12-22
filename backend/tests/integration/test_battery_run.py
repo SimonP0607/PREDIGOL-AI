@@ -127,7 +127,7 @@ BUILT: dict[tuple[Any, ...], tuple[Any, JsonRequest]] = {}
 def built_once(name: str, base: str, case: Any = None, *, native: bool = False, _build: Any = corpus.request_for) -> JsonRequest:
     """CI-024: ``corpus.request_for`` with memory. A request is the same text whoever asks, 13 ms each; a round asks for its 480 several times over and
     the 57 tests of this file spent 13 minutes of one machine building them. The one test that changes a prompt changes the key too."""
-    key = (name, base, id(case), native, reviewer.review_request)
+    key = (name, base, id(case), native, vars(reviewer)["review_request"])
     if key not in BUILT:
         BUILT[key] = (case, _build(name, base, case, native=native))
     return BUILT[key][1]
