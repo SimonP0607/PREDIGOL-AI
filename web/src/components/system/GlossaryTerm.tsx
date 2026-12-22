@@ -12,14 +12,8 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { wantsSheet } from "@/lib/sheetOrCard";
 import { GLOSSARY_PATH, termAnchor, termName, termShort, type TermKey } from "@/lib/glossary";
-
-/** A finger, or a screen too narrow for a card beside the word: the definition comes up from the bottom. */
-const SHEET_QUERY = "(pointer: coarse), (max-width: 639px)";
-
-function wantsSheet(): boolean {
-  return typeof window !== "undefined" && !!window.matchMedia?.(SHEET_QUERY).matches;
-}
 
 /**
  * A word with its definition from the glossary (plan UX, A3). A tap, a click, Enter or Space opens it: a small card

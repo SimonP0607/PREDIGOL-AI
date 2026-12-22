@@ -98,25 +98,27 @@ export default function MovementChart({
               </ResponsiveContainer>
             </div>
             {/* What the chart draws, as a table for a screen reader. */}
-            <table className="sr-only">
-              <caption>{l.title}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("explorer.movement.time")}</th>
-                  <th scope="col">{t("explorer.price.best")}</th>
-                  <th scope="col">{t("explorer.price.bookmaker")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {l.points.map((p) => (
-                  <tr key={p.t}>
-                    <td>{stamp(p.t)}</td>
-                    <td>{formatOdds(p.odds)}</td>
-                    <td>{p.bookmaker}</td>
+            <div className="sr-only">
+              <table>
+                <caption>{l.title}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("explorer.movement.time")}</th>
+                    <th scope="col">{t("explorer.price.best")}</th>
+                    <th scope="col">{t("explorer.price.bookmaker")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {l.points.map((p) => (
+                    <tr key={p.t}>
+                      <td>{stamp(p.t)}</td>
+                      <td>{formatOdds(p.odds)}</td>
+                      <td>{p.bookmaker}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </figure>
         );
       })}

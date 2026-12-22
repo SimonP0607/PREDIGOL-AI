@@ -82,7 +82,7 @@ function Block({
   testId?: string;
 }) {
   return (
-    <Card className="space-y-3 p-4 sm:p-5" data-testid={testId}>
+    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
       <h2 className="flex items-center gap-2 text-subheading">
         {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
         {title}

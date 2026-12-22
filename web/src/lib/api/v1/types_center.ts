@@ -107,6 +107,13 @@ export interface PlayerLine {
   penalties_won?: number | null;
   penalties_committed?: number | null;
   penalties_saved?: number | null;
+  /** UX-345 (lámina J05): his duels, dribbles, fouls drawn and, for who kept goal, the goals conceded. */
+  duels_total?: number | null;
+  duels_won?: number | null;
+  dribbles_attempts?: number | null;
+  dribbles_success?: number | null;
+  fouls_drawn?: number | null;
+  goals_conceded?: number | null;
 }
 
 /** What the fixture's payloads say beyond the score: referee, winner flags, half starts. */

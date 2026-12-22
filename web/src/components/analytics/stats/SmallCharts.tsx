@@ -90,25 +90,27 @@ export function XgLine({ series, testId }: { series: MatchPoint[]; testId?: stri
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>{t("stats.xgTitle")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("stats.xgMatch")}</th>
-            <th scope="col">{t("stats.xgFor")}</th>
-            <th scope="col">{t("stats.xgAgainst")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.i}>
-              <th scope="row">{d.opponent}</th>
-              <td>{d.f === null ? "—" : localFixed(d.f, 2)}</td>
-              <td>{d.a === null ? "—" : localFixed(d.a, 2)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{t("stats.xgTitle")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("stats.xgMatch")}</th>
+              <th scope="col">{t("stats.xgFor")}</th>
+              <th scope="col">{t("stats.xgAgainst")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.i}>
+                <th scope="row">{d.opponent}</th>
+                <td>{d.f === null ? "—" : localFixed(d.f, 2)}</td>
+                <td>{d.a === null ? "—" : localFixed(d.a, 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -262,18 +264,20 @@ export function MinutesBars({
           />
         ))}
       </div>
-      <table className="sr-only">
-        <caption>{t("stats.minutesTitle")}</caption>
-        <tbody>
-          {items.map((m, i) => (
-            <tr key={m.fixture_id}>
-              <th scope="row">{i + 1}</th>
-              <td>{m.minutes}&apos;</td>
-              <td>{m.starter ? t("stats.starter") : t("stats.substitute")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{t("stats.minutesTitle")}</caption>
+          <tbody>
+            {items.map((m, i) => (
+              <tr key={m.fixture_id}>
+                <th scope="row">{i + 1}</th>
+                <td>{m.minutes}&apos;</td>
+                <td>{m.starter ? t("stats.starter") : t("stats.substitute")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -328,25 +332,27 @@ export function VolumeAccuracy({
           </ScatterChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>{t("stats.scatterTitle")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("stats.scatterPlayer")}</th>
-            <th scope="col">{t("stats.scatterX")}</th>
-            <th scope="col">{t("stats.scatterY")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {players.map((p) => (
-            <tr key={p.name}>
-              <th scope="row">{p.name}</th>
-              <td>{p.point ? localFixed(p.point.shots_per90, 1) : "—"}</td>
-              <td>{p.point ? localFixed(p.point.on_target_pct, 0) : "—"}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{t("stats.scatterTitle")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("stats.scatterPlayer")}</th>
+              <th scope="col">{t("stats.scatterX")}</th>
+              <th scope="col">{t("stats.scatterY")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {players.map((p) => (
+              <tr key={p.name}>
+                <th scope="row">{p.name}</th>
+                <td>{p.point ? localFixed(p.point.shots_per90, 1) : "—"}</td>
+                <td>{p.point ? localFixed(p.point.on_target_pct, 0) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

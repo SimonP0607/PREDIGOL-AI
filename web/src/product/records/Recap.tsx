@@ -118,17 +118,19 @@ function RecapChart({
       <div className="h-52" data-testid={testId}>
         {children}
       </div>
-      <table className="sr-only">
-        <caption>{caption}</caption>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.day}>
-              <th scope="row">{shortDay(x.day)}</th>
-              <td>{x.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{caption}</caption>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.day}>
+                <th scope="row">{shortDay(x.day)}</th>
+                <td>{x.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </EvidenceChart>
   );
 }

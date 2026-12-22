@@ -3,6 +3,7 @@
  * not where he played. Moved out of `LineupsTab.tsx` unchanged so the layers of PM-10-04 (UX-176) draw on the same pitch; a marker
  * carries the rating by default or a layer's figure.
  */
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
 import type { LineupPlayer, Side, TeamLineup } from "@/lib/api/v1/types_center";
@@ -52,17 +53,22 @@ const BADGE_TONE: Record<NonNullable<MarkerBadge["tone"]>, string> = {
   red: "border-negative/60 bg-negative/18 text-negative",
 };
 
+/** A player's marker with his card one tap away (lámina J05; UX-345): the marker goes in, the button that opens the card comes out. */
+export type CardOf = (p: LineupPlayer, side: Side, marker: ReactNode) => ReactNode;
+
 function Marker({
   spot,
   side,
   badge,
   layered,
+  cardOf,
 }: {
   spot: PitchSpot;
   side: Side;
   badge: MarkerBadge | null;
   /** A data layer is on (PM-10-04): its figure is the marker, at a readable size; the shirt number when it has none. */
   layered: boolean;
+  cardOf?: CardOf | undefined;
 }) {
   const p = spot.player;
   const name = pitchName(p.name);
@@ -70,12 +76,8 @@ function Marker({
     side === "home"
       ? "border-primary/60 bg-primary text-primary-foreground"
       : "border-info/60 bg-info text-background";
-  return (
-    <div
-      className="absolute flex w-[4.1rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 sm:w-20"
-      style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-      title={`${p.number ?? ""} ${plainName(p.name) ?? ""} · ${position(p.position)}`.trim()}
-    >
+  const marker = (
+    <>
       {layered && badge !== null ? (
         <span
           data-badge={badge.tone ?? "plain"}
@@ -115,6 +117,24 @@ function Marker({
       >
         {name}
       </span>
+    </>
+  );
+  return (
+    <div
+      className="absolute flex w-[4.1rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 sm:w-20"
+      style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+      title={`${p.number ?? ""} ${plainName(p.name) ?? ""} · ${position(p.position)}`.trim()}
+    >
+      {cardOf
+        ? cardOf(
+            p,
+            side,
+            // the button says his name; what is drawn in it is the picture
+            <span aria-hidden="true" className="flex w-full flex-col items-center gap-0.5">
+              {marker}
+            </span>,
+          )
+        : marker}
     </div>
   );
 }
@@ -125,6 +145,7 @@ export function Pitch({
   teams,
   ratings,
   badgeOf,
+  cardOf,
 }: {
   home: TeamLineup;
   away: TeamLineup;
@@ -132,6 +153,8 @@ export function Pitch({
   ratings: Map<number, number>;
   /** A layer's figure for each marker (PM-10-04); without it, the rating as always. */
   badgeOf?: ((p: LineupPlayer, side: Side) => MarkerBadge | null) | undefined;
+  /** Each marker opens his card; without it the pitch is only a drawing. */
+  cardOf?: CardOf | undefined;
 }) {
   const homeSpots = pitchSpots(home, "bottom");
   const awaySpots = pitchSpots(away, "top");
@@ -149,7 +172,8 @@ export function Pitch({
   });
   return (
     <div
-      role="img"
+      // a drawing; with his card behind each marker, a group of buttons
+      role={cardOf ? "group" : "img"}
       aria-label={label}
       className="relative mx-auto aspect-[68/105] w-full max-w-[25rem] overflow-hidden rounded-xl border border-primary/25"
       style={{
@@ -159,10 +183,16 @@ export function Pitch({
       }}
     >
       <PitchLines />
-      <span className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded bg-background/75 px-1.5 py-0.5 text-micro font-semibold text-info">
+      <span
+        aria-hidden="true"
+        className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded bg-background/75 px-1.5 py-0.5 text-micro font-semibold text-info"
+      >
         {teams.away.name} · {away.formation ?? "—"}
       </span>
-      <span className="absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded bg-background/75 px-1.5 py-0.5 text-micro font-semibold text-primary">
+      <span
+        aria-hidden="true"
+        className="absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded bg-background/75 px-1.5 py-0.5 text-micro font-semibold text-primary"
+      >
         {teams.home.name} · {home.formation ?? "—"}
       </span>
       {awaySpots.map((s) => (
@@ -172,6 +202,7 @@ export function Pitch({
           side="away"
           badge={badge(s.player, "away")}
           layered={badgeOf !== undefined}
+          cardOf={cardOf}
         />
       ))}
       {homeSpots.map((s) => (
@@ -181,6 +212,7 @@ export function Pitch({
           side="home"
           badge={badge(s.player, "home")}
           layered={badgeOf !== undefined}
+          cardOf={cardOf}
         />
       ))}
     </div>

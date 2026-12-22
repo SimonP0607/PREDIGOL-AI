@@ -10,6 +10,7 @@ import {
   ratingOf,
   transferType,
   trophyPlace,
+  trophyRows,
 } from "./playerModel";
 import { parsePlayerTab, positionKey } from "./playerTabs";
 
@@ -168,5 +169,31 @@ describe("the provider's words", () => {
     expect(trophyPlace("Winner")).toBe("winner");
     expect(trophyPlace("2nd Place")).toBe("second");
     expect(trophyPlace("3rd Place")).toBeNull();
+  });
+
+  test("the honours: the newest first, what he won before what he lost, and no year at the end", () => {
+    const h = (league: string | null, season: string | null, place = "Winner") => ({
+      league,
+      country: null,
+      season,
+      place,
+    });
+    const rows = trophyRows([
+      h("Liga", "2018/2019"),
+      h("Copa", null),
+      h("Supercopa", "2024", "2nd Place"),
+      h("Nations League", "2022/2024"),
+      h("Euro", "2024 Germany"),
+      h(null, "2025"),
+      h("Liga", "2025/2026", "2nd Place"),
+    ]);
+    expect(rows.map((x) => `${x.league} ${x.season}`)).toEqual([
+      "Liga 2025/2026",
+      "Nations League 2022/2024",
+      "Euro 2024 Germany",
+      "Supercopa 2024",
+      "Liga 2018/2019",
+      "Copa null",
+    ]);
   });
 });

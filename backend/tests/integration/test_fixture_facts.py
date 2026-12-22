@@ -83,6 +83,8 @@ def test_player_extras_reach_the_match_center(db: psycopg.Connection, seed: Seed
     line = next(p for p in mc.players.data if p.provider_player_id == 909)
     assert (line.position_played, line.offsides, line.dribbled_past, line.penalties_won, line.penalties_committed) \
         == ("F", 2, 1, 1, None)
+    # UX-345: his dribbles reach his card; nobody of this sheet has passes, so what the provider left empty stays not measured
+    assert (line.dribbles_attempts, line.dribbles_success, line.shots, line.duels_total) == (3, 1, None, None)
 
 
 def test_the_raw_replay_fills_the_history_beside_live_rows_and_a_second_run_adds_nothing(

@@ -79,19 +79,21 @@ export function SurvivalCurve({ series, testId }: { series: SurvivalSeries[]; te
           </text>
         ))}
       </svg>
-      <table className="sr-only">
-        <caption>{t("stats.survivalSub")}</caption>
-        <tbody>
-          {series[0]?.points.map((p, i) => (
-            <tr key={p.label}>
-              <th scope="row">{p.label}</th>
-              {series.map((s) => (
-                <td key={s.name}>{pct((s.points[i]?.survival ?? 0) * 100)}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{t("stats.survivalSub")}</caption>
+          <tbody>
+            {series[0]?.points.map((p, i) => (
+              <tr key={p.label}>
+                <th scope="row">{p.label}</th>
+                {series.map((s) => (
+                  <td key={s.name}>{pct((s.points[i]?.survival ?? 0) * 100)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

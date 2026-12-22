@@ -1,13 +1,51 @@
 {
   "playerCard": {
     "matches": "His matches",
-    "shots": "Shots",
-    "shotsOn": "On target",
-    "keyPasses": "Key passes",
-    "saves": "Saves",
-    "started": "Started · {minutes}′",
-    "cameOn": "Came off the bench · {minutes}′",
-    "matchSource": "Figures from the data provider. During the match they update with each event."
+    "started": "started · {minutes}′",
+    "cameOn": "came off the bench · {minutes}′",
+    "rating": "Provider's rating",
+    "ratingHint": "From 1 to 10, published when the match ends",
+    "matchSource": "Figures from the data provider. During the match they update with each event.",
+    "position": {
+      "goalkeeper": "Goalkeeper",
+      "defender": "Defender",
+      "midfielder": "Midfielder",
+      "forward": "Forward"
+    },
+    "at": {
+      "goal": "Goal at {at}",
+      "penalty": "Penalty goal at {at}",
+      "ownGoal": "Own goal at {at}",
+      "yellow": "Booked at {at}",
+      "secondYellow": "Second yellow at {at}",
+      "red": "Sent off at {at}",
+      "subIn": "Came on at {at}",
+      "subOut": "Went off at {at}"
+    },
+    "fig": {
+      "goals_one": "goal",
+      "goals_other": "goals",
+      "assists_one": "assist",
+      "assists_other": "assists",
+      "shots_one": "shot",
+      "shots_other": "shots",
+      "shotsOn_one": "on target",
+      "shotsOn_other": "on target",
+      "keyPasses_one": "key pass",
+      "keyPasses_other": "key passes",
+      "dribbles_one": "dribbles",
+      "dribbles_other": "dribbles",
+      "duels_one": "duels",
+      "duels_other": "duels",
+      "foulsDrawn_one": "foul won",
+      "foulsDrawn_other": "fouls won",
+      "saves_one": "save",
+      "saves_other": "saves",
+      "conceded_one": "conceded",
+      "conceded_other": "conceded",
+      "passes_one": "pass",
+      "passes_other": "passes"
+    }
   },
   "houses_one": "At 1 bookmaker",
   "houses_other": "At {count} bookmakers",

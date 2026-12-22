@@ -38,7 +38,9 @@ import {
   playedMatches,
   ratingOf,
   transferType,
+  TROPHIES_SHOWN,
   trophyPlace,
+  trophyRows,
   type FormPoint,
 } from "./playerModel";
 import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
@@ -58,7 +60,7 @@ function Block({
   aside?: React.ReactNode;
 }) {
   return (
-    <Card className="space-y-3 p-4 sm:p-5" data-testid={testId}>
+    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-subheading">{title}</h2>
         {aside}
@@ -339,7 +341,7 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         {figures.map((f) => (
           <div
             key={f.key}
-            className="flex min-w-0 flex-col-reverse rounded-xl border border-border bg-elevated px-2 py-2.5 text-center"
+            className="flex min-w-0 flex-col-reverse rounded-xl border border-border bg-elevated px-0.5 sm:px-2 py-2.5 text-center"
           >
             <dt className="text-caption text-muted-foreground">
               {t(`playerprofile.fig.${f.key}`)}
@@ -780,32 +782,46 @@ function Transfers({ d }: { d: PlayerDetail }) {
 }
 
 function Trophies({ d }: { d: PlayerDetail }) {
-  const rows = (d.trophies?.data ?? []).filter((x) => x.league);
+  const [all, setAll] = useState(false);
+  const rows = trophyRows(d.trophies?.data ?? []);
   if (rows.length === 0) return <None text={t("playerprofile.trophiesNone")} />;
+  const shown = all ? rows : rows.slice(0, TROPHIES_SHOWN);
   return (
-    <ul className="space-y-2" data-testid="player-trophies">
-      {rows.slice(0, 20).map((x, i) => {
-        const place = trophyPlace(x.place);
-        return (
-          <li
-            key={`${x.league}-${x.season}-${i}`}
-            className="flex items-baseline justify-between gap-3 text-sm"
-          >
-            <span className="min-w-0">
-              <span className="font-semibold">{x.league}</span>
-              {x.season ? (
-                <span className="text-caption text-muted-foreground"> · {x.season}</span>
-              ) : null}
-            </span>
-            {place ? (
-              <span className="shrink-0 text-caption text-muted-foreground">
-                {t(`playerprofile.trophyPlace.${place}`)}
+    <>
+      <ul className="space-y-2" data-testid="player-trophies">
+        {shown.map((x, i) => {
+          const place = trophyPlace(x.place);
+          return (
+            <li
+              key={`${x.league}-${x.season}-${i}`}
+              className="flex items-baseline justify-between gap-3 text-sm"
+            >
+              <span className="min-w-0">
+                <span className="font-semibold">{x.league}</span>
+                {x.season ? (
+                  <span className="text-caption text-muted-foreground"> · {x.season}</span>
+                ) : null}
               </span>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+              {place ? (
+                <span className="shrink-0 text-caption text-muted-foreground">
+                  {t(`playerprofile.trophyPlace.${place}`)}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length > shown.length ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="tap-y relative text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          data-testid="player-trophies-all"
+        >
+          {t("common.seeAll")}
+        </button>
+      ) : null}
+    </>
   );
 }
 

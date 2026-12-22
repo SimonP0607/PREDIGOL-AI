@@ -58,7 +58,7 @@ function Block({
   testId?: string;
 }) {
   return (
-    <Card className="space-y-3 p-4 sm:p-5" data-testid={testId}>
+    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
       <h2 className="flex items-center gap-2 text-subheading">
         {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
         {title}
@@ -101,29 +101,31 @@ function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
     <Link
       to="/matches/$fixtureId"
       params={{ fixtureId: String(m.id) }}
-      className="flex min-h-12 items-center gap-3 py-2 hover:text-primary"
+      className="flex min-h-12 items-center gap-2 py-2 hover:text-primary sm:gap-3"
       data-testid="profile-match"
     >
-      <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
+      {/* on a phone the hour goes under the day: a long name keeps its words whole (UX-346) */}
+      <span className="numeric w-[4.5rem] shrink-0 text-caption text-muted-foreground sm:w-24">
         {formatKickoff(m.kickoff_at)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="text-caption font-normal text-subtle-foreground">
+          <span className="shrink-0 text-caption font-normal text-subtle-foreground">
             {home ? t("profiles.vsHome") : t("profiles.vsAway")}
           </span>
-          <TeamName name={rival.name} logo={rival.logo_url} size={18} />
+          <TeamName name={rival.name} logo={rival.logo_url} size={18} wrap />
         </span>
-        <span className="block truncate text-caption text-muted-foreground">
-          {m.competition.name}
-        </span>
+        <span className="block text-caption text-muted-foreground">{m.competition.name}</span>
       </span>
       {m.score ? (
         <span className="numeric shrink-0 text-sm font-semibold">
           {home ? `${m.score.home}–${m.score.away}` : `${m.score.away}–${m.score.home}`}
         </span>
       ) : null}
-      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+      <ChevronRight
+        aria-hidden
+        className={cn("h-4 w-4 shrink-0 text-subtle-foreground", m.score && "hidden sm:block")}
+      />
     </Link>
   );
 }

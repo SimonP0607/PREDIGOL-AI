@@ -1013,7 +1013,6 @@
     "none": "El proveedor no tiene estadísticas de temporada de este jugador en esta competición.",
     "thisMatch": "En este partido",
     "open": "Ver resumen de {name}",
-    "rating": "Valoración del proveedor: {value}",
     "fullPage": "Ver ficha completa",
     "profile": "Ver su perfil"
   },

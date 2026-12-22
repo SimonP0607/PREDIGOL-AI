@@ -1,13 +1,51 @@
 {
   "playerCard": {
     "matches": "Sus partidos",
-    "shots": "Tiros",
-    "shotsOn": "A puerta",
-    "keyPasses": "Pases clave",
-    "saves": "Paradas",
-    "started": "Titular · {minutes}′",
-    "cameOn": "Entró desde el banquillo · {minutes}′",
-    "matchSource": "Cifras del proveedor de datos. Durante el partido se actualizan con cada evento."
+    "started": "titular · {minutes}′",
+    "cameOn": "entró desde el banquillo · {minutes}′",
+    "rating": "Valoración del proveedor",
+    "ratingHint": "De 1 a 10, publicada al terminar el partido",
+    "matchSource": "Cifras del proveedor de datos. Durante el partido se actualizan con cada evento.",
+    "position": {
+      "goalkeeper": "Portero",
+      "defender": "Defensa",
+      "midfielder": "Centrocampista",
+      "forward": "Delantero"
+    },
+    "at": {
+      "goal": "Gol al {at}",
+      "penalty": "Gol de penal al {at}",
+      "ownGoal": "Autogol al {at}",
+      "yellow": "Amarilla al {at}",
+      "secondYellow": "Doble amarilla al {at}",
+      "red": "Roja al {at}",
+      "subIn": "Entró al {at}",
+      "subOut": "Salió al {at}"
+    },
+    "fig": {
+      "goals_one": "gol",
+      "goals_other": "goles",
+      "assists_one": "asist.",
+      "assists_other": "asist.",
+      "shots_one": "tiro",
+      "shots_other": "tiros",
+      "shotsOn_one": "a puerta",
+      "shotsOn_other": "a puerta",
+      "keyPasses_one": "pase clave",
+      "keyPasses_other": "pases clave",
+      "dribbles_one": "regates",
+      "dribbles_other": "regates",
+      "duels_one": "duelos",
+      "duels_other": "duelos",
+      "foulsDrawn_one": "falta rec.",
+      "foulsDrawn_other": "faltas rec.",
+      "saves_one": "parada",
+      "saves_other": "paradas",
+      "conceded_one": "encajado",
+      "conceded_other": "encajados",
+      "passes_one": "pase",
+      "passes_other": "pases"
+    }
   },
   "houses_one": "En 1 casa",
   "houses_other": "En {count} casas",

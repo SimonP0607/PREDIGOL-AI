@@ -112,6 +112,7 @@ SELECT ps.provider_player_id, p.id AS player_id, ps.team_side AS side, ps.player
        NULLIF(ps.rating, 0) AS rating, ps.goals, ps.assists, ps.shots_total AS shots, ps.shots_on,
        ps.passes_total AS passes,
        ps.passes_key AS key_passes, ps.tackles, ps.yellow_cards, ps.red_cards, ps.saves,
+       ps.duels_total, ps.duels_won, ps.dribbles_attempts, ps.dribbles_success, ps.fouls_drawn, ps.goals_conceded,
        ps.is_substitute AS substitute, p.photo_url, x.position_played, x.offsides, x.dribbled_past,
        x.penalties_won, x.penalties_committed, x.penalties_saved
   FROM core.fixture_player_stats ps

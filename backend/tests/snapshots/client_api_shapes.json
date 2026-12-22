@@ -123,6 +123,10 @@
   {
    "date": "2026-12-17",
    "reason": "PM-05-08 (BE-121): StandingsTable gains the optional matchday («Jornada X de Y»: current, total, basis), only with the stage's whole calendar; a match's tables leave it null"
+  },
+  {
+   "date": "2026-12-22",
+   "reason": "UX-345: PlayerLine gana duelos, regates, faltas recibidas y goles encajados, opcionales, para la ficha del jugador en las alineaciones (lámina J05); el vacío de un contador que el partido registra llega como 0 (BE-125)"
   }
  ],
  "routes": {
@@ -5170,6 +5174,7 @@
      "type": "object"
     },
     "PlayerLine": {
+     "description": "What a player did in the match, from the provider's player statistics. A counter it left empty on a sheet with player\nstatistics is the 0 it is (``fbi.api.services.player_lines``, the rule of BE-125); null is «not measured».",
      "properties": {
       "assists": {
        "anyOf": [
@@ -5193,6 +5198,61 @@
        ],
        "title": "Dribbled Past"
       },
+      "dribbles_attempts": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Dribbles Attempts"
+      },
+      "dribbles_success": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Dribbles Success"
+      },
+      "duels_total": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Duels Total"
+      },
+      "duels_won": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Duels Won"
+      },
+      "fouls_drawn": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fouls Drawn"
+      },
       "goals": {
        "anyOf": [
         {
@@ -5203,6 +5263,17 @@
         }
        ],
        "title": "Goals"
+      },
+      "goals_conceded": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Goals Conceded"
       },
       "key_passes": {
        "anyOf": [
