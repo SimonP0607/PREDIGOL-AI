@@ -173,7 +173,7 @@ def test_the_notes_name_what_the_rule_does() -> None:
                    "--force-recreate caddy", "GHSA-qx66-fv34-fjm8"):
         assert needle in note, needle
     readme = (KIT / "README.md").read_text(encoding="utf-8")
-    assert "--force-recreate caddy" in readme and "/_serverFn/" in readme
+    assert "bin/front-door.sh" in readme and "/_serverFn/" in readme
 
 
 # --- what Caddy builds from it (only when caddy is installed) -------------------------------------------------------------------------------
