@@ -44,6 +44,12 @@ GRANT predigol_rollback TO predigol_worker WITH INHERIT FALSE, SET TRUE;
 COMMENT ON ROLE predigol_learning IS 'PrediGol: the Learning Analyst writes only hypotheses (analytics.research_hypotheses), never a promotion (reached with SET ROLE)';
 GRANT predigol_learning TO predigol_worker WITH INHERIT FALSE, SET TRUE;
 COMMENT ON ROLE predigol_messenger IS 'PrediGol messenger: the queue of messages and notices, the retention of the readers'' data; no password hash, no session, no console';
-GRANT CONNECT ON DATABASE fbi TO predigol_messenger;
+DO $connect$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_database WHERE datname = 'fbi') THEN   -- (a test cluster has another name for it)
+    GRANT CONNECT ON DATABASE fbi TO predigol_messenger;
+  END IF;
+END
+$connect$;
 ALTER ROLE predigol_messenger SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE predigol_messenger SET statement_timeout = '30s';
