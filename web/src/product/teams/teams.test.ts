@@ -8,6 +8,7 @@ import type {
   StandingsTable,
   TableRow,
 } from "@/lib/api/v1/types_center";
+import { nationsInWords } from "@/lib/api/v1/nations";
 import { setLocale, t } from "@/lib/i18n";
 import {
   ageOf,
@@ -222,6 +223,25 @@ describe("Equipos · selecciones con escudo y título de la lista por región (U
     ];
     expect(nationOf(answers, "Colombia")?.id).toBe(3);
     expect(nationOf(answers, "colombia ")?.id).toBe(3);
+  });
+
+  test("los nombres llegan en el idioma del lector (UX-354) y cada atajo encuentra a su selección, en los dos idiomas (UX-381)", () => {
+    for (const language of ["es", "en"] as const) {
+      setLocale(language);
+      for (const [i, country] of NATION_SHORTCUTS.entries()) {
+        const asGiven = country.replace(" ", "-"); // «South-Africa», as the provider writes the country
+        const answers = nationsInWords([
+          { id: 1, name: `${country} U20`, country: asGiven, logo_url: null },
+          { id: 2, name: `${country} W`, country: asGiven, logo_url: null },
+          { id: 3, name: `Deportivo ${country}`, country: asGiven, logo_url: null },
+          { id: 10 + i, name: country, country: asGiven, logo_url: null },
+        ]) as never[];
+        expect(answers.map((x) => isNation(x))).toEqual([false, false, false, true]);
+        expect(nationOf(answers, country)?.id).toBe(10 + i);
+        expect(teamLabel(answers[3]!)).toBe(countryName(country)!);
+      }
+    }
+    setLocale("es");
   });
 
   test("sin respuesta o sin selección, ninguna: no se inventa un escudo", () => {

@@ -288,6 +288,8 @@ describe("the worker's cache never gets in the reader's way (UX-365)", () => {
   interface Options {
     broken?: boolean;
     offline?: boolean;
+    /** What the network answers, one status after another, the last one for good; -1 is no answer. 200 when not given. */
+    statuses?: number[];
     put?: () => Promise<void>;
   }
   /** public/sw.js over a cache that keeps its files in the order they came, as the browser's does. */
@@ -295,6 +297,7 @@ describe("the worker's cache never gets in the reader's way (UX-365)", () => {
     const files = new Map<string, Response>();
     const listeners: Record<string, Handler> = {};
     const asked: string[] = [];
+    const waited: number[] = [];
     let rounds = 0;
     let preload = 0;
     const path = (key: Request | URL | string) =>
@@ -336,13 +339,18 @@ describe("the worker's cache never gets in the reader's way (UX-365)", () => {
     };
     const network = (request: Request) => {
       asked.push(path(request));
-      if (options.offline) return Promise.reject(new TypeError("Failed to fetch"));
-      const response = new Response(`network ${path(request)}`);
+      const all = options.statuses ?? [200];
+      const status = all[Math.min(asked.length, all.length) - 1] ?? 200;
+      if (options.offline || status < 0) return Promise.reject(new TypeError("Failed to fetch"));
+      const response = new Response(`network ${path(request)}`, { status });
       Object.defineProperty(response, "type", { value: "basic" });
       return Promise.resolve(response);
     };
     // the round of making room does not wait two seconds here
-    const soon = (fn: () => void) => setTimeout(fn, 0);
+    const soon = (fn: () => void, ms: number) => {
+      waited.push(ms);
+      return setTimeout(fn, 0);
+    };
     const source = readFileSync(join(import.meta.dir, "..", "..", "public", "sw.js"), "utf8");
     new Function("self", "caches", "fetch", "setTimeout", source)(self, caches, network, soon);
     const run = async (type: string, more: Record<string, unknown> = {}) => {
@@ -357,7 +365,7 @@ describe("the worker's cache never gets in the reader's way (UX-365)", () => {
     };
     const get = (url: string, mode = "cors", more: Record<string, unknown> = {}) =>
       run("fetch", { request: { url: `${ORIGIN}${url}`, method: "GET", mode }, ...more });
-    return { files, asked, rounds: () => rounds, preload: () => preload, run, get };
+    return { files, asked, waited, rounds: () => rounds, preload: () => preload, run, get };
   }
 
   test("the offline page stays however many files go through the cache", async () => {
@@ -428,6 +436,31 @@ describe("the worker's cache never gets in the reader's way (UX-365)", () => {
     const offline = await cut.get("/home", "navigate", { preloadResponse: gone });
     expect(await offline.answer?.text()).toBe("install /offline.html");
     expect(await (await cut.get("/home", "navigate")).answer?.text()).toBe("install /offline.html");
+  });
+
+  test("a page waits for a server that is changing version, and opens when it is back (UX-380)", async () => {
+    const back = worker({ statuses: [502, 502, 504, 200] });
+    const opened = await (await back.get("/matches/12", "navigate")).answer;
+    expect([opened?.status, await opened?.text()]).toEqual([200, "network /matches/12"]);
+    expect(back.waited).toEqual([500, 1000, 1500]);
+    const early = worker();
+    const preloadResponse = Promise.resolve(new Response("door", { status: 502 }));
+    const after = await (await early.get("/home", "navigate", { preloadResponse })).answer;
+    expect([after?.status, early.asked.length]).toEqual([200, 1]);
+    const down = worker({ statuses: [502] });
+    expect((await (await down.get("/home", "navigate")).answer)?.status).toBe(502);
+    expect(down.waited.reduce((a, b) => a + b, 0)).toBe(20_000);
+    const cut = worker({ statuses: [502, -1] });
+    await (await cut.run("install")).behind();
+    expect(await (await cut.get("/home", "navigate")).answer?.text()).toBe("install /offline.html");
+  });
+
+  test("an answer of the web itself, a page that is not there or an error, is given at once", async () => {
+    for (const status of [200, 404, 500]) {
+      const w = worker({ statuses: [status, 200] });
+      expect((await (await w.get("/home", "navigate")).answer)?.status).toBe(status);
+      expect([w.asked.length, w.waited.length]).toEqual([1, 0]);
+    }
   });
 });
 

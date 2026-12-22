@@ -26,10 +26,17 @@ them; nothing is written on the server. `--spec` is a JSON merged into RELEASE.j
 `verify_checks[{name, sql, expect}]`, `verify_env[{container, name, expect}]` - the checks that are particular to the release.
 
 What the chain does (unchanged from the proven kits): hashes -> precheck (read-only, waits only for "someone else is working") -> backup +
-restore test (a restore test newer than the backup, of THIS dump) -> deploy with `predigolctl` (lock, quiet check, model-code guard in `stop`
+restore test (a restore test newer than the backup, of THIS dump; see below for a release of only code) -> deploy with `predigolctl` (lock, quiet check, model-code guard in `stop`
 mode, day digest before/after) -> smoke -> verify -> post-deploy reads -> follow-ups at 10/30/60 minutes. It stops at the first failure and
 never rolls back by itself. The sections of the checks that came from the IA release (the AI tables, the promotion ledger) stay in the
 templates because the objects exist in production now; a release that does not want them replaces the file through `--extras`.
+
+**A release that changes only code goes with the last copy already proven to restore** (OPS-028, authorised by the owner on 22-dec-2026), when that copy
+began at most 12 hours ago: the chain goes from about 80 minutes to about 10. `build_kit.sh` lists in `RELEASE.json` (`own_backup`) the migrations and
+the files of `deploy/vps` the release changes; with anything there, the release makes and tests a copy of its own, as always. The judge is
+`deploy/vps/bin/reuse-dump.sh` (OPS-005): the very file the last restore test passed on, of the schema in force. A "no", or a datum that cannot be read,
+is a copy of its own. What a restore from it would lose is what was written since it began: at most 12 hours. `PREDEPLOY_REUSE_MAX_MIN` in
+`/etc/predigol/predigol.env` wins over that limit, and `PREDEPLOY_REUSE_MAX_MIN=0` switches it off without a release. `chain.log` says which copy it went with.
 
 Not here: deciding to release. That is the owner's, in his words, in Spanish, before `--start --owner-ok`.
 

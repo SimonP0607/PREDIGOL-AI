@@ -2,22 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { RankingsLive } from "@/live/RankingsLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/rankings")({
-  head: () => ({
-    meta: [
-      { title: "Rankings · PrediGol Admin" },
-      {
-        name: "description",
-        content: "Model-derived strength rankings, separate from league tables.",
-      },
-      { property: "og:title", content: "Rankings · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Model-derived strength rankings, separate from league tables.",
-      },
-    ],
-  }),
+  head: consoleTitled("rankings"),
   component: Page,
 });
 

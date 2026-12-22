@@ -465,7 +465,17 @@ describe("UX-335 · lámina J03, Partidos", () => {
     expect(home).toContain("2 partidos · 70 minutos");
     expect(home).not.toContain("Rival 3 0 – 2");
     const twelve = Array.from({ length: 12 }, (_, i) =>
-      match(20 + i, `10-${String(10 + i).padStart(2, "0")}`, "home", 1, 0, true, 90, 7, figs()),
+      match(
+        20 + i,
+        `10-${String(10 + i).padStart(2, "0")}`,
+        "home",
+        1,
+        0,
+        true,
+        90,
+        7,
+        figs({ saves: 3, goals_conceded: 0 }),
+      ),
     );
     const many = await renderPage(
       <SheetMatches playerId="4168" position="Goalkeeper" fallback={null} />,
@@ -627,12 +637,71 @@ describe("UX-335 · lámina J02, «Temporada» with his shots", () => {
     expect(withSheet).toContain("grid-cols-4");
     const without = await renderPage(<PlayerPage playerId="4168" />, (c) => {
       seed(
-        sheet(THREE, { competition: { id: 2, name: "UEFA Champions League", country: "World" } }),
+        sheet(THREE, {
+          competition: { id: 2, name: "UEFA Champions League", country: "World" },
+          choices: [],
+        }),
       )(c);
       c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
     });
     expect(without).toContain('data-testid="player-season-figures"');
     expect(without).not.toContain(">tiros<");
+  });
+
+  test("while his sheets arrive, their figures keep their place, and a goalkeeper is not told his goals (UX-383)", async () => {
+    const waiting = (position: string, rating: string | null) =>
+      renderPage(<PlayerPage playerId="4168" />, (c) => {
+        seed(null)(c);
+        const row = { ...detail.seasons.data![0]!, goals: 0, avg_rating: rating };
+        const his = {
+          ...detail,
+          player: { ...detail.player, position },
+          seasons: { ...detail.seasons, data: [row] },
+          matches: {
+            status: "ok",
+            reason: null,
+            data: [
+              {
+                fixture_id: 3,
+                kickoff_at: "2026-12-14T15:00:00Z",
+                competition: "Premier League",
+                team: "Manchester City",
+                opponent: "Rival 3",
+                minutes: 90,
+                rating,
+                goals: 0,
+                assists: 0,
+                substitute: false,
+              },
+            ],
+          },
+        };
+        c.setQueryData(["v1", "player", "4168"], { status: "ok", data: his });
+      });
+    const labels = (html: string) =>
+      [...html.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]).slice(-8);
+    const forward = await waiting("F", "7.5");
+    expect(labels(forward)).toEqual([
+      "partidos",
+      "de titular",
+      "minutos",
+      "valoración",
+      "goles",
+      "asistencias",
+      "tiros",
+      "a puerta",
+    ]);
+    expect(forward).toContain('data-testid="player-form-coming"');
+    expect(forward).not.toContain('data-testid="player-form-chart"');
+    const keeper = await waiting("G", "6.9");
+    expect(labels(keeper).slice(4)).toEqual([
+      "paradas",
+      "encajados",
+      "% de paradas",
+      "porterías a cero",
+    ]);
+    expect(keeper).not.toContain(">goles<");
+    expect(labels(await waiting("F", null)).slice(-2)).toEqual(["goles", "asistencias"]);
   });
 });
 
@@ -713,5 +782,172 @@ describe("UX-335 · BE-133, every competition", () => {
     });
     expect(before).toContain('data-testid="player-form-chart"');
     expect(before).not.toContain('data-testid="player-form-shots"');
+  });
+});
+
+describe("UX-379 · a league whose matches come without the provider's sheets of players", () => {
+  // his minutes, his goals, his assists and his cards, from the line-ups and the events; nothing else
+  const told = (o: Partial<MatchFigures>): MatchFigures => ({
+    ...NONE,
+    goals: 0,
+    assists: 0,
+    yellow_cards: 0,
+    red_cards: 0,
+    ...o,
+  });
+  const matches: SheetMatch[] = [
+    match(5, "12-17", "home", 2, 1, true, 70, null, told({ goals: 2 }), false),
+    match(4, "12-10", "away", 0, 1, false, 29, null, told({ yellow_cards: 1 }), false),
+  ];
+  const known: Record<string, number> = { goals: 30, assists: 4, yellow_cards: 5, red_cards: 0 };
+  const season: SheetSplit = {
+    key: "season",
+    matches: 38,
+    minutes: 3105,
+    figures: SEASON_FIGURES.map((f) => fig(f.key, known[f.key] ?? null, null)),
+    ratios: [],
+  };
+  const second = { id: 50, name: "Primera B", country: "Colombia" };
+  const out = sheet(matches, {
+    competition: second,
+    choices: [{ competition: second, season: 2026, matches: 38, minutes: 3105 }],
+    splits: [season],
+  });
+  const all: PlayerMatchesOut = {
+    ...out,
+    scope: "all",
+    competition: null,
+    season: null,
+    matches: matches.map((m) => ({ ...m, competition: second, season: 2026 })),
+  };
+  const detail = (position: string): PlayerDetail =>
+    ({
+      player: {
+        id: 4168,
+        name: "F. Montero",
+        position,
+        nationality: "Colombia",
+        birth_date: "1987-07-26",
+        team: "Real Cartagena",
+        team_id: 60,
+        team_logo: null,
+        national_team: null,
+      },
+      height_cm: 176,
+      seasons: {
+        status: "ok",
+        reason: null,
+        data: [
+          {
+            competition: "Primera B",
+            season: 2026,
+            team: "Real Cartagena",
+            apps: 38,
+            starts: 36,
+            minutes: 3105,
+            goals: 30,
+            assists: 4,
+            yellow_cards: 5,
+            red_cards: 0,
+            avg_rating: null,
+          },
+        ],
+      },
+      matches: {
+        status: "ok",
+        reason: null,
+        data: matches.map((m) => ({
+          fixture_id: m.fixture_id,
+          kickoff_at: m.kickoff_at,
+          competition: "Primera B",
+          team: "Real Cartagena",
+          opponent: m.opponent.name,
+          minutes: m.minutes,
+          rating: null,
+          goals: m.figures.goals,
+          assists: m.figures.assists,
+          substitute: !m.started,
+        })),
+      },
+      club_history: { status: "ok", data: [], reason: null },
+      transfers: { status: "ok", data: [], reason: null },
+      trophies: { status: "ok", data: [], reason: null },
+      national_caps: { status: "ok", data: [], reason: null },
+    }) as unknown as PlayerDetail;
+  const page = (position: string, one = out, every = all) =>
+    renderPage(<PlayerPage playerId="4168" />, (c) => {
+      seed(one, every)(c);
+      c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail(position) });
+    });
+
+  test("«Temporada» has six figures and no shots, and the form is his minutes and his goals", async () => {
+    const html = await page("F");
+    expect(html).toContain(">30<");
+    expect(html).toContain(">3105<");
+    expect(html).toContain("grid-cols-3 sm:grid-cols-6");
+    expect(html).not.toContain(">tiros<");
+    expect(html).toContain('data-testid="player-form-chart"');
+    expect(html).not.toContain('data-testid="player-form-shots"');
+    expect(html).toContain("Todas las competiciones · 99 minutos · titular en 1 de 2 · 2 goles<");
+  });
+
+  test("a goalkeeper: the goals of the score, and nothing where not even that is known", async () => {
+    const conceded = {
+      ...season,
+      figures: season.figures.map((f) =>
+        f.key === "goals_conceded" ? fig("goals_conceded", 21, 0.6) : f,
+      ),
+    };
+    const clean = match(
+      6,
+      "12-17",
+      "home",
+      1,
+      0,
+      true,
+      90,
+      null,
+      told({ goals_conceded: 0 }),
+      false,
+    );
+    const kept = await page(
+      "G",
+      { ...out, matches: [clean], splits: [conceded] },
+      { ...all, matches: [clean] },
+    );
+    expect(kept).toContain(">21<");
+    expect(kept).toContain("porterías a cero");
+    expect(kept).not.toContain("% de paradas");
+    expect(kept).toContain('data-testid="player-form-keeper"');
+    expect(kept).not.toContain(">Paradas<");
+    const unknown = await page("G");
+    expect(unknown).not.toContain("porterías a cero");
+    expect(unknown).toContain('data-testid="player-form-chart"');
+  });
+
+  test("Partidos: a match opens with what is known, and the table has only the columns something fills", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} initialOpen={[5]} />,
+      seed(out, all),
+    );
+    expect(html).toContain("70′ · 2 goles<");
+    expect(html).toContain("29′ desde el banquillo<");
+    expect(html).toContain(">Amarillas<");
+    expect(html).not.toContain("solo los minutos");
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    expect(table).toContain("Goles");
+    expect(table).not.toContain("Tiros");
+    expect(table).not.toContain("Regates");
+    expect(table).not.toContain("Valoración");
+    const stats = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" />,
+      seed(
+        { ...out, splits: [season, { ...season, key: "home", matches: 19, minutes: 1558 }] },
+        all,
+      ),
+    );
+    const divisions = stats.slice(stats.indexOf('data-testid="sheet-divisions"'));
+    expect(divisions).toContain(">Goles<");
+    expect(divisions).not.toContain(">Tiros<");
   });
 });

@@ -6,7 +6,7 @@ the first time and the API keeps their answers (``fbi.api.cache``) - so each per
 or after the answer expired waited that long.
 The same goes for the totals of Overview (every page of the console asks for it), Picks and Models: measured on 22-dic-2026,
 with the backup running, 6 to 12 s, 18 to 23 s (one answer 500) and 13 s. Only their totals are kept; what those pages list is
-read each time.
+read each time. And for Odds > Historical, 11 s on a quiet hour of the same day (UX-378).
 The rules of the competitions are some 150 files that each process reads once and keeps: the first reader of a table after a deploy
 waited for them too (that table took 3.8 s on 22-dic-2026, and 0.2 s the next time). They are read as soon as the process starts (UX-361).
 
@@ -32,7 +32,7 @@ import structlog
 
 from fbi.api import cache
 from fbi.api.deps import read_only_connection
-from fbi.api.services import analytics, explorer, ops
+from fbi.api.services import analytics, explorer, odds, ops
 from fbi.competitions import rules
 
 log = structlog.get_logger(__name__)
@@ -54,6 +54,7 @@ JOBS: tuple[Job, ...] = (
     Job("overview.history", ops.history, every_s=ops.HISTORY_SECONDS * 2 / 3),
     Job("picks.totals", analytics.pick_totals, every_s=analytics.TOTALS_SECONDS * 2 / 3),
     Job("models.consensus", analytics.live_consensus, every_s=analytics.TOTALS_SECONDS * 2 / 3),
+    Job("odds.intelligence", odds.intelligence, every_s=odds.INTELLIGENCE_SECONDS * 2 / 3),
     Job("analytics.competitions", explorer.competitions, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("analytics.coverage", explorer.coverage, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("performance", analytics.performance, every_s=analytics.PERFORMANCE_CACHE_SECONDS * 2 / 3),

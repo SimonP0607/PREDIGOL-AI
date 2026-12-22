@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from fbi.api import cache, warm
-from fbi.api.services import analytics, explorer, ops
+from fbi.api.services import analytics, explorer, odds, ops
 from fbi.competitions import rules
 
 
@@ -46,7 +46,7 @@ def test_the_jobs_are_the_heavy_reads_and_renew_before_they_expire() -> None:
     kept = {
         "overview.history": ops.HISTORY_SECONDS, "picks.totals": analytics.TOTALS_SECONDS, "models.consensus": analytics.TOTALS_SECONDS,
         "analytics.competitions": explorer.CACHE_SECONDS, "analytics.coverage": explorer.CACHE_SECONDS,
-        "performance": analytics.PERFORMANCE_CACHE_SECONDS,
+        "performance": analytics.PERFORMANCE_CACHE_SECONDS, "odds.intelligence": odds.INTELLIGENCE_SECONDS,
     }
     assert {j.name for j in warm.JOBS} == set(kept)
     for job in warm.JOBS:

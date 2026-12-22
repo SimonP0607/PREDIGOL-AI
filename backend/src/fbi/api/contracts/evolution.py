@@ -102,7 +102,8 @@ class Hypothesis(Contract):
     decided_by: str | None = Field(description="The deciding account's email.")
     decision_note: str | None
     target: Target = Field(default="other", description="What the hypothesis would change if ever promoted.")
-    stage_history: list[dict[str, Any]] = Field(default_factory=list, description="Every move, who and when.")
+    stage_history: list[dict[str, Any]] = Field(default_factory=list, description="Every move, who and when; and every daily evaluation (``experiment``, "
+                                                "``note``), without its measures.")
     outcome: dict[str, Any] | None = Field(default=None, description="The experiment's judged result "
                                            "(gate_passed decides whether it can be promoted).")
     agent: str | None = Field(default=None, description="The agent of the layer the hypothesis is about (plan IA, phase 5); None for the older ones.")

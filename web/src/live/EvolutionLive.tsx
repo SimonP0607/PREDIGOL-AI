@@ -14,6 +14,7 @@ import { t, translateOr } from "./texts/ai";
 import { localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { todayKey } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { dueReason } from "./evolutionDue";
 import { KeyValue, Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
@@ -366,6 +367,8 @@ function Promote({ h }: { h: Hypothesis }) {
 const stageName = (status: string): string => translateOr(`ai.evolution.status.${status}`, status);
 
 function HypothesisCard({ h }: { h: Hypothesis }) {
+  // the calibration adds a step every day that moves nothing: only the changes of state make the history (UX-375)
+  const moves = (h.stage_history ?? []).filter((s) => s.to);
   return (
     <li className="space-y-2 rounded-md border border-border p-3" data-testid="hypothesis">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -400,15 +403,15 @@ function HypothesisCard({ h }: { h: Hypothesis }) {
           </pre>
         </details>
       ) : null}
-      {h.stage_history && h.stage_history.length ? (
+      {moves.length ? (
         <ol
           className="flex flex-wrap gap-1 text-caption text-subtle-foreground"
           aria-label={t("ai.evolution.history")}
         >
-          {h.stage_history.map((s, i) => (
+          {moves.map((s, i) => (
             <li key={i}>
               {i ? "→ " : ""}
-              {stageName(s.to)} · {utcDateTime(s.at)}
+              {stageName(s.to ?? "")} · {utcDateTime(s.at)}
             </li>
           ))}
         </ol>
@@ -433,7 +436,39 @@ function HypothesisCard({ h }: { h: Hypothesis }) {
   );
 }
 
-function HypothesesBoard({ hypotheses }: { hypotheses: Hypothesis[] }) {
+/** One group of hypotheses. The closed ones, more than a hundred, wait folded under their count. */
+function HypothesisGroupList({ group, items }: { group: HypothesisGroup; items: Hypothesis[] }) {
+  const [open, setOpen] = useState(group !== "closed");
+  const title = `${t(`ai.evolution.groups.${group}`)} · ${localInt(items.length)}`;
+  const heading = "text-caption font-medium uppercase tracking-wider text-subtle-foreground";
+  const list = (
+    <ul className="space-y-2">
+      {items.map((h) => (
+        <HypothesisCard key={h.id} h={h} />
+      ))}
+    </ul>
+  );
+  if (group !== "closed")
+    return (
+      <section className="space-y-2" data-group={group}>
+        <h3 className={heading}>{title}</h3>
+        {list}
+      </section>
+    );
+  return (
+    <details
+      className="space-y-2"
+      data-group={group}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className={cn(heading, "tap relative cursor-pointer")}>{title}</summary>
+      {open ? list : null}
+    </details>
+  );
+}
+
+export function HypothesesBoard({ hypotheses }: { hypotheses: Hypothesis[] }) {
   const by = new Map<HypothesisGroup, Hypothesis[]>(GROUPS.map((g) => [g, []]));
   for (const h of hypotheses) by.get(groupOf(h))?.push(h);
   return (
@@ -455,19 +490,7 @@ function HypothesesBoard({ hypotheses }: { hypotheses: Hypothesis[] }) {
         <div className="space-y-4">
           {GROUPS.map((g) => {
             const items = by.get(g) ?? [];
-            if (!items.length) return null;
-            return (
-              <section key={g} className="space-y-2" data-group={g}>
-                <h3 className="text-caption font-medium uppercase tracking-wider text-subtle-foreground">
-                  {t(`ai.evolution.groups.${g}`)} · {localInt(items.length)}
-                </h3>
-                <ul className="space-y-2">
-                  {items.map((h) => (
-                    <HypothesisCard key={h.id} h={h} />
-                  ))}
-                </ul>
-              </section>
-            );
+            return items.length ? <HypothesisGroupList key={g} group={g} items={items} /> : null;
           })}
         </div>
       )}

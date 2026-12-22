@@ -2,18 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { DATA_MODE } from "@/lib/api/mode";
 import { RefereeLive } from "@/live/RefereesLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/referees/$refereeId")({
-  head: () => ({
-    meta: [
-      { title: "Referee · PrediGol Admin" },
-      {
-        name: "description",
-        content:
-          "A referee: his spellings, his matches, the doubts about him and the decisions taken.",
-      },
-    ],
-  }),
+  head: consoleTitled("referees"),
   component: Page,
 });
 

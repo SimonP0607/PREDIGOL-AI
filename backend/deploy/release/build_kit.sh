@@ -99,6 +99,9 @@ mig_num() { # <ref>
 after_ref="$base_be"; releases backend && after_ref="refs/release/backend-$REL"
 latest_migration="$(mig_num "$after_ref")"; revision_before="$(mig_num "$base_be")"
 migrations_new="$(git diff --name-only --diff-filter=A "$base_be" "$after_ref" -- migrations/versions | sed 's#.*/##; s#\.py$##' | sort | jq -R . | jq -s .)"
+# OPS-028: what the release changes that a copy of the database already proven does not cover - the migrations and the server's own kit (compose, the
+# database's image, its grants, the scripts that run as root). Nothing here: it changes only code, and step_backup.sh may go with the last proven copy.
+own_backup="$(git diff --name-only "$base_be" "$after_ref" -- migrations deploy/vps ':(exclude)*.md' | sort | jq -R . | jq -s .)"
 gitdir="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 guard="$(mktemp)"; trap 'rm -f "$guard"' EXIT
 git show "$head:backend/scripts/model_code_guard.py" > "$guard"   # the guard of the commit being released, not of whatever is checked out
@@ -120,11 +123,11 @@ for f in "$KIT"/*.sh; do bash -n "$f" || die "$(basename "$f") has a syntax erro
 
 # RELEASE.json: the facts, then the release's own checks (--spec: {"precheck": {...}, "verify_checks": [...], "verify_env": [...]}).
 jq -n --arg rel "$REL" --arg at "$(date -u +%FT%TZ)" --arg head "$head" --arg parts "$PARTS" --arg beF "$FROM_BE" --arg beW "$BE_WANT" \
-  --arg wF "$FROM_WEB" --arg wW "$WEB_WANT" --arg rb "$revision_before" --arg lm "$latest_migration" --argjson mn "$migrations_new" \
+  --arg wF "$FROM_WEB" --arg wW "$WEB_WANT" --arg rb "$revision_before" --arg lm "$latest_migration" --argjson mn "$migrations_new" --argjson ob "$own_backup" \
   --arg mb "$mc_before" --arg ma "$mc_after" --arg gs "$gstatus" '{
     release: $rel, created_at: $at, source: {commit: $head}, parts: ($parts | split(",")),
     backend: {from: $beF, want: $beW}, web: {from: $wF, want: $wW},
-    revision_before: $rb, latest_migration: $lm, migrations_new: $mn,
+    revision_before: $rb, latest_migration: $lm, migrations_new: $mn, own_backup: $ob,
     model_code: {before: $mb, after: $ma, mode: "stop", status: ($gs | split("\n")[0])},
     precheck: {}, verify_checks: [], verify_env: []}' > "$KIT/RELEASE.json"
 if [[ -n "$SPEC" ]]; then jq -s '.[0] * .[1]' "$KIT/RELEASE.json" "$SPEC" > "$KIT/RELEASE.json.new" && mv "$KIT/RELEASE.json.new" "$KIT/RELEASE.json"; fi
@@ -133,4 +136,5 @@ if [[ -n "$SPEC" ]]; then jq -s '.[0] * .[1]' "$KIT/RELEASE.json" "$SPEC" > "$KI
 echo "kit: $KIT"
 echo "  release $REL from monorepo ${head:0:12}; parts: $PARTS"
 echo "  backend $FROM_BE -> $BE_WANT; web $FROM_WEB -> $WEB_WANT; migrations: $revision_before -> $latest_migration (new: $(jq -r '. | length' <<< "$migrations_new"))"
+echo "  backup: $(jq -r 'if length == 0 then "the last proven copy will do when it is recent (only code changes)" else "a copy of its own (it changes " + join(" ") + ")" end' <<< "$own_backup")"
 echo "  model code: $mc_before -> $mc_after ($(head -n 1 <<< "$gstatus"))"

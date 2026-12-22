@@ -114,7 +114,13 @@ def _historical(conn: Conn, fixture_id: int) -> Section[HistoricalMarket | None]
         source=HISTORICAL_SOURCE, note=HISTORICAL_NOTE, books=books, fair_1x2=fair))
 
 
+INTELLIGENCE_SECONDS = 90 * 60
+
+
+@shared(INTELLIGENCE_SECONDS)
 def intelligence(conn: Conn) -> Envelope[OddsIntelligence]:
+    """What the imported history says of the bookmakers and how much has been captured, counted at most an hour and a half ago and renewed in
+    the background (``fbi.api.warm``): it reads every price of both, 11 s on 22-dec-2026, and changes little in a day."""
     cov = repo.historical_coverage(conn)
     live_row = repo.live_counts(conn)
     margins = [BookmakerMargin(**r) for r in repo.bookmaker_margins(conn)]

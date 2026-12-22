@@ -6,9 +6,29 @@
  * answer leaves no doubt, in a match or a table of countries, on its own page or marked as national. A club keeps its name, and so does
  * a club's competition («Serie A»). The console reads what is stored.
  */
-import { nationName, tournamentName } from "@/product/matches/country";
+import { intlTag } from "@/lib/i18n";
+import * as words from "@/product/matches/country";
 
 type Row = Record<string, unknown>;
+type Word = (name: string | null) => string | null;
+
+/** A name is read once in each language: an answer repeats its teams and its leagues, and the live boards come back every minute. */
+function once(word: Word): Word {
+  let tag = "";
+  let known = new Map<string, string | null>();
+  return (name) => {
+    if (name === null) return null;
+    if (tag !== intlTag() || known.size > 5000) {
+      tag = intlTag();
+      known = new Map();
+    }
+    let said = known.get(name);
+    if (said === undefined) known.set(name, (said = word(name)));
+    return said;
+  };
+}
+const nationName = once(words.nationName);
+const tournamentName = once(words.tournamentName);
 
 const SIDES = [
   ["home", "away"],
@@ -34,7 +54,7 @@ function write(row: Row, key: string, name: string): void {
   else row[key] = name;
 }
 
-function rename(row: Row, key: string, word: (name: string | null) => string | null): void {
+function rename(row: Row, key: string, word: Word): void {
   const name = word(read(row[key]));
   if (name) write(row, key, name);
 }

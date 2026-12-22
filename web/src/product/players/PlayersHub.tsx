@@ -1,47 +1,44 @@
 /**
- * «Jugadores», the tab beside «Equipos» (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026; UX-339), behind
- * FBI_PLAYERS_HUB. Made only of what the API gives today:
- * - filters: competition, team, position and nationality;
- * - a search by name (GET /players?q);
- * - the leaders of the competition: the provider's goals, assists and yellow cards, and PrediGol's shots, shots on target, key
- *   passes, dribbles and mean rating from the match sheets (BE-127), in «Total · Por 90 minutos» (450 minutes or more);
- * - a team's squad as a table that sorts by column (GET /players?team_id).
- * J01's «Destacados de la fecha» and the table «Explorar» of a whole competition wait for their data (no endpoint yet): they are
- * not drawn. Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
+ * «Jugadores», the tab beside «Equipos» (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026; UX-339, UX-373),
+ * behind FBI_PLAYERS_HUB. A competition at a time, in its newest season with player statistics:
+ * - a search by name (GET /players?q) and the filters: competition, team, position and nationality, which hold for the leaders and for
+ *   the table;
+ * - «Líderes», in total or per 90 minutes, and «Destacados», the best rated of the latest round;
+ * - «Explorar», every player of the season in one table that sorts by column.
+ * A league without player statistics of enough of its matches has the lists of goals, assists and yellow cards of its page, and says so.
+ * Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
  */
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ChevronRight, Search, Trophy } from "lucide-react";
-import { Segmented } from "@/components/ui/segmented";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { ChevronRight, Search } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
-import { PlayerPhoto } from "@/components/football/Logos";
+import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
+import type { CompetitionSummary } from "@/lib/api/v1/types";
 import type { PlayerSummary } from "@/lib/api/v1/types_center";
-import { getLocale, intlTag } from "@/lib/i18n";
+import type { SeasonSort } from "@/lib/api/v1/types_seasonplayers";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
-import { countryFromEnglish } from "@/product/matches/country";
-import { SECTION_TITLE } from "@/product/shared/pageTitle";
-import { Card, SkeletonCards } from "@/product/shared/States";
+import { countryFromEnglish, countryLabel } from "@/product/matches/country";
+import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { t as tp } from "@/product/teams/profileText";
 import type { PositionKey } from "@/product/teams/playerTabs";
 import { positionKey } from "@/product/teams/playerTabs";
-import { playersHubApi } from "./hubApi";
+import { ExploreTable } from "./ExploreTable";
+import { Highlights } from "./Highlights";
+import { playersHubApi, type HubFilters } from "./hubApi";
 import {
+  countedLists,
   filterPlayers,
-  formatValue,
   hubCompetitions,
   hubLists,
-  isProviderKind,
-  nationalities,
-  type HubList,
+  nationalityChoices,
   type HubMode,
-  type LeaderKind,
 } from "./hubModel";
 import { t } from "./hubText";
-import { SquadTable } from "./SquadTable";
-import { squadNote } from "./squadNote";
+import { LeadersBlock } from "./Leaders";
+import { Face, PillSelect, PlayerLink } from "./pieces";
 
 export interface HubSearch {
   c?: number | undefined;
@@ -49,8 +46,6 @@ export interface HubSearch {
 }
 
 const POSITIONS: readonly PositionKey[] = ["Goalkeeper", "Defender", "Midfielder", "Attacker"];
-const SHOWN = 5;
-const SELECT = cn(fieldVariants(), "min-h-11 w-full pr-8 text-sm");
 
 function useDebounced(value: string, ms = 300): string {
   const [v, setV] = useState(value);
@@ -65,240 +60,23 @@ function nationLabel(english: string): string {
   return countryFromEnglish(english) ?? english;
 }
 
-/** The provider's photo (decision of the owner of 21-dic; UX-342), his initials when there is none or it fails. */
-function Face({ name, photo }: { name: string; photo?: string | null | undefined }) {
-  return <PlayerPhoto src={photo ?? null} name={name} size={36} className="shrink-0" />;
+/** «Italia · Serie A»; a competition of many countries is its name alone. */
+function competitionLabel(c: CompetitionSummary): string {
+  return [countryLabel(c.country, c.country_code), c.name].filter(Boolean).join(" · ");
 }
 
-function PlayerLink({
-  id,
-  className,
-  children,
-}: {
-  id: number | null;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  if (id === null) return <span className={className}>{children}</span>;
-  return (
-    <Link
-      to="/players/$playerId"
-      params={{ playerId: String(id) }}
-      className={cn(className, "hover:text-primary")}
-    >
-      {children}
-    </Link>
-  );
-}
+const gone = (error: unknown) => error instanceof LiveApiError && error.status === 404;
 
-// ── the leaders ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export function LeadersBlock({
-  lists,
-  minMinutes,
-  season,
-  matches,
-  footer,
-}: {
-  lists: readonly HubList[];
-  minMinutes: number;
-  season: number | null;
-  matches: number | null;
-  footer: readonly string[];
-}) {
-  const [kind, setKind] = useState<LeaderKind | null>(null);
-  const [all, setAll] = useState(false);
-  const shown = lists.find((l) => l.kind === kind) ?? lists[0];
-  const locale = intlTag();
-  if (!shown) return null;
-  const rows = all ? shown.entries : shown.entries.slice(0, SHOWN);
-  return (
-    <>
-      {season !== null || matches !== null ? (
-        <p className="text-caption text-subtle-foreground" data-testid="hub-leaders-season">
-          {[
-            season !== null ? t("playershub.leaders.season", { season }) : null,
-            matches !== null ? t("playershub.leaders.matches", { n: matches }) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      ) : null}
-      {lists.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-          <Segmented<LeaderKind>
-            full={false}
-            className="min-w-max"
-            value={shown.kind}
-            onChange={(k) => {
-              setKind(k);
-              setAll(false);
-            }}
-            label={t("playershub.leaders.choose")}
-            testId="hub-leader-kinds"
-            options={lists.map((l) => ({
-              value: l.kind,
-              label: t(`playershub.leaders.kind.${l.kind}`),
-            }))}
-          />
-        </div>
-      ) : null}
-      <ol className="divide-y divide-border" data-testid="hub-leaders-list" data-kind={shown.kind}>
-        {rows.map((e) => (
-          <li
-            key={`${e.rank}-${e.playerId ?? e.name}`}
-            className="flex min-h-12 items-center gap-3 py-1.5"
-          >
-            <span className="numeric w-6 shrink-0 text-caption text-muted-foreground">
-              {e.rank}
-            </span>
-            <Face name={e.name} photo={e.photo} />
-            <PlayerLink id={e.playerId} className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{e.name}</span>
-              <span className="block truncate text-caption text-muted-foreground">
-                {[
-                  e.team,
-                  e.minutes !== null
-                    ? t("playershub.leaders.minutes", {
-                        n: new Intl.NumberFormat(locale).format(e.minutes),
-                      })
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </PlayerLink>
-            <span className="numeric shrink-0 text-base font-bold" data-testid="hub-leader-value">
-              {formatValue(e.value, shown.mode, locale)}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {shown.entries.length > SHOWN ? (
-        <button
-          type="button"
-          onClick={() => setAll((v) => !v)}
-          aria-expanded={all}
-          data-testid="hub-leaders-more"
-          className="inline-flex min-h-9 items-center gap-1 self-start rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-        >
-          {all
-            ? t("playershub.leaders.fewer")
-            : t("playershub.leaders.more", { n: shown.entries.length })}
-        </button>
-      ) : null}
-      <div
-        className="space-y-1 text-caption text-subtle-foreground"
-        data-testid="hub-leaders-notes"
-      >
-        <p>
-          {t("playershub.leaders.ties")}{" "}
-          {minMinutes > 0 ? t("playershub.leaders.per90Rule", { n: minMinutes }) : null}
-        </p>
-        {isProviderKind(shown.kind) ? <p>{t("playershub.leaders.providerOnly")}</p> : null}
-        {footer.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function Leaders({ competitionId }: { competitionId: number }) {
-  const [mode, setMode] = useState<HubMode>("total");
-  const reference = useQuery(live.competitionReference(String(competitionId)));
-  const season = reference.data?.data?.season;
-  const computed = useQuery({
-    ...playersHubApi.leaders(competitionId, season),
-    enabled: !reference.isPending,
-  });
-  const providerLists =
-    reference.data?.data?.leaders.status === "ok" ? reference.data.data.leaders.data : [];
-  const out = computed.data?.data ?? null;
-  const missing = computed.error instanceof LiveApiError && computed.error.status === 404;
-  const lists = hubLists(mode, providerLists, out?.lists ?? []);
-  const pending = reference.isPending || (computed.isPending && computed.fetchStatus !== "idle");
-  const noSheets = missing || (out !== null && out.matches === 0);
-  return (
-    <Card className="space-y-3 p-4 sm:p-5" data-testid="hub-leaders">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-subheading">
-          <span className="text-subtle-foreground">
-            <Trophy className="h-4 w-4" />
-          </span>
-          {t("playershub.leaders.title")}
-        </h2>
-        {!noSheets ? (
-          <Segmented<HubMode>
-            full={false}
-            value={mode}
-            onChange={setMode}
-            label={t("playershub.leaders.mode")}
-            testId="hub-leaders-mode"
-            options={[
-              { value: "total", label: t("playershub.leaders.total") },
-              { value: "per90", label: t("playershub.leaders.per90") },
-            ]}
-          />
-        ) : null}
-      </div>
-      {pending ? (
-        <SkeletonCards count={1} />
-      ) : lists.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="hub-leaders-empty">
-          {noSheets ? t("playershub.leaders.none") : t("playershub.leaders.empty")}
-        </p>
-      ) : (
-        <LeadersBlock
-          key={`${competitionId}-${mode}`}
-          lists={lists}
-          minMinutes={out?.min_minutes ?? 0}
-          season={out?.season ?? season ?? null}
-          matches={out?.matches ?? null}
-          footer={
-            out
-              ? [out.rule, out.rating_label, out.source]
-              : noSheets
-                ? [t("playershub.leaders.noneMore")]
-                : []
-          }
-        />
-      )}
-    </Card>
-  );
-}
-
-// ── a list of players: the search's answers or a team's squad ──────────────────────────────────────────────────────────────
-
-export function TeamSquad({ team, players }: { team: string; players: readonly PlayerSummary[] }) {
-  return (
-    <section aria-labelledby="hub-squad-title" className="space-y-2" data-testid="hub-squad">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="hub-squad-title" className={SECTION_TITLE}>
-          {t("playershub.squad.title", { team })}
-        </h2>
-        <span className="numeric text-caption text-subtle-foreground">
-          {t("playershub.squad.count", { n: players.length })}
-        </span>
-      </div>
-      <Card className="px-3 py-2 sm:px-5">
-        <SquadTable players={players} />
-      </Card>
-      <p className="text-caption text-subtle-foreground">{squadNote(players)}</p>
-    </section>
-  );
-}
-
-function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
+/** The players a search found. */
+export function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
   return (
     <ul className="card-surface divide-y divide-border rounded-card" data-testid="hub-results">
       {players.slice(0, 30).map((p) => {
         const pos = positionKey(p.position);
         return (
           <li key={p.id}>
-            <Link
-              to="/players/$playerId"
-              params={{ playerId: String(p.id) }}
+            <PlayerLink
+              id={p.id}
               className="flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-elevated"
             >
               <Face name={p.name} photo={p.photo_url} />
@@ -315,7 +93,7 @@ function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
                 </span>
               </span>
               <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
-            </Link>
+            </PlayerLink>
           </li>
         );
       })}
@@ -323,7 +101,136 @@ function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
   );
 }
 
-// ── the tab ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function Found({ term, filters }: { term: string; filters: HubFilters }) {
+  const found = useQuery(live.players({ q: term }));
+  const players = found.data?.data ?? [];
+  const kept = filterPlayers(players, filters);
+  return (
+    <section aria-label={t("playershub.results")}>
+      {found.isError ? (
+        <Card>
+          <ErrorState error={found.error} onRetry={() => void found.refetch()} />
+        </Card>
+      ) : found.isPending ? (
+        <SkeletonCards count={2} />
+      ) : kept.length === 0 ? (
+        <p className="text-sm text-muted-foreground" data-testid="hub-none">
+          {players.length ? t("playershub.noneFiltered") : t("playershub.none", { q: term })}
+        </p>
+      ) : (
+        <PlayerRows players={kept} />
+      )}
+    </section>
+  );
+}
+
+/** A league without player statistics of enough of its matches: the lists of its page, and what it does not give. */
+function CountedOnly({ competitionId }: { competitionId: number }) {
+  const reference = useQuery(live.competitionReference(String(competitionId)));
+  if (reference.isPending) return <SkeletonCards count={1} />;
+  const data = reference.data?.data;
+  const counted = data?.leaders.status === "ok" ? data.leaders.data : [];
+  const lists = countedLists(counted);
+  if (lists.length === 0)
+    return (
+      <Card className="p-4">
+        <p className="text-sm text-muted-foreground" data-testid="hub-leaders-empty">
+          {t("playershub.leaders.none")}
+        </p>
+      </Card>
+    );
+  return (
+    <LeadersBlock
+      lists={lists}
+      mode="total"
+      minMinutes={0}
+      season={data?.season ?? null}
+      told={null}
+      unnamed={counted.find((l) => l.kind === "topscorers")?.unnamed ?? 0}
+      note={`${t("playershub.leaders.none")} ${t("playershub.leaders.noneMore")}`}
+    />
+  );
+}
+
+function Season({ competitionId, filters }: { competitionId: number; filters: HubFilters }) {
+  const [mode, setMode] = useState<HubMode>("total");
+  const [sort, setSort] = useState<SeasonSort>("shots_on_target");
+  const leaders = useQuery(playersHubApi.leaders(competitionId, filters));
+  const best = useQuery(playersHubApi.highlights(competitionId));
+  const table = useInfiniteQuery(playersHubApi.table(competitionId, filters, sort));
+  if (gone(leaders.error)) return <CountedOnly competitionId={competitionId} />;
+  const out = leaders.data?.data;
+  const pages = table.data?.pages ?? [];
+  const head = pages[0]?.data;
+  const rows = pages.flatMap((p) => p.data.rows);
+  const lists = out ? hubLists(mode, out.lists) : [];
+  const nobody = head !== undefined && rows.length === 0;
+  const highlights = best.data?.data;
+  return (
+    <>
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-6",
+          highlights?.entries.length &&
+            "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start",
+        )}
+      >
+        {leaders.isError ? (
+          <Card>
+            <ErrorState error={leaders.error} onRetry={() => void leaders.refetch()} />
+          </Card>
+        ) : !out ? (
+          <SkeletonCards count={2} />
+        ) : lists.length ? (
+          <LeadersBlock
+            lists={lists}
+            mode={mode}
+            onMode={setMode}
+            minMinutes={out.min_minutes}
+            season={out.season}
+            told={{ matches: out.matches, played: out.played ?? out.matches }}
+            unnamed={out.unnamed ?? 0}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground" data-testid="hub-leaders-empty">
+            {nobody ? t("playershub.noneFiltered") : t("playershub.leaders.empty")}
+          </p>
+        )}
+        {highlights ? <Highlights data={highlights} /> : null}
+      </div>
+      {table.isError ? null : !head ? (
+        <SkeletonCards count={2} />
+      ) : nobody ? null : (
+        <ExploreTable
+          rows={rows}
+          total={pages.at(-1)?.meta.total ?? rows.length}
+          sort={sort}
+          onSort={setSort}
+          onMore={table.hasNextPage ? () => void table.fetchNextPage() : undefined}
+          busy={table.isPlaceholderData || table.isFetchingNextPage}
+          minMinutes={head.min_minutes}
+        />
+      )}
+      {out ? (
+        <p
+          className="rounded-card border border-border px-4 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground"
+          data-testid="hub-note"
+        >
+          {[
+            t("playershub.updated"),
+            out.played !== undefined && out.matches < out.played
+              ? t("playershub.leaders.partly")
+              : null,
+            out.rule,
+            out.source,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        </p>
+      ) : null}
+    </>
+  );
+}
 
 export function PlayersHub({
   search,
@@ -332,179 +239,133 @@ export function PlayersHub({
   search: HubSearch;
   onSearch: (next: HubSearch) => void;
 }) {
+  const auth = useAuth();
   const [q, setQ] = useState("");
-  const [position, setPosition] = useState<PositionKey | "all">("all");
-  const [nationality, setNationality] = useState("all");
+  const [position, setPosition] = useState<PositionKey | null>(null);
+  const [nationality, setNationality] = useState<string | null>(null);
   const term = useDebounced(q.trim());
   const comps = useQuery(live.competitions);
+  const favorites = useQuery({ ...live.favorites, enabled: auth.user?.role === "USER" });
   const options = useMemo(() => hubCompetitions(comps.data?.data ?? []), [comps.data]);
-  const competitionId =
-    search.c !== undefined && options.some((c) => c.id === search.c) ? search.c : options[0]?.id;
-  const detail = useQuery({
-    ...live.competition(String(competitionId ?? 0)),
-    enabled: competitionId !== undefined,
+  const mine = favorites.data?.leagues.find((l) => options.some((c) => c.id === l.id));
+  const chosen =
+    options.find((c) => c.id === search.c) ??
+    // the reader's own league first; until his favourites answer, nothing is asked for another one
+    (favorites.isLoading ? undefined : (options.find((c) => c.id === mine?.id) ?? options[0]));
+  const filters: HubFilters = { team: search.team ?? null, position, nationality };
+  // the choices of a filter are the season's own teams and nationalities, whatever is filtered
+  const choices = useInfiniteQuery({
+    ...playersHubApi.table(
+      chosen?.id ?? 0,
+      { team: null, position: null, nationality: null },
+      "shots_on_target",
+    ),
+    enabled: chosen !== undefined,
   });
-  const teams = useMemo(
-    () =>
-      [...(detail.data?.data?.teams ?? [])].sort((a, b) =>
-        a.name.localeCompare(b.name, getLocale()),
-      ),
-    [detail.data],
+  const season =
+    choices.isError || choices.isPlaceholderData ? undefined : choices.data?.pages[0]?.data;
+  const teams = season?.teams ?? [];
+  const nations = nationalityChoices(
+    (season?.nationalities ?? []).map((n) => n.name),
+    nationLabel,
   );
-  const teamId = teams.some((x) => x.id === search.team) ? search.team : undefined;
-  const found = useQuery({ ...live.players({ q: term }), enabled: term.length >= 2 });
-  const squad = useQuery({
-    ...live.players({ team_id: teamId }),
-    enabled: teamId !== undefined && term.length < 2,
-  });
-  const searched = found.data?.data;
-  const squadData = squad.data?.data;
-  const listed = useMemo<readonly PlayerSummary[]>(
-    () => (term.length >= 2 ? (searched ?? []) : teamId !== undefined ? (squadData ?? []) : []),
-    [term, teamId, searched, squadData],
-  );
-  const nations = useMemo(() => nationalities(listed, nationLabel), [listed]);
-  const filtered = filterPlayers(listed, { position, nationality });
-  const teamName = teams.find((x) => x.id === teamId)?.name ?? "";
+  const team = teams.find((x) => x.id === search.team);
+  const searching = term.length >= 2;
   return (
-    <div className="flex flex-col gap-5" data-testid="players-hub">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="hub-filters">
-        <label className="col-span-2 block min-w-0">
-          <span className="mb-1 block text-caption text-muted-foreground">
-            {t("playershub.filters.competition")}
-          </span>
-          <select
-            className={SELECT}
-            value={competitionId ?? ""}
-            onChange={(e) => onSearch({ c: Number(e.target.value) })}
-            data-testid="hub-competition"
-            disabled={options.length === 0}
-          >
-            {options.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.country ? `${countryFromEnglish(c.country) ?? c.country} · ${c.name}` : c.name}
-              </option>
-            ))}
-          </select>
+    <div className="flex flex-col gap-6" data-testid="players-hub">
+      <div
+        role="search"
+        aria-label={t("playershub.filters.label")}
+        className="flex flex-col gap-3 lg:flex-row lg:items-center"
+        data-testid="hub-filters"
+      >
+        <label className="relative block lg:w-[24rem] lg:shrink-0">
+          <span className="sr-only">{t("playershub.search")}</span>
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-subtle-foreground"
+          />
+          <input
+            type="search"
+            value={q}
+            maxLength={60}
+            autoComplete="off"
+            enterKeyHint="search"
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t("playershub.search")}
+            data-testid="hub-search"
+            className={cn(fieldVariants(), "pl-11")}
+          />
         </label>
-        <label className="col-span-2 block min-w-0">
-          <span className="mb-1 block text-caption text-muted-foreground">
-            {t("playershub.filters.team")}
-          </span>
-          <select
-            className={SELECT}
-            value={teamId ?? ""}
-            onChange={(e) =>
-              onSearch({
-                c: competitionId,
-                team: e.target.value ? Number(e.target.value) : undefined,
-              })
+        <ScrollStrip className="-mx-4 flex gap-2 px-4 sm:mx-0 sm:px-0" wrapperClassName="min-w-0">
+          <PillSelect
+            label={t("playershub.filters.competition")}
+            text={chosen ? competitionLabel(chosen) : t("playershub.filters.competition")}
+            value={chosen ? String(chosen.id) : ""}
+            on={chosen !== undefined}
+            options={options.map((c) => ({ value: String(c.id), label: competitionLabel(c) }))}
+            onChange={(v) => {
+              setNationality(null);
+              onSearch({ c: Number(v) });
+            }}
+            disabled={options.length === 0 || searching}
+            testId="hub-competition"
+          />
+          <PillSelect
+            label={t("playershub.filters.team")}
+            text={team?.name ?? t("playershub.filters.team")}
+            value={team ? String(team.id) : ""}
+            on={team !== undefined}
+            options={[
+              { value: "", label: t("playershub.filters.teamAll") },
+              ...teams.map((x) => ({ value: String(x.id), label: x.name })),
+            ]}
+            onChange={(v) => onSearch({ c: chosen?.id, team: v ? Number(v) : undefined })}
+            disabled={teams.length === 0 || searching}
+            testId="hub-team"
+          />
+          <PillSelect
+            label={t("playershub.filters.position")}
+            text={
+              position ? tp(`playerprofile.position.${position}`) : t("playershub.filters.position")
             }
-            data-testid="hub-team"
-          >
-            <option value="">{t("playershub.filters.teamAll")}</option>
-            {teams.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block min-w-0">
-          <span className="mb-1 block text-caption text-muted-foreground">
-            {t("playershub.filters.position")}
-          </span>
-          <select
-            className={SELECT}
-            value={position}
-            onChange={(e) => setPosition(e.target.value as PositionKey | "all")}
-            data-testid="hub-position"
-          >
-            <option value="all">{t("playershub.filters.positionAll")}</option>
-            {POSITIONS.map((p) => (
-              <option key={p} value={p}>
-                {tp(`playerprofile.position.${p}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block min-w-0">
-          <span className="mb-1 block text-caption text-muted-foreground">
-            {t("playershub.filters.nationality")}
-          </span>
-          <select
-            className={SELECT}
-            value={nationality}
-            onChange={(e) => setNationality(e.target.value)}
-            data-testid="hub-nationality"
+            value={position ?? ""}
+            on={position !== null}
+            options={[
+              { value: "", label: t("playershub.filters.positionAll") },
+              ...POSITIONS.map((p) => ({ value: p, label: tp(`playerprofile.position.${p}`) })),
+            ]}
+            onChange={(v) => setPosition(v ? (v as PositionKey) : null)}
+            disabled={season === undefined && !searching}
+            testId="hub-position"
+          />
+          <PillSelect
+            label={t("playershub.filters.nationality")}
+            text={nationality ? nationLabel(nationality) : t("playershub.filters.nationality")}
+            value={nationality ?? ""}
+            on={nationality !== null}
+            options={[{ value: "", label: t("playershub.filters.nationalityAll") }, ...nations]}
+            onChange={(v) => setNationality(v || null)}
             disabled={nations.length === 0}
-          >
-            <option value="all">{t("playershub.filters.nationalityAll")}</option>
-            {nations.map((n) => (
-              <option key={n.value} value={n.value}>
-                {n.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            testId="hub-nationality"
+          />
+        </ScrollStrip>
       </div>
-      <label className="relative block">
-        <span className="sr-only">{t("playershub.search")}</span>
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-subtle-foreground"
+      {searching ? (
+        <Found term={term} filters={filters} />
+      ) : comps.isError ? (
+        <Card>
+          <ErrorState error={comps.error} onRetry={() => void comps.refetch()} />
+        </Card>
+      ) : chosen ? (
+        <Season
+          key={chosen.id}
+          competitionId={chosen.id}
+          filters={{ ...filters, team: team?.id ?? null }}
         />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t("playershub.search")}
-          data-testid="hub-search"
-          className={cn(fieldVariants(), "pl-11")}
-        />
-      </label>
-      {term.length >= 2 ? (
-        <section aria-label={t("playershub.results")} className="space-y-2">
-          {found.isPending ? (
-            <SkeletonCards count={1} />
-          ) : listed.length === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="hub-none">
-              {t("playershub.none", { q: term })}
-            </p>
-          ) : filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="hub-none-filtered">
-              {t("playershub.noneFiltered")}
-            </p>
-          ) : (
-            <PlayerRows players={filtered} />
-          )}
-        </section>
-      ) : teamId === undefined ? (
-        <p className="text-sm text-muted-foreground" data-testid="hub-hint">
-          {t("playershub.hint")}
-        </p>
-      ) : null}
-      {competitionId !== undefined ? (
-        <Leaders key={competitionId} competitionId={competitionId} />
-      ) : comps.isPending ? (
-        <SkeletonCards count={1} />
-      ) : null}
-      {term.length < 2 && teamId !== undefined ? (
-        squad.isPending ? (
-          <SkeletonCards count={2} />
-        ) : listed.length === 0 ? (
-          <Card className="p-4">
-            <p className="text-sm text-muted-foreground">{t("playershub.squad.none")}</p>
-          </Card>
-        ) : filtered.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="hub-none-filtered">
-            {t("playershub.noneFiltered")}
-          </p>
-        ) : (
-          <TeamSquad team={teamName} players={filtered} />
-        )
-      ) : null}
-      <p className="text-caption text-subtle-foreground">{t("playershub.updated")}</p>
+      ) : (
+        <SkeletonCards count={3} />
+      )}
     </div>
   );
 }
