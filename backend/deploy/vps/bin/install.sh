@@ -82,7 +82,7 @@ for f in predigol app; do
   [[ -f "/etc/predigol/$f.env" ]] || install -m 0600 "$KIT/$f.env.example" "/etc/predigol/$f.env"
   chmod 600 "/etc/predigol/$f.env"
 done
-for name in POSTGRES_ADMIN_PASSWORD POSTGRES_PASSWORD POSTGRES_WORKER_PASSWORD POSTGRES_API_PASSWORD; do
+for name in POSTGRES_ADMIN_PASSWORD POSTGRES_PASSWORD POSTGRES_WORKER_PASSWORD POSTGRES_API_PASSWORD POSTGRES_MESSENGER_PASSWORD; do
   fill /etc/predigol/predigol.env "$name" "$(openssl rand -hex 24)"
 done
 fill /etc/predigol/predigol.env PITR_CIPHER_PASS "$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-48)"

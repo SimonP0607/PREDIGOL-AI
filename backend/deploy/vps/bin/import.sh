@@ -47,6 +47,8 @@ log "import: pg_restore as the owner fbi (this takes a while)"
 # (db/grants.sql), applied right after.
 compose exec -T postgres pg_restore -U fbi -d fbi --no-owner --no-privileges --exit-on-error --jobs=4 \
   "/backups/import-$stamp.dump"
+"$KIT/bin/db-roles.sh"   # the roles added after db/initdb was written, before the grants that name them
+unset POSTGRES_MESSENGER_PASSWORD   # (read from the file from here on: it may have just been made)
 apply_grants
 
 log "import: comparing every table's row count with the manifest"

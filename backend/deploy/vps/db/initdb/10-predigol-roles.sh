@@ -10,6 +10,9 @@
 #                    cluster that already exists); the worker reaches it with SET ROLE
 #   predigol_learning  NOLOGIN: the Learning Analyst writes hypotheses and nothing else (no promotion); reached with SET ROLE as well
 #
+# The roles that came later (predigol_messenger) are not here: bin/db-roles.sh makes them on every server, new or old, so that a role that is added never
+# changes this container's recipe, which would restart PostgreSQL.
+#
 # The passwords come from the env file through docker-compose.yml (PREDIGOL_DB_*_PASSWORD), never from here.
 set -Eeuo pipefail
 : "${PREDIGOL_DB_OWNER_PASSWORD:?}" "${PREDIGOL_DB_WORKER_PASSWORD:?}" "${PREDIGOL_DB_API_PASSWORD:?}"

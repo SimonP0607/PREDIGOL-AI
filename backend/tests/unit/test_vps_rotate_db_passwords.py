@@ -1,4 +1,4 @@
-"""SEG-017: new passwords for the four roles of the database (deploy/vps/bin/rotate-db-passwords.sh).
+"""SEG-017: new passwords for the roles of the database that sign in (deploy/vps/bin/rotate-db-passwords.sh).
 
 Nothing changes before its checks pass, the database gets verifiers and never a password, nobody sees or types one, and whatever fails puts the roles and
 predigol.env back exactly as they were. The script runs for real against a stand-in `docker` that does with a verifier and a password what PostgreSQL does.
@@ -17,128 +17,17 @@ import shutil
 import signal
 import stat
 import subprocess
-import sys
 from pathlib import Path
 from subprocess import CompletedProcess
 
 import pytest
 
+from tests.unit._vps_pg_roles import BEFORE, ROLES, install, scram
 from tests.unit._vps_sandbox import BIN, Sandbox, tools_present
 
 pytestmark = pytest.mark.skipif(
     not (tools_present() and shutil.which("openssl")),
     reason="bash, jq, flock, sha256sum and openssl are needed",
-)
-
-ROLES = {
-    "postgres": "POSTGRES_ADMIN_PASSWORD",
-    "fbi": "POSTGRES_PASSWORD",
-    "predigol_worker": "POSTGRES_WORKER_PASSWORD",
-    "predigol_api": "POSTGRES_API_PASSWORD",
-}
-BEFORE = {name: f"stand-in-old-{role.replace('_', '-')}" for role, name in ROLES.items()}
-
-# The server's side of SCRAM-SHA-256 (RFC 5802, 5803 and 7677): the verifier keeps H(ClientKey) and ServerKey; a password is good when it gives both.
-SCRAM = r"""
-import base64, hashlib, hmac, re
-
-def keys(password, salt, rounds):
-    salted = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, rounds)
-    client = hmac.new(salted, b"Client Key", hashlib.sha256).digest()
-    return hashlib.sha256(client).digest(), hmac.new(salted, b"Server Key", hashlib.sha256).digest()
-
-def accepts(verifier, password):
-    found = re.fullmatch(r"SCRAM-SHA-256\$(\d+):([^$]+)\$([^:]+):(.+)", verifier or "")
-    if not found:
-        return False
-    rounds, salt, stored, server = found.groups()
-    return keys(password, base64.b64decode(salt), int(rounds)) == (base64.b64decode(stored), base64.b64decode(server))
-
-def verifier(password, salt, rounds=4096):
-    stored, server = (base64.b64encode(k).decode() for k in keys(password, salt, rounds))
-    return "SCRAM-SHA-256$%d:%s$%s:%s" % (rounds, base64.b64encode(salt).decode(), stored, server)
-"""
-scram: dict = {}
-exec(SCRAM, scram)
-
-DOCKER = (
-    "#!__PY__\nimport json, os, signal, sys\n"
-    + SCRAM
-    + r"""
-STATE = os.environ["DOCKER_STUB_STATE"]
-with open(STATE) as fh:
-    state = json.load(fh)
-args = sys.argv[1:]
-state.setdefault("argv", []).append(args)
-LINE = {"postgres": "POSTGRES_ADMIN_PASSWORD", "fbi": "POSTGRES_PASSWORD", "predigol_worker": "POSTGRES_WORKER_PASSWORD", "predigol_api": "POSTGRES_API_PASSWORD"}
-USES = {"api": "predigol_api", "worker": "predigol_worker", "messenger": "predigol_api"}
-
-
-def leave(code=0, out=None):
-    with open(STATE, "w") as fh:
-        json.dump(state, fh)
-    if out is not None:
-        print(out)
-    sys.exit(code)
-
-
-def file_values(path):
-    with open(path) as fh:
-        return dict(ln.rstrip("\n").split("=", 1) for ln in fh if "=" in ln)
-
-
-if args[0] == "compose" and "exec" in args:  # psql_q: the matches in play
-    leave(1) if state.get("cannot_count") else leave(0, state.get("live", 0))
-if args[0] == "compose" and "up" in args:
-    # compose reads --env-file, but a variable that is SET in the caller's environment wins over it, even an empty one.
-    values = file_values(args[args.index("--env-file") + 1])
-    given = {name: os.environ.get(name, values.get(name, "")) for name in LINE.values()}
-    services = [a for a in args[args.index("up") + 1:] if not a.startswith("-")]
-    state.setdefault("ups", []).append({"services": services, "flags": [a for a in args[args.index("up") + 1:] if a.startswith("-")], "given": given})
-    for service in services:
-        state.setdefault("containers", {})[service] = given
-    if state.get("signal_at") in services:
-        name = state.pop("signal")
-        state.pop("signal_at")
-        os.kill(os.getppid(), getattr(signal, name))
-    leave(0)
-if args[0] == "ps":
-    leave(0, "\n".join(state.get("names", ["predigol-api", "predigol-worker", "predigol-postgres", "predigol-web"])))
-if args[0] == "inspect":
-    service = args[-1].removeprefix("predigol-")
-    has = state.get("containers", {}).get(service, state["born"])
-    sick = service in state.get("sick", []) or (service in state.get("sick_with_new", []) and has != state["born"])
-    if service in USES:  # it is healthy when the password it was created with signs in
-        sick = sick or not accepts(state["roles"][USES[service]], has[LINE[USES[service]]])
-    leave(0, "running " + ("unhealthy" if sick else "healthy"))
-if args[:3] == ["exec", "-i", "predigol-postgres"] and args[3] == "psql":  # the operator's way in: SQL on stdin
-    sql = sys.stdin.read()
-    if sql.startswith("SELECT rolname, rolpassword FROM pg_authid"):
-        leave(0, "\n".join("%s|%s" % (role, value or "") for role, value in state["roles"].items()))
-    lines = sql.splitlines()
-    assert lines[0] == "BEGIN;" and lines[-1] == "COMMIT;", sql
-    state["transactions"] = state.get("transactions", 0) + 1
-    changes = dict(re.fullmatch(r"ALTER ROLE (\w+) PASSWORD '([^']+)';", ln).groups() for ln in lines[1:-1])
-    if state["transactions"] in state.get("refuses_transactions", []):
-        sys.stderr.write("ERROR:  permission denied\n")
-        leave(3)
-    first = state["transactions"] == 1
-    lost = state.get("ignores_roles", []) if first else []
-    state["roles"].update({role: value for role, value in changes.items() if role not in lost})
-    if first:
-        state["roles"].update({role: verifier("not what was asked", b"0123456789abcdef") for role in state.get("garbles_roles", [])})
-    state.setdefault("given_to_roles", []).append(changes)
-    leave(0)
-if args[:3] == ["exec", "-i", "predigol-postgres"] and args[3] == "sh":  # one sign-in over the network, the password on stdin
-    role, password = args[-1], sys.stdin.read().rstrip("\n")
-    old_too = role in state.get("old_still_works", []) and state.get("transactions") and password == state["born"][LINE[role]]
-    if role in state.get("trusts", []) or old_too or accepts(state["roles"][role], password):
-        leave(0, "1")
-    sys.stderr.write('FATAL:  password authentication failed for user "%s"\n' % role)
-    leave(2)
-sys.stderr.write("the stand-in docker does not know %s\n" % args)
-leave(9)
-"""
 )
 
 
@@ -157,19 +46,9 @@ def _set(sb: Sandbox, **state: object) -> None:
 
 @pytest.fixture
 def sb(tmp_path: Path) -> Sandbox:
-    """The server on an ordinary day: the four roles have the passwords of predigol.env, nothing is running and no match is in play."""
+    """The server on an ordinary day: the roles have the passwords of predigol.env, nothing is running and no match is in play."""
     box = Sandbox(tmp_path, extra_env={"ROTATE_WAIT": "1", "ROTATE_POLL": "0.05"})
-    stub = box.stubs / "docker"
-    stub.write_text(DOCKER.replace("__PY__", sys.executable))
-    stub.chmod(0o755)
-    box.set_env(**BEFORE, HC_PING_HEALTH="https://ping.invalid/x")
-    box.set_docker(
-        born=BEFORE,
-        roles={
-            role: scram["verifier"](BEFORE[name], role.encode().ljust(16, b"."))
-            for role, name in ROLES.items()
-        },
-    )
+    install(box)
     box.before = (box.env_file.read_bytes(), dict(box.docker()["roles"]))  # type: ignore[attr-defined]
     return box
 
@@ -235,19 +114,19 @@ def test_the_stand_in_judges_a_password_as_the_standard_says() -> None:
 # ---- the whole run --------------------------------------------------------------------------------------------------------
 
 
-def test_the_four_new_passwords_come_in_the_old_ones_do_not_and_every_service_has_its_own(
+def test_the_new_passwords_come_in_the_old_ones_do_not_and_every_service_has_its_own(
     sb: Sandbox,
 ) -> None:
     result = _run(sb)
     assert result.returncode == 0, result.stdout + result.stderr
     state, new = sb.docker(), _passwords(sb)
-    assert len(set(new.values())) == 4 and all(
+    assert len(set(new.values())) == len(ROLES) == 5 and all(
         re.fullmatch("[0-9a-f]{48}", p) for p in new.values()
     )
     for role, name in ROLES.items():
         assert scram["accepts"](state["roles"][role], new[role])
         assert not scram["accepts"](state["roles"][role], BEFORE[name])
-    assert state["transactions"] == 1, "the four roles at once, or none"
+    assert state["transactions"] == 1, "every role at once, or none"
     # PostgreSQL first, then who signs in; each from the file as it is now, not from what the script had read when it started
     assert [up["services"] for up in state["ups"]] == [["postgres"], ["api", "worker", "messenger"]]
     for up in state["ups"]:
@@ -256,7 +135,7 @@ def test_the_four_new_passwords_come_in_the_old_ones_do_not_and_every_service_ha
     assert "DONE" in result.stdout and "secrets-export" in result.stdout
 
 
-def test_only_four_lines_of_the_file_move_and_no_copy_of_it_stays(sb: Sandbox) -> None:
+def test_only_their_lines_of_the_file_move_and_no_copy_of_it_stays(sb: Sandbox) -> None:
     before = sb.env_file.read_text().splitlines()
     assert _run(sb).returncode == 0
     after = sb.env_file.read_text().splitlines()
@@ -264,7 +143,7 @@ def test_only_four_lines_of_the_file_move_and_no_copy_of_it_stays(sb: Sandbox) -
     assert sorted(a.split("=")[0] for a, _ in moved) == sorted(ROLES.values())
     assert all(a.split("=")[0] == b.split("=")[0] for a, b in moved)
     assert stat.S_IMODE(os.stat(sb.env_file).st_mode) == 0o600
-    # a dated copy would keep the other secrets of the file, which are alive, beside four dead passwords
+    # a dated copy would keep the other secrets of the file, which are alive, beside the dead passwords
     assert _leftovers(sb) == []
     assert (sb.state / "config.sha256").is_file(), (
         "the alert config.drift must not take a planned change for a surprise"
@@ -394,7 +273,7 @@ def test_a_failure_puts_the_roles_the_file_and_the_services_back(
 
 
 def test_a_write_that_fails_half_way_puts_everything_back(sb: Sandbox, tmp_path: Path) -> None:
-    """A full disk while the third line is written: two roles of the file would have the new password and two the old one."""
+    """A full disk while the third line is written: some roles of the file would have the new password and the others the old one."""
     stub = tmp_path / "awkstub" / "awk"
     stub.parent.mkdir()
     stub.write_text(
@@ -486,7 +365,7 @@ def test_from_file_gives_the_roles_what_the_file_says_and_restarts_nothing(sb: S
     file = sb.env_file.read_bytes()
     result = _run(sb, "--from-file")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "of predigol.env: predigol_worker predigol_api. The four" in result.stdout
+    assert "of predigol.env: predigol_worker predigol_api. All of them" in result.stdout
     roles = sb.docker()["roles"]
     assert all(scram["accepts"](roles[role], BEFORE[name]) for role, name in ROLES.items())
     assert sb.env_file.read_bytes() == file and _leftovers(sb) == []
