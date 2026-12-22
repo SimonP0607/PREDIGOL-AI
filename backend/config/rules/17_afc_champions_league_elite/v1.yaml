@@ -1,0 +1,153 @@
+# AFC Champions League Elite 2026/27 (provider league 17, season 2026). Competition Regulations 2026/27, ratified by the AFC
+# Executive Committee on 11-02-2026 and amended on 29-04-2026 (League Stage of 32 clubs instead of 24), arts. 5-11, with the AFC
+# Competition Operations Manual (Edition 2026). Parameters only; the text is not reproduced.
+# The League Stage is two leagues of 16, West and East, whose clubs never meet before the quarter-finals: it is held as a `groups` phase
+# of two groups of 16, not as one league phase of 32.
+schema: competition-rules/1
+league_id: 17
+competition: AFC Champions League Elite
+country: World
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Champions League Elite 2026/27 Competition Regulations (amended)
+    url: https://assets.the-afc.com/downloads/tournament-regulations/Amended-ACL-Elite-26-27-Competition-Regulations-Apr28upd.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 3.8, 5.5, 5.6, 6.1-6.4, 7.1-7.3, 8.1-8.5, 9.1-9.5, 10.1-10.3, 11, 70
+    edition: ratified 11-02-2026, amended 29-04-2026
+    sha256: 0e4c871d115e04dcb2d3b2472cf10fe2d57b518f00dca0f80dd81dee976f6d80
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Competition Operations Manual (Edition 2026)
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Competition-Operations-Manual-Edition-2026-23JanUPD.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC competitions (points, aggregate, card score)
+    articles: arts. 1.2-1.4, 2, 4, Appendix 1
+    edition: Edition 2026, update of 23-01-2026
+    sha256: 2090953b60da3e16938a00b41181710096039c28756e38d41fc983a7065c6be4
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Club Competitions - Entry Regulations (Edition 2025), amended
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-(Edition-2025)-Amended.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC club competitions 2026/27 (clubs beaten in the Preliminary Stage)
+    articles: art. 3.4
+    edition: amended 29-04-2026
+    sha256: f1b418ac09b8072262f648c490a80c5921ad0919bf6a79074f226738f1332058
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Club Competitions - Entry Regulations (Edition 2026)
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-(Edition-2026)-.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC club competitions from 2027/28 (the champion's slot; used in gaps only)
+    articles: arts. 3.6-3.8, 3.12, 16.2, 16.3
+    edition: ratified 29-04-2026
+    sha256: 2d9cc95388b0cfa77a89847bd2b4a31b3672d0f0edccd7bcadec0509c05286a6
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Champions League Elite Fixtures and Standings (West and East tables)
+    url: https://www.the-afc.com/en/club/afc_champions_league_elite/fixtures__standings.html
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, order shown after matchday 6
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Competitions Calendar (Jul 2026 - Jun 2027)
+    url: https://assets.the-afc.com/downloads/calendars/AFC-Competitions-Calendar-(Jul-2026-Jun-2027)-upd3Nov.pdf
+    published: 2026-11-03
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates)
+    sha256: d7d6aef1e2b80071a6090626e1758a86f9ff1921588710855199b42fa1157b39
+  - publisher: Asian Football Confederation (AFC)
+    title: "Preliminary battles to kick off in #ACLElite and #ACLTwo"
+    url: https://www.the-afc.com/en/more/afc_competitions.html/news/preliminary-battles-to-kick-off-in-aclelite-and-acltwo
+    published: 2026-08-05
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (ties of the Preliminary Stage)
+tournaments:
+  - key: season
+    name: AFC Champions League Elite 2026/27
+    note: "Two regions: West (West, South and Central zones) and East (East and ASEAN zones); clubs of different regions meet only from the quarter-finals (6.2). A club that withdraws is not replaced and its matches count for nothing (5.5, 5.6)."
+    phases:
+      - key: preliminary
+        name: Preliminary Stage
+        format: knockout
+        rounds: ["1st Preliminary Round"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "pairings set by the AFC inside each region: clubs seeded by the AFC Club Competitions Ranking, the higher seed against the lowest one possible and at home; clubs of one association kept apart unless unavoidable (6.2.3, 7.1)"
+        note: "Up to three rounds by regulation (7.1); this season one, four ties on 11 August 2026. Winners go to the League Stage; the clubs beaten enter the group stage of the AFC Champions League Two 2026/27 (7.3; Entry Regulations 3.4)."
+      - key: league_stage
+        name: League Stage (West and East)
+        format: groups
+        rounds: ["League Phase - *"]
+        teams: 32
+        groups: 2
+        group_size: 16
+        schedule: swiss
+        matches_per_team: 8
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "8.3.2: all league matches"}
+            - {criterion: goals_for, note: "8.3.3"}
+            - {criterion: wins, note: "8.3.4"}
+            - {criterion: disciplinary_points, note: "8.3.6 and Manual, Appendix 1: yellow 1, red after two yellows 3, direct red 3, yellow then direct red 4; fewest ranks higher. 8.3.5 (penalties between two clubs still level that met in their last league match) comes before it and is not coded"}
+            - {criterion: lots, note: "8.3.7"}
+          note: "One list, with no other order for the phase while it is played: the AFC's own West and East tables were in this order after matchday 6 (one West match pending)."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, per_group: true, target: Round of 16, note: "8.5.1"}
+          - {kind: eliminated, from: 9, to: 16, per_group: true, note: "8.5.2"}
+        note: "Two separate leagues of 16, West Region and East Region, coded as two groups: a club plays 8 different clubs of its own league once, 4 at home and 4 away, none of its own association (8.1, 8.2). 128 matches."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "inside each region by League Stage place: 1st v 8th, 2nd v 7th, 3rd v 6th, 4th v 5th; the better placed at home in the second leg, in principle (9.2)"
+        note: "10.1 and Manual 1.4: greater aggregate, then extra time and penalties in the second leg; no away-goals rule is stated. West 1-2 and 15-16 March 2027, East 9-10 and 16-17 March. Label expected, not yet used by the provider for season 2026."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "drawn, always West v East; of the clubs still in, the one of each region best placed in the League Stage is seeded, and those two are in opposite halves: they can meet only in the final (9.3)"
+        note: "Finals: single matches at a centralised venue (9.1), 23 April to 1 May 2027. Label expected, not yet used by the provider for season 2026."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (9.4)"
+        note: "Centralised venue (9.1). Label expected, not yet used by the provider for season 2026."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "winner SF1 v winner SF2 (9.5), centralised venue"
+        note: "1 May 2027 in the AFC calendar. Label expected, not yet used by the provider for season 2026."
+gaps:
+  - topic: tiebreak
+    reason: "8.3.5: two clubs still level after wins that met in their last league match are separated by a penalty shoot-out, before the card score. The shoot-out is not a figure of the table and the schema has no criterion for it: such a tie stays open, whatever the cards say."
+  - topic: table
+    reason: "8.4: if the clubs of a league end the phase with unequal numbers of matches (a withdrawal, a match never played), the whole order is by averages per match (points, goal difference, goals, wins, card score; three decimals), then lots. The schema cannot hold a second metric for a phase: not coded."
+  - topic: seeding
+    reason: "9.3.1: which of the two regional leaders is first seed of the quarter-final draw depends on their places and, if equal, on their records compared across the two tables: not coded as a table. 6.2.4 and 6.4 let the AFC depart from the regions or change the system."
+  - topic: continental
+    reason: "The champion's place in the AFC Champions League Elite 2027/28 is set by the Entry Regulations (Edition 2026, 3.6.1: a direct slot, if it meets the entry requirements), and places in FIFA competitions by neither text (3.8 only mentions them): no table gives them, not coded."

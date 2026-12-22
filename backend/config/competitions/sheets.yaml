@@ -6,8 +6,8 @@
 # applies are config/rules/ (fbi.competitions.rules), and what the provider gives (teams, rounds, dates, tables) is read from the database
 # by fbi.competitions.card. A field nobody could confirm is listed in `unconfirmed` and read as such; a field left out is not known.
 schema: competition-sheets/2
-version: 2
-checked_on: 2026-12-21
+version: 3
+checked_on: 2026-12-22
 review_by: 2027-07-01
 source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21-dic-2026."
 review_state: annotated  # annotated: written by Intelligence from public sources; reviewed: read against the organiser's own document
@@ -28,14 +28,16 @@ competitions:
     legs: single
     aggregate: annual_and_averages
     reserves: barred
-    final_phase: "Apertura y Clausura: 2 zonas de 15; los 8 primeros de cada zona juegan octavos, cuartos, semis y final a partido único"
+    final_phase: "2026: dos zonas de 15 por torneo y octavos con los ocho primeros de cada una. 2027: una tabla de 30 y octavos a partido único con los 16 primeros de cada torneo"
     feeds:
       - {to: "Primera Nacional", via: relegation}
       - {to: "Copa Libertadores", via: qualification}
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Trofeo de Campeones", via: winner}
     source: {publisher: "Liga Profesional de Fútbol", url: "https://www.ligaprofesional.ar"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Se acaban las dos zonas: una tabla de 30 clubes y 30 fechas; Apertura en las 15 primeras y Clausura en las 15 últimas, cada uno con octavos a partido único para los 16 primeros; campeón de liga, el que más puntos sume en las 30.", source: "https://www.ligaprofesional.ar/notas/institucional/2026/10/29/alternativa-superadora-anual/"}
+    review_by: 2027-01-24
     unconfirmed: ["aka"]
     note: "2026: un descenso por tabla anual y otro por promedios; 30 equipos."
   - league_id: 129
@@ -58,7 +60,9 @@ competitions:
       - {to: "Primera B Metropolitana", via: relegation}
       - {to: "Torneo Federal A", via: relegation}
     source: {publisher: "Asociación del Fútbol Argentino", url: "https://www.afa.com.ar"}
-    review_by: 2027-01-09
+    changes:
+      - {season: 2027, what: "Vuelve la promoción: el 16.º de cada zona juega a ida y vuelta contra un club de la categoría inferior; los dos últimos de cada zona siguen bajando directo.", source: "https://www.tycsports.com/primera-nacional/vuelve-la-promocion-como-sera-en-2027-y-las-series-que-marcaron-una-epoca-en-el-futbol-argentino-id775271.html", official: false}
+    review_by: 2027-02-06
     unconfirmed: ["legs"]
     note: "36 equipos en dos zonas de 18."
   - league_id: 188
@@ -79,7 +83,7 @@ competitions:
       - {to: "AFC Champions League Elite", via: qualification}
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "Australian Professional Leagues", url: "https://aleagues.com.au"}
-    review_by: 2027-05-23
+    review_by: 2027-04-28
     unconfirmed: ["legs"]
     note: "Segunda temporada sin Western United (licencia denegada); 12 clubes, sin ascenso ni descenso."
   - league_id: 219
@@ -99,7 +103,7 @@ competitions:
       - {to: "Österreichische Fußball-Bundesliga", via: promotion}
       - {to: "Regionalliga", via: relegation}
     source: {publisher: "Österreichische Fußball-Bundesliga", url: "https://www.bundesliga.at"}
-    review_by: 2027-06-06
+    review_by: 2027-04-28
     note: "Equipos filiales (p. ej. FC Liefering, Amateure) juegan pero no pueden ascender."
   - league_id: 218
     name: "Bundesliga"
@@ -113,15 +117,18 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: mixed
     reserves: barred
-    final_phase: "Tras 22 jornadas: Meistergruppe (1-6) y Qualifikationsgruppe (7-12); play-off por plaza europea"
+    final_phase: "Tras 22 jornadas: Meistergruppe (1-6) y Qualifikationsgruppe (7-12), con todos los puntos; play-off por una plaza europea, semifinal a partido único y final a ida y vuelta"
     feeds:
       - {to: "2. Liga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Österreichische Fußball-Bundesliga", url: "https://www.bundesliga.at"}
-    review_by: 2027-03-13
+    changes:
+      - {season: 2026, what: "Los puntos ya no se dividen por dos al partirse la tabla."}
+    review_by: 2027-04-02
     note: "Desde 2026-27 se elimina la división de puntos al formar los grupos; se mantiene el split 6+6."
   - league_id: 145
     name: "Challenger Pro League"
@@ -142,7 +149,9 @@ competitions:
       - {to: "Belgian Pro League", via: promotion}
       - {to: "Belgian Division 1", via: relegation}
     source: {publisher: "Pro League", url: "https://www.proleague.be"}
-    review_by: 2027-05-15
+    changes:
+      - {season: 2026, what: "15 clubes; el campeón sube directo y del 2.º al 5.º juegan por el segundo ascenso; los equipos sub-23 pueden subir y bajar."}
+    review_by: 2027-04-28
     note: "2026-27: 15 clubes; sin cuota protegida para equipos U23, que ya pueden ascender y descender."
   - league_id: 144
     name: "Jupiler Pro League"
@@ -163,7 +172,9 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Pro League", url: "https://www.proleague.be"}
-    review_by: 2027-06-05
+    changes:
+      - {season: 2026, what: "Pasa a 18 clubes y deja los play-offs: una liga simple con dos descensos directos."}
+    review_by: 2027-07-30
     unconfirmed: ["official"]
     note: "Desde 2026-27: 18 clubes, sin play-offs; liga clásica con dos descensos directos."
   - league_id: 344
@@ -183,7 +194,9 @@ competitions:
       - {to: "Copa Libertadores", via: qualification}
       - {to: "Copa Sudamericana", via: qualification}
     source: {publisher: "Federación Boliviana de Fútbol", url: "https://fbf.com.bo"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Dos torneos, uno de todos contra todos y otro por grupos, del 31 de enero al 12 de diciembre; el orden y los premios estaban por aprobar.", official: false}
+    review_by: 2027-01-31
     unconfirmed: ["reserves"]
     note: "2026: Liga de 30 fechas decide el campeón; la Copa de la División Profesional (grupos) es torneo aparte. Penúltimo juega repechaje."
   - league_id: 475
@@ -205,7 +218,7 @@ competitions:
       - {to: "Copa do Brasil", via: qualification}
       - {to: "Campeonato Brasileiro Série D", via: qualification}
     source: {publisher: "Federação Paulista de Futebol", url: "https://www.futebolpaulista.com.br"}
-    review_by: 2027-02-28
+    review_by: 2027-01-27
     unconfirmed: ["aka", "legs", "reserves"]
     note: "Campeonato estatal de São Paulo: primera división de un torneo regional, no de la pirámide nacional. 2027: 16 clubes, fase de liga de 8 jornadas sin grupos; descienden los 2 últimos."
   - league_id: 71
@@ -227,7 +240,9 @@ competitions:
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Supercopa do Brasil", via: winner}
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Mismo formato y desempates; el enfrentamiento directo solo se salta si más de dos clubes siguen igualados tras victorias, diferencia y goles. Del 27 de enero al 1 de diciembre, con pausa del 24 de junio al 25 de julio.", source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf"}
+    review_by: 2027-01-27
   - league_id: 72
     name: "Serie B"
     country: "Brazil"
@@ -247,7 +262,9 @@ competitions:
       - {to: "Campeonato Brasileiro Série A", via: promotion}
       - {to: "Campeonato Brasileiro Série C", via: relegation}
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2026, what: "Play-offs de ascenso por primera vez desde 2002."}
+    review_by: 2027-01-27
     unconfirmed: ["aka"]
     note: "Novedad 2026: play-offs de ascenso por primera vez desde 2002."
   - league_id: 172
@@ -262,15 +279,18 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: single
     reserves: barred
-    final_phase: "Tras 26 jornadas: grupo campeonato (1-4) con puntos arrastrados; grupo Conference (5-8) y grupo descenso (9-14)"
+    final_phase: "Tras 26 jornadas: grupos de campeonato (1-4), Conference (5-8) y descenso (9-14), con todos los puntos; a partido único, el play-off por la plaza de Conference y las dos promociones de permanencia"
     feeds:
       - {to: "Vtora Liga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Bulgarian Supercup", via: winner}
     source: {publisher: "Bulgarian Football Union", url: "https://www.bfunion.bg"}
-    review_by: 2027-05-01
+    changes:
+      - {season: 2026, what: "Baja de 16 a 14 clubes; tras 26 fechas se parte en grupos de 4, 4 y 6."}
+    review_by: 2027-04-02
     unconfirmed: ["feeds", "organiser"]
     note: "2026-27: la liga se reduce de 16 a 14 equipos."
   - league_id: 479
@@ -290,7 +310,9 @@ competitions:
     feeds:
       - {to: "CONCACAF Champions Cup", via: qualification}
     source: {publisher: "Canadian Premier League", url: "https://www.cplsoccer.com"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2026, what: "Los play-offs bajan de cinco a cuatro equipos."}
+    review_by: 2027-02-12
     note: "2026: play-offs reducidos de 5 a 4 equipos (formato de 2022)."
   - league_id: 266
     name: "Primera B"
@@ -310,7 +332,7 @@ competitions:
       - {to: "Primera División de Chile", via: promotion}
       - {to: "Segunda División Profesional de Chile", via: relegation}
     source: {publisher: "Asociación Nacional de Fútbol Profesional", url: "https://www.anfp.cl"}
-    review_by: 2027-01-20
+    review_by: 2027-01-29
     unconfirmed: ["aka", "legs"]
   - league_id: 265
     name: "Primera División"
@@ -331,7 +353,9 @@ competitions:
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Supercopa de Chile", via: winner}
     source: {publisher: "Asociación Nacional de Fútbol Profesional", url: "https://www.anfp.cl"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Suben Cobreloa y San Luis; bajan Unión La Calera y Universidad de Concepción; la regla de juveniles pasa a sub-20.", source: "https://www.anfp.cl/comunicado-de-prensa-9/", official: false}
+    review_by: 2027-01-29
     unconfirmed: ["aggregate"]
     note: "La ronda 'Final' del proveedor corresponde al repechaje de promoción/descenso, no a una final por el título."
   - league_id: 169
@@ -353,7 +377,7 @@ competitions:
       - {to: "AFC Champions League Two", via: qualification}
       - {to: "Chinese FA Super Cup", via: winner}
     source: {publisher: "Chinese Football Association", url: "https://www.thecfa.cn"}
-    review_by: 2027-01-20
+    review_by: 2027-02-27
   - league_id: 712
     name: "Liga Femenina"
     country: "Colombia"
@@ -371,7 +395,7 @@ competitions:
     feeds:
       - {to: "Copa Libertadores Femenina", via: qualification}
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co"}
-    review_by: 2027-01-20
+    review_by: 2027-02-20
     unconfirmed: ["official"]
     note: "2026: 16 equipos, mismo formato que 2025; los dos finalistas van a la Libertadores Femenina."
   - league_id: 239
@@ -396,7 +420,9 @@ competitions:
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Superliga de Colombia", via: winner}
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Vuelve la fecha de clásicos: 20 por torneo; los dos torneos terminan en cuadrangulares y final de ida y vuelta. Suben Quindío y Real Cartagena.", source: "https://www.deportesrcn.com/futbol/liga-betplay/cuadrangulares-o-playoffs-definido-el-formato-de-la-liga-betplay-2027-160603", official: false}
+    review_by: 2027-01-22
   - league_id: 240
     name: "Primera B"
     country: "Colombia"
@@ -412,11 +438,12 @@ competitions:
     legs: two_legged
     aggregate: annual_table
     reserves: barred
-    final_phase: "Apertura y Clausura con cuadrangulares y final; los campeones juegan Gran Final por el ascenso; 2º ascenso por reclasificación"
+    final_phase: "Dos torneos con cuadrangulares y final; el campeón mejor de la reclasificación sube directo y la segunda plaza se juega en un repechaje o en la Gran Final (reglamento codificado)"
     feeds:
       - {to: "Categoría Primera A", via: promotion}
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co"}
-    review_by: 2027-01-20
+    note: "2026: subieron Quindío, campeón del segundo torneo y líder de la reclasificación, y Real Cartagena, que ganó el repechaje a Envigado. El proveedor llama 'Final' a la del segundo torneo y 'Clausura - Final' al repechaje."
+    review_by: 2027-01-29
     unconfirmed: ["aggregate", "final_phase"]
   - league_id: 210
     name: "HNL"
@@ -436,7 +463,7 @@ competitions:
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Hrvatska nogometna liga", url: "https://hnl.hr"}
-    review_by: 2027-06-05
+    review_by: 2027-07-30
     unconfirmed: ["feeds"]
   - league_id: 318
     name: "1. Division"
@@ -458,7 +485,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Cypriot Super Cup", via: winner}
     source: {publisher: "Cyprus Football Association", url: "https://www.cfa.com.cy"}
-    review_by: 2027-03-20
+    review_by: 2027-04-02
     unconfirmed: ["aka", "feeds"]
   - league_id: 345
     name: "Czech Liga"
@@ -472,16 +499,16 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: two_legged
     reserves: barred
-    final_phase: "Tras 30 jornadas: grupo campeonato (1-6), grupo por Europa (7-10) y grupo descenso (11-16)"
+    final_phase: "Tras 30 jornadas: grupo por el título (1-6) y grupo de descenso (11-16) con todos los puntos; los puestos 7-10 se juegan en eliminatorias a ida y vuelta, y el 14.º y el 15.º juegan la permanencia"
     feeds:
       - {to: "Chance Národní liga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Ligová fotbalová asociace", url: "https://www.chanceliga.cz"}
-    review_by: 2027-05-08
-    unconfirmed: ["final_phase"]
+    review_by: 2027-04-02
   - league_id: 120
     name: "1. Division"
     country: "Denmark"
@@ -495,12 +522,12 @@ competitions:
     scope: national
     format: league_then_split
     reserves: barred
-    final_phase: "Tras 22 jornadas: grupo de ascenso (1-6) y grupo de descenso (7-12)"
+    final_phase: "Tras 22 jornadas: grupo de ascenso (1-6) y grupo de descenso (7-12), con todos los puntos"
     feeds:
       - {to: "Superliga", via: promotion}
       - {to: "2. division", via: relegation}
     source: {publisher: "Divisionsforeningen", url: "https://www.divisionsforeningen.dk"}
-    review_by: 2027-04-03
+    review_by: 2027-04-02
   - league_id: 119
     name: "Superliga"
     country: "Denmark"
@@ -513,15 +540,16 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: single
     reserves: barred
-    final_phase: "Tras 22 jornadas: grupo campeonato (1-6) y grupo de clasificación (7-12); play-off por plaza UECL"
+    final_phase: "Tras 22 jornadas: grupo por el título (1-6) y grupo 7-12, con todos los puntos; el ganador del segundo juega a partido único por la última plaza europea"
     feeds:
       - {to: "1. division", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Divisionsforeningen", url: "https://www.superliga.dk"}
-    review_by: 2027-04-04
+    review_by: 2027-04-02
   - league_id: 242
     name: "Liga Pro"
     country: "Ecuador"
@@ -535,14 +563,16 @@ competitions:
     scope: national
     format: league_then_split
     reserves: barred
-    final_phase: "Tras 30 fechas: hexagonal por el título (1-6) a ida y vuelta con puntos arrastrados; cuadrangular 7-10 y grupo descenso 11-16"
+    final_phase: "2026: hexagonal por el título (1-6), cuadrangular 7-10 y hexagonal de descenso 11-16. 2027: play-offs del 1.º al 12.º y cuadrangular por la permanencia del 13.º al 16.º (reglamento codificado)"
     feeds:
       - {to: "Serie B de Ecuador", via: relegation}
       - {to: "Copa Libertadores", via: qualification}
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Supercopa de Ecuador", via: winner}
     source: {publisher: "LigaPro", url: "https://ligapro.ec"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Tras 30 fechas, play-offs por el título del 1.º al 12.º (los cuatro primeros, directos a cuartos) y un cuadrangular por la permanencia del 13.º al 16.º con dos descensos; nace la Copa Intermedia de la Liga, que da una plaza de Sudamericana.", source: "https://ligapro.ec/wp-content/uploads/2024/07/Reglamento-Competiciones-ed.-2027.pdf"}
+    review_by: 2027-02-19
   - league_id: 233
     name: "Premier League"
     country: "Egypt"
@@ -556,14 +586,14 @@ competitions:
     scope: national
     format: league_then_split
     reserves: barred
-    final_phase: "Primera fase a una vuelta (19 jornadas); top 6 a grupo campeonato y 14 restantes a grupo descenso"
+    final_phase: "Primera fase a una vuelta (19 jornadas); los seis primeros al grupo por el título y los otros catorce al de descenso, con todos los puntos; bajan los cuatro últimos"
     feeds:
       - {to: "Egyptian Second Division A", via: relegation}
       - {to: "CAF Champions League", via: qualification}
       - {to: "CAF Confederation Cup", via: qualification}
       - {to: "Egyptian Super Cup", via: winner}
     source: {publisher: "Egyptian Football Association", url: "https://www.efa.com.eg"}
-    review_by: 2027-03-06
+    review_by: 2027-04-02
     unconfirmed: ["aka", "organiser"]
     note: "2026-27: 20 equipos, 4 descensos; la temporada va hasta mayo de 2027."
   - league_id: 887
@@ -582,7 +612,7 @@ competitions:
       - {to: "Egyptian Premier League", via: promotion}
       - {to: "Egyptian Second Division B", via: relegation}
     source: {publisher: "Egyptian Football Association", url: "https://www.efa.com.eg"}
-    review_by: 2027-06-10
+    review_by: 2027-02-28
     unconfirmed: ["feeds", "format", "reserves"]
     note: "Second Division A de Egipto."
   - league_id: 40
@@ -605,7 +635,9 @@ competitions:
       - {to: "Premier League", via: promotion}
       - {to: "EFL League One", via: relegation}
     source: {publisher: "English Football League", url: "https://www.efl.com"}
-    review_by: 2027-05-15
+    changes:
+      - {season: 2026, what: "Los play-offs de ascenso se amplían del 3.º al 8.º puesto."}
+    review_by: 2027-04-28
     note: "Desde 2026-27 los play-offs se amplían de 4 a 6 equipos (3º a 8º)."
   - league_id: 44
     name: "FA WSL"
@@ -619,12 +651,16 @@ competitions:
     pyramid: women
     scope: national
     format: league
+    legs: single
     reserves: barred
+    final_phase: "El 14.º desciende y el 13.º juega la permanencia a partido único contra el ganador del play-off de la WSL2"
     feeds:
       - {to: "Women's Super League 2", via: relegation}
       - {to: "UEFA Women's Champions League", via: qualification}
     source: {publisher: "WSL Football", url: "https://www.womensuperleague.co.uk"}
-    review_by: 2027-06-05
+    changes:
+      - {season: 2026, what: "Pasa a 14 clubes; baja el último y el 13.º juega un play-off contra un club de la WSL2."}
+    review_by: 2027-04-28
     unconfirmed: ["organiser"]
     note: "Desde 2026-27: 14 equipos; el 14º desciende y el 13º juega play-off ante un equipo de WSL 2."
   - league_id: 41
@@ -646,7 +682,7 @@ competitions:
       - {to: "EFL Championship", via: promotion}
       - {to: "EFL League Two", via: relegation}
     source: {publisher: "English Football League", url: "https://www.efl.com"}
-    review_by: 2027-05-22
+    review_by: 2027-04-28
   - league_id: 42
     name: "League Two"
     country: "England"
@@ -666,7 +702,7 @@ competitions:
       - {to: "EFL League One", via: promotion}
       - {to: "National League", via: relegation}
     source: {publisher: "English Football League", url: "https://www.efl.com"}
-    review_by: 2027-05-22
+    review_by: 2027-04-28
   - league_id: 43
     name: "National League"
     country: "England"
@@ -687,7 +723,7 @@ competitions:
       - {to: "National League North", via: relegation}
       - {to: "National League South", via: relegation}
     source: {publisher: "The National League", url: "https://www.thenationalleague.org.uk"}
-    review_by: 2027-05-08
+    review_by: 2027-04-28
     unconfirmed: ["aka"]
   - league_id: 50
     name: "National League - North"
@@ -709,7 +745,7 @@ competitions:
       - {to: "Northern Premier League Premier Division", via: relegation}
       - {to: "Southern League Premier Division Central", via: relegation}
     source: {publisher: "The National League", url: "https://www.thenationalleague.org.uk"}
-    review_by: 2027-05-08
+    review_by: 2027-04-28
     unconfirmed: ["aka"]
     note: "Paso 2 del National League System (nivel 6)."
   - league_id: 51
@@ -732,7 +768,7 @@ competitions:
       - {to: "Isthmian League Premier Division", via: relegation}
       - {to: "Southern League Premier Division South", via: relegation}
     source: {publisher: "The National League", url: "https://www.thenationalleague.org.uk"}
-    review_by: 2027-05-08
+    review_by: 2027-04-28
     unconfirmed: ["aka"]
     note: "Paso 2 del National League System (nivel 6)."
   - league_id: 58
@@ -749,14 +785,14 @@ competitions:
     format: league_then_playoffs
     legs: single
     reserves: barred
-    final_phase: "Campeón asciende; play-offs 2º-5º a partido único"
+    final_phase: "Campeón asciende; play-offs del 2.º al 7.º a partido único (ronda previa, semifinales y final)"
     feeds:
       - {to: "National League South", via: promotion}
       - {to: "Isthmian League North Division", via: relegation}
       - {to: "Isthmian League South Central Division", via: relegation}
       - {to: "Isthmian League South East Division", via: relegation}
     source: {publisher: "Isthmian Football League", url: "https://www.isthmian.co.uk"}
-    review_by: 2027-05-01
+    review_by: 2027-04-28
     unconfirmed: ["aka"]
     note: "Paso 3 del National League System (nivel 7)."
   - league_id: 59
@@ -773,13 +809,13 @@ competitions:
     format: league_then_playoffs
     legs: single
     reserves: barred
-    final_phase: "Campeón asciende; play-offs 2º-5º a partido único"
+    final_phase: "Campeón asciende; play-offs del 2.º al 7.º a partido único (ronda previa, semifinales y final)"
     feeds:
       - {to: "National League North", via: promotion}
       - {to: "Northern Premier League Division One East", via: relegation}
       - {to: "Northern Premier League Division One West", via: relegation}
     source: {publisher: "Northern Premier League", url: "https://www.thenpl.co.uk"}
-    review_by: 2027-05-01
+    review_by: 2027-04-28
     unconfirmed: ["aka", "feeds"]
     note: "Paso 3 del National League System (nivel 7)."
   - league_id: 931
@@ -796,12 +832,12 @@ competitions:
     format: league_then_playoffs
     legs: single
     reserves: barred
-    final_phase: "Campeón asciende; play-offs 2º-5º a partido único"
+    final_phase: "Campeón asciende; play-offs del 2.º al 7.º a partido único (ronda previa, semifinales y final)"
     feeds:
       - {to: "National League North", via: promotion}
       - {to: "Southern League Division One Central", via: relegation}
     source: {publisher: "Southern Football League", url: "https://www.southern-football-league.co.uk"}
-    review_by: 2027-05-01
+    review_by: 2027-04-28
     unconfirmed: ["aka", "feeds"]
     note: "Paso 3 del National League System (nivel 7)."
   - league_id: 60
@@ -818,12 +854,12 @@ competitions:
     format: league_then_playoffs
     legs: single
     reserves: barred
-    final_phase: "Campeón asciende; play-offs 2º-5º a partido único"
+    final_phase: "Campeón asciende; play-offs del 2.º al 7.º a partido único (ronda previa, semifinales y final)"
     feeds:
       - {to: "National League South", via: promotion}
       - {to: "Southern League Division One South", via: relegation}
     source: {publisher: "Southern Football League", url: "https://www.southern-football-league.co.uk"}
-    review_by: 2027-05-01
+    review_by: 2027-04-28
     unconfirmed: ["aka", "feeds"]
     note: "Paso 3 del National League System (nivel 7)."
   - league_id: 39
@@ -846,7 +882,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "FA Community Shield", via: winner}
     source: {publisher: "The Premier League", url: "https://www.premierleague.com"}
-    review_by: 2027-06-13
+    review_by: 2027-07-30
   - league_id: 244
     name: "Veikkausliiga"
     country: "Finland"
@@ -866,7 +902,7 @@ competitions:
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Veikkausliiga", url: "https://www.veikkausliiga.com"}
-    review_by: 2027-09-13
+    review_by: 2027-03-27
     unconfirmed: ["format", "source"]
     note: "Temporada 2027 aún sin calendario publicado por el proveedor (0 equipos)."
   - league_id: 64
@@ -888,7 +924,7 @@ competitions:
       - {to: "Seconde Ligue", via: relegation}
       - {to: "UEFA Women's Champions League", via: qualification}
     source: {publisher: "Fédération Française de Football", url: "https://www.fff.fr"}
-    review_by: 2027-05-18
+    review_by: 2027-08-20
     unconfirmed: ["legs", "source"]
     note: "2026-27 sigue con 12 clubes."
   - league_id: 61
@@ -903,7 +939,9 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: barred
+    final_phase: "El 16.º juega la barrage, a ida y vuelta, contra el ganador de los play-offs de la Ligue 2"
     feeds:
       - {to: "Ligue 2", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
@@ -911,7 +949,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Trophée des Champions", via: winner}
     source: {publisher: "Ligue de Football Professionnel", url: "https://www.ligue1.com"}
-    review_by: 2027-06-12
+    review_by: 2027-04-28
   - league_id: 62
     name: "Ligue 2"
     country: "France"
@@ -932,7 +970,7 @@ competitions:
       - {to: "Ligue 1", via: promotion}
       - {to: "Championnat National", via: relegation}
     source: {publisher: "Ligue de Football Professionnel", url: "https://www.ligue1.com"}
-    review_by: 2027-06-05
+    review_by: 2027-04-28
   - league_id: 79
     name: "2. Bundesliga"
     country: "Germany"
@@ -946,12 +984,14 @@ competitions:
     scope: national
     press: high
     format: league
+    legs: two_legged
     reserves: barred
+    final_phase: "El 3.º juega por subir contra el 16.º de la Bundesliga y el 16.º por seguir contra el 3.º de la 3. Liga, a ida y vuelta"
     feeds:
       - {to: "Bundesliga", via: promotion}
       - {to: "3. Liga", via: relegation}
     source: {publisher: "Deutsche Fußball Liga", url: "https://www.bundesliga.com"}
-    review_by: 2027-06-06
+    review_by: 2027-04-28
   - league_id: 80
     name: "3. Liga"
     country: "Germany"
@@ -964,13 +1004,15 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: allowed
+    final_phase: "El 3.º juega por subir, a ida y vuelta, contra el 16.º de la 2. Bundesliga"
     feeds:
       - {to: "2. Bundesliga", via: promotion}
       - {to: "Regionalliga", via: relegation}
       - {to: "DFB-Pokal", via: qualification}
     source: {publisher: "Deutscher Fußball-Bund", url: "https://www.dfb.de"}
-    review_by: 2027-06-05
+    review_by: 2027-04-28
     note: "Los filiales juegan en ella pero no pueden ascender a 2. Bundesliga."
   - league_id: 78
     name: "Bundesliga"
@@ -984,7 +1026,9 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: barred
+    final_phase: "El 16.º juega la permanencia, a ida y vuelta, contra el 3.º de la 2. Bundesliga"
     feeds:
       - {to: "2. Bundesliga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
@@ -992,7 +1036,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "DFL-Supercup", via: winner}
     source: {publisher: "Deutsche Fußball Liga", url: "https://www.bundesliga.com"}
-    review_by: 2027-06-05
+    review_by: 2027-04-28
   - league_id: 82
     name: "Frauen Bundesliga"
     country: "Germany"
@@ -1010,7 +1054,7 @@ competitions:
       - {to: "2. Frauen-Bundesliga", via: relegation}
       - {to: "UEFA Women's Champions League", via: qualification}
     source: {publisher: "Deutscher Fußball-Bund", url: "https://www.dfb.de"}
-    review_by: 2027-06-06
+    review_by: 2027-08-20
     note: "14 equipos; desde 2027-28 la organizará la asociación de clubes FBL e.V. en lugar del DFB."
   - league_id: 197
     name: "Super League 1"
@@ -1032,7 +1076,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Super League Greece", url: "https://www.slgr.gr"}
-    review_by: 2027-04-03
+    review_by: 2027-02-28
   - league_id: 271
     name: "NB I"
     country: "Hungary"
@@ -1051,7 +1095,7 @@ competitions:
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Magyar Labdarúgó Szövetség", url: "https://www.mlsz.hu"}
-    review_by: 2027-06-05
+    review_by: 2027-07-30
     unconfirmed: ["aka"]
   - league_id: 324
     name: "I-League"
@@ -1069,7 +1113,7 @@ competitions:
       - {to: "Indian Super League", via: promotion}
       - {to: "I-League 2", via: relegation}
     source: {publisher: "All India Football Federation", url: "https://www.the-aiff.com"}
-    review_by: 2027-04-03
+    review_by: 2027-02-28
     unconfirmed: ["feeds", "reserves"]
     note: "Segunda categoría desde 2022-23; la Indian Super League es la primera. 2026-27: 11 equipos."
   - league_id: 323
@@ -1089,7 +1133,7 @@ competitions:
     feeds:
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "Indian Super League", url: "https://www.indiansuperleague.com"}
-    review_by: 2027-05-02
+    review_by: 2027-02-28
     unconfirmed: ["feeds", "final_phase", "legs"]
     note: "2026-27: 13 clubes a doble vuelta tras una temporada 2025-26 recortada; los clubes tienen los derechos comerciales."
   - league_id: 357
@@ -1111,7 +1155,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "President of Ireland's Cup", via: winner}
     source: {publisher: "Football Association of Ireland", url: "https://www.leagueofireland.ie"}
-    review_by: 2027-11-12
+    review_by: 2027-02-04
     note: "Temporada 2027 aún sin equipos en el proveedor."
   - league_id: 383
     name: "Ligat Ha'al"
@@ -1133,7 +1177,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Israel Super Cup", via: winner}
     source: {publisher: "Israel Football Association", url: "https://www.football.org.il"}
-    review_by: 2027-03-20
+    review_by: 2027-04-02
     unconfirmed: ["aka"]
   - league_id: 135
     name: "Serie A"
@@ -1155,7 +1199,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Supercoppa Italiana", via: winner}
     source: {publisher: "Lega Serie A", url: "https://www.legaseriea.it"}
-    review_by: 2027-06-13
+    review_by: 2027-07-30
   - league_id: 139
     name: "Serie A Women"
     country: "Italy"
@@ -1173,7 +1217,7 @@ competitions:
       - {to: "UEFA Women's Champions League", via: qualification}
       - {to: "Supercoppa Italiana Femminile", via: winner}
     source: {publisher: "Federazione Italiana Giuoco Calcio", url: "https://www.figc.it"}
-    review_by: 2027-05-29
+    review_by: 2027-08-20
     unconfirmed: ["organiser"]
     note: "12 equipos en grupo único, sin poule desde 2025-26 (formato igual en 2026-27); top 3 a la Women's Champions League, último desciende."
   - league_id: 136
@@ -1196,7 +1240,7 @@ competitions:
       - {to: "Serie A", via: promotion}
       - {to: "Serie C", via: relegation}
     source: {publisher: "Lega B", url: "https://www.legab.it"}
-    review_by: 2027-05-28
+    review_by: 2027-04-28
   - league_id: 98
     name: "J1 League"
     country: "Japan"
@@ -1216,7 +1260,9 @@ competitions:
       - {to: "AFC Champions League Two", via: qualification}
       - {to: "Japanese Super Cup", via: winner}
     source: {publisher: "J.League", url: "https://www.jleague.jp"}
-    review_by: 2027-06-20
+    changes:
+      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027."}
+    review_by: 2027-08-20
     unconfirmed: ["reserves"]
     note: "Primera temporada otoño-primavera (2026/27): 8-ago-2026 a 6-jun-2027, 38 jornadas; en ene-jun 2026 se jugó un torneo especial de transición."
   - league_id: 99
@@ -1237,7 +1283,9 @@ competitions:
       - {to: "J1 League", via: promotion}
       - {to: "J3 League", via: relegation}
     source: {publisher: "J.League", url: "https://www.jleague.jp"}
-    review_by: 2027-06-06
+    changes:
+      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027."}
+    review_by: 2027-08-20
     unconfirmed: ["legs"]
     note: "Temporada 2026/27 otoño-primavera: 38 jornadas hasta 23-may-2027; play-off J1: semis 29-30 may y final 5-6 jun 2027."
   - league_id: 100
@@ -1258,7 +1306,9 @@ competitions:
       - {to: "J2 League", via: promotion}
       - {to: "Japan Football League", via: relegation}
     source: {publisher: "J.League", url: "https://www.jleague.jp"}
-    review_by: 2027-06-06
+    changes:
+      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027."}
+    review_by: 2027-08-20
     unconfirmed: ["legs", "reserves"]
     note: "Temporada 2026/27 otoño-primavera: hasta 23-may-2027; play-off J2 29-30 may y 5-6 jun 2027; ascenso sujeto a licencia."
   - league_id: 262
@@ -1282,7 +1332,9 @@ competitions:
       - {to: "Leagues Cup", via: qualification}
       - {to: "Campeón de Campeones", via: winner}
     source: {publisher: "Liga MX", url: "https://ligamx.net"}
-    review_by: 2027-05-24
+    changes:
+      - {season: 2026, what: "Desaparecen el play-in y el descenso: los ocho primeros van directos a la Liguilla, a ida y vuelta."}
+    review_by: 2027-07-02
     unconfirmed: ["aggregate"]
     note: "Desde el Apertura 2026 se elimina oficialmente el ascenso/descenso y el play-in; la tabla de cocientes se mantiene (multas)."
   - league_id: 263
@@ -1302,7 +1354,7 @@ competitions:
     feeds:
       - {to: "Campeón de Campeones de la Liga de Expansión", via: winner}
     source: {publisher: "Liga MX", url: "https://ligamx.net"}
-    review_by: 2027-05-09
+    review_by: 2027-07-02
     unconfirmed: ["feeds", "reserves", "source"]
     note: "2026-27 con 16 clubes y sin ascenso a Liga MX (suspendido indefinidamente); hay un proyecto de ley en el Senado para restituirlo."
   - league_id: 89
@@ -1319,11 +1371,11 @@ competitions:
     format: league
     legs: two_legged
     reserves: allowed
-    final_phase: "Play-offs de promoción/descenso: seis clubes de Eerste Divisie y el 16º de la Eredivisie, eliminatorias a ida y vuelta"
+    final_phase: "Play-offs de ascenso: seis clubes y el 16.º de la Eredivisie, tres rondas a ida y vuelta"
     feeds:
       - {to: "Eredivisie", via: promotion}
     source: {publisher: "KNVB", url: "https://www.knvb.nl"}
-    review_by: 2027-05-28
+    review_by: 2027-04-28
     unconfirmed: ["format"]
     note: "Juegan equipos Jong (Ajax, PSV, AZ, Utrecht) sin derecho a ascenso. No hay descenso deportivo a la Tweede Divisie."
   - league_id: 88
@@ -1338,7 +1390,9 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: mixed
     reserves: barred
+    final_phase: "Play-offs por la última plaza europea, semifinales y final a partido único; el 16.º juega la permanencia en los play-offs de la segunda división, a ida y vuelta"
     feeds:
       - {to: "Eerste Divisie", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
@@ -1346,7 +1400,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Johan Cruijff Schaal", via: winner}
     source: {publisher: "Eredivisie CV", url: "https://eredivisie.nl"}
-    review_by: 2027-06-06
+    review_by: 2027-04-28
     note: "En 2026-27 sigue el play-off por un billete europeo (reglamento KNVB); la liga estudia suprimirlo en el futuro."
   - league_id: 103
     name: "Eliteserien"
@@ -1366,7 +1420,7 @@ competitions:
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Norsk Toppfotball", url: "https://www.eliteserien.no"}
-    review_by: 2027-01-04
+    review_by: 2027-03-27
     note: "La ronda 'Final' del proveedor es probablemente el play-off de permanencia con OBOS-ligaen (14º)."
   - league_id: 304
     name: "Liga Panameña de Fútbol"
@@ -1387,7 +1441,7 @@ competitions:
       - {to: "Liga Prom", via: relegation}
       - {to: "CONCACAF Central American Cup", via: qualification}
     source: {publisher: "Liga Panameña de Fútbol", url: "https://lpf.com.pa"}
-    review_by: 2027-01-20
+    review_by: 2027-01-15
     unconfirmed: ["aggregate", "feeds"]
     note: "Pasa a calendario otoño-primavera: el torneo ene-may 2026 fue el Clausura 2026 (campeón Plaza Amador) y el Apertura 2026 arrancó en julio."
   - league_id: 250
@@ -1410,7 +1464,9 @@ competitions:
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Supercopa Paraguay", via: winner}
     source: {publisher: "Asociación Paraguaya de Fútbol", url: "https://www.apf.org.py"}
-    review_by: 2027-07-31
+    changes:
+      - {season: 2027, what: "Apertura del 29 de enero al 27 de junio, 22 fechas; suben Deportivo Santaní y General Caballero JLM.", source: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
+    review_by: 2027-01-29
     unconfirmed: ["final_phase"]
     note: "Apertura de la primera división de Paraguay (el proveedor separa Apertura y Clausura). El proveedor separa Apertura (250) y Clausura (252). Apertura 2027: 29-ene a 27-jun, mismo formato; 2 ascensos y 2 descensos."
   - league_id: 252
@@ -1433,7 +1489,9 @@ competitions:
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Supercopa Paraguay", via: winner}
     source: {publisher: "Asociación Paraguaya de Fútbol", url: "https://www.apf.org.py"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Clausura del 16 de julio al 5 de diciembre, 22 fechas.", source: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
+    review_by: 2027-01-29
     unconfirmed: ["final_phase"]
     note: "Clausura de la primera división de Paraguay (el proveedor separa Apertura y Clausura). Clausura 2026 (12 equipos) ya terminado; el descenso se decide por promedios y las plazas continentales por la tabla anual."
   - league_id: 281
@@ -1456,7 +1514,7 @@ competitions:
       - {to: "Copa Libertadores", via: qualification}
       - {to: "Copa Sudamericana", via: qualification}
     source: {publisher: "Federación Peruana de Fútbol", url: "https://liga1.pe"}
-    review_by: 2027-01-20
+    review_by: 2027-02-05
     note: "2026: 18 equipos; Alianza Lima campeón nacional ante Universitario por penales (13-dic-2026)."
   - league_id: 106
     name: "Ekstraklasa"
@@ -1477,7 +1535,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Superpuchar Polski", via: winner}
     source: {publisher: "Ekstraklasa SA", url: "https://www.ekstraklasa.org"}
-    review_by: 2027-06-05
+    review_by: 2027-07-30
   - league_id: 94
     name: "Primeira Liga"
     country: "Portugal"
@@ -1490,7 +1548,9 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: barred
+    final_phase: "El 16.º juega la permanencia, a ida y vuelta, contra el 3.º de la Liga Portugal 2"
     feeds:
       - {to: "Liga Portugal 2", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
@@ -1498,7 +1558,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Supertaça Cândido de Oliveira", via: winner}
     source: {publisher: "Liga Portugal", url: "https://www.ligaportugal.pt"}
-    review_by: 2027-05-30
+    review_by: 2027-04-28
   - league_id: 95
     name: "Segunda Liga"
     country: "Portugal"
@@ -1511,12 +1571,14 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: allowed
+    final_phase: "El 3.º juega por subir contra el 16.º de la Liga Portugal y el 16.º por seguir contra el 3.º de la Liga 3, a ida y vuelta"
     feeds:
       - {to: "Primeira Liga", via: promotion}
       - {to: "Liga 3", via: relegation}
     source: {publisher: "Liga Portugal", url: "https://www.ligaportugal.pt"}
-    review_by: 2027-05-30
+    review_by: 2027-04-28
     note: "Juegan equipos B (p. ej. Benfica B, Porto B) sin derecho a ascenso; 3º juega play-off con el 16º de Primeira Liga."
   - league_id: 306
     name: "Second Division"
@@ -1530,11 +1592,13 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: single
     reserves: allowed
+    final_phase: "El 1.º sube y el 2.º juega por subir, a partido único, contra el 11.º de la Stars League; solo pueden subir los ocho clubes de segunda división"
     feeds:
       - {to: "Qatar Stars League", via: promotion}
     source: {publisher: "Qatar Stars League", url: "https://qsl.qa"}
-    review_by: 2027-04-26
+    review_by: 2027-04-28
     unconfirmed: ["feeds"]
     note: "Desde 2026-27 sustituye a la Second Division: 12 equipos incluidos la selección sub-23 y equipos B (NextGen Al Rayyan, Al Gharafa, Al Shamal)."
   - league_id: 305
@@ -1549,13 +1613,15 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: single
     reserves: barred
+    final_phase: "El 11.º juega la permanencia a partido único contra el 2.º de la segunda división"
     feeds:
       - {to: "QSL 2", via: relegation}
       - {to: "AFC Champions League Elite", via: qualification}
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "Qatar Stars League", url: "https://qsl.qa"}
-    review_by: 2027-04-23
+    review_by: 2027-04-28
     unconfirmed: ["reserves"]
     note: "El 11º juega play-off de permanencia a partido único con el 2º de segunda (en 2025-26)."
   - league_id: 283
@@ -1578,7 +1644,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Supercupa României", via: winner}
     source: {publisher: "Liga Profesionistă de Fotbal", url: "https://lpf.ro"}
-    review_by: 2027-03-27
+    review_by: 2027-02-28
     unconfirmed: ["final_phase"]
     note: "16 equipos en 2026-27 (Voluntari asciende, Hermannstadt desciende); no se halló cambio de formato."
   - league_id: 235
@@ -1593,12 +1659,14 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: barred
+    final_phase: "El 13.º y el 14.º juegan la permanencia, a ida y vuelta, contra el 4.º y el 3.º de la Pervaya Liga"
     feeds:
       - {to: "Russian First League", via: relegation}
       - {to: "Russian Super Cup", via: winner}
     source: {publisher: "Russian Premier League", url: "https://premierliga.ru"}
-    review_by: 2027-06-12
+    review_by: 2027-04-28
     note: "Clubes rusos excluidos de competiciones UEFA: sin plazas europeas."
   - league_id: 308
     name: "Division 1"
@@ -1612,13 +1680,14 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_playoffs
-    final_phase: "Play-off entre los siguientes clasificados por la tercera plaza de ascenso"
+    legs: single
+    final_phase: "Play-off por la tercera plaza de ascenso: 3.º-6.º y 4.º-5.º, y final, todo a partido único en casa del mejor clasificado"
     feeds:
       - {to: "Saudi Pro League", via: promotion}
       - {to: "Saudi Second Division League", via: relegation}
     source: {publisher: "Saudi Pro League", url: "https://www.spl.com.sa"}
-    review_by: 2027-01-19
-    unconfirmed: ["final_phase", "legs", "organiser"]
+    review_by: 2027-04-28
+    unconfirmed: ["organiser"]
     note: "18 equipos; en 2025-26 subieron tres (Al-Abha campeón, Al-Faisaly, Al-Diriyah)."
   - league_id: 307
     name: "Pro League"
@@ -1639,7 +1708,7 @@ competitions:
       - {to: "AFC Champions League Two", via: qualification}
       - {to: "Saudi Super Cup", via: winner}
     source: {publisher: "Saudi Pro League", url: "https://www.spl.com.sa"}
-    review_by: 2027-06-12
+    review_by: 2027-08-20
     unconfirmed: ["reserves"]
     note: "Descienden Damac, Al-Okhdood y Al-Najma de 2025-26; ascienden Al-Abha, Al-Faisaly y Al-Diriyah."
   - league_id: 180
@@ -1656,12 +1725,12 @@ competitions:
     format: league
     legs: two_legged
     reserves: barred
-    final_phase: "Play-off de Premiership: 2º-4º del Championship y el 11º de Premiership, eliminatorias a ida y vuelta"
+    final_phase: "El 2.º, 3.º y 4.º juegan por subir y el ganador se mide con el 11.º de la Premiership; el 9.º juega la permanencia con el 2.º, 3.º y 4.º de la League One; todo a ida y vuelta"
     feeds:
       - {to: "Scottish Premiership", via: promotion}
       - {to: "Scottish League One", via: relegation}
     source: {publisher: "SPFL", url: "https://spfl.co.uk"}
-    review_by: 2027-05-14
+    review_by: 2027-04-28
   - league_id: 183
     name: "League One"
     country: "Scotland"
@@ -1676,12 +1745,12 @@ competitions:
     format: league
     legs: two_legged
     reserves: barred
-    final_phase: "Play-off de Championship: 2º-4º de League One y el 9º del Championship, eliminatorias a ida y vuelta"
+    final_phase: "El 2.º, 3.º y 4.º juegan por subir con el 9.º del Championship; el 9.º juega la permanencia con el 2.º, 3.º y 4.º de la League Two; todo a ida y vuelta"
     feeds:
       - {to: "Scottish Championship", via: promotion}
       - {to: "Scottish League Two", via: relegation}
     source: {publisher: "SPFL", url: "https://spfl.co.uk"}
-    review_by: 2027-05-15
+    review_by: 2027-04-28
   - league_id: 179
     name: "Premiership"
     country: "Scotland"
@@ -1694,15 +1763,16 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: two_legged
     reserves: barred
-    final_phase: "Tras 33 jornadas, división en mitad superior e inferior (6 y 6) con 5 jornadas más"
+    final_phase: "Tras 33 jornadas, dos mitades de seis con cinco jornadas más y todos los puntos; el 11.º juega la permanencia contra el ganador de las rondas entre el 2.º, 3.º y 4.º del Championship, a ida y vuelta"
     feeds:
       - {to: "Scottish Championship", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "SPFL", url: "https://spfl.co.uk"}
-    review_by: 2027-04-24
+    review_by: 2027-04-02
   - league_id: 286
     name: "Super Liga"
     country: "Serbia"
@@ -1716,14 +1786,16 @@ competitions:
     scope: national
     format: league_then_split
     reserves: barred
-    final_phase: "Tras la fase regular (14 equipos, ida y vuelta), grupo campeonato (6) y grupo descenso (8)"
+    final_phase: "Tras la fase regular (14 equipos, ida y vuelta), grupo por el título (6) y grupo de descenso (8), con todos los puntos; bajan los cuatro últimos"
     feeds:
       - {to: "Serbian First League", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Superliga Srbije", url: "https://www.superliga.rs"}
-    review_by: 2027-04-17
+    changes:
+      - {season: 2026, what: "14 clubes con cuatro descensos, porque la liga baja a 12 en 2027-28."}
+    review_by: 2027-04-02
     unconfirmed: ["organiser", "source"]
     note: "2026-27 con 14 equipos y cuatro descensos directos; la liga se reduce a 12 clubes desde 2027-28."
   - league_id: 506
@@ -1738,12 +1810,14 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: allowed
+    final_phase: "El 1.º sube y el 2.º juega por subir, a ida y vuelta, contra el 11.º de la Niké liga"
     feeds:
       - {to: "Slovak First Football League", via: promotion}
       - {to: "3. liga", via: relegation}
     source: {publisher: "Slovenský futbalový zväz", url: "https://www.futbalsfz.sk"}
-    review_by: 2027-05-28
+    review_by: 2027-04-28
     unconfirmed: ["organiser", "reserves"]
   - league_id: 332
     name: "Super Liga"
@@ -1757,14 +1831,15 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: mixed
     reserves: barred
-    final_phase: "Tras 22 jornadas, grupo campeonato (1º-6º) y grupo descenso (7º-12º)"
+    final_phase: "Tras 22 jornadas, grupo por el título (1-6) y grupo de descenso (7-12), con todos los puntos; el 11.º juega la permanencia a ida y vuelta contra el 2.º de la segunda división"
     feeds:
       - {to: "2. liga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Únia ligových klubov", url: "https://www.nikeliga.sk"}
-    review_by: 2027-03-13
+    review_by: 2027-04-02
     note: "12 equipos; Dukla Banská Bystrica asciende, Tatran Prešov desciende; parón invernal 13-dic-2026 a 7-feb-2027."
   - league_id: 288
     name: "Premier Soccer League"
@@ -1778,12 +1853,13 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    final_phase: "El 15.º juega la permanencia en una liguilla de tres, a ida y vuelta, con dos clubes de la segunda división; el 16.º desciende"
     feeds:
       - {to: "Motsepe Foundation Championship", via: relegation}
       - {to: "CAF Champions League", via: qualification}
       - {to: "CAF Confederation Cup", via: qualification}
     source: {publisher: "Premier Soccer League", url: "https://www.psl.co.za"}
-    review_by: 2027-06-05
+    review_by: 2027-04-28
   - league_id: 292
     name: "K League 1"
     country: "South-Korea"
@@ -1803,7 +1879,9 @@ competitions:
       - {to: "AFC Champions League Elite", via: qualification}
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "K League", url: "https://www.kleague.com"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Pasa de 12 a 14 clubes."}
+    review_by: 2027-02-27
     note: "2026: Gimcheon Sangmu desciende obligatoriamente (traslado del equipo militar); la K League 1 pasa a 14 equipos en 2027."
   - league_id: 293
     name: "K League 2"
@@ -1823,7 +1901,9 @@ competitions:
       - {to: "K League 1", via: promotion}
       - {to: "K3 League", via: relegation}
     source: {publisher: "K League", url: "https://www.kleague.com"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2026, what: "17 clubes y hasta cuatro ascensos, por la ampliación de la primera división."}
+    review_by: 2027-02-27
     unconfirmed: ["legs"]
     note: "2026: 17 equipos (entran Gimhae, Yongin, Paju); hasta 4 ascensos por la ampliación de K1; el 17º juega play-off con el campeón de K3."
   - league_id: 140
@@ -1846,7 +1926,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Supercopa de España", via: winner}
     source: {publisher: "LaLiga", url: "https://www.laliga.com"}
-    review_by: 2027-06-13
+    review_by: 2027-07-30
   - league_id: 141
     name: "Segunda División"
     country: "Spain"
@@ -1867,7 +1947,7 @@ competitions:
       - {to: "Primera División", via: promotion}
       - {to: "Primera Federación", via: relegation}
     source: {publisher: "LaLiga", url: "https://www.laliga.com"}
-    review_by: 2027-06-20
+    review_by: 2027-04-28
     note: "Los filiales pueden jugarla pero no ascender a Primera."
   - league_id: 113
     name: "Allsvenskan"
@@ -1887,7 +1967,7 @@ competitions:
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Svensk Elitfotboll", url: "https://allsvenskan.se"}
-    review_by: 2027-01-20
+    review_by: 2027-03-27
     note: "Las rondas 'Semi-finals/Final' del proveedor son probablemente el play-off de permanencia (14º vs 3º de Superettan)."
   - league_id: 549
     name: "Damallsvenskan"
@@ -1905,7 +1985,7 @@ competitions:
       - {to: "Elitettan", via: relegation}
       - {to: "UEFA Women's Champions League", via: qualification}
     source: {publisher: "Svenska Fotbollförbundet", url: "https://www.svenskfotboll.se"}
-    review_by: 2027-01-20
+    review_by: 2027-03-27
     note: "2026: 14 equipos; 13º y 14º descienden, 12º juega play-off con Elitettan."
   - league_id: 114
     name: "Superettan"
@@ -1923,7 +2003,7 @@ competitions:
       - {to: "Allsvenskan", via: promotion}
       - {to: "Ettan", via: relegation}
     source: {publisher: "Svensk Elitfotboll", url: "https://www.superettan.se"}
-    review_by: 2027-01-20
+    review_by: 2027-03-27
     unconfirmed: ["source"]
   - league_id: 207
     name: "Super League"
@@ -1937,15 +2017,16 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_split
+    legs: two_legged
     reserves: barred
-    final_phase: "Tras 33 jornadas, grupo campeonato (6) y grupo descenso (6) con 5 jornadas más"
+    final_phase: "Tras 33 jornadas, grupo por el título (1-6) y grupo de descenso (7-12) con cinco jornadas más y todos los puntos; el 11.º juega la Barrage, a ida y vuelta, contra el 2.º de la Challenge League"
     feeds:
       - {to: "Challenge League", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
       - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Swiss Football League", url: "https://www.sfl.ch"}
-    review_by: 2027-05-08
+    review_by: 2027-04-02
   - league_id: 296
     name: "Thai League 1"
     country: "Thailand"
@@ -1966,7 +2047,7 @@ competitions:
       - {to: "ASEAN Club Championship", via: qualification}
       - {to: "Thailand Champions Cup", via: winner}
     source: {publisher: "Thai League", url: "https://thaileague.co.th"}
-    review_by: 2027-06-13
+    review_by: 2027-08-20
     unconfirmed: ["aka", "reserves"]
   - league_id: 204
     name: "1. Lig"
@@ -1980,13 +2061,13 @@ competitions:
     pyramid: men
     scope: national
     format: league_then_playoffs
-    final_phase: "Campeón y subcampeón ascienden; play-off entre los siguientes clasificados por la tercera plaza"
+    legs: mixed
+    final_phase: "Los dos primeros ascienden; play-off por la tercera plaza: 4.º-7.º y 5.º-6.º a partido único, los ganadores a ida y vuelta, y final a partido único contra el 3.º"
     feeds:
       - {to: "Süper Lig", via: promotion}
       - {to: "TFF 2. Lig", via: relegation}
     source: {publisher: "TFF", url: "https://www.tff.org"}
-    review_by: 2027-05-22
-    unconfirmed: ["final_phase", "legs"]
+    review_by: 2027-04-28
   - league_id: 203
     name: "Süper Lig"
     country: "Turkey"
@@ -2007,7 +2088,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Turkish Super Cup", via: qualification}
     source: {publisher: "TFF", url: "https://www.tff.org"}
-    review_by: 2027-06-06
+    review_by: 2027-07-30
   - league_id: 253
     name: "Major League Soccer"
     country: "USA"
@@ -2028,8 +2109,11 @@ competitions:
       - {to: "Leagues Cup", via: qualification}
       - {to: "Campeones Cup", via: winner}
     source: {publisher: "Major League Soccer", url: "https://www.mlssoccer.com"}
-    review_by: 2027-01-20
-    note: "Cambio a calendario verano-primavera: en 2027 'sprint season' de 14 partidos; desde 2027-28, 5 divisiones y playoffs de 16."
+    changes:
+      - {season: 2027, what: "Temporada corta: 14 partidos contra los de su conferencia, del 19-21 de febrero al 8 de mayo; pasan los ocho primeros de cada conferencia a eliminatorias a un partido, sin ronda wild card ni series al mejor de tres.", source: "https://www.mlssoccer.com/2027mlssprintseason/faq"}
+      - {season: 2028, what: "La temporada 2027-28 empieza en julio de 2027: cinco divisiones, una tabla única y play-offs de 16.", source: "https://www.mlssoccer.com/news/mls-announces-new-competition-format-for-the-2027-28-mls-season"}
+    review_by: 2027-02-19
+    note: "Cambia a calendario de verano a primavera: 2027 es una temporada corta y 2027-28 empieza en julio. La clave de temporada del proveedor para 2027-28 puede chocar con la de 2027."
   - league_id: 254
     name: "NWSL Women"
     country: "USA"
@@ -2048,7 +2132,7 @@ competitions:
       - {to: "CONCACAF W Champions Cup", via: qualification}
       - {to: "NWSL Challenge Cup", via: qualification}
     source: {publisher: "NWSL", url: "https://www.nwslsoccer.com"}
-    review_by: 2027-11-14
+    review_by: 2027-02-12
     unconfirmed: ["final_phase", "legs"]
     note: "2027: 16 equipos, 30 jornadas (11-feb a 31-oct), playoffs 5-14 nov, pausa de 7 semanas por el Mundial; 18 equipos desde 2028."
   - league_id: 255
@@ -2066,7 +2150,7 @@ competitions:
     legs: single
     final_phase: "Playoffs de 16 equipos (8 por conferencia) a partido único hasta la final"
     source: {publisher: "United Soccer League", url: "https://www.uslchampionship.com"}
-    review_by: 2027-01-20
+    review_by: 2027-02-12
     unconfirmed: ["feeds"]
     note: "Las rondas 'Group Stage' del proveedor no encajan con la liga; verificar si mezcla la USL Cup."
   - league_id: 333
@@ -2081,7 +2165,9 @@ competitions:
     pyramid: men
     scope: national
     format: league
+    legs: two_legged
     reserves: barred
+    final_phase: "El 13.º y el 14.º juegan la permanencia, a ida y vuelta, contra el 4.º y el 3.º de la segunda división"
     feeds:
       - {to: "Ukrainian First League", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
@@ -2089,7 +2175,7 @@ competitions:
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Ukrainian Super Cup", via: winner}
     source: {publisher: "Ukrainian Premier League", url: "https://upl.ua"}
-    review_by: 2027-06-18
+    review_by: 2027-04-28
   - league_id: 303
     name: "Division 1"
     country: "United-Arab-Emirates"
@@ -2105,7 +2191,7 @@ competitions:
     feeds:
       - {to: "UAE Pro League", via: promotion}
     source: {publisher: "UAE Football Association", url: "https://www.uaefa.ae"}
-    review_by: 2027-01-17
+    review_by: 2027-08-20
     unconfirmed: ["organiser", "source"]
   - league_id: 301
     name: "Pro League"
@@ -2126,7 +2212,7 @@ competitions:
       - {to: "AFC Champions League Two", via: qualification}
       - {to: "UAE Super Cup", via: winner}
     source: {publisher: "UAE Pro League", url: "https://www.uaeproleague.ae"}
-    review_by: 2027-03-07
+    review_by: 2027-08-20
     unconfirmed: ["reserves", "source"]
   - league_id: 268
     name: "Primera División"
@@ -2148,7 +2234,9 @@ competitions:
       - {to: "Copa Sudamericana", via: qualification}
       - {to: "Supercopa Uruguaya", via: winner}
     source: {publisher: "Asociación Uruguaya de Fútbol", url: "https://www.auf.org.uy"}
-    review_by: 2027-02-20
+    changes:
+      - {season: 2027, what: "Sin Torneo Intermedio; un torneo inicial de dos series de ocho con final única el 14 de marzo, cuyos puntos cuentan en la tabla anual; empieza el 22 de enero.", official: false}
+    review_by: 2027-01-22
     unconfirmed: ["format", "legs"]
     note: "Nuevo nombre de la Primera División desde 2025 (16 equipos). La ronda 'Inicial' 2027 del proveedor no se pudo verificar; formato descrito es el de 2026."
   - league_id: 269
@@ -2169,7 +2257,7 @@ competitions:
       - {to: "Liga AUF Uruguaya", via: promotion}
       - {to: "Primera División Amateur", via: relegation}
     source: {publisher: "Asociación Uruguaya de Fútbol", url: "https://www.auf.org.uy"}
-    review_by: 2027-01-20
+    review_by: 2027-01-22
     unconfirmed: ["feeds"]
     note: "2026: 14 equipos, los 2 últimos descienden directo; se rechazó ampliar a 16 equipos en 2027."
   - league_id: 299
@@ -2192,7 +2280,9 @@ competitions:
       - {to: "Copa Libertadores", via: qualification}
       - {to: "Copa Sudamericana", via: qualification}
     source: {publisher: "Liga FUTVE", url: "https://www.ligafutve.org"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "Desaparecen los dos cuadrangulares: los ocho mejores de cada torneo juegan llaves de ida y vuelta.", source: "https://ligafutve.org/clubes-aprueban-el-formato-de-competicion-de-la-temporada-2027-de-la-liga-futve/"}
+    review_by: 2027-01-21
     unconfirmed: ["source"]
     note: "2026: 14 equipos a una vuelta por torneo; la tabla acumulada define plazas continentales restantes y el descenso (último)."
   - league_id: 130
@@ -2210,7 +2300,7 @@ competitions:
       - {to: "Supercopa Argentina", via: winner}
       - {to: "Recopa de Campeones", via: winner}
     source: {publisher: "Asociación del Fútbol Argentino", url: "https://www.afa.com.ar"}
-    review_by: 2027-01-20
+    review_by: 2027-02-20
     unconfirmed: ["aka"]
     note: "Partidos únicos en sede neutral; desde 2026 el campeón también juega la nueva Recopa de Campeones de la AFA."
   - league_id: 810
@@ -2226,7 +2316,7 @@ competitions:
     feeds:
       - {to: "Recopa de Campeones", via: winner}
     source: {publisher: "Asociación del Fútbol Argentino", url: "https://www.afa.com.ar"}
-    review_by: 2027-01-20
+    review_by: 2027-02-20
     note: "Campeón de la Copa Argentina contra el campeón de liga (Trofeo de Campeones); el ganador entra a la Recopa de Campeones desde 2026."
   - league_id: 1178
     name: "Super Copa International"
@@ -2241,7 +2331,7 @@ competitions:
     feeds:
       - {to: "Recopa de Campeones", via: winner}
     source: {publisher: "Asociación del Fútbol Argentino", url: "https://www.afa.com.ar"}
-    review_by: 2027-01-20
+    review_by: 2027-02-20
     note: "Campeón de la tabla anual contra el ganador del Trofeo de Campeones; edición 2026: Rosario Central 3-1 Estudiantes."
   - league_id: 517
     name: "Trofeo de Campeones de la Superliga"
@@ -2257,7 +2347,7 @@ competitions:
       - {to: "Supercopa Argentina", via: winner}
       - {to: "Supercopa Internacional", via: winner}
     source: {publisher: "Liga Profesional de Fútbol", url: "https://www.ligaprofesional.ar"}
-    review_by: 2027-01-20
+    review_by: 2027-02-20
     unconfirmed: ["source"]
     note: "Campeón del Apertura contra campeón del Clausura; 2026: Belgrano-River, 19-dic en el Kempes de Córdoba."
   - league_id: 874
@@ -2271,7 +2361,7 @@ competitions:
     format: knockout
     legs: single
     source: {publisher: "Football Australia", url: "https://australiacup.com.au"}
-    review_by: 2027-01-20
+    review_by: 2027-08-20
     unconfirmed: ["feeds"]
     note: "Clubes de A-League más clubes de federaciones estatales que llegan por fases previas."
   - league_id: 1202
@@ -2286,7 +2376,7 @@ competitions:
     legs: single
     final_phase: "Cuartos, semifinales y gran final a partido único"
     source: {publisher: "Football Australia", url: "https://australianchampionship.com.au"}
-    review_by: 2027-01-20
+    review_by: 2027-08-20
     unconfirmed: ["feeds", "kind"]
     note: "2026, segunda edición: 16 clubes en 4 grupos (2 Foundation Clubs y 2 clasificados vía NPL por grupo)."
   - league_id: 220
@@ -2302,7 +2392,7 @@ competitions:
     feeds:
       - {to: "UEFA Europa League", via: qualification}
     source: {publisher: "Österreichischer Fußball-Bund", url: "https://www.oefb.at"}
-    review_by: 2027-02-24
+    review_by: 2027-08-20
     unconfirmed: ["reserves"]
   - league_id: 147
     name: "Cup"
@@ -2318,7 +2408,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Supercoupe de Belgique", via: winner}
     source: {publisher: "Royal Belgian Football Association", url: "https://www.rbfa.be"}
-    review_by: 2027-02-17
+    review_by: 2027-08-20
     unconfirmed: ["legs", "reserves"]
     note: "Semifinales tradicionalmente a ida y vuelta y final única."
   - league_id: 519
@@ -2332,7 +2422,7 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "Pro League", url: "https://www.proleague.be"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Edición 2026 jugada el 31-jul en el Jan Breydel: Club Brujas-Union SG, ganó la Union por penales."
   - league_id: 73
     name: "Copa Do Brasil"
@@ -2348,7 +2438,9 @@ competitions:
       - {to: "CONMEBOL Libertadores", via: qualification}
       - {to: "Supercopa do Brasil", via: winner}
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2027, what: "128 clubes en vez de 126; las cuatro primeras fases, sorteadas por cercanía y a partido único con penales tras el empate; las semifinales tienen su propio sorteo.", source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf"}
+    review_by: 2027-01-27
     unconfirmed: ["legs"]
     note: "Desde 2026: 126 clubes, fases iniciales a partido único, de la 5.ª fase a semis ida y vuelta y final única; 2027 arranca en enero."
   - league_id: 632
@@ -2362,7 +2454,9 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
-    review_by: 2027-02-07
+    changes:
+      - {season: 2027, what: "Flamengo, campeón de la Série A, contra Palmeiras, campeón de la Copa do Brasil, el 24 de enero, a partido único.", source: "https://www.cbf.com.br/futebol-brasileiro/noticias/supercopa-masculino/a/supercopa-rei-2027-esta-definida-flamengo-x-palmeiras"}
+    review_by: 2027-01-19
     note: "Campeón del Brasileirão contra campeón de la Copa do Brasil."
   - league_id: 267
     name: "Copa Chile"
@@ -2380,7 +2474,7 @@ competitions:
       - {to: "CONMEBOL Sudamericana", via: qualification}
       - {to: "Supercopa de Chile", via: winner}
     source: {publisher: "ANFP", url: "https://www.campeonatochileno.cl"}
-    review_by: 2027-01-20
+    review_by: 2027-01-29
     unconfirmed: ["legs"]
     note: "2026: campeón Universidad de Chile (penales a Colo-Colo en Rancagua); juega repechaje de Libertadores ante el 3.º de liga."
   - league_id: 527
@@ -2395,7 +2489,7 @@ competitions:
     legs: single
     final_phase: "Semifinales y final a partido único"
     source: {publisher: "ANFP", url: "https://www.campeonatochileno.cl"}
-    review_by: 2027-02-03
+    review_by: 2027-01-19
     unconfirmed: ["legs"]
     note: "Formato de 4 equipos desde 2026. Para 2027: Colo-Colo, U de Chile, Coquimbo y U Católica; fechas y sede por confirmar."
   - league_id: 241
@@ -2412,7 +2506,9 @@ competitions:
     feeds:
       - {to: "CONMEBOL Sudamericana", via: qualification}
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co"}
-    review_by: 2027-01-20
+    changes:
+      - {season: 2026, what: "Octavos y cuartos a partido único (decisión del 19 de agosto, tras el terremoto); el campeón va a la Sudamericana y ya no a la Libertadores."}
+    review_by: 2027-05-05
     unconfirmed: ["source"]
     note: "2026: 36 clubes; octavos y cuartos pasaron a partido único tras el terremoto (decisión del 19-ago); el campeón va a la Sudamericana 2027."
   - league_id: 713
@@ -2426,7 +2522,7 @@ competitions:
     format: knockout
     legs: two_legged
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co"}
-    review_by: 2027-01-20
+    review_by: 2027-01-19
     unconfirmed: ["source"]
     note: "Campeones del Apertura y del Finalización del año anterior, a ida y vuelta."
   - league_id: 121
@@ -2442,7 +2538,7 @@ competitions:
     feeds:
       - {to: "UEFA Europa League", via: qualification}
     source: {publisher: "Dansk Boldspil-Union", url: "https://www.dbu.dk"}
-    review_by: 2027-03-16
+    review_by: 2027-08-20
     unconfirmed: ["aka"]
     note: "Semifinales a ida y vuelta y final única."
   - league_id: 714
@@ -2459,7 +2555,7 @@ competitions:
       - {to: "CAF Confederation Cup", via: qualification}
       - {to: "Egyptian Super Cup", via: winner}
     source: {publisher: "Egyptian Football Association", url: "https://www.efa.com.eg"}
-    review_by: 2027-01-24
+    review_by: 2027-02-28
     unconfirmed: ["source"]
   - league_id: 895
     name: "League Cup"
@@ -2468,15 +2564,14 @@ competitions:
     aka: ["Egyptian League Cup", "Copa de la Liga de Egipto", "Kaas Asimat Masr"]
     kind: league_cup
     confederation: CAF
-    organiser: "Egyptian Football Association"
+    organiser: "Asociación de Clubes de Egipto (رابطة الأندية المصرية المحترفة)"
     format: groups_then_knockout
-    legs: single
-    final_phase: "Cuartos de final, semifinales y final"
+    legs: mixed
+    final_phase: "Cuatro grupos de cinco; los dos primeros, a cuartos y semifinales a ida y vuelta; tercer puesto y final a partido único"
     feeds:
       - {to: "Egyptian Super Cup", via: winner}
-    source: {publisher: "Egyptian Football Association", url: "https://www.efa.com.eg"}
-    review_by: 2027-03-02
-    unconfirmed: ["legs", "official", "organiser", "source"]
+    source: {publisher: "Egyptian Clubs Association", url: "https://www.egyptianproleague.com"}
+    review_by: 2027-08-20
     note: "2026-27: 20 equipos en 4 grupos de 5; pasan los dos primeros a cuartos."
   - league_id: 539
     name: "Super Cup"
@@ -2490,7 +2585,7 @@ competitions:
     legs: single
     final_phase: "Semifinales, tercer puesto y final"
     source: {publisher: "Egyptian Football Association", url: "https://www.efa.com.eg"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     unconfirmed: ["source"]
     note: "Formato de 4 equipos en EAU (campeón de liga, de Copa, de Copa de la Liga y Pyramids por invitación en 2025)."
   - league_id: 528
@@ -2504,7 +2599,7 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "The Football Association", url: "https://www.thefa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Campeón de la Premier League contra campeón de la FA Cup, en Wembley."
   - league_id: 46
     name: "EFL Trophy"
@@ -2517,9 +2612,9 @@ competitions:
     format: groups_then_knockout
     legs: single
     reserves: allowed
-    final_phase: "Eliminatorias a partido único y final en Wembley"
+    final_phase: "Dieciséis grupos de cuatro, con penales y un punto extra tras cada empate; pasan los dos primeros; eliminatorias a partido único"
     source: {publisher: "English Football League", url: "https://www.efl.com"}
-    review_by: 2027-01-26
+    review_by: 2027-08-20
     note: "Desde 2026-27 se patrocina como Jersey Mike's Trophy; clubes de League One y League Two más 16 equipos sub-21 de academias."
   - league_id: 45
     name: "FA Cup"
@@ -2535,7 +2630,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "FA Community Shield", via: winner}
     source: {publisher: "The Football Association", url: "https://www.thefa.com"}
-    review_by: 2027-01-25
+    review_by: 2027-08-14
     unconfirmed: ["official"]
     note: "Sin repeticiones desde la primera ronda propia (2024-25); en las rondas de clasificación se mantienen."
   - league_id: 47
@@ -2549,7 +2644,7 @@ competitions:
     format: knockout
     legs: single
     source: {publisher: "The Football Association", url: "https://www.thefa.com"}
-    review_by: 2027-01-30
+    review_by: 2027-08-20
     note: "Clubes de los niveles 1-4 del sistema no profesional (National League a nivel 4); final en Wembley."
   - league_id: 48
     name: "League Cup"
@@ -2564,7 +2659,7 @@ competitions:
     feeds:
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "English Football League", url: "https://www.efl.com"}
-    review_by: 2027-02-16
+    review_by: 2027-08-14
     note: "Semifinales a ida y vuelta; final única en Wembley."
   - league_id: 66
     name: "Coupe de France"
@@ -2581,7 +2676,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Trophée des Champions", via: winner}
     source: {publisher: "Fédération Française de Football", url: "https://www.fff.fr"}
-    review_by: 2027-01-20
+    review_by: 2027-08-14
   - league_id: 526
     name: "Trophée des Champions"
     country: "France"
@@ -2593,7 +2688,7 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "Ligue de Football Professionnel", url: "https://www.lfp.fr"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Campeón de Ligue 1 contra campeón de la Coupe de France."
   - league_id: 81
     name: "DFB Pokal"
@@ -2610,7 +2705,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "DFL-Supercup", via: winner}
     source: {publisher: "Deutscher Fußball-Bund", url: "https://www.dfb.de"}
-    review_by: 2027-02-16
+    review_by: 2027-08-14
     note: "Final única en el Olympiastadion de Berlín."
   - league_id: 529
     name: "Super Cup"
@@ -2623,7 +2718,7 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "Deutsche Fußball Liga", url: "https://www.dfl.de"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Campeón de la Bundesliga contra campeón de la DFB-Pokal."
   - league_id: 545
     name: "AIFF Super Cup"
@@ -2639,7 +2734,7 @@ competitions:
     feeds:
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "All India Football Federation", url: "https://www.the-aiff.com"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Temporada del proveedor = edición 2025-26 en Goa (16 equipos ISL e I-League); campeón FC Goa, a la previa de la ACL Two 2026-27."
   - league_id: 137
     name: "Coppa Italia"
@@ -2657,7 +2752,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Supercoppa Italiana", via: winner}
     source: {publisher: "Lega Serie A", url: "https://www.legaseriea.it"}
-    review_by: 2027-02-17
+    review_by: 2027-08-14
     unconfirmed: ["reserves"]
   - league_id: 547
     name: "Super Cup"
@@ -2669,9 +2764,9 @@ competitions:
     organiser: "Lega Serie A"
     format: single_match
     legs: single
-    final_phase: "partido único entre campeón de Serie A y campeón de Coppa Italia"
+    final_phase: "Partido único entre el campeón de Serie A y el de Coppa Italia (si es el mismo, el finalista de la Copa): prórroga y penales si hay empate"
     source: {publisher: "Lega Serie A", url: "https://www.legaseriea.it"}
-    review_by: 2027-01-05
+    review_by: 2027-08-01
     note: "Edición 2026: vuelve a Italia y a partido único (Inter-Lazio, San Siro, 22-dic-2026) tras tres ediciones a cuatro equipos en Arabia Saudí."
   - league_id: 102
     name: "Emperor Cup"
@@ -2688,7 +2783,7 @@ competitions:
       - {to: "AFC Champions League Elite", via: qualification}
       - {to: "Japanese Super Cup", via: winner}
     source: {publisher: "Japan Football Association", url: "https://www.jfa.jp"}
-    review_by: 2027-01-06
+    review_by: 2027-08-20
     unconfirmed: ["feeds"]
     note: "106.ª edición: 88 equipos, del 19-ago-2026 a la final del 1-ene-2027 (el proveedor corta el 23-dic, día de cuartos)."
   - league_id: 101
@@ -2703,7 +2798,7 @@ competitions:
     legs: mixed
     final_phase: "Prime Round: cuartos y semifinales ida y vuelta, final única en sede neutral"
     source: {publisher: "J.League", url: "https://www.jleague.jp"}
-    review_by: 2027-04-11
+    review_by: 2027-08-20
     note: "Primera edición 2026/27 en calendario otoño-primavera: 1.ª ronda a partido único (58 clubes J1-J3), semifinales en marzo 2027."
   - league_id: 857
     name: "Campeón de Campeones"
@@ -2717,7 +2812,7 @@ competitions:
     legs: single
     final_phase: "partido único entre los campeones del Apertura y del Clausura"
     source: {publisher: "Liga MX", url: "https://ligamx.net"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
   - league_id: 90
     name: "KNVB Beker"
     country: "Netherlands"
@@ -2734,7 +2829,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Johan Cruijff Schaal", via: winner}
     source: {publisher: "KNVB", url: "https://www.knvb.nl"}
-    review_by: 2027-01-26
+    review_by: 2027-08-14
   - league_id: 543
     name: "Super Cup"
     country: "Netherlands"
@@ -2747,7 +2842,7 @@ competitions:
     legs: single
     final_phase: "partido único entre campeón de Eredivisie y campeón de la KNVB Beker"
     source: {publisher: "KNVB", url: "https://www.knvb.nl"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
   - league_id: 550
     name: "Super Cup"
     country: "Portugal"
@@ -2760,7 +2855,7 @@ competitions:
     legs: single
     final_phase: "partido único entre campeón de liga y campeón de la Taça de Portugal"
     source: {publisher: "Federação Portuguesa de Futebol", url: "https://www.fpf.pt"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Edición 2026: FC Porto - Torreense en Coimbra, 1-ago-2026."
   - league_id: 97
     name: "Taça da Liga"
@@ -2773,9 +2868,9 @@ competitions:
     format: knockout
     legs: single
     reserves: barred
-    final_phase: "cuartos a partido único y Final Four (semifinales y final) en sede única"
+    final_phase: "Cuartos y Final Four a partido único: penales tras el empate a los 90 minutos, sin prórroga"
     source: {publisher: "Liga Portugal", url: "https://www.ligaportugal.pt"}
-    review_by: 2027-01-20
+    review_by: 2027-08-20
     note: "Desde 2024-25 formato reducido a 8 clubes: cuartos y Final Four."
   - league_id: 96
     name: "Taça de Portugal"
@@ -2786,14 +2881,14 @@ competitions:
     confederation: UEFA
     organiser: "Federação Portuguesa de Futebol"
     format: knockout
-    legs: mixed
+    legs: single
     reserves: barred
-    final_phase: "eliminatorias a partido único, semifinales ida y vuelta y final en el Jamor"
+    final_phase: "Todas las eliminatorias a partido único, también las semifinales, en campo neutral; final en el Jamor"
     feeds:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Supertaça Cândido de Oliveira", via: winner}
     source: {publisher: "Federação Portuguesa de Futebol", url: "https://www.fpf.pt"}
-    review_by: 2027-01-20
+    review_by: 2027-08-14
   - league_id: 824
     name: "Emir Cup"
     country: "Qatar"
@@ -2804,11 +2899,11 @@ competitions:
     organiser: "Qatar Football Association"
     format: knockout
     legs: single
-    final_phase: "eliminatorias a partido único hasta la final"
+    final_phase: "Ronda previa entre los ocho clubes de segunda (1 y 2 de enero de 2027, penales tras el empate) y después eliminatorias a partido único hasta la final"
     feeds:
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "Qatar Football Association", url: "https://www.qfa.qa"}
-    review_by: 2027-01-20
+    review_by: 2027-01-04
     unconfirmed: ["feeds", "source"]
   - league_id: 677
     name: "QSL Cup"
@@ -2822,7 +2917,7 @@ competitions:
     legs: single
     final_phase: "tabla única (4 partidos por equipo), los 8 mejores a cuartos a partido único; empate a penales sin prórroga"
     source: {publisher: "Qatar Stars League", url: "https://qsl.qa"}
-    review_by: 2027-01-21
+    review_by: 2027-08-20
     note: "2026-27: 19 equipos (11 de Stars League, Al Sadd se retiró, y 8 de segunda división), divididos en 5 niveles."
   - league_id: 825
     name: "Qatar Cup"
@@ -2836,7 +2931,7 @@ competitions:
     legs: single
     final_phase: "semifinales y final a partido único entre los cuatro primeros de la liga"
     source: {publisher: "Qatar Stars League", url: "https://qsl.qa"}
-    review_by: 2027-01-20
+    review_by: 2027-08-20
     unconfirmed: ["kind"]
     note: "La edición 2026 (temporada 2025-26) se reprogramó dentro del calendario 2026-27; por eso el proveedor la marca como temporada 2025."
   - league_id: 504
@@ -2854,7 +2949,7 @@ competitions:
       - {to: "Saudi Super Cup", via: qualification}
       - {to: "AFC Champions League Elite", via: qualification}
     source: {publisher: "Saudi Arabian Football Federation", url: "https://www.saff.com.sa"}
-    review_by: 2027-01-20
+    review_by: 2027-08-20
     unconfirmed: ["feeds"]
   - league_id: 826
     name: "Super Cup"
@@ -2866,9 +2961,9 @@ competitions:
     organiser: "Saudi Arabian Football Federation"
     format: knockout
     legs: single
-    final_phase: "semifinales y final a partido único (cuatro equipos) en sede única"
+    final_phase: "Semifinales y final a partido único, con penales tras el empate a los 90 minutos"
     source: {publisher: "Saudi Arabian Football Federation", url: "https://www.saff.com.sa"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "2026-27 en Kuwait, 19-23 dic 2026: Al Ahli, Al Qadsiah, Al Nassr y Al Kholood (el proveedor solo cubre hasta el 20-dic)."
   - league_id: 182
     name: "Challenge Cup"
@@ -2883,7 +2978,7 @@ competitions:
     reserves: allowed
     final_phase: "tabla única de 40 clubes (6 partidos), 22 pasan a dieciseisavos con los del Championship; eliminatorias a partido único"
     source: {publisher: "SPFL", url: "https://spfl.co.uk"}
-    review_by: 2027-01-26
+    review_by: 2027-08-20
     unconfirmed: ["legs"]
     note: "2026-27 nuevo formato con fase liga: League One, League Two, 10 equipos B de Premiership y 10 invitados Highland/Lowland."
   - league_id: 181
@@ -2901,7 +2996,7 @@ competitions:
     feeds:
       - {to: "UEFA Europa League", via: qualification}
     source: {publisher: "Scottish Football Association", url: "https://www.scottishfa.co.uk"}
-    review_by: 2027-01-30
+    review_by: 2027-08-14
     unconfirmed: ["reserves"]
   - league_id: 185
     name: "League Cup"
@@ -2915,7 +3010,7 @@ competitions:
     legs: single
     final_phase: "8 grupos de 5; ganadores y 3 mejores segundos se unen a los 5 clubes europeos; eliminatorias a partido único, final el 13-dic"
     source: {publisher: "SPFL", url: "https://spfl.co.uk"}
-    review_by: 2027-01-20
+    review_by: 2027-08-20
     note: "Incluye 3 clubes no SPFL (campeón Lowland, campeón y subcampeón Highland). Empates en grupos van a penales con punto extra."
   - league_id: 294
     name: "FA Cup"
@@ -2932,7 +3027,7 @@ competitions:
       - {to: "AFC Champions League Elite", via: qualification}
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "Korea Football Association", url: "https://www.kfa.or.kr"}
-    review_by: 2027-01-20
+    review_by: 2027-05-19
     unconfirmed: ["feeds"]
     note: "Edición 2026-27 de transición: del 20-jun-2026 a la final del 5-jun-2027 (el proveedor solo muestra hasta agosto 2026)."
   - league_id: 143
@@ -2951,7 +3046,7 @@ competitions:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "Supercopa de España", via: winner}
     source: {publisher: "Real Federación Española de Fútbol", url: "https://rfef.es"}
-    review_by: 2027-01-20
+    review_by: 2027-08-14
   - league_id: 556
     name: "Super Cup"
     country: "Spain"
@@ -2962,9 +3057,9 @@ competitions:
     organiser: "Real Federación Española de Fútbol"
     format: knockout
     legs: single
-    final_phase: "semifinales y final a partido único entre cuatro equipos"
+    final_phase: "Semifinales y final a partido único en Estambul (2, 3 y 6 de febrero de 2027): penales tras el empate a los 90 minutos, sin prórroga"
     source: {publisher: "Real Federación Española de Fútbol", url: "https://rfef.es"}
-    review_by: 2027-02-16
+    review_by: 2027-02-02
     note: "Edición 2027 en Estambul, 2-7 feb 2027: primera vez fuera de Arabia Saudí desde 2022."
   - league_id: 551
     name: "Super Cup"
@@ -2976,9 +3071,9 @@ competitions:
     organiser: "Türkiye Futbol Federasyonu"
     format: knockout
     legs: single
-    final_phase: "semifinales y final a partido único (cuatro equipos)"
+    final_phase: "Semifinales y final a partido único en campo neutral: prórroga y penales si hay empate"
     source: {publisher: "Türkiye Futbol Federasyonu", url: "https://www.tff.org"}
-    review_by: 2027-01-18
+    review_by: 2027-01-04
     unconfirmed: ["format"]
   - league_id: 206
     name: "Türkiye Kupası"
@@ -2989,13 +3084,16 @@ competitions:
     confederation: UEFA
     organiser: "Türkiye Futbol Federasyonu"
     format: knockout
-    final_phase: "eliminatorias hasta la final"
+    legs: mixed
+    final_phase: "Eliminatorias a partido único, semifinales a ida y vuelta y final única"
     feeds:
       - {to: "UEFA Europa League", via: qualification}
       - {to: "TFF Süper Kupa", via: qualification}
     source: {publisher: "Türkiye Futbol Federasyonu", url: "https://www.tff.org"}
-    review_by: 2027-01-06
-    unconfirmed: ["legs", "reserves"]
+    changes:
+      - {season: 2026, what: "Desaparece la fase de grupos de las dos ediciones anteriores: vuelve a ser toda de eliminatorias."}
+    review_by: 2027-08-14
+    unconfirmed: ["reserves"]
     note: "2026-27: se elimina la fase de grupos de 2024-25 y 2025-26; vuelve a eliminación directa."
   - league_id: 257
     name: "US Open Cup"
@@ -3012,7 +3110,7 @@ competitions:
     feeds:
       - {to: "CONCACAF Champions Cup", via: qualification}
     source: {publisher: "U.S. Soccer Federation", url: "https://www.ussoccer.com"}
-    review_by: 2027-01-20
+    review_by: 2027-04-13
     unconfirmed: ["reserves"]
     note: "2026 con cuadro reducido (80 equipos) y solo parte de los clubes MLS; los 27 clubes MLS de EE. UU. vuelven en 2027."
   - league_id: 302
@@ -3023,10 +3121,11 @@ competitions:
     kind: league_cup
     confederation: AFC
     organiser: "UAE Pro League"
-    format: groups_then_knockout
+    format: league_phase_then_knockout
+    legs: single
+    final_phase: "Una tabla de 14 clubes y seis jornadas; los ocho primeros, a cuartos, semifinales y final a partido único, con penales tras el empate"
     source: {publisher: "UAE Pro League", url: "https://uaeproleague.ae"}
-    review_by: 2027-01-26
-    unconfirmed: ["final_phase", "legs"]
+    review_by: 2027-08-20
   - league_id: 560
     name: "Presidents Cup"
     country: "United-Arab-Emirates"
@@ -3042,7 +3141,7 @@ competitions:
       - {to: "AFC Champions League Two", via: qualification}
       - {to: "UAE Super Cup", via: winner}
     source: {publisher: "UAE Football Association", url: "https://www.uaefa.ae"}
-    review_by: 2027-03-14
+    review_by: 2027-08-20
     unconfirmed: ["feeds", "source"]
   - league_id: 896
     name: "Super Cup"
@@ -3056,7 +3155,7 @@ competitions:
     legs: single
     final_phase: "partido único entre campeón de liga y campeón de copa"
     source: {publisher: "UAE Pro League", url: "https://uaeproleague.ae"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Edición 2026 jugada el 29-nov: Al Ain venció a Shabab Al Ahli (el proveedor la etiqueta como 'Group Stage')."
   - league_id: 930
     name: "Copa Uruguay"
@@ -3072,7 +3171,7 @@ competitions:
     feeds:
       - {to: "Copa Libertadores", via: qualification}
     source: {publisher: "Asociación Uruguaya de Fútbol", url: "https://www.auf.org.uy"}
-    review_by: 2027-01-20
+    review_by: 2027-02-20
     unconfirmed: ["legs"]
     note: "2026: nuevo formato con 6 grupos de 4 profesionales; el campeón obtiene el cupo Uruguay 4 de Libertadores (fase 1)."
   - league_id: 842
@@ -3087,7 +3186,7 @@ competitions:
     legs: single
     final_phase: "partido único entre el campeón uruguayo y el campeón del Torneo Intermedio"
     source: {publisher: "Asociación Uruguaya de Fútbol", url: "https://www.auf.org.uy"}
-    review_by: 2027-02-07
+    review_by: 2027-01-19
     unconfirmed: ["final_phase"]
   - league_id: 1132
     name: "AFC Challenge League"
@@ -3103,7 +3202,7 @@ competitions:
     feeds:
       - {to: "AFC Champions League Two", via: winner}
     source: {publisher: "Asian Football Confederation", url: "https://www.the-afc.com"}
-    review_by: 2027-04-01
+    review_by: 2027-08-10
     note: "2026-27: previa a partido único, grupos regionales Oeste/Este; final única el 8-may-2027. One Taguig se retiró del Grupo Este."
   - league_id: 17
     name: "AFC Champions League Elite"
@@ -3121,7 +3220,9 @@ competitions:
       - {to: "FIFA Club World Cup", via: winner}
       - {to: "AFC Champions League Elite", via: winner}
     source: {publisher: "Asian Football Confederation", url: "https://www.the-afc.com"}
-    review_by: 2027-03-02
+    changes:
+      - {season: 2026, what: "Crece a 32 clubes en dos fases liga, Oeste y Este, de 16 cada una."}
+    review_by: 2027-08-10
     unconfirmed: ["format"]
     note: "2026-27: ampliada a 32 equipos en fase liga (dos ligas regionales Oeste/Este de 16); final el 1-may-2027."
   - league_id: 18
@@ -3138,7 +3239,7 @@ competitions:
     feeds:
       - {to: "AFC Champions League Elite", via: winner}
     source: {publisher: "Asian Football Confederation", url: "https://www.the-afc.com"}
-    review_by: 2027-03-03
+    review_by: 2027-08-10
     note: "Final 2026-27 programada a partido único el 15-may-2027; el campeón va a la previa de la ACL Elite 2027-28."
   - league_id: 12
     name: "CAF Champions League"
@@ -3156,7 +3257,7 @@ competitions:
       - {to: "FIFA Intercontinental Cup", via: winner}
       - {to: "FIFA Club World Cup", via: winner}
     source: {publisher: "Confédération Africaine de Football", url: "https://www.cafonline.com"}
-    review_by: 2027-02-06
+    review_by: 2027-08-10
     unconfirmed: ["legs"]
     note: "Final 2026 fue a doble partido (Sundowns-AS FAR); calendario 2026-27 fija la final entre el 9 y el 31-may-2027 sin aclarar si es única."
   - league_id: 20
@@ -3173,7 +3274,7 @@ competitions:
     feeds:
       - {to: "CAF Super Cup", via: winner}
     source: {publisher: "Confédération Africaine de Football", url: "https://www.cafonline.com"}
-    review_by: 2027-02-10
+    review_by: 2027-08-10
     unconfirmed: ["legs"]
     note: "Mismo calendario que la Champions CAF 2026-27; final entre el 9 y el 31-may-2027."
   - league_id: 533
@@ -3187,7 +3288,7 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "Confédération Africaine de Football", url: "https://www.cafonline.com"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Campeón de la Champions CAF contra campeón de la Copa Confederación."
   - league_id: 16
     name: "CONCACAF Champions League"
@@ -3203,7 +3304,7 @@ competitions:
       - {to: "FIFA Intercontinental Cup", via: winner}
       - {to: "FIFA Club World Cup", via: winner}
     source: {publisher: "Concacaf", url: "https://www.concacaf.com"}
-    review_by: 2027-01-20
+    review_by: 2027-02-03
     note: "Edición 2026: 27 equipos, eliminatorias a ida y vuelta y final única; campeón Toluca."
   - league_id: 13
     name: "CONMEBOL Libertadores"
@@ -3221,7 +3322,9 @@ competitions:
       - {to: "FIFA Intercontinental Cup", via: winner}
       - {to: "FIFA Club World Cup", via: winner}
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
-    review_by: 2027-03-10
+    changes:
+      - {season: 2027, what: "Los clubes que compartieron grupo no pueden cruzarse en octavos; el resto, como en 2026.", source: "https://cdn.conmebol.com/wp-content/uploads/2026/12/CL-ES-Manual-de-Clubes-2027-Version-Digital.pdf"}
+    review_by: 2027-02-03
     note: "Tres fases previas; los eliminados en la fase 3 previa y terceros de grupo pasan a la Sudamericana."
   - league_id: 541
     name: "CONMEBOL Recopa"
@@ -3234,8 +3337,10 @@ competitions:
     format: knockout
     legs: two_legged
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
-    review_by: 2027-03-10
-    note: "Campeón de la Libertadores 2026 contra campeón de la Sudamericana 2026, a ida y vuelta (feb-2027)."
+    changes:
+      - {season: 2027, what: "Boca Juniors de local el jueves 18 de febrero y Palmeiras el 25; el proveedor aún muestra las fechas anteriores, 17 y 24.", source: "https://www.conmebol.com/noticias/agenda-definida-para-la-conmebol-recopa-2027/"}
+    review_by: 2027-01-19
+    note: "Campeón de la Libertadores 2026 (Palmeiras) contra campeón de la Sudamericana 2026 (Boca Juniors), a ida y vuelta."
   - league_id: 11
     name: "CONMEBOL Sudamericana"
     country: "World"
@@ -3251,8 +3356,10 @@ competitions:
       - {to: "CONMEBOL Recopa", via: winner}
       - {to: "CONMEBOL Libertadores", via: winner}
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
-    review_by: 2027-03-24
-    note: "Primera fase a partido único entre clubes del mismo país."
+    changes:
+      - {season: 2027, what: "La primera fase, entre clubes del mismo país, pasa a ida y vuelta: 173 partidos en vez de 157.", source: "https://cdn.conmebol.com/wp-content/uploads/2026/12/CS-ES-Manual-de-Clubes-2027-Version-Digital.pdf"}
+    review_by: 2027-03-03
+    note: "Primera fase entre clubes del mismo país: a ida y vuelta desde 2027 (a partido único en 2026). El proveedor archivó los repechajes de 2026 como 'Round of 32'."
   - league_id: 15
     name: "FIFA Club World Cup"
     country: "World"
@@ -3265,7 +3372,7 @@ competitions:
     legs: single
     final_phase: "Octavos, cuartos, semifinales y final a partido único"
     source: {publisher: "FIFA", url: "https://www.fifa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
     note: "Temporada del proveedor: edición 2025 (32 equipos, EE. UU.). La siguiente edición de este formato es en 2029."
   - league_id: 1168
     name: "FIFA Intercontinental Cup"
@@ -3278,7 +3385,7 @@ competitions:
     format: knockout
     legs: single
     source: {publisher: "FIFA", url: "https://www.fifa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "2026: Derby de las Américas, Challenger Cup y final (16-dic-2026, Qatar) con el PSG como campeón de la UEFA esperando en la final."
   - league_id: 667
     name: "Friendlies Clubs"
@@ -3287,7 +3394,7 @@ competitions:
     aka: ["Amistosos de clubes", "Friendlies Clubs"]
     kind: friendlies
     format: friendlies
-    review_by: 2027-02-03
+    review_by: 2027-12-31
     unconfirmed: ["source"]
     note: "No aplica: agrupa amistosos de clubes de todo el mundo, sin organizador ni confederación únicos."
   - league_id: 772
@@ -3304,7 +3411,9 @@ competitions:
     feeds:
       - {to: "Concacaf Champions Cup", via: qualification}
     source: {publisher: "Leagues Cup (MLS y Liga MX)", url: "https://www.leaguescup.com"}
-    review_by: 2027-08-26
+    changes:
+      - {season: 2027, what: "Cinco partidos de la primera fase en México, en casa de los cuatro mejores de la Liga MX; el resto del formato, como en 2025 y 2026.", source: "https://www.leaguescup.com"}
+    review_by: 2027-08-03
     unconfirmed: ["format"]
     note: "2027: 18 clubes de Liga MX y 18 de MLS, del 3-ago al 5-sep; los tres primeros van a la Champions Cup 2028."
   - league_id: 27
@@ -3322,7 +3431,7 @@ competitions:
       - {to: "FIFA Intercontinental Cup", via: winner}
       - {to: "FIFA Club World Cup", via: winner}
     source: {publisher: "Oceania Football Confederation", url: "https://www.oceaniafootball.com"}
-    review_by: 2027-09-19
+    review_by: 2027-02-05
     unconfirmed: ["final_phase", "legs"]
     note: "2027: previa en Tonga (6-12 feb) y fase final en Fiji (29 ago-11 sep), con los campeones de las 11 asociaciones."
   - league_id: 2
@@ -3341,7 +3450,7 @@ competitions:
       - {to: "FIFA Intercontinental Cup", via: winner}
       - {to: "FIFA Club World Cup", via: winner}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-02-10
+    review_by: 2027-07-06
   - league_id: 525
     name: "UEFA Champions League Women"
     country: "World"
@@ -3357,7 +3466,7 @@ competitions:
       - {to: "FIFA Women's Champions Cup", via: winner}
       - {to: "FIFA Women's Club World Cup", via: winner}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-02-25
+    review_by: 2027-07-06
     unconfirmed: ["feeds"]
     note: "Fase liga de 18 equipos desde 2025-26."
   - league_id: 848
@@ -3374,7 +3483,7 @@ competitions:
     feeds:
       - {to: "UEFA Europa League", via: winner}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-07-06
     note: "Nombre oficial 'UEFA Conference League' desde 2024-25; fase liga de 36 equipos a 6 jornadas."
   - league_id: 3
     name: "UEFA Europa League"
@@ -3391,7 +3500,7 @@ competitions:
       - {to: "UEFA Super Cup", via: winner}
       - {to: "UEFA Champions League", via: winner}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-02-11
+    review_by: 2027-07-06
   - league_id: 531
     name: "UEFA Super Cup"
     country: "World"
@@ -3403,7 +3512,7 @@ competitions:
     format: single_match
     legs: single
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-08-01
     note: "Campeón de la Champions contra campeón de la Europa League."
   - league_id: 6
     name: "Africa Cup of Nations"
@@ -3417,7 +3526,7 @@ competitions:
     legs: single
     final_phase: "octavos, cuartos, semifinales y final a partido único"
     source: {publisher: "CAF", url: "https://www.cafonline.com"}
-    review_by: 2027-01-20
+    review_by: 2027-03-25
     note: "Edición Marruecos 2025, jugada del 21-dic-2025 al 18-ene-2026 con 24 selecciones."
   - league_id: 36
     name: "Africa Cup of Nations - Qualification"
@@ -3431,7 +3540,7 @@ competitions:
     feeds:
       - {to: "Africa Cup of Nations", via: qualification}
     source: {publisher: "CAF", url: "https://www.cafonline.com"}
-    review_by: 2027-04-11
+    review_by: 2027-03-25
     note: "Ronda previa ida y vuelta (mar-2026) y 12 grupos de 4 (sep-2026 a mar-2027) para la CAN 2027 de Kenia, Uganda y Tanzania. Ningún formato del enum encaja."
   - league_id: 7
     name: "Asian Cup"
@@ -3443,9 +3552,9 @@ competitions:
     organiser: "AFC"
     format: groups_then_knockout
     legs: single
-    final_phase: "octavos, cuartos, semifinales y final a partido único"
+    final_phase: "Seis grupos de cuatro; los dos primeros y los cuatro mejores terceros, a octavos; eliminatorias a partido único. Del 23 de diciembre de 2027 al 21 de enero de 2028"
     source: {publisher: "AFC", url: "https://www.the-afc.com"}
-    review_by: 2028-01-06
+    review_by: 2027-03-25
     note: "Edición 2027 en Arabia Saudí con 24 selecciones, prevista en enero-febrero 2027; la fecha del proveedor (23-dic-2027) parece provisional."
   - league_id: 22
     name: "CONCACAF Gold Cup"
@@ -3459,7 +3568,7 @@ competitions:
     legs: single
     final_phase: "cuartos, semifinales y final a partido único"
     source: {publisher: "CONCACAF", url: "https://www.concacaf.com"}
-    review_by: 2027-01-20
+    review_by: 2027-03-25
   - league_id: 536
     name: "CONCACAF Nations League"
     country: "World"
@@ -3474,7 +3583,7 @@ competitions:
     feeds:
       - {to: "CONCACAF Gold Cup", via: qualification}
     source: {publisher: "CONCACAF", url: "https://www.concacaf.com"}
-    review_by: 2027-06-23
+    review_by: 2027-03-25
     note: "2026-27: Liga A de 16 con 4 exentos a cuartos y 12 en dos grupos sistema suizo; Finals en marzo 2027. El proveedor la rotula temporada 2025."
   - league_id: 9
     name: "Copa America"
@@ -3490,7 +3599,7 @@ competitions:
     feeds:
       - {to: "CONMEBOL-UEFA Finalissima", via: winner}
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
   - league_id: 4
     name: "Euro Championship"
     country: "World"
@@ -3505,7 +3614,7 @@ competitions:
     feeds:
       - {to: "CONMEBOL-UEFA Finalissima", via: winner}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
   - league_id: 10
     name: "Friendlies"
     country: "World"
@@ -3516,7 +3625,7 @@ competitions:
     organiser: "Federaciones nacionales (calendario internacional FIFA)"
     format: friendlies
     source: {publisher: "FIFA", url: "https://www.fifa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
   - league_id: 5
     name: "UEFA Nations League"
     country: "World"
@@ -3531,7 +3640,7 @@ competitions:
     feeds:
       - {to: "UEFA European Championship qualifying", via: qualification}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-04-13
+    review_by: 2027-03-25
     unconfirmed: ["feeds"]
     note: "2026-27: Ligas A-C de 16 (4 grupos de 4), D de 6; play-offs de ascenso/descenso ida y vuelta. Vínculo con la Euro 2028 pendiente de aprobación."
   - league_id: 38
@@ -3548,7 +3657,7 @@ competitions:
     feeds:
       - {to: "Olympic Football Tournament", via: qualification}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-07-07
+    review_by: 2027-03-25
     unconfirmed: ["feeds"]
     note: "Edición 2027 en Albania y Serbia con 16 selecciones."
   - league_id: 1
@@ -3563,7 +3672,7 @@ competitions:
     legs: single
     final_phase: "dieciseisavos, octavos, cuartos, semifinales, tercer puesto y final a partido único"
     source: {publisher: "FIFA", url: "https://www.fifa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
     note: "Primera edición con 48 selecciones (12 grupos de 4 y ronda de 32), en EE. UU., Canadá y México."
   - league_id: 29
     name: "World Cup - Qualification Africa"
@@ -3580,7 +3689,7 @@ competitions:
       - {to: "FIFA World Cup", via: qualification}
       - {to: "FIFA World Cup intercontinental play-offs", via: qualification}
     source: {publisher: "CAF", url: "https://www.cafonline.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
   - league_id: 30
     name: "World Cup - Qualification Asia"
     country: "World"
@@ -3596,7 +3705,7 @@ competitions:
       - {to: "FIFA World Cup", via: qualification}
       - {to: "FIFA World Cup intercontinental play-offs", via: qualification}
     source: {publisher: "AFC", url: "https://www.the-afc.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
     unconfirmed: ["format"]
     note: "Primera ronda eliminatoria ida y vuelta, luego tres rondas de grupos y quinta ronda ida y vuelta: el enum no lo recoge exacto."
   - league_id: 31
@@ -3613,7 +3722,7 @@ competitions:
       - {to: "FIFA World Cup", via: qualification}
       - {to: "FIFA World Cup intercontinental play-offs", via: qualification}
     source: {publisher: "CONCACAF", url: "https://www.concacaf.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
     note: "Ronda 1 eliminatoria ida y vuelta, ronda 2 grupos de 5 y ronda 3 grupos de 3; ningún formato del enum encaja. Anfitriones del Mundial exentos."
   - league_id: 32
     name: "World Cup - Qualification Europe"
@@ -3629,7 +3738,7 @@ competitions:
     feeds:
       - {to: "FIFA World Cup", via: qualification}
     source: {publisher: "UEFA", url: "https://www.uefa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
   - league_id: 37
     name: "World Cup - Qualification Intercontinental Play-offs"
     country: "World"
@@ -3644,7 +3753,7 @@ competitions:
     feeds:
       - {to: "FIFA World Cup", via: qualification}
     source: {publisher: "FIFA", url: "https://www.fifa.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
     note: "Torneo de 6 selecciones en México (mar-2026) que repartió las 2 últimas plazas del Mundial 2026."
   - league_id: 33
     name: "World Cup - Qualification Oceania"
@@ -3661,7 +3770,7 @@ competitions:
       - {to: "FIFA World Cup", via: qualification}
       - {to: "FIFA World Cup intercontinental play-offs", via: qualification}
     source: {publisher: "OFC", url: "https://www.oceaniafootball.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
   - league_id: 34
     name: "World Cup - Qualification South America"
     country: "World"
@@ -3675,5 +3784,5 @@ competitions:
       - {to: "FIFA World Cup", via: qualification}
       - {to: "FIFA World Cup intercontinental play-offs", via: qualification}
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
-    review_by: 2027-01-20
+    review_by: 2027-12-31
     note: "Liga única a doble vuelta de 10 selecciones: 6 clasifican directo y el 7.º va al repechaje intercontinental."

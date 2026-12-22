@@ -49,6 +49,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from fbi.competitions import rules as rl
+from fbi.competitions.confederation import Continent, continent
 
 SCHEMA: Final = "competition-sheets/2"
 SHEETS_FILE: Final = Path(__file__).resolve().parents[3] / "config" / "competitions" / "sheets.yaml"
@@ -97,6 +98,19 @@ class Source(_Model):
     url: str = Field(pattern=r"^https://[^\s]+$", max_length=300)
 
 
+class Change(_Model):
+    """IA-494 (4.1: «Cambios reglamentarios entre temporadas»; 4.2: «Cambios históricos»): what a season changed against the one before."""
+
+    season: int = Field(ge=1990, le=2100)
+    """The provider's season key: 2026 is 2026-27 where the season crosses the year."""
+    what: str = Field(min_length=10, max_length=400)
+    """In Spanish, for a person."""
+    source: str | None = Field(default=None, pattern=r"^https://[^\s]+$", max_length=300)
+    """The page that says it; without one, the rulebook of that season or the entry's own source does."""
+    official: bool = True
+    """False: the press says it and the organiser had not published it when it was read."""
+
+
 class CompetitionEntry(_Model):
     league_id: int = Field(ge=1)
     name: str = Field(min_length=2, max_length=120)
@@ -119,9 +133,12 @@ class CompetitionEntry(_Model):
     feeds: tuple[Feed, ...] = ()
     source: Source | None = None
     review_by: date
-    """The day by which this entry must be read again: two weeks after the provider's season ends, when the next one's format is known."""
+    """The day by which this entry must be read again: the date its next reading is needed by in the calendar
+    (``config/competitions/review_calendar.yaml``, IA-494)."""
     unconfirmed: tuple[Field_, ...] = ()
     note: str | None = Field(default=None, max_length=500)
+    changes: tuple[Change, ...] = ()
+    """What each season changed, the newest first or in the order they were read."""
 
     @model_validator(mode="after")
     def _coherent(self) -> CompetitionEntry:
@@ -253,6 +270,14 @@ class Sheet:
     document, and ``unconfirmed`` when a field of the entry could not be confirmed."""
 
     @property
+    def continent(self) -> Continent | None:
+        """IA-494: of its country, or of the confederation that runs an international competition; the whole world for one nobody runs
+        (club friendlies)."""
+        e = self.entry
+        found = continent(self.country, None if e is None else e.confederation)
+        return "Mundial" if found is None and e is not None and self.country == "World" else found
+
+    @property
     def division(self) -> int | None:
         return None if self.entry is None else self.entry.division
 
@@ -278,8 +303,10 @@ class Sheet:
             "official": e.official, "aka": list(e.aka), "kind": e.kind, "confederation": e.confederation, "organiser": e.organiser,
             "format": e.format, "legs": e.legs, "final_phase": e.final_phase, "aggregate": e.aggregate, "reserves": e.reserves,
             "feeds": [f.model_dump() for f in e.feeds], "source": None if e.source is None else e.source.model_dump(),
-            "review_by": e.review_by.isoformat(), "unconfirmed": list(e.unconfirmed)}
-        return {"league_id": self.league_id, "name": self.name, "country": self.country, "kind": self.kind, "quality_tier": self.quality_tier,
+            "review_by": e.review_by.isoformat(), "unconfirmed": list(e.unconfirmed),
+            "changes": [c.model_dump(exclude_none=True) for c in e.changes]}
+        return {"league_id": self.league_id, "name": self.name, "country": self.country, "continent": self.continent, "kind": self.kind,
+                "quality_tier": self.quality_tier,
                 "gender": self.gender, "age_group": self.age_group, "season": self.season, "division": self.division, "pyramid": self.pyramid,
                 "scope": self.scope, "press": self.press, "note": self.note, "sheet": identity,
                 "rules": {"status": self.rules_status, "version": self.rules_version, "reason": self.rules_reason, "gaps": list(self.rules_gaps)},
@@ -343,9 +370,11 @@ def coverage(sheets: list[Sheet]) -> dict[str, Any]:
             "with_sheet": len(with_entry), "without_sheet": sorted(s.league_id for s in sheets if s.entry is None),
             "kinds": {k: sum(1 for s in with_entry if s.entry is not None and s.entry.kind == k) for k in get_args(Kind)},
             "with_confederation": sum(1 for s in with_entry if s.entry is not None and s.entry.confederation is not None),
+            "with_continent": sum(1 for s in sheets if s.continent is not None),
             "with_format": sum(1 for s in with_entry if s.entry is not None and s.entry.format is not None),
             "with_source": sum(1 for s in with_entry if s.entry is not None and s.entry.source is not None),
             "with_unconfirmed": sum(1 for s in with_entry if s.entry is not None and s.entry.unconfirmed),
+            "with_changes": sum(1 for s in with_entry if s.entry is not None and s.entry.changes),
             "leagues_with_division": sum(s.division is not None for s in leagues),
             "leagues_without_division": sorted(s.league_id for s in leagues if s.division is None),
             "rules_coded": sum(s.rules_status == "coded" for s in sheets),
@@ -355,5 +384,5 @@ def coverage(sheets: list[Sheet]) -> dict[str, Any]:
             "review_due": sorted(s.league_id for s in sheets if s.review_due)}
 
 
-__all__ = ["LEAGUE", "SCHEMA", "SHEETS_FILE", "CompetitionEntry", "Feed", "LeagueEntry", "Loaded", "Sheet", "SheetError", "Sheets", "Source",
+__all__ = ["LEAGUE", "SCHEMA", "SHEETS_FILE", "Change", "CompetitionEntry", "Feed", "LeagueEntry", "Loaded", "Sheet", "SheetError", "Sheets", "Source",
            "coverage", "division_of", "entry_of", "level_for", "loaded", "read", "sheet_of"]

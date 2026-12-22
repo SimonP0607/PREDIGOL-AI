@@ -5,6 +5,8 @@ league_id: 345
 competition: Czech Liga
 country: Czech Republic
 version: 1
+state: retired
+retired_reason: "Its two groups counted only their own five rounds, their order of level clubs (Rozpis 3.2) was left open, and the play-off for places 7 to 10 and the baráž were left out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

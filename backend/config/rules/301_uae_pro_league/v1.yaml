@@ -1,0 +1,63 @@
+# UAE Pro League / ADNOC Pro League (provider league 301 «Pro League»), season 2026/27. ADNOC Pro League Competition Regulation
+# 2026/2027, arts. 5, 6, 14, 15 and 64 (ratified by the UAE PL Board on 30-06-2026; files of 11-08-2026). The English and Arabic texts
+# were both read and give the same rules. Parameters only; the text is not reproduced.
+# The provider lists rounds 1 to 17 so far; the regulation gives 26 (14 clubs, home and away).
+schema: competition-rules/1
+league_id: 301
+competition: Pro League
+country: United-Arab-Emirates
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: UAE Pro League
+    title: ADNOC Pro League Competition Regulation, 2026/2027 Season (English text)
+    url: https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/Extras/regulations/2627/ADNOC%20Pro%20League%202026-2027-English.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 5.3, 5.4, 6.1-6.3, 14.1-14.6, 15.1, 21.2, 64.1
+    sha256: 234f55dc26914d2202b88eccf8c8a84e2d3a746413e8f353f195c7d2a4546710
+  - publisher: UAE Pro League
+    title: لائحة دوري أدنوك للمحترفين للموسم الرياضي 2026-2027 (Arabic text of the same regulation)
+    url: https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/Extras/regulations/2627/ar/%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%AF%D9%88%D8%B1%D9%8A%20%D8%A7%D8%AF%D9%86%D9%88%D9%83%20%D9%84%D9%84%D9%85%D8%AD%D8%AA%D8%B1%D9%81%D9%8A%D9%86%20%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85%20%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%202026-2027.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 14.1-14.6, 15.1
+    sha256: 6db9d782759a57aa1f9395473182b3bafcda063c22308e48295dca0a789e84c6
+  - publisher: UAE Pro League
+    title: Standings, ADNOC Pro League 2026/2027
+    url: https://uaeproleague.ae/en/standings
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, order shown during the season (after gameweek 11)
+tournaments:
+  - key: season
+    name: ADNOC Pro League 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "15.1.1"}
+            - {criterion: h2h_goal_difference, note: "15.1.2"}
+            - {criterion: h2h_goals_for, note: "15.1.3"}
+            - {criterion: goal_difference, note: "15.1.4"}
+            - {criterion: goals_for, note: "15.1.5"}
+            - {criterion: disciplinary_points, note: "15.1.6: fewest cards; yellow 1, direct red 3, nothing for the red that follows two yellows"}
+            - {criterion: lots, note: "15.1.7"}
+          h2h: {mode: once}
+          note: "Article 15 does not limit itself to the final table, and the league's own table applies it after one meeting: on 21-12-2026 Ajman (goal difference -4) stood above Al Wahda (-1), both on 14 points, having won 3-2 on 14-08-2026."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "14.4"}
+          - {kind: relegation, last: 2, target: UAE First Division League, note: "14.6; one or both stay up if the First Division's first four do not meet the entry requirements (6.3)"}
+gaps:
+  - topic: continental
+    reason: "AFC places are decided each year by the UAE FA on the UAE PL's recommendation (5.3, 5.4); the regulation fixes neither how many there are nor which places give them, so none is coded."
+  - topic: table
+    reason: "A club may start the league on minus three points under the UAE Club Licensing regulations (14.3); the regulation does not say whether any club does in 2026/27, and a table built from results alone would not show it."
+  - topic: tiebreak
+    reason: "Article 15 does not say whether head-to-head is counted again among the clubs still level once it separates some of them: computed once here."

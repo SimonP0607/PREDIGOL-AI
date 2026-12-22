@@ -1,0 +1,151 @@
+# Scottish League Cup (provider league 185, named "League Cup" there), season 2026/27: the Premier Sports Cup. SPFL League Cup Competition
+# Regulations 2026/27 (Annex 2 of the SPFL Rules), regulation 4. Parameters only; the text is not reproduced.
+# Eight groups of five, then four rounds of one match: the group winners and the three best runners-up join the five clubs in UEFA
+# competitions. A level knock-out match goes to extra time and then penalties, the final included (reg. 4.5).
+# A level group match is followed by penalties and their winner takes one more point (reg. 4.11): `points.shootout`.
+# The annex published on its own (June 2026) and the one in the full SPFL Rules as at 29 July 2026 say the same in regulation 4.
+# The provider's labels were matched by date and number of ties: "Group Stage" is the First Round (80 matches, 11-26 July 2026, no matchday
+# in the label), "Round of 16" the Second Round (8 ties, 14-16 August), "Quarter-finals" (4, 11-13 September), "Semi-finals" (2, 31 October
+# and 1 November), "Final" (13 December). The edition is over: every round is coded.
+# The 80 group results (as listed on Wikipedia), recomputed in the order coded here, give the 11 clubs of the SPFL's last-16 draw.
+schema: competition-rules/1
+league_id: 185
+competition: League Cup
+country: Scotland
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0, shootout: 1}
+sources:
+  - publisher: Scottish Professional Football League (SPFL)
+    title: The Scottish Professional Football League Cup Competition Regulations (Annex 2), 2026/27
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/2627%20League%20Cup%20Regulations.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: regs 3.1, 3.4, 4.2-4.5, 4.8-4.19, 5.6
+    edition: file of 19-06-2026
+    sha256: 62b86e816a3e5b0a58839181013394e0d0e08a87a593f743f0c66c096744fc49
+  - publisher: Scottish Professional Football League (SPFL)
+    title: The Rules and Regulations of the Scottish Professional Football League, as at 29 July 2026
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/MASTER%20-%20Rules%20and%20Regulations%20%28CLEAN%20-%2029%20July%202026%29.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (compared with the annex above)
+    articles: Annex 2, reg. 4
+    edition: as at 29 July 2026
+    sha256: 998bb3824b484d9b8488f02a8aefeca0e9e07a19fa8bce6fd10a9e6020f9d789
+  - publisher: Scottish Professional Football League (SPFL)
+    title: Premier Sports Cup Format 2026/27
+    url: https://spfl.co.uk/league/league-cup/format
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (clubs, order of level clubs, dates of the rounds)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: "SPFL statement: Premier Sports Cup MD3"
+    url: https://spfl.co.uk/news/spfl-statement-premier-sports-cup-md3
+    published: 2026-07-22
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (a group result changed by sanction)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: Premier Sports Cup last-16 draw
+    url: https://spfl.co.uk/news/premier-sports-cup-last-16-draw-51300
+    published: 2026-07-26
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (the 11 clubs that came through the groups)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: Premier Sports Cup quarter-finals
+    url: https://spfl.co.uk/news/premier-sports-cup-quarter-finals-51402
+    published: 2026-09-11
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates, extra time and penalties)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: 2026/27 Premier Sports Cup final details
+    url: https://spfl.co.uk/news/202627-premier-sports-cup-final-details-confirme
+    published: 2026-11-03
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (finalists, date and ground of the final)
+tournaments:
+  - key: cup
+    name: Scottish League Cup 2026/27
+    note: "45 clubs (regs 4.2, 4.8, 4.14): the 42 of the SPFL and three guests, Linlithgow Rose, Brora Rangers and Brechin City. The five in UEFA competitions (Celtic, Heart of Midlothian, Rangers, Motherwell, Hibernian) enter in the last 16."
+    phases:
+      - key: group_stage
+        name: First Round (Group Stage)
+        format: groups
+        rounds: ["Group Stage"]
+        teams: 40
+        groups: 8
+        group_size: 5
+        schedule: single_round_robin
+        matches_per_team: 4
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "4.12(i): the score at full time; penalties do not count"}
+            - {criterion: goals_for, note: "4.12(ii)"}
+            - {criterion: away_goals_for, note: "4.12(iii)"}
+            - {criterion: wins, note: "4.12(iv): the score at full time is the final score, so a shoot-out won is not a win"}
+            - {criterion: away_wins, note: "4.12(v)"}
+            - {criterion: h2h_points, note: "4.12(vi): points of the group matches among the clubs in question"}
+            - {criterion: lots, note: "4.12(vii)"}
+          h2h: {mode: once}
+          note: "4.12: applied once the clubs of the group have played their 4 matches; a club that falls behind on a criterion drops out and the rest go on to the next one. The regulations give no order for a group still being played."
+        zones:
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: Round of 16, note: "4.14; the three best of the eight winners are seeded there (4.15)"}
+          - {kind: next_phase, from: 2, to: 2, per_group: true, conditional: true, target: Round of 16, note: "4.13, 4.14: only the three best runners-up of the eight groups"}
+          - {kind: eliminated, from: 3, to: 5, per_group: true, note: "4.14"}
+        note: "Regs 4.8-4.11: eight groups made by the SPFL Board with seeding by the season before; each club plays the other four once, two at home and two away. Three points for a win, one for a level match and one more for the winner of the penalties that follow it. 11-26 July 2026."
+      - key: round_of_16
+        name: Second Round (last 16)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Regs 4.15-4.16: eight seeds, the 5 clubs in UEFA competitions and the 3 best group winners (this season Aberdeen, Ayr United and Ross County), each drawn against an unseeded club; the club drawn first is at home."
+        note: "Reg. 4.5: 30 minutes of extra time, then penalties. 8 ties, 14-16 August 2026."
+      - key: quarter_finals
+        name: Quarter Finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Reg. 4.17: unseeded draw; the club drawn first is at home."
+        note: "Reg. 4.5. 4 ties, 11-13 September 2026."
+      - key: semi_finals
+        name: Semi Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Reg. 4.18: unseeded draw; one match at a neutral venue set by the SPFL Board (Hampden Park this season)."
+        note: "Reg. 4.5. 2 ties, 31 October and 1 November 2026."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a neutral venue set by the SPFL Board (reg. 4.19; Hampden Park this season)."
+        note: "Reg. 4.5. 13 December 2026."
+gaps:
+  - topic: table
+    reason: "The three best runners-up (4.13) and the three seeded group winners (4.15) are ranked across the eight groups on points, goal difference, goals, away goals, wins, away wins and lots, with no head-to-head: the schema has no table across groups, so 2nd place is coded as conditional. This season Dundee, Partick Thistle and Dunfermline Athletic went through; Queen's Park, East Fife and Montrose, level with Dunfermline on 9 points, did not (goal difference)."
+  - topic: tiebreak
+    reason: "4.12 is written for the clubs level at the top of a group and gives no order for the other places; the SPFL's format page gives the same list for any clubs level after the group stage, so it is coded for every place. 4.12(vi) does not say whether the shoot-out point is one of the points of the matches among the clubs: here it is. No tie that decided a place in the last 16 went beyond goal difference this season."
+  - topic: seeding
+    reason: "Every round is a new draw made after the one before, run as the SPFL Board sets (regs 4.3, 4.15-4.18): there is no bracket to code."
+  - topic: continental
+    reason: "The regulations state no place in a UEFA competition for the winner; none is coded."
+  - topic: format
+    reason: "Regs 3.1, 3.4 and 4.2 let the SPFL Board change the clubs taking part, the rounds, their draws and these rules during the season by notice to the clubs."
+notes:
+  - "Ayr United v Edinburgh City (18 July 2026), won 2-0, is recorded as a 3-0 win (SPFL, 22 July 2026: ineligible player). No place in the group, seed or qualified club changes with either score."
+  - "Reg. 5.6: a club that fails to play a match without just cause can be disqualified."

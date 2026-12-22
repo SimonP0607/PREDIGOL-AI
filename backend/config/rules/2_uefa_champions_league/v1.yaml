@@ -4,6 +4,8 @@ league_id: 2
 competition: UEFA Champions League
 country: World
 version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-492, 22-dic-2026): v1 had the league phase only; v2 adds the qualifying phase, the play-offs, the knock-out phase and the final. The league phase is the same."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

@@ -1,0 +1,140 @@
+# Scottish Challenge Cup (provider league 182, named "Challenge Cup" there), season 2026/27: the KDM Evolution Trophy. SPFL Challenge Cup
+# Competition Regulations 2026/27 (Annex 3 of the SPFL Rules), regulation 4. Parameters only; the text is not reproduced.
+# One table of 40 clubs and six matches each; the first 22 join the 10 Championship clubs in the round of 32. Every tie is one match:
+# penalties straight after 90 minutes up to and including the semi-finals; extra time only in the final (reg. 4.6).
+# The annex published on its own (June 2026) and the one in the full SPFL Rules as at 29 July 2026 say the same in regulation 4.
+# The official places 1-22 (SPFL, 15 October 2026) follow the order coded here: goal difference, then goals scored.
+schema: competition-rules/1
+league_id: 182
+competition: Challenge Cup
+country: Scotland
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Scottish Professional Football League (SPFL)
+    title: The Scottish Professional Football League Challenge Cup Competition Regulations (Annex 3), 2026/27
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/Challenge%20Cup%20Regs%202627.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: regs 1.5, 3.1, 3.3, 3.4, 4.2-4.6, 4.10-4.19, 4.23, 4.24, 5.1
+    sha256: cc1908fd00267d3e62b8f370ef6601494c08a837ca5dd1f52c5d5642f7b48092
+  - publisher: Scottish Professional Football League (SPFL)
+    title: The Rules and Regulations of the Scottish Professional Football League, as at 29 July 2026
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/MASTER%20-%20Rules%20and%20Regulations%20%28CLEAN%20-%2029%20July%202026%29.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (compared with the annex above)
+    articles: Annex 3, reg. 4
+    edition: as at 29 July 2026
+    sha256: 998bb3824b484d9b8488f02a8aefeca0e9e07a19fa8bce6fd10a9e6020f9d789
+  - publisher: Scottish Professional Football League (SPFL)
+    title: KDM Evolution Trophy draw today (seeded and unseeded clubs of the round of 32)
+    url: https://spfl.co.uk/news/kdm-evolution-trophy-last-32-draw-51448
+    published: 2026-10-15
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (final places 1-22 of the league phase)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: KDM Evolution Trophy quarter-finals
+    url: https://spfl.co.uk/news/kdm-evolution-trophy-quarter-final-details
+    published: 2026-11-27
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (quarter-finals, semi-final pairings, penalties after 90 minutes)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: "SPFL Statement: KDM Evolution Trophy MD5"
+    url: https://spfl.co.uk/news/spfl-statement-kdm-evolution-trophy-md5
+    published: 2026-10-06
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (a league-phase result changed by sanction)
+  - publisher: Scottish Professional Football League (SPFL)
+    title: KDM Evolution Trophy Format 2026/27
+    url: https://spfl.co.uk/league/challenge-cup/format
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates of the rounds)
+tournaments:
+  - key: cup
+    name: SPFL Challenge Cup 2026/27
+    note: "50 clubs: 40 in the league phase (reg. 4.10) and the 10 of the Championship from the round of 32 (reg. 4.14.1)."
+    phases:
+      - key: league_phase
+        name: League Phase
+        format: league_phase
+        rounds: ["Group Stage - *"]
+        teams: 40
+        schedule: swiss
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "4.13.1"}
+            - {criterion: goals_for, note: "4.13.2"}
+            - {criterion: wins, note: "4.13.3"}
+            - {criterion: disciplinary_points, note: "4.13.4: players and club officials; red 3, yellow 1, expulsion for two yellows in one match 3; fewest ranks higher"}
+            - {criterion: lots, note: "4.13.5"}
+          note: "4.13: applied on completion of the league phase; the regulations give no order while it is being played."
+        zones:
+          - {kind: next_phase, from: 1, to: 22, target: Round of 32, note: "4.12.3; places 1-6 are seeded in its draw (4.15.3), 7-22 are not (4.15.4)"}
+          - {kind: eliminated, from: 23, to: 40, note: "4.12.3"}
+        note: "Regs 4.10-4.12: ten clubs each of League One, League Two, the Highland and Lowland Leagues (invited) and Premiership B teams; one table, two opponents from each of the other three pots, B teams always away. 11 August to 13 October 2026. The provider files it as 'Group Stage - N', N the matchday."
+      - key: round_of_32
+        name: Round of 32
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Reg. 4.15: 16 seeds (the 10 Championship clubs, by their 2025/26 places, and places 1-6 of the league phase) drawn against places 7-22; the club drawn first is at home, a seed and an unseeded club in turn"
+        note: "Reg. 4.6: no extra time. 3 November 2026."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Reg. 4.16: unseeded draw; the club drawn first is at home"
+        note: "Reg. 4.6: no extra time. 24 November 2026."
+      - key: quarter_finals
+        name: Quarter Finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Reg. 4.17: unseeded draw; the club drawn first is at home"
+        note: "Reg. 4.6: no extra time. 12 and 13 January 2027."
+      - key: semi_finals
+        name: Semi Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Reg. 4.18: unseeded draw, the club drawn first at home; already made (SPFL, 27 November 2026): Stenhousemuir or Hamilton v Airdrieonians or Partick Thistle, and Livingston or Dunfermline v Clydebank or Ayr United"
+        note: "Reg. 4.6: no extra time. Label expected, not yet used by the provider (9-10 February 2027)."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a neutral venue set by the SPFL Board or one the finalists agree (reg. 4.19)"
+        note: "Reg. 4.6: 30 minutes of extra time, then penalties, in the final only. Label expected, not yet used by the provider (27-28 March or 3-4 April 2027)."
+gaps:
+  - topic: table
+    reason: "Cumbernauld Colts v St Mirren B (26 September 2026), won 4-2 by St Mirren B, is recorded as a 3-0 win for Cumbernauld Colts (SPFL, 6 October 2026: ineligible player). A table computed from the score on the pitch is not the official one: the same 22 clubs go through, in another order."
+  - topic: tiebreak
+    reason: "Reg. 4.13.4 counts the cards of players and of club officials, which are not in the results: a tie that reached it would stay open. None did this season: goal difference and goals scored settle every tie of the final table (120 results recomputed; places 1-22 are the SPFL's)."
+  - topic: format
+    reason: "Regs 3.1, 3.4 and 4.4 let the SPFL Board change the rounds, their draws and these rules during the season by notice to the clubs. The labels 'Semi-finals' and 'Final' are expected, not seen."
+notes:
+  - "Reg. 4.24: a club that fails to play a match without just cause can be disqualified."

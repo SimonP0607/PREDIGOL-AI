@@ -39,7 +39,7 @@ from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, Protocol
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -49,6 +49,7 @@ from fbi.competitions.rules import (
     RULES_DIR,
     CompetitionRules,
     Phase,
+    Ranking,
     RulesError,
     Table,
     Tournament,
@@ -105,7 +106,10 @@ class Match:
 
     def result(self) -> rk.Result:
         assert self.home_goals is not None and self.away_goals is not None
-        return rk.Result(self.home, self.away, self.home_goals, self.away_goals)
+        winner: int | None = None
+        if self.home_goals == self.away_goals and self.pen_home is not None and self.pen_away is not None and self.pen_home != self.pen_away:
+            winner = self.home if self.pen_home > self.pen_away else self.away
+        return rk.Result(self.home, self.away, self.home_goals, self.away_goals, winner)
 
 
 class _Model(BaseModel):
@@ -243,7 +247,9 @@ def _refs(rules: CompetitionRules, counts: Iterable[str]) -> list[tuple[Tourname
 
 
 def _of_phase(phase: Phase, matches: Iterable[Match], season: int) -> list[Match]:
-    return [m for m in matches if m.season == season and phase.covers(m.round)]
+    """The phase's matches. Where the rules say that a club withdrew, the cancelled ones - its own - are none of them: a club that did not
+    play is in no group."""
+    return [m for m in matches if m.season == season and phase.covers(m.round) and not (phase.withdrawn and m.status == "CANC")]
 
 
 def phase_complete(phase: Phase, ms: Sequence[Match]) -> bool:
@@ -251,8 +257,11 @@ def phase_complete(phase: Phase, ms: Sequence[Match]) -> bool:
     has matches, all decided, and every pairing has its legs."""
     if not ms or any(not m.counts for m in ms):
         return False
-    if phase.format == "league" and phase.teams and phase.matches_per_team:
+    if phase.format in ("league", "league_phase") and phase.teams and phase.matches_per_team:
         return len(ms) == phase.teams * phase.matches_per_team // 2
+    if phase.format == "groups" and phase.withdrawn:  # a club that left was not replaced: its matches are not on the calendar
+        found, legs = groups_of(phase, ms), phase.legs_between_pair or 0
+        return bool(found) and len(ms) == sum(len(g) * (len(g) - 1) // 2 * legs for g in found.values())
     if phase.format == "groups" and phase.groups and phase.group_size and phase.matches_per_team:
         return len(ms) == phase.groups * phase.group_size * phase.matches_per_team // 2
     if phase.format == "knockout" and phase.knockout is not None:
@@ -261,6 +270,59 @@ def phase_complete(phase: Phase, ms: Sequence[Match]) -> bool:
             pairs[frozenset((m.home, m.away))] = pairs.get(frozenset((m.home, m.away)), 0) + 1
         return all(n == phase.knockout.legs for n in pairs.values())
     return False
+
+
+class Pairing(Protocol):
+    """A match as far as its two clubs go (``Match`` here, ``Fixture`` in the scenarios)."""
+
+    @property
+    def home(self) -> int: ...
+
+    @property
+    def away(self) -> int: ...
+
+
+def groups_of(phase: Phase, ms: Sequence[Pairing], compositions: Mapping[str, Iterable[int]] | None = None
+              ) -> dict[str, tuple[int, ...]]:
+    """IA-492: who is in each group of a group phase. ``compositions`` (the provider's tables, by label) are used when some of them, apart
+    from each other and of the size the rules say, hold every club of the phase: a conference or a zone whose clubs also play the
+    other's cannot be read from the matches. Else, who plays whom: clubs joined by a match are one group, and only when that gives
+    the number and the size of groups the rules say (one of them shorter where the rules say that clubs withdrew). Empty when neither
+    does: a group is never guessed."""
+    teams = {t for m in ms for t in (m.home, m.away)}
+    size, wanted = phase.group_size, phase.groups
+    if not teams or size is None or wanted is None:
+        return {}
+
+    def as_written(groups: Iterable[Sequence[int]]) -> bool:
+        sizes = [len(g) for g in groups]
+        return (len(sizes) == wanted and all(2 <= n <= size for n in sizes)
+                and sum(size - n for n in sizes) == phase.withdrawn)
+
+    named: dict[str, tuple[int, ...]] = {}
+    for label, members in sorted((compositions or {}).items()):
+        own = tuple(sorted(set(members)))
+        if (size - phase.withdrawn <= len(own) <= size and set(own) <= teams
+                and not any(set(own) & set(x) for x in named.values())):
+            named[label] = own
+    if as_written(named.values()) and set().union(*map(set, named.values())) == teams:
+        return named
+    parent = {t: t for t in teams}
+
+    def root(t: int) -> int:
+        while parent[t] != t:
+            t = parent[t]
+        return t
+
+    for m in ms:
+        parent[root(m.home)] = root(m.away)
+    joined: dict[int, list[int]] = {}
+    for t in sorted(teams):
+        joined.setdefault(root(t), []).append(t)
+    found = sorted(joined.values())
+    if as_written(found):
+        return {str(i): tuple(g) for i, g in enumerate(found, start=1)}
+    return {}
 
 
 def _tie_winner(phase: Phase, ms: Sequence[Match]) -> tuple[int | None, str]:
@@ -298,18 +360,36 @@ def _tie_winner(phase: Phase, ms: Sequence[Match]) -> tuple[int | None, str]:
 
 
 def champions(rules: CompetitionRules, season: int, matches: Sequence[Match]) -> dict[str, dict[str, Any]]:
-    """The champion of each tournament whose last phase is a knock-out pairing, or why it is not known."""
+    """The champion of each tournament whose last phase is a knock-out pairing, or why it is not known. A tournament that says which table
+    gives its title (``Tournament.titled_by``) is answered once that table is computed (``_titles``)."""
     out: dict[str, dict[str, Any]] = {}
     for t in rules.tournaments:
         last = t.phases[-1]
-        if last.format != "knockout":
-            out[t.key] = {"team": None, "reason": "the tournament does not end in a knock-out phase"}
+        if t.titled_by is not None or last.format != "knockout":
+            out[t.key] = {"team": None, "reason": f"the title is the first place of {t.titled_by}" if t.titled_by is not None
+                          else "the tournament does not end in a knock-out phase"}
             continue
         ms = _of_phase(last, matches, season)
         team, how = _tie_winner(last, ms)
         out[t.key] = {"team": team, "decided_by": how if team is not None else None,
                       "reason": None if team is not None else how}
     return out
+
+
+def _titles(rules: CompetitionRules, champs: dict[str, dict[str, Any]], readings: Sequence[TableReading]) -> None:
+    """IA-492: the champion of a tournament whose title is a table's first place, once every match of the table is decided and nobody shares
+    that place."""
+    for t in rules.tournaments:
+        key = t.titled_by
+        if key is None:
+            continue
+        at = next((x for x in readings if x.key in (key, f"{t.key}.{key}")), None)
+        if at is None or not at.complete or not at.rows:
+            champs[t.key]["reason"] = f"the title is the first place of {key}, not complete yet"
+        elif at.rows[0]["shared_with"]:
+            champs[t.key]["reason"] = f"the first place of {key} is shared"
+        else:
+            champs[t.key] = {"team": int(at.rows[0]["team"]), "decided_by": "table", "reason": None}
 
 
 # ── the reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -329,6 +409,9 @@ class TableReading:
     """Matches of the phases counted that are on the calendar and not decided."""
     unverified_decisions: int = 0
     note: str | None = None
+    fixtures: frozenset[int] = frozenset()
+    """The matches it adds up (the provider's fixture ids): what tells a provider table some hours behind from another scope of the same
+    clubs (``fbi.competitions.table_check``). Not in ``as_json``."""
 
     def order(self) -> list[int]:
         return [int(r["team"]) for r in self.rows]
@@ -384,17 +467,68 @@ def _unverified(ms: Iterable[Match]) -> int:
     return sum(1 for m in ms if m.decision == "unverified")
 
 
-def _aggregate(rules: CompetitionRules, table: Table, season: int, matches: Sequence[Match]) -> TableReading:
+def prior_places(reading: TableReading) -> dict[int, float]:
+    """IA-492: the places of a phase already computed, for a later phase or table whose ties the regulation settles by them (Serbia
+    art. 26: the better place after the preliminary phase). Clubs that share a place there keep the same number: still level."""
+    at = {int(r["team"]): int(r["position"]) for r in reading.rows}
+    return {int(r["team"]): float(min(at[x] for x in (int(r["team"]), *map(int, r["shared_with"])))) for r in reading.rows}
+
+
+def _uses_prior(ranking: Ranking) -> bool:
+    chains = (ranking.tiebreakers, ranking.tiebreakers_if_two or (), ranking.in_progress or ())
+    return any(t.criterion == "prior_phase_rank" for chain in chains for t in chain)
+
+
+def _aggregate(rules: CompetitionRules, table: Table, season: int, matches: Sequence[Match],
+               external: Mapping[str, Mapping[int, float]] | None = None,
+               adjusted: Mapping[str, Mapping[int, int]] | None = None) -> TableReading:
+    """``adjusted`` (IA-492): the points a sanction added or took in each phase (``tournament.phase``); a table that adds the phase up
+    counts them too."""
     refs = _refs(rules, table.counts)
+    points: dict[int, int] = {}
+    for t, p in refs:
+        for team, n in (adjusted or {}).get(f"{t.key}.{p.key}", {}).items():
+            points[team] = points.get(team, 0) + n
     counted = [m for _t, p in refs for m in _of_phase(p, matches, season)]
     complete = bool(refs) and all(phase_complete(p, _of_phase(p, matches, season)) for _t, p in refs)
     results = [m.result() for m in counted if m.counts]
     members = sorted({t for m in counted for t in (m.home, m.away)})
-    ranked = rk.rank(results, table.ranking, points=rules.points, teams=members, complete=complete, zones=table.zones)
+    ranked = rk.rank(results, table.ranking, points=rules.points, teams=members, complete=complete, zones=table.zones,
+                     adjustments=points or None, external=external,
+                     scopes={"earlier": [m.result() for m in _of_phase(refs[0][1], matches, season) if m.counts]})
     rows = [_row_json(p.position, p.row, p) for p in ranked.places]
     return TableReading(table.key, table.name, table.kind, complete, rows, _zone_states(table.zones, rows, complete),
                         pending=_count_pending(counted),
-                        unverified_decisions=_unverified(counted), note=table.note)
+                        unverified_decisions=_unverified(counted), note=table.note, fixtures=frozenset(m.fixture for m in counted))
+
+
+def _legs(phase: Phase, carried: Sequence[Phase]) -> int | None:
+    """How many matches two clubs of a group play each other in all, the phases it carries included (None when a schedule does not say)."""
+    each = [p.legs_between_pair for p in (*carried, phase)]
+    return None if any(n is None for n in each) else sum(n for n in each if n is not None)
+
+
+def _hold_places(table: Table, reading: TableReading, phases: Sequence[TableReading]) -> None:
+    """IA-492: once the season has split, the places of the final table are those of its groups, whatever the points (``Table.within``):
+    each group's table as computed, one after the other in the order of the first phase; the clubs of no group (the Czech places 7 to 10,
+    played for in knock-out ties) between them, their order left open. Nothing changes while a group is not known."""
+    first = next((x for x in phases if x.key == table.counts[0]), None)
+    groups = [x for ref in table.within for x in phases if x.key == ref or x.key.startswith(f"{ref}:")]
+    if first is None or len(groups) < 2:
+        return
+    prior = prior_places(first)
+    blocks: list[list[dict[str, Any]]] = [x.rows for x in groups]
+    inside = {int(r["team"]) for b in blocks for r in b}
+    rest = [r for r in reading.rows if int(r["team"]) not in inside]
+    if len(rest) > 1:
+        blocks.append([{**r, "shared_with": [int(x["team"]) for x in rest if x is not r], "open_on": "playoff"} for r in rest])
+    elif rest:
+        blocks.append(rest)
+    if len(inside) + len(rest) != len(prior):
+        return
+    blocks.sort(key=lambda b: min(prior[int(r["team"])] for r in b))
+    reading.rows = [{**r, "position": i} for i, r in enumerate((r for b in blocks for r in b), start=1)]
+    reading.zones = _zone_states(table.zones, reading.rows, reading.complete)
 
 
 def _rounded(value: Fraction, digits: int, mode: str = "half_up") -> Decimal:
@@ -550,21 +684,17 @@ class Reading:
 
 
 def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
-            decisions: Mapping[int, Decisions] | None = None, cup_winners: Mapping[str, int] | None = None) -> Reading:
-    """Every table of the rules file (``tables``) and every single-table league phase of ``season``, from ``matches`` (the season's
-    and, for an average, the earlier seasons it names) with the decisions applied. ``cup_winners``: the winner of another
-    competition a place names (``Copa BetPlay DIMAYOR 2026``), when known."""
+            decisions: Mapping[int, Decisions] | None = None, cup_winners: Mapping[str, int] | None = None,
+            compositions: Mapping[str, Iterable[int]] | None = None) -> Reading:
+    """Every table of the rules file (``tables``) and every phase of ``season`` that is ranked - a league, a league phase, each group of a
+    group phase (IA-492) - from ``matches`` (the season's and, for an average, the earlier seasons it names) with the decisions
+    applied. ``cup_winners``: the winner of another competition a place names (``Copa BetPlay DIMAYOR 2026``), when known.
+    ``compositions``: who is in each group, by the provider's tables (``groups_of``); a phase whose groups cannot be told gives none."""
     if season not in rules.seasons:
         raise ValueError(f"the rules of league {rules.league_id} version {rules.version} do not cover season {season}")
     applied = apply_decisions(matches, decisions or {})
     ms = applied.matches
     champs = champions(rules, season, ms)
-    tables: list[TableReading] = []
-    for table in rules.tables:
-        reading = _average(rules, table, season, ms) if table.kind == "average" else _aggregate(rules, table, season, ms)
-        if table.places:
-            reading.places = _places(table, reading, champs, cup_winners or {})
-        tables.append(reading)
     phases: list[TableReading] = []
     season_adjustments = () if decisions is None or season not in decisions else decisions[season].adjustments
     keys = {f"{t.key}.{p.key}" for t, p in rules.phases()}
@@ -573,14 +703,26 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
     for a in season_adjustments:
         if a.phase not in keys:
             problems.append(f"adjustment {season}/{a.team} ({a.points:+d}): the rules have no phase {a.phase}: not applied")
+    adjusted: dict[str, dict[int, int]] = {}
+    before: tuple[str, TableReading] | None = None
+    """The phase computed last and its tournament: what ``prior_phase_rank`` reads in the next phase of the same tournament, unless that one
+    says which phase it carries."""
     for t, p in rules.phases():
-        if p.format != "league" or p.ranking is None:
+        if p.ranking is None:
             continue
         own = _of_phase(p, ms, season)
         if not own:
             continue
-        complete = phase_complete(p, own)
+        carried = t.carried(p)
+        past = [m for q in carried for m in _of_phase(q, ms, season)]
+        """IA-492: the matches of the regular season a championship or relegation group is ranked on too (``Phase.carries``)."""
+        complete = phase_complete(p, own) and all(phase_complete(q, _of_phase(q, ms, season)) for q in carried)
         teams = sorted({x for m in own for x in (m.home, m.away)})
+        external: dict[str, Mapping[int, float]] | None = None
+        prior = (next((x for x in phases if x.key == f"{t.key}.{carried[0].key}"), None) if carried
+                 else before[1] if before is not None and before[0] == t.key else None)
+        if prior is not None and _uses_prior(p.ranking):
+            external = {"prior_phase_rank": prior_places(prior)}
         adjust: dict[int, int] = {}
         mine = [a for a in season_adjustments if a.phase == f"{t.key}.{p.key}"]
         for a in mine:
@@ -590,12 +732,48 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
             adjust[a.team] = adjust.get(a.team, 0) + a.points
             used.append({"season": season, "team": a.team, "points": a.points, "phase": a.phase, "decided_on": a.decided_on.isoformat(),
                          "source": a.source, "verified": a.verified})
-        ranked = rk.rank([m.result() for m in own if m.counts], p.ranking, points=rules.points, teams=teams, complete=complete,
-                         legs=p.legs_between_pair, zones=p.zones, size=p.teams, adjustments=adjust or None)
+        adjusted[f"{t.key}.{p.key}"] = adjust
+        adjust = dict(adjust)
+        for q in carried:  # a sanction of the regular season goes with the club into its group
+            for club, n in adjusted.get(f"{t.key}.{q.key}", {}).items():
+                adjust[club] = adjust.get(club, 0) + n
+        results = [m.result() for m in (*past, *own) if m.counts]
+        scopes = {"earlier": [m.result() for m in past if m.counts], "own": [m.result() for m in own if m.counts]} if carried else None
+        legs = _legs(p, carried)
+        if p.format == "groups":
+            for label, members in groups_of(p, own, compositions).items():
+                ranked = rk.rank(results, p.ranking, points=rules.points, members=members, complete=complete, legs=legs,
+                                 zones=p.zones, size=len(members), adjustments={a: n for a, n in adjust.items() if a in members} or None,
+                                 external=external, scopes=scopes)
+                rows = [_row_json(pl.position, pl.row, pl) for pl in ranked.places]
+                mine_only = [m for m in (*past, *own) if m.home in members or m.away in members]
+                phases.append(TableReading(f"{t.key}.{p.key}:{label}", f"{t.name} · {p.name} · {label}", "group", complete, rows,
+                                           _zone_states(p.zones, rows, complete), pending=_count_pending(mine_only),
+                                           unverified_decisions=_unverified(mine_only), fixtures=frozenset(m.fixture for m in mine_only)))
+            continue
+        ranked = rk.rank(results, p.ranking, points=rules.points, teams=teams, complete=complete, legs=legs, zones=p.zones, size=p.teams,
+                         adjustments={a: n for a, n in adjust.items() if a in teams} or None, external=external,
+                         members=teams if carried else None, scopes=scopes)
         rows = [_row_json(pl.position, pl.row, pl) for pl in ranked.places]
+        counted = own if not carried else [m for m in (*past, *own) if m.home in teams or m.away in teams]
         phases.append(TableReading(f"{t.key}.{p.key}", f"{t.name} · {p.name}", "phase", complete, rows,
-                                   _zone_states(p.zones, rows, complete), pending=_count_pending(own),
-                                   unverified_decisions=_unverified(own)))
+                                   _zone_states(p.zones, rows, complete), pending=_count_pending(counted),
+                                   unverified_decisions=_unverified(counted), fixtures=frozenset(m.fixture for m in counted)))
+        before = (t.key, phases[-1])
+    by_phase = {x.key: x for x in phases}
+    tables: list[TableReading] = []
+    for table in rules.tables:
+        if table.kind == "average":
+            reading = _average(rules, table, season, ms)
+        else:
+            first = by_phase.get(table.counts[0]) if _uses_prior(table.ranking) else None
+            reading = _aggregate(rules, table, season, ms, None if first is None else {"prior_phase_rank": prior_places(first)}, adjusted)
+            if table.within:
+                _hold_places(table, reading, phases)
+        if table.places:
+            reading.places = _places(table, reading, champs, cup_winners or {})
+        tables.append(reading)
+    _titles(rules, champs, (*tables, *phases))
     if used or problems != list(applied.problems):
         applied = replace(applied, adjustments=tuple(used), problems=tuple(problems))
     return Reading(rules.league_id, season, rules.version, tuple(tables), tuple(phases), champs, applied)

@@ -1,0 +1,122 @@
+# LigaPro Serie A, "Liga Ecuabet" (provider league 242), season 2027 (provider key 2027): the Torneo Anual of 16 clubs.
+# LigaPro Reglamento de Competiciones, edition "v. 2027": Capítulo II replaced and Capítulo II-A added by the Consejo de
+# Presidentes on 29-09-2026, applying from the 2027 season (transitory provision). PDF dated 07-12-2026, online since
+# 14-12-2026 (server Last-Modified). Parameters only; the text is not reproduced.
+# On 21-12-2026 the provider has no 2027 season for this league: every round label below is expected, not seen.
+# IA-492 (22-dec-2026): active before the season starts. Its tie-breakers, run on the regular phase of the closed 2026 season, give the
+# provider's final table, points, goals and order.
+schema: competition-rules/1
+league_id: 242
+competition: Liga Pro
+country: Ecuador
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Liga Profesional de Fútbol del Ecuador (LigaPro)
+    title: Reglamento de Competiciones LigaPro, edition v. 2027 (Título II, Capítulos II and II-A)
+    url: https://ligapro.ec/wp-content/uploads/2024/07/Reglamento-Competiciones-ed.-2027.pdf
+    checked_at: 2026-12-21
+    applies_to: Serie A season 2027 (Torneo Anual)
+    articles: arts. 8-13, 14-A to 14-I, 61; Disposiciones Generales 2.ª-3.ª; transitory provision on the 2027 system
+    edition: v. 2027
+    sha256: 4dd26eb7f2751fb31d850b981818c7e80cf3aad19a77d1f9516fc8478b080bb1
+tournaments:
+  - key: serie_a
+    name: Serie A 2027 (Torneo Anual)
+    note: "Art. 8: Fase Regular (30 rounds, one Tabla Acumulada), the Copa Intermedia de la Liga (a separate title, not coded here, see gaps) and the Fase Final: the Playoff por el título (1st-12th) and the Cuadrangular por la permanencia (13th-16th), played in parallel."
+    phases:
+      - key: fase_regular
+        name: Fase Regular
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - {criterion: h2h_points, note: "art. 9, 4th criterion: points in the Fase Regular matches between the clubs involved"}
+            - {criterion: lots, note: "public draw by LigaPro"}
+          h2h: {mode: once}
+          note: "Art. 9 orders the table at the end of the Fase Regular; it does not say whether head-to-head is reapplied to a subset: computed once among the tied clubs."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: "Playoff por el título, quarter-finals (direct)", note: "art. 10 a"}
+          - {kind: playoff_place, from: 5, to: 12, target: "Playoff por el título, single-match preliminaries", note: "art. 10 a"}
+          - {kind: next_phase, from: 13, to: 16, target: "Cuadrangular por la permanencia (two of four relegated)", note: "art. 11; Fase Regular points carried"}
+          - {kind: continental, from: 1, to: 1, target: "CONMEBOL Libertadores 2028 (Ecuador 2; Ecuador 1 if it also wins the title)", note: "art. 13 b; provisional until the Fase Final ends; CONMEBOL club licence required"}
+          - {kind: continental, from: 2, to: 6, conditional: true, target: "CONMEBOL Sudamericana 2028 (Ecuador 1-3)", note: "art. 13 d: the three best placed without a Libertadores place (champion E1, 1st of this table E2, runner-up E3); which ones depends on the playoff (2nd-6th is the range art. 13 allows); licence failures move them"}
+        note: "The 30 rounds are played in two blocks of 15 around the Copa Intermedia (calendar), in one table. Labels expected as the provider's 2026 ones ('Regular Season - N')."
+      - key: preliminares
+        name: Playoff por el título - partidos preliminares
+        format: knockout
+        rounds: ["Play-offs", "Play Offs", "Round of 16", "Preliminary Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [better_league_position]
+          seeding: "5th v 12th, 6th v 11th, 7th v 10th, 8th v 9th of the Tabla Acumulada, at the better placed club; 1st-4th go straight to the quarter-finals (art. 10 a)"
+        note: "A draw sends the better placed club through: no extra time, no penalties (art. 10). The provider has no 2027 labels yet: these are the ones expected."
+      - key: cuartos
+        name: Playoff por el título - cuartos de final
+        format: knockout
+        rounds: ["Quarter-finals"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, better_league_position]
+          seeding: "mirror rule: 1st v the lowest placed preliminary winner, 2nd v the second lowest, 3rd v the third lowest, 4th v the best placed; the better placed hosts the second leg (art. 10 b)"
+        note: "Points over the two legs, then goal difference over them, then the better placed in the Tabla Acumulada; no away-goals rule, no extra time (art. 10). Label expected."
+      - key: semifinales
+        name: Playoff por el título - semifinales
+        format: knockout
+        rounds: ["Semi-finals"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "re-seeded by the Tabla Acumulada: best v 4th best, 2nd v 3rd; the better placed hosts the second leg (art. 10 c)"
+        note: "Penalties at the end of the second leg; no away-goals rule, no extra time (art. 10). Label expected."
+      - key: final
+        name: Playoff por el título - final
+        format: knockout
+        rounds: ["Final"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, penalties]
+          seeding: "the two semi-final winners; the better placed in the Tabla Acumulada hosts the second leg (art. 10 d)"
+        note: "Winner: Campeón Serie A (Libertadores Ecuador 1); loser: Vicecampeón (Libertadores Ecuador 3) (arts. 12-13). Places 3rd-12th of the final classification follow the Tabla Acumulada, whatever round was reached (art. 12). Label expected."
+      - key: cuadrangular
+        name: Cuadrangular por la permanencia
+        format: league
+        rounds: ["Relegation Group - *"]
+        teams: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        carries: [fase_regular]
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 11, 1st criterion: over the Fase Regular and Cuadrangular matches together"}
+            - {criterion: goals_for, note: "over the same sum"}
+            - {criterion: away_goals_for, note: "over the same sum"}
+            - {criterion: h2h_points, matches: own, note: "4th criterion: points in the Cuadrangular matches between the clubs involved"}
+            - {criterion: lots, note: "public draw by LigaPro"}
+          h2h: {mode: once}
+          note: "Each club starts with its Fase Regular points (art. 11) and criteria 1-3 count both phases."
+        zones:
+          - {kind: relegation, from: 3, to: 4, target: "Serie B 2028", note: "art. 11"}
+        note: "Clubs 13th-16th of the Tabla Acumulada, played in parallel with the playoff; its table gives places 13-16 of the final classification (art. 12). Points CARRIED in full from the Fase Regular. Labels expected as the provider's 2026 relegation group ('Relegation Group - N'), not yet seen."
+gaps:
+  - topic: tiebreak
+    reason: "Arts. 9 and 11 give the tie-breakers at the end of the Fase Regular and of the Cuadrangular; the order while they are played is not fixed by them."
+  - topic: table
+    reason: "The regulation read does not restate the points per result: 3 for a win follows from art. 61 (an awarded match credits the three points); 1 for a draw and 0 for a loss are not stated in it."
+  - topic: continental
+    reason: "Arts. 13 and 14-I: Libertadores Ecuador 1 is the playoff champion and Ecuador 3 its runner-up; Sudamericana Ecuador 4 is the Copa Intermedia de la Liga champion (then its runner-up, then the best placed without a place). The cascade when a club earns two places, licence failures and places won through CONMEBOL routes are not coded: only the 1st's Libertadores place and the conditional Sudamericana 1-3 zone are."
+  - topic: format
+    reason: "The Copa Intermedia de la Liga (Capítulo II-A: four groups of four, double round robin, the top two to two-legged quarter-finals, semi-finals and final; its results count neither for the Tabla Acumulada nor for the Cuadrangular) is a separate title, not coded here: its provider league and labels are unknown. If the provider lists it under this league with unprefixed 'Quarter-finals', 'Semi-finals' or 'Final' labels, the playoff patterns here would also match it."
+notes:
+  - "Changes from 2026 (regulation v. 2026): the 1st-6th title hexagonal, the 7th-10th cuadrangular and the 11th-16th relegation hexagonal give way to a 1st-12th playoff and a 13th-16th cuadrangular; the Copa Intermedia de la Liga is new and gives Sudamericana Ecuador 4."

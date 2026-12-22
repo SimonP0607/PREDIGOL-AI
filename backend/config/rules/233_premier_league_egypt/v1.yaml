@@ -1,0 +1,116 @@
+# Egyptian Premier League, دوري ORA (provider league 233 «Premier League»), season 2026-27 (provider season key 2026). Egyptian Clubs
+# Association, لائحة مسابقة دوري ORA 2026-2027, arts. 5, 6, 14, 15, 21 and 24 (approved by its board on 04-08-2026), read in Arabic, the
+# only text published. Parameters only; the text is not reproduced.
+# Two stages: the 20 clubs meet once (19 rounds); then the first six (places 1-6) and the other fourteen (places 7-20) meet once more in
+# two groups, with ALL their points and goals kept. The last four of the second group go down.
+# THE ORDER OF LEVEL CLUBS CHANGES: goal difference first in the first stage, the matches between them first in the final stage.
+# The league's own table after round 11 (read on 22-12-2026) is the one this file gives from its 110 results, five groups of clubs level on
+# points included; the order of the final stage would change its places 8 to 10.
+# The provider uses "Regular Season - N" so far (a single table); the labels of the two groups of the final stage are those of 2025/26
+# ("Championship Group - N", "Relegation Group - N"). Each group is ranked on both stages (`carries`).
+schema: competition-rules/1
+league_id: 233
+competition: Premier League
+country: Egypt
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
+    title: لائحة مسابقة دوري ORA 2026-2027 (competition regulations of the ORA League, Arabic text)
+    url: https://www.egyptianproleague.com/epl/%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D8%A9%20%D8%AF%D9%88%D8%B1%D9%8A%20%D8%A7%D9%88%D8%B1%D8%A7%20%2026-27.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026-27
+    articles: arts. 5.3-5.5, 5.7, 6.1, 6.2, 8.3, 14.1-14.11, 15.1-15.4, 21.2, 24.1-24.5, 59.1, 61.2, 64.1
+    edition: approved 04-08-2026 (art. 64.1); file of 05-08-2026
+    sha256: 935742530e0e67a474224c1bad5db328715c89b2582cf5ec0f2c6dd161d45ec3
+  - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
+    title: الترتيب العام (the league's own table, after round 11)
+    url: https://www.egyptianproleague.com/league/standing
+    checked_at: 2026-12-22
+    applies_to: season 2026-27, first stage (order of the clubs level on points, points per result)
+    articles: "the page loads its rows from https://egypl-api.azurewebsites.net/Auth/1667/standing, where they were read"
+  - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
+    title: قرعة دوري ORA موسم 2026-2027 (draw of the first stage)
+    url: https://www.egyptianproleague.com/news/details/331
+    published: 2026-08-05
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (start, two groups after the first stage, four clubs relegated)
+  - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
+    title: عقوبات الجولات من المرحلة الأولى لدوري ORA (sanctions bulletins of the rounds of the first stage)
+    url: https://www.egyptianproleague.com/news
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (no result changed and no points taken up to round 11)
+    articles: "news/details/334-338, 340-342, 344 and 346 (rounds 1 to 10); round 11 (18-12-2026) read as the press printed it"
+tournaments:
+  - key: season
+    name: Egyptian Premier League 2026-27
+    note: "Arts. 6.1-6.2: 20 clubs, the first 17 of the last league season and the three promoted from the second level. Arts. 14.1-14.2: two stages; the schedule of the final stage is drawn once the first is over."
+    phases:
+      - key: first_stage
+        name: المرحلة الأولى (first stage)
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]"]
+        teams: 20
+        schedule: single_round_robin
+        matches_per_team: 19
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 15.1.1, matches of the stage"}
+            - {criterion: goals_for, note: "art. 15.1.2"}
+            - {criterion: away_goals_for, note: "art. 15.1.3"}
+            - {criterion: disciplinary_points, note: "art. 15.1.4: fewest; yellow 1, red 3 (second yellow or direct), yellow and then a direct red 4"}
+            - {criterion: lots, note: "art. 15.2"}
+          note: "No head-to-head in this stage. Art. 15.1 is written for its final table and no other order is given while it is played: the league's own table after round 11 already uses this one (18 points: ZED above Modern Sport, both +4, on goals scored, 16 to 15; 15 points: Mokawloon +2, National Bank +1, Smouha 0)."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: "final stage, first group (title, places 1-6)", note: "art. 14.5"}
+          - {kind: next_phase, from: 7, to: 20, target: "final stage, second group (places 7-20)", note: "art. 14.5"}
+        note: "Art. 14.3: one match against each club, 19 rounds, from 21 August 2026."
+      - key: championship_group
+        name: المرحلة النهائية، المجموعة الأولى (final stage, first group)
+        format: league
+        rounds: ["Championship Round - *", "Championship Group - *"]
+        teams: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        carries: [first_stage]
+        ranking: &final_stage
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 15.3.1: the matches between the clubs level on points"}
+            - {criterion: h2h_goal_difference, note: "art. 15.3.2"}
+            - {criterion: h2h_goals_for, note: "art. 15.3.3"}
+            - {criterion: h2h_away_goals_for, note: "art. 15.3.4"}
+            - {criterion: goal_difference, note: "art. 15.3.5, all matches of the competition"}
+            - {criterion: goals_for, note: "art. 15.3.6, all matches of the competition"}
+            - {criterion: disciplinary_points, note: "art. 15.3.7: fewest over both stages, on the scale of the first stage"}
+            - {criterion: lots, note: "art. 15.4"}
+          h2h: {mode: once}
+          note: "Art. 15.3 takes its four head-to-head criteria among all the clubs level on points and does not apply them again to some of them. It gives no other order while the stage is played."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "arts. 14.5, 14.7, 59.1"}
+        note: "Art. 14.7: each club keeps ALL its first-stage points and goals (none halved); places 1-6 are of this group alone. Arts. 14.8, 14.11: one match against each of the other five, at the ground of the club that was away in the first stage: 24 matches per club in all. Label as the provider used it in 2025/26."
+      - key: relegation_group
+        name: المرحلة النهائية، المجموعة الثانية (final stage, second group)
+        format: league
+        rounds: ["Relegation Round - *", "Relegation Group - *"]
+        teams: 14
+        schedule: single_round_robin
+        matches_per_team: 13
+        carries: [first_stage]
+        ranking: *final_stage
+        zones:
+          - {kind: relegation, last: 4, target: Second Division A (دوري المحترفين), note: "art. 14.10: places 17-20"}
+        note: "Art. 14.7: each club keeps ALL its first-stage points and goals (none halved); places 7-20 are of this group alone. Arts. 14.8, 14.11: one match against each of the other thirteen, at the ground of the club that was away in the first stage: 32 matches per club in all. Label as the provider used it in 2025/26."
+gaps:
+  - topic: tiebreak
+    reason: "Arts. 15.3.1-15.3.4 count the matches between the clubs level on points without saying whether the first-stage one is among them; nothing in them limits it to the final stage, and two clubs of a group meet once in each: both are counted. Cards (15.1.4, 15.3.7) are not in the results: a tie that reaches them stays open. How the league will order level clubs while the final stage is played is not known yet."
+  - topic: continental
+    reason: "Art. 14.5 says the first group also plays for places in external competitions, but not how many or which. Art. 5.5 leaves them to the EFA board, on the association's proposal and within CAF's rules, and arts. 5.3-5.4 say which order counts if CAF asks for the names before a stage ends. None is coded."
+  - topic: relegation
+    reason: "Art. 24.5 relegates a club that leaves the competition; the regulation does not say whether it is then one of the four of art. 14.10."
+  - topic: format
+    reason: "'Championship Group - N' and 'Relegation Group - N' are the labels the provider used in 2025/26 for the same split, not seen in this season yet. A 'Regular Season - 20' or later is left without a phase on purpose: that label would not tell the two groups apart."
+notes:
+  - "Sanctions and withdrawals of the season up to round 11: none changes a result or takes points (the association's bulletins), and in its own table every club has exactly 3 points per win and 1 per draw."
+  - "Arts. 8.3, 24.1-24.5: an ineligible player costs a 0-3 defeat; withdrawing from a match, a 0-3 defeat and three more points; a second withdrawal, or leaving the competition, relegation and the loss of its results (all of them during the first stage, only those of the final stage later)."
+  - "Art. 21.2: a season cancelled before the end of either stage has no champion, no relegation and no ranking."

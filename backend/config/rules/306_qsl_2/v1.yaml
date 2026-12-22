@@ -1,0 +1,78 @@
+# QSL 2, the Jetour League (provider league 306 «Second Division»), season 2026/27 (provider season key 2026). QFA competition regulation of
+# the QSL 2 league 2026-2027, arts. 5 to 8 (approved 01-07-2026, art. 103; file of 09-08-2026). Read in Arabic, the text that prevails: the
+# QFA's English page links the same Arabic file. Paragraph letters follow the order of the Arabic ones: (f) and (g) of art. 8 are waw and
+# zay. Parameters only; the text is not reproduced.
+# Its 12 sides are 8 second-division clubs, 3 sides of first-division clubs and the under-23 national team (art. 5): only the first eight can
+# go up. A tie on points for 1st place has its own order of criteria: see gaps.
+schema: competition-rules/1
+league_id: 306
+competition: Second Division
+country: Qatar
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Qatar Football Association (QFA)
+    title: لائحة دوري جيتور 2026-2027 (Jetour League / QSL 2 Competition Regulations, Arabic text)
+    url: https://www.qfa.qa/storage/22420/6a799d719299d_bxnlc9_20262027_v8.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "general principles; arts. 5, 6, 7, 8 (a)-(g), 102, 103"
+    edition: approved 01-07-2026; file of 09-08-2026
+    sha256: 18c24a9299470c66225b447aeffa9216ce5fae9e687ada9ef365c6d0c6cb00c7
+  - publisher: Qatar Football Association (QFA)
+    title: لائحة مسابقة دوري نجوم بنك الدوحة 2026-2027 (Doha Bank Stars League Competition Regulations, Arabic text)
+    url: https://www.qfa.qa/storage/22421/6a799de5730a8_nbJmoe__2027_v08.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (the Stars League side of the play-off match)
+    articles: "art. 7 (b)-(d)"
+    sha256: 5a04e67005fe3141225c54094af28af3a2f509923dcab1b6594f49e678ceeca5
+  - publisher: Qatar Stars League
+    title: Jetour League Standings
+    url: https://www.qsl.qa/en/qsl2-standings
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, order shown during the season (after 9 matches each)
+tournaments:
+  - key: season
+    name: Jetour League (QSL 2) 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 8 (g) 1"}
+            - {criterion: goals_for, note: "art. 8 (g) 2"}
+            - {criterion: h2h_goal_difference, note: "art. 8 (g) 3; the list has no head-to-head points"}
+            - {criterion: wins, note: "art. 8 (g) 4"}
+            - {criterion: disciplinary_points, note: "art. 8 (g) 5: fewest; yellow 1, red 3 (direct or not), a direct red after a yellow 4 for the two"}
+            - {criterion: lots, note: "art. 8 (g) 6"}
+          h2h: {mode: once}
+          note: "The list for every place but the first. A tie on points for 1st place follows art. 8 (f): head-to-head goal difference, goal difference, goals for, wins, then a play-off match. The league's own table of 22-12-2026 orders the two sides level on 8 points by goal difference."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 8 (a); not to be read from this order when two or more sides are level on points for it (art. 8 (f), see gaps)"}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: Stars League, note: "art. 8 (b), (e): only if it is one of the eight second-division clubs"}
+          - {kind: playoff_place, from: 2, to: 2, conditional: true, target: single match against the 11th of the Stars League for a place in it, note: "art. 8 (c), (e): only if it is one of the eight second-division clubs"}
+        note: "Art. 6: a league of two rounds, 22 per side. The provider lists rounds 1 to 21 so far."
+      - key: promotion_playoff
+        name: Play-off match for a place in the Stars League
+        format: knockout
+        rounds: ["Promotion Play-off*", "Relegation Play-off*", "Play-off*"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "2nd of QSL 2 v 11th of the Stars League; the ground is not stated (art. 8 (c)-(d))"
+        note: "Art. 8 (d): extra time of 30 minutes in two halves, then penalties. Labels expected: the provider lists only the regular season so far, and may file the match under the Stars League."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 8 gives two orders and the schema holds one per table. A tie on points for 1st place goes by head-to-head goal difference, goal difference, goals for, wins and a play-off match (art. 8 (f)), so neither the champion nor the promoted club may be read from this file's order while two or more sides are level on points for it."
+  - topic: promotion
+    reason: "Only the eight second-division clubs can go up or play the match against the 11th of the Stars League (art. 8 (b), (c), (e)); the file does not hold which sides they are. Neither regulation says whether the next second-division club takes the place when a side of a first-division club or the under-23 national team finishes 1st or 2nd."
+  - topic: relegation
+    reason: "The regulation has no relegation from this league: none is coded."

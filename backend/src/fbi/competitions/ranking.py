@@ -31,6 +31,9 @@ class Result:
     away: int
     home_goals: int
     away_goals: int
+    shootout: int | None = None
+    """The team that won the penalties after a level match, when there were any. It counts only where the points system says so
+    (``Points.shootout``); the match stays a draw."""
 
 
 @dataclass(slots=True)
@@ -94,6 +97,8 @@ def rows_of(results: Iterable[Result], points: Points, *, teams: Iterable[int] =
             a.draws += 1
             h.points += points.draw
             a.points += points.draw
+            if points.shootout and r.shootout in (r.home, r.away):
+                (h if r.shootout == r.home else a).points += points.shootout
     for team, delta in (adjustments or {}).items():
         row = rows.setdefault(team, Row(team))
         row.adjustment += delta
@@ -158,25 +163,41 @@ class _Ctx:
     complete: bool
     legs: int | None
     external: Mapping[str, Mapping[int, float]]
+    scopes: Mapping[str, Sequence[Result]] = field(default_factory=dict)
+    """IA-492: ``earlier`` (the matches of the phases carried into this table) and ``own`` (those of its own phase), for the criteria the
+    regulation computes on one of the two alone (``Tiebreak.matches``)."""
     opponents: dict[int, list[int]] = field(default_factory=dict)
 
 
-def _h2h_rows(ctx: _Ctx, group: Sequence[int]) -> dict[int, Row]:
+def _h2h_rows(ctx: _Ctx, group: Sequence[int], results: Sequence[Result]) -> dict[int, Row]:
     members = set(group)
-    return rows_of((r for r in ctx.results if r.home in members and r.away in members), ctx.points, teams=group)
+    return rows_of((r for r in results if r.home in members and r.away in members), ctx.points, teams=group)
 
 
-def _h2h_complete(ctx: _Ctx, group: Sequence[int]) -> bool:
-    if ctx.legs is None:
-        return ctx.complete
+def _h2h_played(ctx: _Ctx, group: Sequence[int]) -> tuple[dict[frozenset[int], int], int]:
+    """How many matches each pair of the tied teams has played (pairs with none are not listed), and how many pairs they make."""
     members = set(group)
     played: dict[frozenset[int], int] = {}
     for r in ctx.results:
         if r.home in members and r.away in members:
             key = frozenset((r.home, r.away))
             played[key] = played.get(key, 0) + 1
-    pairs = len(members) * (len(members) - 1) // 2
+    return played, len(members) * (len(members) - 1) // 2
+
+
+def _h2h_complete(ctx: _Ctx, group: Sequence[int]) -> bool:
+    if ctx.legs is None:
+        return ctx.complete
+    played, pairs = _h2h_played(ctx, group)
     return len(played) == pairs and all(n >= ctx.legs for n in played.values())
+
+
+def _h2h_equal(ctx: _Ctx, group: Sequence[int]) -> bool:
+    """Whether every pair of the tied teams has played as many matches as the others (IA-492; the RPL's own table of 21-dic-2026 leaves
+    the head-to-head out of four level teams with four matches each among themselves, because one pair had played both of its two and
+    the rest one)."""
+    played, pairs = _h2h_played(ctx, group)
+    return not played or (len(played) == pairs and len(set(played.values())) == 1)
 
 
 def _opponents_value(ctx: _Ctx, team: int, measure: Callable[[Row], int]) -> int:
@@ -200,11 +221,13 @@ _COMPUTED: Final[dict[str, Callable[[Row], int]]] = {
     "home_goal_difference": lambda r: r.home_goals_for - r.home_goals_against,
     "home_goals_for": lambda r: r.home_goals_for,
 }
+"""``points_lost_fewer`` is computed apart: it needs what a win is worth (``_values``)."""
 _H2H: Final[dict[str, Callable[[Row], int]]] = {
     "h2h_points": lambda r: r.points,
     "h2h_goal_difference": lambda r: r.goal_difference,
     "h2h_goals_for": lambda r: r.goals_for,
     "h2h_away_goals_for": lambda r: r.away_goals_for,
+    "h2h_wins": lambda r: r.wins,
 }
 _OPPONENTS: Final[dict[str, Callable[[Row], int]]] = {
     "opponents_points": lambda r: r.points,
@@ -234,12 +257,19 @@ class _Split:
     open_on: str | None = None
 
 
-def _values(ctx: _Ctx, criterion: str, group: Sequence[int], h2h_set: Sequence[int]) -> dict[int, float] | None:
+def _values(ctx: _Ctx, criterion: str, group: Sequence[int], h2h_set: Sequence[int], scope: str = "all") -> dict[int, float] | None:
+    results = ctx.results if scope == "all" else ctx.scopes.get(scope)
+    if results is None:
+        return None
     if criterion in _COMPUTED:
         f = _COMPUTED[criterion]
-        return {t: float(f(ctx.rows[t])) for t in group}
+        rows_now = ctx.rows if scope == "all" else rows_of(results, ctx.points, teams=group)
+        return {t: float(f(rows_now[t])) for t in group}
+    if criterion == "points_lost_fewer":  # the points dropped on the pitch: a sanction takes points away, it does not drop them there
+        rows = [ctx.rows[t] for t in group]
+        return {r.team: float(ctx.points.win * r.played - (r.points - r.adjustment)) for r in rows}
     if criterion in _H2H:
-        mini = _h2h_rows(ctx, h2h_set)
+        mini = _h2h_rows(ctx, h2h_set, results)
         g = _H2H[criterion]
         return {t: float(g(mini[t])) for t in group}
     if criterion in _OPPONENTS:
@@ -252,31 +282,44 @@ def _values(ctx: _Ctx, criterion: str, group: Sequence[int], h2h_set: Sequence[i
 
 
 def _lower_is_better(criterion: str) -> bool:
-    return criterion in _EXTERNAL_LOWER or criterion in ("goals_against_fewer", "away_goals_against_fewer")
+    return criterion in _EXTERNAL_LOWER or criterion in ("goals_against_fewer", "away_goals_against_fewer", "points_lost_fewer")
 
 
 def _resolve(ctx: _Ctx, group: list[int], chain: Sequence[Tiebreak], start: int, i: int,
              h2h_set: list[int] | None) -> list[tuple[list[int], str | None, str | None]]:
-    """The ordered sub-groups of a tied group: (teams still level, criterion that set them apart from the rest, open_on)."""
+    """The ordered sub-groups of a tied group: (teams still level, criterion that set them apart from the rest, open_on).
+
+    ``h2h_set`` are the teams whose matches among themselves count: the ones level when the head-to-head began. Its criteria are applied to
+    that same set. Where the regulation applies them again to the teams still level, it is after the last of them (``reapply``: UEFA,
+    AFC - Euro 2024, Group E: Romania above Belgium on the goals of the four level teams, although Belgium had beaten Romania) or as
+    soon as one of them tells some team apart (``restart``: the UAE FA's own table)."""
     if len(group) == 1:
         return [(group, None, None)]
+    mode = ctx.ranking.h2h.mode
+    first = next((k for k, t in enumerate(chain) if t.criterion in H2H_CRITERIA), len(chain))
+    again = mode == "reapply" and h2h_set is not None and len(group) < len(h2h_set)
     for j in range(i, len(chain)):
         tb = chain[j]
         c = tb.criterion
+        if again and c not in H2H_CRITERIA:
+            return _resolve(ctx, group, chain, start, first, None)
         if tb.when == "complete" and not ctx.complete:
             continue
         if tb.when == "decisive" and not (ctx.complete and _decisive(ctx, start, len(group))):
             continue
         if c in H2H_CRITERIA:
             h2h = ctx.ranking.h2h
-            members = group if (h2h.mode == "reapply" or h2h_set is None) else h2h_set
+            members = group if h2h_set is None else h2h_set
             if h2h.max_teams is not None and len(members) > h2h.max_teams:
                 continue
-            if h2h.requires_all_played and not _h2h_complete(ctx, members):
+            done = tb.matches == "earlier"  # the phases carried are over: their matches have all been played
+            if (h2h.requires_all_played or tb.when == "h2h_complete") and not (done or _h2h_complete(ctx, members)):
                 continue
-            vals = _values(ctx, c, group, members)
+            if h2h.requires_equal_played and not (done or _h2h_equal(ctx, members)):
+                continue
+            vals = _values(ctx, c, group, members, tb.matches)
         else:
-            vals = _values(ctx, c, group, group)
+            vals = _values(ctx, c, group, group, tb.matches)
         if vals is None:
             return [(group, None, c)]
         if len(set(vals.values())) == 1:
@@ -285,27 +328,29 @@ def _resolve(ctx: _Ctx, group: list[int], chain: Sequence[Tiebreak], start: int,
         levels = sorted(set(vals.values()), reverse=not lower)
         out: list[tuple[list[int], str | None, str | None]] = []
         pos = start
+        keep = h2h_set if h2h_set is not None or c not in H2H_CRITERIA else group
+        nxt = j + 1
+        if mode == "restart" and c in H2H_CRITERIA:
+            nxt, keep = first, None
         for v in levels:
             sub = [t for t in group if vals[t] == v]
             if len(sub) == 1:
                 out.append((sub, c, None))
             else:
-                restart = c in H2H_CRITERIA and ctx.ranking.h2h.mode == "reapply"
-                first_h2h = next((k for k, t in enumerate(chain) if t.criterion in H2H_CRITERIA), j + 1)
-                nxt = first_h2h if restart else j + 1
-                keep = None if restart else (h2h_set if h2h_set is not None else
-                                             (group if c in H2H_CRITERIA else None))
                 for subgroup, by, open_on in _resolve(ctx, sub, chain, pos, nxt, keep):
                     out.append((subgroup, by or c, open_on))
             pos += len(sub)
         return out
+    if again:
+        return _resolve(ctx, group, chain, start, first, None)
     return [(group, None, "exhausted")]
 
 
 def rank(results: Sequence[Result], ranking: Ranking, *, points: Points = THREE_ONE_ZERO, teams: Iterable[int] = (),
          complete: bool, legs: int | None = None, zones: Sequence[Zone] = (), size: int | None = None,
          adjustments: Mapping[int, int] | None = None, external: Mapping[str, Mapping[int, float]] | None = None,
-         names: Mapping[int, str] | None = None, members: Iterable[int] | None = None) -> Table:
+         names: Mapping[int, str] | None = None, members: Iterable[int] | None = None,
+         scopes: Mapping[str, Sequence[Result]] | None = None) -> Table:
     """The table of ``results`` under ``ranking``.
 
     ``complete``: every match of the phase has been played (end-of-season criteria apply). ``legs``: how many matches two teams
@@ -313,6 +358,8 @@ def rank(results: Sequence[Result], ranking: Ranking, *, points: Points = THREE_
     (criteria marked ``decisive``). ``external``: the numbers of criteria not in the results, by criterion and team.
     ``names``: only for an in-progress fallback that is alphabetical (UEFA). ``members``: rank only these teams (a group, a
     conference) while their rows count every result given - a conference table counts the inter-conference matches.
+    ``scopes``: the results, among those given, of the phases carried into this table (``earlier``) and of its own phase (``own``), for
+    the criteria the regulation computes on one of the two alone.
     """
     rows = rows_of(results, points, teams=teams, adjustments=adjustments)
     ranked = list(rows) if members is None else list(dict.fromkeys(members))
@@ -321,7 +368,7 @@ def rank(results: Sequence[Result], ranking: Ranking, *, points: Points = THREE_
     n = size if size is not None else len(ranked)
     in_progress = not complete and ranking.in_progress is not None
     ctx = _Ctx(results=results, rows=rows, points=points, ranking=ranking, zones=zones, size=n, complete=complete,
-               legs=legs, external=external or {})
+               legs=legs, external=external or {}, scopes=scopes or {})
     by_points = sorted(ranked, key=lambda t: (-rows[t].points, t))
     places: list[Place] = []
     pos = 1

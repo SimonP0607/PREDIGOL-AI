@@ -1,0 +1,78 @@
+# UAE First Division League (provider league 303 «Division 1»), season 2026/27. UAE FA Competitions Regulations 2026/2027
+# (arts. 19, 21, 32) and Annual Circular for the Competitions 2026/27 (second section, 1, 3 and 8), both from the UAE FA
+# download centre (FA-Net). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 303
+competition: Division 1
+country: United-Arab-Emirates
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_order:
+  checked_at: 2026-12-21
+  url: https://www.uaefa.ae/competition/2572
+  note: "The provider orders level clubs by goal difference; the UAE FA's own table has the winner of the match between them first (Palm City above Al Fujairah), and Dibba above Al Hamriyah as the provider does."
+sources:
+  - publisher: United Arab Emirates Football Association (UAE FA)
+    title: لائحة المسابقات للموسم الرياضي 2026-2027 (Competitions Regulations, Arabic text)
+    url: https://fanet.ae/UAEFA/img.ashx?guid=9552DC8600EA4125924E0B30F54C75FD
+    checked_at: 2026-12-21
+    applies_to: UAE FA competitions, season 2026/27
+    articles: arts. 19.1, 21, 66
+    edition: ratified 23-04-2026; file of 29-07-2026
+    sha256: 0ee993d4b9674df91a98375c9039534339c60a82826b7efb2a8fe1b6ee591366
+  - publisher: United Arab Emirates Football Association (UAE FA)
+    title: UAE Football Association Competitions Regulations 2026/2027 (English text)
+    url: https://fanet.ae/UAEFA/img.ashx?guid=6092D553A47A4B239F6F8A06F35D353F
+    checked_at: 2026-12-21
+    applies_to: UAE FA competitions, season 2026/27
+    articles: arts. 3.2.3, 19.1, 21, 27, 32, 64, 65
+    edition: ratified 23-04-2026; file of 03-07-2026
+    sha256: eaebbf481435ae6da826d5f5cec6c7b515e51b3e9267778cd8b8db4364ca63fc
+  - publisher: United Arab Emirates Football Association (UAE FA)
+    title: Annual Circular for the Competitions, 1st, 2nd and 3rd Division and Age Groups, season 2026/27
+    url: https://fanet.ae/UAEFA/img.ashx?guid=4BDD631B02A14F34A5AA2C52F8CBA97B
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "second section: 1 (format), 3 (ties), 8.1, 8.2; tenth section: 1, 2, 4"
+    edition: file of 11-11-2026
+    sha256: c6b98c7160d38865042d729bc7ffc75f6419c1078918a7b88aed0dca0de05869
+  - publisher: United Arab Emirates Football Association (UAE FA)
+    title: دوري أندية الدرجة الأولى (official table and fixtures of the First Division)
+    url: https://www.uaefa.ae/competition/2572
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (15 clubs)
+tournaments:
+  - key: season
+    name: First Division League 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 15
+        schedule: double_round_robin
+        matches_per_team: 28
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 21.2.1"}
+            - {criterion: h2h_goal_difference, note: "art. 21.2.2"}
+            - {criterion: h2h_goals_for, note: "art. 21.2.3"}
+            - {criterion: goal_difference, note: "art. 21.2.4"}
+            - {criterion: goals_for, note: "art. 21.2.5"}
+            - {criterion: disciplinary_points, note: "art. 21.2.6: yellow card 1, red after two yellows 2, direct red 3; fewest ranks higher"}
+            - {criterion: lots, note: "art. 21.2.7"}
+          h2h: {mode: restart}
+          note: "Art. 21 (headed «final ranking» in the Arabic text) gives no other order for the season. The UAE FA's own table, to which art. 21.1 refers, already applies it: on 20-12-2026 two clubs on 24 points are ordered by the one match played between them, against goal difference."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 21.1"}
+          - {kind: promotion, from: 1, to: 2, target: UAE Pro League, note: "circular 8.1 (champion and runner-up)"}
+          - {kind: relegation, last: 2, target: UAE Second Division League, note: "circular 8.1 (the bottom two); a club that withdraws counts as one of them (art. 32.2.2.1.3)"}
+        note: "15 clubs as in the UAE FA's official table; the regulations and the circular do not fix the number."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 21.2 does not say whether the head-to-head is applied again to the clubs still level once it separates some. It is coded as applied again at once because the UAE FA's own table of 21-12-2026 orders three clubs on 16 points that way (Al Dhaid first, then Dibba above Al Hamriyah on the goal difference of the season), and neither a single pass nor starting again after the last criterion does; that is one case, not a rule read."
+  - topic: promotion
+    reason: "Circular 8.2: a promoted club that declines is replaced by the next, at most two places below and if it meets the requirements, and a club cannot keep two teams in one division. The Board may also raise the number promoted (regulations art. 3.2.3). Promotion is never certified from the table alone."
+  - topic: relegation
+    reason: "The Board may reduce or cancel relegation on the Competitions Department's proposal (regulations art. 3.2.3), and a club with two teams can change who goes down (circular 8.2.2). No such decision appears in the documents read."

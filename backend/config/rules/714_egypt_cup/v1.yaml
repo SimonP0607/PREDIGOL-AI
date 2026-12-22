@@ -1,0 +1,120 @@
+# Egypt Cup, كأس مصر (provider league 714 «Cup»), season 2026-27 (provider season key 2026). Letters of the EFA to the clubs no. 4864 of
+# 25-10-2026 (round of 32) and no. 5329 of 12-11-2026 (round of 16), each with its table of matches. Parameters only; the text is not
+# reproduced.
+# The regulation text of this cup was not found: the EFA sets its conditions round by round in letters to the clubs, and the copies of its
+# regulations and schedules pages that could be read list none for this cup in 2026-27.
+# WHERE THEY WERE READ: the letters are on EFA paper, numbered, stamped and signed by the Secretary General, and were read as scans published
+# by the newspaper Cairo24. The draw was read on the EFA's own site.
+# NOT CODED: the quarter-finals and the semi-finals, whose number of matches and tie rule are in no EFA document of this season found so far.
+# The final is one match and its tie rule is left empty (see gaps).
+# The provider's labels were matched by date and number of ties: "Round of 32" is the دور الـ32 (16 ties, 4-10 November 2026) and "Round of 16"
+# the دور الـ16 (5 ties on 18-20 November 2026 and 3 postponed).
+schema: competition-rules/1
+league_id: 714
+competition: Cup
+country: Egypt
+version: 1
+state: shadow
+pending: "The EFA publishes no regulation of the cup: the rule of the rounds of 32 and 16 was read in two signed letters of the EFA, as scans in a newspaper, and nothing official says how the quarter-finals and the semi-finals are played."
+seasons: [2026]
+sources:
+  - publisher: Egyptian Football Association (EFA)
+    title: جدول مباريات دور الـ32 لمسابقة كأس مصر موسم 2026/2027 (letter no. 4864 to the clubs; stamped and signed scan published by the newspaper Cairo24)
+    url: https://www.cairo24.com/2518033
+    published: 2026-10-25
+    checked_at: 2026-12-22
+    applies_to: season 2026-27, round of 32
+    articles: "note 1 (level match) and the table of the 16 matches"
+    edition: no. 4864 of 25-10-2026
+    sha256: c4d86cc7548fb752200a77e4c60527512809d6a29fd7723c4853681357ee5069
+  - publisher: Egyptian Football Association (EFA)
+    title: إقامة مباريات دور الـ16 لمسابقة كأس مصر موسم 2026/2027 (letter no. 5329 to the clubs; stamped and signed scan published by the newspaper Cairo24)
+    url: https://www.cairo24.com/2528240
+    published: 2026-11-12
+    checked_at: 2026-12-22
+    applies_to: season 2026-27, round of 16
+    articles: "note 1 (level match) and the table of the first five matches"
+    edition: no. 5329 of 12-11-2026
+    sha256: ba29da0793c13f62ab802fd6e13fedae3c5f40643dddba7dcd94ec5776bdabb7
+  - publisher: Egyptian Football Association (EFA)
+    title: قرعة دور الـ32 لبطولة كأس مصر (draw, the 16 numbered ties)
+    url: https://www.efa.com.eg/ar/%D8%A7%D9%84%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1/%D9%82%D8%B1%D8%B9%D8%A9-%D8%AF%D9%88%D8%B1-%D8%A7%D9%84%D9%8032-%D9%84%D8%A8%D8%B7%D9%88%D9%84%D8%A9-%D9%83%D8%A3%D8%B3-%D9%85%D8%B5%D8%B1/
+    published: 2026-10-22
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (clubs and ties of the round of 32)
+  - publisher: Egyptian Football Association (EFA)
+    title: قرعة كأس مصر غدًا الخميس بمقر اتحاد الكرة (the draw covers the round of 32 to the final)
+    url: https://efa.eg/ar/%D8%A7%D9%84%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1/%D9%82%D8%B1%D8%B9%D8%A9-%D9%83%D8%A3%D8%B3-%D9%85%D8%B5%D8%B1-%D8%BA%D8%AF-%D8%A7-%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3-%D8%A8%D9%85%D9%82%D8%B1-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D9%83%D8%B1%D8%A9/
+    published: 2026-10-21
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (one draw for every round from the round of 32)
+  - publisher: Egyptian Football Association (EFA), as reported by the newspaper Cairo24
+    title: اتحاد الكرة يعلن مواعيد مباريات الأهلي والزمالك وبيراميدز في دور الـ16 بكأس مصر (the three postponed ties)
+    url: https://www.cairo24.com/2544125
+    published: 2026-12-09
+    checked_at: 2026-12-22
+    applies_to: season 2026-27, round of 16 (dates of the three postponed ties only)
+  - publisher: Egyptian Football Association (EFA), as reported by the newspaper Cairo24
+    title: تقديم موعد مباراة بيراميدز والبنك الأهلي في كأس مصر لمدة ساعتين (letter on a postponed tie)
+    url: https://www.cairo24.com/2551235
+    published: 2026-12-20
+    checked_at: 2026-12-22
+    applies_to: season 2026-27, round of 16 (same tie rule for a postponed tie; report, no scan)
+  - publisher: Egyptian Football Association (EFA)
+    title: لائحة المسابقات 2025 (general competitions regulation)
+    url: https://efa.eg/media/mdufquaq/%D9%84%D8%A7%D9%8A-%D8%AD%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D9%85%D8%B9%D8%AA%D9%85%D8%AF%D8%A9-%D9%88-%D8%A7%D9%84%D9%86%D9%87%D8%A7%D9%8A-%D9%8A%D8%A9-2025-206%D9%85.pdf
+    checked_at: 2026-12-22
+    applies_to: EFA competitions; 2025 edition, no later one found
+    articles: arts. 14, 58-62
+    edition: EFA board decision no. 8 of 27-07-2025
+tournaments:
+  - key: cup
+    name: Egypt Cup 2026-27
+    note: "From the round of 32 on: 32 clubs, the 20 of the Premier League and 12 from the preliminary rounds, which the provider's season does not have. General regulation art. 59: the matches follow the conditions set by the competitions committee."
+    phases:
+      - key: round_of_32
+        name: دور الـ32 (round of 32)
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of 22 October 2026: 16 numbered ties. The EFA alone chooses the grounds from this round on (general regulation art. 61)."
+        note: "Letter no. 4864, note 1: extra time of 30 minutes in two halves, then penalties. 16 ties of one match, 4-10 November 2026."
+      - key: round_of_16
+        name: دور الـ16 (round of 16)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Fixed by the same draw: winner of tie 1 v winner of tie 2, 3 v 4 and so on to 15 v 16, as the match numbers of letter no. 5329 show for the five ties it holds. The EFA chooses the grounds."
+        note: "Letter no. 5329, note 1: extra time of 30 minutes in two halves, then penalties; the EFA's December letters on the postponed ties repeat it, as reported. One match each: 5 ties on 18-20 November 2026, the other 3 on 31 December 2026 and 1 January 2027, while the provider still has them on 10 January."
+      - key: final
+        name: النهائي (final)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "One match on a ground set by the EFA board (general regulation art. 58)."
+        note: "Letter no. 5329, note 6, also speaks of one final match. What decides it when level is in no EFA document of this season found so far: left empty. Label expected, not yet used by the provider."
+gaps:
+  - topic: format
+    reason: "The quarter-finals and semi-finals are NOT coded: their expected labels ('Quarter-finals', 'Semi-finals') belong to no phase. No EFA document of 2026-27 found gives their number of matches: the EFA sets each round's conditions when it schedules it. Only hints: the press numbers the quarter-finals 25 to 28, one number per tie, and the EFA's notice of 10-03-2026 for the 2025-26 edition had single semi-finals. To be completed with the EFA's letter on the quarter-finals."
+  - topic: tiebreak
+    reason: "The tie rule of the two rounds coded comes from the EFA's letters, read as scans on a newspaper's site, with their number and date written by hand; the regulation text of the cup was not found. That of the final is not coded: the EFA gave extra time and then penalties for the 2025-26 one (10-03-2026), which is not a rule of this season."
+  - topic: seeding
+    reason: "One draw fixed the whole bracket on 22 October 2026, but the EFA's page lists only the round of 32: the way to the final was read in the press alone and is not coded."
+  - topic: continental
+    reason: "Nothing read states the place the winner gets in a CAF competition or in the Super Cup; none is coded."
+notes:
+  - "General regulation art. 62: a club that withdraws from a match of this cup loses it 0-2 and is left out of the next edition."
+  - "efa.eg challenges automated access and was read only through a search index copy of unknown date: a letter or regulation posted there later may have been missed."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

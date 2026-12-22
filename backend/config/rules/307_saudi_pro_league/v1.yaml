@@ -1,11 +1,10 @@
 # Saudi Pro League / Roshn Saudi League (provider league 307), season 2026/27. SPL Handbook 2026-27, Articles 7.6, 8.5, 8.6 and 9.
+# IA-492 (22-dec-2026): active - its table has the provider's points, goals and order on every match both count.
 schema: competition-rules/1
 league_id: 307
 competition: Pro League
 country: Saudi-Arabia
 version: 1
-state: shadow
-pending: "IA-489: la comprobación contra la tabla del proveedor no encontró la tabla que comparar; se activa cuando se compare y coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

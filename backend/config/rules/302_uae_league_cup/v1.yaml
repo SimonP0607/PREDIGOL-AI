@@ -1,0 +1,102 @@
+# UAE League Cup, the Abu Dhabi Islamic Bank Cup or ADIB Cup (provider league 302 «League Cup»), season 2026/27 (provider season key 2026).
+# UAE Pro League, ADIB Cup Competition Regulation 2026/2027, arts. 5, 6, 14 and 15 (ratified by the UAE PL Board on 30-06-2026; files of
+# 11-08-2026). The English and Arabic texts were both read and give the same rules, but for the home side of the final (see gaps).
+# Parameters only; the text is not reproduced.
+# One table of 14 clubs, not groups: six matches each, the first eight to the quarter-finals. Every knock-out tie is one match, with
+# penalties straight after 90 minutes, the final included.
+# The provider's labels "Group Stage - 1" to "Group Stage - 6" are the six rounds of the Preliminary Round (42 matches).
+schema: competition-rules/1
+league_id: 302
+competition: League Cup
+country: United-Arab-Emirates
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: UAE Pro League
+    title: Abu Dhabi Islamic Bank Cup Competition Regulation, 2026/2027 Season (English text)
+    url: https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/Extras/regulations/2627/ADIB%20Cup%202026-2027-English.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 5.3, 6.1, 14.1-14.5, 15.1, 24.1, 64.1
+    edition: ratified 30-06-2026; file of 11-08-2026
+    sha256: 03347d1e3af621dd07f65112acf2b7e8abda26bd56842940c3bf67bf31d9761b
+  - publisher: UAE Pro League
+    title: لائحة كأس مصرف أبوظبي الإسلامي للموسم الرياضي 2026-2027 (Arabic text of the same regulation)
+    url: https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/Extras/regulations/2627/ar/%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D9%83%D8%A3%D8%B3%20%D9%85%D8%B5%D8%B1%D9%81%20%D8%A3%D8%A8%D9%88%D8%B8%D8%A8%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85%20%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%202026-2027.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 14.1-14.5, 15.1
+    edition: file of 11-08-2026
+    sha256: 11291dfe3e9b94dc139584e95dadf46a6b7ebaf658f3b148e341528d2c0bc6b5
+  - publisher: United Arab Emirates Football Association (UAE FA)
+    title: ADIB Cup (official table, fixtures and results)
+    url: https://www.uaefa.ae/en/competition/2575
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (42 fixtures in six rounds; order shown after four of them)
+tournaments:
+  - key: cup
+    name: ADIB Cup 2026/27
+    note: "Art. 6.1: the 14 clubs of the ADNOC Pro League 2026/27 must take part. Art. 14: Preliminary Round, quarter-finals, semi-finals and final."
+    phases:
+      - key: preliminary_round
+        name: Preliminary Round
+        format: league_phase
+        rounds: ["Group Stage - *"]
+        teams: 14
+        schedule: swiss
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 15.1.2"}
+            - {criterion: goals_for, note: "art. 15.1.3"}
+            - {criterion: wins, note: "art. 15.1.4"}
+            - {criterion: disciplinary_points, note: "art. 15.1.5: fewest, cards of players and officials in this round; yellow 1, direct red 3, dismissal for two yellows 3"}
+            - {criterion: lots, note: "art. 15.1.6"}
+          note: "Art. 15 has no head-to-head and gives no other order while the round is played. The UAE FA's own table applies it: on 22-12-2026, after four rounds, Al Wahda stood above Shabab Al Ahli, level on points (6) and goals (6-5), with two wins to one."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: quarter-finals, note: "art. 14.1"}
+          - {kind: eliminated, from: 9, to: 14, note: "art. 14.1"}
+        note: "Art. 14.1: one round of a league cut to six matches per club, three at home and three away, in a single table. 19 September 2026 to 12 January 2027."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "1st v 8th, 2nd v 7th, 3rd v 6th and 4th v 5th of the Preliminary Round, at the better placed club (art. 14.2)."
+        note: "Art. 14.5: no extra time. Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Winner of 1st v 8th against winner of 4th v 5th; winner of 2nd v 7th against winner of 3rd v 6th; at the club better placed in the Preliminary Round (art. 14.3)."
+        note: "One match (art. 14.3). Art. 14.5: no extra time. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The two semi-final winners, at a ground the UAE Pro League sets at any time before the match (art. 14.4)."
+        note: "Art. 14.5: no extra time in the final either. Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "The home side of the final differs between the texts: the winner of the first semi-final in English, the finalist better placed in the Preliminary Round in Arabic (art. 14.4); nothing read says which text prevails. How the six opponents of each club are chosen is not in the regulation."
+  - topic: continental
+    reason: "Art. 5.3: the UAE FA decides each year which clubs play the external competitions, on the UAE PL's recommendation. No place in an AFC competition is fixed for the winner; none is coded."
+  - topic: format
+    reason: "'Quarter-finals', 'Semi-finals' and 'Final' are the labels expected, not seen in the provider's season yet; their dates are not in the documents read."
+notes:
+  - "Art. 24.1 still speaks of a second leg and an aggregate for a club that withdraws; no round of art. 14 has two legs."

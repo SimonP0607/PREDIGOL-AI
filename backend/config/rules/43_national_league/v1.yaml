@@ -7,6 +7,8 @@ league_id: 43
 competition: National League
 country: England
 version: 1
+state: retired
+retired_reason: "It left the promotion play-offs («Quarter-finals», «Semi-finals», «Final») out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

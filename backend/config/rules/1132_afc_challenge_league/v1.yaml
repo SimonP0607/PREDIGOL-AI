@@ -1,0 +1,154 @@
+# AFC Challenge League 2026/27 (provider league 1132, season 2026). Competition Regulations 2026/27, ratified by the AFC Executive
+# Committee on 11-02-2026, arts. 5-11, with the AFC Competition Operations Manual (Edition 2026). Parameters only; the text is not
+# reproduced.
+# The provider files the whole group stage under one label, "Group Stage", with no matchday.
+# The eight clubs these rules send to the quarter-finals, and who meets whom, are the ones in the AFC's official schedule.
+schema: competition-rules/1
+league_id: 1132
+competition: AFC Challenge League
+country: World
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Challenge League 2026/27 Competition Regulations
+    url: https://assets.the-afc.com/downloads/tournament-regulations/AFC-Challenge-League-2026-27-Competition-Regulations---Feb12upd.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 5.2-5.6, 6.1-6.4, 7.1-7.3, 8.1-8.5, 9.1-9.4, 10.1-10.3, 11, 70
+    edition: ratified 11-02-2026, file of 12-02-2026
+    sha256: 42b48004515c2f7b2cb500cf1fdae8fc3913d90c47987494bb21dd5715d89dc7
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Competition Operations Manual (Edition 2026)
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Competition-Operations-Manual-Edition-2026-23JanUPD.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC competitions (points, aggregate, card score, best-ranked across groups)
+    articles: arts. 1.2-1.4, 2, 4, Appendices 1 and 2
+    edition: Edition 2026, update of 23-01-2026
+    sha256: 2090953b60da3e16938a00b41181710096039c28756e38d41fc983a7065c6be4
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Club Competitions - Entry Regulations (Edition 2025), amended
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-(Edition-2025)-Amended.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC club competitions 2026/27 (clubs beaten in the ACL Two Preliminary Stage)
+    articles: art. 3.5
+    edition: amended 29-04-2026
+    sha256: f1b418ac09b8072262f648c490a80c5921ad0919bf6a79074f226738f1332058
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Club Competitions - Entry Regulations (Edition 2026)
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-(Edition-2026)-.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC club competitions from 2027/28 (slots of champion and runner-up; used in gaps only)
+    articles: arts. 3.6-3.8, 3.14, 16.2, 16.3
+    edition: ratified 29-04-2026
+    sha256: 2d9cc95388b0cfa77a89847bd2b4a31b3672d0f0edccd7bcadec0509c05286a6
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Challenge League 2026/27, Official Match Schedule, Knockout Stage (as of 26 October 2026)
+    url: https://assets.the-afc.com/2026-27_ACGL/Download/Encl---ACGL26-27-KO-Stage-Match-Schedule.pdf
+    published: 2026-10-26
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (pairings, home sides and dates of the Knockout Stage)
+    sha256: 0b5c7424784e40ca52d0ecb53f4ed66b7bd7bb5b933c1263057859acd222d358
+  - publisher: Asian Football Confederation (AFC)
+    title: "#ChallengeLeague set for Group Stage thrillers"
+    url: https://www.the-afc.com/en/club/afc_challenge_league.html/news/challengeleague-set-group-stage-thrillers
+    published: 2026-10-17
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (19 clubs in the Group Stage, One Taguig FC withdrawn)
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Challenge League - Knockout Stage cast finalised
+    url: https://www.the-afc.com/en/club/afc_challenge_league.html/news/knockout-stage-cast-finalised
+    published: 2026-10-24
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (first and second of the groups, best runner-up)
+  - publisher: Asian Football Confederation (AFC)
+    title: "#ChallengeLeague set for Preliminary Stage showdowns"
+    url: https://www.the-afc.com/en/club/afc_challenge_league.html/news/challengeleague-set-for-preliminary-stage-showdowns
+    published: 2026-08-06
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (ties of the Preliminary Stage)
+tournaments:
+  - key: season
+    name: AFC Challenge League 2026/27
+    note: "Two regions: West (West, South and Central zones) and East (East and ASEAN zones); clubs of different regions meet only in the final (6.2). A club that withdraws or is excluded is not replaced and its matches count for nothing (5.2, 5.5, 5.6)."
+    phases:
+      - key: preliminary
+        name: Preliminary Stage
+        format: knockout
+        rounds: ["Preliminary Round"]
+        teams: 18
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "pairings set by the AFC inside each region: clubs seeded by the AFC Club Competitions Ranking, the higher seed against the lowest one possible and at home; clubs of one association kept apart unless unavoidable (6.2.3, 7.1)"
+        note: "Up to three rounds by regulation (7.1); this season one, nine ties (West 5, East 4) in August and September 2026. Winners go to the Group Stage, the clubs beaten are out (7.3)."
+      - key: group_stage
+        name: Group Stage
+        format: groups
+        rounds: ["Group Stage"]
+        teams: 20
+        groups: 5
+        group_size: 4
+        schedule: single_round_robin
+        matches_per_team: 3
+        withdrawn: 1
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "8.3.2.1: only the group matches between the clubs level on points"}
+            - {criterion: h2h_goal_difference, note: "8.3.2.2"}
+            - {criterion: h2h_goals_for, note: "8.3.2.3; 8.3.2.4 applies the three again to the matches between the clubs still level"}
+            - {criterion: goal_difference, note: "8.3.2.5: all group matches"}
+            - {criterion: goals_for, note: "8.3.2.6: all group matches"}
+            - {criterion: disciplinary_points, note: "8.3.2.8 and Manual, Appendix 1: yellow 1, red after two yellows 3, direct red 3, yellow then direct red 4; fewest ranks higher. 8.3.2.7 (penalties between two clubs still level that met in their last group match) comes before it and is not coded"}
+            - {criterion: lots, note: "8.3.2.9"}
+          h2h: {mode: reapply}
+          note: "One list, with no other order for a group still being played."
+        zones:
+          - {kind: next_phase, from: 1, to: 1, per_group: true, target: Quarter-finals, note: "8.5.1, 8.5.2"}
+          - {kind: next_phase, from: 2, to: 2, per_group: true, conditional: true, target: Quarter-finals, note: "East (groups D and E): both runners-up (8.5.2). West (A, B and C): only the best of the three runners-up (8.5.1), see gaps"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true, note: "8.5.3"}
+        note: "Groups A-C of the West Region and D-E of the East Region (8.1), one match against each club at a centralised venue (8.2), 17-24 October 2026. The clubs beaten in the Preliminary Stage of the AFC Champions League Two 2026/27 enter here (Entry Regulations 3.5)."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "fixed: West, by the group of the best runner-up: 2A v 1B and 1C v 1A, or 2B v 1C and 1A v 1B, or 2C v 1A and 1B v 1C (QF1, QF2); East 2E v 1D, 2D v 1E (QF3, QF4); the second named at home in the second leg, in principle (9.2)"
+        note: "10.1 and Manual 1.4: greater aggregate, then extra time and penalties in the second leg; no away-goals rule is stated. This season 2A came through: QF1 2A v 1B, QF2 1C v 1A. 3, 11, 17 and 18 March 2027."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "fixed: winner QF1 v winner QF2 (West), winner QF3 v winner QF4 (East), the first named at home in the first leg, in principle (9.3)"
+        note: "7-8 and 14-15 April 2027. Label expected, not yet used by the provider for season 2026."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the West winner v the East winner; the venue comes from a bidding process run by the AFC (6.2.3, 9.1, 9.4)"
+        note: "8 May 2027. Label expected, not yet used by the provider for season 2026."
+gaps:
+  - topic: table
+    reason: "8.4, 8.5.1 and Manual, Appendix 2: the best runner-up of the West is found across groups A, B and C by points, goal difference, goals scored, card score, then lots, over the group matches (over equal numbers of matches if the groups differ in size). The schema has no ranking across groups: second place is marked conditional and is never certified from a group's table."
+  - topic: format
+    reason: "8.1 fixes 20 clubs in five groups of four; 19 played. One Taguig FC was withdrawn before its first match and not replaced (5.2, 5.5; AFC, 17 October 2026), so group D had three clubs with two matches each: coded as one club withdrawn (27 matches, not 30)."
+  - topic: tiebreak
+    reason: "8.3.2.7 (penalties between two clubs still level that met in their last group match) is no figure of the table and is not coded."
+  - topic: continental
+    reason: "Places in the AFC Champions League Two 2027/28 are set by the Entry Regulations (Edition 2026, 3.6.3: the champion a direct slot, the runner-up an indirect one, if they meet the entry requirements): no table gives them, not coded."

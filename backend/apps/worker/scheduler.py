@@ -2822,7 +2822,8 @@ def _exa_day_report_now() -> None:
 def _competition_watch_now() -> None:
     """IA-488 (Plan Maestro, first axis, 4.2): after the morning report, the competitions whose knowledge must be read again - an entry of
     the sheet past its date, a new season the rules do not cover, a league that plays soon with its zones unread, a table the provider now
-    words otherwise than at its review (``fbi.ai.competition_watch``). A message only when there is something; read-only. Never raises."""
+    words otherwise than at its review (``fbi.ai.competition_watch``); since IA-494 also the seasons the provider opens, the rulebooks whose
+    table is no longer the provider's and the readings with a date. A message only when there is something; read-only. Never raises."""
     from fbi.ai import competition_watch
     from fbi.competitions import card
 
@@ -2830,7 +2831,7 @@ def _competition_watch_now() -> None:
         at = now()
         with psycopg.connect(settings.database.psycopg_url, connect_timeout=5, autocommit=True,
                              options="-c default_transaction_read_only=on -c statement_timeout=120000") as conn:
-            items = competition_watch.watch_items(conn, today=at.date())
+            items = competition_watch.watch_items(conn, at=at)
         if items is None:
             log.warning("ai.competition_watch.unread", version=card.VERSION)
             return

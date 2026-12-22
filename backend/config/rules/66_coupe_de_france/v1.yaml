@@ -1,0 +1,132 @@
+# Coupe de France (provider league 66), season 2026/27. FFF, Règlement de la Coupe de France Crédit Agricole, saison 2026-2027
+# (online 29-06-2026, in force 01-07-2026). Parameters only; the text is not reproduced.
+# Every tie is one match. A draw goes straight to penalties up to the semi-finals; only the final has extra time (art. 7.4).
+# The provider's labels (21-12-2026): "1/128-finals" = 7e tour, "Round of 128" = 8e tour, "Round of 64" = 32es de finale (its season
+# starts on 31-10-2026, the day of the first match of the 7e tour). The labels of the later rounds are the ones expected.
+# No SHA-256: the FFF site refuses a direct download (403). The articles were checked in the official PDF through a web reader; the
+# full text was read in the copy of the Ligue Centre-Val de Loire (second source).
+# The regulation gives no points per result: the schema's default is not used by any phase.
+schema: competition-rules/1
+league_id: 66
+competition: Coupe de France
+country: France
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Fédération Française de Football (FFF)
+    title: Règlement de la Coupe de France Crédit Agricole, saison 2026-2027
+    url: https://media.fff.fr/uploads/documents/reglement-coupe-de-france-credit-agricole-2026-2027.pdf
+    published: 2026-06-29
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 5.1, 5.2, 6.2, 7.4
+    edition: in force from 01-07-2026
+  - publisher: Ligue Centre-Val de Loire de Football (FFF)
+    title: Règlement Coupe de France Crédit Agricole, saison 2026-2027 (copy of the FFF regulation)
+    url: https://foot-centre.fff.fr/wp-content/uploads/sites/9/bsk-pdf-manager/aa10960e743540e73290c0ec23e0758f.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1-15
+  - publisher: Fédération Française de Football (FFF)
+    title: Coupe de France Crédit Agricole 2026/2027, page of the competition (calendar of the edition)
+    url: https://epreuves.fff.fr/competition/engagement/12-coupe-de-france-credit-agricole
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (date of each round)
+tournaments:
+  - key: cup
+    name: Coupe de France 2026/27
+    note: "Eight qualifying rounds and six rounds of the main competition (5.1). From the 7e tour to the semi-finals the club drawn first is at home, unless the one drawn second plays at least two divisions lower (6.2)."
+    phases:
+      - key: round_7
+        name: 7e tour
+        format: knockout
+        rounds: ["1/128-finals"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "the Ligue 2 clubs enter here (5.1); groups made by the federal commission (CFCF), pairings drawn inside each group (5.2 a)"
+        note: "7.4.2: no extra time. Up to the semi-finals, if the shoot-out cannot be held the match is replayed on a date set by the commission. Calendar: 14 November 2026, some ties from 31 October."
+      - key: round_8
+        name: 8e tour
+        format: knockout
+        rounds: ["Round of 128"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "groups made by the CFCF, pairings drawn inside each group (5.2 a)"
+        note: "7.4.2: no extra time. Calendar: 28 November 2026."
+      - key: round_of_64
+        name: 32es de finale
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "the Ligue 1 clubs enter here, with the club in the Europa League through the cup if it is not in Ligue 1 (5.1); groups made by the CFCF, pairings drawn inside each group (5.2 b)"
+        note: "7.4.2: no extra time. Calendar: 20 December 2026."
+      - key: round_of_32
+        name: 16es de finale
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "one open draw, no groups (5.2 b)"
+        note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 9 January 2027."
+      - key: round_of_16
+        name: 8es de finale
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "one open draw (5.2 b)"
+        note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 3 February 2027."
+      - key: quarter_finals
+        name: Quarts de finale
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "one open draw (5.2 b)"
+        note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 3 March 2027."
+      - key: semi_finals
+        name: Demi-finales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "one open draw (5.2 b)"
+        note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 21 April 2027."
+      - key: final
+        name: Finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "ground set by the FFF Comité Exécutif (6.2)"
+        note: "7.4.3-7.4.4: the only round with extra time (two periods of 15 minutes), then penalties; if the shoot-out cannot be held, the Comité Exécutif decides whether to replay. Label expected, not yet used by the provider. Calendar: 15 May 2027."
+gaps:
+  - topic: format
+    reason: "The 1st to 6th rounds, run by the regional leagues, are not coded: the provider's season starts with the 7e tour. The regulation does not fix how many clubs play the 7e and 8e tours, and the terms for the overseas clubs are set by the Comité Exécutif (5.2 c)."
+  - topic: seeding
+    reason: "The groups of the 7e tour, the 8e tour and the 32es de finale are decided by the CFCF before each draw; the regulation gives no criterion for them (5.2)."
+  - topic: continental
+    reason: "The regulation does not state the UEFA place of the winner; not coded."

@@ -1,0 +1,97 @@
+# ADMIRAL 2. Liga (provider league 219), season 2026/27. BL2-Spielbetriebsrichtlinien («RL», Stand 1 July 2026, file of 8 October
+# 2026) §§ 1-4, ÖFB-Meisterschaftsregeln (in force from 1 July 2026) §§ 8-9, ÖFB rules of promotion and relegation between the
+# second and third levels (from 1 July 2026) §§ 1, 4, 5, Richtlinien Relegations-Bewerb BL1-BL2 2026/27 § 2.
+# 16 clubs, home and away (30 rounds): the first goes up, the last two go down (three until 2025/26). Parameters only.
+schema: competition-rules/1
+league_id: 219
+competition: 2. Liga
+country: Austria
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Österreichische Fußball-Bundesliga
+    title: Spielbetriebsrichtlinien für die zweithöchste Spielklasse der Österreichischen Fußball-Bundesliga, Spieljahr 2026/27
+    url: https://cdn.bundesliga.at/downloads/2026-10-08/BL2-Spielbetriebsrichtlinien_ab%2001072026.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (the file linked from oefbl.at/de/bestimmungen/admiral-bundesliga-2)
+    articles: § 1, § 2 (1), § 3 (1)-(8), § 4 (1)-(3)
+    edition: Stand 1. Juli 2026
+    sha256: 699f708e7b17308f60502d7ed67cb3eab2fb10e12420cdd8ca96a299acea03f8
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: ÖFB-Meisterschaftsregeln, gültig ab 01.07.2026
+    url: https://www.oefb.at/oefb/OeFB-Meisterschaftsregeln-gueltig-ab-1-7-2026.pdf
+    checked_at: 2026-12-21
+    applies_to: competitions from 1 July 2026, the Bundesliga's included (§ 1 (1)); complemented by the RL (RL § 1)
+    articles: § 1 (1), § 8 (1), § 9 (1)-(3), § 33
+    edition: Gültig ab 01.07.2026
+    sha256: 22bbe7d85cc269f373cb3941d22539d01289ec848fc20daae21c3ec6115aeed7
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: Auf- und Abstiegsbestimmungen zwischen der zweithöchsten und dritthöchsten Leistungsstufe, gültig ab 1. Juli 2026
+    url: https://www.oefb.at/oefb/Auf-und-Abstiegsbestimmungen-zw-der-2-und-3-LS-gueltig-ab-1-7-2026.pdf
+    checked_at: 2026-12-21
+    applies_to: 2. Liga and Regionalligen from season 2026/27
+    articles: § 1 (1)-(3), § 4 (1)-(3), § 5 (1)-(5)
+    edition: Gültig ab 1. Juli 2026
+    sha256: 194df3718b1ccec966c372986d5748b4116be0830e321a604c0a621f3038d5f9
+  - publisher: Österreichische Fußball-Bundesliga
+    title: Richtlinien Relegations-Bewerb zwischen höchster und zweithöchster Spielklasse, Spieljahr 2026/27
+    url: https://cdn.bundesliga.at/website_content/2026-06-18/Richtlinien%20Relegations-Bewerb%20BL1-BL2_ab%2001072026.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: § 2 (1)-(5)
+    edition: Stand 1. Juli 2026
+    sha256: 4b2460685326652b087935e9b1beb0519e786b7a72a1f0ccf88b0018eb5a4ad7
+  - publisher: Österreichische Fußball-Bundesliga
+    title: ADMIRAL 2. Liga Tabelle 2026/2027 (the order of clubs level on points, printed under the table)
+    url: https://www.2liga.at/de/tabelle
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the table while the season is played
+tournaments:
+  - key: season
+    name: 2. Liga
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "ÖFB § 9 (1) b): a tied team with a match of its own forfeited (strafverifiziert, its fault) is ranked behind the other tied teams"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - wins
+            - away_wins
+            - away_goals_for
+          h2h: {mode: once}
+          note: "ÖFB § 9 (1) a)-i), stated for the final table; the league prints the same order under the table of the running season (2liga.at), with one table of the direct matches among all the clubs level on points. Nothing follows the last criterion."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: Meister der 2. Liga, note: "ÖFB § 9 (3)"}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: ADMIRAL Bundesliga, note: "RL § 3 (1); not for a Bundesliga club's second team, a club without the Bundesliga licence or one that waived promotion (§ 3 (3)-(5))"}
+          - {kind: playoff_place, from: 2, to: 4, conditional: true, target: two-legged Relegation against the club going down from the ADMIRAL Bundesliga, note: "RL § 3 (6): only if the first may not go up under § 3 (4) or (5); played by the next placed eligible club, 4th at the lowest"}
+          - {kind: relegation, from: 15, to: 16, target: Regionalliga (third level), note: "RL § 3 (2), ÖFB promotion and relegation rules § 1 (1)"}
+        note: "RL § 2 (1): 16 clubs, one home and one away match against each other."
+      - key: relegation_ties
+        name: Relegation between the ADMIRAL Bundesliga and the 2. Liga
+        format: knockout
+        rounds: ["Relegation Play-offs*", "Promotion Play-offs*"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "next eligible club of places 2-4 of the 2. Liga v the club going down from the ADMIRAL Bundesliga; home order by lot (Richtlinien Relegations-Bewerb § 2 (1), (5))"
+        note: "Played only if the first of the 2. Liga may not go up (RL § 3 (6)). Expected labels: the provider uses none yet and may list the tie in league 218."
+gaps:
+  - topic: promotion
+    reason: "Who goes up depends on the Bundesliga licence, on waivers and on the second teams in the division (RL § 3 (3)-(5)); Bundesliga clubs losing their licence send further eligible 2. Liga clubs up (§ 3 (7)). § 3 (6) gives the Relegation for the cases of (4) and (5) and does not name that of a second team finishing first. Never certified from the table."
+  - topic: relegation
+    reason: "Not coded: the 15th, then the 16th, stays if too few Regionalliga clubs hold a 2. Liga admission (ÖFB § 4 (1)); a club refused or waiving its admission is placed last (RL § 3 (8)), and so is a second team whose first team goes down (RL § 4 (3)); with three second teams staying, the worst placed of them may have to play off against one of the third level and go down in place of another club (ÖFB § 5 (3)-(5))."
+  - topic: tiebreak
+    reason: "Not stated: whether the direct comparison is computed again among the clubs still level after it, and what separates clubs level on every criterion of ÖFB § 9 (1). The ranking of a club with a forfeited match behind the others (§ 9 (1) b)) is not computed."
+notes:
+  - "The league's format page (oefbl.at/de/die-liga/derspielmodus, read 2026-12-21) still says that the last three go down; the season's regulation (RL § 3 (2)) and the ÖFB rules in force since 1 July 2026 say two and are followed here."

@@ -280,14 +280,15 @@ def test_the_reading_is_json_and_reproducible() -> None:
 
 
 def test_the_shadow_command_compares_with_every_provider_table_of_the_same_clubs() -> None:
-    from scripts import competition_tables as ct
+    from fbi.competitions import table_check as tc
+    from fbi.competitions import table_read as tr
 
-    assert ct.seasons_needed(colombia(), 2026) == [2024, 2025, 2026]
+    assert tr.seasons_needed(colombia(), 2026) == [2024, 2025, 2026]
     tables: dict[str, list[dict[str, Any]]] = {}
     for r in DATA["provider_tables"]:
         if r["season"] == 2026:
             tables.setdefault(r["table"], []).append({**r, "snapshot_at": "2026-11-20T13:27:52+00:00"})
-    found = ct.compare(reading(), tables)
+    found = tc.compare(reading(), tables)
     pairs = {(c["table"], c["provider_table"]) for c in found}
     assert ("reclasificacion", "Primera Division: Tabla Anual") in pairs
     assert ("liga_i.fase_1", "Primera Division: Apertura") in pairs and ("liga_ii.fase_1", "Primera Division: Clausura") in pairs

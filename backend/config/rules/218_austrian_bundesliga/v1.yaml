@@ -6,6 +6,8 @@ league_id: 218
 competition: Bundesliga
 country: Austria
 version: 1
+state: retired
+retired_reason: "Its Finaldurchgang counted only its own ten rounds, expected labels the provider does not use («Championship Group - N», «Relegation Group - N») and left the Europacup-Play-off out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

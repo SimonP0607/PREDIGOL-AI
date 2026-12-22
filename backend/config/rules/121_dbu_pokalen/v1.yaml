@@ -1,0 +1,129 @@
+# DBU Pokalen (provider league 121), season 2026/27: DBU's Landspokalturnering for herrer (Herre-LP), sponsored as Betano Pokalen.
+# Divisionsforeningen, Turneringsregler for Herre-LP 2026-2027 (linked from divisionsforeningen.dk/love-og-regler, server date 24-06-2026),
+# §§ 5.1-5.6. Parameters only; the text is not reproduced.
+# Rounds 1 to 4 and the final are one match (extra time, then penalties, § 5.6); the quarter-finals and the semi-finals are home and away
+# (§ 5.3).
+# The provider's labels were matched by date and number of clubs: "Round of 128" is round 1 (92 clubs), "Round of 64" round 2 (52 clubs),
+# "Round of 32" round 3 and "Round of 16" round 4. Its 104 teams are the 56 of the regional rounds and the 48 of the divisions (§ 5.3).
+schema: competition-rules/1
+league_id: 121
+competition: DBU Pokalen
+country: Denmark
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Divisionsforeningen
+    title: Turneringsregler for Herre-LP 2026-2027 (DBU's Landspokalturnering for herrer)
+    url: https://cms.divisionsforeningen.dk/assets/aa25f177-6235-4273-a96a-7fd3e4d86323
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (linked from divisionsforeningen.dk/love-og-regler)
+    articles: §§ 1.1, 1.2, 2.2, 4.1, 4.2, 5.1-5.6, 8.1, 14.2
+    sha256: 5e9b5622edb164a0dde50464242448e2e60749073653f19b3868c8359fca6464
+  - publisher: Dansk Boldspil-Union (DBU)
+    title: Betano Pokalen 2026/27, kampprogram
+    url: https://www.dbu.dk/resultater/pulje/508655/kampprogramFuld
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (matches of each round - 46, 26, 16, 8, 8 and 4 - and their dates)
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Champions League 2026/27, Articles 20 and 21 (two-legged ties, extra time and penalty shoot-outs)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-21-Knockout-system-extra-time-and-penalty-shoot-outs-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (the rule of UEFA's club competitions that § 5.3 refers to)
+    articles: 20.01, 20.03, 21.01
+  - publisher: Divisionsforeningen (pokalturnering.dk)
+    title: Parken prioriteres som årets pokalfinale stadion
+    url: https://pokalturnering.dk/nyheder/pressemeddelelser/parken-prioriteres-som-arets-pokalfinale-stadion
+    published: 2026-10-27
+    checked_at: 2026-12-22
+    applies_to: final of 2027 (ground)
+tournaments:
+  - key: pokal
+    name: DBU Pokalen 2026/27
+    note: "§§ 5.1-5.3: regional rounds in the first half of 2026 and then seven rounds of 104 clubs, coded here. Places in the divisions are those of spring 2026. Up to round 4 the lower-ranked club is at home; between equals, the club drawn first (§ 5.4)."
+    phases:
+      - key: runde_1
+        name: 1. runde
+        format: knockout
+        rounds: ["Round of 128"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "§ 5.3: the 56 clubs of the regional rounds, the 12 of the 3. division, the 12 of the 2. division, places 3-12 of the 1. division and places 11-12 of the Superliga; draw within geographical pools"
+        note: "92 clubs, 46 ties (the schema's team count stops at 80): the provider's label says 128. § 5.6: two periods of 15 minutes, then penalties. 1 to 12 August 2026."
+      - key: runde_2
+        name: 2. runde
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 52
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "§ 5.3: the 46 winners, places 1-2 of the 1. division and places 7-10 of the Superliga; draw in two geographical halves; Superliga clubs cannot meet"
+        note: "26 ties: the provider's label says 64, the round has 52 clubs. § 5.6. 18 August to 3 September 2026."
+      - key: runde_3
+        name: 3. runde
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "§ 5.3: the 26 winners and places 1-6 of the Superliga; the cup holder and the winner of the UEFA play-off enter here even from outside the first six, and then the 6th (and the 5th) enter in round 2; Superliga clubs cannot meet"
+        note: "§ 5.6. 9 to 17 September 2026."
+      - key: runde_4
+        name: 4. runde
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "§ 5.3: draw of the 16 winners, with no conditions"
+        note: "§ 5.6. 21 October to 3 November 2026."
+      - key: kvartfinaler
+        name: 5. runde (kvartfinaler)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "§ 5.3: draw of the 8 winners; a club that is not in the Superliga is at home in the first leg (§ 5.4)"
+        note: "§ 5.3: home and away, decided under the rules of UEFA's club competitions (Champions League arts. 20.03 and 21.01: the goals of both legs, with no away-goals rule); level on points and goal difference after both, two periods of 15 minutes and penalties. 1 to 14 December 2026."
+      - key: semifinaler
+        name: 6. runde (semifinaler)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "§ 5.3: draw of the 4 winners; first leg as in the quarter-finals (§ 5.4). Drawn on 14 December 2026: Lyngby v FC Midtjylland and AGF v Brøndby"
+        note: "§ 5.3, as in the quarter-finals. 14 February and 3-4 March 2027."
+      - key: finale
+        name: 7. runde (finale)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "§ 5.3: the two semi-final winners. Ground set by the Divisionsforeningen (§ 5.5): Parken first, then Brøndby Stadion and Esbjerg Stadion, so that no finalist plays at home if it can be avoided (27 October 2026)"
+        note: "One match, § 5.6. On Ascension Day if possible (§ 5.5): 6 May 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: continental
+    reason: "The rules read do not state the UEFA place of the winner; not coded."
+  - topic: seeding
+    reason: "Each round is a draw and home advantage depends on each club's rank when the round is drawn, which then holds for the whole tournament (§ 5.4): no bracket is fixed. Not computed."
+  - topic: format
+    reason: "The regional rounds (first half of 2026) follow each local union's rules (§ 5.2) and are not coded: the provider's season starts with round 1. The label 'Final' is expected, not seen."
+notes:
+  - "§ 8.1: a place left empty by a bankruptcy or another extraordinary cause goes to the last club the one that leaves had beaten."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

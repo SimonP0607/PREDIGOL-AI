@@ -1,0 +1,118 @@
+# Egypt Capital Cup, كأس عاصمة مصر (provider league 895 «League Cup»), season 2026-27 (provider season key 2026). Egyptian Clubs Association,
+# لائحة مسابقة كأس عاصمة مصر 2026-2027, arts. 5, 6, 8, 14-16 and 24 (approved by its board on 04-08-2026), read in Arabic, the only text
+# published. Parameters only; the text is not reproduced.
+# Four groups of five, the first two of each to the quarter-finals. Quarter-finals and semi-finals over two matches: points, goal difference,
+# away goals and then penalties, with no extra time. The final is one match on neutral ground, with extra time and then penalties.
+# The provider's labels "Group Stage - 1" to "Group Stage - 5" are the five rounds of the groups (8 matches each, one club of every group
+# rests). It has no label yet for the knock-out rounds: those written here are the ones expected.
+schema: competition-rules/1
+league_id: 895
+competition: League Cup
+country: Egypt
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
+    title: لائحة مسابقة كأس عاصمة مصر 2026-2027 (competition regulations of the Egypt Capital Cup, Arabic text)
+    url: https://www.egyptianproleague.com/epl/%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D9%87%20%D9%83%D8%A7%D9%94%D8%B3%20%D8%B9%D8%A7%D8%B5%D9%85%D8%A9%20%D9%85%D8%B5%D8%B1%2026-27.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026-27
+    articles: arts. 5.4, 6.1, 6.2, 8.3, 14.1-14.8, 15.1-15.3 (and its items 15.4.1-15.4.4), 16.1-16.4, 24.1-24.5, 64.1
+    edition: approved 04-08-2026 (art. 64.1); file of 05-08-2026
+    sha256: 7c5f345480aeeafcc95c9c00309fed3bbd35a463fc9f4f928f0b31c7d3a1cab1
+  - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
+    title: قرعة كأس عاصمة مصر موسم 2026-2027 (draw of the four groups)
+    url: https://www.egyptianproleague.com/news/details/332
+    published: 2026-08-06
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (the clubs of each group)
+  - publisher: Egyptian Clubs Association, tables published by the newspaper Akhbar El Yom
+    title: جدول مباريات بطولة كأس عاصمة مصر موسم 2026-2027 (match schedule, rounds 1 to 5)
+    url: https://akhbarelyom.com/news/newdetails/4860869/1/%D8%AC%D8%AF%D9%88%D9%84-%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA-%D8%A8%D8%B7%D9%88%D9%84%D8%A9-%D9%83%D8%A3%D8%B3-%D8%B9%D8%A7%D8%B5%D9%85%D8%A9-%D9%85%D8%B5%D8%B1-%D9%85%D9%88%D8%B3%D9%85-20
+    published: 2026-08-05
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (first dates of the group rounds only; no rule comes from it)
+tournaments:
+  - key: cup
+    name: Egypt Capital Cup 2026-27
+    note: "Arts. 6.1-6.2: 20 clubs, the first 17 of the last league season and the three promoted from the second level. Art. 14: a group stage, then quarter-finals, semi-finals, a match for third place and the final."
+    phases:
+      - key: group_stage
+        name: Group stage
+        format: groups
+        rounds: ["Group Stage - *"]
+        teams: 20
+        groups: 4
+        group_size: 5
+        schedule: single_round_robin
+        matches_per_team: 4
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 15.1.1"}
+            - {criterion: goals_for, note: "art. 15.1.2"}
+            - {criterion: away_goals_for, note: "art. 15.1.3"}
+            - {criterion: disciplinary_points, note: "art. 15.1.4: fewest in the group matches; yellow 1, red 3 (second yellow or direct), yellow and then a direct red 4"}
+            - {criterion: lots, note: "art. 15.2"}
+          note: "Art. 15 has no head-to-head. Art. 15.1 is for the final table of the group; art. 14.8 sends clubs level on points during the group stage to the same article."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: quarter-finals, note: "art. 14.4"}
+          - {kind: eliminated, from: 3, to: 5, per_group: true, note: "art. 14.4"}
+        note: "Arts. 14.2-14.3: one match against each club of the group; the first three of the last league season and the cup holder head the groups, the rest and the grounds go by electronic draw. Schedule of 5 August 2026: from 8 October 2026 to 16 February 2027."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, away_goals, penalties]
+          seeding: "The regulation does not say who meets whom, nor who is at home first (see gaps)."
+        note: "Home and away (art. 14.5). Art. 15.3: level on points over the two matches, goal difference, goals scored, away goals and then penalties; no extra time (art. 16.2). Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, away_goals, penalties]
+          seeding: "The regulation does not say who meets whom, nor who is at home first (see gaps)."
+        note: "Home and away (art. 14.5). Art. 15.3 as in the quarter-finals; no extra time (art. 16.2). Label expected, not yet used by the provider."
+      - key: third_place
+        name: Third-place match
+        format: knockout
+        rounds: ["3rd Place Final", "3rd place"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The two semi-final losers, that of the second semi-final as team A (art. 14.7), on neutral ground set by the competitions department (art. 14.5)."
+        note: "Art. 16.2: penalties straight after 90 minutes, as in every knock-out match but the final. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, that of the first semi-final as team A (art. 14.6), on neutral ground set by the competitions department (art. 14.5)."
+        note: "Art. 16.4: 30 minutes of extra time in two halves, then penalties, in the final only. Label expected, not yet used by the provider."
+gaps:
+  - topic: format
+    reason: "Art. 14.5 names the final among the rounds of two matches and, in the same sentence, puts the final match on one neutral ground; arts. 14.6 and 16.4 also treat it as one match: coded as one. 'Quarter-finals', 'Semi-finals', '3rd Place Final' and 'Final' are the labels expected, not seen in the provider's season yet; their dates were not found."
+  - topic: seeding
+    reason: "Art. 14.5 leaves the ties and the home side of each match to the schedule announced at the start of the season. The tables found with the draw hold the five group rounds only: the pairings of the quarter-finals and semi-finals are not coded."
+  - topic: tiebreak
+    reason: "Art. 15.1.4 counts cards, which are not in the results: a tie that reaches them stays open. Over two matches art. 15.3 also lists goals scored between goal difference and away goals: the schema has no value for it, and it cannot separate two clubs level on goal difference over the same two matches."
+  - topic: table
+    reason: "Not computed: a club withdrawn from a match loses it 0-3 and three more points (art. 24.2), the results of a club that leaves during the groups are all annulled (art. 24.5) and an ineligible player costs a 0-3 defeat (art. 8.3)."
+  - topic: continental
+    reason: "Art. 5.4 gives the winner a place in the next Super Cup, or the runner-up when the winner is also champion of the league or of the Egypt Cup. No place in a CAF competition is stated; none is coded."
+notes:
+  - "The association's site also links the 2026-27 regulation of its league (provider league 233), a separate document: nothing here comes from it."

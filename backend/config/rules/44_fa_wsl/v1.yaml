@@ -8,25 +8,29 @@ league_id: 44
 competition: Women's Super League
 country: England
 version: 1
-state: shadow
-pending: "IA-491: la tabla calculada no coincide con la del proveedor (un club con 3 puntos menos: una sanción que no se ha leído); se activa cuando coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: Women's Super League Football Limited (WSL Football)
     title: WSL Football Handbook 2026/27, Section C Competition Rules
     url: https://images.wslfootball.com/image/private/fl_attachment/prd/doplpjdgwvlpe5xxhzym.pdf
-    checked_at: 2026-12-21
+    checked_at: 2026-12-22
     applies_to: season 2026/27
     articles: "Section A definitions (Play-Off Match 1 and 2); Competition Rules 8.2.7, 8.8, 12.1-12.6"
     sha256: d419a98a5ec6f6ce51702ec54dcdcdb20cc871ea514248468bf36c23ce6762a6
   - publisher: The Football Association
     title: Rules of The Association 2026-27, Section 22 Women's Football Pyramid Regulations
     url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-22-womens-football-pyramid-regulations.ashx
-    checked_at: 2026-12-21
+    checked_at: 2026-12-22
     applies_to: season 2026/27
     articles: reg. 5.7 (Tier 1 and Tier 2)
     sha256: e9c5407be98cfd1750494a87db856932a87c378cf32afa49743cf3d17dbc3be7
+  - publisher: Women's Super League Football Limited (WSL Football)
+    title: The 2026-27 Fixtures Are Out
+    url: https://www.wslfootball.com/news/the-2026-27-fixtures-are-out
+    published: 2026-07-30
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the date of the play-off
 tournaments:
   - key: season
     name: Women's Super League 2026/27
@@ -52,13 +56,14 @@ tournaments:
       - key: relegation_playoff
         name: Tier 1 Play-Off Match
         format: knockout
-        rounds: ["Relegation Play-off*", "Promotion Play-off*", "Play-off*"]
+        rounds: ["Final"]
+        teams: 2
         schedule: ties
         knockout:
           legs: 1
           level: [extra_time, penalties]
           seeding: "13th of the WSL v winner of Play-Off Match 1 (WSL2 2nd v 3rd); venue set each year by the Executive Operational Committee (Rule 8.8)"
-        note: "Expected labels; the provider does not use any yet. The winner plays in Tier 1 in 2027/28."
+        note: "Rule 8.8.1. Label as the provider used it in 2025/26. Weekend of 29-30 May 2027. The winner plays in Tier 1 in 2027/28. No match if two or more of the WSL2 1st-3rd do not seek or meet the Tier 1 requirements (Pyramid reg. 5.7)."
 gaps:
   - topic: tiebreak
     reason: "Rule 12.3.4 ranks two clubs by their 'better playing record' in head-to-head league matches without saying how (points, goal difference); it and the deciding match of 12.3.5 are left to the terminal official_decision."

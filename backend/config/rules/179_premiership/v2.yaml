@@ -1,0 +1,113 @@
+# William Hill Premiership (provider league 179), season 2026/27. SPFL Rules and Regulations as at 29 July 2026, rules C15-C19,
+# C24-C26 and C35-C39: 33 matches, then the split into a top six and a bottom six for five more, then the Premiership/Championship
+# Play-Off (three two-legged ties: the 2nd to 4th of the Championship and the 11th of the Premiership).
+# Version 2 (22-dec-2026): the provider's labels of 2025/26 are known, so the split (which now carries the first 33 matches) has them and the Play-Off is three phases.
+schema: competition-rules/1
+league_id: 179
+competition: Premiership
+country: Scotland
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Scottish Professional Football League Limited
+    title: The Rules and Regulations of the Scottish Professional Football League (as at 29 July 2026)
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2029%20July%202026).pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: C15, C16, C17, C18, C19, C24, C25, C26, C35, C36, C37, C38, C39
+    edition: As at 29 July 2026
+    sha256: 998bb3824b484d9b8488f02a8aefeca0e9e07a19fa8bce6fd10a9e6020f9d789
+  - publisher: The Scottish Professional Football League Limited
+    title: Key dates for 2026/27
+    url: https://spfl.co.uk/news/key-dates-for-202627
+    published: 2025-12-04
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the dates of the final tie of the Play-Off
+tournaments:
+  - key: season
+    name: Premiership
+    title: final
+    phases:
+      - key: first_stage
+        name: Matches 1 to 33
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - [12][0-9]", "Regular Season - 3[0-3]", "1st Phase - *"]
+        teams: 12
+        schedule: other
+        matches_per_team: 33
+        ranking: &spfl
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "C36, league matches between the clubs concerned"}
+            - h2h_goal_difference
+            - {criterion: playoff, when: decisive, note: "C37: a deciding match on neutral ground (extra time, penalties) only when the place decides the title, the split, promotion, relegation, a play-off or other competitions; otherwise C38: the clubs share the place"}
+          h2h: {mode: once}
+          note: "C36 applies at the end of the season and after 33 matches. Each club meets the other 11 three times (C16)."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: top six (places 1 to 6 at the end of the season), note: "C16-C17"}
+          - {kind: next_phase, from: 7, to: 12, target: bottom six (places 7 to 12 at the end of the season), note: "C16-C17"}
+        note: "The provider labels these matches 'Regular Season - N' this season and labelled them '1st Phase - N' in 2025/26."
+      - key: split
+        name: Matches 34 to 38 (top six and bottom six)
+        format: groups
+        rounds: ["Regular Season - 3[4-8]", "Championship Group - *", "Relegation Group - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        carries: [first_stage]
+        ranking: *spfl
+        note: "C17: each half plays its other five clubs once. C36 ranks on all the league matches of the season, so the table of each half counts the first 33 too; the places are in table 'final'. 'Championship Group - *' and 'Relegation Group - *' (34 to 38) are the labels the provider used in 2025/26; 'Regular Season - 34' to '38' is kept in case it changes them."
+      - key: playoff_qf
+        name: Premiership/Championship Play-Off, first tie
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "3rd v 4th of the Championship; the 3rd is at home in the second leg (C25.1)"
+        note: "C25.4: extra time is 30 minutes, after the second leg. A Championship club that would not meet the Membership Criteria of the Premiership is replaced by the next one that does (C26). Label as the provider used it in 2025/26 (2 matches, 5-8 May 2026)."
+      - key: playoff_sf
+        name: Premiership/Championship Play-Off, second tie
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "2nd of the Championship v the winner of the first tie; the 2nd is at home in the second leg (C25.2)"
+        note: "C25.4 and C26, as the first tie. Label as the provider used it in 2025/26 (2 matches, 12-15 May 2026)."
+      - key: playoff_final
+        name: Premiership/Championship Play-Off, final tie
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "11th of the Premiership v the winner of the second tie; the 11th is at home in the second leg (C25.3)"
+        note: "C25.4, as the first tie. The winner plays in the Premiership next season, the losers of the three ties in the Championship (C25.5-C25.6). On 20 and 23 May 2027 in the SPFL's key dates. Label as the provider used it in 2025/26 (2 matches, 21-25 May 2026)."
+tables:
+  - key: final
+    name: Final league table
+    kind: aggregate
+    counts: ["season.first_stage", "season.split"]
+    within: ["season.split"]
+    ranking: *spfl
+    zones:
+      - {kind: champion, from: 1, to: 1, note: "C39"}
+      - {kind: relegation_playoff, from: 11, to: 11, target: Premiership/Championship Play-Off (final tie v the winner of the Championship 2nd-4th ties), note: "C19, C24-C25: two legs, 11th at home in the second; aggregate, extra time, penalties"}
+      - {kind: relegation, from: 12, to: 12, target: Championship, note: "C18"}
+    note: "C16: the clubs 1-6 after 33 matches keep places 1-6 and the clubs 7-12 keep places 7-12, whatever their points after 38; the table is ranked within each half."
+gaps:
+  - topic: continental
+    reason: "UEFA places depend on the access list and the Scottish Cup; the SPFL Rules do not fix them and they are not coded."
+  - topic: tiebreak
+    reason: "C36 is stated for the end of the season and for the point after 33 matches; the order of the table on other matchdays is not fixed there."

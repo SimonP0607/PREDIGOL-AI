@@ -1,0 +1,100 @@
+# National League South (provider league 51), season 2026/27, Step 2 of the National League System. The National League's own
+# rules on its competition-rules page are still the 2025/26 edition and are not used. Read instead, for 2026/27: The FA Handbook
+# 2026-27, Section 27 (Standardised Rules, mandatory at Steps 1-6, rules 8.4 and 12) and Section 21 (National League System
+# Regulations, regs. 3.1, 5.2-5.4, 5.7). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 51
+competition: National League South
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Football Association
+    title: The FA Handbook 2026-27, Section 27 - Standardised Rules
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-27---standardised-rules.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, Steps 1-6 of the National League System
+    articles: rules 8.4, 12.1-12.7, 13.B.2
+    sha256: 4d80c5b36d85a8c56e5ad61735ca895f41d3d4af236f52fbe81185589b62c525
+  - publisher: The Football Association
+    title: The FA Handbook 2026-27, Section 21 - National League System Regulations
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-21---national-league-system-regulations.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: regs. 1 (Play Off Matches), 3.1, 5.2 (Step 1 and Step 2; Step 2 and Step 3), 5.3, 5.4, 5.7, 5.8, 9
+    sha256: 2b9d7074a1acdeb08d61a76253f9decff5c0fa49d238195840211ace249e08b6
+  - publisher: Ebbsfleet United Football Club (a club of the division)
+    title: National League confirms new season dates
+    url: https://ebbsfleetunited.co.uk/national-league-confirms-new-season-dates/
+    published: 2026-06-07
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the weekend of the promotion final (key dates set by the National League in June 2026)
+tournaments:
+  - key: season
+    name: National League South
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["National League South - [0-9]*"]
+        teams: 24
+        schedule: double_round_robin
+        matches_per_team: 46
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - {criterion: h2h_points, note: "rule 12.2.4: the better playing record of the two clubs in their head-to-head matches; 'better playing record' is not defined further"}
+            - {criterion: playoff, when: decisive, note: "rule 12.2.5: deciding match(es) on neutral ground when it is necessary to separate the clubs"}
+          h2h: {mode: once, max_teams: 2}
+          note: "Rule 12.2 orders the table at the end of the playing season; points deductions count. The head-to-head step is worded for two clubs only; with more clubs still level after wins, rule 12.2.5 follows."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: National League (Step 1), note: "FA NLS reg. 5.2: the 1st goes up; if it does not meet the criteria of Step 1 the 2nd is promoted"}
+          - {kind: playoff_place, from: 2, to: 7, target: promotion play-offs (one place in the National League), note: "FA NLS reg. 5.2: 2nd to 7th; a club not eligible for Step 1 does not take part and is not replaced"}
+          - {kind: relegation, from: 21, to: 24, target: "Step 3 (Northern Premier, Southern or Isthmian League, by geography)", note: "FA NLS reg. 5.2: the bottom four of each Step 2 division; the last is never reprieved (reg. 5.3)"}
+        note: "Rule 8.4: matches are played home and away. 24 clubs is the provider's season (FA NLS reg. 3.1: at most 48 clubs at Step 2, two divisions), which gives its 46 rounds."
+      - key: playoff_qualifying
+        name: Play-offs, qualifying round
+        format: knockout
+        rounds: ["South Promotion Play-offs - Qualifying Round"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "at the ground of the higher placed club (FA NLS reg. 5.2); the pairings are not in the regulations read"
+        note: "FA NLS reg. 5.2. Label as the provider used it in 2025/26 (2 matches, 28-29 April 2026). How a level match is decided is not in the regulations read."
+      - key: playoff_semi_finals
+        name: Play-offs, semi-finals
+        format: knockout
+        rounds: ["South Promotion Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "at the ground of the higher placed club (FA NLS reg. 5.2); the pairings are not in the regulations read"
+        note: "FA NLS reg. 5.2. Label as the provider used it in 2025/26 (2 matches, 2 May 2026). How a level match is decided is not in the regulations read."
+      - key: playoff_final
+        name: Play-offs, promotion final
+        format: knockout
+        rounds: ["South Promotion Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "the two semi-final winners, at the ground of the higher placed club; the winner is promoted to the National League (FA NLS reg. 5.2)"
+        note: "FA NLS reg. 5.2. On the weekend of 8-9 May 2027. Label as the provider used it in 2025/26 (1 match, 9 May 2026). How a level match is decided is not in the regulations read."
+gaps:
+  - topic: playoff
+    reason: "The FA regulations fix the places, the three rounds, the single leg and the home club. The pairings and what decides a level match are set by the National League's own play-off rules, whose 2026/27 edition is not published (its page links the 2025/26 one: 4th v 7th and 5th v 6th, winners at the 3rd and the 2nd, extra time and penalties): not coded."
+  - topic: promotion
+    reason: "Promotion and the play-offs depend on eligibility for Step 1: ground grade by 31 March, tenure, ground share, solvency (FA NLS regs. 5.2, 5.8, 9; rule 13.B.2). A club refusing promotion or a play-off match is relegated instead (reg. 5.4). Never certified from the table."
+  - topic: relegation
+    reason: "The 21st, then the clubs below it except the last, can be reprieved: if neither the 1st nor the 2nd of a Step 3 division may go up, or on a vacancy, the best points per game of the highest relegated clubs of North and South stays up (FA NLS regs. 5.2, 5.3, 5.7; rules 12.5-12.7). Never certified from the table."
+  - topic: tiebreak
+    reason: "Rule 12.2.4 does not define 'better playing record' (coded as head-to-head points) and covers two clubs only; no in-season order is given."

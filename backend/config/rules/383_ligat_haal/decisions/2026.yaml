@@ -1,0 +1,23 @@
+# Points taken off by the Israel Football Association in the Ligat ha'Al 2026/27 (IA-492). Facts and links only.
+schema: competition-decisions/1
+league_id: 383
+season: 2026
+adjustments:
+  - team: 6181
+    points: -6
+    phase: season.regular
+    source: https://www.ynet.co.il/sport/israelisoccer/article/hj00zid9izl
+    decided_on: 2026-04-01
+    evidence: >-
+      Ironi Tiberias: six points off the 2026/27 table, agreed with the association's prosecution and approved on 1-apr-2026 (ynet; ONE,
+      https://www.one.co.il/Article/518599.html). The association's own page of the club shows 6 points with 15 won on the pitch, read on
+      21-dic-2026 (https://www.football.org.il/en/team-details/?team_id=5455).
+  - team: 6181
+    points: -3
+    phase: season.regular
+    source: https://www.ynet.co.il/sport/israelisoccer/article/skiwrwgyxx
+    decided_on: 2026-11-22
+    evidence: >-
+      Ironi Tiberias: three points more by the association's disciplinary court on 22-nov-2026 (ynet; Sport5,
+      https://www.sport5.co.il/articles.aspx?FolderID=64&docID=568591). With the first, nine points off: the provider's table and the
+      association's own both give the club 6 points, its results 15.

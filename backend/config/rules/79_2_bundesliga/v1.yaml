@@ -6,6 +6,8 @@ league_id: 79
 competition: 2. Bundesliga
 country: Germany
 version: 1
+state: retired
+retired_reason: "It left the relegation play-off («Final», 16th against the 3rd of the 3. Liga) out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

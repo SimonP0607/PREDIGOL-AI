@@ -211,11 +211,13 @@ def test_stakes_for_flattens_one_row_per_objective() -> None:
     assert rows[0]["decidido"]["demostrado"] is False and rows[0]["estado"] == "abierto"
 
 
-def test_groups_come_from_the_provider_tables_or_nothing_is_asserted() -> None:
+def test_groups_come_from_the_provider_tables_or_the_calendar_or_nothing_is_asserted() -> None:
     zones = [{"kind": "next_phase", "from": 1, "to": 1, "per_group": True}]
     rules = make_rules(4, zones, groups=2, group_size=2, schedule="double_round_robin")
-    pairs = [(1, 2), (2, 1), (3, 4), (4, 3)]
-    fx = fixtures(pairs, {0: (1, 0)})
+    by_calendar = sc.evaluate(coded(rules), fixtures([(1, 2), (2, 1), (3, 4), (4, 3)], {0: (1, 0)}), at=AT)
+    assert sorted(sorted(int(r["team"]) for r in t["teams"]) for t in by_calendar["tables"]) == [[1, 2], [3, 4]]  # who plays whom (IA-492)
+    # a match between the two groups: the calendar no longer tells them apart
+    fx = fixtures([(1, 2), (2, 1), (3, 4), (4, 3), (1, 3)], {0: (1, 0)})
     none = sc.evaluate(coded(rules), fx, at=AT)
     assert none["tables"] == [] and none["skipped"][0]["reason"] == "grupos_no_identificados"
     assert all(v["hecho"] is None for v in none["teams"].values())
@@ -317,4 +319,4 @@ def test_the_simulation_is_reproducible_with_its_seed() -> None:
 
 def test_the_rules_reader_is_used_by_day() -> None:
     assert isinstance(rl.rules_for(239, 2026, on=date(2026, 11, 14)), rl.Coded)
-    assert isinstance(rl.rules_for(82, 2026), rl.NotCoded)
+    assert isinstance(rl.rules_for(281, 2026), rl.NotCoded)

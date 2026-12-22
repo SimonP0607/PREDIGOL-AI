@@ -4,6 +4,8 @@ league_id: 135
 competition: Serie A
 country: Italy
 version: 2
+state: retired
+retired_reason: "Superseded by v3 (IA-492, 22-dic-2026): the order while the season is played was not written and v2 applied the classifica avulsa after one match; the Lega's official table waits for all the matches between the level clubs. The rest is v2's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

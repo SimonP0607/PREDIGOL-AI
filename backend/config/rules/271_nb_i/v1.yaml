@@ -5,10 +5,12 @@ league_id: 271
 competition: NB I
 country: Hungary
 version: 1
-state: shadow
-pending: "IA-491: la tabla calculada ordena distinto que la del proveedor a equipos igualados; se activa cuando coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_order:
+  checked_at: 2026-12-21
+  url: https://adatbank.mlsz.hu/league/67/0/33586/18.html
+  note: "The provider orders level clubs by goal difference; the MLSZ's own table puts the one with more wins first, as point 8 D) says (Paks 4th, MTK 10th)."
 sources:
   - publisher: Magyar Labdarúgó Szövetség (MLSZ)
     title: NB I. Férfi Felnőtt nagypályás labdarúgó bajnokság versenykiírása 2026/27 (ELN-29/2026)
@@ -26,6 +28,11 @@ sources:
     applies_to: season 2026/27, in force 01.01.2027 to 30.06.2027
     articles: points 5, 6, 7, 8, 9, 10, 12, 14
     edition: Verziószám 2/2026
+  - publisher: Magyar Labdarúgó Szövetség (MLSZ)
+    title: NB I. 2026/27, the official table after round 18 (adatbank)
+    url: https://adatbank.mlsz.hu/league/67/0/33586/18.html
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the order while the season is played
 tournaments:
   - key: season
     name: NB I
@@ -47,7 +54,7 @@ tournaments:
             - {criterion: fair_play, note: "point 8 D) 6: better place in the championship's Fair Play ranking (annex 1)"}
             - {criterion: lots, note: "point 8 D) 7"}
           h2h: {mode: once}
-          note: "Point 8 D) gives one list, without separate in-season criteria. It does not say how head-to-head works for three or more clubs; it is computed here once among the tied clubs."
+          note: "Point 8 D) gives one list, without separate in-season criteria. It does not say how head-to-head works for three or more clubs; it is computed here once among the tied clubs. The official table read on 21-dic-2026 follows it (wins first); the provider's orders level clubs by goal difference (IA-492)."
         zones:
           - {kind: champion, from: 1, to: 1}
           - {kind: relegation_playoff, from: 11, to: 11, target: osztályozó v the 2nd of NB II, note: "points 9-10: one match on neutral ground (NB II club at home); goals, then 2 x 15 min extra time, then penalties; the winner plays NB I in 2027/28"}

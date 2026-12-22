@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -58,7 +59,8 @@ def test_heavy_press_is_said_of_a_mens_national_second_division_only() -> None:
 
 def test_an_invalid_base_is_refused(tmp_path: Path) -> None:
     bad = tmp_path / "sheets.yaml"
-    bad.write_text(sh.SHEETS_FILE.read_text(encoding="utf-8").replace("version: 2", "version: 0", 1), encoding="utf-8")
+    text = sh.SHEETS_FILE.read_text(encoding="utf-8")
+    bad.write_text(re.sub(r"^version: \d+$", "version: 0", text, count=1, flags=re.MULTILINE), encoding="utf-8")
     with pytest.raises(sh.SheetError):
         sh.read(bad)
 

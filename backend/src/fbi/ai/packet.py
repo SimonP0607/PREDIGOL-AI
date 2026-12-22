@@ -38,6 +38,7 @@ from fbi.ai.evidence import STALE_AFTER
 from fbi.ai.pricing import approx_tokens
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import context as phase_context
+from fbi.competitions import standing_order
 from fbi.competitions import team_calendar as tc
 from fbi.competitions.confederation import confederation
 from fbi.competitions.stages import match_day_of, stage_of
@@ -785,7 +786,9 @@ class PacketBuilder:
             missing.append("standings")
             return None, None, None, None, None, None
         keys = sorted(set(found.choice.keys.values()))
-        rows = _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys})
+        rows = standing_order.reorder(  # IA-495: the official order of level clubs where the provider's is known not to be it
+            self.conn, _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys}),
+            cs_id=int(f["season_id"]), at=found.snapshot_at, league=f["provider_league_id"], season=f["season"])
         mine = {(int(r["team_id"]), str(r["group_key"])): r for r in rows}
         own = found.choice.reason == "fixture_stage"
         places_on = ctx.places_mode() != "off"  # IA-267: stakes-v6 rides the packet in shadow and on

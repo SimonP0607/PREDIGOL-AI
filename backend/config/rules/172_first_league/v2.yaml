@@ -1,0 +1,136 @@
+# efbet League, First Professional League (provider league 172), season 2026/27. BFU Naredba for the 2026/2027 season,
+# arts. 1, 2, 4, 6, 7, 16 and 19: 26 matches, then a championship group (1-4), a Conference League group (5-8) and a relegation group
+# (9-14); then one-match play-offs for the last Conference League place and for places 12 and 13 against the Second League.
+# Version 2 (22-dec-2026): the groups count the first phase too, places 9-14 break ties on it alone, and the play-offs have the provider's labels of 2025/26.
+schema: competition-rules/1
+league_id: 172
+competition: First League
+country: Bulgaria
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Bulgarian Football Union (BFU / BFS)
+    title: Naredba for the championships and tournaments in the BFU system, season 2026/2027
+    url: https://www.bfunion.bg/uploads/2026-06-24/naredba-za-parvenstavata-26-27.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "art. 1(1)A.1, art. 2(1) items 1-5, art. 4(1)-(3), art. 6(1)-(3), (5), art. 7(1), art. 8(2) item 8, art. 16(4) round V, art. 19(1), (3)"
+    edition: "June 2026 (BFU ExCo, 08.06.2026)"
+tournaments:
+  - key: season
+    name: efbet League
+    phases:
+      - key: regular
+        name: First phase
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-6]"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking: &bfu
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 4(3) b: three or more clubs, a new ranking of the matches between them (points, goal difference, goals scored)"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: goal_difference, note: "art. 4(3) v"}
+            - {criterion: goals_for, note: "art. 4(3) g"}
+            - {criterion: fair_play, note: "art. 4(3) d: the BFU sportsmanship ranking"}
+            - {criterion: lots, note: "art. 4(3) e. Art. 6(2): a tie for the title is settled instead by a deciding match on neutral ground (two clubs) or a single round-robin between them (more)"}
+          tiebreakers_if_two:
+            - {criterion: h2h_points, note: "art. 4(3) a: the better result in the matches between them; over two matches, points and then goal difference between them give that result"}
+            - h2h_goal_difference
+            - {criterion: h2h_away_goals_for, note: "art. 4(3) a: more away goals in the matches between them"}
+            - goal_difference
+            - goals_for
+            - fair_play
+            - lots
+          h2h: {mode: once}
+          note: "art. 4(2)-(3): the same criteria rank the temporary and the final table. Art. 4(3) a, note: in a temporary table with the second match between two clubs not yet played, the result of the one played counts."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: Championship group (final places 1-4), note: "art. 2(1)2 a"}
+          - {kind: next_phase, from: 5, to: 8, target: Conference League group (final places 5-8), note: "art. 2(1)2 b"}
+          - {kind: next_phase, from: 9, to: 14, target: Relegation group (final places 9-14), note: "art. 2(1)2 v"}
+      - key: championship_group
+        name: Championship group
+        format: league
+        rounds: ["Championship Round - *", "Championship Group - *"]
+        teams: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        carries: [regular]
+        ranking: *bfu
+        note: "art. 2(1)2 a: home and away; the clubs keep ALL their first-phase points (art. 2(1)2 g), so the group table is the first phase plus these six matches. Art. 4(2) a: a tie after the last round is broken on the indicators of both phases. Label 'Championship Group - N' as the provider used it in 2025/26."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 2(1)3, art. 6(1)"}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League (entry stage set by the UEFA coefficient), note: "art. 6(1) a; the final list of clubs in UEFA competitions follows the licensing criteria (art. 2(1)4 d)"}
+      - key: conference_group
+        name: Conference League group
+        format: league
+        rounds: ["Conference League Round - *", "Conference League Group - *"]
+        teams: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        carries: [regular]
+        ranking: *bfu
+        note: "art. 2(1)2 b: home and away; first-phase points kept in full (2 g); places 1-4 of the group are final places 5-8 (4 a); ties after the last round on both phases (art. 4(2) a). Label 'Conference League Group - N' as the provider used it in 2025/26."
+        zones:
+          - {kind: playoff_place, from: 1, to: 1, conditional: true, target: one-match play-off for a UEFA Conference League place, note: "art. 2(1)4 b-g: against the top-four club holding the last Conference League place, at the higher placed club, extra time and penalties (art. 19); the 2nd plays it if the 1st won the Bulgarian Cup; the result does not change the final table"}
+      - key: relegation_group
+        name: Relegation group
+        format: league
+        rounds: ["Relegation Round - *", "Relegation Group - *"]
+        teams: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        carries: [regular]
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, matches: earlier, note: "art. 4(3) b, first-phase matches only (art. 4(2) b)"}
+            - {criterion: h2h_goal_difference, matches: earlier}
+            - {criterion: h2h_goals_for, matches: earlier}
+            - {criterion: goal_difference, matches: earlier, note: "art. 4(3) v, first phase"}
+            - {criterion: goals_for, matches: earlier, note: "art. 4(3) g, first phase"}
+            - {criterion: fair_play, note: "art. 4(3) d: the BFU sportsmanship ranking"}
+            - {criterion: lots, note: "art. 4(3) e"}
+          tiebreakers_if_two:
+            - {criterion: h2h_points, matches: earlier, note: "art. 4(3) a, first-phase matches only (art. 4(2) b)"}
+            - {criterion: h2h_goal_difference, matches: earlier}
+            - {criterion: h2h_away_goals_for, matches: earlier, note: "art. 4(3) a: more away goals in the matches between them"}
+            - {criterion: goal_difference, matches: earlier}
+            - {criterion: goals_for, matches: earlier}
+            - fair_play
+            - lots
+          h2h: {mode: once}
+          note: "The points count both phases; art. 4(2) b breaks a tie after the last round (31st) on the indicators of the first phase only, in the order of art. 4(3)."
+        note: "art. 2(1)2 v: one match each (9th-11th three at home, 12th-14th two); first-phase points kept in full (2 g); places 1-6 of the group are final places 9-14 (5 a). Art. 4(2) b: a tie after the last round is broken on the indicators of the FIRST phase only. Label 'Relegation Group - N' as the provider used it in 2025/26."
+        zones:
+          - {kind: relegation_playoff, from: 4, to: 5, target: one-match play-off v the 3rd (final 12th) and the 2nd (final 13th) of the Second League, note: "art. 2(1)5 b-v, art. 7(1): at the First League club, extra time and penalties (art. 19)"}
+          - {kind: relegation, from: 6, to: 6, target: Second Professional League, note: "art. 2(1)5 g: the final 14th"}
+      - key: conference_playoff
+        name: Play-off for a Conference League place
+        format: knockout
+        rounds: ["Final - Playoffs"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 5th (the 6th if the 5th won the Bulgarian Cup) v the top-four club in the last place that gives a Conference League entry (the 4th if the champion also won the Cup); at the higher placed club"
+        note: "art. 2(1)4 b-g, art. 16(4) round V, art. 19(1), (3): two extra periods of 15 minutes, then penalties. The result does not change the final table. Label as the provider used it in 2025/26 (one match, 29 May 2026)."
+      - key: relegation_playoff
+        name: Play-offs for places in the First League
+        format: knockout
+        rounds: ["Relegation - Final"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "12th v 3rd of the Second League and 13th v 2nd of the Second League, each at the First League club"
+        note: "art. 2(1)5 b-v, art. 7(1), art. 19(1), (3): two separate matches; each winner plays in the First League in 2027/28. A club's second (reserve) team passes its place to the next club (art. 8(2) item 8). Label as the provider used it in 2025/26 (one match, 28 May 2026: that season only the 13th played it)."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 4(2) gives the scope of the tie-breakers in the groups only after the last round (32nd / 31st); the in-season order of a group table is not fixed. 'Better result' between two clubs (art. 4(3) a) is not defined for the four matches two clubs of the same group play over both phases."
+  - topic: continental
+    reason: "Places after the champion follow the UEFA quota and the Bulgarian Cup winner (art. 6(3), art. 2(1)4); which top-four place plays the Conference League play-off depends on them; not coded."
