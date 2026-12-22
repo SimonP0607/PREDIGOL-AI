@@ -10,6 +10,7 @@ import pytest
 
 from fbi.api import cache, warm
 from fbi.api.services import analytics, explorer, ops
+from fbi.competitions import rules
 
 
 class FakeConn:
@@ -76,6 +77,7 @@ def test_run_one_computes_on_its_own_connection_and_leaves_the_answer_kept(monke
 def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(warm, "read_rules", lambda: None)
     monkeypatch.setattr(warm, "START_DELAY_S", 0.0)
     monkeypatch.setattr(warm, "POLL_S", 0.01)
     monkeypatch.setattr(warm, "RETRY_S", 0.03)
@@ -103,9 +105,24 @@ def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising
 
 
 def test_the_loop_stops_at_once_when_asked_before_its_first_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    called: list[int] = []
-    monkeypatch.setattr(warm, "run_one", lambda job: called.append(1))
+    called: list[str] = []
+    monkeypatch.setattr(warm, "read_rules", lambda: called.append("rules"))
+    monkeypatch.setattr(warm, "run_one", lambda job: called.append(job.name))
     stop = threading.Event()
     stop.set()
     warm._loop(stop, warm.JOBS)
-    assert called == []
+    assert called == ["rules"], "the rules are read before the minute of grace (UX-361); no answer is"
+
+
+def test_the_rules_stay_read_and_a_wrong_file_stops_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-361: the files are parsed once per process, before the first reader of a table; a file that does not hold is the request's to
+    tell, not the keeper's."""
+    rules.library.cache_clear()
+    warm.read_rules()
+    assert rules.library.cache_info().currsize == 1 and rules.library().files
+
+    def wrong() -> None:
+        raise rules.RulesError("39_premier_league/v1.yaml: no")
+
+    monkeypatch.setattr(rules, "library", wrong)
+    warm.read_rules()

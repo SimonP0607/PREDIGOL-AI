@@ -193,3 +193,43 @@ def test_a_rating_of_0_is_not_a_rating_and_the_providers_season_average_says_it_
     stored = db.execute("SELECT rating FROM core.season_leaders WHERE payload_hash = 'rz-1' ORDER BY ordinal"
                         ).fetchall()
     assert stored == [(Decimal("3.6500"),), (Decimal("0.0000"),)], "stored as sent"
+
+
+def test_each_list_is_its_own_last_read_and_counts_the_unrated_matches_of_this_season_only(
+        db: psycopg.Connection, seed: Seed) -> None:
+    """UX-361: the lists are read one by one, each at its newest, and the matches without a rating are counted over this season's
+    sheets in one pass - not another season's, not one he did not play."""
+    def leaders(kind: str, h: str, at: datetime, players: list[tuple[int, str, int]]) -> None:
+        payload(db, seed, h)
+        target = ref.Target("k", {"league": 39, "season": 2025}, timedelta(days=1), {"cs_id": seed.season_id, "list": kind})
+        ref.apply_leaders(db, target, {"response": [
+            {"player": {"id": pid, "name": name}, "statistics": [{"team": {"id": 33}, "league": {"id": 39, "season": 2025},
+                                                                  "games": {"appearences": 9}, "goals": {"total": goals}}]}
+            for pid, name, goals in players]}, h, at)
+
+    leaders("topassists", "ux361-a", T0, [(9650, "Reinaldo", 1)])
+    leaders("topscorers", "ux361-s0", T0, [(9650, "Reinaldo", 3), (44850, "V. Slivka", 2)])
+    leaders("topscorers", "ux361-s1", T0 + timedelta(days=3), [(44850, "V. Slivka", 5), (9650, "Reinaldo", 4), (7, "Nuevo", 4)])
+    earlier = db.execute("INSERT INTO core.competition_seasons (competition_id, season, is_current) VALUES (%s, 2019, false) "
+                         "RETURNING id", (seed.competition_id,)).fetchone()
+    assert earlier is not None
+    fixtures: dict[str, int] = {"this": seed.fixture_id}
+    for name, provider_id, season_id in (("other", 8202, seed.season_id), ("before", 8203, earlier[0])):
+        row = db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, "
+                         "kickoff_at, status_group) VALUES (%s, %s, %s, %s, now() - interval '10 days', 'finished') RETURNING id",
+                         (provider_id, season_id, seed.home_team_id, seed.away_team_id)).fetchone()
+        assert row is not None
+        fixtures[name] = int(row[0])
+    # Reinaldo: two of this season without a rating, one of 2019; Slivka: one he did not play and one rated
+    for fixture, player, minutes, rating in (("this", 9650, 90, "0"), ("other", 9650, 12, "0"), ("before", 9650, 90, "0"),
+                                             ("this", 44850, 0, "0"), ("other", 44850, 90, "6.9")):
+        db.execute("INSERT INTO core.fixture_player_stats (fixture_id, source, provider_player_id, team_side, minutes, rating, "
+                   "payload_hash, fetched_at) VALUES (%s, 'api-football', %s, 'home', %s, %s, %s, now())",
+                   (fixtures[fixture], player, minutes, rating, seed.payload_hash))
+    data = center.competition_reference(db, seed.competition_id, season=2025).data
+    assert data is not None
+    lists = {x.kind: [(r.rank, r.name, r.goals, r.unrated_matches) for r in x.rows] for x in data.leaders.data}
+    assert lists == {"topscorers": [(1, "V. Slivka", 5, 0), (2, "Reinaldo", 4, 2), (3, "Nuevo", 4, 0)],
+                     "topassists": [(1, "Reinaldo", 1, 2)]}
+    sources = {x.kind: (x.provenance.payload_hash, x.provenance.observed_at) for x in data.leaders.data}
+    assert sources == {"topscorers": ("ux361-s1", T0 + timedelta(days=3)), "topassists": ("ux361-a", T0)}

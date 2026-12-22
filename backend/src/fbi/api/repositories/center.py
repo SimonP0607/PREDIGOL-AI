@@ -581,24 +581,40 @@ SELECT cs.id, cs.season, cs.is_current FROM core.competition_seasons cs WHERE cs
 """
 
 COMPETITION_LEADERS = """
+WITH reads AS (
+SELECT k.list, (SELECT max(x.observed_at) FROM core.season_leaders x
+                 WHERE x.competition_season_id = %(cs)s AND x.list = k.list) AS observed_at
+  FROM unnest(ARRAY['topscorers', 'topassists', 'topyellowcards', 'topredcards']) AS k(list)
+), season AS MATERIALIZED (
+SELECT f.id FROM core.fixtures f WHERE f.competition_season_id = %(cs)s
+), unrated AS MATERIALIZED (
+SELECT ps.provider_player_id, count(*)::int AS n
+  FROM season s JOIN core.fixture_player_stats ps ON ps.fixture_id = s.id
+ WHERE ps.rating = 0 AND ps.minutes > 0
+ GROUP BY ps.provider_player_id
+)
 SELECT l.list, l.ordinal + 1 AS rank, l.provider_player_id, p.id AS player_id, l.player_name AS name,
        coalesce(l.photo_url, p.photo_url) AS photo_url, t.id AS team_id, l.provider_team_id, l.team_name AS team,
        t.logo_url AS team_logo, l.appearances, l.minutes, l.goals, l.assists, l.penalties_scored, l.yellow_cards,
-       l.yellowred_cards, l.red_cards, NULLIF(l.rating, 0) AS rating,
-       (SELECT count(*)::int FROM core.fixture_player_stats ps JOIN core.fixtures f ON f.id = ps.fixture_id
-         WHERE f.competition_season_id = l.competition_season_id AND ps.provider_player_id = l.provider_player_id
-           AND ps.rating = 0 AND COALESCE(ps.minutes, 0) > 0) AS unrated_matches,
+       l.yellowred_cards, l.red_cards, NULLIF(l.rating, 0) AS rating, coalesce(u.n, 0) AS unrated_matches,
        l.observed_at, l.payload_hash, l.normalizer_version
-  FROM core.season_leaders_latest l
+  FROM reads r
+  JOIN core.season_leaders l ON l.competition_season_id = %(cs)s AND l.list = r.list AND l.observed_at = r.observed_at
   LEFT JOIN core.players p ON p.provider_player_id = l.provider_player_id
   LEFT JOIN core.teams t ON t.provider_team_id = l.provider_team_id
- WHERE l.competition_season_id = %(cs)s
+  LEFT JOIN unrated u ON u.provider_player_id = l.provider_player_id
  ORDER BY l.list, l.ordinal
 """
+"""Each list as last read (UX-361). Its newest read comes from the index, not from every read of the season as
+``core.season_leaders_latest`` does, and the matches without a rating are counted once, over the season's own sheets: each leader's
+whole career used to be read for it, and the page of a big league waited 5 to 9 seconds for its scorers."""
 
 COMPETITION_ROUNDS = """
 SELECT ordinal, round, dates, observed_at, payload_hash, normalizer_version
-  FROM core.season_rounds_latest WHERE competition_season_id = %(cs)s ORDER BY ordinal
+  FROM core.season_rounds
+ WHERE competition_season_id = %(cs)s
+   AND observed_at = (SELECT max(x.observed_at) FROM core.season_rounds x WHERE x.competition_season_id = %(cs)s)
+ ORDER BY ordinal
 """
 
 CURRENT_ROUNDS = """

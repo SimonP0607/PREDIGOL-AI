@@ -7,6 +7,8 @@ or after the answer expired waited that long.
 The same goes for the totals of Overview (every page of the console asks for it), Picks and Models: measured on 22-dic-2026,
 with the backup running, 6 to 12 s, 18 to 23 s (one answer 500) and 13 s. Only their totals are kept; what those pages list is
 read each time.
+The rules of the competitions are some 150 files that each process reads once and keeps: the first reader of a table after a deploy
+waited for them too (that table took 3.8 s on 22-dic-2026, and 0.2 s the next time). They are read as soon as the process starts (UX-361).
 
 What: while the API's cache is on (the server's API turns it on; the worker, the scripts and the tests never do), one
 thread per API process computes those answers a minute after start and again before each one expires, so a reader finds
@@ -31,6 +33,7 @@ import structlog
 from fbi.api import cache
 from fbi.api.deps import read_only_connection
 from fbi.api.services import analytics, explorer, ops
+from fbi.competitions import rules
 
 log = structlog.get_logger(__name__)
 
@@ -75,7 +78,19 @@ def run_one(job: Job) -> None:
         conn.close()
 
 
+def read_rules() -> None:
+    """The competitions' rules, kept by this process from here on."""
+    started = time.monotonic()
+    try:
+        rules.library()
+    except Exception as exc:  # the request that needs them says what is wrong with them
+        log.warning("api_warm_failed", job="competitions.rules", error=exc.__class__.__name__)
+    else:
+        log.info("api_warm_done", job="competitions.rules", seconds=round(time.monotonic() - started, 1))
+
+
 def _loop(stop: threading.Event, jobs: tuple[Job, ...]) -> None:
+    read_rules()
     if stop.wait(START_DELAY_S):
         return
     due = {job.name: 0.0 for job in jobs}
