@@ -1,5 +1,5 @@
 import { DEFAULT_DISPLAY, displayKey } from "@/lib/display";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -28,6 +28,7 @@ import { UserShell } from "@/components/layout/UserShell";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { BrandMark } from "@/components/brand/Brand";
+import { Button } from "@/components/ui/button";
 import {
   applyUpdate,
   captureInstallPrompt,
@@ -288,6 +289,8 @@ function Localized({ children }: { children: ReactNode }) {
 }
 
 function ConnectionProblem({ onRetry }: { onRetry: () => void }) {
+  // asked for again by itself while it is on the screen (askAgainWhenAway, UX-362); the button is for who does not want to wait
+  const asking = useIsFetching({ queryKey: ["auth", "me"] }) > 0;
   return (
     <div
       data-testid="connection-problem"
@@ -296,13 +299,9 @@ function ConnectionProblem({ onRetry }: { onRetry: () => void }) {
       <BrandMark size={64} />
       <WifiOff aria-hidden className="h-5 w-5 text-warning" />
       <p className="max-w-sm text-sm text-muted-foreground">{t("errors.unreachable")}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-      >
+      <Button onClick={onRetry} loading={asking}>
         {t("common.retry")}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { askAgainWhenAway } from "@/lib/api/comeBack";
 import { LiveApiError } from "@/lib/api/v1/client";
 
 /**
@@ -39,6 +40,7 @@ export const getRouter = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry, staleTime: 15_000, refetchOnWindowFocus: false } },
   });
+  if (typeof window !== "undefined") askAgainWhenAway(queryClient);
 
   const router = createRouter({
     routeTree,
