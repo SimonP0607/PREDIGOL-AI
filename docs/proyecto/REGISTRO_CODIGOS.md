@@ -58,6 +58,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`.
 | SEG-012 | Alerta crítica de Dependabot 1 (GHSA-p4f5-76q4-ffq7, 17-dic-2026): `vite` 8.3.5 → 8.3.7. El servidor de desarrollo de Vite expuesto en red permitía ejecutar código remoto. Producción sirve la web construida y no el servidor de desarrollo, pero lo ejecutan el CI y las máquinas de desarrollo. `frameworkAdvisories.test.ts` exige ahora 8.3.7 o superior en todo el `bun.lock`: falla con el lock anterior | en curso | este PR | — |
 | SEG-013 | El monitor y la consola dejan de decir que no hay ninguna copia fuera del servidor cuando sí la hay (aviso falso `backup.offsite` del 18 al 22-dic-2026, cinco incidentes). La prueba de que la copia llegó a R2 y se comprobó vivía solo en el `.json` del volcado; con ocho despliegues al día, el del temporizador sale del disco en unas horas y se la llevaba. `backup.sh` la guarda ahora aparte en `state/offsite.json` y `offsite_verified_at` (`lib.sh`) la lee para `healthcheck.sh`, `storage-report.sh`, `pitr-enable.sh` y `prune.sh`, que preguntaban por la copia del volcado más nuevo (casi siempre el de un despliegue, que no sale por diseño, SEG-005): el PITR no se habría podido activar. El panel «Almacenamiento» enseña cuándo salió la última copia y si va con más de 26 h de retraso. Las pruebas nuevas fallan con los guiones anteriores | en curso | este PR | SEG-005 |
 | SEG-015 | Los contenedores de producción, con lo justo (auditoría del 18-nov-2026). Medido el 22-dic: todos arrancaban con las 14 capacidades de Docker a su alcance y sin `no-new-privileges`, y la web y Caddy podían abrir una conexión a PostgreSQL. Ahora la API, el worker, el mensajero, la web y los de un solo uso no tienen ninguna capacidad ni forma de ganarla; Caddy conserva la de abrir los puertos 80 y 443; Caddy y la web pasan a una red (`front`) donde solo alcanzan la API. La API y el mensajero dejan de recibir las claves que no usan (API-Football, The Odds API, Exa y las dos de Anthropic): hasta ahora la API, que atiende a Internet, las tenía todas. Caddy sube de 2.11.7 a 2.11.9 y queda fijado por versión y huella, con Dependabot detrás. La definición de PostgreSQL no cambia: el despliegue no lo reinicia. Python, Node y Bun siguen como están (decisión 24) | en curso | este PR | H-INF-02, R08 |
+| SEG-016 | Aviso 30, `ssh.login` (SEV1), adelantado de S4: nadie se enteraba de una entrada por SSH al servidor, y la llave que abre una consola de administrador no tiene frase de paso y la comparten todas las sesiones. `security_alerts_ssh.sh`, dentro de la revisión de seguridad de cada 5 minutos, lee el diario de `sshd` y avisa de una entrada desde una red (los dos primeros números de la dirección) que nunca se había usado, sin llave o con un usuario que no es root, y de un cambio en la lista de llaves que pueden entrar. Las llaves con orden propia (despliegues y auditorías de GitHub) no cuentan: no abren consola. El mensaje y el estado guardan la red, nunca la dirección entera. Solo mira: no cambia cómo se entra. En `alerts_lib.sh`, `alert_set … tell`: un aviso ya abierto vuelve a hablar cuando su texto es la noticia y cambia (una segunda red dentro de la misma hora) | en curso | este PR | S4 |
 | SEG-004 | Gitleaks deja de marcar como secreto la clave de combinación (`combo_key`: hash de 40 hexadecimales de las patas y cuotas de una combinación) en los dos JSON de ejemplo del contrato del laboratorio de parlays (`backend/docs/owner/ejemplos_laboratorio_parlays/combo.json` y `combos.json`), que tras fusionar IA-259 marcó 8 coincidencias de la regla genérica en main. Son identificadores públicos de una combinación inventada, no credenciales. Se añade una lista permitida con condición AND (solo esos dos ficheros y solo la línea exacta `"combo_key": "<40 hex>"`); la regla genérica es la única relajada y cualquier otro valor en esos ficheros se sigue marcando | hecho | este PR | IA-258 |
 | SEG-005 | Copias fuera del servidor y PITR (H-BAK-01/02, H-INF-01 de la auditoría del 18-nov-2026): `pitr-enable.sh` (activa el PITR con un solo reinicio previsto de PostgreSQL, sin publicar puertos) y sus arreglos de `pitr.sh` traídos de S2b; las copias previas a cada despliegue se quedan en el servidor (solo la del temporizador y las de etiqueta `r2-*`/`manual*`/`offsite*` van a R2); el monitor deja de decir «ok» sin copia externa o sin PITR; los volcados quedan `0600` (la API los lista pero no los lee); `predigolctl` imprime su cabecera completa | en curso | este PR | Auditoría maestra 2026, D1 |
 
@@ -1075,8 +1076,20 @@ Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identi
 
 ## Siguiente número libre
 
-CI-024 · SEG-016 · UX-373 · BE-136 · FE-011 · OPS-029 · DOC-017
+CI-024
+
+SEG-017
+
+UX-373
+
+BE-136
+
+FE-011
+
+OPS-029
+
+DOC-017
 
 IA-507
 
-(El número de IA va en su propia línea desde el 10-nov-2026: así un PR de IA, que tarda en pasar el CI del backend, no choca con la línea común cada vez que se fusiona un PR de otra área.)
+(Cada área va en su propia línea desde el 22-dic-2026, como IA desde el 10-nov: así dos PR de áreas distintas no chocan aquí ni vuelven a pasar el CI por eso.)

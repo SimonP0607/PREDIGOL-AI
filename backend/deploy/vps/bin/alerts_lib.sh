@@ -4,6 +4,7 @@
 #
 #   alerts_begin [owner]                           # forgets what this run saw; reads nothing yet. owner: healthcheck.sh uses the default (main), security-alerts.sh 'security'
 #   alert_set web.health SEV1 "https://dominio/health no responde"     # this run saw it failing (as many calls as failures)
+#   alert_set ssh.login SEV1 "entró alguien desde ..." tell            # the text itself is the news: when it changes while the alert is open, it is told too
 #   alerts_hold ingest.runs db.connections                             # this run COULD NOT evaluate these (the database did not answer): if they are open they stay open, untouched
 #   alerts_end                                     # compares with state/alerts.json: opens, reminds, closes; writes state + register
 #
@@ -24,10 +25,10 @@
 # Environment: ALERT_REMIND_SECS (3600), ALERTS_DRY_RUN=1 (prints what it would send and writes nothing), ALERTS_NOW (epoch, tests only).
 # shellcheck disable=SC2034  # the arrays are read by alerts_end
 
-declare -A _A_SEV=() _A_TEXT=() _A_HOLD=()
+declare -A _A_SEV=() _A_TEXT=() _A_HOLD=() _A_TELL=()
 _A_OWNER=main
 
-alerts_begin() { _A_SEV=(); _A_TEXT=(); _A_HOLD=(); _A_OWNER=${1:-main}; }   # the owner is the checker (main = healthcheck.sh, security = security-alerts.sh): it only ever closes ITS OWN alerts
+alerts_begin() { _A_SEV=(); _A_TEXT=(); _A_HOLD=(); _A_TELL=(); _A_OWNER=${1:-main}; }   # the owner is the checker (main = healthcheck.sh, security = security-alerts.sh): it only ever closes ITS OWN alerts
 
 # A check that could not run is not a check that passed: without this, a database that does not answer closes ("recuperado") every alert that depends on it and
 # the next pass opens it again as a new incident. A held key that this run also saw failing is treated as failing (alert_set wins).
@@ -43,6 +44,7 @@ alert_set() {
   if [[ -n "${_A_SEV[$key]:-}" ]] && (( $(_sev_rank "${_A_SEV[$key]}") <= $(_sev_rank "$sev") )); then return 0; fi
   _A_SEV[$key]=$sev
   _A_TEXT[$key]=${text//$'\n'/ }
+  [[ "${4:-}" != tell ]] || _A_TELL[$key]=1
 }
 
 # One message to the channel. 0 = it reached Telegram (or ALERTS_DRY_RUN printed it), 1 = it did not.
@@ -118,6 +120,9 @@ alerts_end() {
         if _alert_send "[$sev] $key: $text (antes $prev_sev; $inc)"; then last=$_NOW; fi
       elif (( last == 0 )); then  # the open message never reached the channel: try again
         if _alert_send "[$sev] $key: $text ($inc)"; then last=$_NOW; fi
+      elif [[ -n "${_A_TELL[$key]:-}" && "$text" != "$(jq -r --arg k "$key" '.[$k].text' <<< "$prev")" ]]; then  # the same incident, and there is more to say
+        _incident_event update "$inc" "$key" "$sev" "$text"
+        if _alert_send "[$sev] $key: $text ($inc)"; then last=$_NOW; else last=0; fi
       elif [[ "$sev" == SEV1 ]] && (( _NOW - last >= remind )); then
         if _alert_send "[SEV1 sigue abierto desde las $hhmm UTC] $key: $text ($inc)"; then last=$_NOW; fi
       fi

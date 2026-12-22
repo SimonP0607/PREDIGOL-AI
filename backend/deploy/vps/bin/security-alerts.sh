@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Every 5 minutes (predigol-security-alerts.timer): the security alerts of section 20 of the plan that come from the application's own records
-# (auth.audit_events) and from Caddy's access log. Only counts and user ids leave this script: never the email column, an address or a user agent.
+# (auth.audit_events), from Caddy's access log and from the server's own door (sshd's journal). Only counts and user ids leave this script: never the email column,
+# a whole address or a user agent.
 #
 #   bin/security-alerts.sh [--dry-run]      --dry-run prints what it would send and writes nothing
 #
 # 23 auth.bruteforce SEV2 | 24 auth.locked SEV3 | 25 auth.newdevice SEV2 | 26 auth.privileged SEV1 (an account other than the owner did it) or SEV2 |
-# 28 admin.denied SEV2 (401+403 on /api/v1/admin in Caddy's log). A check that cannot read its source says nothing (healthcheck.sh tells when the
-# database is down); a source that is unreadable is not a reason to open an incident here, and it is not a reason to close one either: the alert that
-# was open stays exactly as it is (alerts_hold) until the source answers again, so there is no false "recuperado" and no new incident when it is back.
+# 28 admin.denied SEV2 (401+403 on /api/v1/admin in Caddy's log) | 30 ssh.login SEV1 (security_alerts_ssh.sh). A check that cannot read its source says nothing
+# (healthcheck.sh tells when the database is down); a source that is unreadable is not a reason to open an incident here, and it is not a reason to close one
+# either: the alert that was open stays exactly as it is (alerts_hold) until the source answers again, so there is no false "recuperado" and no new incident when
+# it is back.
 set -Euo pipefail
 HERE="$(dirname "$0")"
 # shellcheck source=bin/lib.sh
@@ -16,6 +18,8 @@ HERE="$(dirname "$0")"
 . "$HERE/alerts_lib.sh"
 # shellcheck source=bin/security_alerts_sql.sh
 . "$HERE/security_alerts_sql.sh"
+# shellcheck source=bin/security_alerts_ssh.sh
+. "$HERE/security_alerts_ssh.sh"
 
 [[ "${1:-}" == "--dry-run" ]] && export ALERTS_DRY_RUN=1
 exec 9> "$STATE/security-alerts.lock"
@@ -70,5 +74,8 @@ if [[ -r "$ACCESS" ]]; then
 else
   alerts_hold admin.denied   # the log cannot be read (rotating, or Caddy not started): nothing open is closed
 fi
+
+# 30. a sign-in to the server itself that is not like the others
+ssh_login_check
 
 alerts_end
