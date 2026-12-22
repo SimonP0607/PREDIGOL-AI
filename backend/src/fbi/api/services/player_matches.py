@@ -5,9 +5,12 @@ appearance of the competition season with all its figures, the result, the side 
 that add the sheets up (season, last 5, last 10, home, away, starter, bench).
 
 * **The appearances** are the ones of ``fbi.api.services.player_appearances`` (UX-379): with the provider's sheet or, where his side has none,
-  from the line-up and the substitutions. Of the latter only his minutes, his goals, his assists and his cards are known; the rest is
-  null. The goals, the assists and the cards of this season and the one before are what each match tells, as in the competition's list
-  of scorers (IA-503): the match and the scorers' list say the same.
+  from the line-up and the events. Of the latter only his minutes, his goals, his assists and his cards are known; the rest is null. The
+  goals, the assists and the cards of this season and the one before are what each match tells, as in the competition's list of scorers
+  (IA-503): the match and the scorers' list say the same.
+* **A season whose matches mostly do not tell who played** (``Man.whole``, UX-385) has his totals, and neither how many matches he played nor
+  a mean: of its matches without a line-up only the ones whose goals or changes name him are known to be his, and a mean over them would be
+  too high. In his latest matches of every competition those are left out.
 
 * **The figures are read with PrediGol's rule** for the provider's NULL (``fbi.people.player_sheet``, BE-125), the same as C-13's pass:
   on a sheet with player statistics (any player of his team in that match has passes) a NULL counter is a 0 from the first match of the
@@ -56,6 +59,7 @@ from fbi.api.contracts.player_matches import (
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.api.services.player_appearances import FIGURES as COUNTED
 from fbi.api.services.player_appearances import FULL_TIME, Appearance, of_player
 from fbi.api.switches import profiles_on
 from fbi.people import player_sheet as ps
@@ -96,19 +100,19 @@ SELECT f.id AS fixture_id, f.kickoff_at, x.side AS team_side, ps.is_captain, {",
        EXISTS (SELECT 1 FROM core.fixture_player_stats m JOIN core.players mp ON mp.provider_player_id = m.provider_player_id
                 WHERE m.fixture_id = f.id AND m.team_side = x.side AND m.source = 'api-football' AND m.minutes > 0
                   AND m.{ps.DETAIL_MARK} IS NOT NULL) AS detailed
-  FROM unnest(%(ids)s::bigint[], %(sides)s::text[]) AS x(fixture_id, side)
+  FROM unnest(%(ids)s::bigint[], %(sides)s::text[], %(numbers)s::int[]) AS x(fixture_id, side, number)
   JOIN core.fixtures f ON f.id = x.fixture_id
   JOIN core.teams t ON t.id = CASE x.side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END
   JOIN core.teams o ON o.id = CASE x.side WHEN 'home' THEN f.away_team_id ELSE f.home_team_id END
-  LEFT JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id AND ps.provider_player_id = %(pid)s AND ps.source = 'api-football'
+  LEFT JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id AND ps.provider_player_id = x.number AND ps.source = 'api-football'
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
 """
-"""The matches of some of his appearances with his sheet, if any, and whether his team's sheet has detail (the pass's lines: minutes > 0
-and a known player)."""
+"""The matches of some of his appearances with his sheet, if any - under the number he has in each -, and whether his team's sheet has detail
+(the pass's lines: minutes > 0 and a known player)."""
 EXTRAS_SQL: Final = f"""
 SELECT DISTINCT ON (fixture_id) fixture_id, {", ".join(EXTRA_COLUMNS)}
   FROM core.fixture_player_extras
- WHERE provider_player_id = %(pid)s AND fixture_id = ANY(%(fixtures)s)
+ WHERE provider_player_id = ANY(%(numbers)s) AND fixture_id = ANY(%(ids)s)
  ORDER BY fixture_id, observed_at DESC
 """
 GOAL_SQL: Final = """
@@ -120,7 +124,7 @@ SELECT k.fixture_id, count(*) FILTER (WHERE g.keeper)::int AS keepers, max(k.min
                                          AND l.provider_player_id = k.provider_player_id
   LEFT JOIN core.players p ON p.provider_player_id = k.provider_player_id
  CROSS JOIN LATERAL (SELECT COALESCE(l.position, p.position, '') IN ('G', 'Goalkeeper') AS keeper) g
- WHERE me.provider_player_id = %(pid)s AND me.source = 'api-football' AND me.fixture_id = ANY(%(fixtures)s)
+ WHERE me.provider_player_id = ANY(%(numbers)s) AND me.source = 'api-football' AND me.fixture_id = ANY(%(ids)s)
  GROUP BY k.fixture_id
 """
 """Who kept goal for his side in each of his matches: how many men, the longest anyone of the side played, and whether he was one of them.
@@ -176,8 +180,9 @@ class Goal:
 class Line:
     """One appearance, its figures read (``MatchFigures``' fields; None: not measured)."""
 
-    minutes: int
-    started: bool
+    minutes: int | None
+    """None: nobody knows how long he played."""
+    started: bool | None
     venue: str
     figures: Mapping[str, float | None]
 
@@ -217,7 +222,7 @@ def without_sheet(a: Appearance, row: Mapping[str, Any]) -> dict[str, float | No
     """A match without his side's sheet measures nothing but, for the goalkeeper of the line-up who played all of it, the goals he let in: the
     rival's in the score (``player_sheet.let_in``'s rule). Pure."""
     out: dict[str, float | None] = dict.fromkeys(FIGURES)
-    if ps.keeps_goal(a.row["position"]) and a.started and a.minutes >= FULL_TIME:
+    if ps.keeps_goal(a.row["position"]) and a.started and (a.minutes or 0) >= FULL_TIME:
         against = _score(row)[1]
         out[ps.CONCEDED] = None if against is None else float(against)
     return out
@@ -227,34 +232,37 @@ def _int(value: float | None) -> int | None:
     return None if value is None else round(value)
 
 
-def split_of(key: SplitKey, lines: Sequence[Line]) -> SheetSplit:
-    """One split: each figure summed over the lines that measure it, each ratio over the lines that measure both terms. Pure."""
+def split_of(key: SplitKey, lines: Sequence[Line], *, whole: bool = True) -> SheetSplit:
+    """One split: each figure summed over the lines that measure it (per 90, over the ones whose minutes are known), each ratio over the
+    lines that measure both terms. ``whole``: these are his matches, but for a few; without it, the totals that do not depend on knowing
+    them (``player_appearances.FIGURES``) and nothing else. Pure."""
     figures = []
     for f in FIGURES:
-        kept = [(line.figures[f], line.minutes) for line in lines if line.figures.get(f) is not None]
-        total = sum(cast(float, v) for v, _ in kept)
-        minutes = sum(m for _, m in kept)
+        kept = [(cast(float, line.figures[f]), line.minutes) for line in lines if line.figures.get(f) is not None and (whole or f in COUNTED)]
+        total, timed = sum(v for v, _ in kept), [(v, m) for v, m in kept if m is not None]
+        minutes = sum(m for _, m in timed)
         figures.append(SplitFigure(
             key=f, total=_int(total) if kept else None, matches_with_data=len(kept), minutes_with_data=minutes,
-            per_match=fx.half_up(total / len(kept), 3) if kept else None,
-            per90=fx.half_up(total * 90.0 / minutes, 3) if kept and minutes > 0 else None, short_sample=minutes < MIN_MINUTES))
+            per_match=fx.half_up(total / len(kept), 3) if kept and whole else None,
+            per90=fx.half_up(sum(v for v, _ in timed) * 90.0 / minutes, 3) if minutes > 0 and whole else None, short_sample=minutes < MIN_MINUTES))
     ratios = []
     for rkey, num, den in RATIOS:
-        both = [line for line in lines if all(line.figures.get(t) is not None for t in (num, *den))]
+        both = [line for line in lines if whole and all(line.figures.get(t) is not None for t in (num, *den))]
         n = sum(cast(float, line.figures[num]) for line in both)
         d = sum(cast(float, line.figures[t]) for line in both for t in den)
         ratios.append(SplitRatio(key=rkey, value=fx.half_up(100.0 * n / d, 3) if d > 0 else None, numerator=round(n),
                                  denominator=round(d), matches_with_data=len(both)))
-    return SheetSplit(key=key, matches=len(lines), minutes=sum(line.minutes for line in lines), figures=figures, ratios=ratios)
+    return SheetSplit(key=key, matches=len(lines) if whole else None, minutes=sum(line.minutes or 0 for line in lines) if whole else None,
+                      figures=figures, ratios=ratios)
 
 
-def splits_of(lines: Sequence[Line]) -> list[SheetSplit]:
+def splits_of(lines: Sequence[Line], *, whole: bool = True) -> list[SheetSplit]:
     """``lines`` the latest first."""
     pick: dict[SplitKey, Iterable[Line]] = {
         "season": lines, "last5": lines[:5], "last10": lines[:10], "home": [x for x in lines if x.venue == "home"],
         "away": [x for x in lines if x.venue == "away"], "starter": [x for x in lines if x.started],
-        "bench": [x for x in lines if not x.started]}
-    return [split_of(k, list(pick[k])) for k in SPLITS]
+        "bench": [x for x in lines if x.started is False]}
+    return [split_of(k, list(pick[k]), whole=whole) for k in SPLITS]
 
 
 def _team(r: Mapping[str, Any], prefix: str) -> TeamRef:
@@ -279,12 +287,13 @@ def _match(a: Appearance, r: Mapping[str, Any], figures: Mapping[str, float | No
         competition=_competition(a) if labelled else None, season=int(a.row["season"]) if labelled else None)
 
 
-def goals_kept(conn: Conn, player: Mapping[str, Any], fixtures: Sequence[int]) -> dict[int, Goal]:
-    """The matches in which he kept goal; nothing is asked for a player whose file gives him another position."""
+def goals_kept(conn: Conn, player: Mapping[str, Any], fixtures: Sequence[int], numbers: Sequence[int]) -> dict[int, Goal]:
+    """The matches in which he kept goal; nothing is asked for a player whose file gives him another position. ``numbers``: the provider's
+    number he has in each."""
     if player["position"] is not None and not ps.keeps_goal(player["position"]):
         return {}
     return {int(r["fixture_id"]): Goal(int(r["keepers"]), int(r["longest"]))
-            for r in fetch_all(conn, GOAL_SQL, {"pid": int(player["provider_player_id"]), "fixtures": list(fixtures)}) if r["his"]}
+            for r in fetch_all(conn, GOAL_SQL, {"numbers": sorted(set(numbers)), "ids": list(fixtures)}) if r["his"]}
 
 
 def _read(conn: Conn, player: Mapping[str, Any], found: Sequence[Appearance],
@@ -292,12 +301,11 @@ def _read(conn: Conn, player: Mapping[str, Any], found: Sequence[Appearance],
     """These appearances with every figure, each sheet read with its own competition season's first matches."""
     if not found:
         return [], []
-    pid = int(player["provider_player_id"])
-    fixtures = [a.fixture_id for a in found]
-    rows = {int(r["fixture_id"]): r for r in fetch_all(conn, SHEETS_SQL, {"pid": pid, "ids": fixtures, "sides": [a.side for a in found]})}
-    extras = {int(r["fixture_id"]): r for r in fetch_all(conn, EXTRAS_SQL, {"pid": pid, "fixtures": fixtures})}
+    fixtures, numbers = [a.fixture_id for a in found], [a.player for a in found]
+    rows = {int(r["fixture_id"]): r for r in fetch_all(conn, SHEETS_SQL, {"ids": fixtures, "sides": [a.side for a in found], "numbers": numbers})}
+    extras = {int(r["fixture_id"]): r for r in fetch_all(conn, EXTRAS_SQL, {"ids": fixtures, "numbers": sorted(set(numbers))})}
     firsts = {cs: season_firsts(conn, cs) for cs in dict.fromkeys(a.cs_id for a in found if a.sheet)}
-    goal = goals_kept(conn, player, fixtures)
+    goal = goals_kept(conn, player, fixtures, numbers)
     matches, lines = [], []
     for a in found:
         r = {**rows[a.fixture_id], "minutes": a.minutes}
@@ -316,14 +324,15 @@ def build(conn: Conn, player_id: int, *, competition_id: int | None = None, seas
     player = fetch_one(conn, PLAYER_SQL, {"id": player_id})
     if player is None:
         raise ApiError(404, "not_found", "not found")
-    found = of_player(conn, int(player["provider_player_id"]), moment)
+    man = of_player(conn, int(player["provider_player_id"]), moment)
     seasons: dict[int, list[Appearance]] = {}
-    for a in found:
+    for a in man.found:
         seasons.setdefault(a.cs_id, []).append(a)
-    choices = [SeasonChoice(competition=_competition(his[0]), season=int(his[0].row["season"]), matches=len(his), minutes=sum(a.minutes for a in his))
-               for his in seasons.values()]
+    known = {cs: all(man.whole(a) for a in his) for cs, his in seasons.items()}
+    choices = [SeasonChoice(competition=_competition(his[0]), season=int(his[0].row["season"]), matches=len(his) if known[cs] else None,
+                            minutes=sum(a.minutes or 0 for a in his) if known[cs] else None) for cs, his in seasons.items()]
     if scope == "all":
-        latest, lines = _read(conn, player, found[:max(1, min(limit, ALL_LIMIT_MAX))], labelled=True)
+        latest, lines = _read(conn, player, man.latest()[:max(1, min(limit, ALL_LIMIT_MAX))], labelled=True)
         return PlayerMatchesOut(
             version="player-matches-v1", player_id=int(player["id"]), player_name=str(player["name"]), scope="all", competition=None,
             season=None, choices=choices, matches=latest, splits=[split_of("last5", lines[:5]), split_of("last10", lines[:10])] if lines else [],
@@ -333,11 +342,13 @@ def build(conn: Conn, player_id: int, *, competition_id: int | None = None, seas
     if (competition_id is not None or season is not None) and not wanted:
         raise ApiError(404, "not_found", "no appearance in that competition season")
     shown = choices[wanted[0]] if wanted else None
-    matches, lines = _read(conn, player, list(seasons.values())[wanted[0]] if wanted else [])
+    cs = list(seasons)[wanted[0]] if wanted else None
+    matches, lines = _read(conn, player, seasons[cs] if cs is not None else [])
     return PlayerMatchesOut(
         version="player-matches-v1", player_id=int(player["id"]), player_name=str(player["name"]),
         competition=shown.competition if shown else None, season=shown.season if shown else None, choices=choices, matches=matches,
-        splits=splits_of(lines) if wanted else [], min_minutes=MIN_MINUTES, rule=RULE_ES, rating_label=RATING_ES, source=SOURCE_ES)
+        splits=splits_of(lines, whole=known[cs]) if cs is not None else [], min_minutes=MIN_MINUTES, rule=RULE_ES, rating_label=RATING_ES,
+        source=SOURCE_ES)
 
 
 def public(conn: Conn, player_id: int, *, competition_id: int | None = None, season: int | None = None, scope: Scope = "season",

@@ -32,6 +32,7 @@ import type {
 import type { MatchSummary } from "@/lib/api/v1/types";
 import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
+import { useNamedTab } from "@/lib/useNamedTab";
 import { FullTable } from "@/product/shared/StandingsTable";
 import { countryLabel } from "@/product/matches/country";
 import { CoverageChip, LevelBadge } from "@/product/shared/CoverageLevel";
@@ -563,6 +564,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
     enabled: competitionPage && availabilityOn,
     retry: false,
   });
+  useNamedTab(detail.data?.data.competition.name);
   if (!competitionPage)
     return (
       <Card className="p-4">

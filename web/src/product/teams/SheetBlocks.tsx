@@ -47,6 +47,7 @@ import {
   splitOf,
   startsIn,
   venueMatches,
+  whole,
   type CellView,
   type ChoiceRef,
   type DetailLine,
@@ -143,6 +144,16 @@ function SheetPicker({
   );
 }
 
+/** «90′»; nothing when nobody wrote how long he played (UX-385). */
+function minuteMark(minutes: number | null): string | null {
+  return minutes === null ? null : t("playerprofile.sheet.minuteMark", { n: minutes });
+}
+
+/** A match's bar in the strip of minutes; without them, its mark alone. */
+function minutesBar(minutes: number | null, tall: number): number {
+  return Math.max(3, (Math.min(minutes ?? 0, 90) / 90) * tall);
+}
+
 function shotsText(shots: number | null, onTarget: number | null): string | null {
   if (shots === null) return null;
   const s = t("playerprofile.sheet.shotsN", { count: shots });
@@ -152,9 +163,10 @@ function shotsText(shots: number | null, onTarget: number | null): string | null
 /** «90′ · 1 gol · 3 tiros, 1 a puerta», «24′ desde el banquillo · 1 tiro» or, of a goalkeeper, «90′ · 3 paradas · 1 encajado». */
 function matchLine(m: SheetMatch, position: PositionKey | null): string {
   const f = m.figures;
-  const minutes = t("playerprofile.sheet.minuteMark", { n: m.minutes });
   return [
-    m.started ? minutes : `${minutes} ${t("playerprofile.fromBench")}`,
+    [minuteMark(m.minutes), m.started === false ? t("playerprofile.fromBench") : null]
+      .filter(Boolean)
+      .join(" "),
     f.goals ? t("profiles.player.goalsN", { count: f.goals }) : null,
     f.assists ? t("playerprofile.assistsN", { count: f.assists }) : null,
     position === "Goalkeeper"
@@ -185,7 +197,11 @@ function MatchDetail({
 }) {
   const lines = detailLines(m, position);
   const how = [
-    m.started ? t("playerprofile.sheet.started") : t("playerprofile.sheet.bench"),
+    m.started === null
+      ? null
+      : m.started
+        ? t("playerprofile.sheet.started")
+        : t("playerprofile.sheet.bench"),
     m.captain ? t("playerprofile.sheet.captain") : null,
   ]
     .filter(Boolean)
@@ -194,12 +210,12 @@ function MatchDetail({
     <div id={id} className="space-y-3 px-2 pb-3 pt-1" data-testid="sheet-detail">
       {lines.length > 0 ? (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3 lg:grid-cols-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-muted-foreground">{t("playerprofile.sheet.label.minutes")}</dt>
-            <dd className="numeric font-semibold">
-              {t("playerprofile.sheet.minuteMark", { n: m.minutes })}
-            </dd>
-          </div>
+          {m.minutes !== null ? (
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-muted-foreground">{t("playerprofile.sheet.label.minutes")}</dt>
+              <dd className="numeric font-semibold">{minuteMark(m.minutes)}</dd>
+            </div>
+          ) : null}
           {lines.map((l) => (
             <div key={l.key} className="flex items-baseline justify-between gap-2">
               <dt className="text-muted-foreground">{t(`playerprofile.sheet.label.${l.key}`)}</dt>
@@ -320,14 +336,15 @@ export function SheetMatches({
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(initialOpen));
   const wantsAll = choice === "all";
   const qa = usePlayerSheetAll(playerId, wantsAll);
-  // without BE-133, or if it fails, the competition season the API gives by default
-  const allView = wantsAll && !qa.isError;
+  // without BE-133, or if it fails, the competition season the API gives by default; and where nobody knows which were his last (UX-385)
+  const allView = wantsAll && !qa.isError && qa.data?.data?.matches.length !== 0;
   const qs = usePlayerSheet(playerId, choice === "all" ? null : choice, !allView);
   const q = allView ? qa : qs;
   if (q.isPending) return <SkeletonCards count={2} />;
   const out = q.data?.data ?? null;
   if (q.isError || !out || out.matches.length === 0) return <>{fallback}</>;
   const every = isAll(out);
+  const known = whole(out);
   const rows = venueMatches(out.matches, venue);
   const shown = all ? rows : rows.slice(0, FIRST_PAGE);
   const sum = sheetSum(rows);
@@ -344,8 +361,8 @@ export function SheetMatches({
   );
   const rated = rows.some((m) => m.rating !== null);
   const line = [
-    t("playerprofile.matchesN", { count: sum.matches }),
-    t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }),
+    known ? t("playerprofile.matchesN", { count: sum.matches }) : null,
+    known ? t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }) : null,
     ...(position === "Goalkeeper"
       ? [keeperText(sum.saves, sum.conceded, sum.cleanSheets)]
       : [
@@ -382,6 +399,9 @@ export function SheetMatches({
       <p className="text-sm text-muted-foreground" data-testid="sheet-sum">
         {line}
       </p>
+      {known ? null : (
+        <p className="text-caption text-muted-foreground">{t("playerprofile.sheet.partly")}</p>
+      )}
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("playerprofile.sheet.noneVenue")}</p>
       ) : (
@@ -494,10 +514,12 @@ export function SheetMatches({
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-1 py-2 text-right">
-                        {t("playerprofile.sheet.minuteMark", { n: m.minutes })}
-                        <span className="block text-caption text-muted-foreground">
-                          {m.started ? t("playerprofile.starter") : t("playerprofile.fromBench")}
-                        </span>
+                        {minuteMark(m.minutes) ?? "—"}
+                        {m.started !== null ? (
+                          <span className="block text-caption text-muted-foreground">
+                            {m.started ? t("playerprofile.starter") : t("playerprofile.fromBench")}
+                          </span>
+                        ) : null}
                       </td>
                       {cols.map((c) => (
                         <td key={c} className="whitespace-nowrap px-1 py-2 text-right">
@@ -622,7 +644,7 @@ function DivisionsTable({
           </thead>
           <tbody className="numeric">
             {rows.map((s) => {
-              const short = s.minutes < out.min_minutes;
+              const short = (s.minutes ?? 0) < out.min_minutes;
               return (
                 <tr
                   key={s.key}
@@ -633,7 +655,7 @@ function DivisionsTable({
                     {t(`playerprofile.sheet.split.${s.key}`)}
                     <span className="block text-caption font-normal text-muted-foreground">
                       {[
-                        t("playerprofile.matchesN", { count: s.matches }),
+                        t("playerprofile.matchesN", { count: s.matches ?? 0 }),
                         short ? t("playerprofile.sheet.shortSample") : null,
                       ]
                         .filter(Boolean)
@@ -741,8 +763,11 @@ export function SheetStats({
   if (q.isPending) return <SkeletonCards count={2} />;
   const out = q.data?.data ?? null;
   if (q.isError || !out || out.matches.length === 0) return null;
-  const split = splitOf(out, span);
-  const meta = split
+  // where nobody knows how many he played (UX-385) there is neither a mean nor a window to choose
+  const known = whole(out);
+  const shown = known ? mode : "total";
+  const split = splitOf(out, known ? span : "season");
+  const meta = split?.matches
     ? [
         t("playerprofile.matchesN", { count: split.matches }),
         t("playerprofile.minutesN", { n: fmtInt(split.minutes) }),
@@ -755,38 +780,40 @@ export function SheetStats({
         <div className="flex flex-wrap items-center gap-2">
           <SheetPicker out={out} onChange={(c) => c !== "all" && setChoice(c)} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented<Mode>
-            value={mode}
-            onChange={setMode}
-            label={t("playerprofile.sheet.modeLabel")}
-            options={MODES.map((m) => ({ value: m, label: t(`playerprofile.sheet.mode.${m}`) }))}
-            testId="sheet-mode"
-          />
-          <Segmented<SheetWindow>
-            value={span}
-            onChange={setSpan}
-            label={t("playerprofile.sheet.windowLabel")}
-            options={WINDOWS.map((w) => ({
-              value: w,
-              label: t(`playerprofile.sheet.window.${w}`),
-            }))}
-            testId="sheet-window"
-          />
-        </div>
+        {known ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented<Mode>
+              value={mode}
+              onChange={setMode}
+              label={t("playerprofile.sheet.modeLabel")}
+              options={MODES.map((m) => ({ value: m, label: t(`playerprofile.sheet.mode.${m}`) }))}
+              testId="sheet-mode"
+            />
+            <Segmented<SheetWindow>
+              value={span}
+              onChange={setSpan}
+              label={t("playerprofile.sheet.windowLabel")}
+              options={WINDOWS.map((w) => ({
+                value: w,
+                label: t(`playerprofile.sheet.window.${w}`),
+              }))}
+              testId="sheet-window"
+            />
+          </div>
+        ) : null}
         {meta ? (
           <p className="text-sm text-muted-foreground" data-testid="sheet-meta">
             {meta}
           </p>
         ) : null}
         <p className="text-caption text-muted-foreground">
-          {t(`playerprofile.sheet.note.${mode}`)}{" "}
-          {mode !== "total"
+          {t(known ? `playerprofile.sheet.note.${shown}` : "playerprofile.sheet.partly")}{" "}
+          {shown !== "total"
             ? t("playerprofile.sheet.shortNote", { min: fmtInt(out.min_minutes) })
             : null}
         </p>
       </Card>
-      {split ? <Families split={split} position={position} mode={mode} /> : null}
+      {split ? <Families split={split} position={position} mode={shown} /> : null}
       <DivisionsTable out={out} position={position} />
       <p className="text-caption text-muted-foreground">
         {[out.rule, out.rating_label, out.source].filter(Boolean).join(" ")}
@@ -851,14 +878,14 @@ export function ShotsFormChart({ points, label }: { points: readonly ShotPoint[]
           const h = shots > 0 ? Math.max(4, (shots / most) * tall) : 0;
           const on = p.onTarget ?? 0;
           const hOn = on > 0 ? Math.max(4, (Math.min(on, shots || on) / most) * tall) : 0;
-          const minutes = Math.max(3, (Math.min(p.minutes, 90) / 90) * stripTall);
+          const minutes = minutesBar(p.minutes, stripTall);
           return (
             <g key={p.fixtureId}>
               <title>
                 {[
                   t("profiles.player.against", { team: p.opponent }),
                   p.competition,
-                  t("playerprofile.sheet.minuteMark", { n: p.minutes }),
+                  minuteMark(p.minutes),
                   p.bench ? t("playerprofile.fromBench") : t("playerprofile.starter"),
                   p.goals > 0 ? t("profiles.player.goalsN", { count: p.goals }) : null,
                   shotsText(p.shots, p.onTarget),
@@ -952,14 +979,14 @@ export function KeeperFormChart({
           const saved = (p.saves ?? 0) * unit;
           const goals = (p.conceded ?? 0) * unit;
           const gap = saved > 0 && goals > 0 ? 2 : 0;
-          const minutes = Math.max(3, (Math.min(p.minutes, 90) / 90) * stripTall);
+          const minutes = minutesBar(p.minutes, stripTall);
           return (
             <g key={p.fixtureId}>
               <title>
                 {[
                   t("profiles.player.against", { team: p.opponent }),
                   p.competition,
-                  t("playerprofile.sheet.minuteMark", { n: p.minutes }),
+                  minuteMark(p.minutes),
                   p.bench ? t("playerprofile.fromBench") : t("playerprofile.starter"),
                   keeperText(p.saves, p.conceded),
                 ]

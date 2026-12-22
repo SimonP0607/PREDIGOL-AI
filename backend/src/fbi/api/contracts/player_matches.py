@@ -10,6 +10,10 @@ Version 1.1.0 (BE-133): ``?scope=all`` gives his latest appearances of every com
 ``limit``, 10 by default), for the form of the player's summary («Todas las competiciones», lámina J02). Each sheet is read with the
 first matches of its own competition season; each match names its ``competition`` and ``season``; ``competition`` and ``season`` of
 the answer are null; and the splits are ``last5`` and ``last10`` only.
+
+Version 1.2.0 (UX-385): a match may not tell whether he was in the eleven (``started``) nor how long he played (``minutes``): both may be null.
+In a competition whose matches mostly do not tell who played, neither can how many he played be known: ``matches`` and ``minutes`` of the
+choice and of its splits are null there, the means too, and the matches of the answer are the ones that name him.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from pydantic import Field
 
 from fbi.api.contracts.common import Contract, TeamRef
 
-PLAYER_MATCHES_VERSION = "1.1.0"
+PLAYER_MATCHES_VERSION = "1.2.0"
 MIN_MINUTES = 450
 """A rate on fewer minutes is shown in grey (``short_sample``): five full matches, the minimum of the player's per-90 figures."""
 RULE_ES = ("Una cifra que el proveedor deja vacía en un partido con estadísticas por jugador cuenta como 0, desde el primer partido de la "
@@ -43,8 +47,9 @@ class SheetCompetition(Contract):
 class SeasonChoice(Contract):
     competition: SheetCompetition
     season: int
-    matches: int = Field(description="His appearances (minutes > 0) of that competition season.")
-    minutes: int
+    matches: int | None = Field(description="His appearances of that competition season; null when too many matches of his team do not tell who "
+                                            "played (UX-385).")
+    minutes: int | None = Field(description="Of the matches that tell them; null like `matches`.")
 
 
 class MatchFigures(Contract):
@@ -89,8 +94,8 @@ class SheetMatch(Contract):
     goals_for: int | None = Field(description="His team's goals at full time; null before a result is stored.")
     goals_against: int | None
     result: Literal["W", "D", "L"] | None
-    started: bool
-    minutes: int
+    started: bool | None = Field(description="Null when his match has no line-up nor substitutions (UX-385).")
+    minutes: int | None = Field(description="Null when he played and nobody knows how long: a match without a substitution written.")
     captain: bool | None
     rating: float | None = Field(description="The provider's rating of his match, 1 to 10 (`rating_label`); null when it gave none.")
     detailed: bool = Field(description="True when the provider gave player statistics for his team in that match; false: only the "
@@ -106,8 +111,10 @@ class SplitFigure(Contract):
     total: int | None = Field(description="The sum over the matches that measure it; null when none does.")
     matches_with_data: int
     minutes_with_data: int
-    per_match: float | None = Field(description="total / matches_with_data, 3 decimals.")
-    per90: float | None = Field(description="total * 90 / minutes_with_data, 3 decimals; the season's is C-13's figure.")
+    per_match: float | None = Field(description="total / matches_with_data, 3 decimals; null when too many matches of his team do not tell "
+                                                "who played (UX-385): a mean over the ones that name him would be too high.")
+    per90: float | None = Field(description="total * 90 / minutes_with_data, 3 decimals, over the matches that tell his minutes; the season's is "
+                                            "C-13's figure. Null like `per_match`.")
     short_sample: bool = Field(description="True below `min_minutes` minutes with data: the rate is shown in grey.")
 
 
@@ -123,8 +130,8 @@ class SplitRatio(Contract):
 
 class SheetSplit(Contract):
     key: SplitKey = Field(description="`season`, `last5` and `last10` (his latest matches), `home`, `away`, `starter`, `bench`.")
-    matches: int
-    minutes: int
+    matches: int | None = Field(description="Null, like `minutes`, when too many matches of his team do not tell who played (UX-385).")
+    minutes: int | None
     figures: list[SplitFigure]
     ratios: list[SplitRatio]
 
@@ -139,7 +146,7 @@ class PlayerMatchesOut(Contract):
     competition: SheetCompetition | None = Field(description="The competition season shown; null when he has no appearance with a sheet.")
     season: int | None
     choices: list[SeasonChoice] = Field(description="Every competition season with his appearances, the latest first: the selector.")
-    matches: list[SheetMatch] = Field(description="His appearances (minutes > 0) of that competition season, or with `scope=all` of "
+    matches: list[SheetMatch] = Field(description="His appearances of that competition season, or with `scope=all` of "
                                                "every competition, the latest first.")
     splits: list[SheetSplit] = Field(description="The seven splits of a competition season; with `scope=all`, `last5` and `last10`.")
     min_minutes: int = Field(description="Below these minutes with data a rate is a short sample (450).")

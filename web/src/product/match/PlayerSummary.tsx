@@ -157,19 +157,29 @@ export function ThisMatch({
   );
 }
 
-/** "3 PJ · 2 de titular · 1 goles" under an absent player's name; null without a season. */
+/** «Titular en 2 de 5 partidos»; nothing where too many matches do not tell who played (UX-385). */
+function seasonShare(season: MatchPlayerSeason): string | null {
+  return season.team_matches && season.lineups !== null
+    ? t("match.absences.seasonShare", { starts: season.lineups, team: season.team_matches })
+    : null;
+}
+
+/** "3 PJ · 2 de titular · 1 gol" under an absent player's name; null without a season. */
 export function SeasonLine({ season }: { season: MatchPlayerSeason | null | undefined }) {
   if (!season) return null;
+  const parts = [
+    season.appearances !== null
+      ? t("match.absences.seasonLine", { apps: season.appearances, starts: season.lineups ?? 0 })
+      : null,
+    season.goals !== null
+      ? `${localInt(season.goals)} ${ts("matchsheets.playerCard.fig.goals", { count: season.goals })}`
+      : null,
+    seasonShare(season),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
   return (
     <span className="block text-caption leading-snug tabular-nums text-muted-foreground">
-      {t("match.absences.seasonLine", {
-        apps: season.appearances ?? 0,
-        starts: season.lineups ?? 0,
-        goals: season.goals ?? 0,
-      })}
-      {season.team_matches
-        ? ` · ${t("match.absences.seasonShare", { starts: season.lineups ?? 0, team: season.team_matches })}`
-        : ""}
+      {parts.join(" · ")}
     </span>
   );
 }
@@ -208,6 +218,7 @@ export function PlayerCard({
 }) {
   const { season, playerId } = p;
   const { over, under } = cardLines(p);
+  const share = season ? seasonShare(season) : null;
   return (
     <div className={cn("space-y-3", className)}>
       <div className="flex items-center gap-3">
@@ -231,9 +242,13 @@ export function PlayerCard({
         {season ? (
           <>
             <dl className="grid grid-cols-3 gap-1.5">
-              <Tile name={t("match.playerCard.apps")} value={count(season.appearances)} />
-              <Tile name={t("match.playerCard.starts")} value={count(season.lineups)} />
-              <Tile name={t("match.playerCard.minutes")} value={count(season.minutes)} />
+              {season.appearances !== null ? (
+                <>
+                  <Tile name={t("match.playerCard.apps")} value={count(season.appearances)} />
+                  <Tile name={t("match.playerCard.starts")} value={count(season.lineups)} />
+                  <Tile name={t("match.playerCard.minutes")} value={count(season.minutes)} />
+                </>
+              ) : null}
               <Tile name={t("match.playerCard.goals")} value={count(season.goals)} />
               <Tile name={t("match.playerCard.assists")} value={count(season.assists)} />
               <Tile
@@ -245,13 +260,8 @@ export function PlayerCard({
                 )}
               />
             </dl>
-            {season.team_matches ? (
-              <p className="mt-1.5 text-caption tabular-nums text-muted-foreground">
-                {t("match.absences.seasonShare", {
-                  starts: season.lineups ?? 0,
-                  team: season.team_matches,
-                })}
-              </p>
+            {share ? (
+              <p className="mt-1.5 text-caption tabular-nums text-muted-foreground">{share}</p>
             ) : null}
             <p className="mt-1 text-micro text-subtle-foreground">
               {t("match.playerCard.source", { when: formatRelative(season.observed_at) })}

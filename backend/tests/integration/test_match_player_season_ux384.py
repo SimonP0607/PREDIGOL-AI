@@ -45,26 +45,27 @@ def absent(db: psycopg.Connection[Any], fixture: int) -> dict[int, Any]:
 
 def test_an_absence_says_the_season_his_page_says(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
     fixture = next_match(world, seed)
-    short = absent(db, fixture)
-    assert [(short[p].season.appearances, short[p].season.goals) for p in (SCORER, RIVAL)] == [(1, 1), (1, 1)], (
-        "two of the club's three matches tell who played: the provider's total, as before")
-    monkeypatch.setattr(center, "KNOWN_SHARE", 0.6)
-    clear_cache()
     told = absent(db, fixture)
     his = told[SCORER].season
-    assert (his.appearances, his.lineups, his.minutes, his.goals, his.team_matches) == (2, 1, 129, 3, 3)
+    assert (his.appearances, his.lineups, his.minutes, his.goals, his.team_matches) == (3, 2, 129, 3, 3)
     page = center.player(db, world.ids[SCORER], at=AT).data
-    assert page is not None and (page.seasons.data[0].apps, page.seasons.data[0].minutes, page.seasons.data[0].goals) == (2, 129, 3)
+    assert page is not None and (page.seasons.data[0].apps, page.seasons.data[0].minutes, page.seasons.data[0].goals) == (3, 129, 3)
     assert (told[IDLE].season.appearances, told[IDLE].season.goals) == (1, 1), "a man no match names keeps the provider's"
-    assert [told[p].importance for p in (SCORER, IDLE)] == [short[p].importance for p in (SCORER, IDLE)], "the marks read what they read"
+    other = told[RIVAL].season
+    assert (other.appearances, other.lineups, other.minutes, other.goals, other.team_matches) == (None, None, None, 1, 3), (
+        "one of the rival's three matches does not tell who played: his goals, and not how many matches (UX-385)")
+    monkeypatch.setattr(center, "_counted_seasons", lambda *_: {})
+    clear_cache()
+    provider = absent(db, fixture)
+    assert (provider[SCORER].season.appearances, provider[SCORER].season.goals) == (1, 1), "the provider's own total"
+    assert [told[p].importance for p in (SCORER, IDLE)] == [provider[p].importance for p in (SCORER, IDLE)], "the marks read what they read"
     assert center.absence_marks(db, fixture)["home"][SCORER] == told[SCORER].importance
 
 
-def test_a_line_up_says_it_too(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(center, "KNOWN_SHARE", 0.6)
+def test_a_line_up_says_it_too(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
     fixture = next_match(world, seed)
     world.lineup(fixture, "home", [MATE], [SCORER])
     page = center.match_center(db, fixture).data
     assert page is not None
     men = {p.provider_player_id: p.season for p in page.lineups.data[0].players}
-    assert [(s.appearances, s.lineups, s.minutes, s.goals) for s in (men[MATE], men[SCORER]) if s] == [(2, 2, 151, 0), (2, 1, 129, 3)]
+    assert [(s.appearances, s.lineups, s.minutes, s.goals) for s in (men[MATE], men[SCORER]) if s] == [(3, 3, 151, 0), (3, 2, 129, 3)]
