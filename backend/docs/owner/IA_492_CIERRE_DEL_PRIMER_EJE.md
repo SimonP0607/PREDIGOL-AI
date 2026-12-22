@@ -82,6 +82,7 @@ El proveedor abrirá las temporadas que faltan entre enero y abril; cada una sal
 
 | Desde | Antes del | Qué se lee |
 |---|---|---|
+| 24-12-2026 | 27-12-2026 | Copa del Emperador de Japón: semifinales y final |
 | 29-12-2026 | 04-01-2027 | Süper Kupa y Copa del Emir de enero |
 | 05-01-2027 | 19-01-2027 | Supercopas de enero y Recopa 2027 |
 | 07-01-2027 | 15-01-2027 | Panamá, Clausura 2027 |
