@@ -1,5 +1,6 @@
 # The clubs the provider names wrongly (IA-498; read by fbi.ingestion.club_names). A line works only while the provider writes exactly
 # `provider_says` for that id: the day it writes another name, that one is kept and the line can go. One line per club read in public sources.
+# IA-509 (22-dic-2026): the 1,764 names of the 104 leagues were read one by one; 31 clubs had one they no longer play under.
 schema: provider-club-names/1
 names:
   - provider_team_id: 21137
@@ -13,4 +14,190 @@ names:
     name: "Boca Juniors de Cali"
     why: "The club of Colombia's second division that lost the final of the Torneo BetPlay 2026-II to Deportes Quindio (28-nov-2026) is Boca Juniors de Cali; the provider gives it another club's name."
     source: "https://www.noticiasrcn.com/deportes/como-se-define-el-ascenso-a-primera-division-en-colombia-1083616"
+    checked_on: 2026-12-22
+  - provider_team_id: 848
+    provider_says: "Hangzhou Greentown"
+    name: "Zhejiang FC"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 840
+    provider_says: "Henan Jianye"
+    name: "Henan FC"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 1431
+    provider_says: "Qingdao Jonoon"
+    name: "Qingdao Hainiu"
+    why: "An earlier name of the club. Qingdao has two in the 2026 Chinese Super League and they were told apart by the table: Hainiu last with 14 points and West Coast fifth with 38 after 26 matches, 15 and 39 in the provider's final one."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 17265
+    provider_says: "Qingdao Youth Island"
+    name: "Qingdao West Coast"
+    why: "An earlier name of the club. Qingdao has two in the 2026 Chinese Super League and they were told apart by the table: Hainiu last with 14 points and West Coast fifth with 38 after 26 matches, 15 and 39 in the provider's final one."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 836
+    provider_says: "SHANGHAI SIPG"
+    name: "Shanghai Port"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 844
+    provider_says: "Shandong Luneng"
+    name: "Shandong Taishan"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 5686
+    provider_says: "Sichuan Jiuniu"
+    name: "Shenzhen Peng City"
+    why: "The club moved from Sichuan to Shenzhen and plays as Shenzhen Peng City since 2024."
+    source: "https://en.wikipedia.org/wiki/Shenzhen_Peng_City_F.C."
+    checked_on: 2026-12-22
+  - provider_team_id: 837
+    provider_says: "Tianjin Teda"
+    name: "Tianjin Jinmen Tiger"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 5684
+    provider_says: "Shenyang Urban"
+    name: "Liaoning Tieren"
+    why: "Shenyang Urban became Liaoning Shenyang Urban in 2020 and Liaoning Tieren in February 2024."
+    source: "https://en.wikipedia.org/wiki/Liaoning_Tieren"
+    checked_on: 2026-12-22
+  - provider_team_id: 21263
+    provider_says: "Dalian Zhixing"
+    name: "Dalian Yingbo"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 5648
+    provider_says: "Chengdu Better City"
+    name: "Chengdu Rongcheng"
+    why: "An earlier name of the club: the sixteen of the 2026 Chinese Super League are listed with the ones they play under. On 22-dic-2026 the provider's sixteen were matched with them one by one, by city and by points."
+    source: "https://en.wikipedia.org/wiki/2026_Chinese_Super_League"
+    checked_on: 2026-12-22
+  - provider_team_id: 15516
+    provider_says: "ATK Mohun Bagan"
+    name: "Mohun Bagan Super Giant"
+    why: "A name of before 2023. The thirteen clubs of the 2026-27 Indian Super League are listed with the ones they play under."
+    source: "https://www.outlookindia.com/sports/football/indian-super-league-2026-27-guide-live-streaming-clubs-format-and-schedule-all-you-need-to-know-about-isl"
+    checked_on: 2026-12-22
+  - provider_team_id: 3466
+    provider_says: "Minerva Punjab"
+    name: "Punjab FC"
+    why: "A name of before 2023. The thirteen clubs of the 2026-27 Indian Super League are listed with the ones they play under."
+    source: "https://www.outlookindia.com/sports/football/indian-super-league-2026-27-guide-live-streaming-clubs-format-and-schedule-all-you-need-to-know-about-isl"
+    checked_on: 2026-12-22
+  - provider_team_id: 16431
+    provider_says: "Future FC"
+    name: "Modern Sport FC"
+    why: "Future FC was renamed Modern Future in 2023 and Modern Sport on 2-jul-2024."
+    source: "https://en.wikipedia.org/wiki/Modern_Sport_FC"
+    checked_on: 2026-12-22
+  - provider_team_id: 7520
+    provider_says: "Masr"
+    name: "ZED FC"
+    why: "FC Masr was renamed ZED FC in November 2020."
+    source: "https://en.wikipedia.org/wiki/ZED_FC"
+    checked_on: 2026-12-22
+  - provider_team_id: 1398
+    provider_says: "WSG Wattens"
+    name: "WSG Tirol"
+    why: "WSG Wattens was its name until 2019; it plays the Austrian Bundesliga as WSG Tirol."
+    source: "https://en.wikipedia.org/wiki/WSG_Tirol"
+    checked_on: 2026-12-22
+  - provider_team_id: 259
+    provider_says: "Lommel United"
+    name: "Lommel SK"
+    why: "Lommel United was its name until 2017; it went up to the 2026-27 Belgian Pro League as Lommel SK."
+    source: "https://en.wikipedia.org/wiki/Lommel_S.K."
+    checked_on: 2026-12-22
+  - provider_team_id: 2623
+    provider_says: "York United"
+    name: "Inter Toronto FC"
+    why: "York United was rebranded as Inter Toronto FC on 27-nov-2025, for the 2026 season."
+    source: "https://www.canpl.ca/news/inter-toronto-football-club-unveils-new-identity-a-club-that-truly-represents-torontonians"
+    checked_on: 2026-12-22
+  - provider_team_id: 4486
+    provider_says: "Hapoel Katamon"
+    name: "Hapoel Jerusalem"
+    why: "Hapoel Katamon was renamed Hapoel Jerusalem on 9-aug-2020."
+    source: "https://en.wikipedia.org/wiki/Hapoel_Jerusalem_F.C."
+    checked_on: 2026-12-22
+  - provider_team_id: 7117
+    provider_says: "Biwako Shiga"
+    name: "Reilac Shiga"
+    why: "An earlier name of the club: the table of the 2026-27 J3 League, of the J.League itself, has it with the one it plays under."
+    source: "https://www.jleague.jp/en/j3/standings/"
+    checked_on: 2026-12-22
+  - provider_team_id: 756
+    provider_says: "Thespakusatsu Gunma"
+    name: "Thespa Gunma"
+    why: "An earlier name of the club: the table of the 2026-27 J3 League, of the J.League itself, has it with the one it plays under."
+    source: "https://www.jleague.jp/en/j3/standings/"
+    checked_on: 2026-12-22
+  - provider_team_id: 2284
+    provider_says: "Monarcas"
+    name: "Atlético Morelia"
+    why: "Monarcas left for Mazatlán in 2020; the club of Morelia in the Liga de Expansión is Atlético Morelia, whose points of 2024 to 2026 are the ones of this id."
+    source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Liga_de_Expansi%C3%B3n_MX_season"
+    checked_on: 2026-12-22
+  - provider_team_id: 2767
+    provider_says: "Ulsan Hyundai FC"
+    name: "Ulsan HD"
+    why: "An earlier name of the club: the twelve of the 2026 K League 1 are listed with the ones they play under."
+    source: "https://www.kleagueunited.com/2026/02/2026-k-league-1-team-guide-season.html"
+    checked_on: 2026-12-22
+  - provider_team_id: 2761
+    provider_says: "Jeju United FC"
+    name: "Jeju SK"
+    why: "An earlier name of the club: the twelve of the 2026 K League 1 are listed with the ones they play under."
+    source: "https://www.kleagueunited.com/2026/02/2026-k-league-1-team-guide-season.html"
+    checked_on: 2026-12-22
+  - provider_team_id: 2750
+    provider_says: "Daejeon Citizen"
+    name: "Daejeon Hana Citizen"
+    why: "An earlier name of the club: the twelve of the 2026 K League 1 are listed with the ones they play under."
+    source: "https://www.kleagueunited.com/2026/02/2026-k-league-1-team-guide-season.html"
+    checked_on: 2026-12-22
+  - provider_team_id: 2753
+    provider_says: "Asan Mugunghwa"
+    name: "Chungnam Asan"
+    why: "An earlier name of the club; the 2026 K League 2 lists it with the one it plays under."
+    source: "https://www.kleagueunited.com/2026/02/2026-k-league-2-round-1-preview.html"
+    checked_on: 2026-12-22
+  - provider_team_id: 7078
+    provider_says: "Gimpo Citizen"
+    name: "Gimpo FC"
+    why: "An earlier name of the club; the 2026 K League 2 lists it with the one it plays under."
+    source: "https://www.kleagueunited.com/2026/02/2026-k-league-2-round-1-preview.html"
+    checked_on: 2026-12-22
+  - provider_team_id: 7098
+    provider_says: "Paju Citizen"
+    name: "Paju Frontier"
+    why: "The club of Paju went up to the 2026 K League 2 as Paju Frontier, with a new name and crest."
+    source: "https://www.kleagueunited.com/2026/01/introducing-gimhae-paju-and-yongin-k.html"
+    checked_on: 2026-12-22
+  - provider_team_id: 2997
+    provider_says: "Chicago Red Stars W"
+    name: "Chicago Stars W"
+    why: "Chicago Red Stars is Chicago Stars Football Club since the 2025 season. The «W» is how the provider marks a women's side."
+    source: "https://www.cbssports.com/soccer/news/nwsls-chicago-red-stars-to-become-chicago-stars-football-club-how-the-womens-soccer-team-got-a-new-identity"
+    checked_on: 2026-12-22
+  - provider_team_id: 2365
+    provider_says: "Atletico Torque"
+    name: "Montevideo City Torque"
+    why: "Club Atlético Torque was renamed Montevideo City Torque on 22-jan-2020."
+    source: "https://en.wikipedia.org/wiki/Montevideo_City_Torque"
+    checked_on: 2026-12-22
+  - provider_team_id: 3630
+    provider_says: "Obolon'-Brovar"
+    name: "Obolon Kyiv"
+    why: "Obolon-Brovar was its name until 2020; the Ukrainian Premier League lists it as Obolon, of Kyiv."
+    source: "https://upl.ua/en/tournaments/championship/428"
     checked_on: 2026-12-22
