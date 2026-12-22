@@ -724,7 +724,13 @@ def test_the_protections_guide_7_lists_are_the_ones_in_the_code() -> None:
 # --- the alerts: the table "El mensaje dice… → guía" and the scripts that raise them ---------------------------------------------------------------
 
 
-ALERT_SCRIPTS = ("healthcheck.sh", "alerts_checks.sh", "security-alerts.sh", "incident-dump.sh")
+ALERT_SCRIPTS = (
+    "healthcheck.sh",
+    "alerts_checks.sh",
+    "security-alerts.sh",
+    "security_alerts_ssh.sh",
+    "incident-dump.sh",
+)
 ALERT_CALL = re.compile(
     r'\b(?:alert_set|alert_unless_deploy)\s+("[^"]+"|[A-Za-z][\w.]*)\s+(SEV[123])\b'
 )

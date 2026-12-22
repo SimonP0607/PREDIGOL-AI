@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Logic of security-alerts.sh with a fake lib.sh (fake psql_q, fake channel) and a fake Caddy log. No Docker, no network.
+# Logic of security-alerts.sh with a fake lib.sh (fake psql_q, fake channel), a fake Caddy log and a fake journal of sshd. No Docker, no network.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$(cd "$HERE/../../deploy/vps/bin" && pwd)   # the scripts under test: backend/deploy/vps/bin
@@ -10,7 +10,7 @@ eq() { if [[ "$1" == "$2" ]]; then ok "$3"; else no "$3: got '$1', expected '$2'
 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 BIN="$T/bin"; mkdir -p "$BIN" "$T/state" "$T/data/caddy/data"
-cp "$SRC/security-alerts.sh" "$SRC/alerts_lib.sh" "$SRC/security_alerts_sql.sh" "$BIN/"
+cp "$SRC/security-alerts.sh" "$SRC/alerts_lib.sh" "$SRC/security_alerts_sql.sh" "$SRC/security_alerts_ssh.sh" "$BIN/"
 cat > "$BIN/lib.sh" <<'FAKELIB'
 STATE=$FAKE_STATE; PREDIGOL_DATA=$FAKE_DATA
 log() { echo "LOG $*" >> "$FAKE_LOG"; }
@@ -28,9 +28,24 @@ psql_q() {
 }
 FAKELIB
 export FAKE_STATE="$T/state" FAKE_DATA="$T/data" FAKE_SENT="$T/sent" FAKE_LOG="$T/log" FAKE_SQLLOG="$T/sql"
+# the journal of sshd: the lines of $FAKE_JOURNAL from the moment -S asks for, as `journalctl -u ssh -S @epoch -o short-unix` prints them
+mkdir -p "$T/fakes"
+cat > "$T/fakes/journalctl" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "$FAKE_JOURNAL.calls"
+[[ "${FAKE_JOURNAL_DOWN:-0}" != 1 ]] || exit 1
+awk -v from="$(sed -E 's/.*-S @([0-9]+).*/\1/' <<< "$*")" '$1 >= from {n++; print} END {if (!n) print "-- No entries --"}' "$FAKE_JOURNAL"
+FAKE
+chmod +x "$T/fakes/journalctl"
+# GitHub's own public host key (docs.github.com, "GitHub's SSH key fingerprints"): its fingerprint is published, so the test does not compute it the way the script does
+ORDERED="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" ORDERED_PRINT="SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"
+export FAKE_JOURNAL="$T/journal" SSH_KEYS="$T/authorized_keys" PATH="$T/fakes:$PATH"
+keyfile() { printf '%s\n' "# the owner" "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA owner" \
+  "command=\"/usr/local/sbin/predigol-gh-deploy\",restrict $ORDERED deploys" "$@" > "$SSH_KEYS"; }
+: > "$FAKE_JOURNAL"; keyfile
 ACCESS="$T/data/caddy/data/access.log"
 run() { bash "$BIN/security-alerts.sh" "$@"; }
-reset() { rm -f "$T/sent" "$T/log" "$T/sql" "$T/state"/*; : > "$ACCESS"; unset FAKE_FAILED FAKE_LOCKED FAKE_NEWDEV FAKE_PRIV FAKE_OWNER_Q FAKE_DB_DOWN PREDIGOL_OWNER_USER_ID; }
+reset() { rm -f "$T/sent" "$T/log" "$T/sql" "$T/state"/*; : > "$ACCESS"; : > "$FAKE_JOURNAL"; keyfile; unset FAKE_JOURNAL_DOWN ALERTS_NOW; unset FAKE_FAILED FAKE_LOCKED FAKE_NEWDEV FAKE_PRIV FAKE_OWNER_Q FAKE_DB_DOWN PREDIGOL_OWNER_USER_ID; }
 sent() { [[ -f "$T/sent" ]] && wc -l < "$T/sent" | tr -d ' ' || echo 0; }
 keys() { jq -r 'keys | join(",")' "$T/state/alerts.json" 2> /dev/null || echo none; }
 logline() { # logline <seconds ago> <status> <uri>
@@ -116,6 +131,96 @@ eq "$(keys)" "admin.denied,auth.privileged" "12 log missing: admin.denied stays 
 eq "$(keys)" "" "12 everything readable and quiet: both close"
 grep -c 'recuperado' "$T/sent" | grep -qx 5 && ok "12 five recoveries, one per alert, only when they really recovered" || no "12 recoveries: $(grep -c recuperado "$T/sent")"
 unset FAKE_FAILED FAKE_LOCKED FAKE_NEWDEV FAKE_PRIV
+
+# 13. the server's own door (ssh.login). NOW is a fixed moment, 2026-12-25 03:14:07 UTC, that is 22:14 of the 24th in Colombia; every step says how far from it it happens.
+NOW=1798168447
+door() { # door <seconds from NOW> <address> [method] [user] [fingerprint]: a sign-in that sshd accepted
+  printf '%s.450612 host sshd[%s]: Accepted %s for %s from %s port 50581 ssh2%s\n' "$((NOW + $1))" "$RANDOM" "${3:-publickey}" "${4:-root}" "$2" \
+    "$([[ "${3:-publickey}" != publickey ]] || echo ": ED25519 ${5:-SHA256:the-key-everybody-shares}")" >> "$FAKE_JOURNAL"
+}
+at() { ALERTS_NOW=$((NOW + $1)) run "${@:2}"; }   # at <seconds from NOW>: a run at that moment
+last() { tail -n 1 "$T/sent" 2> /dev/null; }
+seeded() { reset; door -90000 198.51.100.7; door -80000 203.0.113.9; at 0; }   # two networks known since yesterday, and nothing told
+seeded
+eq "$(sent)" 0 "13 the first run tells nothing: what the journal has is known"
+eq "$(cut -d' ' -f1,3 "$T/state/ssh-logins" | paste -sd'|')" "198.51 0|203.0 0|$(cut -d' ' -f1 "$T/state/ssh-logins" | grep llaves) 0" "13 it writes down the two networks and the list of keys, as known"
+grep -q 'ssh.login: first look at the journal, 3 things written down as known' "$T/log" && ok "13 and says so in its log" || no "13 log: $(cat "$T/log")"
+eq "$(cat "$T/state/ssh-logins.at")" "$NOW" "13 and up to when it read"
+door 100 198.51.200.200; at 300
+eq "$(sent):$(keys)" "0:" "13 another address of a known network: nothing"
+grep -q -- "-S @$((NOW - 60)) " "$FAKE_JOURNAL.calls" && ok "13 it reads from the last run, with a minute of overlap" || no "13 journal calls: $(tail -n 1 "$FAKE_JOURNAL.calls")"
+
+seeded; door 200 192.0.2.44; at 300
+eq "$(keys)" "ssh.login" "13 a network never seen opens ssh.login"
+case "$(last)" in "[SEV1] ssh.login: acceso al servidor fuera de lo normal: entró alguien desde una red nueva (192.0.x.x) a las 22:17 (hora de Colombia). Si no fuiste tú, Guía 5 (INC-"*")") ok "13 the message: what, from which network, when in Colombia, which guide" ;; *) no "13 message: $(last)" ;; esac
+grep -rqE '192\.0\.2|198\.51\.100' "$T/sent" "$T/state/ssh-logins" "$T/state/incidents.jsonl" && no "13 A WHOLE ADDRESS WAS KEPT OR SENT" || ok "13 the whole address is neither sent nor kept"
+at 600; door 700 192.0.2.45; at 900
+eq "$(sent)" 1 "13 the same network again: one message, not one per sign-in"
+inc=$(jq -r '."ssh.login".incident' "$T/state/alerts.json")
+door 1000 100.64.3.3; at 1200
+eq "$(sent)" 2 "13 another new network while the alert is open is told at once"
+case "$(last)" in *"(100.64.x.x) a las 22:30 (hora de Colombia)"*"($inc)") ok "13 in the same incident, and only what is new" ;; *) no "13 second message: $(last)" ;; esac
+eq "$(jq -r '[.event, .incident] | join(" ")' "$T/state/incidents.jsonl" | paste -sd'|')" "open $inc|update $inc" "13 the register has the opening and the update"
+at 3900; eq "$(keys):$(sent)" "ssh.login:2" "13 the first network is an hour old: the alert stays open for the second one, with no message"
+at 4800; eq "$(keys)" "" "13 an hour after the last one it closes"
+case "$(last)" in "[recuperado] ssh.login tras "*) ok "13 and says so" ;; *) no "13 closing: $(last)" ;; esac
+door 5000 100.64.9.9; at 5100; eq "$(keys):$(sent)" ":3" "13 from then on that network is known"
+
+seeded; door 100 192.0.2.44; door 101 100.64.3.3; at 300
+eq "$(sent)" 1 "13 two new networks in the same five minutes: one message"
+case "$(last)" in *"(100.64.x.x) a las 22:15; entró alguien desde una red nueva (192.0.x.x) a las 22:15 (hora"*) ok "13 with both" ;; *) no "13 both: $(last)" ;; esac
+at 600; at 900; eq "$(sent)" 1 "13 and it is not repeated"
+
+seeded; door 10000 192.0.2.44; at 25000
+eq "$(keys)" "ssh.login" "13 a sign-in that happened while the timer was stopped (four hours) is told when it comes back"
+
+seeded; door 100 192.0.2.44 publickey root "$ORDERED_PRINT"; at 300
+eq "$(keys):$(sent)" ":0" "13 a key with an order of its own (the deploys of GitHub) from a new network: nothing"
+grep -q '192.0' "$T/state/ssh-logins" && no "13 and its network was written down as known" || ok "13 and its network does not become a known one"
+door 400 192.0.2.44; at 600; eq "$(keys)" "ssh.login" "13 so the owner's key from there is told"
+
+seeded; door 100 198.51.100.7 password; at 300
+case "$(last)" in *": entró alguien sin llave a las 22:15 (hora"*) ok "13 a sign-in without a key is told, from a known network too" ;; *) no "13 without a key: $(last)" ;; esac
+at 600; eq "$(sent)" 1 "13 once"
+door 700 198.51.100.7 keyboard-interactive/pam; at 900; eq "$(sent)" 2 "13 and the next one again"
+at 4600; eq "$(keys)" "" "13 an hour later it closes"
+door 9000 198.51.100.7 password; at 9100; eq "$(keys):$(sent)" "ssh.login:4" "13 and it is never taken as known: the next one opens it again"
+
+seeded; door 290 198.51.100.7 password; at 300; at 600; at 3950
+eq "$(keys):$(sent)" ":2" "13 one that two runs read (the minute of overlap) is one: its hour is not counted twice"
+
+seeded; door 100 198.51.100.7 publickey pepe; at 300
+case "$(last)" in *": entró alguien con el usuario pepe a las 22:15 (hora"*) ok "13 a user that is not root is told, with its name" ;; *) no "13 user: $(last)" ;; esac
+
+seeded; keyfile "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB other"; at 300
+case "$(last)" in *": cambió la lista de llaves que pueden entrar a las 22:19 (hora"*) ok "13 a key added to the list is told before anybody uses it" ;; *) no "13 list of keys: $(last)" ;; esac
+grep -q 'AAAA' "$T/sent" && no "13 A KEY WAS SENT" || ok "13 without the key"
+at 600; eq "$(sent)" 1 "13 once"
+seeded; keyfile "command=\"bash -i\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB x"; at 300
+eq "$(keys)" "ssh.login" "13 a key added with an order of its own, whose sign-ins would not be looked at, is told too"
+seeded; cp "$SSH_KEYS" "${SSH_KEYS}2"; at 300; eq "$(keys)" "ssh.login" "13 and so is the second file that sshd reads"; rm -f "${SSH_KEYS}2"
+
+seeded; door 100 2001:db8:77::1; at 300
+case "$(last)" in *"red nueva (2001:db8::) a las 22:15 (hora"*) ok "13 IPv6: its first two groups" ;; *) no "13 IPv6: $(last)" ;; esac
+
+# what a stranger can write in the journal is a user name that does not exist: it must not open the alert, nor make a network known
+seeded
+printf '%s.1 host sshd[9]: Invalid user Accepted publickey for root from 192.0.2.44 port 1 ssh2: ED25519 SHA256:x from 100.64.3.3 port 2\n' "$((NOW + 100))" >> "$FAKE_JOURNAL"
+printf '%s.1 host sshd[9]: Failed password for root from 192.0.2.44 port 1 ssh2\n' "$((NOW + 101))" >> "$FAKE_JOURNAL"
+printf '%s.1 host other[9]: Accepted publickey for root from 192.0.2.44 port 1 ssh2: ED25519 SHA256:x\n' "$((NOW + 102))" >> "$FAKE_JOURNAL"
+at 300; eq "$(keys):$(sent)" ":0" "13 a failed attempt whose user name imitates an accepted one: nothing"
+door 400 192.0.2.44; at 600; eq "$(keys)" "ssh.login" "13 and the network it named is still a new one"
+
+# a source that cannot be read: nothing is opened, nothing open is closed, and what happened meanwhile is told when it is back
+seeded; door 100 192.0.2.44; FAKE_JOURNAL_DOWN=1 at 300; eq "$(keys):$(sent)" ":0" "13 journal unreadable: nothing"
+at 600; eq "$(keys)" "ssh.login" "13 journal back: the sign-in is told"
+FAKE_JOURNAL_DOWN=1 at 9000; eq "$(keys):$(sent)" "ssh.login:1" "13 journal unreadable with the alert open: it stays open"
+mv "$SSH_KEYS" "$T/away"; at 9300; eq "$(keys):$(sent)" "ssh.login:1" "13 the list of keys unreadable: the same"; mv "$T/away" "$SSH_KEYS"
+seeded; keyfile 'command="x" ssh-ed25519 %%%'; door 100 192.0.2.44; at 300; eq "$(keys)" "" "13 a line of the list that cannot be understood: held too, not guessed"
+
+seeded; door 100 192.0.2.44; cp -R "$T/state" "$T/before"; at 300 --dry-run > "$T/dry.out"
+grep -q 'WOULD SEND: \[SEV1\] ssh.login: ' "$T/dry.out" && ok "13 dry run prints it" || no "13 dry run: $(cat "$T/dry.out")"
+diff -r "$T/state" "$T/before" > /dev/null && ok "13 and writes nothing" || no "13 the dry run wrote: $(diff -r "$T/state" "$T/before")"; rm -rf "$T/before"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

@@ -18,7 +18,7 @@ Casi todo lo hace la sesión. En total son unos 30 minutos, y tú sobre todo mir
 * **Ten el móvil en la mano**, con Telegram abierto en el chat del bot de avisos y el sonido puesto.
 * **No escribas nada en el servidor.** La sesión te dice en el chat qué va a enviar antes de cada paso.
 * **Haz capturas del chat, en orden**, cuando la sesión te lo pida: que se vean el texto y la hora de cada mensaje. No hace
-  falta una por mensaje: los 37 de golpe caben en unas pocas capturas desplazando el chat.
+  falta una por mensaje: los 38 de golpe caben en unas pocas capturas desplazando el chat.
 * **Dos cosas con tus manos:** crear antes, y borrar al final, el monitor temporal de la Tabla C; y mirar tu correo, donde
   llegan los tres avisos que no vienen por el bot de Telegram (el del monitor externo, el de Sentry y el de GitHub).
 
@@ -49,7 +49,7 @@ confirmas lo que solo tú ves:
 1. **El canal.** `predigolctl alert-test` envía un mensaje de prueba y dice con qué bot salió: debe decir
    `the server's alert bot`, el de `PREDIGOL_ALERT_*`. Tú confirmas que llegó.
 2. **El ensayo en seco.** La sesión corre el registro entero y cada check de Healthchecks con `--dry-run`, que no envía ni
-   escribe nada: el registro muestra sus 37 mensajes, y cada check dice si su URL de ping está puesta en `predigol.env`
+   escribe nada: el registro muestra sus 38 mensajes, y cada check dice si su URL de ping está puesta en `predigol.env`
    (sin imprimirla) o qué variable falta.
 
    ```bash
@@ -112,6 +112,7 @@ nombre.
 | 16 | `raw.full` | SEV2 | la última pasada completa del RAW fue hace 6 días | ● |
 | 16 | `raw.sync` | SEV2 | el almacén RAW se copió fuera del servidor por última vez hace 14 h | ● |
 | 15 | `restore.test` | SEV2 | el último ensayo de restauración falló | ● |
+| 30 | `ssh.login` | SEV1 | acceso al servidor fuera de lo normal: entró alguien desde una red nueva (45.12.x.x) a las 22:14 (hora de Colombia). Si no fuiste tú, Guía 5 | ● |
 | 2 | `svc.<nombre>` | SEV1 | el contenedor `<nombre>` no está sano (parado) | ● |
 | 4 | `svc.<nombre>.loop` | SEV1 | el contenedor `<nombre>` se ha reiniciado 4 veces en 12 min | ● |
 | 11 | `tls.origin` | SEV1 | el certificado caduca en 5 días |  |
@@ -187,7 +188,7 @@ predigolctl alert-test
 predigolctl alert-drill --all --dry-run
 ```
 
-**3. La sesión: el registro entero.** Los 37 mensajes de apertura, uno cada 3 segundos (unos 2 minutos). Si Telegram
+**3. La sesión: el registro entero.** Los 38 mensajes de apertura, uno cada 3 segundos (unos 2 minutos). Si Telegram
 rechaza tres seguidos, se detiene y dice cuáles faltan. Tú haces las capturas.
 
 ```bash
@@ -273,8 +274,8 @@ predigolctl incident list
 
 ## Acta de simulacros
 
-Esta es la hoja en blanco de los 34 avisos del catálogo. R03 se cierra cuando los 26 avisos de S3 tienen su «OK» y su
-«Min» por debajo de 10 (los de Healthchecks, dentro de su margen). Los ocho avisos de fases posteriores (IA, S4, S9, S10 y
+Esta es la hoja en blanco de los 34 avisos del catálogo. R03 se cierra cuando los 27 avisos de S3 tienen su «OK» y su
+«Min» por debajo de 10 (los de Healthchecks, dentro de su margen). Los siete avisos de fases posteriores (IA, S4, S9, S10 y
 S11) se provocan al cerrar su fase y se suman a esta misma tabla.
 
 Cada columna: **Disparo** = hora UTC del disparo (de `--evidence`); **Recibido** = hora UTC que se ve en tu captura (la del
@@ -312,7 +313,7 @@ fichero de la captura; **OK** = sí, si llegó con su gravedad y sus palabras de
 | 27 | Uso del modo sudo | S9 | Al cerrar S9 |  |  |  |  |  |  |
 | 28 | Pico de 401 y 403 en rutas ADMIN | S3 | `admin.denied` |  |  |  |  |  |  |
 | 29 | Pico de 429 por clase | S10 | Al cerrar S10 |  |  |  |  |  |  |
-| 30 | Inicio de sesión SSH en el host | S4 | Al cerrar S4 |  |  |  |  |  |  |
+| 30 | Inicio de sesión SSH en el host | S3 | `ssh.login` |  |  |  |  |  |  |
 | 31 | Orden rechazada en `predigol-ops` | S4 | Al cerrar S4 |  |  |  |  |  |  |
 | 32 | Cambio en la configuración de seguridad | S3 | `config.drift` |  |  |  |  |  |  |
 | 33 | Secreto en un commit | S3 | Rama de prueba de Gitleaks (Tabla C) |  |  |  |  |  |  |
