@@ -293,7 +293,7 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   if (rows.length === 0)
     return (
       <Block title={t("profiles.player.season")}>
-        <None text={d.seasons.reason ?? t("profiles.player.none")} />
+        <None text={t("profiles.player.none")} />
       </Block>
     );
   const s = rows[Math.min(pick, rows.length - 1)]!;
@@ -690,7 +690,7 @@ function PlayedList({ d }: { d: PlayerDetail }) {
   if (rows.length === 0)
     return (
       <Card className="p-4">
-        <None text={d.matches.reason ?? t("profiles.player.none")} />
+        <None text={t("profiles.player.none")} />
       </Card>
     );
   return (
@@ -744,7 +744,7 @@ const TD = "py-1.5 text-right";
 /** His seasons by competition, every count the API gives (the provider's rating, its own metric, as a mean). */
 function Seasons({ d }: { d: PlayerDetail }) {
   const rows = d.seasons.data ?? [];
-  if (rows.length === 0) return <None text={d.seasons.reason ?? t("profiles.player.none")} />;
+  if (rows.length === 0) return <None text={t("profiles.player.none")} />;
   const cols = [
     "apps",
     "starts",

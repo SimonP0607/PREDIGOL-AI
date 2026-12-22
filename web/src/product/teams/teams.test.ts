@@ -432,6 +432,8 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
     expect(stageLabel("League Stage")).toBe("Fase liga");
     expect(stageLabel("Apertura - Round of 16")).toBe("Apertura · Octavos de final");
     expect(stageLabel("Championship Round")).toBe("Ronda por el título");
+    // the groups of the Copa Colombia: a round by its number, before it said «Round 1 · Grupo A» (IA-508)
+    expect(stageLabel("Round 1 - Group A")).toBe("Ronda 1 · Grupo A");
     setLocale("en");
     expect(stageLabel("Clausura - Quadrangular")).toBe("Clausura · Quadrangular");
     setLocale("es");

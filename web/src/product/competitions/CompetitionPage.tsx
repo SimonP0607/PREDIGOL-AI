@@ -291,9 +291,7 @@ export function TableTab({
             <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {standings.data?.reason ?? t("competitions.table.none")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("competitions.table.none")}</p>
         )}
       </Block>
       {xt ? (
@@ -571,7 +569,8 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   const availability = coverage.data?.data.competitions[0] ?? null;
   const hasLeaders =
     !!ref && ref.leaders.status === "ok" && ref.leaders.data.some((l) => l.rows.length > 0);
-  const hasTable = !!standings.data?.data || auth.user?.competition_tables === true;
+  // the computed tables are of leagues the provider gives a table of too: a cup with none opens on its matches (IA-508)
+  const hasTable = standings.isPending || !!standings.data?.data;
   const modules = competitionModules(availability, { table: hasTable, leaders: hasLeaders });
   const tab = chosenTab(search.tab, modules.tabs);
   const facts = [

@@ -526,6 +526,20 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     expect(out).not.toContain('data-testid="last-season"');
   });
 
+  test("IA-508: with no table, the page says it in the reader's words, never the API's", async () => {
+    const client = new QueryClient();
+    const reason =
+      "No league table is stored for this competition (cups and friendlies usually have none).";
+    client.setQueryData(live.standings("16").queryKey, {
+      status: "empty",
+      data: null,
+      reason,
+    } as never);
+    const out = await html(<TableTab id="16" season={undefined} current={2027} />, client);
+    expect(out).toContain("Esta competición no tiene tabla guardada");
+    expect(out).not.toContain("No league table");
+  });
+
   test("IA-508: a table of the last season says so under a header that names the next one", async () => {
     const client = new QueryClient();
     client.setQueryData(live.standings("16").queryKey, { status: "ok", data: table } as never);
