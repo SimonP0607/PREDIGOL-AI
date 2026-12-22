@@ -58,8 +58,9 @@ const CLAIM_GROUPS = [
 ] as const;
 const SELECT =
   "h-8 min-w-0 max-w-full rounded-md border border-border bg-card px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
-/** The comparison grid: the arm, then nine figures. */
-const COMPARE_GRID = "grid grid-cols-[minmax(8.5rem,1.5fr)_repeat(9,minmax(4.25rem,1fr))]";
+/** The comparison grid: the arm, then nine figures; the calibration and the observed value have longer names. */
+const COMPARE_GRID =
+  "grid grid-cols-[minmax(8.5rem,1.5fr)_repeat(3,minmax(4.25rem,1fr))_minmax(7.25rem,1fr)_repeat(2,minmax(4.25rem,1fr))_minmax(6.25rem,1fr)_repeat(2,minmax(4.75rem,1fr))]";
 
 function percent(n: number | null | undefined, digits = 1): string {
   return n === null || n === undefined ? "—" : `${localFixed(100 * n, digits)} %`;
@@ -138,7 +139,7 @@ export function ComparisonPanel() {
           {rows.every((r) => !r.n) ? <Note>{t("ai.layer.compare.empty")}</Note> : null}
           {rows.length ? (
             <div className="overflow-x-auto rounded-md border border-border">
-              <div role="table" aria-label={t("ai.layer.compare.title")} className="min-w-[46rem]">
+              <div role="table" aria-label={t("ai.layer.compare.title")} className="min-w-[53rem]">
                 <div role="rowgroup">
                   <div role="row" className={`${COMPARE_GRID} border-b border-border bg-card`}>
                     <span

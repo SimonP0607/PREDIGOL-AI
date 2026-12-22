@@ -161,7 +161,7 @@ export function AuditPage() {
                       </td>
                       <td className="px-3 py-2 text-xs">{e.actor_email ?? "—"}</td>
                       <td className="px-3 py-2 text-xs">{e.target_email ?? e.email ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
+                      <td className="px-3 py-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                         {detailText(e.detail)}
                       </td>
                       <td className="numeric px-3 py-2 text-xs text-subtle-foreground">
