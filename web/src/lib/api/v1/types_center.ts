@@ -651,6 +651,8 @@ export interface LeaderList {
   matches?: number | null;
   /** In the scorers counted from the matches: the goals nobody is named for. */
   unnamed?: number | null;
+  /** The season the list is of when it is not the answer's (IA-508): the one just opened has no match played yet. */
+  season?: number | null;
 }
 
 export interface SeasonRound {

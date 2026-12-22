@@ -3,6 +3,11 @@
   "missing": "No encontramos esta competición.",
   "world": "Internacional",
   "season": "Temporada {season}",
+  "lastSeason": {
+    "table": "De la temporada {season}: la {current} todavía no tiene tabla.",
+    "tables": "De la temporada {season}: la {current} todavía no ha empezado.",
+    "leaders": "De la temporada {season}: la {current} todavía no tiene partidos jugados."
+  },
   "type": {
     "league": "Liga",
     "cup": "Copa",

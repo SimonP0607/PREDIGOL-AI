@@ -180,9 +180,17 @@ tables:
       note: "art. 17: over all the phases of tournaments I and II."
     zones:
       - {kind: promotion, from: 1, to: 2, conditional: true, target: Liga BetPlay DIMAYOR 2027, note: "arts. 19-25: who goes up depends on the two champions and their places here (Gran Final, Repechaje); see the gap"}
+    places:
+      - competition: Liga BetPlay DIMAYOR 2027
+        article: art. 21 B
+        kind: promotion
+        slots:
+          - {slot: Primer ascenso, source: champion, of: torneo_ii}
+          - {slot: Segundo ascenso, source: champion, of: ascenso}
+        note: "The case of 2026: Quindío, champion of tournament II and first here, goes up; the other place is the winner of the Repechaje between Envigado, champion of tournament I, and the best placed, Real Cartagena."
     note: "art. 16: the points of every match of the three phases of both tournaments; its paragraph: a Gran Final or Repechaje does not count. The provider's «Tabla Anual»."
 gaps:
-  - {topic: promotion, reason: "Arts. 19-25 are not computed: the same champion twice goes up and the 1st and 2nd of the reclasificación play the Repechaje (art. 20); two champions both 1st-2nd go up (art. 21 A); one of them 1st-2nd goes up and the other plays the Repechaje against the best placed (21 B); neither, a Gran Final, whose loser plays the Repechaje (21 C, 22, 24). Gran Final and Repechaje: two legs, points, goal difference, penalties (arts. 23, 25)."}
+  - {topic: promotion, reason: "Which case of arts. 19-25 a season is in is read by a person (2026: ``places``), not computed: the same champion twice goes up and the 1st and 2nd of the reclasificación play the Repechaje (art. 20); two champions both 1st-2nd go up (art. 21 A); one of them 1st-2nd goes up and the other plays the Repechaje against the best placed (21 B); neither, a Gran Final, whose loser plays the Repechaje (21 C, 22, 24). Gran Final and Repechaje: two legs, points, goal difference, penalties (arts. 23, 25)."}
   - {topic: seeding, reason: "Art. 10: the groups of the cuadrangulares (3rd to 8th) are drawn; art. 12 par. 1-2: who is at home in each leg of a final. Recorded as notes, not computed."}
 notes:
   - "Art. 4: a phase decided on penalties gives no extra points and the shoot-out's goals are not goals."

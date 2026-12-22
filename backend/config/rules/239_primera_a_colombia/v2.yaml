@@ -5,6 +5,8 @@
 # their phases (past), the clubs' windows of art. 32 (windows), the scope of art. 33's tie-breakers (ties_on) and the
 # places of arts. 30-31 (places). The paragraphs of arts. 30-31 and the rounding of the average are gaps, not rules.
 # NOTHING here is shown to readers until the owner signs the cotejo (DOC-008 section 5) and DM-14 (FBI_COMPETITION_TABLES).
+# IA-508 (22-dic-2026): the cup of the place «Colombia 1» in the Sudamericana says which competition it is (league 241), so that its winner is
+# read from its own matches. No rule changes.
 # The format changes inside the year: tournament I ends in quarter-finals, semi-finals and final; tournament II in two
 # groups of four (cuadrangulares) and a final. The provider's labels carry it: "Apertura - ..." is I, "Clausura - ..." is II.
 schema: competition-rules/1
@@ -152,7 +154,7 @@ tables:
       - competition: CONMEBOL Sudamericana 2027
         article: art. 31
         slots:
-          - {slot: Colombia 1, source: cup_winner, of: Copa BetPlay DIMAYOR 2026}
+          - {slot: Colombia 1, source: cup_winner, of: Copa BetPlay DIMAYOR 2026, league: 241}
           - {slot: Colombia 2, source: table_rank}
           - {slot: Colombia 3, source: table_rank}
           - {slot: Colombia 4, source: table_rank}

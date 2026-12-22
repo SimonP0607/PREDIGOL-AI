@@ -22,6 +22,7 @@ from fbi.api.envelope import DataStatus
 from fbi.api.problem import ApiError
 from fbi.api.services import season_tables as svc
 from fbi.competitions import ranking as rk
+from fbi.competitions import table_read
 from fbi.competitions.rules import Points
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "competitions"
@@ -35,10 +36,11 @@ def _no_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FBI_API_CACHE", "0")
 
 
-def fake_db(monkeypatch: pytest.MonkeyPatch, league: int = 239, newest: int | None = 2026) -> None:
+def fake_db(monkeypatch: pytest.MonkeyPatch, league: int = 239, newest: int | None = 2026, cups: dict[str, int] | None = None,
+            matches: list[list[Any]] | None = None) -> None:
     rows = [{"season": s, "fixture_id": 900_000 + i, "provider_fixture_id": f, "round": r, "status_short": status,
              "kickoff_at": ko, "home": h, "away": a, "goals_home": gh, "goals_away": ga, "pen_home": ph, "pen_away": pa}
-            for i, (s, f, r, status, ko, h, a, gh, ga, ph, pa) in enumerate(DATA["matches"])]
+            for i, (s, f, r, status, ko, h, a, gh, ga, ph, pa) in enumerate(DATA["matches"] if matches is None else matches)]
 
     def fetch_one(_conn: Any, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
         assert sql is svc.COMPETITION_SQL
@@ -52,6 +54,7 @@ def fake_db(monkeypatch: pytest.MonkeyPatch, league: int = 239, newest: int | No
 
     monkeypatch.setattr(svc, "fetch_one", fetch_one)
     monkeypatch.setattr(svc, "fetch_all", fetch_all)
+    monkeypatch.setattr(table_read, "cup_winners", lambda *_: dict(cups or {}))
 
 
 def test_the_route_is_closed_while_fbi_competition_tables_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -91,6 +94,33 @@ def test_it_serves_the_tables_of_the_rules_file_with_the_teams_of_predigol(monke
     for m in data.remaining:
         assert "descenso" not in m.tables and "reclasificacion" in m.tables and m.fixture_id is not None
     assert reclas.pending_matches == sum(1 for m in data.remaining if "reclasificacion" in m.tables)
+
+
+END: dict[str, Any] = json.loads((FIXTURES / "ia508_colombia_2026_end.json").read_text(encoding="utf-8"))
+KICKOFF = "2026-12-10T01:00Z"
+
+
+def test_at_the_end_of_the_season_the_places_are_said_as_they_are(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-508: the winner of the cup takes its place, the eight clubs are definitive and each one is told by its name."""
+    monkeypatch.setenv("FBI_COMPETITION_TABLES", "1")
+    last = {x[1] for x in END["primera_a"]}
+    lines = [m for m in DATA["matches"] if m[1] not in last] + [[*x[:4], KICKOFF, *x[4:]] for x in END["primera_a"]]
+    fake_db(monkeypatch, cups={"Copa BetPlay DIMAYOR 2026": 1136}, matches=lines)
+    data = svc.season_tables(None, 16).data  # type: ignore[arg-type]
+    assert data is not None
+    reclas = next(t for t in data.tables if t.key == "reclasificacion")
+    assert [p.state for p in reclas.places] == ["calculado"] * 8 and reclas.places[4].team is not None
+    assert reclas.places[4].team.name == "Club 1136" and data.remaining == []
+    assert [(z.target, z.state) for z in reclas.zones] == [("CONMEBOL Libertadores 2027", "definitivo"), ("CONMEBOL Sudamericana 2027", "definitivo")]
+
+
+def test_a_promotion_is_told_in_the_row_of_the_club_and_not_as_an_international_place(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_COMPETITION_TABLES", "1")
+    fake_db(monkeypatch, league=240, matches=[[*x[:4], KICKOFF, *x[4:]] for x in END["primera_b"]])
+    data = svc.season_tables(None, 16).data  # type: ignore[arg-type]
+    assert data is not None
+    reclas = next(t for t in data.tables if t.key == "reclasificacion")
+    assert reclas.places == [] and [(z.kind, z.positions, z.state) for z in reclas.zones] == [("promotion", [1, 2], "definitivo")]
 
 
 def test_a_competition_without_season_tables_answers_empty(monkeypatch: pytest.MonkeyPatch) -> None:

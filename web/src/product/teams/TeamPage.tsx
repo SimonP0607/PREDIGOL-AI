@@ -498,11 +498,7 @@ function Stats({ detail }: { detail: TeamDetail }) {
   const rows = detail.records?.data ?? (detail.record.data ? [detail.record.data] : []);
   const life = detail.lifetime?.data ?? null;
   if (rows.length === 0 && !life)
-    return (
-      <p className="text-sm text-muted-foreground">
-        {detail.record.reason ?? t("profiles.statsNone")}
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{t("profiles.statsNone")}</p>;
   return (
     <table className="w-full text-sm" data-testid="profile-records">
       <thead>

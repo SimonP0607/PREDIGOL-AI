@@ -5,6 +5,8 @@ league_id: 262
 competition: Liga MX
 country: Mexico
 version: 2
+state: retired
+retired_reason: "Its Tabla de Cociente counted this season alone, knock-out matches included, where art. 34 divides six tournaments: version 3."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

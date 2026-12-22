@@ -635,7 +635,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     drop = ("list", "observed_at", "payload_hash", "normalizer_version")
     season, newest = player_appearances.season_count(conn, competition_season_id)
     if not season.seen:
-        return [LeaderList(kind=name, rows=[Leader(**_clean(x, drop)) for x in sent], matches=None, unnamed=None, provenance=Provenance(
+        return [LeaderList(kind=name, rows=[Leader(**_clean(x, drop)) for x in sent], matches=None, unnamed=None, season=None, provenance=Provenance(
                     source=f"API-Football /players/{name}", observed_at=sent[0]["observed_at"], payload_hash=sent[0]["payload_hash"],
                     normalizer_version=sent[0]["normalizer_version"]))
                 for name in season_leaders.KINDS if (sent := provider.get(name))]
@@ -667,7 +667,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
                 rating=theirs.get("rating"), unrated_matches=theirs.get("unrated_matches") or 0))
         if listed:
             out.append(LeaderList(kind=kind, rows=listed, provenance=provenance, matches=season.matches,
-                                  unnamed=season.unnamed if kind == "topscorers" else None))
+                                  unnamed=season.unnamed if kind == "topscorers" else None, season=None))
     return out
 
 
@@ -679,7 +679,9 @@ def leader_name(ours: str | None, matches: str | None) -> str | None:
 
 def competition_reference(conn: Conn, competition_id: int, *, season: int | None = None,
                           at: datetime | None = None) -> Envelope[CompetitionReference | None]:
-    """The leaders of a competition season, counted from its matches, and the provider's round calendar."""
+    """The leaders of a competition season, counted from its matches, and the provider's round calendar. With no season asked and the newest
+    one still to begin, the leaders of the last season played, which say so (IA-508: the provider opens a season weeks before its first match,
+    and on 22-dec-2026 the Libertadores and 22 more had lost their list that way)."""
     seasons = fetch_all(conn, repo.REFERENCE_SEASONS, {"c": competition_id})
     chosen = next((r for r in seasons if season is None or int(r["season"]) == season), None)
     if chosen is None:
@@ -687,6 +689,10 @@ def competition_reference(conn: Conn, competition_id: int, *, season: int | None
                            else "No season is stored for this competition.", status=DataStatus.EMPTY)
     cs = {"cs": int(chosen["id"])}
     lists = _leader_lists(conn, int(chosen["id"]))
+    if not lists and season is None and not chosen["played"]:
+        last = max((r for r in seasons if r["played"] and int(r["season"]) < int(chosen["season"])), key=lambda r: int(r["season"]), default=None)
+        if last is not None:
+            lists = [x.model_copy(update={"season": int(last["season"])}) for x in _leader_lists(conn, int(last["id"]))]
     current_row = fetch_one(conn, repo.CURRENT_ROUNDS, cs)
     current = list(current_row["rounds"]) if current_row and current_row["rounds"] else []
     round_rows = fetch_all(conn, repo.COMPETITION_ROUNDS, cs)

@@ -265,8 +265,11 @@ export function SeasonTablesBlock({
   view: controlled,
   onView,
   highlight,
+  note,
 }: {
   data: SeasonTables;
+  /** Under the title: that these are the last season's tables, while the next one has not begun (IA-508). */
+  note?: ReactNode;
   /** Under the table: the calculator «¿Qué pasa si…?» (PM-09-03), given the table on screen. */
   children?: ReactNode | ((table: SeasonTable, places: boolean) => ReactNode);
   /** The view chosen, when the parent keeps it (the calculator redraws the same table). */
@@ -289,6 +292,7 @@ export function SeasonTablesBlock({
       <h2 id="season-tables-title" className="text-title">
         {t("competitions.tables.title")}
       </h2>
+      {note}
       {views.length > 1 ? (
         <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
           <Segmented<string>

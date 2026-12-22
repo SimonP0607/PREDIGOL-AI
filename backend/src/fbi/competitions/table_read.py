@@ -66,6 +66,24 @@ def matches(conn: psycopg.Connection[Any], league: int, seasons: Sequence[int]) 
                 for s, f, rd, stt, h, a, gh, ga, ph, pa in cur.fetchall()]
 
 
+def cup_winners(conn: psycopg.Connection[Any], rules: rl.CompetitionRules, season: int) -> dict[str, int]:
+    """IA-508: the winner of each cup that gives a place of the season's tables (``Slot.league``), by the cup's own rulebook and matches: who
+    won the last knock-out phase of its last tournament. A cup with no rulebook, or whose final is not decided, is not in the answer: its
+    place stays pending. On 22-dec-2026 the page still said «El campeón de Copa BetPlay: pendiente» three days after Once Caldas won it."""
+    out: dict[str, int] = {}
+    for slot in (s for t in rules.tables for p in t.places for s in p.slots):
+        if slot.league is None or slot.of is None or slot.of in out:
+            continue
+        answer = rl.rules_for(slot.league, season)
+        if not isinstance(answer, rl.Coded):
+            continue
+        played = st.apply_decisions(matches(conn, slot.league, [season]), st.load_decisions(slot.league)).matches
+        team = st.champions(answer.rules, season, played)[answer.rules.tournaments[-1].key]["team"]
+        if team is not None:
+            out[slot.of] = int(team)
+    return out
+
+
 def names(conn: psycopg.Connection[Any], league: int, season: int) -> dict[int, str]:
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(NAMES_SQL, {"league": league, "season": season})
@@ -86,4 +104,4 @@ def provider_tables(conn: psycopg.Connection[Any], league: int, season: int) -> 
     return out
 
 
-__all__ = ["matches", "names", "provider_tables", "seasons_needed"]
+__all__ = ["cup_winners", "matches", "names", "provider_tables", "seasons_needed"]
