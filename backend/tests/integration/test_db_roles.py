@@ -461,8 +461,8 @@ def test_retention_removes_only_old_operational_rows_after_a_fresh_backup(grante
 
 def test_the_messenger_does_its_work_with_its_own_user_and_nothing_more(granted: str) -> None:
     """Plan UX, A5 (SECURITY) and SEG-020: the messenger signs in as predigol_messenger - its cycle in the job ledger, the queue, the owner's
-    notices - and that user reads no password, no second factor, no session and nothing a reader wrote, changes no account, deletes no message
-    and does not touch PrediGol Intelligence; the worker cannot read the queue."""
+    notices - and that user reads no password, no second factor and no session, changes no account, deletes no message and does not touch
+    PrediGol Intelligence; the worker cannot read the queue."""
     from fbi.ingestion.ledger import RunCounters, RunLedger
     from fbi.messaging import notices, outbox
     from fbi.messaging.provider import Outgoing
@@ -499,7 +499,7 @@ def test_the_messenger_does_its_work_with_its_own_user_and_nothing_more(granted:
                         "UPDATE auth.users SET role = 'SUPER_ADMIN'", "UPDATE auth.users SET status = 'active'", "DELETE FROM auth.users",
                         "INSERT INTO auth.account_tokens (user_id, purpose, nonce) VALUES (1, 'reset', 'x')",
                         "UPDATE auth.account_tokens SET user_id = 1", "INSERT INTO auth.audit_events (action) VALUES ('x')",
-                        "SELECT body FROM customer.ticket_messages", "SELECT comment FROM customer.feedback",
+                        "SELECT comment FROM customer.feedback",
                         "INSERT INTO customer.payments (user_id) VALUES (1)", "INSERT INTO customer.membership_periods (user_id) VALUES (1)",
                         "SELECT odds FROM picks.user_picks", "DELETE FROM customer.messages_outbox",
                         "UPDATE audit.notifications SET status = 'sent'", "SELECT 1 FROM picks.picks",

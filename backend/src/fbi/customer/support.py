@@ -474,7 +474,7 @@ def inbox(conn: psycopg.Connection[Any], *, status: InboxStatus = "open", catego
           priority: str | None = None, limit: int = 200, words: bool = True) -> list[Ticket]:
     """Every ticket and privacy request for the owner, with the reader's address: waiting first, by priority, the
     oldest first (closed ones: the newest closed first). ``words=False`` leaves out what was written: the messenger only
-    counts the tickets, and its user of the database may not read the words (SEG-020)."""
+    counts the tickets (SEG-020)."""
     where = ["TRUE"]
     params: list[Any] = []
     if status == "open":

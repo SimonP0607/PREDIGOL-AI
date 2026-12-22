@@ -860,9 +860,10 @@ DECLARE
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',
     'customer.membership_events: SELECT, INSERT',
-    -- the owner's notices: how many tickets wait and since when, never what they say
+    -- the owner's notices: how many tickets wait and since when. The text of a message (body) is here for one release only: the code no longer asks for it, but the
+    -- version before does, and `predigolctl rollback` starts that version with this user
     'customer.support_tickets: SELECT',
-    'customer.ticket_messages: SELECT (id, ticket_id, author, at, channel)',
+    'customer.ticket_messages: SELECT (id, ticket_id, author, body, at, channel)',
     'audit.notifications: SELECT, INSERT',
     -- the product analytics' daily aggregate, each reader's state of the day, and what is deleted past its retention (FBI_EVENTS_PURGE)
     'customer.product_events: SELECT, INSERT, DELETE',
