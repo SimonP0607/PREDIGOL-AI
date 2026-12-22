@@ -12,6 +12,7 @@ import { crestCode } from "./crestCode";
 import { GoalDigit } from "@/product/shared/GoalDigit";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { countryLabel } from "@/product/matches/country";
 import { t } from "@/lib/i18n";
 
 function initials(name: string): string {
@@ -211,7 +212,8 @@ export function CountryFlag({
   return (
     <img
       src={src}
-      alt={t("common.flagAlt", { name })}
+      // the provider names it in English; one already in the reader's words stays as it is
+      alt={t("common.flagAlt", { name: countryLabel(name, null) ?? name })}
       width={width}
       height={height}
       loading="lazy"

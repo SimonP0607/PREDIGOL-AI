@@ -20,13 +20,24 @@ function displayNames(tag: string): Intl.DisplayNames | null {
   return NAMES.get(tag) ?? null;
 }
 
+/**
+ * The code a competition's country goes by: the stored one or, for the competitions that come without it («Non League Premier»,
+ * England), the one its English name stands for. The same country is then one, whichever way it was stored (UX-351).
+ */
+export function countryCode(
+  country: string | null | undefined,
+  code: string | null | undefined,
+): string | null {
+  return (code ?? "").trim().toUpperCase() || codeFromEnglish(country);
+}
+
 export function countryLabel(
   country: string | null | undefined,
   code: string | null | undefined,
 ): string | null {
   const name = (country ?? "").trim();
   if (!name || name.toLowerCase() === "world") return null;
-  const iso = (code ?? "").trim().toUpperCase();
+  const iso = countryCode(name, code) ?? "";
   if (/^[A-Z]{2}$/.test(iso)) {
     try {
       const local = displayNames(intlTag())?.of(iso);
@@ -108,15 +119,19 @@ export function englishCodes(): Map<string, string> {
   return english;
 }
 
+/** The code of a country the provider names in English; null when the name cannot be matched to one with certainty. */
+function codeFromEnglish(country: string | null | undefined): string | null {
+  const key = plain(country ?? "");
+  return key ? (SPELLINGS[key] ?? englishCodes().get(key) ?? null) : null;
+}
+
 /**
  * A country the provider names only in English («Spain», «Czech-Republic», «England»), in the reader's language
  * («España», «República Checa», «Inglaterra»). Null when the name cannot be matched to a country with certainty: a name in
  * the provider's English is never shown to a Spanish reader, it is left out.
  */
 export function countryFromEnglish(country: string | null | undefined): string | null {
-  const key = plain(country ?? "");
-  if (!key) return null;
-  const code = SPELLINGS[key] ?? englishCodes().get(key);
+  const code = codeFromEnglish(country);
   if (!code) return null;
   if (code.startsWith("GB-")) {
     const name = translateOr(`matches.country.${code}`, "");

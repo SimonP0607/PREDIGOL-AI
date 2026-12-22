@@ -119,9 +119,7 @@ export function EvidenceChart({
         <p id={id} className="text-small text-foreground-soft">
           {sentence}
         </p>
-        <figure aria-describedby={id} className="m-0">
-          {children}
-        </figure>
+        <figure aria-describedby={id}>{children}</figure>
         {axes ? <p className="text-small text-subtle-foreground">{axes}</p> : null}
       </div>
     </ChartCard>

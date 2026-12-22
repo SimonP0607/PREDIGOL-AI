@@ -16,7 +16,6 @@ import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { ChartCard, ChipChoice } from "@/components/analytics/stats/ChartCard";
 import {
   compareRadarReading,
-  figurePlace,
   intervalsReading,
   pulseReading,
   survivalReading,
@@ -26,8 +25,8 @@ import { t as r } from "@/components/analytics/stats/readText";
 import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
 import { SurvivalCurve } from "@/components/analytics/stats/SurvivalCurve";
+import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
-import { figName, figValue } from "@/components/analytics/stats/format";
 import { StatsFooter } from "@/product/teams/stats/TeamStatsHub";
 import { teamColor } from "@/product/teams/stats/shared";
 
@@ -127,26 +126,13 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
           </EvidenceChart>
         ) : null}
         <ChartCard title={r("readchart.compare.figuresTitle")}>
-          <ul className="space-y-1.5 text-small">
-            {CROSS_FIGURES.map((k) => {
-              const fh = home.figures.find((f) => f.key === k);
-              const fa = away.figures.find((f) => f.key === k);
-              if (!fh || !fa) return null;
-              return (
-                <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3">
-                  <span className="truncate text-foreground-soft">{figName(k)}</span>
-                  <span className="numeric" style={{ color: teamColor(0) }}>
-                    {figValue(fh)}{" "}
-                    <span className="text-subtle-foreground">{figurePlace(fh) ?? "—"}</span>
-                  </span>
-                  <span className="numeric" style={{ color: teamColor(1) }}>
-                    {figValue(fa)}{" "}
-                    <span className="text-subtle-foreground">{figurePlace(fa) ?? "—"}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <FigurePairs
+            keys={CROSS_FIGURES}
+            sides={[
+              { name: home.team.name, color: teamColor(0), figures: home.figures },
+              { name: away.team.name, color: teamColor(1), figures: away.figures },
+            ]}
+          />
         </ChartCard>
         <ChartCard title={t("stats.previewTrends")} footer={t("stats.previewTrendsNote")}>
           <ul className="space-y-1.5 text-small">
@@ -186,7 +172,7 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
         ) : null}
         <EvidenceChart
           {...common}
-          title={r("readchart.compareRadar.title")}
+          title={r("readchart.compare.radarTitle")}
           axes={r("readchart.radar.axis")}
           reading={compareRadarReading(
             { name: home.team.name, axes: home.radar },

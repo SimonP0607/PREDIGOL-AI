@@ -118,6 +118,11 @@ describe("the directory's model", () => {
     expect(regionOf("Australia", "AU")).toBe("asia");
     expect(regionOf("World", null)).toBe("internacional");
     expect(regionOf("Atlantis", "QQ")).toBe("otras");
+    // stored without its code (46 of the 200 followed ones on 21-dic, all under «Otras»): by its English name (UX-351)
+    expect(regionOf("Panama", null)).toBe("norte");
+    expect(regionOf("Scotland", null)).toBe("europa");
+    expect(regionOf("United-Arab-Emirates", "")).toBe("asia");
+    expect(regionOf("Atlantis", null)).toBe("otras");
   });
 
   test("featured is P0 or P1; a competition without priority is not", () => {

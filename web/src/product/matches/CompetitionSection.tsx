@@ -72,12 +72,16 @@ export function CompetitionSection({
               {c.name}
             </span>
             {why ? <WhyChip why={why} testId="competition-why" className="text-micro" /> : null}
+            {/* without its flag the name is all there is: whole, on the next line if it does not fit */}
+            {country && !c.flag_url ? (
+              <span className="text-caption text-muted-foreground">{country}</span>
+            ) : null}
           </span>
-          {country ? (
+          {country && c.flag_url ? (
             <span className="flex min-w-0 shrink-[4] items-center gap-1.5 text-caption text-muted-foreground">
               <CountryFlag src={c.flag_url} name={country} height={11} />
               {/* On a phone the flag alone says it; the name joins it when there is room. */}
-              <span className={cn("truncate", c.flag_url && "hidden sm:inline")}>{country}</span>
+              <span className="hidden truncate sm:inline">{country}</span>
             </span>
           ) : null}
           <span className="ml-auto flex shrink-0 items-center gap-2 pl-1">

@@ -20,14 +20,13 @@ import { ChartCard, ChipChoice } from "@/components/analytics/stats/ChartCard";
 import {
   compareRadarReading,
   comparePlayersReading,
-  figurePlace,
   scatterReading,
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
+import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
 import { DistributionRow } from "@/components/analytics/stats/PositionDistribution";
 import { VolumeAccuracy } from "@/components/analytics/stats/SmallCharts";
-import { figName, figValue } from "@/components/analytics/stats/format";
 import { teamColor } from "./shared";
 
 type Kind = "teams" | "players";
@@ -132,10 +131,10 @@ function TeamsBody({ entities }: { entities: StatsEntity[] }) {
   const keys = a.figures.map((f) => f.key);
   const common = { evidence: "E1", review: READER_REVIEW } as const;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <EvidenceChart
         {...common}
-        title={r("readchart.compareRadar.title")}
+        title={r("readchart.compare.radarTitle")}
         axes={r("readchart.radar.axis")}
         reading={compareRadarReading(
           { name: a.team.name, axes: a.radar },
@@ -174,27 +173,13 @@ function TeamsBody({ entities }: { entities: StatsEntity[] }) {
           subtitle={t("stats.compareEach")}
           testId="compare-figures"
         >
-          <ul className="space-y-1.5 text-small">
-            {keys.map((k) => {
-              const fa = a.figures.find((f) => f.key === k)!;
-              const fb = b.figures.find((f) => f.key === k);
-              return (
-                <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3">
-                  <span className="truncate text-foreground-soft">{figName(k)}</span>
-                  <span className="numeric" style={{ color: teamColor(0) }}>
-                    {figValue(fa)}{" "}
-                    <span className="text-subtle-foreground">{figurePlace(fa) ?? "—"}</span>
-                  </span>
-                  <span className="numeric" style={{ color: teamColor(1) }}>
-                    {fb ? figValue(fb) : "—"}{" "}
-                    <span className="text-subtle-foreground">
-                      {fb ? (figurePlace(fb) ?? "—") : ""}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <FigurePairs
+            keys={keys}
+            sides={[
+              { name: a.team.name, color: teamColor(0), figures: a.figures },
+              { name: b.team.name, color: teamColor(1), figures: b.figures },
+            ]}
+          />
         </ChartCard>
       </div>
     </div>

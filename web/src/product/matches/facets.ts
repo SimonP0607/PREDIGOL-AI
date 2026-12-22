@@ -4,7 +4,7 @@
  * by gender, by a team's name (En vivo) or by a team or a competition (Partidos). Pure: no React here.
  */
 import type { CompetitionRef, MatchSummary } from "@/lib/api/v1/types";
-import { countryLabel } from "./country";
+import { countryCode, countryLabel } from "./country";
 
 export type Category = "league" | "cup" | "continental" | "international" | "women" | "youth";
 export const CATEGORIES: readonly Category[] = [
@@ -44,7 +44,7 @@ export const WORLD = "world";
 export function countryKey(c: Pick<CompetitionRef, "country" | "country_code">): string {
   const name = (c.country ?? "").trim();
   if (!name || name.toLowerCase() === "world") return WORLD;
-  return (c.country_code ?? "").trim().toUpperCase() || name.toLowerCase();
+  return countryCode(name, c.country_code) ?? name.toLowerCase();
 }
 
 export interface CountryOption {

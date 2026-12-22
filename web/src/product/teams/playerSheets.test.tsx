@@ -413,7 +413,7 @@ describe("UX-335 · lámina J03, Partidos", () => {
       ),
     );
     expect(seasons).toContain("Premier League · 2025");
-    expect(seasons).not.toContain("(England)");
+    expect(seasons).not.toContain("(Inglaterra)");
     const two = await renderPage(
       <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
       seed(
@@ -430,8 +430,8 @@ describe("UX-335 · lámina J03, Partidos", () => {
         }),
       ),
     );
-    expect(two).toContain("Premier League (England) · 2026");
-    expect(two).toContain("Premier League (Canada) · 2026");
+    expect(two).toContain("Premier League (Inglaterra) · 2026");
+    expect(two).toContain("Premier League (Canadá) · 2026");
   });
 
   test("an open match: every measured figure, how he played and the link; a match without player figures says so", async () => {

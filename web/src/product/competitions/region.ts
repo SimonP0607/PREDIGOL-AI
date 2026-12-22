@@ -1,8 +1,11 @@
 /**
  * The region of a competition for the directory (lámina I08), from its country's ISO code: the football confederation the country
  * plays in (Kazakhstan and Israel in Europe, Australia in Asia, Guyana and Suriname in the north). International competitions (no
- * country, «World») go to «Torneos internacionales». A country this list does not know goes to «Otras» rather than being guessed.
+ * country, «World») go to «Torneos internacionales». A country this list does not know goes to «Otras» rather than being guessed; one
+ * stored without its code is known by its English name (UX-351: Panama, and forty competitions of the directory).
  */
+import { countryCode } from "@/product/matches/country";
+
 export const REGIONS = [
   "sudamerica",
   "europa",
@@ -38,7 +41,7 @@ export function regionOf(
 ): Region {
   const name = (country ?? "").trim().toLowerCase();
   if (!name || name === "world") return "internacional";
-  const iso = (code ?? "").trim().toUpperCase();
+  const iso = countryCode(name, code);
   if (!iso) return "otras";
   return REGION_OF.get(iso.startsWith("GB-") ? "GB" : iso) ?? "otras";
 }

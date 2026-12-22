@@ -6,7 +6,8 @@ import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-r
 import { cn } from "@/lib/utils";
 import { getLocale, t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
-import { groupRows, mixedGroups, stageLabel } from "@/product/teams/phaseTable";
+import { stageLabel } from "@/product/shared/rounds";
+import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
 import { formatDateYear, formatRelative } from "@/lib/time";
 import type { TeamRef } from "@/lib/api/v1/types";
@@ -207,7 +208,7 @@ export { FullTable };
 /** A provider label in the reader's words: «Primera Division: Clausura - Quadrangular» -> «Clausura · Cuadrangular». */
 function readableTable(label: string): string {
   const stage = label.includes(": ") ? label.slice(label.indexOf(": ") + 2) : label;
-  return stageLabel(stage, getLocale() === "es");
+  return stageLabel(stage);
 }
 
 /**
@@ -639,10 +640,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                     </span>
                     {/* a long reason wraps in its own half: the name keeps the rest (UX-343) */}
                     <span className="flex max-w-[55%] shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-right">
-                      <span
-                        className="text-caption text-muted-foreground"
-                        title={a.reason ?? undefined}
-                      >
+                      <span className="text-caption text-muted-foreground">
                         {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
                         {injuryLabel(a.reason) ??
                           t(`match.absences.reason.${absenceReason(a.reason)}`)}
