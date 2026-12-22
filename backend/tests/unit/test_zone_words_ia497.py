@@ -27,9 +27,9 @@ READ_AS: dict[str, tuple[str, str]] = {
     "relegation": ("relegation", "relegation"), "champions_league": ("europe", "ucl"), "europa_league": ("europe", "uel"),
     "conference_league": ("europe", "uecl"), "libertadores": ("europe", "libertadores"), "sudamericana": ("europe", "sudamericana"),
     "concacaf_champions_cup": ("europe", "concacaf_cl"), "afc_champions_league": ("europe", "afc_cl"),
-    "caf_champions_league": ("europe", "caf_cl")}
+    "caf_champions_league": ("europe", "caf_cl"), "caf_confederation_cup": ("europe", "continental")}
 ABROAD = {"libertadores": "CONMEBOL", "sudamericana": "CONMEBOL", "concacaf_champions_cup": "CONCACAF", "afc_champions_league": "AFC",
-          "caf_champions_league": "CAF"}
+          "caf_champions_league": "CAF", "caf_confederation_cup": "CAF"}
 """The confederation of a table with that place, when it is not UEFA."""
 
 
@@ -103,7 +103,8 @@ def test_the_words_of_the_provider_on_a_table_its_rulebook_says_are_never_told()
     table = zw.told_table(271, 2026, "NB I", 12)
     assert table is not None
     told = ctx.row_zones(rows(12, zw.words(table, range(1, 13))), league_season=(271, 2026), group="NB I", uefa=True, with_places=True)
-    assert told == {1: ("title", "title"), 11: ("relegation", "relegation_playoff"), 12: ("relegation", "relegation")}
+    assert told == {1: ("title", "title"), 2: ("europe", "uecl"), 3: ("europe", "uecl"),  # IA-499
+                    11: ("relegation", "relegation_playoff"), 12: ("relegation", "relegation")}
 
 
 def test_the_first_division_of_a_rulebook_has_a_title_race_and_a_second_division_none() -> None:

@@ -23,7 +23,7 @@ DOWN, STAYS = ("relegation", "relegation"), ("relegation", "relegation_playoff")
 TOLD: dict[tuple[int, int], dict[int, tuple[str, str]]] = {
     (318, 2026): TITLE_ONLY | {12: DOWN, 13: DOWN, 14: DOWN},  # the two groups after the split are no places (IA-297, IA-356): the last
     (383, 2026): TITLE_ONLY | {13: DOWN, 14: DOWN},  # places of the league are (IA-497)
-    (283, 2026): TITLE_ONLY,  # Romania's regulation is not public: the provider's words alone
+    (283, 2026): TITLE_ONLY | {13: STAYS, 14: STAYS, 15: DOWN, 16: DOWN},  # IA-499: the LPF's own page
     (218, 2026): TITLE_ONLY | {12: DOWN},
     (286, 2026): TITLE_ONLY | dict.fromkeys(range(11, 15), DOWN),
     (172, 2026): TITLE_ONLY | {12: STAYS, 13: STAYS, 14: DOWN},
@@ -66,7 +66,7 @@ def test_each_table_tells_only_the_zones_its_rules_confirm(season: tuple[int, in
 
 
 def test_the_zones_the_rules_do_not_give_are_withheld_and_every_one_is_a_reviewed_season() -> None:
-    assert ctx.WITHHELD_ZONES[(305, 2026)] == frozenset({"europe"}), "Qatar's AFC places of 2027/28 are not fixed"
+    assert zw.said_by_the_rulebook(305, 2026), "Qatar's AFC places of 2027/28 are not fixed: its rulebook tells the title and what goes down"
     assert ctx.WITHHELD_ZONES[(100, 2026)] == frozenset({"relegation"}), "the J3-JFL exchange is not known yet"
     for season in ((119, 2026), (120, 2026), (207, 2026)):  # IA-497: their rulebooks say what the provider's words do not
         assert season not in ctx.WITHHELD_ZONES and zw.said_by_the_rulebook(*season)

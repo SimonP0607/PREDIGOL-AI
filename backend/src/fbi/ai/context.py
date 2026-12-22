@@ -640,14 +640,8 @@ def places(rows: Sequence[TableRow], me: TableRow, zones: TableZones, *, zone: s
 
 WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (323, 2026): frozenset({"relegation"}),
-    (98, 2027): frozenset({"europe"}),
-    (210, 2026): frozenset({"europe"}),
     (242, 2026): frozenset({"europe"}),
-    (296, 2026): frozenset({"europe"}),
-    (301, 2026): frozenset({"europe"}),
-    (307, 2026): frozenset({"europe"}),
     (887, 2026): frozenset({"relegation"}),
-    (305, 2026): frozenset({"europe"}),
     (100, 2026): frozenset({"relegation"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
@@ -719,7 +713,12 @@ IA-487 (Plan Maestro, first axis, 4.1) - the review of the 24 leagues whose seas
 IA-497, on 22-dic-2026: five of the seasons above left the list, their regulations read since. Two confirm the provider's words: the UAE's
 Division 1 (UAE FA, annual circular 2026/27, second section, 8.1: the last two go down) and the Ukrainian Premier League (its regulations
 of 2026/27, art. 5.10.1: the 13th and the 14th play off, the 15th and the 16th go down). The places of three are told by their rulebooks and
-not by the provider's words (``provider_zones``): the Danish Superliga and 1st Division and the Swiss Super League."""
+not by the provider's words (``provider_zones``): the Danish Superliga and 1st Division and the Swiss Super League.
+
+IA-499, the same day: six more, all told by their rulebooks. Three say who goes abroad, from the source that fixes it: Croatia (UEFA's list for
+2027/28: the 2nd and the 3rd to the Conference League), the J1 League (J.League, 20-ago-2026: the first five to the AFC Champions League Elite)
+and the Saudi Pro League (its federation's decision of 29-abr-2026: the first five too). Three say only the title and the relegation, because
+how the federation shares the places of 2027/28 is not published: the UAE, Qatar and Thailand."""
 
 
 def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:

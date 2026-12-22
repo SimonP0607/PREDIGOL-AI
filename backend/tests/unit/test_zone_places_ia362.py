@@ -105,13 +105,13 @@ def test_the_eerste_divisie_keeps_its_two_straight_places_and_no_play_off_places
 
 def test_zones_whose_places_are_not_the_providers_are_not_told_ia363() -> None:
     assert ctx.WITHHELD_ZONES[(323, 2026)] == frozenset({"relegation"}), "IA-358 stays"
-    europe = {(98, 2027), (210, 2026), (242, 2026), (296, 2026), (301, 2026), (307, 2026), (305, 2026)}  # IA-487: Qatar
+    europe = {(242, 2026)}  # IA-499: Croatia, Japan, the Saudi league, the UAE, Qatar and Thailand are told by their rulebooks
     relegation = {(887, 2026), (100, 2026)}  # IA-487: the J3. IA-497: the regulations of the UAE's Division 1 and of Ukraine confirmed theirs
     assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"europe"})} == europe
     assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"relegation"})} == relegation | {(323, 2026)}
     assert all(season in (2026, 2027) for _, season in ctx.WITHHELD_ZONES), "only the seasons the sources speak of"
     # Croatia: the 2nd is the cup winner's Europa League place only if the champion wins the cup; the 4th no place at all
-    hnl = ctx.without_zones(rows_of(HNL), ctx.WITHHELD_ZONES[(210, 2026)])
+    hnl = ctx.without_zones(rows_of(HNL), frozenset({"europe"}))
     assert [r.description is not None for r in hnl] == [True, False, False, False, False, False, False, False, False, True], (
         "the leader's words (the title) and the relegation stay")
     hajduk = ctx.stakes(hnl, 2, 20, with_places=True, uefa=True, confederation="UEFA")
@@ -119,7 +119,7 @@ def test_zones_whose_places_are_not_the_providers_are_not_told_ia363() -> None:
     osijek = ctx.stakes(hnl, 4, 20, with_places=True, uefa=True, confederation="UEFA")
     assert osijek is not None and osijek.zone is None and osijek.places is not None and osijek.places.place is None
     # Japan: the 4th and the 5th go to the ACL Elite's preliminary stage too; no distance to the three the provider words
-    j1 = ctx.without_zones(rows_of(J1), ctx.WITHHELD_ZONES[(98, 2027)])
+    j1 = ctx.without_zones(rows_of(J1), frozenset({"europe"}))
     eighth = ctx.stakes(j1, 8, 18, with_places=True, confederation="AFC")
     assert eighth is not None and eighth.zone_above == "title" and eighth.places is not None and eighth.places.place_above == "title"
     said = ctx.stakes(rows_of(J1), 8, 18, with_places=True, confederation="AFC")

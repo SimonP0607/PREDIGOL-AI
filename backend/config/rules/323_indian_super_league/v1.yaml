@@ -1,0 +1,79 @@
+# Indian Super League (provider league 323), season 2026/27: 13 clubs at home and away and play-offs of the first six. The league's own
+# page of table regulations gives the order and the relegation; its announcement of 18-nov-2026, the play-offs. Parameters only.
+schema: competition-rules/1
+league_id: 323
+competition: Indian Super League
+country: India
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Indian Super League
+    title: "League Table Regulations - ISL 2026-27"
+    url: https://www.indiansuperleague.com/standings/leagues-table-regulations
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "rule 1 (order while matches are in progress), rule 2 (final order), rule 3 (relegation)"
+  - publisher: IANS on the league's announcement (The Morung Express)
+    title: "ISL 2026/27 announces phase 2 fixtures, playoffs to begin from April 24"
+    url: https://www.morungexpress.com/isl-202627-announces-phase-2-fixtures-playoffs-to-begin-from-april-24
+    published: 2026-11-18
+    checked_at: 2026-12-22
+    applies_to: "season 2026/27: 13 clubs, double round robin, play-offs and their dates"
+tournaments:
+  - key: season
+    name: Indian Super League 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 13
+        schedule: double_round_robin
+        matches_per_team: 24
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "rule 2(b)"}
+            - {criterion: h2h_goal_difference, note: "rule 2(c)"}
+            - {criterion: goal_difference, note: "rule 2(d)"}
+            - {criterion: goals_for, note: "rule 2(e)"}
+            - {criterion: fair_play, note: "rule 2(f)"}
+            - {criterion: lots, note: "rule 2(g): drawn by the AIFF"}
+          in_progress:
+            - {criterion: goal_difference, note: "rule 1(b)"}
+            - {criterion: goals_for, note: "rule 1(c)"}
+        zones:
+          - {kind: next_phase, from: 1, to: 2, target: semi-finals}
+          - {kind: next_phase, from: 3, to: 6, target: knock-out round, note: "4th v 5th and 3rd v 6th, one match at the better placed club"}
+        note: "Diamond Harbour FC did not take up its place: 13 clubs instead of 14. The first of the table wins the League Shield; the champion is the winner of the play-offs."
+      - key: knockout_round
+        name: Knock-out round
+        format: knockout
+        rounds: ["Qualifying Finals", "Knockout*", "Knock-out*", "Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 1, level: [], seeding: "3rd v 6th and 4th v 5th, at the better placed club"}
+        note: "24 and 25 April 2027. The provider's label in 2023/24 and 2024/25: «Qualifying Finals»."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Championship - Semi-finals", "Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 2, level: []}
+        note: "28 April to 3 May 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Championship - Final", "Final"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: []}
+        note: "8 May 2027, at the better placed club."
+gaps:
+  - topic: relegation
+    reason: "Rule 3 sends the last of the table down. By a decision of the AIFF, Diamond Harbour FC, which took no part, is deemed to finish last; the sources disagree on whether the last of the 13 goes down too, so no zone is written and the provider's stays withheld (IA-358)."
+  - topic: playoff
+    reason: "What decides a level match or a level aggregate of the play-offs is not in the documents read."
+  - topic: continental
+    reason: "India has one place in the preliminary round of the AFC Challenge League for 2027/28 (AFC); no document read says which place of the league, or the play-offs, gives it."

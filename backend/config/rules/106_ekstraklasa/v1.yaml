@@ -1,5 +1,6 @@
 # Ekstraklasa (provider league 106), season 2026/27. Regulamin Rozgrywek Piłkarskich o Mistrzostwo Ekstraklasy na sezon
 # 2026/2027 i następne (PZPN resolution VI/77 of 14.05.2026), as printed in the Podręcznik Ekstraklasy 2026/2027. Parameters only.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
 schema: competition-rules/1
 league_id: 106
 competition: Ekstraklasa
@@ -10,9 +11,9 @@ points: {win: 3, draw: 1, loss: 0}
 provider_zones:
   checked_at: 2026-12-22
   why: wrong
-  note: "The provider words the first five «Qualifying», «EL Qualification» and «Play-offs», which name no competition and are not told (IA-289, IA-356); the league has no play-offs. The last three go down, as it words them."
+  note: "The provider words the first five «Qualifying», «EL Qualification» and «Play-offs», which name no competition and are not told (IA-289, IA-356); the league has no play-offs. The places are the league's own page and UEFA's list. The last three go down, as it words them."
   tables:
-    - {labels: ["*"], teams: 18, places: {"1": title, "16-18": relegation}}
+    - {labels: ["*"], teams: 18, places: {"1": title, "2": champions_league, "3": europa_league, "4": conference_league, "16-18": relegation}}
 sources:
   - publisher: Ekstraklasa S.A. / Polski Związek Piłki Nożnej
     title: Podręcznik Ekstraklasy na sezon 2026/2027 - Regulamin Rozgrywek Piłkarskich o Mistrzostwo Ekstraklasy na sezon 2026/2027 i następne
@@ -21,6 +22,19 @@ sources:
     applies_to: season 2026/27 (and following, until replaced)
     articles: arts. 1.1, 4.1-4.2, 5.1-5.4, 6.4-6.5, 7.1-7.2 (handbook pp. 32-34)
     sha256: 6254ef5477a0364d99f95619bbdf0308c2bb3094637962bd532fa0f5084ec6c9
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 12, Poland: CH N2; CW N3; N4"
+  - publisher: Ekstraklasa S.A.
+    title: "UEFA potwierdziła zasady kwalifikacji do europejskich pucharów"
+    url: https://ekstraklasa.org/aktualnosci/uefa-potwierdzila-zasady-kwalifikacji-do-europejskich-pucharow-dwa-kluby-z-polski-z-gwarancja-gry-w-fazie-ligowej/
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "2nd, 3rd and 4th: second qualifying round of the Champions, Europa and Conference League"
 tournaments:
   - key: season
     name: Ekstraklasa
@@ -66,9 +80,10 @@ tournaments:
           note: "Arts. 5.3-5.4 (table after each round): head-to-head only once both matches between the tied clubs are played, then up to away wins; otherwise goal difference, goals for, wins, away wins. For two clubs 5.3.1 omits head-to-head goals for, which cannot differ once points and goal difference between them are level. Re-application of head-to-head among a subset is not stated."
         zones:
           - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: UEFA Champions League, note: "UEFA list, 12 Poland: CH N2"}
+          - {kind: continental, from: 3, to: 3, conditional: true, target: UEFA Europa League, note: "UEFA list, 12 Poland: N3; the cup winner has the other Europa League place"}
+          - {kind: continental, from: 4, to: 4, conditional: true, target: UEFA Conference League, note: "UEFA list, 12 Poland: N4; art. 6.4: the 5th too when the Puchar Polski winner finishes 1st-4th"}
           - {kind: relegation, from: 16, to: 18, target: I liga, note: "art. 7.1"}
 gaps:
-  - topic: continental
-    reason: "UEFA places follow the UEFA rules (art. 6.5); the regulation only says the 5th takes the UEFA place when the Puchar Polski winner finishes 1st-4th (art. 6.4). The number of places is not fixed there; not coded."
   - topic: tiebreak
     reason: "Art. 5.2 does not say whether head-to-head is recomputed among clubs still level after it separates some of them; coded as once."

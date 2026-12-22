@@ -1,6 +1,7 @@
 # Premier Soccer League / Betway Premiership (provider league 288), season 2026/27. NSL Handbook as adopted and approved on
 # 2 December 2025 (the edition psl.co.za links on 21-12-2026), Rules 4, 6, 7 and 8. Parameters only; the text is not reproduced.
 # The Promotion Play-Off is coded from Rule 7.3 and the League's own notices of May 2026: its competition rules are not published.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
 schema: competition-rules/1
 league_id: 288
 competition: Premier Soccer League
@@ -11,9 +12,9 @@ points: {win: 3, draw: 1, loss: 0}
 provider_zones:
   checked_at: 2026-12-22
   why: none
-  note: "The provider writes no zone in this table: every description is empty. The CAF places are not in the regulation read and are not told."
+  note: "The provider writes no zone in this table: every description is empty. The places of CAF are its regulations', not the league's."
   tables:
-    - {labels: ["*"], teams: 16, places: {"1": title, "15": relegation_playoff, "16": relegation}}
+    - {labels: ["*"], teams: 16, places: {"1": title, "2": caf_champions_league, "3": caf_confederation_cup, "15": relegation_playoff, "16": relegation}}
 sources:
   - publisher: National Soccer League (Premier Soccer League)
     title: NSL Handbook (Constitution and Rules), as adopted and approved on 2 December 2025
@@ -41,6 +42,20 @@ sources:
     url: https://www.psl.co.za/tournament/promotion-playoffs
     checked_at: 2026-12-22
     applies_to: Promotion Play-Off of 2025/26 (six matches, points)
+  - publisher: Confédération Africaine de Football
+    title: "Regulations of the CAF Confederation Cup"
+    url: https://www.cafonline.com/media/0cajd3ti/caf-cc-regulations.pdf
+    published: 2026-10-02
+    checked_at: 2026-12-22
+    applies_to: "CAF club competitions, edition in force on the day read"
+    articles: "entries: the winner of the domestic cup and the club classified third in the league"
+  - publisher: Confédération Africaine de Football
+    title: "Regulations of the CAF Champions League"
+    url: https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf
+    published: 2026-10-02
+    checked_at: 2026-12-22
+    applies_to: "CAF club competitions, edition in force on the day read"
+    articles: "entries: two clubs of each of the twelve best countries"
 tournaments:
   - key: season
     name: Premiership 2026/27
@@ -64,6 +79,8 @@ tournaments:
           note: "Rule 8.2.5: the head-to-head is applied again to the clubs still tied, repeatedly. The Rules give one order for the log, with no separate in-season order."
         zones:
           - {kind: champion, from: 1, to: 1, note: "Rule 6.1"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: CAF Champions League, note: "CAF regulations: two clubs of each of the twelve best countries"}
+          - {kind: continental, from: 3, to: 3, conditional: true, target: CAF Confederation Cup, note: "CAF Confederation Cup regulations: the club classified third, beside the winner of the domestic cup"}
           - {kind: relegation_playoff, from: 15, to: 15, target: Promotion Play-Off with the 2nd and 3rd of the National First Division, note: "Rule 7.3; the winner plays in the Premier Division next season"}
           - {kind: relegation, last: 1, target: National First Division, note: "Rule 7.1 (the bottom position)"}
       - key: promotion_playoff
@@ -86,5 +103,3 @@ gaps:
     reason: "Rule 7.3.3 leaves the rules of the Promotion Play-Off to separate competition rules, not found published. The format coded is the one the League announced for May-June 2026; those rules stay in force until amended (Constitution 38.2), and for 2026/27 only the dates are announced. How clubs level on points are ranked is not known, so a tie is left open: in 2014/15 the League gave the place on goal difference (its statement of 4 June 2015, in News24), which is not taken as the rule."
   - topic: tiebreak
     reason: "Rule 8.2.6 provides a play-off between two clubs; what happens when three or more are still level is not said."
-  - topic: continental
-    reason: "The Handbook does not fix the CAF club competition places; not coded."

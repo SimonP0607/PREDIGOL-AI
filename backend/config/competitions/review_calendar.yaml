@@ -6,6 +6,14 @@
 schema: competition-review-calendar/1
 written_on: 2026-12-22
 reviews:
+  - id: copa-emperador-2026
+    since: 2026-12-24
+    before: 2026-12-27
+    leagues: [102]
+    title: "Copa del Emperador de Japón: semifinales y final"
+    read: "Las actas oficiales de los cuartos del 23 de diciembre (partidos 81 a 84): si dicen prórroga y penales, como las 80 anteriores, escribirlo en los cuartos del reglamento; y mirar si la JFA dice lo mismo de las semifinales (27 de diciembre) y de la final (1 de enero)."
+    known: "Las 80 actas de las cuatro primeras rondas dan 90 minutos, prórroga de 30 y penales; ningún documento dice qué decide un empate de los cuartos en adelante (JFA, leído el 22-dic-2026)."
+    where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/"]
   - id: copas-enero-2027
     since: 2026-12-29
     before: 2027-01-04
@@ -128,7 +136,8 @@ reviews:
     before: 2027-02-28
     leagues: [197, 283, 323, 324, 887, 714]
     title: "Grecia, Rumanía, India y copas de Egipto: buscar otra vez su reglamento"
-    read: "Volver a buscar el documento oficial de la temporada 2026/27 de la Super League griega, la SuperLiga rumana y la ISL y la I-League de la India: en diciembre no había ninguno publicado. Los de la segunda y la Copa de Egipto se leyeron en copias escaneadas de un medio y siguen en sombra (a la Copa le faltan cuartos y semifinales)."
+    read: "Volver a buscar el documento oficial de la temporada 2026/27 de la Super League griega y de la segunda división de la India: en diciembre no había ninguno publicado. El de Rumanía (desempates y puntos a la mitad) y el de la ISL (qué decide un empate en los play-offs y si baja el último), para completar lo que su página no dice. Los de la segunda y la Copa de Egipto se leyeron en copias escaneadas de un medio y siguen en sombra (a la Copa le faltan cuartos y semifinales)."
+    known: "Rumanía y la ISL tienen reglamento v1 desde el 22-dic-2026, escrito con la página oficial de cada liga. Grecia: la asamblea del 15-jul-2026 aprobó su reglamento, que no está publicado; por la prensa, play-offs 1-4 y 5-8 (estos con los puntos a la mitad) y play-outs 9-14, y bajan dos."
   - id: oceania-2027
     since: 2027-01-27
     before: 2027-02-05
@@ -216,10 +225,10 @@ reviews:
   - id: finales-de-liga-2027
     since: 2027-03-15
     before: 2027-04-02
-    leagues: [119, 120, 172, 179, 207, 218, 233, 286, 318, 332, 345, 383]
+    leagues: [119, 120, 172, 179, 207, 218, 233, 283, 286, 318, 332, 345, 383]
     title: "Ligas que se parten en grupos"
-    read: "Al partirse la tabla: que el proveedor tenga los grupos con las rondas esperadas («Championship Group», «Relegation Group»), que cada grupo cuente la fase regular y que su tabla coincida; y las palabras de cada puesto."
-    known: "Los reglamentos ya cuentan los puntos de la fase regular y se probaron con la temporada 2025/26: las tablas finales de Dinamarca, Escocia, Suiza, Chipre, Eslovaquia y Chequia salen como las del proveedor. Dinamarca, Austria y Eslovaquia se parten a principios de marzo."
+    read: "Al partirse la tabla: que el proveedor tenga los grupos con las rondas esperadas («Championship Group», «Relegation Group»), que cada grupo cuente la fase regular y que su tabla coincida; y las plazas europeas de cada grupo por el título, que hoy no se cuentan. Rumanía: escribir los puntos a la mitad, que el código aún no sabe contar."
+    known: "Los reglamentos ya cuentan los puntos de la fase regular y se probaron con 2025/26: Dinamarca, Escocia, Suiza, Chipre, Eslovaquia y Chequia salen como las del proveedor. Dinamarca, Austria y Eslovaquia se parten a principios de marzo; Rumanía, el 14. Plazas de 2027/28 en la lista provisional de la UEFA (Circular 54/2026): en Chequia, Dinamarca y Chipre, 1.º y 2.º Champions, 3.º Europa League y 4.º Conference; en Suiza, Austria, Escocia, Israel, Serbia, Rumanía, Eslovaquia y Bulgaria, 1.º Champions, 2.º y 3.º Conference; el ganador de copa, Europa League. Mirar en cada una la repesca por la última plaza."
   - id: us-open-cup-2027
     since: 2027-03-22
     before: 2027-04-13

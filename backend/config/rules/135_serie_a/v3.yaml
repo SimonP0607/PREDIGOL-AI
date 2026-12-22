@@ -1,4 +1,5 @@
 # Serie A (provider league 135), season 2026/27: FIGC Comunicato Ufficiale 244/A (derogation to art. 51 NOIF) and NOIF art. 49.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
 schema: competition-rules/1
 league_id: 135
 competition: Serie A
@@ -6,6 +7,12 @@ country: Italy
 version: 3
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: partial
+  note: "The provider's words name no competition for the 6th: «Play-offs». UEFA's list for 2027/28 does, and the rest of its words agree with it."
+  tables:
+    - {labels: ["*"], teams: 20, places: {"1": title, "2-4": champions_league, "5": europa_league, "6": conference_league, "18-20": relegation}}
 sources:
   - publisher: Federazione Italiana Giuoco Calcio
     title: Comunicato Ufficiale N. 244/A - Deroga art. 51 NOIF, determinazione classifica Campionato Serie A s.s. 2026/2027
@@ -24,6 +31,13 @@ sources:
     url: https://www.legaseriea.it/serie-a/classifica
     checked_at: 2026-12-22
     applies_to: season 2026/27, the order while the matches between level clubs are not all played
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 2 Italy: CH N2 N3 N4; CW N5; N6"
 tournaments:
   - key: season
     name: Serie A
@@ -47,11 +61,12 @@ tournaments:
         note: "While the season is played the Lega's official table orders level clubs by goal difference (22-dic-2026: Fiorentina, -13, above Udinese, -15, who had won the match between them): the classifica avulsa waits for all their matches (IA-492)."
         zones:
           - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 4, conditional: true, target: UEFA Champions League, note: "UEFA list, 2 Italy: CH N2 N3 N4"}
+          - {kind: continental, from: 5, to: 5, conditional: true, target: UEFA Europa League, note: "UEFA list, 2 Italy: N5; the cup winner has the other Europa League place"}
+          - {kind: continental, from: 6, to: 6, conditional: true, target: UEFA Conference League, note: "UEFA list, 2 Italy: N6; when the cup winner is in the first six the places pass down one"}
           - {kind: title_playoff, from: 1, to: 2, conditional: true, note: "only when exactly two clubs are level on points for 1st"}
           - {kind: relegation_playoff, from: 17, to: 18, conditional: true, note: "only when the 17th and 18th are level on points"}
           - {kind: relegation, from: 18, to: 20, target: Serie B, note: "NOIF art. 49"}
 gaps:
-  - topic: continental
-    reason: "UEFA places depend on the access list and the Coppa Italia; not coded."
   - topic: tiebreak
     reason: "The derogation fixes the final classification; the in-season order written here is the one of the Lega's official table, not an article."

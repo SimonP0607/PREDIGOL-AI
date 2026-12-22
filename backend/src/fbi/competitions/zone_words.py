@@ -21,6 +21,12 @@ of the 124 active rulebooks, table by table:
 
 In the nine days measured (15 to 24-dic-2026) 388 of 1,008 league sides were told their position and nothing else.
 
+IA-499, the same day: the places abroad. No national regulation fixes them - they are the confederation's list and the federation's
+decision -, so the rulebooks of the leagues above left them out, and those of six more were withheld because the provider words last season's
+(``fbi.ai.context.WITHHELD_ZONES``). Read now where they are published: UEFA's lists for 2027/28 (Circulars 54/2026 and 66/2026), the Saudi
+federation's and the J.League's decisions and CAF's regulations. Fourteen more leagues say their places, and three of those whose federation
+has not shared them yet (the UAE, Qatar, Thailand) their title and their relegation only.
+
 WHAT
 ----
 A rulebook whose ``provider_zones`` lists the provider's tables (``fbi.competitions.rules.ToldTable``) says what each of their places gives.
@@ -62,9 +68,11 @@ WORDS: Final[dict[str, str]] = {
     "concacaf_champions_cup": "Promotion - CONCACAF Champions Cup",
     "afc_champions_league": "Promotion - AFC Champions League",
     "caf_champions_league": "Promotion - CAF Champions League",
+    "caf_confederation_cup": "Promotion - Confederation Cup",
 }
 """Each place told, in words of the provider's kind: ``fbi.ai.context`` reads them as that zone and that exact place, in a table of any
-combination of them (``tests/unit/test_zone_words_ia497.py`` reads every one of them back)."""
+combination of them (``tests/unit/test_zone_words_ia497.py`` reads every one of them back). The CAF Confederation Cup has no name of its own
+among the reader's places: it is told as a place abroad (``continental``)."""
 
 
 def told_table(league: int | None, season: int | None, label: str | None, teams: int, *, library: rl.Library | None = None
