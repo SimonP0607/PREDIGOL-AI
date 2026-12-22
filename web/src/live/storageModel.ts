@@ -76,14 +76,27 @@ export function daysText(n: number | null | undefined): string {
   return String(n);
 }
 
-export type BackupState = "none" | "notConfigured" | "missing" | "ok";
+export type BackupState = "none" | "notConfigured" | "missing" | "late" | "ok";
 
-/** Did the newest copy leave the server? Honest about a server that has no off-site copy at all. */
+/** How old the newest copy off the server may be: the same 26 hours as the server's own alarm (`backup.offsite`). */
+const OFFSITE_MAX_MS = 26 * 3_600_000;
+
+/** When the newest copy PROVEN off the server was made. Not «the newest copy»: that one is nearly always a deploy's, which stays on the
+ * server on purpose, while the night's dump is the one that leaves (SEG-005, SEG-013). */
+export function offsiteAt(o: StorageOverview): string | null {
+  const b = o.report?.backups;
+  return b?.last_offsite_at ?? b?.latest?.offsite?.verified_at ?? null;
+}
+
+/** Is there a copy off the server, and is it recent? Honest about a server that has no off-site copy at all. Its age is counted at the
+ * moment of the measure: the report is written four times a day, and by the next one there may be a newer copy. */
 export function offsiteState(o: StorageOverview): BackupState {
   const b = o.report?.backups;
   if (!b?.latest) return "none";
   if (!b.offsite_configured) return "notConfigured";
-  return b.latest.offsite?.verified_at ? "ok" : "missing";
+  const at = offsiteAt(o);
+  if (at === null) return "missing";
+  return Date.parse(o.report!.measured_at) - Date.parse(at) > OFFSITE_MAX_MS ? "late" : "ok";
 }
 
 /** The policy grouped by tier, in the order of the table the backend holds. */

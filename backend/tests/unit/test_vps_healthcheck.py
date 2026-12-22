@@ -173,6 +173,72 @@ def test_the_newest_verified_copy_off_the_server_must_be_under_26_hours_old(
     assert _alerts(lines) == alerts
 
 
+def _deploys_dump(sb: Sandbox) -> None:
+    """What this disk holds a few hours after the timer's dump: a deploy's, which never leaves the server (SEG-005)."""
+    sb.backups.mkdir(parents=True, exist_ok=True)
+    name = "predigol-20261025T114755Z-auto-8fb5aad"
+    manifest = {"name": name, "offsite": {"skipped": "deploy dump", "at": _ago(hours=1)}}
+    (sb.backups / f"{name}.json").write_text(json.dumps(manifest))
+
+
+@needs_tools
+@pytest.mark.parametrize(
+    ("hours", "kind", "fragment", "alerts"),
+    [
+        (10, "ok:", "off-server copy 10 h old", []),
+        (30, "PROBLEM", "the newest dump copied off the server is 30 h old", [OFFSITE_30H]),
+    ],
+)
+def test_the_proof_of_the_copy_outlives_the_dump_it_came_from(
+    sb: Sandbox, hours: int, kind: str, fragment: str, alerts: list[str]
+) -> None:
+    """Regression (SEG-013, 18-22 Dec 2026): with eight deploys a day the timer's dump rotated out within hours, and its manifest - the
+    only place that said the copy had been checked in R2 - went with it. The monitor then told the owner, five times, that no copy had
+    ever left the server while R2 had one of every night; and the day the copies did stop it would have said exactly the same."""
+    _deploys_dump(sb)
+    _put(sb, "offsite.json", {"dump": "predigol-20261025T041900Z", "verified_at": _ago(hours=hours)})
+    lines = _offsite_verdict(sb)
+    assert _says(lines, kind, fragment)
+    assert _alerts(lines) == alerts
+
+
+@needs_tools
+@pytest.mark.parametrize(
+    ("state", "manifests", "expected"),
+    [
+        ('{"verified_at": "2026-12-22T04:47:57Z"}', [], "2026-12-22T04:47:57Z"),
+        (None, ['{"offsite": {"verified_at": "2026-12-21T04:47:27Z"}}'], "2026-12-21T04:47:27Z"),
+        (
+            '{"verified_at": "2026-12-20T04:47:30Z"}',
+            ['{"offsite": {"verified_at": "2026-12-21T04:47:27Z"}}', '{"offsite": {"skipped": "x"}}'],
+            "2026-12-21T04:47:27Z",
+        ),
+        ("{ half a file", ['{"offsite": {"verified_at": "2026-12-21T04:47:27Z"}}'], "2026-12-21T04:47:27Z"),
+        (None, ["{ half a file", '{"offsite": {"verified_at": "2026-12-21T04:47:27Z"}}'], "2026-12-21T04:47:27Z"),
+        ('{"verified_at": "yesterday"}', ['{"offsite": {"verified_at": "2026-12-21T04:47:27Z"}}'], "2026-12-21T04:47:27Z"),
+        (None, ['{"offsite": {"skipped": "x"}}', "{}"], ""),
+        (None, [], ""),
+    ],
+    ids=["state", "manifest", "the newest", "broken state", "broken manifest", "not a date", "never copied", "no dump"],
+)
+def test_the_newest_proof_wins_and_a_broken_file_never_hides_a_good_one(
+    sb: Sandbox, state: str | None, manifests: list[str], expected: str
+) -> None:
+    sb.backups.mkdir(parents=True, exist_ok=True)
+    sb.state.mkdir(parents=True, exist_ok=True)
+    if state is not None:
+        (sb.state / "offsite.json").write_text(state)
+    for i, text in enumerate(manifests):
+        (sb.backups / f"predigol-2026122{i}T041900Z.json").write_text(text)
+    # (as its callers run it: an error or an unset variable inside would end the script)
+    harness = f'set -Eeuo pipefail\n. {BIN / "lib.sh"}\nat="$(offsite_verified_at)"\necho "[$at]"\n'
+    result = subprocess.run(
+        ["bash", "-c", harness], env=sb.env(), capture_output=True, text=True, check=False, timeout=60
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == f"[{expected}]"
+
+
 @needs_tools
 @pytest.mark.parametrize(
     ("state", "kind", "fragment", "alerts"),

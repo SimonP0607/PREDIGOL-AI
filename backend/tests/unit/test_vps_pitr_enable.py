@@ -279,6 +279,18 @@ def test_it_refuses_and_changes_nothing(sb: Sandbox, setup: str, message: str) -
     assert sb.rclone_calls() == [], "not even a probe object reached the bucket"
 
 
+def test_the_copy_counts_even_when_the_newest_dump_on_the_disk_is_a_deploys(sb: Sandbox) -> None:
+    """SEG-013: the net under the restart is a copy off the server from the last 26 h. The newest dump HERE is nearly always a deploy's, which
+    never leaves the server (SEG-005): asking for ITS copy refused every time, however many copies R2 had."""
+    _dump(sb, verified_hours_ago=None)
+    at = datetime.now(UTC) - timedelta(hours=9)
+    sb.state.mkdir(parents=True, exist_ok=True)
+    (sb.state / "offsite.json").write_text(f'{{"verified_at": "{at.strftime("%Y-%m-%dT%H:%M:%SZ")}"}}')
+    result = _run(sb)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(_ups(sb)) == 1
+
+
 def test_while_a_match_is_in_play_a_reason_can_override_and_it_is_written_down(
     sb: Sandbox,
 ) -> None:

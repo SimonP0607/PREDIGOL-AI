@@ -6,6 +6,11 @@ fuera del servidor, R2), que sigue sin decidir: `BACKUP_RCLONE_REMOTE`, `PITR_S3
 20-nov a las 14:55 UTC). Mientras D1 no esté decidida y la primera copia fuera no esté **verificada**, los volcados locales son la única
 copia de la base y **no se reduce nada** (regla 2 de la auditoría: no borrar copias ni volcados hasta aprobar el inventario de limpieza).
 
+**Aplicado el 18-dic-2026 (sesión de seguridad), con la orden del dueño de ese día y después de restaurar en su PC una copia bajada de
+R2:** las dos primeras filas de la tabla 2.2, `BACKUP_KEEP_DAILY=2` y `BACKUP_KEEP_WEEKLY=1` en `predigol.env`. El resto de la tabla sigue
+pendiente. Efecto que no se previó y que corrige SEG-013: la marca de «copia comprobada en R2» vivía solo en el `.json` de cada volcado y
+salía del disco con él, así que el monitor y la consola decían que no había ninguna copia fuera.
+
 Coordinación: la política es de la zona de la sesión de seguridad (copias, `/root`, permisos). No había sesión de seguridad activa el
 20-nov; esta propuesta queda para que esa sesión y el dueño la aprueben, corrijan o rechacen.
 

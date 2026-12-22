@@ -115,6 +115,22 @@ def test_it_writes_the_report_with_the_sizes_it_measured(server: dict[str, Path]
     assert r["cleanup"] is None
 
 
+def test_the_last_copy_off_the_server_is_told_after_its_dump_has_rotated_out(server: dict[str, Path]) -> None:
+    """SEG-013: a few hours after the timer's dump this disk only holds deploys' dumps, which never leave the server; the console said
+    «esta copia no salió» although R2 had the night's copy."""
+    dumps = server["data"] / "backups/db"
+    (dumps / "predigol-20261026T030000Z.json").unlink()
+    (dumps / "predigol-20261026T114755Z-auto-8fb5aad.json").write_text(json.dumps(
+        {"bytes": 4096, "sha256": "cd" * 32, "offsite": {"skipped": "deploy dump", "at": "2026-10-26T12:10:00Z"}}))
+    (server["data"] / "state/offsite.json").write_text(json.dumps(
+        {"dump": "predigol-20261026T030000Z", "verified_at": "2026-10-26T03:01:00Z"}))
+    assert run(server).returncode == 0
+    backups = report(server)["backups"]
+    assert isinstance(backups, dict)
+    assert backups["latest"]["name"] == "predigol-20261026T114755Z-auto-8fb5aad"
+    assert backups["last_offsite_at"] == "2026-10-26T03:01:00Z"
+
+
 @pytest.mark.parametrize(("pct", "level"), [(69, "ok"), (70, "warning"), (79, "warning"), (80, "high"), (89, "high"),
                                             (90, "critical"), (97, "critical")])
 def test_the_level_of_the_disk(server: dict[str, Path], pct: int, level: str) -> None:
