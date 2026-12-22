@@ -18,6 +18,12 @@ matches and its table are the provider's.
 IA-509: the same day the 1,764 names of the 104 leagues were read one by one, and 31 clubs had one they no longer play under («SHANGHAI SIPG»,
 «Future FC», «York United»). Half of them were out of season, in no calendar that is read until spring: ``apply`` writes the right name on the
 clubs stored with the wrong one, once a day, with the catalogue (``catalogue_refresh``).
+
+IA-510: that reading missed some, in Colombia too - «Depor FC» is Atlético FC, of Cali, and «Ind. Yumbo» is Independiente Valle del Cauca since
+July -, so the names were read again, this time against each league's own list: 43 more, 14 of them with a name that is not today's and the rest
+cut short or typed wrongly («Vasco DA Gama», «Argentinos JRS», «Accrington ST»). Two things read a name's ending and keep doing it: « W» marks a
+women's side (IA-360; ``fbi.ai.packet.MENS_SIDE`` ties the ones whose men's side is called otherwise) and a second team with a name of its own is
+in ``fbi.competitions.reserves``.
 """
 
 from __future__ import annotations

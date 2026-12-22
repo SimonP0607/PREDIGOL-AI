@@ -1,0 +1,32 @@
+"""The second teams of clubs, told by their name (IA-312, IA-498, IA-510).
+
+WHY
+---
+A club's second team plays in a league below its first and cannot go up to it: the promotion place is the next side's (IA-316), and nothing of a
+promotion is told of it (IA-312). Most carry it in their name - «Sporting CP B», «Jong Ajax», «KAA Gent II» -, and the two places that ask read
+its words. Three clubs of the leagues read on 22-dic-2026 do not:
+
+* FC Liefering, of Red Bull Salzburg, and Young Violets Austria Wien, of Austria Wien. The 2. Liga of Austria has four second teams in 2026-27
+  (tips.at, 26-may-2026: «Mit FC Liefering, den Young Violets, Rapid Wien II und Sturm Graz II gehen zudem vier Zweitvertretungen an den Start»)
+  and its champion goes up only if it is not one of them (https://en.wikipedia.org/wiki/2._Liga_(Austria)).
+* Celta Fortuna, of Celta de Vigo, in the Segunda División of Spain (``club_names.yaml``: the provider writes «Celta de Vigo II»).
+
+WHAT
+----
+``OWN_NAMES`` - those names, folded; and the provider's «Austria Vienna (Am)», for a row stored before its correction. ``has_own_name`` - whether a
+name is one of them. The words of the others are read where they were: ``fbi.ai.context.reserve_team`` and ``fbi.competitions.card``.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+OWN_NAMES: Final = frozenset({"austria vienna (am)", "celta fortuna", "fc liefering", "young violets austria wien"})
+
+
+def has_own_name(name: str | None) -> bool:
+    """A second team whose name does not say it is one (pure)."""
+    return " ".join((name or "").lower().split()) in OWN_NAMES
+
+
+__all__ = ["OWN_NAMES", "has_own_name"]

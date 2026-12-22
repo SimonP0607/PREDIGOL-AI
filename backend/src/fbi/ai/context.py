@@ -32,6 +32,7 @@ from typing import Any, Final, Literal
 
 from fbi.ai.reviewed_words import REVIEWED_WORDS
 from fbi.competitions import zone_words
+from fbi.competitions.reserves import has_own_name
 
 # ── rest and congestion ──────────────────────────────────────────────────────
 
@@ -371,10 +372,10 @@ NOT_RESERVES: Final = frozenset({"willem ii"})
 
 
 def reserve_team(name: str | None) -> bool:
-    """IA-312: a club's second team - «Sporting CP B», «Celta de Vigo II», «Jong Ajax», «KAA Gent II», «Chelsea U21» - by the words its
-    name carries. Pure."""
+    """IA-312: a club's second team - «Sporting CP B», «Real Sociedad II», «Jong Ajax», «KAA Gent II», «Chelsea U21» - by the words its
+    name carries, or by the name when it carries none («FC Liefering», IA-510: ``fbi.competitions.reserves``). Pure."""
     n = " ".join((name or "").lower().split())
-    return bool(n) and n not in NOT_RESERVES and _RESERVE.search(n) is not None
+    return bool(n) and n not in NOT_RESERVES and (_RESERVE.search(n) is not None or has_own_name(n))
 
 
 def without_promotion(st: Stakes) -> Stakes:

@@ -37,6 +37,7 @@ from typing import Any, Final, Literal, get_args
 
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
+from fbi.competitions.reserves import has_own_name
 
 VERSION: Final = "competition-card-v1"
 WINDOW_DAYS: Final = 60
@@ -64,7 +65,7 @@ SELECT comp.provider_league_id, comp.name, comp.country, comp.competition_type, 
          CROSS JOIN LATERAL (VALUES (f.home_team_id), (f.away_team_id)) x(team)
          JOIN core.teams t ON t.id = x.team
         WHERE f.competition_season_id = comp.season_id
-          AND t.name ~ '( (II|III|B|U-?[0-9]{2}|Reserves?)$)|^Jong ') AS reserve_sides,
+          AND (t.name ~ '( (II|III|B|U-?[0-9]{2}|Reserves?)$)|^Jong ' OR lower(t.name) = ANY(%(own_names)s))) AS reserve_sides,
        (SELECT count(*) FROM core.season_rounds_latest r WHERE r.competition_season_id = comp.season_id) AS rounds,
        (SELECT array_to_string(cr.rounds, ' | ') FROM core.season_current_round cr
          WHERE cr.competition_season_id = comp.season_id ORDER BY cr.observed_at DESC LIMIT 1) AS current_round,
@@ -179,8 +180,9 @@ NOT_RESERVES: Final = frozenset({"Willem II"})
 
 
 def reserve_sides(names: Iterable[str]) -> tuple[str, ...]:
-    """IA-498: the names of a season's teams that read as a reserve side's (pure): «Benfica B», «Jong Ajax», «Barcelona U19»."""
-    return tuple(sorted({n for n in names if n not in NOT_RESERVES and RESERVE_SIDE.search(n)}))
+    """IA-498: the names of a season's teams that read as a reserve side's (pure): «Benfica B», «Jong Ajax», «Barcelona U19»; and those of a
+    second team with a name of its own, «FC Liefering» (IA-510, ``fbi.competitions.reserves``)."""
+    return tuple(sorted({n for n in names if n not in NOT_RESERVES and (RESERVE_SIDE.search(n) or has_own_name(n))}))
 
 
 def availability(have: int | None, of: int | None) -> Availability:

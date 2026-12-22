@@ -6,7 +6,7 @@ import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-r
 import { cn } from "@/lib/utils";
 import { getLocale, t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
-import { stageLabel } from "@/product/shared/rounds";
+import { tableLabel } from "@/product/shared/rounds";
 import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
 import { formatDateYear, formatRelative } from "@/lib/time";
@@ -180,7 +180,7 @@ export function FormBlock({ ctx }: { ctx: MatchCtx }) {
 
 /** Which table the rows come from: "Tabla: Clausura", each team's group, and why for a knock-out round. */
 function TableCaption({ rows, competition }: { rows: StandingLine[]; competition: string | null }) {
-  const labels = captionLabels(rows, competition).map(readableTable);
+  const labels = captionLabels(rows, competition).map(tableLabel);
   if (labels.length === 0) return null;
   const first = rows.find((r) => r.table);
   const stage = first?.fixture_stage ?? null;
@@ -204,12 +204,6 @@ function TableCaption({ rows, competition }: { rows: StandingLine[]; competition
 // The table's header and the full table live in `product/shared/StandingsTable.tsx` since UX-178 (the competition's page draws
 // the same tables); re-exported here so the Match Center's imports do not change.
 export { FullTable };
-
-/** A provider label in the reader's words: «Primera Division: Clausura - Quadrangular» -> «Clausura · Cuadrangular». */
-function readableTable(label: string): string {
-  const stage = label.includes(": ") ? label.slice(label.indexOf(": ") + 2) : label;
-  return stageLabel(stage);
-}
 
 /**
  * Auditoría correctiva (5-dic-2026): a group stage whose groups the provider sends in one table (the Colombian cuadrangular:
@@ -239,9 +233,7 @@ function GroupTable({
     ? groupRows(rows, stage, home, [...detail.recent, ...detail.upcoming])
     : null;
   const shown = group ?? rows.filter((r) => mine.has(r.team_id));
-  return (
-    <FullTable rows={shown} mine={mine} label={readableTable(label)} marks reviewed={reviewed} />
-  );
+  return <FullTable rows={shown} mine={mine} label={tableLabel(label)} marks reviewed={reviewed} />;
 }
 
 /** The whole table(s) the two rows come from, opened on demand; both teams highlighted. */
@@ -277,7 +269,7 @@ function FullTables({
             <div key={tb.key} className="mt-2">
               {tables.length > 1 ? (
                 <p className="mb-1 text-caption font-medium text-muted-foreground">
-                  {readableTable(tb.label)}
+                  {tableLabel(tb.label)}
                 </p>
               ) : null}
               {mixedGroups(tb.rows) ? (
@@ -293,7 +285,7 @@ function FullTables({
                 <FullTable
                   rows={tb.rows}
                   mine={mine}
-                  label={readableTable(tb.label)}
+                  label={tableLabel(tb.label)}
                   marks
                   reviewed={tb.zones_reviewed === true}
                 />
