@@ -433,6 +433,8 @@ en `127.0.0.1:55432`, sin tocar la base en marcha.
     con las de Docker;
   * Caddy y la web están en la red `front`, donde solo alcanzan la API. PostgreSQL está en la otra (`default`), con la API, el worker, el
     mensajero y las órdenes sueltas: desde la web nadie puede ni abrirle una conexión;
+  * la API y el mensajero no reciben las claves de API-Football, The Odds API, Exa ni Anthropic: solo las usa el worker. Cada uno recibe de
+    `app.env` los secretos que necesita (`x-worker-only` en el compose), y una prueba falla si uno nuevo no dice quién lo usa;
   * Caddy va fijado por versión y huella, y Dependabot propone la siguiente. Subirla recrea Caddy: un par de segundos sin web.
 * **Cabeceras:** HSTS de un año; CSP (este origen, Google Fonts y `media.api-sports.io`); sin incrustar.
 * **Funciones de servidor de la web (R02):** en `/_serverFn/*` Caddy solo deja pasar una llamada de la propia app (cabecera `x-tsr-serverFn: true`,

@@ -1,10 +1,12 @@
-"""What a container of production may do, and what it can reach (SEG-015; the audit of 18 Nov 2026).
+"""What a container of production may do, what it can reach and which secrets it holds (SEG-015; the audit of 18 Nov 2026).
 
 Measured on the server on 22 Dec 2026: every container started with Docker's fourteen default capabilities within reach and without
-``no-new-privileges``, and the web app and Caddy - the two that take the Internet's requests - could open a connection to PostgreSQL. None of
-them needs any of it. The rest is held by the same file so that a new service starts with the least too: only Caddy publishes ports, nobody
-gets the Docker socket, and an image that is not built here is fixed by version and digest. (``2-alpine`` looked up to date and was not: a
-deploy does not download again an image the server already has, so Caddy went on with the one of the first day.)"""
+``no-new-privileges``; the web app and Caddy - the two that take the Internet's requests - could open a connection to PostgreSQL; and the API
+held every key of app.env, the ones of API-Football, Exa and Anthropic included. None of them needs any of it.
+
+The rest is held here so that a new service starts with the least too: only Caddy publishes ports, nobody gets the Docker socket, and an image
+that is not built here is fixed by version and digest. (``2-alpine`` looked up to date and was not: a deploy does not download again an image
+the server already has, so Caddy went on with the one of the first day.)"""
 
 from __future__ import annotations
 
@@ -53,6 +55,30 @@ def test_the_containers_that_face_the_internet_cannot_reach_the_database() -> No
 
 def test_only_the_front_door_publishes_ports() -> None:
     assert {n: s["ports"] for n, s in SERVICES.items() if "ports" in s} == {"caddy": ["80:80", "443:443", "443:443/udp"]}
+
+
+SECRET = re.compile(r"^#? ?((?:FBI|EXA)_[A-Z_]*(?:KEY|TOKEN|SECRET|PASSWORD|DSN)(?:_[A-Z]+)*)=", re.M)
+"""The settings of app.env.example that hold a secret, by their name."""
+USES = {
+    # answers the Internet: the second factor's key, the signatures of what Resend and the bot send it, the channel it posts to, the public key of
+    # the notices (it derives it from the private one) and Sentry's addresses
+    "api": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_WEBHOOK_SECRET", "FBI_TELEGRAM_BOT_TOKEN", "FBI_TELEGRAM_WEBHOOK_SECRET", "FBI_VAPID_PRIVATE_KEY",
+            "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # sends to the readers: Resend, the devices' notices, the unsubscribe links it signs
+    "messenger": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_API_KEY", "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+}
+"""The secrets each container may receive from app.env. A new one is handed to every container unless its line in docker-compose.yml says
+otherwise: whoever adds it writes here who uses it, or blanks it there."""
+
+
+@pytest.mark.parametrize("name", sorted(USES))
+def test_a_container_gets_only_the_secrets_it_uses(name: str) -> None:
+    known = set(SECRET.findall((ROOT / "backend" / "deploy" / "vps" / "app.env.example").read_text(encoding="utf-8"))) | {"FBI_THEODDSAPI_KEY"}
+    assert {"FBI_APIFOOTBALL_KEY", "FBI_AI_KEY_ANTHROPIC", "FBI_AI_KEY_ANTHROPIC_LAB", "EXA_API_KEY", "FBI_AUTH_SECRET_KEY"} <= known
+    environment = SERVICES[name]["environment"]
+    held = {k: v for k, v in environment.items() if k in known}
+    assert all(re.fullmatch(r"held-by-the-(worker|messenger|api)", str(v)) for v in held.values()), held
+    assert set(held) == known - USES[name], f"{name}: says who uses each secret, here or in docker-compose.yml"
 
 
 def test_an_image_that_is_not_built_here_is_fixed_by_version_and_digest() -> None:

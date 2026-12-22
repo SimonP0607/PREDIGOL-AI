@@ -11,7 +11,8 @@
 #                               Read by the scripts and interpolated here; NEVER handed whole to an application
 #                               container.
 #   /etc/predigol/app.env       the application's FBI_* settings (API-Football, Telegram, the second-factor key...):
-#                               handed to the API, the worker, the messenger and one-off commands (ops).
+#                               handed to the API, the worker, the messenger and one-off commands (ops) - the API and
+#                               the messenger without the keys they do not use (x-worker-only).
 # The database roles (db/grants.sql): the API connects as predigol_api, the worker as predigol_worker, migrations
 # and maintenance as the owner fbi - never as a superuser.
 # Data lives under PREDIGOL_DATA (default /srv/predigol): the database, the RAW store, the backups, Caddy's
@@ -52,6 +53,18 @@ x-backend-env: &backend-env
   FBI_RAW_STORE_DIR: /app/data/raw
   FBI_WEB_BASE_URL: https://${PREDIGOL_DOMAIN:?set PREDIGOL_DOMAIN in the env file}
   TZ: UTC
+
+# SEG-015: app.env goes whole to every container of the application, with every secret in it. The API answers the Internet and the messenger
+# sends e-mail; neither calls API-Football, The Odds API, Exa or a language model, nor walks the site as the test reader - the worker does -, so
+# in place of those secrets they get a word that opens nothing. A word and not an empty value: the console only asks whether each key is set,
+# and goes on saying so.
+x-worker-only: &worker-only
+  FBI_APIFOOTBALL_KEY: held-by-the-worker
+  FBI_THEODDSAPI_KEY: held-by-the-worker
+  EXA_API_KEY: held-by-the-worker
+  FBI_AI_KEY_ANTHROPIC: held-by-the-worker
+  FBI_AI_KEY_ANTHROPIC_LAB: held-by-the-worker
+  FBI_SYNTHETIC_PASSWORD: held-by-the-worker
 
 services:
   postgres:
@@ -170,7 +183,9 @@ services:
     command: ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2",
               "--proxy-headers", "--forwarded-allow-ips", "*", "--log-level", "warning"]
     environment:
-      <<: *backend-env
+      <<: [*backend-env, *worker-only]
+      # The messenger sends the e-mails; the console only shows whether the key is set.
+      FBI_RESEND_API_KEY: held-by-the-messenger
       FBI_DATABASE_URL: postgresql+psycopg://predigol_api:${POSTGRES_API_PASSWORD}@postgres:5432/fbi
       FBI_API_DOCS: "0"
       FBI_API_HEALTH_DETAIL: "0"
@@ -236,7 +251,11 @@ services:
     hostname: predigol-messenger
     command: ["python", "-m", "apps.messenger.main"]
     environment:
-      <<: *backend-env
+      <<: [*backend-env, *worker-only]
+      # It drafts the owner's notices and the worker sends them; the API is who receives Resend's signed events and the bot's.
+      FBI_TELEGRAM_BOT_TOKEN: held-by-the-worker
+      FBI_TELEGRAM_WEBHOOK_SECRET: held-by-the-api
+      FBI_RESEND_WEBHOOK_SECRET: held-by-the-api
       FBI_DATABASE_URL: postgresql+psycopg://predigol_api:${POSTGRES_API_PASSWORD}@postgres:5432/fbi
     stop_grace_period: 30s
     healthcheck:
