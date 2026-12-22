@@ -57,9 +57,10 @@ propias, la regla las deja pasar (llevan la cabecera) y su protección es el CSR
 
 ## Cómo se despliega
 
-`predigolctl deploy` **no recrea Caddy**: el compose monta `./Caddyfile` como **un solo fichero** y `git checkout` lo sustituye por otro con otro
-inodo, de modo que el contenedor sigue viendo el viejo hasta que se recrea (el mismo defecto que el 22-oct-2026 con `grants.sql`). Después
-de un despliegue que cambie `deploy/vps/Caddyfile` o `deploy/vps/caddy/`:
+Desde SEG-022 lo aplica el propio despliegue: `bin/front-door.sh` le da a Caddy el fichero del checkout, sin cortar ninguna petición. Lo que sigue
+es cómo se hacía antes, y sirve si algún día hay que hacerlo a mano. El compose monta `./Caddyfile` como **un solo fichero** y `git checkout` lo
+sustituye por otro con otro inodo, de modo que el contenedor sigue viendo el viejo hasta que se recrea (el mismo defecto que el 22-oct-2026 con
+`grants.sql`). Después de un despliegue que cambie `deploy/vps/Caddyfile` o `deploy/vps/caddy/`:
 
 1. validar el fichero nuevo con la imagen que corre (`caddy validate`), sin tocar el contenedor vivo;
 2. `compose up -d --no-deps --force-recreate caddy` (como `bin/cloudflare-ips.sh trust`); el certificado vive en `/srv/predigol/caddy/data`;

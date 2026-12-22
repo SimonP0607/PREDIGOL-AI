@@ -93,12 +93,28 @@ describe("the tabs follow the level of their own data", () => {
     expect(m.level).toBe("C");
   });
 
-  test("level D: only the calendar and the results, and what it does not offer said once", () => {
-    const m = competitionModules(competition("D"), has);
+  test("level D with nothing: only the calendar and the results, and what it does not offer said once", () => {
+    const m = competitionModules(competition("D"), { table: false, leaders: false });
     expect(m.tabs).toEqual(["calendar", "coverage"]);
     expect(m.notOffered).toEqual(["table", "leaders"]);
     expect(chosenTab(undefined, m.tabs)).toBe("calendar");
     expect(chosenTab("table", m.tabs)).toBe("calendar");
+  });
+
+  test("IA-513: at level D too, the table and the leaders there are get their tab", () => {
+    // the National League North on 22-dec-2026: 24 clubs in its table and 262 matches counted, and «no ofrece la tabla ni los líderes»
+    const both = competitionModules(competition("D"), has);
+    expect(both.tabs).toEqual(["table", "calendar", "leaders", "coverage"]);
+    expect(both.notOffered).toEqual([]);
+    // the CAF Champions League: its four groups, and no leaders
+    const table = competitionModules(competition("D"), { table: true, leaders: false });
+    expect(table.tabs).toEqual(["table", "calendar", "coverage"]);
+    expect(table.notOffered).toEqual(["leaders"]);
+    // while the leaders are on their way nothing is said of them
+    expect(
+      competitionModules(competition("D"), { table: true, leaders: false, leadersPending: true })
+        .notOffered,
+    ).toEqual([]);
   });
 
   test("the summary never decides: a summary D with its base data at B keeps the tables", () => {
@@ -323,6 +339,14 @@ describe("the season tables computed from the regulation", () => {
     expect(out.indexOf("De la temporada 2026")).toBeLessThan(out.indexOf("<table"));
   });
 
+  test("IA-510: the rulebook's own note, in English and with its article, is not told to a reader", async () => {
+    expect(TABLES.tables.flatMap((x) => x.zones).map((z) => z.note)).toContain("art. 34");
+    for (const view of ["reclasificacion", "descenso"]) {
+      const out = await html(<SeasonTablesBlock data={TABLES} view={view} />);
+      expect(out).not.toContain("art. 3");
+    }
+  });
+
   test("a place that depends on a champion not known yet is pending, never guessed", async () => {
     const out = await html(<SeasonTablesBlock data={TABLES} view="reclasificacion:places" />);
     expect(out).toContain("El campeón de liga_ii");
@@ -421,10 +445,11 @@ describe("leaders and coverage", () => {
 describe("the calendar", () => {
   test("a match says its round in the reader's words, never the provider's (UX-351)", async () => {
     const side = (id: number, name: string) => ({ id, name, logo_url: null });
-    const match = (round: string) =>
+    const match = (round: string, competition = "Premier League") =>
       ({
         id: 1,
         kickoff_at: "2026-12-26T12:30:00Z",
+        competition: { id: 1, name: competition },
         round,
         home: side(1, "Aston Villa"),
         away: side(2, "Leeds"),
@@ -434,6 +459,11 @@ describe("the calendar", () => {
     const staged = await html(<MatchItem m={match("Clausura - Quadrangular - 5")} />);
     expect(staged).toContain("Clausura · Cuadrangular · Jornada 5");
     expect(staged).not.toContain("truncate");
+    // the provider's stage is the competition's own name: only the matchday (IA-510)
+    const caf = match("Caf Confederation Cup - 4", "CAF Confederation Cup");
+    const african = await html(<MatchItem m={caf} />);
+    expect(african).toContain("Jornada 4");
+    expect(african).not.toContain("Caf Confederation Cup");
   });
 });
 
@@ -505,6 +535,45 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     // the phase in the reader's words, as the club's profile says it (UX-351)
     expect(out).toContain("Clausura · Cuadrangular");
     expect(out).not.toContain("Quadrangular");
+  });
+
+  test("IA-510: the tabs and the heads say the table in the reader's words; two under one name are numbered", async () => {
+    const base = (table as { tables: Array<Record<string, unknown>> }).tables[0]!;
+    const part = (key: string, label: string, over: Record<string, unknown> = {}) => ({
+      ...base,
+      key,
+      label,
+      stage: null,
+      stages: [],
+      kind: "aggregate",
+      is_current: false,
+      rows: [row(1, 1), row(5, 2)],
+      ...over,
+    });
+    const of = (tables: unknown[]) => ({ ...(table as object), tables }) as never;
+    const colombia = of([
+      base,
+      part("anual", "Primera Division: Tabla Anual", { stages: ["Apertura", "Clausura"] }),
+    ]);
+    const out = await html(<ProviderTables table={colombia} matches={both} />);
+    expect(out).toContain("Tabla Anual");
+    expect(out).not.toContain("Primera Division");
+    const usl = { stage: "Regular Season", stages: ["Regular Season"], kind: "group" };
+    const two = await html(
+      <ProviderTables
+        table={of([part("e", "USL Championship", usl), part("w", "USL Championship", usl)])}
+      />,
+    );
+    expect(two).toContain("USL Championship · grupo 1 de 2");
+    expect(two).toContain("USL Championship · grupo 2 de 2");
+    const mls = await html(
+      <ProviderTables
+        table={of([part("e", "Eastern Conference", usl), part("w", "Western Conference", usl)])}
+      />,
+    );
+    expect(mls).toContain("Conferencia Este");
+    expect(mls).toContain("Conferencia Oeste");
+    expect(mls).not.toContain("grupo 1 de 2");
   });
 
   test("without the matches that tell them apart, the table stays as the provider sent it", async () => {

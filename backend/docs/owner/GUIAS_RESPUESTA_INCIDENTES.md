@@ -48,7 +48,7 @@ hora hasta que se arregle.
 | `db.connections` (SEV2), `pitr.wal` (SEV1) | Conexiones al 80 % o más; el WAL no sale hacia R2 | 2 |
 | `backup.local`, `restore.test`, `pitr.backup`, `pitr.test` (SEV2) | Una copia o su prueba no se hizo | 2 |
 | `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` **[S2]** | Las copias fuera del servidor no llegan o sus candados no se pudieron probar | 2 |
-| `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno, o se llena en menos de 14 días | 3 |
+| `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno, o se llena en menos de 14 días. Los SEV2 no cuentan la base temporal de una prueba de restauración en marcha | 3 |
 | `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta) | Cambio de rol, de MFA o de contraseña de una cuenta | 4 |
 | `auth.newdevice` (SEV2) | Un administrador entró desde un navegador nuevo | 4 si no fuiste tú |
 | `admin.denied` (SEV2) | Más de 20 respuestas 401/403 en rutas de administrador en 10 min | 7; si llega con `auth.newdevice` o `auth.privileged`: 4 |

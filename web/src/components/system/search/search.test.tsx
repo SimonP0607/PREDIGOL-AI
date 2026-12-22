@@ -156,11 +156,13 @@ describe("the search v2 (C-10, AP-B07)", () => {
 
   test("UX-354: countries, national sides and tournaments in the reader's language, in the recent searches too", () => {
     const said = (type: SearchGroup, label: string, sublabel: string) =>
-      [hitTitle({ type, label }), hitPlace({ type, label, sublabel })].join(" · ");
+      [hitTitle({ type, label, sublabel }), hitPlace({ type, label, sublabel })].join(" · ");
     expect(said("team", "Real Madrid", "Spain")).toBe("Real Madrid · España");
     expect(said("team", "Real Espana", "Honduras")).toBe("Real Espana · Honduras");
     expect(said("competition", "Premier League", "England")).toBe("Premier League · Inglaterra");
     expect(said("competition", "World Cup", "World")).toBe("Mundial · Internacional");
+    // the provider's common noun, by its country (IA-511)
+    expect(said("competition", "Super Cup", "Spain")).toBe("Supercopa de España · España");
     expect(said("competition", "Mundial", "World")).toBe("Mundial · Internacional");
     expect(said("national_team", "Norway U19", "Norway")).toBe("Noruega Sub-19 · Noruega");
     expect(said("national_team", "Noruega", "Noruega")).toBe("Noruega · ");

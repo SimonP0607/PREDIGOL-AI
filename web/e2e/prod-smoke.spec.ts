@@ -67,3 +67,33 @@ test("over https, the front door sends its security headers", async ({ request }
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["content-security-policy"] ?? "").toContain("default-src");
 });
+
+test("a script slipped into a page does not run, and the page's own do (SEG-022)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const refused: string[] = [];
+    Object.assign(window, { refused });
+    document.addEventListener("securitypolicyviolation", (e) => {
+      refused.push(e.effectiveDirective);
+    });
+  });
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const refused = () =>
+    page.evaluate(() => (window as unknown as { refused: string[] }).refused.slice());
+  expect(await refused()).toEqual([]);
+  const ran = await page.evaluate(async () => {
+    const script = document.createElement("script");
+    script.textContent = "window.slipped = 1";
+    document.body.append(script);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<img src="/predigol-no-image.png" onerror="window.slipped = 2">',
+    );
+    await new Promise((done) => setTimeout(done, 1000));
+    return (window as unknown as { slipped?: number }).slipped ?? null;
+  });
+  expect(ran).toBeNull();
+  expect(new Set(await refused())).toEqual(new Set(["script-src-elem", "script-src-attr"]));
+});

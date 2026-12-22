@@ -33,7 +33,7 @@ export function renderErrorPage(locale: Locale = "es"): string {
       h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
       p { color: #a3b3a8; margin: 0 0 1.5rem; }
       .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-      a, button { min-height: 44px; padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; box-sizing: border-box; display: inline-flex; align-items: center; }
+      a { min-height: 44px; padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; box-sizing: border-box; display: inline-flex; align-items: center; }
       .primary { background: #e8efe9; color: #0d1512; }
       .secondary { background: transparent; color: #e8efe9; border-color: #3a4a40; }
     </style>
@@ -43,7 +43,7 @@ export function renderErrorPage(locale: Locale = "es"): string {
       <h1>${t.title}</h1>
       <p>${t.body}</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">${t.retry}</button>
+        <a class="primary" href="">${t.retry}</a>
         <a class="secondary" href="/">${t.home}</a>
       </div>
     </div>

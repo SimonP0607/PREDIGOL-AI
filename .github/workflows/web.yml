@@ -71,3 +71,9 @@ jobs:
         run: docker build --build-arg VITE_API_BASE_URL=https://predigol.example --build-arg VITE_APP_VERSION=ci -t predigol-web:ci web
       - name: the image carries the server and the service worker
         run: docker run --rm --entrypoint sh predigol-web:ci -c 'test -f .output/server/index.mjs && test -f .output/public/sw.js'
+      # SEG-022: sin este número el navegador rechaza los scripts de la página y el lector se queda en el escudo.
+      - name: cada script de una página lleva el número de esa página
+        run: |
+          docker run -d --name web-ci -p 127.0.0.1:3000:3000 predigol-web:ci
+          for _ in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:3000/login && break; sleep 1; done
+          node web/scripts/page-policy.mjs http://127.0.0.1:3000/login http://127.0.0.1:3000/no-existe

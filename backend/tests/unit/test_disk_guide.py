@@ -80,8 +80,9 @@ def test_the_price_clock_limits_are_the_ones_the_code_refuses_at() -> None:
 def test_the_watchdog_numbers_are_the_ones_in_its_script_and_its_timer() -> None:
     source = script("healthcheck.sh")
     problem = re.search(r"\(\( used >= (\d+) \)\); then problem", source)
-    warning = re.search(r"elif \(\( used >= (\d+) \)\); then warning", source)
-    target = re.search(r"size_kb \* (\d+) / (\d+) - used_kb", source)
+    # SEG-024: the early warning and the forecast leave out a restore test that is running; the last one (the problem) counts everything there is
+    warning = re.search(r"elif \(\( steady >= (\d+) \)\); then warning", source)
+    target = re.search(r"size_kb \* (\d+) / (\d+) - steady_kb", source)
     horizon = re.search(r"days_left < (\d+)", source)
     timer = re.search(r"OnUnitActiveSec=(\d+)min", (KIT / "systemd" / "predigol-health.timer").read_text(encoding="utf-8"))
     assert problem and warning and target and horizon and timer, "healthcheck.sh or its timer no longer have the shape this test reads"
@@ -91,6 +92,7 @@ def test_the_watchdog_numbers_are_the_ones_in_its_script_and_its_timer() -> None
     assert f"pasa del {warning[1]} %" in watchdog
     assert f"al {problem[1]} %" in watchdog
     assert f"el {percent} % queda a menos de {horizon[1]} días" in watchdog
+    assert "Ninguno de los dos avisos cuenta la base de una prueba de restauración en marcha" in watchdog
 
 
 def test_the_restore_test_sizing_rule_is_the_one_in_its_script() -> None:

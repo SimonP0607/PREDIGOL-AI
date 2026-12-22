@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
 import { askAgainWhenAway } from "@/lib/api/comeBack";
 import { LiveApiError } from "@/lib/api/v1/client";
@@ -47,9 +48,12 @@ export const getRouter = () => {
   });
   if (typeof window !== "undefined") askAgainWhenAway(queryClient);
 
+  const nonce = getGlobalStartContext()?.scriptNonce;
   const router = createRouter({
     routeTree,
     context: { queryClient },
+    // the number this page's scripts carry (SEG-022, src/start.ts); in the browser there is none, and none is needed
+    ...(nonce ? { ssr: { nonce } } : {}),
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     // a short cross-fade between screens where the browser has View Transitions (closing plan 5.1)

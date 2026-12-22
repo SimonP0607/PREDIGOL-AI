@@ -18,4 +18,12 @@ describe("the server's error page", () => {
     expect(html).toContain("This page didn't load");
     expect(html).not.toContain("Reintentar");
   });
+
+  test("runs no script: the policy that may go with it lets none run (SEG-022)", () => {
+    for (const locale of ["es", "en"] as const) {
+      const html = renderErrorPage(locale);
+      expect(html).not.toMatch(/<script|\son[a-z]+=|javascript:/i);
+      expect(html).toContain('<a class="primary" href="">'); // the same address again
+    }
+  });
 });

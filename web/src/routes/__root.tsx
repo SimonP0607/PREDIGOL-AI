@@ -150,7 +150,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
         // The fonts are served from PrediGol, inside styles.css (plan UX, A4): no request to Google.
       ],
-      scripts: [{ children: FIRST_FILES_AGAIN }],
     };
   },
   shellComponent: RootShell,
@@ -161,12 +160,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const data = Route.useLoaderData();
+  const nonce = useRouter().options.ssr?.nonce;
   // The server's language (Accept-Language); the browser sets the reader's once it runs (Localized), so the two
   // may differ at hydration on purpose.
   return (
     <html lang={data.locale} suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Written here and not in `head`: the framework would add it a second time in the browser, which never shows a script's
+            number to the page (SEG-022). After the style sheet, which it looks at. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: FIRST_FILES_AGAIN }}
+        />
       </head>
       <body>
         {children}

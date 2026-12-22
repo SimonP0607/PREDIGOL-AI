@@ -21,6 +21,7 @@ never disagree.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Final
 
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
@@ -57,6 +58,20 @@ words AS (
       FROM q, regexp_split_to_table(q.key, ' ') AS w
      WHERE w <> ''
 ),
+sheet AS (
+    SELECT c.id AS entity_id, s.name AS matched_name, core.search_key(s.name) AS name_key,
+           CASE WHEN s.official THEN 'official' ELSE 'alternative' END AS alias_type, CASE WHEN s.official THEN 0 ELSE 4 END AS alias_rank
+      FROM unnest(%(leagues)s::int[], %(names)s::text[], %(official)s::boolean[]) AS s(league, name, official)
+      JOIN core.competitions c ON c.provider_league_id = s.league
+),
+named AS (
+    SELECT n.*, 0 AS pass, 1.0::real AS score FROM sheet n WHERE n.name_key LIKE %(prefix)s
+    UNION ALL
+    SELECT n.*, 1, 0.9::real FROM sheet n, words WHERE %(words)s AND to_tsvector('simple'::regconfig, n.name_key) @@ words.tq
+    UNION ALL
+    SELECT n.*, 2, public.word_similarity(q.key, n.name_key) FROM sheet n, q
+     WHERE %(trigrams)s AND public.word_similarity(q.key, n.name_key) >= %(threshold)s
+),
 hits AS (
     SELECT e.kind, e.entity_id, e.label, e.sublabel, e.popularity, e.matched_name, e.name_key, e.alias_type,
            e.alias_rank, 0 AS pass, 1.0::real AS score
@@ -73,6 +88,10 @@ hits AS (
       FROM core.search_entries e, q
      WHERE %(trigrams)s AND e.name_key OPERATOR(public.%%>) q.key
        AND public.word_similarity(q.key, e.name_key) >= %(threshold)s
+    UNION ALL
+    SELECT e.kind, e.entity_id, e.label, e.sublabel, e.popularity, n.matched_name, n.name_key, n.alias_type, n.alias_rank, n.pass, n.score
+      FROM named n
+     CROSS JOIN LATERAL (SELECT i.* FROM core.search_entries i WHERE i.kind = 'competition' AND i.entity_id = n.entity_id LIMIT 1) e
 ),
 scored AS (
     SELECT h.*,
@@ -100,6 +119,10 @@ SELECT kind, entity_id, label, sublabel, popularity, matched_name, alias_type, p
  WHERE rn <= %(per_group)s
  ORDER BY kind, rn
 """
+
+"""``sheet`` (IA-512): the names of each competition's own sheet - its official one and the others it is known by -, read with the same three
+passes as the index. The provider's is a common noun for a dozen of them, and on 22-dec-2026 «copa de belgica» found the Jupiler Pro League and
+not the Belgian cup, which it calls «Cup». They are some nine hundred names, given with the query: no table, nothing to refresh."""
 
 NAMES_NOW_SQL = """
 SELECT CASE WHEN t.is_national THEN 'national_team' ELSE 'team' END AS kind, t.id, t.name FROM core.teams t WHERE t.id = ANY(%(teams)s)
@@ -166,11 +189,16 @@ def passes_for(key: str) -> tuple[bool, bool]:
     return words, len("".join(parts)) >= MIN_TRIGRAM_KEY
 
 
-def entities(conn: Conn, key: str, per_group: int, threshold: float = TRIGRAM_THRESHOLD) -> list[Row]:
+SheetName = tuple[int, str, bool]
+"""The provider's id of a competition, one of its names, and whether it is the official one."""
+
+
+def entities(conn: Conn, key: str, per_group: int, threshold: float = TRIGRAM_THRESHOLD, *, sheet: Sequence[SheetName] = ()) -> list[Row]:
     words, trigrams = passes_for(key)
     conn.execute("SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)", (str(threshold),))
     return fetch_all(conn, ENTITIES_SQL, {"key": key, "prefix": like_prefix(key), "words": words, "trigrams": trigrams, "threshold": threshold,
-                                          "per_group": per_group, "pop_weight": POPULARITY_WEIGHT})
+                                          "per_group": per_group, "pop_weight": POPULARITY_WEIGHT, "leagues": [n[0] for n in sheet],
+                                          "names": [n[1] for n in sheet], "official": [n[2] for n in sheet]})
 
 
 def names_now(conn: Conn, rows: list[Row]) -> dict[tuple[str, int], str]:

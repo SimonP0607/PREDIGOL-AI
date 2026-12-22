@@ -1271,6 +1271,16 @@ bun run dev            # http://localhost:5173
 Or start API, worker and web together from the backend repository with
 `scripts/dev-up` (and stop them with `scripts/dev-down`).
 
+## Scripts written inside a page
+
+The browser runs a script written inside a page only when it carries the number of that page (SEG-022): `src/start.ts` makes one for each
+answer and sends it in the `Content-Security-Policy`, whose text is `src/lib/contentPolicy.ts`. The framework puts it on its own scripts. One
+of ours takes it from `useRouter().options.ssr?.nonce`, as `FIRST_FILES_AGAIN` does in `src/routes/__root.tsx`; an `onclick="..."` in a string
+of HTML never runs. In development there is no such policy: Vite writes scripts of its own.
+
+`node scripts/page-policy.mjs https://predigolai.com/login` says whether every script of a page carries it. The script of
+`public/offline.html`, which is a file, is allowed by its hash in `backend/deploy/vps/Caddyfile`; a test says what to write there when it changes.
+
 ## Checks
 
 ```sh
