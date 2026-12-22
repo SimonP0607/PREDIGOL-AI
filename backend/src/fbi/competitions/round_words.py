@@ -17,7 +17,9 @@ label belongs to a phase of the season's rules (``CompetitionRules.phase_of_roun
 
 * ``None``: the label says what the round is - a match day, a round of a cup called by its size, a play-off for the league's own title -, and
   the readers of labels go on reading it (``fbi.narrative.job.round_named``);
-* a ``RoundTold`` with ``words``: what to call the tie, what it decides, which rounds a sentence about it may name and with which words;
+* a ``RoundTold`` with ``words``: what to call the tie, what it decides, which rounds a sentence about it may name and with which words. The
+  final of a cup is one of them when its title gives a place somewhere (``finals``, IA-505: «el título, que da una plaza en la fase liga de la
+  próxima Europa League»);
 * a ``RoundTold`` without them: a knock-out tie of a league that nothing here says what it is - no rulebook for the season, or a phase the
   rulebook does not have. Its round is named by nobody: a play-off told as «eliminatoria» is short, told as «la final» it is false.
 
@@ -135,14 +137,33 @@ class CompetitionWords(_Model):
     rounds: dict[str, str | NamedTie | Words] = Field(default_factory=dict)
 
 
+class Prize(_Model):
+    """What the title of a cup gives besides the title (IA-505; the owner's second axis: «qué da ganar»): a place in a competition, after «una
+    plaza en» / "a place in". It is the one of a season: another season's title may give another."""
+
+    season: int = Field(ge=1990, le=2100)
+    es: str = Field(min_length=4, max_length=100)
+    en: str = Field(min_length=4, max_length=100)
+    source: str = Field(pattern=r"^https://[^\s]+$", max_length=400)
+
+    def words(self) -> Words:
+        """The words of the final whose title gives it."""
+        return Words(es="la final", en="the final", decides_es=f"el título, que da una plaza en {self.es}",
+                     decides_en=f"the title, which gives a place in {self.en}", said=("final",), title=True, last=True)
+
+
 class RoundWordsFile(_Model):
     schema_: Literal["round-words/1"] = Field(alias="schema")
     checked_at: date
     ties: dict[str, Words]
+    finals: dict[int, Prize] = Field(default_factory=dict)
+    title_alone: tuple[int, ...] = ()
     competitions: dict[int, CompetitionWords]
 
     @model_validator(mode="after")
     def _named(self) -> RoundWordsFile:
+        if set(self.title_alone) & set(self.finals) or len(set(self.title_alone)) != len(self.title_alone):
+            raise ValueError("a cup's title gives a place or it does not, and is listed once")
         for league, c in self.competitions.items():
             if not c.title and not c.rounds and not c.labels:
                 raise ValueError(f"{league}: nothing said of it")
@@ -238,6 +259,9 @@ def told(league: int | None, season: int | None, label: str | None, *, kind: str
             reading = reading_of(label)
             sized = reading is not None and reading.teams is not None and reading.teams == phase.teams
             return RoundTold(words.words(int(league), key), ref, legs, sized)
+        prize, reading = None if of_a_league else words.finals.get(int(league)), reading_of(label)
+        if prize is not None and prize.season == int(season) and reading is not None and reading.role == "final":
+            return RoundTold(prize.words(), ref, legs)
         return None if not of_a_league or _found(mine.title, wanted) is not None else RoundTold(None, ref, legs)
     if not of_a_league or not is_tie(label):
         return None  # a round of a cup is called as its label says, and a match day is no tie
@@ -251,5 +275,5 @@ def told(league: int | None, season: int | None, label: str | None, *, kind: str
     return RoundTold(None)
 
 
-__all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Division", "NamedTie", "RoundTold", "RoundWordsFile", "Words", "is_tie", "keys", "read",
+__all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Division", "NamedTie", "Prize", "RoundTold", "RoundWordsFile", "Words", "is_tie", "keys", "read",
            "told", "words_file"]

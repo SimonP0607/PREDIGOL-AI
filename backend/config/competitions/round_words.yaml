@@ -169,6 +169,44 @@ ties:
     decides_en: a place in next season's Conference League
     last: true
 
+# What the title of a cup gives, for its final: a place in a competition, after «el título, que da una plaza en…» / «the title, which gives a place
+# in…», in the season it was read for, and the page that says it. The place is the title's: a champion with a better one through its league leaves
+# it to the league, not to the other finalist (Regulations of the UEFA Europa League 2026/27, 3.03-3.05). «las rondas previas» where the winner
+# enters before the league phase: UEFA's list for 2027/28 (circular 54/2026) is provisional and may still move those entries up a round.
+finals:
+  45: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.premierleague.com/en/european-qualification-explained"}  # FA Cup
+  48: {season: 2026, es: las rondas previas de la próxima Conference League, en: the qualifying rounds of next season's Conference League, source: "https://www.premierleague.com/en/european-qualification-explained"}  # EFL Cup: the play-off round
+  143: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://rfef.es/sites/default/files/2026-07/5._Torneos_Federacion.pdf"}  # Copa del Rey: art. 11
+  137: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.football-coefficient.eu/country/4-italy/"}  # Coppa Italia
+  81: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.bundesliga.com/en/bundesliga/news/how-many-bundesliga-teams-can-qualify-for-europe-19689"}  # DFB-Pokal
+  66: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.football-coefficient.eu/country/5-france/"}  # Coupe de France
+  90: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.knvb.nl/downloads/bestand/30192/reglement-eurojackpot-knvb-beker-2026-27"}  # KNVB Beker: art. 7
+  96: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.vavel.com/br/futebol-internacional/2026/12/19/portugal/1279932-taca-de-portugal-e-taca-da-liga-formato-prolongamento-regulamento.html"}  # Taça de Portugal
+  147: {season: 2026, es: las rondas previas de la próxima Europa League, en: the qualifying rounds of next season's Europa League, source: "https://www.voetbalprimeur.be/nieuws/2167227/beker-van-belgie-welk-europees-ticket-krijgt-de-winnaar.html"}  # Belgian Cup: the play-off round
+  121: {season: 2026, es: las rondas previas de la próxima Europa League, en: the qualifying rounds of next season's Europa League, source: "https://3point.dk/nyheder/europaeisk-gulerod-til-superligaen-naeste-saeson-bliver-vigtig"}  # DBU Pokalen: the third
+  181: {season: 2026, es: las rondas previas de la próxima Europa League, en: the qualifying rounds of next season's Europa League, source: "https://britbrief.co.uk/weather/air/celtic-hearts-and-rangers-face-europa-league-qualifying-changes.html"}  # Scottish Cup: the first
+  206: {season: 2026, es: las rondas previas de la próxima Europa League, en: the qualifying rounds of next season's Europa League, source: "https://www.sabah.com.tr/trend/galeri/spor/uefa-acikladi-turkiyeden-avrupa-kupalarina-gidecek-takim-sayisi-belli-oldu"}  # Türkiye Kupası: the play-off round
+  220: {season: 2026, es: las rondas previas de la próxima Europa League, en: the qualifying rounds of next season's Europa League, source: "https://www.bundesliga.at/de/news/artikel/alles-wissenswerte-zur-saison-2026-27"}  # ÖFB-Cup: the first
+  73: {season: 2027, es: la fase de grupos de la Libertadores 2028, en: the group stage of the 2028 Copa Libertadores, source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf"}  # Copa do Brasil: art. 4
+  241: {season: 2026, es: la Copa Sudamericana 2027, en: the 2027 Copa Sudamericana, source: "https://dimayor.com.co/wp-content/uploads/2026/09/REGLAMENTO-COPA-2026-V1-1.pdf"}  # Copa Colombia
+  102: {season: 2026, es: la próxima AFC Champions League Two, en: next season's AFC Champions League Two, source: "https://www.jleague.jp/news/article/34683/"}  # Emperor's Cup
+  2: {season: 2026, es: la fase liga de la próxima Champions League, en: the league phase of next season's Champions League, source: "https://www.uefa.com/uefachampionsleague/news/02a6-20d57cfcd03e-407c22a7f465-1000/"}  # Champions League
+  3: {season: 2026, es: la fase liga de la próxima Champions League, en: the league phase of next season's Champions League, source: "https://www.uefa.com/uefaeuropaleague/news/02a6-20d57d095740-e1e0b3de85df-1000--2026-11-europa-league-teams-dates-draws-format-final/"}  # Europa League
+  848: {season: 2026, es: la fase liga de la próxima Europa League, en: the league phase of next season's Europa League, source: "https://www.uefa.com/uefaconferenceleague/news/02a6-20d57d15f093-a90cf54c928f-1000--2026-27-conference-league-teams-dates-draws-final/"}  # Conference League
+  525: {season: 2026, es: la fase liga de la próxima Champions League femenina, en: the league phase of next season's Women's Champions League, source: "https://www.uefa.com/womenschampionsleague/finals/"}  # Women's Champions League
+  13: {season: 2027, es: la próxima Copa Libertadores, en: the next Copa Libertadores, source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf"}  # Copa Libertadores: art. 6 § 2
+  11: {season: 2027, es: la fase de grupos de la Libertadores 2028, en: the group stage of the 2028 Copa Libertadores, source: "https://elgrafico.com.ar/articulo/1121/104134/todos-los-equipos-clasificados-a-la-copa-sudamericana-2027-el-formato-y-el-calendario-completo"}  # Copa Sudamericana
+  16: {season: 2027, es: el Mundial de Clubes 2029, en: the 2029 Club World Cup, source: "https://www.concacaf.com/competitions/champions-cup/news/key-dates-and-draw-procedures-for-2027-concacaf-champions-cup-confirmed"}  # CONCACAF Champions Cup
+  17: {season: 2026, es: la próxima AFC Champions League Elite, en: the next AFC Champions League Elite, source: "https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-%28Edition-2026%29-.pdf"}  # AFC Champions League Elite: art. 3.6.1
+  18: {season: 2026, es: la ronda preliminar de la próxima AFC Champions League Elite, en: the preliminary stage of the next AFC Champions League Elite, source: "https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-%28Edition-2026%29-.pdf"}  # AFC Champions League Two: art. 3.6.2
+  1132: {season: 2026, es: la fase de grupos de la próxima AFC Champions League Two, en: the group stage of the next AFC Champions League Two, source: "https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Club-Competitions---Entry-Regulations-%28Edition-2026%29-.pdf"}  # AFC Challenge League: art. 3.6.3
+  12: {season: 2026, es: la próxima Champions League de la CAF, en: the next CAF Champions League, source: "https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf"}  # CAF Champions League: ch. IV, art. 17
+  20: {season: 2026, es: la próxima Copa Confederación de la CAF, en: the next CAF Confederation Cup, source: "https://www.cafonline.com/media/0cajd3ti/caf-cc-regulations.pdf"}  # CAF Confederation Cup: ch. IV, art. 13
+# … and the cups whose title gives no place, or none that is only the title's to give: the winner of the Korea Cup (294) enters one competition or
+# another by its place in the league, and nobody has published the ones of the King's Cup (504) and the President's Cup (560) for 2027/28. Every final
+# of a cup in config/rules is in one of the two lists, or has its own words below (a test).
+title_alone: [46, 47, 97, 101, 182, 185, 294, 302, 504, 547, 551, 556, 560, 677, 826, 895, 5, 7, 38]
+
 competitions:
   # ── England ──
   40:  # Championship
@@ -551,7 +589,8 @@ competitions:
       preliminary_third: {es: la tercera ronda preliminar, en: the third preliminary round, said: [p3, r16], title: true}
   824:  # Emir Cup
     rounds:
-      preliminary_round: {es: la ronda preliminar, en: the preliminary round, said: [r16], title: true}
+      preliminary_round: {es: la ronda preliminar, en: the preliminary round, said: [r16], title: true,
+                          decides_es: quién juega los octavos de final, decides_en: who plays in the round of 16}
   17:  # AFC Champions League Elite
     rounds:
       preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides_es: una plaza en la fase liga, decides_en: a place in the league stage}

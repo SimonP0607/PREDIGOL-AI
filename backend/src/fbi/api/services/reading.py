@@ -667,7 +667,7 @@ def glance(content: Mapping[str, Any]) -> Glance:
 
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name,
-       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, cs.season
+       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id

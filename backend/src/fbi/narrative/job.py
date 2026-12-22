@@ -116,7 +116,7 @@ from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
 from fbi.api.services.story import Fact
-from fbi.competitions import round_words
+from fbi.competitions import round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation
 
 log = structlog.get_logger(__name__)
@@ -489,7 +489,9 @@ class NarrativeInput:
     (``round_size``: a label with more than its round can hold is not the round's name). The model is told both in words
     (``spelled_out``) and the checks read them (``_legs_problem``, ``_round_problem``); they are not facts of the story nor part of
     the hash. IA-504: and ``told``, what the competition's rules say the tie is when the provider's label is not its name
-    (``round_told``)."""
+    (``round_told``). IA-505: ``rule``, how the rules settle it when it is level (``fbi.competitions.tie_rules``), ``next``, what the
+    round its winner plays next is called, and ``divisions``, the ones the two sides of a cup tie play in when they are not the same
+    (``fbi.competitions.side_division``)."""
     story_unranked: str = ""
     """IA-352: the hash of the same story without each side's position (``fbi.api.services.story.Story.unranked``): the story a
     chronicle may have been written from before the position was a fact of it (``carry``). Not part of the hash."""
@@ -931,6 +933,24 @@ SELECT count(*) FROM core.fixtures g JOIN core.fixtures f ON f.id = %(fixture)s
 """IA-344: the matches the competition's season files under the round label the packet gave (the match itself among them)."""
 
 
+def _tie_by_rules(conn: psycopg.Connection[Any], fixture: Mapping[str, Any], label: Any) -> dict[str, Any]:
+    """IA-505: how the rules settle the match's tie when it is level, what its winner plays next, and the divisions of the two sides of a cup
+    tie when they are not the same. Nothing for a match of a table or for a round its rulebook does not have."""
+    league, season, on = fixture.get("league_id"), fixture.get("season"), fixture["kickoff_at"].date()
+    rule = tie_rules.rule_of(league, season, label, on=on)
+    out: dict[str, Any] = {} if rule is None else {"rule": rule}
+    if rule is not None and rule.next_label is not None:
+        after = round_words.told(league, season, rule.next_label, kind=fixture.get("competition_type"), on=on)
+        named = round_called(rule.next_label, {} if after is None else {"told": after})
+        if named is not None:
+            out["next"] = named
+    if fixture.get("competition_kind") == "domestic_cup":
+        home, away = side_division.of_sides(conn, int(fixture["home_team_id"]), int(fixture["away_team_id"]), kickoff=fixture["kickoff_at"])
+        if home is not None and away is not None and home != away:
+            out["divisions"] = (home, away)
+    return out
+
+
 def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> NarrativeInput | str:
     """The call's input for a match at ``at``, or why there is none (a code for the run's counts): the readers do not see the
     reading, the match has no packet yet or no story to tell (a side without its last results)."""
@@ -961,8 +981,9 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
                                 kind=basis.fixture.get("competition_type"), on=basis.fixture["kickoff_at"].date())
     if by_rules is not None:  # IA-504
         tie["told"] = by_rules
-        if by_rules.legs == 2 and kind == "single_match":
-            del tie["kind"]  # the rules give the tie two legs: the other one is not in the provider's calendar yet
+    tie.update(_tie_by_rules(conn, basis.fixture, fx.get("round")))
+    if kind == "single_match" and (tie["rule"].legs if "rule" in tie else by_rules.legs if by_rules is not None else None) == 2:
+        del tie["kind"]  # the rules give the tie two legs: the other one is not in the provider's calendar yet
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
                           facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
@@ -2383,25 +2404,107 @@ def enough_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
-def decides_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
-    """IA-504: what the match's tie decides, as the code writes it from the competition's rules - {lang: sentence} - or None when the tie is
-    called by the provider's label or its rules do not say («La eliminatoria decide una plaza en la Serie A la próxima temporada.»). Only a
-    match the packet knows to be the whole tie decides by itself."""
-    told, intro = round_told(inp.tie), next((f for f in inp.facts if f.code == "match_intro"), None)
-    if told is None or told.words is None or told.words.decides_es is None or intro is None:
+LEVEL_BY_CODE: Final = "IA-505"
+"""IA-505 (the owner's second axis, 22-dic-2026: «Copas: qué pasa si empatan, qué da ganar y la división de cada equipo»). Of 71 chronicles of
+cup ties read that day 2 said what happens if the match ends level, and the rulebook knew it for 30 of the 34 ties to come; 22 had sides of
+different divisions and none said it; what the winner plays next was «el ganador avanza». The code writes the three, from the rules and the
+calendar: «El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penales.» - «Antequera juega en
+la tercera categoría y Real Sociedad, en la primera.»"""
+LEVEL_ONE: Final[dict[tuple[str, ...], tuple[str, str]]] = {
+    ("extra_time", "penalties"): ("si termina empatado, habrá prórroga y, si hace falta, penales", "a draw goes to extra time and, if needed, penalties"),
+    ("penalties",): ("si termina empatado, se decide en los penales, sin prórroga", "a draw goes straight to penalties, with no extra time"),
+    ("replay",): ("si termina empatado, se juega otro partido", "a draw means a replay"),
+    ("better_league_position",): ("si termina empatado, pasa el mejor clasificado en la liga", "a draw sends through the side placed higher in the league"),
+    ("extra_time", "better_league_position"): (
+        "si termina empatado, habrá prórroga y, si sigue igual, pasa el mejor clasificado en la liga",
+        "a draw goes to extra time and, if it is still level, the side placed higher in the league goes through"),
+}
+"""What a level match does to a tie of one match, by what the rules decide it with (``tie_rules.TieRule.level``), after «;» or alone."""
+_ON_AWAY: Final = ("{goes_es} el que marcó más goles fuera de casa y, si también son iguales,",
+                   "the side with more away goals {goes_en} and, if those are level too,")
+LEVEL_TWO: Final[dict[tuple[str, ...], tuple[str, str]]] = {
+    ("extra_time", "penalties"): ("habrá prórroga y, si hace falta, penales", "there is extra time and, if needed, penalties"),
+    ("penalties",): ("se decide en los penales, sin prórroga", "it goes straight to penalties, with no extra time"),
+    ("away_goals", "extra_time", "penalties"): (_ON_AWAY[0] + " habrá prórroga y penales", _ON_AWAY[1] + " there is extra time and penalties"),
+    ("away_goals", "penalties"): (_ON_AWAY[0] + " se decide en los penales", _ON_AWAY[1] + " it goes to penalties"),
+    ("better_league_position",): ("{goes_es} el mejor clasificado en la liga", "the side placed higher in the league {goes_en}"),
+    ("extra_time", "better_league_position"): ("habrá prórroga y, si sigue igual, {goes_es} el mejor clasificado en la liga",
+                                               "there is extra time and, if it is still level, the side placed higher in the league {goes_en}"),
+}
+"""… and what a level aggregate does to a tie of two, after «Si el global queda igualado,» / "If the tie is level on aggregate,"."""
+TIERS: Final[dict[str, tuple[str, ...]]] = {
+    "es": ("primera", "segunda", "tercera", "cuarta", "quinta", "sexta", "séptima", "octava", "novena"),
+    "en": ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"),
+}
+
+
+def _rule(inp: NarrativeInput) -> tie_rules.TieRule | None:
+    rule = inp.tie.get("rule")
+    return rule if isinstance(rule, tie_rules.TieRule) else None
+
+
+def _by_code(inp: NarrativeInput, es: str, en: str) -> dict[str, dict[str, Any]] | None:
+    """A sentence of the code about the match itself, in both languages, on the lead's own fact."""
+    intro = next((f for f in inp.facts if f.code == "match_intro"), None)
+    if intro is None:
         return None
-    kind = inp.tie.get("kind")
-    one_match = kind in ("single_match", "replay") and told.legs in (None, 1)
+    return {lang: {"text": f"{text[0].upper()}{text[1:]}.", "refs": [intro.ref], "by": BY_CODE} for lang, text in (("es", es), ("en", en))}
+
+
+def _decided(inp: NarrativeInput) -> tuple[str, str] | None:
+    """What the tie decides, after «decide» / "decides": what its rules give (IA-504) or who plays the round after it."""
+    told = round_told(inp.tie)
+    words = None if told is None else told.words
+    if words is not None and words.decides_es is not None and words.decides_en is not None:
+        return words.decides_es, words.decides_en
+    after = inp.tie.get("next")
+    if after is None or (words is not None and words.last):
+        return None
+    return f"quién juega {after[0]}", f"who plays in {after[1]}"
+
+
+def decides_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-504: what the match's tie decides, as the code writes it from the competition's rules - {lang: sentence} - or None when they do not
+    say («La eliminatoria decide una plaza en la Serie A la próxima temporada.»). Only a match the packet knows to be the whole tie decides by
+    itself, and only of that one is it told what a draw does (``LEVEL_ONE``, IA-505)."""
+    told, rule, kind = round_told(inp.tie), _rule(inp), inp.tie.get("kind")
+    legs = rule.legs if rule is not None else None if told is None else told.legs
+    one_match = kind in ("single_match", "replay") and legs in (None, 1)
     es, en = ("El partido", "The match") if one_match else ("La eliminatoria" if kind in TIE_KINDS else "El cruce", "The tie")
-    return {"es": {"text": f"{es} decide {told.words.decides_es}.", "refs": [intro.ref], "by": BY_CODE},
-            "en": {"text": f"{en} decides {told.words.decides_en}.", "refs": [intro.ref], "by": BY_CODE}}
+    what = _decided(inp)
+    level = LEVEL_ONE.get(rule.level) if rule is not None and one_match else None
+    if what is None:
+        return None if level is None else _by_code(inp, *level)
+    also = ("", "") if level is None else (f"; {level[0]}", f"; {level[1]}")
+    return _by_code(inp, f"{es} decide {what[0]}{also[0]}", f"{en} decides {what[1]}{also[1]}")
+
+
+def level_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-505: what a level aggregate leads to in the second leg of a tie, as the code writes it from the competition's rules; None when they
+    do not say."""
+    rule = _rule(inp)
+    if rule is None or rule.legs != 2 or inp.tie.get("kind") != "second_leg" or rule.level not in LEVEL_TWO:
+        return None
+    es, en = (x.format(goes_es="gana" if rule.last else "pasa", goes_en="wins it" if rule.last else "goes through") for x in LEVEL_TWO[rule.level])
+    return _by_code(inp, f"si el global queda igualado, {es}", f"if the tie is level on aggregate, {en}")
+
+
+def divisions_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-505: the divisions of the two sides of a cup tie, when they are not the same."""
+    found = inp.tie.get("divisions")
+    if not isinstance(found, tuple) or max(found) > len(TIERS["es"]):
+        return None
+    (es_h, es_a), (en_h, en_a) = ((TIERS[lang][found[0] - 1], TIERS[lang][found[1] - 1]) for lang in ("es", "en"))
+    return _by_code(inp, f"{inp.home} juega en la {es_h} categoría y {inp.away}, en la {es_a}",
+                    f"{inp.home} plays in the {en_h} tier and {inp.away} in the {en_a}")
 
 
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
     last match of the stage (IA-372), which of them is already through to the next phase (IA-376), what its last match must give a side
-    to go through whatever the others do (IA-389), what the match would change in the table (IA-354), what a tie decides (IA-504) and
-    what each result of a second leg is worth (IA-339)."""
+    to go through whatever the others do (IA-389), what the match would change in the table (IA-354), the divisions of the sides of a cup
+    tie (IA-505), what a tie decides and what a draw does (IA-504, IA-505), what each result of a second leg is worth (IA-339) and what a
+    level aggregate leads to (IA-505)."""
     out = table_told(inp)
     last = last_told(inp)
     if last is not None:
@@ -2421,7 +2524,7 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     if rivals is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(rivals[lang]))
-    for told in (decides_told(inp), tie_told(inp)):
+    for told in (divisions_told(inp), decides_told(inp), tie_told(inp), level_told(inp)):
         if told is not None:
             for lang in ("es", "en"):
                 out[lang].append(dict(told[lang]))
@@ -5281,7 +5384,7 @@ def tie_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     """IA-339: what each result of this second leg does to the aggregate, as the code writes it - {lang: sentence} - or None when the
     story has no outlook of a second leg. With ``margin`` = the home side's goals minus the away side's today, the home side is ahead from
     ``ahead_from`` and the tie is level at ``level_at`` = ``ahead_from`` - 1; what a level aggregate leads to is the competition's own
-    rule and is not said."""
+    rule, told after it when its rulebook says it (``level_told``, IA-505)."""
     fact = next((f for f in inp.facts if f.code == "tie_outlook"), None)
     if fact is None:
         return None
@@ -5310,6 +5413,12 @@ def tie_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
               f"{away} necesita ganar por {_goals(lead + 1, 'es')} o más para quedar por delante.")
         en = (f"{keeps_en} {home} ahead on aggregate; a defeat by {_goals(lead, 'en')} levels the tie, and only a win by "
               f"{_goals(lead + 1, 'en')} or more puts {away} ahead.")
+    rule = _rule(inp)
+    if rule is not None and rule.level[:1] == ("away_goals",):  # IA-505: with the goals level, the away ones still tell the sides apart
+        for was, now in (("la eliminatoria queda igualada", "el global queda igualado"), ("deja la eliminatoria igualada", "deja el global igualado")):
+            es = es.replace(was, now)
+        for was, now in (("levels the tie", "levels the aggregate score"), ("a draw leaves it level", "a draw leaves the aggregate level")):
+            en = en.replace(was, now)
     return {lang: {"text": text, "refs": [fact.ref], "by": BY_CODE} for lang, text in (("es", es), ("en", en))}
 
 

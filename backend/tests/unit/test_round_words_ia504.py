@@ -96,7 +96,7 @@ def test_a_tie_that_gives_a_division_names_it() -> None:
 
 
 @pytest.mark.parametrize(("league", "season", "label", "es", "en", "decides"), [
-    (824, 2027, "Round of 32", "la ronda preliminar", "the preliminary round", None),  # the Emir Cup's, of 8 clubs
+    (824, 2027, "Round of 32", "la ronda preliminar", "the preliminary round", "quién juega los octavos de final"),  # the Emir Cup's, of 8 clubs
     (40, 2026, "Final", "la final del playoff de ascenso", "the final of the promotion play-offs", "una plaza en la Premier League la próxima temporada"),
     (78, 2026, "Final", "el playoff por una plaza en la Bundesliga", "the play-off for a place in the Bundesliga",
      "una plaza en la Bundesliga la próxima temporada"),
@@ -120,7 +120,7 @@ def test_what_a_tie_is(league: int, season: int, label: str, es: str, en: str, d
 
 
 @pytest.mark.parametrize(("league", "season", "label"), [
-    (39, 2026, "Regular Season - 3"), (2, 2026, "League Stage - 4"), (2, 2026, "Round of 16"), (2, 2026, "Final"), (143, 2026, "Round of 32"),
+    (39, 2026, "Regular Season - 3"), (2, 2026, "League Stage - 4"), (2, 2026, "Round of 16"), (97, 2026, "Final"), (143, 2026, "Round of 32"),
     (262, 2026, "Apertura - Final"), (239, 2026, "Clausura - Final"), (128, 2026, "Clausura - Semi-finals"), (103, 2026, "Regular Season - 30"),
     (1168, 2026, "Final"), (None, 2026, "Final"), (40, None, "Final"), (40, 2026, None), (40, 2026, " "),
 ])
@@ -262,7 +262,7 @@ def test_what_the_tie_decides_is_the_codes_to_tell(x: un.NarrativeInput, es: str
 
 
 def test_nothing_is_decided_without_a_rule_that_says_it() -> None:
-    for x in (of(72, 2026, "Final"), of(253, 2026, "Final"), of(2, 2026, "Final"), of(39, 2026, "Regular Season - 3")):
+    for x in (of(72, 2026, "Final"), of(253, 2026, "Final"), of(97, 2026, "Final"), of(39, 2026, "Regular Season - 3")):
         assert un.decides_told(x) is None
 
 

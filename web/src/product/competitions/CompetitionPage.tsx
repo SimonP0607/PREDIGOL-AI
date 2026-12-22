@@ -332,9 +332,7 @@ export function MatchItem({ m }: { m: MatchSummary }) {
       <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
         {formatKickoff(m.kickoff_at)}
         {m.round ? (
-          <span className="block text-subtle-foreground">
-            {matchRound(m, m.competition.name)}
-          </span>
+          <span className="block text-subtle-foreground">{matchRound(m, m.competition.name)}</span>
         ) : null}
       </span>
       <span className="min-w-0 flex-1 space-y-0.5 text-sm">
