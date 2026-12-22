@@ -126,6 +126,19 @@ describe("the phase table's marks (UX-325)", () => {
     expect(html).not.toContain("según el reglamento");
   });
 
+  test("won, drawn and lost go by the card's own width, and no team's name is cut (UX-346)", async () => {
+    const html = await renderPage(
+      <TableExcerpt competitionId={104} teamId={123} teamName="Equipo 23" matches={[]} />,
+      (c) => c.setQueryData(["v1", "standings", "104", "newest"], { status: "ok", data: table }),
+    );
+    // in the header and in every row
+    const cells = html.match(/hidden @\[22rem\]:table-cell/g)?.length ?? 0;
+    expect(cells).toBe(3 * (html.match(/<tr/g)?.length ?? 0));
+    expect(html).toContain("@container");
+    expect(html).not.toContain("sm:table-cell");
+    expect(html).not.toContain("truncate");
+  });
+
   // UX-326 (IA-391): a table whose zones were read with the season's rules paints them, never the provider's words
   const reviewedRow = (
     rank: number,
