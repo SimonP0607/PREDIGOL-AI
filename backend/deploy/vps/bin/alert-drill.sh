@@ -25,7 +25,7 @@ set -Eeuo pipefail
 . "$(dirname "$0")/alerts_lib.sh"
 
 # One line per (key, severity) that the scripts can raise, with the text they would send and sample values in place of the counts. tests/unit/test_owner_simulacros_doc.py
-# keeps this table in step with the alert_set calls of healthcheck.sh, alerts_checks.sh, security-alerts.sh and incident-dump.sh: a key or a severity that the scripts
+# keeps this table in step with the alert_set calls of healthcheck.sh, alerts_checks.sh, security-alerts.sh (and its ssh part) and incident-dump.sh: a key or a severity that the scripts
 # raise and this table lacks, or a text that the scripts would not send, fails that test. "<nombre>" and "{nombre}" are the five services.
 drill_table() {
   cat << 'TABLE'
@@ -64,6 +64,7 @@ provider.subscription|SEV2|la suscripción de API-Football vence en 9 días y 23
 raw.full|SEV2|la última pasada completa del RAW fue hace 6 días
 raw.sync|SEV2|el almacén RAW se copió fuera del servidor por última vez hace 14 h
 restore.test|SEV2|el último ensayo de restauración falló
+ssh.login|SEV1|acceso al servidor fuera de lo normal: entró alguien desde una red nueva (45.12.x.x) a las 22:14 (hora de Colombia). Si no fuiste tú, Guía 5
 svc.<nombre>|SEV1|el contenedor {nombre} no está sano (parado)
 svc.<nombre>.loop|SEV1|el contenedor {nombre} se ha reiniciado 4 veces en 12 min
 tls.origin|SEV1|el certificado caduca en 5 días
@@ -84,8 +85,8 @@ RECORD=(
   admin.denied:SEV2 api.login:SEV1 auth.bruteforce:SEV2 auth.locked:SEV3 auth.newdevice:SEV2 auth.privileged:SEV1 auth.privileged:SEV2
   backup.local:SEV2 backup.locks:SEV1 backup.offsite:SEV2 config.drift:SEV2 db.connections:SEV2 disk.forecast:SEV2 disk.usage:SEV1 disk.usage:SEV2
   host.resources:SEV2 incidents.dump:SEV3 ingest.live:SEV2 ingest.runs:SEV2 picks.review:SEV3 picks.unsettled:SEV2 pitr.backup:SEV2 pitr.test:SEV2
-  pitr.wal:SEV1 provider.quota:SEV2 provider.subscription:SEV2 raw.full:SEV2 raw.sync:SEV2 restore.test:SEV2 svc.api:SEV1 svc.api.loop:SEV1 tls.origin:SEV2
-  web.degraded:SEV2 web.errors5xx:SEV2 web.health:SEV1 web.login:SEV1 worker.heartbeat:SEV1
+  pitr.wal:SEV1 provider.quota:SEV2 provider.subscription:SEV2 raw.full:SEV2 raw.sync:SEV2 restore.test:SEV2 ssh.login:SEV1 svc.api:SEV1 svc.api.loop:SEV1
+  tls.origin:SEV2 web.degraded:SEV2 web.errors5xx:SEV2 web.health:SEV1 web.login:SEV1 worker.heartbeat:SEV1
 )
 
 expanded_table() {  # the table with "<nombre>" turned into each of the five services

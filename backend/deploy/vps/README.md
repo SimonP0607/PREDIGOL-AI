@@ -224,7 +224,9 @@ recordatorio cada hora mientras un SEV1 siga abierto y UN mensaje de «recuperad
 una vuelta atrás no cuentan. Cada problema es un incidente del registro (`state/incidents.jsonl`, que el temporizador de 10
 minutos copia a `audit.incident_events`, para que viaje en las copias de la base). `security-alerts.sh` suma lo que sale de la
 auditoría de la aplicación y del registro de Caddy: picos de inicios de sesión fallidos, cuentas en espera, un administrador
-desde un dispositivo nuevo, cambios de rol o de contraseña de otra cuenta y picos de 401 y 403 en las rutas de administración.
+desde un dispositivo nuevo, cambios de rol o de contraseña de otra cuenta y picos de 401 y 403 en las rutas de administración; y
+lo que sale del diario de `sshd`: una entrada al servidor desde una red que nunca se había usado, sin llave o con un usuario que
+no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan).
 Un aviso que no puede evaluarse (la base no contesta) no cierra los que ya estaban abiertos. La lista completa y qué hacer
 ante cada uno: `docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`.
 
@@ -427,6 +429,15 @@ en `127.0.0.1:55432`, sin tocar la base en marcha.
   * sesiones de 7 días (24 h para administradores) con caducidad por inactividad y revocación;
   * historial de accesos en Perfil → Seguridad.
 * **Base de datos:** un rol por servicio y ninguno superusuario (§1).
+* **Contenedores (SEG-015):**
+  * la API, el worker, el mensajero, la web y los de un solo uso corren sin ninguna capacidad del núcleo (`cap_drop: ALL`) ni forma de ganarla
+    (`no-new-privileges`). Caddy conserva una, la de abrir los puertos 80 y 443. PostgreSQL arranca como root para preparar su carpeta y sigue
+    con las de Docker;
+  * Caddy y la web están en la red `front`, donde solo alcanzan la API. PostgreSQL está en la otra (`default`), con la API, el worker, el
+    mensajero y las órdenes sueltas: desde la web nadie puede ni abrirle una conexión;
+  * la API y el mensajero no reciben las claves de API-Football, The Odds API, Exa ni Anthropic: solo las usa el worker. Cada uno recibe de
+    `app.env` los secretos que necesita (`x-worker-only` en el compose), y una prueba falla si uno nuevo no dice quién lo usa;
+  * Caddy va fijado por versión y huella, y Dependabot propone la siguiente. Subirla recrea Caddy: un par de segundos sin web.
 * **Cabeceras:** HSTS de un año; CSP (este origen, Google Fonts y `media.api-sports.io`); sin incrustar.
 * **Funciones de servidor de la web (R02):** en `/_serverFn/*` Caddy solo deja pasar una llamada de la propia app (cabecera `x-tsr-serverFn: true`,
   sin `Sec-Fetch-Mode: navigate`, sin pedir `text/html`); lo demás recibe un 403 vacío con CSP `default-src 'none'`. Es un filtro, no
@@ -520,7 +531,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
-| `bin/security-alerts.sh`, `security_alerts_sql.sh` | avisos de seguridad que salen de la auditoría de la aplicación y del registro de Caddy; las consultas solo cuentan y listan ids, nunca correos ni direcciones |
+| `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy y del diario de `sshd`; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |
 | `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto |
 | `bin/incident.sh`, `incident-dump.sh` | el registro de incidentes: la pluma del dueño (`predigolctl incident`) y su copia a la base cada 10 minutos |
 | `bin/alert-test.sh`, `alert-drill.sh`, `../../scripts/sentry_drill.py` | probar el camino de los avisos: un mensaje de prueba, los simulacros de cada aviso y el error inventado a Sentry |

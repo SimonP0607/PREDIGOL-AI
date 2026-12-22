@@ -64,6 +64,8 @@ NAMES_IT = {
 
 IMPORTS: dict[str, dict[str, str]] = {
     "fbi.knowledge": {
+        "api/services/center.py": "the page of a competition (IA-503): who has scored, assisted and been booked in the season, counted from its "
+                                  "finished matches by the pure reading of the events (fbi.knowledge.season_leaders); it writes nothing",
         "api/services/knowledge.py": "the page of a match: only the pure layers (the names of the layers, the version of the rules, the wait "
                                      "before a match is put together) - it imports nothing that writes",
         "ingestion/match_knowledge.py": "the worker's job: a pass of the builder as a run of the ledger",
@@ -283,11 +285,14 @@ def test_no_file_allowed_to_read_it_is_a_prematch_reader() -> None:
 
 
 def test_the_package_depends_on_nothing_of_ours_but_the_sides() -> None:
-    """It is read by the page, the job and the command and must never need them back: no model, no pick, no packet, no provider."""
+    """It is read by the page, the job and the command and must never need them back: no model, no pick, no packet, no provider. IA-503: the count
+    of a season's scorers asks the one normalisation of a name (standard library, no table) whether two names are of one man."""
+    names = {"knowledge/season_leaders.py": ("fbi.people.identity.names",)}
     files = python_files(SRC / "knowledge")
     assert len(files) >= 5, files
     for path in files:
-        assert not strays(path, "fbi.knowledge", "fbi.people.sides"), f"{rel(path)} imports {strays(path, 'fbi.knowledge', 'fbi.people.sides')}"
+        allowed = ("fbi.knowledge", "fbi.people.sides", *names.get(rel(path), ()))
+        assert not strays(path, *allowed), f"{rel(path)} imports {strays(path, *allowed)}"
 
 
 def test_the_job_reaches_the_ledger_and_the_package_and_nothing_else() -> None:

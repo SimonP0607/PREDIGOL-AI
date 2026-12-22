@@ -216,5 +216,22 @@ rm -f "$STATE/incidents.jsonl"; eq "$(incident_lines | wc -l | tr -d ' ')" 0 "17
 : > "$STATE/incidents.jsonl"; _incident_append '{"a":1}'
 eq "$(cat "$STATE/incidents.jsonl")" '{"a":1}' "17 an empty file gets no blank line before the first one"
 
+# 18. `tell`: the text itself is the news (ssh.login), so a new one is told while the alert is open; without it, the text changes in silence (2)
+tell() { export ALERTS_NOW=$1; alerts_begin; alert_set ssh.login SEV1 "$2" tell; alerts_end; }   # tell <epoch> <text>
+t6=$(date -u -d '2026-10-27 10:00:00' +%s)
+rm -f "$T/sent" "$STATE/incidents.jsonl" "$STATE/alerts.json" "$STATE/incident.seq"
+tell "$t6" "entró uno"; tell $((t6 + 300)) "entró uno"
+eq "$(sent)" 1 "18 tell: the same text is told once"
+tell $((t6 + 600)) "entró otro"
+eq "$(lastmsg)" "[SEV1] ssh.login: entró otro (INC-$Y-001)" "18 tell: a new text is told at once, in the same incident"
+eq "$(jq -r '[.event, .text] | join(" ")' "$STATE/incidents.jsonl" | paste -sd'|')" "open entró uno|update entró otro" "18 tell: and the register keeps both"
+eq "$(jq -r '."ssh.login".last_sent' "$STATE/alerts.json")" "$((t6 + 600))" "18 tell: the hour of the reminder starts again"
+touch "$T/fail"; tell $((t6 + 900)) "entró un tercero"; rm -f "$T/fail"
+eq "$(sent)" 2 "18 tell: the channel is down"
+tell $((t6 + 1200)) "entró un tercero"
+eq "$(lastmsg)" "[SEV1] ssh.login: entró un tercero (INC-$Y-001)" "18 tell: and it is told when the channel is back"
+tell $((t6 + 1500)) "entró un tercero"; eq "$(sent)" 3 "18 tell: once"
+eq "$(grep -c '"event":"update"' "$STATE/incidents.jsonl")" 2 "18 tell: one update per text, not one per attempt"
+
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

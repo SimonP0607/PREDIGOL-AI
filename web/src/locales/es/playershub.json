@@ -41,9 +41,9 @@
     },
     "ties": "A igualdad, comparten puesto.",
     "per90Rule": "En «Por 90 minutos» y en la valoración solo entran quienes suman {n} minutos o más.",
-    "providerOnly": "Goles, asistencias y amarillas son las listas del proveedor: solo en total.",
+    "providerOnly": "Goles, asistencias y amarillas son de toda la temporada: solo en total.",
     "none": "Esta competición no publica estadísticas por jugador en esta temporada.",
-    "noneMore": "Se muestran los goles, las asistencias y las amarillas que da el proveedor; lo que no llega no se pinta como 0.",
+    "noneMore": "Se muestran los goles, las asistencias y las amarillas de los partidos; lo que no llega no se pinta como 0.",
     "empty": "Todavía no hay líderes en esta competición."
   },
   "squad": {

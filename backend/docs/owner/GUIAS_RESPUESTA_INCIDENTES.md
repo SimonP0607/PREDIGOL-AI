@@ -54,6 +54,7 @@ hora hasta que se arregle.
 | `admin.denied` (SEV2) | Más de 20 respuestas 401/403 en rutas de administrador en 10 min | 7; si llega con `auth.newdevice` o `auth.privileged`: 4 |
 | `auth.bruteforce` (SEV2), `auth.locked` (SEV3) | Muchos inicios de sesión fallidos; cuentas en espera | 7 |
 | `config.drift` (SEV2) | Cambió la configuración sin un despliegue | 5 (si fue un cambio tuyo, ver la guía) |
+| `ssh.login` (SEV1) | Alguien entró al servidor (a la máquina, no a la web) desde una red que nunca se había usado, sin llave o con un usuario que no es root; o cambió la lista de llaves que pueden entrar | **5** si no fuiste tú ni una sesión que trabaja para ti (con una VPN nueva o desde otra ciudad es normal que llegue una vez) |
 | `host.resources` (SEV2) | CPU «robada» por el proveedor, o memoria agotada | 1; si es sostenido y no lo explica nada: 5 |
 | `ingest.live`, `ingest.runs`, `provider.quota` (SEV2) | Captura en vivo parada, ejecuciones fallidas, cuota del proveedor | 8 |
 | `provider.subscription` (SEV2; **SEV1** si ya venció o no está activa) | La suscripción de API-Football vence en menos de 10 días (prepago sin renovación automática): renuévala en su panel (`OPS_008_VENCIMIENTO_API_FOOTBALL.md`) | 8 |
@@ -327,10 +328,10 @@ nueva en un chat, un correo o una nota compartida · «limpiar» logs.
 
 ## Guía 5 · El servidor está comprometido
 
-**Avisos:** `config.drift` que no explica un cambio tuyo · `api.login` (SEV1: el inicio de sesión no se exige) ·
-`host.resources` sostenido sin motivo · un aviso de abuso de Contabo · o lo ves tú: una llave SSH o un usuario que no
-pusiste, un proceso, contenedor o puerto desconocidos, una tarea programada nueva, ficheros cambiados, un gasto de
-cuota en un proveedor que no explicas.
+**Avisos:** `ssh.login` (SEV1) si no fuiste tú · `config.drift` que no explica un cambio tuyo · `api.login` (SEV1: el inicio
+de sesión no se exige) · `host.resources` sostenido sin motivo · un aviso de abuso de Contabo · o lo ves tú: una llave SSH o un
+usuario que no pusiste, un proceso, contenedor o puerto desconocidos, una tarea programada nueva, ficheros cambiados, un
+gasto de cuota en un proveedor que no explicas.
 
 **Si es `config.drift` y el cambio fue de un despliegue o de un paso del plan de seguridad que conoces,** no es un incidente: el aviso
 nombra los ficheros (nunca su contenido) y se cierra cuando se vuelve a tomar la línea base al terminar ese paso. El
