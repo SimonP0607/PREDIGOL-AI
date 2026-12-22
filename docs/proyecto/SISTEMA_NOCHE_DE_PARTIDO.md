@@ -13,7 +13,7 @@ recorre lo que ya existía, y agregó nueve pantallas aprobadas.
 | --- | --- | --- |
 | Color y superficies | `web/src/styles.css` (`@theme` y variables) | Fondo nocturno, tres superficies (`card`, `elevated`, `popover`), verde de campo (`pitch`) como escena, dorado (`gold`) solo para lo que PrediGol recomienda. Estados: `positive`, `negative`, `warning`, `info`, cada uno con su versión `-soft` |
 | Radios | `--radius-chip` 8 px, `-field` 12, `-control` 14, `-card` 16, `-feature` 20, `-sheet` 24 | Un radio por papel; no se mezclan |
-| Tipografía | Archivo variable (títulos y cifras), IBM Plex Sans (texto), IBM Plex Mono (referencias) | Servidas por PrediGol, con respaldo ajustado (`size-adjust`). Ningún texto bajo 12 px (prueba e2e) |
+| Tipografía | Archivo variable (títulos y cifras), IBM Plex Sans (texto), IBM Plex Mono (referencias) | Servidas por PrediGol; mientras llega Archivo se dibuja con Arial, que mide lo mismo. Archivo va en su ancho normal con todos los pesos, y cada otro ancho tiene su corte: 92 % en el nombre de un equipo y 118 % en el título de una pantalla. Un ancho nuevo pide el suyo (`web/scripts/archivo-cuts.py`, UX-370). Ningún texto bajo 12 px (prueba e2e) |
 | Cifras | `web/src/lib/i18n/format.ts` | Un solo formateador de cuotas (`formatOdds`: decimal, americano o fraccional según el ajuste del lector) y uno de hora (`web/src/lib/time.ts`: 24 h o 12 h). Cambian cómo se escribe, nunca el valor |
 | Movimiento | `web/src/product/shared/motion.ts`, `data-motion` en `<html>` | Se respeta «reducir movimiento» del sistema y el ajuste del lector; las cifras no cuentan hacia arriba |
 

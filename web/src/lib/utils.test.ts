@@ -46,7 +46,7 @@ describe("cn() and the design system's own utilities", () => {
 
 describe("the typefaces", () => {
   test("titles and figures are drawn in Archivo, served from PrediGol", () => {
-    expect(css).toContain('@import "@fontsource-variable/archivo/wdth.css";');
+    expect(css).toContain('@import "@fontsource-variable/archivo/wght.css";');
     expect(css).toMatch(/--font-display:\s+"Archivo Variable", "Archivo", Arial,/);
     expect(css).not.toContain("fonts.googleapis.com/css");
   });
