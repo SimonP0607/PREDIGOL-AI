@@ -250,3 +250,66 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
     });
   });
 });
+
+/** What the provider calls «Cup», «Super Cup» or «FA Cup» is a dozen competitions: each by its country (IA-511). */
+describe("a country's competition named with a common noun", () => {
+  test("in its badge, in a match and in a list, by its country", () => {
+    const answer = {
+      data: [
+        { id: 242, name: "Cup", country: "Belgium" },
+        { id: 1, competition: { id: 196, name: "Super Cup", country: "Spain" }, round: "Final" },
+        { competition_name: "FA Cup", competition_country: "Scotland" },
+        { competition: "FA Cup", country: "South-Korea" },
+        { kind: "competition", label: "Super Cup", sublabel: "Italy" },
+        { id: 111, name: "Feminine Division 1", country: "France" },
+      ],
+    };
+    expect(nationsInWords(structuredClone(answer)).data).toEqual([
+      { id: 242, name: "Copa de Bélgica", country: "Belgium" },
+      {
+        id: 1,
+        competition: { id: 196, name: "Supercopa de España", country: "Spain" },
+        round: "Final",
+      },
+      { competition_name: "Copa de Escocia", competition_country: "Scotland" },
+      { competition: "Copa de Corea", country: "South-Korea" },
+      { kind: "competition", label: "Supercopa de Italia", sublabel: "Italy" },
+      { id: 111, name: "Première Ligue femenina", country: "France" },
+    ] as never);
+    setLocale("en");
+    expect(nationsInWords(structuredClone(answer)).data.slice(0, 3)).toEqual([
+      { id: 242, name: "Belgian Cup", country: "Belgium" },
+      {
+        id: 1,
+        competition: { id: 196, name: "Spanish Super Cup", country: "Spain" },
+        round: "Final",
+      },
+      { competition_name: "Scottish Cup", competition_country: "Scotland" },
+    ] as never);
+  });
+
+  test("one with a name of its own keeps it, and so does the noun without its country", () => {
+    const rows = [
+      { name: "FA Cup", country: "England" },
+      { name: "Serie A", country: "Italy" },
+      { name: "Coupe de France", country: "France" },
+      { competition: "Super Cup" },
+      { name: "Belgrano", country: "Argentina" },
+    ];
+    expect(nationsInWords(structuredClone(rows))).toEqual(rows);
+  });
+
+  test("the continental ones under the name they have today", () => {
+    expect(
+      nationsInWords([
+        { name: "UEFA Europa Conference League", country: "World" },
+        { name: "CONCACAF Champions League", country: "World" },
+        { competition: "UEFA Champions League Women" },
+      ]),
+    ).toEqual([
+      { name: "UEFA Conference League", country: "World" },
+      { name: "Copa de Campeones de la Concacaf", country: "World" },
+      { competition: "Champions League femenina" },
+    ]);
+  });
+});

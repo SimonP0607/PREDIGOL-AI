@@ -168,9 +168,28 @@ export function nationName(name: string | null | undefined): string | null {
  * reader's language. Null for a competition that keeps its own name («Serie A», «UEFA Champions League»).
  */
 export function tournamentName(name: string | null | undefined): string | null {
-  const key = (name ?? "")
+  const key = nameKey(name);
+  return key ? translateOr(`matches.tournament.${key}`, "") || null : null;
+}
+
+/**
+ * A country's competition the provider names with a common noun («Cup», «Super Cup», «League Cup», the «FA Cup» of Scotland) or as it no
+ * longer is («Feminine Division 1»): «Copa de Bélgica», «Supercopa de España» (IA-511). By country and name, because the noun alone is
+ * a dozen competitions. Null for the ones that have a name of their own.
+ */
+export function domesticName(
+  name: string | null | undefined,
+  country: string | null | undefined,
+): string | null {
+  const key = nameKey(name);
+  const where = nameKey(country);
+  return key && where ? translateOr(`matches.domestic.${where}.${key}`, "") || null : null;
+}
+
+/** «Division Profesional - Apertura» -> «division_profesional_apertura», the key of a name in the dictionary. */
+function nameKey(name: string | null | undefined): string {
+  return (name ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
-  return key ? translateOr(`matches.tournament.${key}`, "") || null : null;
 }

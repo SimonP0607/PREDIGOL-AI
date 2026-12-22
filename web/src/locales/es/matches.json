@@ -124,7 +124,101 @@
     "fifa_club_world_cup": "Mundial de Clubes",
     "fifa_intercontinental_cup": "Copa Intercontinental",
     "uefa_super_cup": "Supercopa de Europa",
-    "conmebol_recopa": "Recopa Sudamericana"
+    "conmebol_recopa": "Recopa Sudamericana",
+    "uefa_europa_conference_league": "UEFA Conference League",
+    "uefa_champions_league_women": "Champions League femenina",
+    "concacaf_champions_league": "Copa de Campeones de la Concacaf",
+    "caf_confederation_cup": "Copa Confederación de la CAF"
+  },
+  "domestic": {
+    "argentina": {
+      "super_copa": "Supercopa Argentina",
+      "super_copa_international": "Supercopa Internacional",
+      "trofeo_de_campeones_de_la_superliga": "Trofeo de Campeones"
+    },
+    "austria": {
+      "cup": "Copa de Austria"
+    },
+    "belgium": {
+      "cup": "Copa de Bélgica",
+      "super_cup": "Supercopa de Bélgica"
+    },
+    "brazil": {
+      "copa_do_brasil": "Copa do Brasil",
+      "paulista_a1": "Paulistão"
+    },
+    "chile": {
+      "super_cup": "Supercopa de Chile"
+    },
+    "egypt": {
+      "cup": "Copa de Egipto",
+      "league_cup": "Copa de la Liga de Egipto",
+      "super_cup": "Supercopa de Egipto",
+      "second_league": "Segunda División"
+    },
+    "england": {
+      "fa_wsl": "Women's Super League",
+      "league_cup": "EFL Cup"
+    },
+    "france": {
+      "feminine_division_1": "Première Ligue femenina"
+    },
+    "germany": {
+      "super_cup": "Supercopa de Alemania"
+    },
+    "italy": {
+      "super_cup": "Supercopa de Italia",
+      "serie_a_women": "Serie A femenina"
+    },
+    "japan": {
+      "emperor_cup": "Copa del Emperador",
+      "j_league_cup": "Copa de la J.League"
+    },
+    "netherlands": {
+      "super_cup": "Supercopa de los Países Bajos"
+    },
+    "paraguay": {
+      "division_profesional_apertura": "Primera División · Apertura",
+      "division_profesional_clausura": "Primera División · Clausura"
+    },
+    "portugal": {
+      "super_cup": "Supercopa de Portugal"
+    },
+    "qatar": {
+      "emir_cup": "Copa del Emir",
+      "second_division": "Segunda División"
+    },
+    "saudi_arabia": {
+      "division_1": "Segunda División",
+      "king_s_cup": "Copa del Rey de Arabia Saudí",
+      "super_cup": "Supercopa de Arabia Saudí"
+    },
+    "scotland": {
+      "challenge_cup": "Scottish Challenge Cup",
+      "fa_cup": "Copa de Escocia",
+      "league_cup": "Copa de la Liga de Escocia"
+    },
+    "south_korea": {
+      "fa_cup": "Copa de Corea"
+    },
+    "spain": {
+      "super_cup": "Supercopa de España"
+    },
+    "turkey": {
+      "super_cup": "Supercopa de Turquía"
+    },
+    "united_arab_emirates": {
+      "division_1": "Segunda División",
+      "league_cup": "Copa de la Liga de EAU",
+      "presidents_cup": "Copa del Presidente de EAU",
+      "super_cup": "Supercopa de EAU"
+    },
+    "uruguay": {
+      "super_copa": "Supercopa de Uruguay"
+    },
+    "usa": {
+      "nwsl_women": "NWSL"
+    }
   },
   "category": {
     "league": "Ligas",
