@@ -154,6 +154,19 @@ def test_0145_builds_nothing_then_the_search_finds_by_three_passes_and_goes_back
         assert (renamed.label, renamed.matched) == ("Atlético Corregido", "Atlético Ejemplo")
         c.rollback()
 
+        # IA-506: a club the provider files under two ids is one hit, the one that plays, and its matches are those of both
+        twin = c.execute("INSERT INTO core.teams (provider_team_id, name, country) VALUES (9204, 'Atletico Ejemplo', 'Ejemplandia') "
+                         "RETURNING id").fetchone()
+        assert twin
+        abroad = c.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at) "
+                           "SELECT 9302, competition_season_id, away_team_id, %s, now() - interval '500 days' FROM core.fixtures WHERE id = %s "
+                           "RETURNING id", (twin[0], ids["fixture"])).fetchone()
+        assert abroad
+        c.execute("REFRESH MATERIALIZED VIEW core.search_entries")
+        found = service.build(c, "atletico ejemplo").groups
+        assert [h.id for h in found.teams.items] == [ids["atletico"]] and [f.id for f in found.fixtures.items] == [ids["fixture"], abroad[0]]
+        c.rollback()
+
         words = service.build(c, "jai rod")
         assert words.groups.players.items[0].id == ids["player"]
         assert words.groups.players.items[0].match == "palabras"
