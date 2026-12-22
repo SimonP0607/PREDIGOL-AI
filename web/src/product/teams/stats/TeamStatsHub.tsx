@@ -77,7 +77,7 @@ function Controls({
 }) {
   return (
     <div
-      className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+      className="flex min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
       data-testid="stats-controls"
     >
       <ChipChoice
@@ -100,10 +100,11 @@ function Controls({
         }))}
       />
       {entity.available_competitions.length > 1 ? (
-        <label className="flex min-h-11 items-center gap-2 text-small text-muted-foreground">
+        <label className="flex min-h-11 min-w-0 max-w-full items-center gap-2 text-small text-muted-foreground">
           <span>{t("stats.competitionLabel")}</span>
+          {/* «World Cup - Qualification South America 2026» is wider than a phone: the list says it whole */}
           <select
-            className="min-h-11 rounded-lg border border-border bg-elevated px-2 text-foreground"
+            className="min-h-11 min-w-0 max-w-full truncate rounded-lg border border-border bg-elevated px-2 text-foreground"
             value={season ?? entity.competition.competition_season_id}
             onChange={(e) => onSeason(Number(e.target.value))}
           >

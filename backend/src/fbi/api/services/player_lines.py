@@ -6,6 +6,9 @@ with one rule for every reader of a sheet (``fbi.people.player_sheet``, BE-125):
 records. Here the evidence is the match itself, not its season: the counter is recorded when someone in this match has a value of it. It
 is the strict side of the rule - what it fills, the season's reading fills too - and it asks the database for nothing.
 
+The goals a goalkeeper let in are not one of those (``fbi.people.player_sheet``, UX-355): the provider leaves them empty also when his
+team lost. Where it does, they are the rival's in the score, when the goal was his the whole match, and not measured otherwise.
+
 Never filled: the rating and the minutes; the extras (offsides, penalties), which the provider sends apart; the line of a man who did
 not play; a team sheet without detail (nobody has passes); and a counter nobody in the match has.
 """
@@ -37,13 +40,33 @@ class _Sheet:
     counts: Mapping[str, float | None]
 
 
-def player_lines(rows: Sequence[Mapping[str, Any]], *, fixture_id: int, kickoff_at: datetime) -> list[PlayerLine]:
-    """The rows of ``repositories.center.PLAYER_STATS`` as the contract's lines, with the empty counters that are a 0 filled. Pure."""
+def _let_in(rows: Sequence[Mapping[str, Any]], score: tuple[int, int] | None) -> dict[int, int | None]:
+    """What each goalkeeper who played let in by the score (home, away), by his provider id; None: not measured."""
+    on = [r for r in rows if (r["minutes"] or 0) > 0]
+    out: dict[int, int | None] = {}
+    for side, rival in (("home", 1), ("away", 0)):
+        mine = [r for r in on if r["side"] == side]
+        keepers = [r for r in mine if ps.keeps_goal(r["position_played"])]
+        for r in keepers:
+            out[int(r["provider_player_id"])] = ps.let_in(score[rival] if score else None, minutes=int(r["minutes"]), keepers=len(keepers),
+                                                          longest=max(int(x["minutes"]) for x in mine))
+    return out
+
+
+def player_lines(rows: Sequence[Mapping[str, Any]], *, fixture_id: int, kickoff_at: datetime,
+                 score: tuple[int, int] | None = None) -> list[PlayerLine]:
+    """The rows of ``repositories.center.PLAYER_STATS`` as the contract's lines, with the empty counters that are a 0 filled and, from
+    ``score`` (home, away), the goals a goalkeeper let in. Pure."""
     sheets = [_Sheet(fixture_id, str(r["side"]), kickoff_at, {stored: r[name] for name, stored in COUNTERS.items()}) for r in rows]
     detailed = ps.detailed_sides(sheets)
     recorded = ps.first_matches(sheets, detailed)
+    kept = _let_in(rows, score)
     out: list[PlayerLine] = []
     for r, sheet in zip(rows, sheets, strict=True):
-        zeros = ps.zeros(sheet, detailed, recorded) if (r["minutes"] or 0) > 0 else {}
-        out.append(PlayerLine(**{**r, **{name: 0 for name, stored in COUNTERS.items() if stored in zeros}}))
+        pid = int(r["provider_player_id"])
+        zeros = ps.zeros(sheet, detailed, recorded, keeper=pid in kept) if (r["minutes"] or 0) > 0 else {}
+        filled: dict[str, int | None] = {name: 0 for name, stored in COUNTERS.items() if stored in zeros}
+        if pid in kept and r["goals_conceded"] is None:
+            filled["goals_conceded"] = kept[pid]
+        out.append(PlayerLine(**{**r, **filled}))
     return out

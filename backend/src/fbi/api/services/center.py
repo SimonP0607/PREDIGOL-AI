@@ -110,6 +110,16 @@ def lineups_reason(kickoff_at: datetime, status_group: str, at: datetime) -> tup
     return ("The provider has not published the line-ups yet.", "lineups_not_published")
 
 
+def _score(fx: Row, states: list[LiveState]) -> tuple[int, int] | None:
+    """(home, away): the stored result or, while the match is played, its newest state of the fixture feed; None without either."""
+    if fx["goals_home"] is not None and fx["goals_away"] is not None:
+        return int(fx["goals_home"]), int(fx["goals_away"])
+    if fx["status_group"] != "live":
+        return None
+    now_at = next((s for s in states if s.source == "fixture_feed"), None)
+    return None if now_at is None or now_at.goals_home is None or now_at.goals_away is None else (now_at.goals_home, now_at.goals_away)
+
+
 def _clean(row: Row, drop: tuple[str, ...] = ()) -> Row:
     return {k: v for k, v in row.items() if k not in drop}
 
@@ -151,7 +161,6 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         players_by_side.setdefault(side, []).append(
             LineupPlayer(**r, season=seasons.get((r["provider_player_id"], team_of.get(side)))))
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
-    lines = player_lines(fetch_all(conn, repo.PLAYER_STATS, f), fixture_id=fixture_id, kickoff_at=fx["kickoff_at"])
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
                 for r in absence_rows]
     absences = _with_importance(absences)
@@ -172,6 +181,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         provider_league_id=sit.get("provider_league_id"), neutral=bool(sit.get("is_neutral")), rule=rule)
     h2h = [H2HMatch(**r) for r in head.as_api()]
     states = [LiveState(**r) for r in fetch_all(conn, repo.LIVE_STATES, f)]
+    lines = player_lines(fetch_all(conn, repo.PLAYER_STATS, f), fixture_id=fixture_id, kickoff_at=fx["kickoff_at"],
+                         score=_score(fx, states))
     since = fx["kickoff_at"] - timedelta(minutes=30)
     quotes = [LiveQuote(**r) for r in fetch_all(conn, repo.LIVE_LATEST_QUOTES, {"f": fixture_id, "since": since})]
     quotes.sort(key=lambda q: (q.market_key is None, q.market_key or "", q.provider_bet_id, q.line, q.selection))

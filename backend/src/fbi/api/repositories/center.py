@@ -7,12 +7,13 @@ from fbi.core import match_state
 FIXTURE = """
 SELECT f.id, f.kickoff_at, f.status_group, f.round, f.competition_season_id, f.home_team_id, f.away_team_id,
        th.name AS home, ta.name AS away, th.provider_team_id AS home_pid, ta.provider_team_id AS away_pid,
-       cs.season, c.provider_league_id, c.country AS competition_country
+       cs.season, c.provider_league_id, c.country AS competition_country, r.goals_home, r.goals_away
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
+  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
  WHERE f.id = %(f)s
 """
 
