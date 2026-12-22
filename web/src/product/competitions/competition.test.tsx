@@ -370,6 +370,20 @@ describe("leaders and coverage", () => {
     expect(out).toContain("Fuente: los líderes que publica el proveedor");
   });
 
+  test("a list counted from the matches says how many, and the goals nobody is named for", async () => {
+    const list = reference.leaders.data[0];
+    if (!list) throw new Error("no list");
+    const counted = (unnamed: number): CompetitionReference => ({
+      ...reference,
+      leaders: { ...reference.leaders, data: [{ ...list, matches: 294, unnamed }] },
+    });
+    const out = await html(<LeadersTab reference={counted(12)} />);
+    expect(out).toContain("Contados por PrediGol en los 294 partidos jugados de la temporada.");
+    expect(out).toContain("A 12 goles el proveedor de datos no les pone autor.");
+    expect(out).not.toContain("los líderes que publica el proveedor");
+    expect(await html(<LeadersTab reference={counted(0)} />)).not.toContain("no les pone autor");
+  });
+
   test("the coverage lists the seven families and says the level is not the league's quality", async () => {
     const out = await html(<CoverageTab availability={competition("C", "B")} />);
     expect(out).toContain("Eventos y alineaciones");

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import html
 import os
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from fbi.ai import context as ctx
 from fbi.api.cache import shared
@@ -81,6 +82,7 @@ from fbi.competitions.stages import phase_of, stage_of
 from fbi.competitions.tables import load_season, match_tables, newest_maps
 from fbi.core.clock import now
 from fbi.intel.h2h import head_to_head
+from fbi.knowledge import season_leaders
 from fbi.people.officials import ID as IDENTITY_ID
 from fbi.people.officials import referee_as_of
 from fbi.truth.freshness import table_reason
@@ -518,29 +520,75 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
     ))
 
 
+LEADERS_SECONDS: Final = 300
+"""How long the lists of a season are kept: as the other leaders (``fbi.api.services.player_leaders``)."""
+LEADER_FIGURE: Final[dict[season_leaders.Kind, str]] = {
+    "topscorers": "goals", "topassists": "assists", "topyellowcards": "yellow_cards", "topredcards": "red_cards"}
+
+
+@shared(LEADERS_SECONDS)
+def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
+    """The lists of a season counted from its matches (``fbi.knowledge.season_leaders``, IA-503): only the ones its matches record. What the
+    count does not have - the matches, the minutes, the rating - comes from the provider's row of the same man, when it has the same
+    figure. With no match of the season to check it with, the provider's own lists, as they were read."""
+    provider: dict[str, list[Row]] = {}
+    for row in fetch_all(conn, repo.COMPETITION_LEADERS, {"cs": competition_season_id}):
+        provider.setdefault(str(row["list"]), []).append(row)
+    drop = ("list", "observed_at", "payload_hash", "normalizer_version")
+    season, newest = season_leaders.read(conn, competition_season_id)
+    if not season.seen:
+        return [LeaderList(kind=name, rows=[Leader(**_clean(x, drop)) for x in sent], matches=None, unnamed=None, provenance=Provenance(
+                    source=f"API-Football /players/{name}", observed_at=sent[0]["observed_at"], payload_hash=sent[0]["payload_hash"],
+                    normalizer_version=sent[0]["normalizer_version"]))
+                for name in season_leaders.KINDS if (sent := provider.get(name))]
+    counted = {kind: season_leaders.rows(season, kind) for kind in season_leaders.KINDS}
+    men = [r.tally for places in counted.values() for r in places]
+    people = {int(r["provider_player_id"]): r for r in fetch_all(conn, repo.LEADER_PEOPLE, {"ids": sorted({i for t in men for i in t.ids})})}
+    clubs = {int(r["team_id"]): r for r in fetch_all(conn, repo.LEADER_CLUBS, {"ids": sorted({t.team for t in men if t.team is not None})})}
+    given = {kind for kind in season_leaders.KINDS if season.given(kind)}
+    provenance = Provenance(source="PrediGol: goles, asistencias y tarjetas de cada partido (API-Football)", observed_at=newest,
+                            normalizer_version=season_leaders.VERSION)
+    out: list[LeaderList] = []
+    for kind, places in counted.items():
+        told = {int(x["provider_player_id"]): x for x in provider.get(kind, ())}
+        listed: list[Leader] = []
+        for n, r in enumerate(places, start=1):
+            t = r.tally
+            who = people.get(t.player or 0) or next((people[i] for i in sorted(t.ids) if i in people), {})
+            club = clubs.get(t.team or 0, {})
+            theirs = next((told[i] for i in t.ids if i in told and told[i][LEADER_FIGURE[kind]] == t.value(kind)), {})
+            listed.append(Leader(
+                rank=r.rank, provider_player_id=t.player or -n, player_id=who.get("player_id"), name=_leader_name(who.get("name"), t.name),
+                photo_url=who.get("photo_url") or theirs.get("photo_url"), team_id=club.get("team_id"),
+                provider_team_id=club.get("provider_team_id"), team=club.get("team"), team_logo=club.get("team_logo"),
+                appearances=theirs.get("appearances"), minutes=theirs.get("minutes"),
+                goals=t.goals if "topscorers" in given else None, assists=t.assists if "topassists" in given else None,
+                penalties_scored=t.penalties if "topscorers" in given else None,
+                yellow_cards=t.yellows if "topyellowcards" in given else None,
+                yellowred_cards=t.second_yellows if "topredcards" in given else None, red_cards=t.reds if "topredcards" in given else None,
+                rating=theirs.get("rating"), unrated_matches=theirs.get("unrated_matches") or 0))
+        if listed:
+            out.append(LeaderList(kind=kind, rows=listed, provenance=provenance, matches=season.matches,
+                                  unnamed=season.unnamed if kind == "topscorers" else None))
+    return out
+
+
+def _leader_name(ours: str | None, matches: str | None) -> str | None:
+    """The name of his page, unless it is stored with its accents broken; then the one the matches write."""
+    name = matches if not ours or season_leaders.MISREAD.search(ours) else ours
+    return html.unescape(name) if name else None
+
+
 def competition_reference(conn: Conn, competition_id: int, *, season: int | None = None,
                           at: datetime | None = None) -> Envelope[CompetitionReference | None]:
-    """The provider's top scorers, assists and cards and the round calendar of a competition season."""
+    """The leaders of a competition season, counted from its matches, and the provider's round calendar."""
     seasons = fetch_all(conn, repo.REFERENCE_SEASONS, {"c": competition_id})
     chosen = next((r for r in seasons if season is None or int(r["season"]) == season), None)
     if chosen is None:
         return unavailable(None, f"No season {season} is stored for this competition." if season
                            else "No season is stored for this competition.", status=DataStatus.EMPTY)
     cs = {"cs": int(chosen["id"])}
-    by_list: dict[str, list[Row]] = {}
-    for row in fetch_all(conn, repo.COMPETITION_LEADERS, cs):
-        by_list.setdefault(str(row["list"]), []).append(row)
-    lists: list[LeaderList] = []
-    for name in ("topscorers", "topassists", "topyellowcards", "topredcards"):
-        rows = by_list.get(name)
-        if not rows:
-            continue
-        first = rows[0]
-        lists.append(LeaderList(
-            kind=name,
-            rows=[Leader(**_clean(x, ("list", "observed_at", "payload_hash", "normalizer_version"))) for x in rows],
-            provenance=Provenance(source=f"API-Football /players/{name}", observed_at=first["observed_at"],
-                                  payload_hash=first["payload_hash"], normalizer_version=first["normalizer_version"])))
+    lists = _leader_lists(conn, int(chosen["id"]))
     current_row = fetch_one(conn, repo.CURRENT_ROUNDS, cs)
     current = list(current_row["rounds"]) if current_row and current_row["rounds"] else []
     round_rows = fetch_all(conn, repo.COMPETITION_ROUNDS, cs)
@@ -554,8 +602,7 @@ def competition_reference(conn: Conn, competition_id: int, *, season: int | None
                                 normalizer_version=round_rows[0]["normalizer_version"])
     return ok(CompetitionReference(
         competition_id=competition_id, season=int(chosen["season"]),
-        leaders=_sec(lists, "The provider's top scorers and cards have not been read for this season yet (or its "
-                            "coverage has none)."),
+        leaders=_sec(lists, "The matches of this season do not record who scored, assisted or was booked in full, so it has no list."),
         rounds=_sec(rounds, "The provider's round calendar has not been read for this season yet."),
         rounds_provenance=provenance, current_rounds=current))
 

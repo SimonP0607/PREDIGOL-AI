@@ -293,8 +293,8 @@
       "title": "Trophies (provider)"
     },
     "leaders": {
-      "title": "Season leaders (provider)",
-      "description": "API-Football's lists with its own tie-breaks; the rating is the provider's.",
+      "title": "Season leaders",
+      "description": "Counted over the season's matches; the appearances and the rating are the provider's.",
       "topscorers": "Scorers",
       "topassists": "Assists",
       "topyellowcards": "Yellow cards",

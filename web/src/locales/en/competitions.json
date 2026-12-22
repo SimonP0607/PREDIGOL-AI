@@ -127,7 +127,7 @@
   "leaders": {
     "title": "Leaders",
     "choose": "Ranking",
-    "none": "The provider sends no leaders for this competition.",
+    "none": "This competition's matches do not come with complete enough data to give its leaders.",
     "kind": {
       "topscorers": "Scorers",
       "topassists": "Assists",
@@ -135,6 +135,10 @@
       "topredcards": "Red cards"
     },
     "source": "Source: the leaders the data provider publishes.",
+    "counted_one": "Counted by PrediGol over the match played this season.",
+    "counted_other": "Counted by PrediGol over the {count} matches played this season.",
+    "unnamed_one": "The data provider names no scorer for {count} goal.",
+    "unnamed_other": "The data provider names no scorer for {count} goals.",
     "allPlayers": "More leaders in Players: shots, key passes, dribbles and rating"
   },
   "coverage": {
