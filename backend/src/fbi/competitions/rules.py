@@ -81,6 +81,15 @@ TERMINAL_CRITERIA: Final = frozenset({"lots", "playoff", "official_decision"})
 ZoneKind = Literal["champion", "next_phase", "playoff_place", "continental", "relegation", "relegation_playoff",
                    "promotion", "eliminated", "title_playoff"]
 GapTopic = Literal["format", "tiebreak", "relegation", "promotion", "continental", "table", "playoff", "seeding"]
+PlaceTold = Literal["title", "promotion", "promotion_playoff", "next_phase", "relegation_playoff", "relegation", "champions_league",
+                    "europa_league", "conference_league", "libertadores", "sudamericana", "concacaf_champions_cup", "afc_champions_league",
+                    "caf_champions_league"]
+"""IA-497: what a place of a provider's table gives, as the reading tells it (``fbi.competitions.zone_words``)."""
+BACKED_BY: Final[dict[str, frozenset[str]]] = {
+    "title": frozenset({"champion"}), "promotion": frozenset({"promotion"}), "promotion_playoff": frozenset({"playoff_place"}),
+    "next_phase": frozenset({"next_phase", "playoff_place"}), "relegation_playoff": frozenset({"relegation_playoff"}),
+    "relegation": frozenset({"relegation"})}
+"""IA-497: the zones of this file a told place stands on; any other place told is ``continental``."""
 
 
 class _Model(BaseModel):
@@ -399,6 +408,62 @@ class ProviderOrder(_Model):
     note: str = Field(min_length=20, max_length=400)
 
 
+class ToldTable(_Model):
+    """IA-497: one table of the provider and what each of its places gives by this regulation."""
+
+    labels: tuple[str, ...] = Field(min_length=1)
+    """The provider's name of the table (``core.standings.group_key``), as shell patterns."""
+    teams: int = Field(ge=2, le=80)
+    """How many rows it has: a table of another size is another table."""
+    places: dict[str, PlaceTold]
+    """Place, or run of places («2-7»), counted from the first row of the table -> what it gives. A place not here gives nothing that is
+    told. None at all: a table read against the regulation in which nothing is to be told (the middle group of a league that splits)."""
+
+    @field_validator("places", mode="before")
+    @classmethod
+    def _keys(cls, value: Any) -> Any:
+        return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else value
+
+    @model_validator(mode="after")
+    def _places(self) -> ToldTable:
+        seen: set[int] = set()
+        for run in self.places:
+            lo, hi = self.run(run)
+            if not 1 <= lo <= hi <= self.teams:
+                raise ValueError(f"places {run!r} are not places of a table of {self.teams}")
+            if seen & set(range(lo, hi + 1)):
+                raise ValueError(f"places {run!r} are given twice")
+            seen |= set(range(lo, hi + 1))
+        return self
+
+    @staticmethod
+    def run(places: str) -> tuple[int, int]:
+        lo, _, hi = places.partition("-")
+        if not lo.strip().isdigit() or (hi and not hi.strip().isdigit()):
+            raise ValueError(f"places are «3» or «3-6», not {places!r}")
+        return int(lo), int(hi or lo)
+
+    def by_place(self) -> dict[int, PlaceTold]:
+        return {n: told for run, told in self.places.items() for n in range(self.run(run)[0], self.run(run)[1] + 1)}
+
+    def covers(self, label: str | None, teams: int) -> bool:
+        return teams == self.teams and label is not None and any(fnmatch.fnmatchcase(str(label), p) for p in self.labels)
+
+
+class ProviderZones(_Model):
+    """IA-497: the provider's words on a table are not the places of this regulation - it writes none, not all of them or other ones, or it
+    writes the halves a league splits into - and a person read both. While a version says so, readers get the places of this file
+    (``fbi.competitions.zone_words``), whatever the provider writes."""
+
+    checked_at: date
+    why: Literal["none", "partial", "wrong", "halves"]
+    """``none``: the provider writes no words on the table. ``partial``: it leaves places of the regulation with no words (the champion's).
+    ``wrong``: it writes places the regulation does not give, or that nobody can read. ``halves``: it writes which group each side would
+    play in after the split, not what the places give."""
+    note: str = Field(min_length=20, max_length=600)
+    tables: tuple[ToldTable, ...] = Field(min_length=1)
+
+
 class CompetitionRules(_Model):
     schema_: Literal["competition-rules/1"] = Field(alias="schema")
     league_id: int = Field(ge=1)
@@ -417,6 +482,8 @@ class CompetitionRules(_Model):
     points: Points = Points()
     provider_order: ProviderOrder | None = None
     """IA-495: said only when the provider's order of level clubs is not the official one."""
+    provider_zones: ProviderZones | None = None
+    """IA-497: said only when the provider's words on a table are not the places of this regulation."""
     sources: tuple[Source, ...] = Field(min_length=1)
     tournaments: tuple[Tournament, ...] = Field(min_length=1)
     tables: tuple[Table, ...] = ()
@@ -464,7 +531,22 @@ class CompetitionRules(_Model):
                 for s in places.slots:
                     if s.source == "champion" and s.of not in keys:
                         raise ValueError(f"table {table.key}: slot {s.slot} is the champion of {s.of!r}, not a tournament here")
+        self._told_places_stand()
         return self
+
+    def _told_places_stand(self) -> None:
+        """IA-497: every place told of a provider's table stands on a zone of this file at that place - of a table as big, or of a part of
+        it counted from its end (the 6th of the relegation group of a league of twelve is its 12th, and the other way round)."""
+        if self.provider_zones is None:
+            return
+        whole = max(t.teams for t in self.provider_zones.tables)
+        ranked = [(p.table_size or whole, p.zones) for _t, p in self.phases() if p.ranking is not None] + [(whole, t.zones) for t in self.tables]
+        for told in self.provider_zones.tables:
+            for place, what in told.by_place().items():
+                kinds = BACKED_BY.get(what, frozenset({"continental"}))
+                if not any(z.kind in kinds and place - shift in z.positions(size) for size, zones in ranked for z in zones
+                           for shift in {0, told.teams - size}):
+                    raise ValueError(f"provider_zones: no zone of this file makes the place {place} of {told.labels} «{what}»")
 
     def phases(self) -> Iterable[tuple[Tournament, Phase]]:
         for t in self.tournaments:

@@ -120,6 +120,10 @@ STAT_NAMES: Final[dict[str, str]] = {
     "scorers": "goleadores", "assists": "asistentes", "clean_sheets": "porterías a cero", "table": "clasificación"}
 
 
+ZONES_TOLD: Final[dict[str, str]] = {
+    "none": "el proveedor no las escribe", "partial": "el proveedor no las escribe todas", "wrong": "el proveedor escribe otras",
+    "halves": "el proveedor escribe los grupos que se juegan después, no lo que da cada puesto"}
+"""``provider_zones.why`` (IA-497) in the owner's words."""
 LEVEL_WORDS: Final[dict[str, str]] = {
     "points_over_legs": "los puntos de los dos partidos", "aggregate": "el marcador global", "away_goals": "los goles fuera de casa",
     "extra_time": "la prórroga", "penalties": "los penales", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
@@ -162,6 +166,8 @@ class RulesSummary:
     gaps: tuple[str, ...]
     shootout: int = 0
     """What the winner of the penalties after a level match of a table takes on top (IA-492)."""
+    zones_told: str | None = None
+    """Why the places of its tables are said by the rulebook and not by the provider's words (IA-497); None when the words are its own."""
 
 
 def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
@@ -180,7 +186,8 @@ def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
                                        () if p.ranking is None else tuple(str(tb.criterion) for tb in p.ranking.tiebreakers), zones,
                                        () if p.knockout is None else tuple(map(str, p.knockout.level)), tuple(q.name for q in t.carried(p))))
     return RulesSummary(r.version, (r.points.win, r.points.draw, r.points.loss), tuple(phases),
-                        tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps), r.points.shootout)
+                        tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps), r.points.shootout,
+                        None if r.provider_zones is None else r.provider_zones.why)
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,7 +226,8 @@ class Card:
                 "table": {"at": self.table_at, "rows": self.table_rows, "groups": self.table_groups, "with_words": self.table_words,
                           "words_changed": self.words_changed},
                 "rules_summary": None if r is None else {
-                    "version": r.version, "points": list(r.points), "shootout_point": r.shootout, "sources": [list(s) for s in r.sources],
+                    "version": r.version, "points": list(r.points), "shootout_point": r.shootout, "zones_told": r.zones_told,
+                    "sources": [list(s) for s in r.sources],
                     "gaps": list(r.gaps),
                     "phases": [{"tournament": p.tournament, "phase": p.phase, "format": p.format, "teams": p.teams, "schedule": p.schedule,
                                 "legs": p.legs, "level": list(p.level), "carries": list(p.carries), "tiebreakers": list(p.tiebreakers),
@@ -261,6 +269,8 @@ class Card:
                              + (f", desempate: {', '.join(p.tiebreakers)}" if p.tiebreakers else "")
                              + (f", zonas: {', '.join(p.zones)}" if p.zones else ""))
         zones = {True: "revisadas", False: "sin revisar", None: "no aplica"}[s.zones_reviewed]
+        if self.rules is not None and self.rules.zones_told is not None:
+            zones = f"las dice su reglamento, {ZONES_TOLD[self.rules.zones_told]}"
         lines.append(f"Zonas de la tabla: {zones}" + (" · el proveedor cambió sus palabras" if self.words_changed else ""))
         lines.append("Datos: " + " · ".join(f"{STAT_NAMES.get(k, k)}: {v}" for k, v in self.data.items()))
         if s.gaps or self.gaps:
@@ -308,14 +318,15 @@ def card_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[tu
                 words_changed=words_changed, gaps=tuple(gaps))
 
 
-Finding = Literal["review_planned", "season_open", "starts_soon", "points_differ", "result_missing", "order_differs", "rounds_unknown",
-                  "legs_differ", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread", "words_changed", "teams_differ",
-                  "entry_due", "no_sheet"]
-"""What must be looked at. The first ten are IA-494's (``fbi.competitions.season_watch``); the rest, the card's own (``watch``)."""
+Finding = Literal["review_planned", "season_open", "starts_soon", "points_differ", "result_missing", "order_differs", "zones_differ",
+                  "rounds_unknown", "legs_differ", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread", "words_changed",
+                  "teams_differ", "entry_due", "no_sheet"]
+"""What must be looked at. The first eleven are IA-494's (``fbi.competitions.season_watch``) and IA-497's (``zones_differ``,
+``fbi.ai.competition_watch``); the rest, the card's own (``watch``)."""
 FINDING_NAMES: Final[dict[str, str]] = {
     "review_planned": "lectura programada", "season_open": "el proveedor abrió una temporada", "starts_soon": "temporada sin reglamento",
     "points_differ": "puntos que no salen de los resultados", "result_missing": "partido sin resultado",
-    "order_differs": "orden distinto entre igualados",
+    "order_differs": "orden distinto entre igualados", "zones_differ": "se cuenta un puesto que no es el del reglamento",
     "rounds_unknown": "rondas que el reglamento no conoce", "legs_differ": "cruces con otro número de partidos",
     "decision_stale": "una decisión guardada ya no encaja", "shadow_ready": "reglamento en sombra listo para activar",
     "entry_due": "ficha vencida", "no_sheet": "sin ficha", "season_not_covered": "temporada nueva sin reglamento",

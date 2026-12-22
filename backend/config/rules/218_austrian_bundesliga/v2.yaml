@@ -10,6 +10,14 @@ country: Austria
 version: 2
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["Bundesliga"], teams: 12, places: {"1": title, "12": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"6": relegation}}
 sources:
   - publisher: Österreichische Fußball-Bundesliga
     title: Spielbetriebsrichtlinien für die höchste Spielklasse der Österreichischen Fußball-Bundesliga, Spieljahr 2026/27

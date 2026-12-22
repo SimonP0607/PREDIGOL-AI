@@ -9,6 +9,12 @@ country: Saudi-Arabia
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in this table: every description is empty. One table all season, so whatever the provider calls it."
+  tables:
+    - {labels: ["*"], teams: 18, places: {"1-2": promotion, "3-6": promotion_playoff, "16-18": relegation}}
 sources:
   - publisher: First Division League (FDL) / Saudi Arabian Football Federation (SAFF)
     title: اللائحة التنظيمية لمسابقة أندية الدرجة الأولى للمحترفين 2026-2027 (First Division League regulation)

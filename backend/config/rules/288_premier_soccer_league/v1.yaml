@@ -8,6 +8,12 @@ country: South-Africa
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in this table: every description is empty. The CAF places are not in the regulation read and are not told."
+  tables:
+    - {labels: ["*"], teams: 16, places: {"1": title, "15": relegation_playoff, "16": relegation}}
 sources:
   - publisher: National Soccer League (Premier Soccer League)
     title: NSL Handbook (Constitution and Rules), as adopted and approved on 2 December 2025

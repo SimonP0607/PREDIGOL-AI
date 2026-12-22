@@ -10,6 +10,12 @@ country: England
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in this table: every description is empty. One table all season, so whatever the provider calls it."
+  tables:
+    - {labels: ["*"], teams: 22, places: {"1": promotion, "2-7": promotion_playoff, "19-22": relegation}}
 sources:
   - publisher: The Football Association
     title: The FA Handbook 2026-27, Section 27 - Standardised Rules

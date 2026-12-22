@@ -8,6 +8,14 @@ competition: Super League
 country: Switzerland
 version: 2
 seasons: [2026]
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider words the 7th to the 12th «Relegation Play-offs», the group they would play in: only the 11th plays off and the 12th goes down. The top six go to the championship group of the last five rounds, told as the next phase of the league (IA-487)."
+  tables:
+    - {labels: ["Super League"], teams: 12, places: {"1": title, "2-6": next_phase, "11": relegation_playoff, "12": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"5": relegation_playoff, "6": relegation}}
 sources:
   - publisher: Swiss Football League
     title: Reglement für den Spielbetrieb der SFL

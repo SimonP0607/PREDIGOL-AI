@@ -15,6 +15,14 @@ country: Egypt
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["Premier League"], teams: 20, places: {"1": title, "17-20": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 14, places: {"11-14": relegation}}
 sources:
   - publisher: Egyptian Clubs Association (رابطة الأندية المصرية المحترفة)
     title: لائحة مسابقة دوري ORA 2026-2027 (competition regulations of the ORA League, Arabic text)

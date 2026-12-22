@@ -9,6 +9,12 @@ country: World
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in the tables of the group stage: every description is empty."
+  tables:
+    - {labels: ["Group [A-H]"], teams: 4, places: {"1-2": next_phase}}
 sources:
   - publisher: Asian Football Confederation (AFC)
     title: AFC Champions League Two 2026/27 Competition Regulations

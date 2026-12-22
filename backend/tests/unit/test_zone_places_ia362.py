@@ -106,7 +106,7 @@ def test_the_eerste_divisie_keeps_its_two_straight_places_and_no_play_off_places
 def test_zones_whose_places_are_not_the_providers_are_not_told_ia363() -> None:
     assert ctx.WITHHELD_ZONES[(323, 2026)] == frozenset({"relegation"}), "IA-358 stays"
     europe = {(98, 2027), (210, 2026), (242, 2026), (296, 2026), (301, 2026), (307, 2026), (305, 2026)}  # IA-487: Qatar
-    relegation = {(303, 2026), (333, 2026), (887, 2026), (100, 2026)}  # IA-487: the J3
+    relegation = {(887, 2026), (100, 2026)}  # IA-487: the J3. IA-497: the regulations of the UAE's Division 1 and of Ukraine confirmed theirs
     assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"europe"})} == europe
     assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"relegation"})} == relegation | {(323, 2026)}
     assert all(season in (2026, 2027) for _, season in ctx.WITHHELD_ZONES), "only the seasons the sources speak of"

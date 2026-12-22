@@ -9,6 +9,14 @@ country: Denmark
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider words the 1st to the 6th «Promotion Play-offs» and the 7th to the 12th «Relegation Playoffs», the pools they would play in: the first two of the season go up and the last two go down. The top six go to the Oprykningsspil, told as the next phase."
+  tables:
+    - {labels: ["1. Division"], teams: 12, places: {"1-6": next_phase, "11-12": relegation}}
+    - {labels: ["*Promotion Group", "*Promotion Round"], teams: 6, places: {"1-2": promotion}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"5-6": relegation}}
 sources:
   - publisher: Divisionsforeningen
     title: Turneringsregler for Herre-DM 2026-2027
