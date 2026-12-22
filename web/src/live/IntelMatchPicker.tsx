@@ -5,7 +5,7 @@
  * match id, so what was typed before still works. Reading only.
  */
 import { useEffect, useState } from "react";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/intel";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { TableSkeleton } from "@/components/primitives/DataTable";

@@ -1,6 +1,6 @@
 /** Almacenamiento: where the server's disk goes, the copies, the last cleanup and the retention policy. Everything is read; nothing is
  * deleted from this page (the cleanups run on the server, with a verified off-site copy and the owner's word). */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/storage";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, MetricCard, Panel } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";

@@ -1,5 +1,5 @@
 /** Players: search, a team's squad, the most productive of the last 30 days, and a profile. */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/catalog";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -15,7 +15,7 @@ import { PlayerPhoto, TeamName } from "@/components/football/Logos";
 import { dec, utcDate } from "./format";
 import { PlayerHistoryPanels } from "./PlayerHistoryPanels";
 import { PlayerProviderSeasonsPanel, PlayerReferencePanels } from "./ReferenceData";
-import { positionLabel } from "./labels";
+import { positionLabel } from "@/product/shared/position";
 
 function age(birth: string | null): string | null {
   if (!birth) return null;

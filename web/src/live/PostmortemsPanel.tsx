@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { formatOdds } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

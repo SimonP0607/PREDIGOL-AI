@@ -1,4 +1,9 @@
-import { intlTag, t, translateOr } from "@/lib/i18n";
+import { intlTag } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { SYSTEM_TEXTS } from "./texts/system";
+import { OPS_TEXTS } from "./texts/ops";
+
+const { t, translateOr } = textsOf({ ...SYSTEM_TEXTS, ...OPS_TEXTS });
 
 /** Human names (English) for job types recorded in the ledger; `jobLabel` translates them. */
 export const JOB_LABEL: Record<string, string> = {
@@ -98,26 +103,6 @@ export function bookLabel(code: string): string {
   if (code === "AVG") return t("admin.labels.marketAverage");
   if (code === "MAX") return t("admin.labels.bestPrice");
   return BOOK_LABEL[code] ?? code;
-}
-
-const POSITION_KEY: Record<string, string> = {
-  g: "goalkeeper",
-  gk: "goalkeeper",
-  goalkeeper: "goalkeeper",
-  d: "defender",
-  defender: "defender",
-  m: "midfielder",
-  midfielder: "midfielder",
-  f: "attacker",
-  attacker: "attacker",
-  forward: "attacker",
-};
-
-/** A position as the provider writes it in a line-up ("G", "D", "M", "F") or a profile ("Attacker"), one way. */
-export function positionLabel(position: string | null | undefined): string {
-  if (!position) return "—";
-  const key = POSITION_KEY[position.trim().toLowerCase()];
-  return key ? t(`catalog.positions.${key}`) : position;
 }
 
 /**

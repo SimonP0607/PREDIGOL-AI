@@ -3,7 +3,7 @@
  * during and after the match: UX-275), Análisis PrediGol (the chronicle before, the reading kept apart during, what happened
  * and the forecast against the result after), Estadísticas, Mercados, Alineaciones and Noticias. SUPER_ADMIN also gets "Avanzado / Auditoría", the research view.
  */
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, SearchX, ShieldCheck } from "lucide-react";
@@ -15,7 +15,6 @@ import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvid
 import { useScrollCue } from "@/lib/scrollCue";
 import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { buttonVariants } from "@/components/ui/button";
-import { AdvancedTab } from "./AdvancedTab";
 import type { MatchCtx, TabKey } from "./context";
 import { LineupsTab } from "./LineupsTab";
 import { MarketsTab } from "./MarketsTab";
@@ -34,6 +33,9 @@ import { openedFromList } from "@/product/matches/backToList";
 import { GuideButton } from "@/product/guides/GuideButton";
 import { useGuideScreen } from "@/product/guides/context";
 import { BACK_LINK } from "@/components/layout/nav";
+
+// the research view of the match, for the admin alone: a reader does not download it (UX-349)
+const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
 
 /**
  * «‹ Partidos»: back through the history when the match was opened from the list (plan Partidos, P4), so the list
@@ -337,7 +339,11 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
       panel = <NewsTab ctx={ctx} />;
       break;
     case "advanced":
-      panel = auth.showAdmin ? <AdvancedTab fixtureId={fixtureId} /> : null;
+      panel = auth.showAdmin ? (
+        <Suspense fallback={<SkeletonBlock className="h-64" />}>
+          <AdvancedTab fixtureId={fixtureId} />
+        </Suspense>
+      ) : null;
       break;
     default:
       // the three moments of the match each have their own Resumen; how a match that is over went is the Análisis' (UX-275)

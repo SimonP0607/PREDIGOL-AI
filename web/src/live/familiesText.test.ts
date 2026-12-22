@@ -41,7 +41,6 @@ import {
   searchesText,
   shapeOf,
   sourceName,
-  stateName,
   stateTone,
   statusName,
   stepFacts,
@@ -49,9 +48,9 @@ import {
   stepTone,
   unservedName,
   verdictHint,
-  verdictName,
   verdictTone,
 } from "./familiesText";
+import { stateName, verdictName } from "./familiesStates";
 
 afterEach(() => setLocale("es"));
 

@@ -5,7 +5,7 @@
  * Codes and the server's numbers only: never a model's text. Reading only.
  */
 import { useState } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

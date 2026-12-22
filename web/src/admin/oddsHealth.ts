@@ -3,7 +3,7 @@
  * the daily quota under 45 % of the plan, prices of the last six hours a median of 70 minutes old or less, no row in a
  * DEFAULT partition, `odds_quotes` under its brake.
  */
-import { t } from "@/lib/i18n";
+import { t } from "@/live/texts/truth";
 import { localInt } from "@/lib/i18n/format";
 
 export type Tone = "default" | "positive" | "negative" | "warning" | "muted";

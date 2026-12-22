@@ -4,7 +4,7 @@
  * migration. Every figure is a count or a mean over stored rows, computed by
  * the API at request time; a small sample is shown with its n and flagged.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/analytics";
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/layout/PageHeader";

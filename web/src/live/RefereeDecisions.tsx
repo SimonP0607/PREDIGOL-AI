@@ -1,7 +1,7 @@
 /** The decisions an owner takes on referees (plan F3): merge two spellings of one man, say they are two, take a decision back. */
 import type { PairStatus, RefereeSide } from "@/lib/api/v1/types_referees";
 import { ApiErrorNotice } from "@/components/system/LiveState";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/referees";
 import { isConflict, keepOptions } from "./refereeText";
 import { useRefereeAction } from "./useRefereeAction";
 

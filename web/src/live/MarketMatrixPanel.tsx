@@ -5,7 +5,8 @@
  * newest matrix the weekly job stored and asks the provider nothing. A figure the matrix could not make arrives as null
  * and is shown as a dash, never as zero.
  */
-import { getLocale, t, translateOr } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n";
+import { t, translateOr } from "./texts/intel";
 import { localFixed, localInt, localPct } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/primitives/Panel";

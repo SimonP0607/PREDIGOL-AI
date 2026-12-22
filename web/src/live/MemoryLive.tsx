@@ -10,7 +10,7 @@
  * The post-mortem of each selection of a day has a tab of its own (PostmortemsPanel). Reading only: nothing here changes a pick, a
  * probability or a model.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/memory";
 import { SegmentedTabs } from "@/components/system/Filters";
 import { MEMORY_VIEWS, VIEW_PARAM } from "./adminAi";
 import { Note } from "./AiBits";

@@ -5,9 +5,13 @@
 import type { BadgeTone } from "@/components/primitives/StatusBadge";
 import type { PickPostmortem } from "@/lib/api/v1/types_ai_layer";
 import type { IntelEvidenceRef, IntelMemoryRow } from "@/lib/api/v1/types_intel";
-import { t, translateOr } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { INTEL_TEXTS } from "./texts/intel";
+import { MEMORY_TEXTS } from "./texts/memory";
 import { fmtPct, localFixed } from "@/lib/i18n/format";
 import { toNum } from "./aiModel";
+
+const { t, translateOr } = textsOf({ ...INTEL_TEXTS, ...MEMORY_TEXTS });
 
 export const DASH = "—";
 

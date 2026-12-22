@@ -7,7 +7,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { localFixed, localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { KeyValue, Panel, WarningBanner } from "@/components/primitives/Panel";

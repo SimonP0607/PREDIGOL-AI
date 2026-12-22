@@ -5,7 +5,7 @@
  * its cap, how long it took, how the job itself fared -; the Orchestrator's queue (empty until phase 3); and the nightly audit of what an agent
  * may know. Reading only: nothing here calls a model, creates a task or changes a pick. The file of one match is in "Partido" (MatchStatePanel).
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt, localPct } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

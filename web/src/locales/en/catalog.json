@@ -330,11 +330,5 @@
       "seasons_other": "{count} seasons",
       "noSeasons": "seasons not given by the provider"
     }
-  },
-  "positions": {
-    "goalkeeper": "Goalkeeper",
-    "defender": "Defender",
-    "midfielder": "Midfielder",
-    "attacker": "Attacker"
   }
 }

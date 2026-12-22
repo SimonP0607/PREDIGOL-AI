@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ops";
 import { formatOdds, fmtPct } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";

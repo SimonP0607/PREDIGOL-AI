@@ -4,7 +4,9 @@
  * Evolución; they are memory, so they are here. Reading only.
  */
 import { useState } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { AI_TEXTS } from "./texts/ai";
+import { MEMORY_TEXTS } from "./texts/memory";
 import { localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
@@ -14,6 +16,8 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import { Choice, Note, Toolbar } from "./AiBits";
 import { utcDateTime } from "./format";
+
+const { t, translateOr } = textsOf({ ...AI_TEXTS, ...MEMORY_TEXTS });
 
 /** The kinds of note the learning cycle writes (``MemoryKind`` of the API). */
 export const NOTE_KINDS = [

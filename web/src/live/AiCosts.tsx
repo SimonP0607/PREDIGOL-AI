@@ -5,7 +5,9 @@
  * period and each level and each model cost, and the simulation per provider profile. Reading only.
  */
 import type { ReactNode } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { AI_TEXTS } from "./texts/ai";
+import { INTEL_TEXTS } from "./texts/intel";
 import { localFixed, localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -40,6 +42,8 @@ import {
   toNum,
   usd,
 } from "./aiModel";
+
+const { t, translateOr } = textsOf({ ...AI_TEXTS, ...INTEL_TEXTS });
 
 const PERIODS = ["today", "7d", "30d", "month"] as const;
 

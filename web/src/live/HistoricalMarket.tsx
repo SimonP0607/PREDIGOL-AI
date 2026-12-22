@@ -3,7 +3,7 @@
  * the platform captured and in the source's own words: "closing" and
  * "pre-closing" are its labels, and neither carries a timestamp.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/analytics";
 import { TableShell, THead, TH, TRow, TD } from "@/components/primitives/DataTable";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { Numeric } from "@/components/primitives/Indicators";

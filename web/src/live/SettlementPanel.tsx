@@ -3,7 +3,7 @@
  * matches that ended and still have bets open. The provider gives no instant at which it
  * declared a match over: it lies between the last state seen in play and the first seen ended.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/ops";
 import { formatDateTime } from "@/lib/time";
 import { Link } from "@tanstack/react-router";
 import { MetricCard, Panel } from "@/components/primitives/Panel";

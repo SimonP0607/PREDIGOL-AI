@@ -1,5 +1,5 @@
 /** Why the weekly research-V2 run is due, said in the reader's language. Pure: tested without a page. */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 
 /** The research-V2 due reason in the reader's language, by its stable code; the backend's English otherwise. */
 export function dueReason(d: {
