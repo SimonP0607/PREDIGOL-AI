@@ -32,23 +32,10 @@ import { modelQueries, queries } from "@/lib/api/resources";
 import { EMPTY, int, num, pct, signedPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ModelSummary } from "@/types/domain";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/models")({
-  head: () => ({
-    meta: [
-      { title: "Models · PrediGol Admin" },
-      {
-        name: "description",
-        content:
-          "Model research lab: leaderboard against the market baseline, calibration, sample sufficiency and version history.",
-      },
-      { property: "og:title", content: "Models · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Model leaderboard and calibration against the market baseline.",
-      },
-    ],
-  }),
+  head: consoleTitled("models"),
   component: RouteComponent,
 });
 

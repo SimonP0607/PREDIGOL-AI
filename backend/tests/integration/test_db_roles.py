@@ -7,6 +7,7 @@ The roles are created here as on the server (db/initdb) and dropped afterwards; 
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
@@ -37,7 +38,8 @@ def granted(migrated_database: str) -> Iterator[str]:
     with psycopg.connect(migrated_database, autocommit=True) as conn:
         for role in ROLES:
             conn.execute(f"DROP OWNED BY {role}")
-            conn.execute(f"DROP ROLE IF EXISTS {role}")
+            if not os.environ.get("PYTEST_XDIST_WORKER"):  # there the other files' requests run as these roles (SEG-021)
+                conn.execute(f"DROP ROLE IF EXISTS {role}")
 
 
 def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool:
@@ -860,6 +862,33 @@ def test_the_api_cannot_rewrite_the_security_trail(granted: str) -> None:
                                                                                                                  "203.0.113.9")
         finally:
             _forget_users(conn, [uid, oid], [email, other, f"deleted-{uid}@deleted.invalid"])
+
+
+def test_the_api_turns_the_bell_of_a_followed_team_and_edits_nothing_else_of_it(granted: str) -> None:
+    """SEG-019: the bell (fbi.customer.favorites.set_team_notify) answered 500 to every reader, because the API could not update the table and the
+    tests of that route run as the owner. It may write that one column."""
+    with psycopg.connect(granted) as conn:
+        uid = _user(conn, "roles.bell@example.org")
+        team = conn.execute("INSERT INTO core.teams (provider_team_id, name) VALUES (990777, 'Bell FC') RETURNING id").fetchone()
+        assert team is not None
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)", (uid, team[0], team[0]))
+        conn.commit()
+        try:
+            with session_of(conn, "predigol_api"):
+                done = conn.execute("UPDATE customer.favorites SET notify = false WHERE user_id = %s AND kind = 'team' AND ref_id = %s",
+                                    (uid, team[0]))
+                assert done.rowcount == 1
+                conn.commit()
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("UPDATE customer.favorites SET created_at = now() WHERE user_id = %s", (uid,))
+                conn.rollback()
+            assert conn.execute("SELECT ref_id, notify FROM customer.favorites WHERE user_id = %s", (uid,)).fetchall() == [(team[0], False)]
+        finally:
+            conn.rollback()
+            conn.execute("DELETE FROM customer.favorites WHERE user_id = %s", (uid,))
+            conn.execute("DELETE FROM core.teams WHERE id = %s", (team[0],))
+            conn.commit()
+            _forget_users(conn, [uid], ["roles.bell@example.org"])
 
 
 def test_the_anonymisation_still_works_as_the_api(granted: str, monkeypatch: pytest.MonkeyPatch) -> None:

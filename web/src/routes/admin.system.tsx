@@ -2,17 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { AdminLive } from "@/live/AdminLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 const DESCRIPTION =
   "Private operations view: worker, quota, migration, captures, errors, quality, backups, versions.";
 
 export const Route = createFileRoute("/admin/system")({
-  head: () => ({
-    meta: [
-      { title: "System / Admin · PrediGol Admin" },
-      { name: "description", content: DESCRIPTION },
-    ],
-  }),
+  head: consoleTitled("system"),
   component: Page,
 });
 

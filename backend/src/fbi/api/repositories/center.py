@@ -53,6 +53,13 @@ SELECT s.provider_player_id, s.provider_team_id, s.appearances, s.lineups, s.min
 """The provider's season aggregate of each player of the match, for the team he plays for here, in this competition
 (REVIEW point 7: who is missing, and how much he plays)."""
 
+TEAM_SEASON_MATCHES = """
+SELECT f.id, f.kickoff_at, CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END AS side
+  FROM core.fixtures f
+ WHERE f.competition_season_id = %(cs)s AND f.status_group = 'finished' AND (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
+"""
+"""A team's finished matches of a competition season, each with its side (UX-384)."""
+
 TEAM_PLAYED = """
 SELECT count(*) FILTER (WHERE f.home_team_id = %(home)s OR f.away_team_id = %(home)s) AS home,
        count(*) FILTER (WHERE f.home_team_id = %(away)s OR f.away_team_id = %(away)s) AS away
@@ -373,21 +380,55 @@ PLAYER_TEAMS_COLUMNS = """
            AS club_source,
        nat.id AS national_team_id, nat.name AS national_team, last.id AS last_team_id, last.name AS last_team"""
 
-PLAYERS_SEARCH = """
+PLAYERS_FOUND = """
 SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_date, p.photo_url,""" + PLAYER_TEAMS_COLUMNS + """,
        COALESCE(a.apps, 0) AS apps, a.minutes, a.goals, a.assists, a.avg_rating, a.last_played
-  FROM core.players p
+  FROM unnest(%(ids)s::bigint[]) WITH ORDINALITY AS found(id, place)
+  JOIN core.players p ON p.id = found.id
   LEFT JOIN LATERAL (""" + PLAYER_AGG + """) a ON true""" + TEAMS_OF_PLAYER + """
- WHERE p.name ILIKE %(q)s OR p.lastname ILIKE %(q)s
- ORDER BY COALESCE(a.apps, 0) DESC, p.name
+ ORDER BY found.place
+"""
+"""The players of a search, in its order, each with his figures. The search picks them first (``PLAYERS_NAMED`` or the reader's own index,
+``search_v2``): until UX-374 every player whose name held the letters was added up before the first 50 were taken, and «son» - Johnson,
+Andersson, Sonny… - ran out of its ten seconds."""
+
+PLAYERS_NAMED = """
+SELECT p.id FROM core.players p
+ WHERE p.name ILIKE %(like)s OR p.lastname ILIKE %(like)s
+ ORDER BY p.name, p.id
  LIMIT %(limit)s OFFSET %(offset)s
+"""
+"""Without the search index (``core.search_entries``), or for letters inside a word, which it does not look for: the names that hold them."""
+
+TEAM_LIST_MATCHES = """
+-- The matches a club's list adds up: this season's (the one of its last match in its domestic league), friendlies apart. Where no squad is
+-- stored, and for a national side, all of the window. ``league``: that season of its domestic league.
+WITH team AS (
+    SELECT t.id, t.squad_checked_at, COALESCE(k.is_national, t.is_national, false) AS national
+      FROM core.teams t LEFT JOIN core.team_kind k ON k.team_id = t.id
+     WHERE t.id = %(team)s
+), listed AS (
+    SELECT 1 FROM core.squad_members m JOIN team ON team.id = m.team_id WHERE m.last_seen_at = team.squad_checked_at AND NOT team.national LIMIT 1
+), league AS (
+    SELECT cs.id, cs.season
+      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+      JOIN core.competitions c ON c.id = cs.competition_id
+     WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.status_group = 'finished'
+       AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s AND c.competition_type = 'domestic_league'
+     ORDER BY f.kickoff_at DESC LIMIT 1
+)
+SELECT f.id, CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END AS side, (SELECT id FROM league) AS league
+  FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+  JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s
+   AND (NOT EXISTS (SELECT 1 FROM listed)
+        OR (c.type <> 'friendly' AND cs.season = COALESCE((SELECT season FROM league), cs.season)))
 """
 
 PLAYERS_OF_TEAM = """
--- A club's squad NOW - the provider's newest answer, read as SQUAD_OF reads it - with what each man has done FOR THIS TEAM in its
--- current season (the one of its last match in its domestic league; friendlies apart). An appearance is a match played (minutes > 0).
--- Where no squad is stored, and for a national side, it is who has played for it in the window; a club's list then leaves out the men
--- whom another club lists today.
+-- A club's squad NOW: the provider's newest answer, read as SQUAD_OF reads it. Where no squad is stored, and for a national side, it is who
+-- has played for it (``played``, from its matches: ``fbi.api.services.player_appearances``); a club's list then leaves out the men whom
+-- another club lists today.
 WITH team AS (
     SELECT t.id, t.name, t.logo_url, t.squad_checked_at, COALESCE(k.is_national, t.is_national, false) AS national
       FROM core.teams t LEFT JOIN core.team_kind k ON k.team_id = t.id
@@ -396,32 +437,12 @@ WITH team AS (
     SELECT m.provider_player_id, m.shirt_number, m.position
       FROM core.squad_members m JOIN team ON team.id = m.team_id
      WHERE m.last_seen_at = team.squad_checked_at AND NOT team.national
-), season AS (
-    SELECT cs.season
-      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-      JOIN core.competitions c ON c.id = cs.competition_id
-     WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.status_group = 'finished'
-       AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s AND c.competition_type = 'domestic_league'
-     ORDER BY f.kickoff_at DESC LIMIT 1
-), played AS (
-    SELECT ps.provider_player_id, count(*) FILTER (WHERE ps.minutes > 0)::int AS apps,
-           sum(ps.minutes)::int AS minutes, sum(ps.goals)::int AS goals, sum(ps.assists)::int AS assists,
-           round(avg(NULLIF(ps.rating, 0)) FILTER (WHERE ps.minutes > 0), 2) AS avg_rating,
-           max(f.kickoff_at) FILTER (WHERE ps.minutes > 0) AS last_played
-      FROM core.fixture_player_stats ps JOIN core.fixtures f ON f.id = ps.fixture_id
-      JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-      JOIN core.competitions c ON c.id = cs.competition_id
-     WHERE f.kickoff_at > %(since)s
-       AND ((ps.team_side = 'home' AND f.home_team_id = %(team)s) OR (ps.team_side = 'away' AND f.away_team_id = %(team)s))
-       AND (NOT EXISTS (SELECT 1 FROM listed)
-            OR (c.type <> 'friendly' AND cs.season = COALESCE((SELECT season FROM season), cs.season)))
-     GROUP BY ps.provider_player_id
 ), members AS (
     SELECT l.provider_player_id, l.shirt_number, l.position FROM listed l
     UNION ALL
     SELECT a.provider_player_id, NULL, NULL
-      FROM played a CROSS JOIN team
-     WHERE a.apps > 0 AND NOT EXISTS (SELECT 1 FROM listed)
+      FROM unnest(%(played)s::int[]) AS a(provider_player_id) CROSS JOIN team
+     WHERE NOT EXISTS (SELECT 1 FROM listed)
        AND (team.national OR NOT EXISTS (
             SELECT 1 FROM core.squad_members m JOIN core.teams st ON st.id = m.team_id
               LEFT JOIN core.team_kind sk ON sk.team_id = st.id
@@ -431,12 +452,8 @@ WITH team AS (
 SELECT p.id, p.provider_player_id, p.name, p.nationality, COALESCE(p.position, m.position) AS position, p.birth_date, p.photo_url,
        team.id AS team_id, team.name AS team, team.logo_url AS team_logo, NULL::text AS national_team_logo,
        CASE WHEN EXISTS (SELECT 1 FROM listed) THEN 'squad' ELSE 'appearances' END AS club_source, NULL::bigint AS national_team_id,
-       NULL::text AS national_team, NULL::bigint AS last_team_id, NULL::text AS last_team, m.shirt_number,
-       COALESCE(a.apps, 0) AS apps, a.minutes, a.goals, a.assists, a.avg_rating, a.last_played
+       NULL::text AS national_team, NULL::bigint AS last_team_id, NULL::text AS last_team, m.shirt_number
   FROM members m CROSS JOIN team JOIN core.players p ON p.provider_player_id = m.provider_player_id
-  LEFT JOIN played a ON a.provider_player_id = m.provider_player_id
- ORDER BY a.minutes DESC NULLS LAST, m.shirt_number NULLS LAST, p.name
- LIMIT %(limit)s OFFSET %(offset)s
 """
 
 PLAYERS_ACTIVE = """
@@ -470,41 +487,6 @@ SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_da
   FROM core.players p
   LEFT JOIN LATERAL (""" + PLAYER_AGG + """) a ON true""" + TEAMS_OF_PLAYER + """
  WHERE p.id = %(id)s
-"""
-
-PLAYER_SEASONS = """
--- One row per competition, season AND team - the provider's own scope (a transfer gives two).
-SELECT c.name AS competition, cs.season, t.name AS team, COALESCE(k.is_national, t.is_national, false) AS national,
-       count(*) FILTER (WHERE ps.minutes > 0)::int AS apps,
-       count(*) FILTER (WHERE ps.minutes > 0 AND NOT COALESCE(ps.is_substitute, false))::int AS starts,
-       sum(ps.minutes)::int AS minutes, sum(ps.goals)::int AS goals, sum(ps.assists)::int AS assists,
-       sum(ps.yellow_cards)::int AS yellow_cards, sum(ps.red_cards)::int AS red_cards,
-       round(avg(NULLIF(ps.rating, 0)) FILTER (WHERE ps.minutes > 0), 2) AS avg_rating
-  FROM core.fixture_player_stats ps
-  JOIN core.fixtures f ON f.id = ps.fixture_id
-  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-  JOIN core.competitions c ON c.id = cs.competition_id
-  JOIN core.teams t ON t.id = CASE ps.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END
-  LEFT JOIN core.team_kind k ON k.team_id = t.id
- WHERE ps.provider_player_id = %(pid)s
- GROUP BY c.name, cs.season, t.name, COALESCE(k.is_national, t.is_national, false)
-HAVING count(*) FILTER (WHERE ps.minutes > 0) > 0
- ORDER BY cs.season DESC, count(*) FILTER (WHERE ps.minutes > 0) DESC
-"""
-
-PLAYER_MATCHES = """
-SELECT f.id AS fixture_id, f.kickoff_at, c.name AS competition,
-       CASE ps.team_side WHEN 'home' THEN th.name ELSE ta.name END AS team,
-       CASE ps.team_side WHEN 'home' THEN ta.name ELSE th.name END AS opponent,
-       ps.minutes, NULLIF(ps.rating, 0) AS rating, ps.goals, ps.assists, ps.is_substitute AS substitute
-  FROM core.fixture_player_stats ps
-  JOIN core.fixtures f ON f.id = ps.fixture_id
-  JOIN core.teams th ON th.id = f.home_team_id
-  JOIN core.teams ta ON ta.id = f.away_team_id
-  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-  JOIN core.competitions c ON c.id = cs.competition_id
- WHERE ps.provider_player_id = %(pid)s
- ORDER BY f.kickoff_at DESC LIMIT 25
 """
 
 PLAYER_ABSENCES = """

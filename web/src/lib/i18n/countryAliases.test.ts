@@ -65,6 +65,15 @@ describe("the merge", () => {
     expect(merged.map((t) => t.id)).toEqual([2, 5, 9, 7]);
   });
 
+  test("the national team comes first with its name in the reader's language too (UX-381)", () => {
+    setLocale("es");
+    const own = [team(5, "Real Espana"), team(6, "Espanyol")];
+    const aliased = [[team(9, "España Sub-21"), team(2, "España"), team(7, "España Femenina")]];
+    const merged = mergeAliased(own, aliased, ["Spain"]);
+    expect(merged.map((t) => t.id)).toEqual([2, 5, 6, 9, 7]);
+    expect(mergeAliased([], [[team(1, "Países Bajos")]], ["Netherlands"])).toHaveLength(1);
+  });
+
   test("nothing aliased: the answer is the own list", () => {
     const own = [team(1, "A"), team(2, "B")];
     expect(mergeAliased(own, [], [])).toEqual(own);

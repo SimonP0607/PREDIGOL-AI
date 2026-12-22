@@ -2,19 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { LearningLive } from "@/live/LearningLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 const DESCRIPTION =
   "What PrediGol learns: the close of each day, what was learned and proposed, post-mortems, memory, experiments, calibration, markets and the AI against the model.";
 
 export const Route = createFileRoute("/admin/learning")({
-  head: () => ({
-    meta: [
-      { title: "Learning · PrediGol Admin" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Learning · PrediGol Admin" },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: consoleTitled("learning"),
   component: Page,
 });
 

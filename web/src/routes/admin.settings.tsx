@@ -2,22 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { SettingsLive } from "@/live/ResearchLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/settings")({
-  head: () => ({
-    meta: [
-      { title: "Settings · PrediGol Admin" },
-      {
-        name: "description",
-        content: "Workspace, thresholds, provider configuration and versioning preferences.",
-      },
-      { property: "og:title", content: "Settings · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Workspace, thresholds, provider configuration and versioning preferences.",
-      },
-    ],
-  }),
+  head: consoleTitled("settings"),
   component: Page,
 });
 

@@ -30,23 +30,10 @@ import { dateTimeOf, pct, signedPct, signedPp, timeOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PickCandidate, PickStatus } from "@/types/domain";
 import { formatOdds } from "@/lib/i18n/format";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/picks")({
-  head: () => ({
-    meta: [
-      { title: "Picks Center · PrediGol Admin" },
-      {
-        name: "description",
-        content:
-          "Decision intelligence over pick candidates: model vs market, edge, expected value, reliability and full traceability. Shadow mode only.",
-      },
-      { property: "og:title", content: "Picks Center · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Candidate research in shadow mode, with edge, expected value and provenance.",
-      },
-    ],
-  }),
+  head: consoleTitled("picks"),
   component: RouteComponent,
 });
 

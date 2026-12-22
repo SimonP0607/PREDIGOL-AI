@@ -2,22 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { TeamsLive } from "@/live/CatalogLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/teams")({
-  head: () => ({
-    meta: [
-      { title: "Teams · PrediGol Admin" },
-      {
-        name: "description",
-        content: "Canonical team entities, provider mappings and rating history.",
-      },
-      { property: "og:title", content: "Teams · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Canonical team entities, provider mappings and rating history.",
-      },
-    ],
-  }),
+  head: consoleTitled("teams"),
   component: RouteComponent,
 });
 

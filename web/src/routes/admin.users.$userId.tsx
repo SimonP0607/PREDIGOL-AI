@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { UserFile } from "@/admin/UserFile";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/users/$userId")({
-  head: () => ({ meta: [{ title: "PrediGol · Admin" }] }),
+  head: consoleTitled("users"),
   component: Page,
 });
 

@@ -42,6 +42,7 @@ from fbi.ai.battery import (
 )
 from fbi.ai.battery.evaluate import Outcome
 from fbi.ai.budget_v3 import LabDay
+from fbi.ai.providers.base import JsonRequest
 from fbi.ai.providers.fake import FakeBatches
 from fbi.ai.review import review_request
 from fbi.ai.usage import UsageLedger, shared, with_effort
@@ -119,8 +120,23 @@ def read_by_the_model(body: dict[str, Any]) -> str:
     return content if isinstance(content, str) else "".join(block["text"] for block in content)
 
 
+BUILT: dict[tuple[Any, ...], tuple[Any, JsonRequest]] = {}
+"""The requests already built in this process (``built_once``), each with the case it is of: a key names a case by its identity."""
+
+
+def built_once(name: str, base: str, case: Any = None, *, native: bool = False, _build: Any = corpus.request_for) -> JsonRequest:
+    """CI-024: ``corpus.request_for`` with memory. A request is the same text whoever asks, 13 ms each; a round asks for its 480 several times over and
+    the 57 tests of this file spent 13 minutes of one machine building them. The one test that changes a prompt changes the key too."""
+    key = (name, base, id(case), native, vars(reviewer)["review_request"])
+    if key not in BUILT:
+        BUILT[key] = (case, _build(name, base, case, native=native))
+    return BUILT[key][1]
+
+
 @pytest.fixture()
-def rig(db: psycopg.Connection[Any]) -> Rig:
+def rig(db: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> Rig:
+    for module in (corpus, offline):
+        monkeypatch.setattr(module, "request_for", built_once)
     model = ScriptedModel()
     return Rig(db, Savepoints(db), UsageLedger(shared(db)), FakeBatches(model, name="anthropic"), model)
 

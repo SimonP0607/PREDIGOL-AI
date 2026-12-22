@@ -1,7 +1,7 @@
 /**
- * A squad as a table that sorts by column: the tab «Plantilla» of a club or a national side (UX-350: by position, with each one's
- * number and whether he may miss the next match) and the squad that a team's filter brings in «Jugadores» (UX-339). Every column
- * fits a phone: nothing to slide. A figure the API does not tell is «—» and goes last, never a 0.
+ * A squad as a table that sorts by column, by position: the tab «Plantilla» of a club or a national side (UX-350), with each one's
+ * number and whether he may miss the next match. Every column fits a phone: nothing to slide. A figure the API does not tell is «—»
+ * and goes last, never a 0.
  */
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -11,8 +11,6 @@ import type { PlayerSummary } from "@/lib/api/v1/types_center";
 import { intlTag, t as base } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { squadGroups } from "@/product/teams/model";
-import { positionKey } from "@/product/teams/playerTabs";
-import { t as tp } from "@/product/teams/profileText";
 import { t } from "@/product/teams/teamTableText";
 import { sortSquad, squadFigure, type SquadSort } from "./squad";
 
@@ -57,31 +55,29 @@ function figureText(p: PlayerSummary, col: SquadSort, locale: string): string {
   }).format(v);
 }
 
+/** Goalkeepers, defenders, midfielders and forwards apart, each sorted by the column. */
 export function SquadTable({
   players,
-  byPosition = false,
   stateOf,
 }: {
   players: readonly PlayerSummary[];
-  /** Goalkeepers, defenders, midfielders and forwards apart, each sorted by the column. */
-  byPosition?: boolean;
-  stateOf?: ((playerId: number) => AbsenceState | null) | undefined;
+  stateOf: (playerId: number) => AbsenceState | null;
 }) {
   const [col, setCol] = useState<SquadSort>("minutes");
   const locale = intlTag();
   const groups = useMemo(
     () =>
-      byPosition
-        ? squadGroups(players).map((g) => ({
-            title: base(`profiles.positions.${g.group}`),
-            players: sortSquad(g.players, col),
-          }))
-        : [{ title: null, players: sortSquad(players, col) }],
-    [players, col, byPosition],
+      squadGroups(players).map((g) => ({
+        title: base(`profiles.positions.${g.group}`),
+        players: sortSquad(g.players, col),
+      })),
+    [players, col],
   );
-  // a league without figures per player: only who they are, never a column of zeros
+  // without a match of anyone, only who they are; and a column nobody has a figure in is left out (UX-379), never drawn as zeros
   const measured = players.some((p) => p.apps > 0);
-  const columns = measured ? SORTS : [];
+  const columns = measured
+    ? SORTS.filter((c) => players.some((p) => squadFigure(p, c) !== null))
+    : [];
   return (
     <table className="w-full table-fixed border-collapse text-sm" data-testid="squad-table">
       <colgroup>
@@ -123,25 +119,18 @@ export function SquadTable({
         </tr>
       </thead>
       {groups.map((g) => (
-        <tbody key={g.title ?? "all"} className="divide-y divide-border">
-          {g.title ? (
-            <tr>
-              <th
-                scope="rowgroup"
-                colSpan={columns.length + 1}
-                className="pb-1 pt-4 text-left text-overline text-subtle-foreground"
-              >
-                {g.title}
-              </th>
-            </tr>
-          ) : null}
+        <tbody key={g.title} className="divide-y divide-border">
+          <tr>
+            <th
+              scope="rowgroup"
+              colSpan={columns.length + 1}
+              className="pb-1 pt-4 text-left text-overline text-subtle-foreground"
+            >
+              {g.title}
+            </th>
+          </tr>
           {g.players.map((p) => {
-            const position = byPosition ? null : positionKey(p.position);
-            const state = stateOf?.(p.id) ?? null;
-            const about = [
-              position ? tp(`playerprofile.position.${position}`) : null,
-              p.shirt_number ? t("teamtable.squad.shirt", { n: p.shirt_number }) : null,
-            ].filter(Boolean);
+            const state = stateOf(p.id);
             return (
               <tr key={p.id} data-testid="squad-row">
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
@@ -155,9 +144,11 @@ export function SquadTable({
                       <span className="block break-words font-semibold leading-tight">
                         {p.name}
                       </span>
-                      {about.length > 0 || state ? (
+                      {p.shirt_number || state ? (
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-muted-foreground">
-                          {about.length > 0 ? <span>{about.join(" · ")}</span> : null}
+                          {p.shirt_number ? (
+                            <span>{t("teamtable.squad.shirt", { n: p.shirt_number })}</span>
+                          ) : null}
                           {state ? <StatePill state={state} /> : null}
                         </span>
                       ) : null}

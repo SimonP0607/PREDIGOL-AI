@@ -127,6 +127,10 @@
   {
    "date": "2026-12-22",
    "reason": "UX-345: PlayerLine gana duelos, regates, faltas recibidas y goles encajados, opcionales, para la ficha del jugador en las alineaciones (lámina J05); el vacío de un contador que el partido registra llega como 0 (BE-125)"
+  },
+  {
+   "date": "2026-12-22",
+   "reason": "UX-384: the season of a player in GET /matches/{id}/center is counted from his team's matches, as his page counts it; same fields, new description"
   }
  ],
  "routes": {
@@ -4812,7 +4816,7 @@
      "type": "object"
     },
     "MatchPlayerSeason": {
-     "description": "The provider's season aggregate of a player for this match's team in this competition (labelled as the\nprovider's). ``team_matches``: the team's finished matches in it before kick-off, to read the share.",
+     "description": "The season of a player for this match's team in this competition, counted from its matches as his own page counts it (UX-384);\nwhere too few of them tell who played, the provider's aggregate. ``team_matches``: the team's finished matches in it, to read the\nshare. ``observed_at``: the last match counted, or when the provider's aggregate was read.",
      "properties": {
       "appearances": {
        "anyOf": [

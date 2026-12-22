@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
 import { live } from "@/lib/api/v1/queries";
+import { Skeleton } from "@/components/ui/skeleton";
 import { bringAhead, onDemand } from "@/lib/onDemand";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { PlayerDetail } from "@/lib/api/v1/types_center";
@@ -284,7 +285,11 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const rows = latestSeasonRows(d.seasons.data ?? []);
   const [pick, setPick] = useState(0);
   const chosen = rows.length > 0 ? rows[Math.min(pick, rows.length - 1)] : undefined;
-  const sheet = useSheetNamed(playerId, chosen?.competition ?? null, chosen?.season ?? null);
+  const { sheet, pending } = useSheetNamed(
+    playerId,
+    chosen?.competition ?? null,
+    chosen?.season ?? null,
+  );
   if (rows.length === 0)
     return (
       <Block title={t("profiles.player.season")}>
@@ -296,26 +301,46 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const season = sheet ? splitOf(sheet, "season") : null;
   const shots = season ? figureOf(season, "shots_total") : null;
   const onTarget = season ? figureOf(season, "shots_on_target") : null;
-  const keeper = season && sheet && positionKey(d.player.position) === "Goalkeeper";
+  const goalkeeper = positionKey(d.player.position) === "Goalkeeper";
+  const keeper = season && sheet && goalkeeper;
   const saved = keeper ? (ratioOf(season, "save_pct")?.value ?? null) : null;
-  const figures = [
+  const conceded = keeper ? (figureOf(season, "goals_conceded")?.total ?? null) : null;
+  const saves = keeper ? (figureOf(season, "saves")?.total ?? null) : null;
+  // what his sheets bring a moment later keeps its place meanwhile (UX-383): nothing moves, and a goalkeeper is not told «0 goles». A
+  // season with the provider's rating has sheets; without it, what a goalkeeper let in is the score's
+  const rated = rating !== null;
+  const coming = !pending
+    ? []
+    : goalkeeper
+      ? rated
+        ? ["saves", "conceded", "savePct", "cleanSheets"]
+        : ["conceded", "cleanSheets"]
+      : rated
+        ? ["shots", "onTarget"]
+        : [];
+  const wait = coming.map((key) => ({ key, value: null }));
+  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero»
+  const figures: Array<{ key: string; value: string | null }> = [
     { key: "apps", value: fmtInt(s.apps) },
     { key: "starts", value: fmtInt(s.starts) },
     { key: "minutes", value: fmtInt(s.minutes) },
     { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
     // a goalkeeper's own four (UX-358): his goals and shots would be four zeros
-    ...(keeper
+    ...(keeper && (saves !== null || conceded !== null)
       ? [
-          { key: "saves", value: fmtInt(figureOf(season, "saves")?.total ?? null) },
-          { key: "conceded", value: fmtInt(figureOf(season, "goals_conceded")?.total ?? null) },
-          { key: "savePct", value: saved !== null ? localPct(saved / 100, 0) : "—" },
+          ...(saves !== null ? [{ key: "saves", value: fmtInt(saves) }] : []),
+          { key: "conceded", value: fmtInt(conceded) },
+          ...(saved !== null ? [{ key: "savePct", value: localPct(saved / 100, 0) }] : []),
           { key: "cleanSheets", value: fmtInt(sheetSum(sheet.matches).cleanSheets) },
         ]
-      : [
-          { key: "goals", value: fmtInt(s.goals) },
-          { key: "assists", value: fmtInt(s.assists) },
-        ]),
-    ...(season && !keeper
+      : goalkeeper && pending
+        ? wait
+        : [
+            { key: "goals", value: fmtInt(s.goals) },
+            { key: "assists", value: fmtInt(s.assists) },
+          ]),
+    ...(goalkeeper ? [] : wait),
+    ...(season && !keeper && (shots?.total ?? null) !== null
       ? [
           { key: "shots", value: fmtInt(shots?.total ?? null) },
           { key: "onTarget", value: fmtInt(onTarget?.total ?? null) },
@@ -348,7 +373,12 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         )
       }
     >
-      <dl className={cn("grid gap-2", season ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6")}>
+      <dl
+        className={cn(
+          "grid gap-2",
+          figures.length > 6 ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6",
+        )}
+      >
         {figures.map((f) => (
           <div
             key={f.key}
@@ -363,7 +393,7 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
                 f.key === "goals" && (s.goals ?? 0) > 0 ? "text-positive" : null,
               )}
             >
-              {f.value}
+              {f.value ?? <Skeleton aria-hidden className="mx-auto my-1 h-5 w-9" />}
             </dd>
           </div>
         ))}
@@ -447,15 +477,20 @@ function FormChart({ points, label }: { points: FormPoint[]; label: string }) {
  */
 function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const [n, setN] = useState<5 | 10>(10);
-  const every = usePlayerSheetAll(playerId).data?.data ?? null;
+  const sheets = usePlayerSheetAll(playerId);
+  const every = sheets.data?.data ?? null;
   const all = every && isAll(every) && every.matches.length > 0 ? every : null;
-  const shots = all ? shotPoints(all, n) : null;
+  // without one sheet of the provider among them (UX-379), his minutes and his goals: a chart of shots would be empty
+  const latest = all ? shotPoints(all, n) : null;
+  const shots = latest?.some((p) => p.shots !== null) ? latest : null;
   // what came to his goal, in place of the shots he does not take (UX-358)
-  const kept = all && positionKey(d.player.position) === "Goalkeeper" ? keeperPoints(all, n) : null;
+  const goal = all && positionKey(d.player.position) === "Goalkeeper" ? keeperPoints(all, n) : null;
+  const kept = goal?.some((p) => p.saves !== null || p.conceded !== null) ? goal : null;
   const keptSum = all && kept ? sheetSum(all.matches.slice(0, n)) : null;
   const points = formPoints(d.matches.data ?? [], n);
-  if (!shots && points.length === 0) return null;
-  const sum = shots ? shotSummary(shots) : formSummary(points);
+  if (!shots && !kept && points.length === 0) return null;
+  const drawn = shots ?? (kept ? latest : null);
+  const sum = drawn ? shotSummary(drawn) : formSummary(points);
   const shotSum = shots ? shotSummary(shots) : null;
   const line = [
     t("playerprofile.formAll"),
@@ -507,53 +542,66 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         </div>
       }
     >
-      <p className="text-sm text-muted-foreground">{line}</p>
-      {kept ? (
-        <KeeperFormChart points={kept} label={line} />
-      ) : shots ? (
-        <ShotsFormChart points={shots} label={line} />
+      {sheets.isPending ? (
+        // his sheets are on their way: their place, not the chart of minutes for a moment (UX-383)
+        <div aria-busy="true" className="space-y-3" data-testid="player-form-coming">
+          <Skeleton className="h-10 w-full sm:h-5 sm:w-4/5" />
+          <Skeleton className="h-45 w-full" />
+          <Skeleton className="h-10 w-4/5 sm:h-4 sm:w-3/5" />
+        </div>
       ) : (
-        <FormChart points={points} label={line} />
+        <>
+          <p className="text-sm text-muted-foreground">{line}</p>
+          {kept ? (
+            <KeeperFormChart points={kept} label={line} />
+          ) : shots ? (
+            <ShotsFormChart points={shots} label={line} />
+          ) : (
+            <FormChart points={points} label={line} />
+          )}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
+            {kept ? (
+              <>
+                {kept.some((p) => p.saves !== null) ? (
+                  <li className="flex items-center gap-1.5">
+                    <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
+                    {t("playerprofile.legendSaves")}
+                  </li>
+                ) : null}
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden className="h-3 w-3 rounded-sm bg-foreground" />
+                  {t("playerprofile.legendConceded")}
+                </li>
+              </>
+            ) : shots ? (
+              <>
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden className="h-3 w-3 rounded-sm bg-muted-foreground/40" />
+                  {t("playerprofile.legendShots")}
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
+                  {t("playerprofile.legendOnTarget")}
+                </li>
+              </>
+            ) : null}
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="h-3 w-3 rounded-sm bg-muted-foreground/70" />
+              {t("playerprofile.legendStart")}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="h-3 w-3 rounded-sm bg-border" />
+              {t("playerprofile.legendBench")}
+            </li>
+            {kept ? null : (
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden className="h-3 w-3 rounded-full bg-foreground" />
+                {t("playerprofile.legendGoal")}
+              </li>
+            )}
+          </ul>
+        </>
       )}
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
-        {kept ? (
-          <>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
-              {t("playerprofile.legendSaves")}
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-3 w-3 rounded-sm bg-foreground" />
-              {t("playerprofile.legendConceded")}
-            </li>
-          </>
-        ) : shots ? (
-          <>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-3 w-3 rounded-sm bg-muted-foreground/40" />
-              {t("playerprofile.legendShots")}
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
-              {t("playerprofile.legendOnTarget")}
-            </li>
-          </>
-        ) : null}
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden className="h-3 w-3 rounded-sm bg-muted-foreground/70" />
-          {t("playerprofile.legendStart")}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden className="h-3 w-3 rounded-sm bg-border" />
-          {t("playerprofile.legendBench")}
-        </li>
-        {kept ? null : (
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden className="h-3 w-3 rounded-full bg-foreground" />
-            {t("playerprofile.legendGoal")}
-          </li>
-        )}
-      </ul>
       <p className="text-caption text-muted-foreground">{t("playerprofile.formHint")}</p>
     </Block>
   );

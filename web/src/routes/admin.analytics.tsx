@@ -2,22 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { AnalyticsLive } from "@/live/AnalyticsLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/analytics")({
-  head: () => ({
-    meta: [
-      { title: "Analytics · PrediGol Admin" },
-      {
-        name: "description",
-        content: "Exploratory analysis across competitions, markets and time windows.",
-      },
-      { property: "og:title", content: "Analytics · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Exploratory analysis across competitions, markets and time windows.",
-      },
-    ],
-  }),
+  head: consoleTitled("analytics"),
   component: Page,
 });
 

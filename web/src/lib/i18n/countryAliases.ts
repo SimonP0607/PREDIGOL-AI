@@ -11,7 +11,13 @@
  * The table comes from `Intl.DisplayNames` (the web already translates countries with it, product/matches/country.ts), plus
  * the home nations and the provider's own spellings that Intl does not give («USA», «Czech Republic», «Ivory Coast»).
  */
-import { englishCodes, plain, regionName, SPELLINGS } from "@/product/matches/country";
+import {
+  countryFromEnglish,
+  englishCodes,
+  plain,
+  regionName,
+  SPELLINGS,
+} from "@/product/matches/country";
 
 /** A name needs this many letters before it stands for a country: «es» is not Spain. */
 const MIN_LETTERS = 3;
@@ -102,8 +108,8 @@ export interface Named {
 
 /**
  * The answers of the typed text and of its aliases as one list: the national team of an aliased country first (its name is
- * exactly the English name asked: «Spain», not «Spain U21» nor «Real Espana»), then the typed text's own, then the rest; no
- * one twice. `key` and `name` read an answer that is not shaped {id, name} (a search hit: its type and id, its label).
+ * exactly the country's, as it was asked or in the reader's language, which is how it arrives since UX-354: «Spain» or «España»,
+ * not «Spain U21» nor «Real Espana»), then the typed text's own, then the rest; no one twice. `key` and `name` read an answer that is not shaped {id, name} (a search hit: its type and id, its label).
  */
 export function mergeAliased<T>(
   own: readonly T[],
@@ -112,7 +118,7 @@ export function mergeAliased<T>(
   key: (t: T) => string | number = (t) => (t as unknown as Named).id,
   name: (t: T) => string = (t) => (t as unknown as Named).name,
 ): T[] {
-  const wanted = new Set(aliases.map((a) => plain(a)));
+  const wanted = new Set(aliases.flatMap((a) => [plain(a), plain(countryFromEnglish(a) ?? a)]));
   const seen = new Set<string | number>();
   const out: T[] = [];
   const push = (t: T) => {

@@ -6,6 +6,7 @@ import html
 import os
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
@@ -66,8 +67,9 @@ from fbi.api.contracts.center import (
 from fbi.api.envelope import DataStatus, Envelope, Section, listing, ok, section, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as repo
+from fbi.api.repositories import search_v2 as search_index
 from fbi.api.services import absence_importance as importance
-from fbi.api.services import center_tie
+from fbi.api.services import center_tie, player_appearances
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
 from fbi.api.services.stage_matchday import stage_matchdays
@@ -155,7 +157,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     absence_rows = fetch_all(conn, repo.ABSENCES, {
         "f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
         "current_only": fx["status_group"] in ("scheduled", "live")})
-    seasons = _player_seasons(conn, fx, [r["provider_player_id"] for r in (*lineup_players, *absence_rows)])
+    provider = _player_seasons(conn, fx, [r["provider_player_id"] for r in (*lineup_players, *absence_rows)])
+    seasons = provider | _counted_seasons(conn, fx)
     team_of = {"home": fx["home_pid"], "away": fx["away_pid"]}
     players_by_side: dict[str, list[LineupPlayer]] = {}
     for r in lineup_players:
@@ -165,7 +168,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
                 for r in absence_rows]
-    absences = _with_importance(absences)
+    absences = _with_importance(absences, [provider.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
     standings, no_table, standing_tables = _match_standings(conn, fx)
     facts_row = _with_referee_identity(conn, fixture_id, fetch_one(conn, repo.FIXTURE_FACTS, f))
     stage, tie = center_tie.stage_and_tie(conn, fx)
@@ -224,12 +227,13 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     return ok(body)
 
 
-def _with_importance(absences: list[Absence]) -> list[Absence]:
-    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``)."""
+def _with_importance(absences: list[Absence], seasons: Sequence[MatchPlayerSeason | None]) -> list[Absence]:
+    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``), from the provider's season of each one
+    (``seasons``, in the same order), as the reading of the match marks them (``absence_marks``)."""
     out = list(absences)
     for side in {a.side for a in absences}:
         idx = [i for i, a in enumerate(absences) if a.side == side]
-        found = importance.marks([(absences[i].type, absences[i].position, absences[i].season) for i in idx])
+        found = importance.marks([(absences[i].type, absences[i].position, seasons[i]) for i in idx])
         for i, m in zip(idx, found, strict=True):
             out[i] = absences[i].model_copy(update={"importance": m})
     return out
@@ -272,6 +276,35 @@ def _player_seasons(conn: Conn, fx: Row, players: list[Any]) -> dict[tuple[int, 
         pid = int(r.pop("provider_player_id"))
         out[(pid, team)] = MatchPlayerSeason(**r, team_matches=team_matches.get(team))
     return out
+
+
+KNOWN_SHARE: Final = 0.8
+"""The share of a team's matches that tell who played from which its men's season is counted here, not taken from the provider."""
+
+
+@shared(player_appearances.COUNT_SECONDS)
+def _team_season(conn: Conn, team_id: int, cs_id: int) -> dict[int, MatchPlayerSeason]:
+    """The season of every man of a team in a competition, by the provider's number, as his page and his club's say it (UX-379): the
+    provider's own total only adds up the matches with its sheet of the players, and in the second division of Colombia it gave F. Montero
+    4 matches and 3 goals of his 30. Empty when fewer than ``KNOWN_SHARE`` of the team's matches tell who played."""
+    played = fetch_all(conn, repo.TEAM_SEASON_MATCHES, {"team": team_id, "cs": cs_id})
+    club = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, cs_id)
+    if not played or club.known < KNOWN_SHARE * len(played):
+        return {}
+    newest = max(r["kickoff_at"] for r in played)
+    return {man: MatchPlayerSeason(
+        appearances=s.apps, lineups=s.starts, minutes=s.minutes, goals=s.figures["goals"], assists=s.figures["assists"],
+        yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], team_matches=len(played), observed_at=newest)
+        for man, s in club.men.items()}
+
+
+def _counted_seasons(conn: Conn, fx: Row) -> dict[tuple[int, int | None], MatchPlayerSeason]:
+    """``_team_season`` of both teams, by man and team as ``_player_seasons`` gives the provider's (UX-384)."""
+    cs = fx.get("competition_season_id")
+    if cs is None:
+        return {}
+    return {(man, fx[f"{side}_pid"]): season for side in ("home", "away")
+            for man, season in _team_season(conn, int(fx[f"{side}_team_id"]), int(cs)).items()}
 
 
 def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list[StandingsTable]]:
@@ -433,20 +466,82 @@ def live_board(conn: Conn, *, at: datetime | None = None) -> Envelope[LiveBoard]
 
 # ── Players ────────────────────────────────────────────────────────────────
 
+def players_named(conn: Conn, q: str, *, limit: int, offset: int) -> list[int]:
+    """The players a search names, the best first (UX-374): the reader's own index (C-10, ``core.search_entries``), which reads «guzman» as
+    «Guzmán», forgives a typo and puts the known ones first; without the index, or when it finds nobody, the names that hold the letters."""
+    state = search_index.index_state(conn)
+    key = search_index.search_key(conn, q) if state is not None and state["populated"] else None
+    if key:
+        found = [int(r["entity_id"]) for r in search_index.entities(conn, key, offset + limit) if r["kind"] == "player"]
+        if found or offset:
+            return found[offset:]
+    letters = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return [int(r["id"]) for r in fetch_all(conn, repo.PLAYERS_NAMED, {"like": f"%{letters}%", "limit": limit, "offset": offset})]
+
+
 def players(conn: Conn, *, q: str | None, team_id: int | None, limit: int, offset: int,
             at: datetime | None = None) -> Envelope[list[PlayerSummary]]:
     moment = at or now()
     params: dict[str, Any] = {"since": moment - PLAYER_WINDOW, "limit": limit, "offset": offset}
     if q and q.strip():
-        rows = fetch_all(conn, repo.PLAYERS_SEARCH, {**params, "q": f"%{q.strip()}%"})
+        ids = players_named(conn, q.strip(), limit=limit, offset=offset)
+        rows = fetch_all(conn, repo.PLAYERS_FOUND, {**params, "ids": ids}) if ids else []
         empty = f"No stored player matches “{q.strip()}”."
     elif team_id is not None:
-        rows = fetch_all(conn, repo.PLAYERS_OF_TEAM, {**params, "team": team_id, "at": moment})
+        rows = _squad(conn, team_id, at)[offset:offset + limit]
         empty = "No squad is stored for this team, nor an appearance in the last 400 days."
     else:
         rows = fetch_all(conn, repo.PLAYERS_ACTIVE, {**params, "recent": moment - ACTIVE_WINDOW, "at": moment})
         empty = "No player statistics were stored for matches in the last 30 days."
     return listing([PlayerSummary(**r) for r in rows], empty_reason=empty, limit=limit, offset=offset)
+
+
+SQUAD_SECONDS: Final = 300
+
+
+@shared(SQUAD_SECONDS)
+def _squad(conn: Conn, team_id: int, at: datetime | None) -> list[Row]:
+    """A club's squad now with what each man has done for it in its current season (``repo.TEAM_LIST_MATCHES``), with the provider's sheets
+    or without them (``fbi.api.services.player_appearances``); the ones with most minutes first."""
+    moment = at or now()
+    played = fetch_all(conn, repo.TEAM_LIST_MATCHES, {"team": team_id, "since": moment - PLAYER_WINDOW, "at": moment})
+    sums = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, played[0]["league"] if played else None).men
+    out: list[Row] = []
+    for r in fetch_all(conn, repo.PLAYERS_OF_TEAM, {"team": team_id, "played": sorted(sums)}):
+        s = sums.get(int(r["provider_player_id"]))
+        out.append({**r, **_season_of(s), "last_played": s.last_played} if s is not None
+                   else {**r, "apps": 0, **dict.fromkeys(("minutes", "goals", "assists", "avg_rating", "last_played"))})
+    return sorted(out, key=lambda r: (-(r["minutes"] or 0), r["shirt_number"] is None, r["shirt_number"] or 0, str(r["name"]), int(r["id"])))
+
+
+def _season_of(s: player_appearances.Sum) -> Row:
+    return {"apps": s.apps, "minutes": s.minutes, "goals": s.figures["goals"], "assists": s.figures["assists"],
+            "avg_rating": None if s.rating is None else round(Decimal(s.rating), 2)}
+
+
+def _seasons(found: Sequence[player_appearances.Appearance]) -> list[PlayerSeason]:
+    """One row per competition, season AND team - the provider's own scope (a transfer gives two) -, the newest season first and then the one
+    with most appearances. Pure."""
+    groups: dict[tuple[int, int], list[player_appearances.Appearance]] = {}
+    for a in found:
+        groups.setdefault((a.cs_id, int(a.row["team_id"])), []).append(a)
+    rows = []
+    for his in groups.values():
+        s, r = player_appearances.summed(his), his[0].row
+        rows.append(PlayerSeason(
+            competition=str(r["competition"]), season=int(r["season"]), team=r["team"], national=bool(r["national"]), starts=s.starts,
+            yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s)))
+    return sorted(rows, key=lambda x: (-x.season, -x.apps))
+
+
+def _match_of(a: player_appearances.Appearance) -> PlayerMatch:
+    return PlayerMatch(
+        fixture_id=a.fixture_id, kickoff_at=a.kickoff_at, competition=str(a.row["competition"]), team=a.row["team"], opponent=a.row["opponent"],
+        minutes=a.minutes, rating=None if a.rating is None else round(Decimal(a.rating), 2), goals=a.figures["goals"], assists=a.figures["assists"],
+        substitute=not a.started)
+
+
+PLAYER_MATCHES_SHOWN: Final = 25
 
 
 def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelope[PlayerDetail | None]:
@@ -456,8 +551,11 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
         return unavailable(None, f"No player {player_id} is stored.", status=DataStatus.EMPTY)
     extra = {k: r.pop(k) for k in ("firstname", "lastname", "height_cm", "weight_kg")}
     pid = {"pid": r["provider_player_id"]}
-    seasons = [PlayerSeason(**s) for s in fetch_all(conn, repo.PLAYER_SEASONS, pid)]
-    matches = [PlayerMatch(**m) for m in fetch_all(conn, repo.PLAYER_MATCHES, pid)]
+    found = player_appearances.of_player(conn, int(r["provider_player_id"]), moment)
+    if window := [a for a in found if a.kickoff_at > moment - PLAYER_WINDOW]:
+        year = player_appearances.summed(window)
+        r.update(_season_of(year), last_played=year.last_played)
+    seasons, matches = _seasons(found), [_match_of(a) for a in found[:PLAYER_MATCHES_SHOWN]]
     absences = [PlayerAbsence(**a) for a in fetch_all(conn, repo.PLAYER_ABSENCES, pid)]
     checks = {str(c["feed"]): c["checked_at"] for c in fetch_all(
         conn, repo.PERSON_CHECKS, {"key": f"player:{r['provider_player_id']}"})}
@@ -499,8 +597,8 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
     caps = [PlayerNationalCap(**x) for x in fetch_all(conn, repo.PLAYER_NATIONAL_CAPS, pid)]
     return ok(PlayerDetail(
         player=PlayerSummary(**r), **extra,
-        seasons=_sec(seasons, "No match statistics are stored for this player."),
-        matches=_sec(matches, "No match statistics are stored for this player."),
+        seasons=_sec(seasons, "No match of this player is stored with his statistics or his side's line-up."),
+        matches=_sec(matches, "No match of this player is stored with his statistics or his side's line-up."),
         absences=_sec(absences, "No injury or suspension is recorded for this player."),
         transfers=_sec(transfers, "No transfer is recorded for this player." if "transfers" in provenance
                        else "The provider's transfers have not been read for this player yet."),
@@ -535,7 +633,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     for row in fetch_all(conn, repo.COMPETITION_LEADERS, {"cs": competition_season_id}):
         provider.setdefault(str(row["list"]), []).append(row)
     drop = ("list", "observed_at", "payload_hash", "normalizer_version")
-    season, newest = season_leaders.read(conn, competition_season_id)
+    season, newest = player_appearances.season_count(conn, competition_season_id)
     if not season.seen:
         return [LeaderList(kind=name, rows=[Leader(**_clean(x, drop)) for x in sent], matches=None, unnamed=None, provenance=Provenance(
                     source=f"API-Football /players/{name}", observed_at=sent[0]["observed_at"], payload_hash=sent[0]["payload_hash"],
@@ -558,7 +656,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
             club = clubs.get(t.team or 0, {})
             theirs = next((told[i] for i in t.ids if i in told and told[i][LEADER_FIGURE[kind]] == t.value(kind)), {})
             listed.append(Leader(
-                rank=r.rank, provider_player_id=t.player or -n, player_id=who.get("player_id"), name=_leader_name(who.get("name"), t.name),
+                rank=r.rank, provider_player_id=t.player or -n, player_id=who.get("player_id"), name=leader_name(who.get("name"), t.name),
                 photo_url=who.get("photo_url") or theirs.get("photo_url"), team_id=club.get("team_id"),
                 provider_team_id=club.get("provider_team_id"), team=club.get("team"), team_logo=club.get("team_logo"),
                 appearances=theirs.get("appearances"), minutes=theirs.get("minutes"),
@@ -573,7 +671,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     return out
 
 
-def _leader_name(ours: str | None, matches: str | None) -> str | None:
+def leader_name(ours: str | None, matches: str | None) -> str | None:
     """The name of his page, unless it is stored with its accents broken; then the one the matches write."""
     name = matches if not ours or season_leaders.MISREAD.search(ours) else ours
     return html.unescape(name) if name else None

@@ -533,7 +533,9 @@ test("Experiments, a tab of Learning: every hypothesis by stage with the owner's
     "/api/v1/admin/evolution",
   );
   expect(evo.status).toBe(200);
-  if (evo.body.data.hypotheses.length)
+  // the closed ones wait folded under their count (UX-375)
+  const inSight = ["PROPOSED", "INVESTIGATING", "ACCEPTED", "RUNNING", "SHADOW"];
+  if (evo.body.data.hypotheses.some((h) => inSight.includes(h.status)))
     await expect(page.getByTestId("hypothesis").first()).toBeVisible();
   const pending = evo.body.data.hypotheses.filter((h) => h.status === "PROPOSED");
   if (pending.length) {

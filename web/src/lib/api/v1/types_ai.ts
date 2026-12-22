@@ -117,9 +117,10 @@ export type HypothesisTarget =
 
 export type HypothesisDecision = "reject" | "investigate" | "approve_experiment";
 
+/** A step of a hypothesis: a change of state, or an evaluation of the day (without `to`). */
 export interface StageMove {
-  from: string;
-  to: string;
+  from?: string;
+  to?: string;
   at: string;
   by?: number | null;
   note?: string | null;

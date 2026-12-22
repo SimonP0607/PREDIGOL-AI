@@ -28,6 +28,8 @@ def test_the_match_centre_marks_each_side_on_its_own() -> None:
     def a(side: str, name: str, pos: str, s: MatchPlayerSeason | None) -> Absence:
         return Absence(side=side, player=name, player_id=1, type="Missing Fixture", reason=None, position=pos, season=s)  # type: ignore[arg-type]
 
-    out = _with_importance([a("home", "Kane", "Attacker", season(11, 14)), a("away", "Uno", "Attacker", season(2, 1)),
-                            a("home", "Musiala", "Midfielder", season(9, 6))])
+    rows = [a("home", "Kane", "Attacker", season(11, 14)), a("away", "Uno", "Attacker", season(2, 1)), a("home", "Musiala", "Midfielder", season(9, 6))]
+    out = _with_importance(rows, [x.season for x in rows])
     assert [x.importance for x in out] == [["scorer", "starter"], ["scorer"], ["starter"]]
+    # UX-384: the marks are the provider's season's, whatever season the row shows, as the reading of the match marks them
+    assert [x.importance for x in _with_importance(rows, [None, season(2, 1), season(9, 6)])] == [[], ["scorer"], ["scorer", "starter"]]
