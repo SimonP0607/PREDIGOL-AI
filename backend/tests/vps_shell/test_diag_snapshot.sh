@@ -70,11 +70,19 @@ cat > "$FB/sshd" <<'SD'
 printf '%s\n' "port 22" "permitrootlogin without-password" "passwordauthentication no" "maxauthtries 3" "hostkey /etc/ssh/ssh_host_ed25519_key"
 SD
 chmod +x "$FB/docker" "$FB/systemctl" "$FB/journalctl" "$FB/sshd"
+if [[ $EUID -ne 0 ]]; then   # on the server it runs as root; here, whoever runs the suite is the owner of what it writes
+  cat > "$FB/install" <<IN
+#!/usr/bin/env bash
+args=(); while (( \$# )); do case "\$1" in -o | -g) shift 2 ;; *) args+=("\$1"); shift ;; esac; done
+exec $(command -v install) "\${args[@]}"
+IN
+  chmod +x "$FB/install"
+fi
 export FAKE_DOCKER_DIR=$FAKE PATH="$FB:$PATH" PREDIGOL_DIAG_DIR=$OPS PREDIGOL_DIAG_GROUP=predigol-diag-none-$$ PREDIGOL_WEB_SRC=$T/web
 
 # --- a world to look at -----------------------------------------------------------------------------------------------------------------------
-git -c init.defaultBranch=main init -q "$T/repo" && git -C "$T/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "backend: security S3 - the last commit"
-git -c init.defaultBranch=main init -q "$T/web" && git -C "$T/web" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "web: the last web commit"
+git -c init.defaultBranch=main init -q "$T/repo" && git -C "$T/repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m "backend: security S3 - the last commit"
+git -c init.defaultBranch=main init -q "$T/web" && git -C "$T/web" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m "web: the last web commit"
 printf '%s\n' "predigol-postgres | running | Up 3 days (healthy) | predigol-postgres:abc123" "predigol-api | running | Up 2 hours (healthy) | predigol-backend:c40e101b9a15" > "$FAKE/ps.txt"
 printf '%s\n' "  predigol-api predigol-backend:c40e101b9a15" > "$FAKE/ps-images.txt"
 for s in postgres api worker messenger web caddy; do echo "/predigol-$s restarts=0 started=2026-10-23T10:00:00Z oom_killed=false exit_code=0" > "$FAKE/inspect.predigol-$s"; done
@@ -113,7 +121,7 @@ eq "$(stat -c %a "$OPS/snapshots")" 2750 "snapshots is 2750 (setgid, group may r
 eq "$(stat -c %a "$OPS/snapshots/logs")" 2750 "snapshots/logs is 2750"
 eq "$(stat -c %a "$OPS/private")" 700 "private is 0700"
 eq "$(stat -c %a "$OPS/snapshots/status.txt")" 640 "a snapshot file is 0640"
-eq "$(stat -c %U "$OPS/snapshots/status.txt")" root "a snapshot file belongs to root"
+eq "$(stat -c %U "$OPS/snapshots/status.txt")" "$(id -un)" "a snapshot file belongs to who runs it (root, on the server)"
 S=$(snap status.txt)
 has "$S" "predigol-api | running | Up 2 hours (healthy)" "status: the containers"
 has "$S" "restarts=0" "status: restart counts"

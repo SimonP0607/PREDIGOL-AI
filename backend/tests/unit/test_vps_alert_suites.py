@@ -60,8 +60,8 @@ EXPECTED = {
         448,
     ),
     "test_diag_snapshot.sh": (
-        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025)",
-        118,
+        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 118 when root runs it, with the real groups",
+        112,
     ),
     "test_audits_gate.sh": (
         "predigol-audits: the forced command of the read-only audits key (plan PICKS, F1/F2/F6)",

@@ -184,9 +184,7 @@ cmd_verify() {
     out="$(direct -c "SET default_transaction_read_only = off" -c "$2" || true)"
     if [[ "$out" == *"permission denied"* ]]; then pass "$1"; else fail "$1 (${out:0:120})"; fi
   }
-  local -A may=()
-  while read -r pair; do may[$pair]=1; done < <(id -nG "$WHO" 2> /dev/null | tr ' ' '\n')
-  check "it belongs to no group but its own" '[[ "${!may[*]}" == "$WHO" ]]'
+  check "it belongs to no group but its own" '[[ "$(id -nG "$WHO" 2> /dev/null)" == "$WHO" ]]'
   check "it has no sudo" '! sudo -n -l -U "$WHO" 2> /dev/null | grep -q "may run"'
   check "it cannot read the settings of the server" '! runuser -u "$WHO" -- cat /etc/predigol/predigol.env > /dev/null 2>&1'
   check "it cannot reach Docker" '! runuser -u "$WHO" -- test -w /var/run/docker.sock'
