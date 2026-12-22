@@ -58,6 +58,10 @@ def test_the_watch_reads_the_names_of_the_teams_of_a_season(db: psycopg.Connecti
     db.execute("UPDATE core.competitions SET is_tracked = true WHERE id = %s", (lg.comp,))
     card = next(c for c in competition_watch.cards(db, (START + timedelta(days=1)).date(), 323))
     assert card.reserve_sides == ("Club de Prueba II",)
+    db.execute("UPDATE core.teams SET name = 'FC Liefering' WHERE id = %s", (lg.team[2],))  # IA-510: one that does not say it in its name
+    card = next(c for c in competition_watch.cards(db, (START + timedelta(days=1)).date(), 323))
+    assert card.reserve_sides == ("Club de Prueba II", "FC Liefering")
+    db.execute("UPDATE core.teams SET name = 'Another club' WHERE id = %s", (lg.team[2],))
     found = competition_watch.watch_items(db, at=START + timedelta(hours=1)) or []
     items = [w for w in found if w.league_id == 323]
     assert [w.detail for w in items if w.finding == "reserve_listed"] == ["Club de Prueba II"]

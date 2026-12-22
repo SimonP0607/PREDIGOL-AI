@@ -681,7 +681,7 @@ def competition_reference(conn: Conn, competition_id: int, *, season: int | None
                           at: datetime | None = None) -> Envelope[CompetitionReference | None]:
     """The leaders of a competition season, counted from its matches, and the provider's round calendar. With no season asked and the newest
     one still to begin, the leaders of the last season played, which say so (IA-508: the provider opens a season weeks before its first match,
-    and on 22-dec-2026 the Libertadores and 22 more had lost their list that way)."""
+    and on 22-dec-2026 nineteen competitions, the Libertadores among them, had lost their list that way)."""
     seasons = fetch_all(conn, repo.REFERENCE_SEASONS, {"c": competition_id})
     chosen = next((r for r in seasons if season is None or int(r["season"]) == season), None)
     if chosen is None:

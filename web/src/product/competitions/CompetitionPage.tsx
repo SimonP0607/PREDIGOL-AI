@@ -44,7 +44,7 @@ import {
   tableSections,
   type Split,
 } from "@/product/shared/standings";
-import { roundLabel, stageLabel } from "@/product/shared/rounds";
+import { roundLabel, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
@@ -130,7 +130,9 @@ export function ProviderTables({
             testId="table-stages"
             options={sections.map((s) => ({
               value: s.id,
-              label: stageLabel(s.stage ?? s.tables[0]?.label ?? t("competitions.table.other")),
+              label: s.stage
+                ? stageLabel(s.stage)
+                : tableLabel(s.tables[0]?.label ?? t("competitions.table.other")),
             }))}
           />
         </div>
@@ -145,13 +147,17 @@ export function ProviderTables({
           options={SPLITS.map((v) => ({ value: v, label: t(`competitions.table.venue.${v}`) }))}
         />
       ) : null}
-      {section.tables.map((tb) => {
+      {section.tables.map((tb, i, all) => {
         // IA-348: the two cuadrangulares come as one table (ranks 1 to 4 twice); the stage's matches split it into its groups
         const groups = splitGroups(tb.rows, tb.stage, matches);
         // BE-121 (UX-330): «Jornada 17 de 38» in the table's head, only when the API sends it (the stage's whole calendar)
         const matchday = matchdayText(tb.matchday);
-        const label = stageLabel(tb.label);
-        const head = section.tables.length > 1 ? label : null;
+        const named = tableLabel(tb.label);
+        // two tables under one name (the provider's «USL Championship» for each of its two conferences) are told apart by their number
+        const label = all.some((x) => x !== tb && tableLabel(x.label) === named)
+          ? t("competitions.table.groupLabel", { table: named, n: i + 1, count: all.length })
+          : named;
+        const head = all.length > 1 ? label : null;
         // UX-363: what each place gives, as a club's page and a match already mark it - by the season's rules when they were read
         const reviewed = tb.zones_reviewed === true;
         return (
@@ -316,7 +322,9 @@ export function MatchItem({ m }: { m: MatchSummary }) {
       <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
         {formatKickoff(m.kickoff_at)}
         {m.round ? (
-          <span className="block text-subtle-foreground">{roundLabel(m.round)}</span>
+          <span className="block text-subtle-foreground">
+            {roundLabel(m.round, m.competition.name)}
+          </span>
         ) : null}
       </span>
       <span className="min-w-0 flex-1 space-y-0.5 text-sm">
@@ -359,7 +367,15 @@ function useMatchesOf(id: number, status: "scheduled" | "finished") {
   );
 }
 
-function CalendarTab({ id, reference }: { id: number; reference: CompetitionReference | null }) {
+function CalendarTab({
+  id,
+  name,
+  reference,
+}: {
+  id: number;
+  name: string;
+  reference: CompetitionReference | null;
+}) {
   const upcoming = useMatchesOf(id, "scheduled");
   const results = useMatchesOf(id, "finished");
   const current = reference?.current_rounds ?? [];
@@ -372,7 +388,7 @@ function CalendarTab({ id, reference }: { id: number; reference: CompetitionRefe
         {current.length > 0 ? (
           <p className="text-caption text-muted-foreground">
             {t("competitions.calendar.current", {
-              rounds: current.map((round) => roundLabel(round)).join(" · "),
+              rounds: current.map((round) => roundLabel(round, name)).join(" · "),
             })}
           </p>
         ) : null}
@@ -611,7 +627,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       ) : tab === "coverage" && availability ? (
         <CoverageTab availability={availability} />
       ) : (
-        <CalendarTab id={c.id} reference={ref} />
+        <CalendarTab id={c.id} name={c.name} reference={ref} />
       )}
     </div>
   );
