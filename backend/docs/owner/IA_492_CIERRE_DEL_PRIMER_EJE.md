@@ -75,6 +75,17 @@ Y las competiciones (IA-511): «Cup» era la Copa de Bélgica, la de Austria y l
 
 Al leerlos apareció otra cosa: dos filiales de la 2. Liga de Austria no lo dicen en su nombre (FC Liefering, del Salzburgo, y Young Violets, del Austria de Viena), así que la lectura podía darles una plaza de ascenso que no pueden ocupar (hoy van 8.º y 4.º, sin ella). Ahora se reconocen, y la plaza pasa al siguiente que puede subir (`fbi.competitions.reserves`).
 
+IA-513 e IA-514 (22-dic), las tablas que faltaban. La página escondía la tabla y los líderes de una competición con pocas alineaciones y eventos, y decía que no los ofrece: era falso en 14 con su tabla al día y en 11 con sus goleadores contados. Ahora cada pestaña sale si hay datos.
+
+Quedaban quince competiciones con fase de liga o de grupos y sin tabla, porque el proveedor no la da: la Liga Femenina de Colombia y catorce copas. Las nueve que tienen reglamento la reciben calculada (`fbi.api.services.computed_standings`) con la misma función que compara cada mañana las demás con las del proveedor, en cuanto a partidos, puntos y orden. La página dice que la calcula PrediGol. Si el proveedor publica la suya, sale la suya.
+
+- **Reglamento nuevo:** Liga Femenina BetPlay 2026 (`config/rules/712_liga_femenina_colombia`, documento V4 de DIMAYOR). En los cuadrangulares, el 1.º y el 2.º de la primera fase pasan antes que un igualado: por eso Deportivo Cali quedó por delante de Santa Fe con 11 puntos los dos.
+- **Nombre de cada grupo:** el del sorteo (`Phase.group_names`), por uno de sus clubes. Los partidos dicen quién está en un grupo, no cómo se llama.
+- **Comprobado con las tablas publicadas:** los 64 equipos del [EFL Trophy](https://sport.sky.de/efl-trophy-tabelle), con el punto de los penaltis; los 40 de la [Copa de la Liga de Escocia](https://insights.betfred.com/football/competitions/scotland/league-cup/table/), y los cuadrangulares de la [Liga Femenina](https://www.vanguardia.com/deportes/futbol/2026/09/13/liga-femenina-2026-asi-quedaron-las-semifinales-tras-una-ultima-fecha-de-infarto/).
+- **Sin tabla siguen seis copas ya terminadas** (Chile, Uruguay, Leagues Cup, Supercopa de India y dos de Oceanía): les falta su reglamento, y sin él no se supone nada.
+
+En el mismo cambio, los nombres que usa el buscador (IA-512) se leen al arrancar la API: la primera búsqueda tras un despliegue esperó 9 segundos por ellos.
+
 ## Comprobado en producción (22-dic, solo lectura)
 
 - Los reglamentos vigentes contra las tablas y el calendario del proveedor: todas las tablas iguales, salvo el orden de los clubes igualados en las siete ligas del orden oficial (comprobado en la página oficial de cada una o en su reglamento) y en la segunda de Egipto, que está en sombra. Ninguna ronda sin conocer ni cruce con otro número de partidos.

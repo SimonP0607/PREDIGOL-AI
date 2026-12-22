@@ -91,6 +91,12 @@ tournaments:
         teams: 20
         groups: 5
         group_size: 4
+        group_names:  # IA-514: the draw's name of each group, by one of its clubs
+          "Group A": 4569  # Al Ansar
+          "Group B": 9118  # Homs Al Fidaa
+          "Group C": 3537  # Al Qadsia
+          "Group D": 2442  # Borneo
+          "Group E": 21576  # Manila Digger
         schedule: single_round_robin
         matches_per_team: 3
         withdrawn: 1

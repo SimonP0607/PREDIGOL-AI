@@ -853,6 +853,8 @@ export interface CompetitionTable {
   /** Each table apart, in stage order (Apertura, Clausura, groups, a ranking, an aggregate). */
   tables?: StandingsTable[];
   mapping_version?: string;
+  /** IA-514: the provider gives no table of this season; these are PrediGol's, from its matches and the rulebook. */
+  computed?: boolean;
   /** Deprecated: every table's rows flattened. */
   rows: TableRow[];
 }

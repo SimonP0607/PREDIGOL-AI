@@ -211,7 +211,9 @@ export function ProviderTables({
           {t(`competitions.table.venue.note.${shown}`)}
         </p>
       ) : null}
-      <p className="text-caption text-subtle-foreground">{t("competitions.table.source")}</p>
+      <p className="text-caption text-subtle-foreground" data-testid="table-source">
+        {t(table.computed ? "competitions.table.computed" : "competitions.table.source")}
+      </p>
     </div>
   );
 }
@@ -288,7 +290,15 @@ export function TableTab({
           </SeasonTablesBlock>
         </Card>
       ) : null}
-      <Block title={t("competitions.table.title")} icon={<ListOrdered className="h-4 w-4" />}>
+      <Block
+        // the table PrediGol computes where the provider gives none is not the provider's (IA-514)
+        title={t(
+          standings.data?.data?.computed
+            ? "competitions.table.computedTitle"
+            : "competitions.table.title",
+        )}
+        icon={<ListOrdered className="h-4 w-4" />}
+      >
         {standings.isPending || groupsPending ? (
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (

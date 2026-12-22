@@ -793,6 +793,9 @@ class CompetitionTable(Contract):
     stages: list[SeasonStage] = Field(default_factory=list)
     tables: list[StandingsTable] = Field(default_factory=list, description="Each table apart, in stage order.")
     mapping_version: str = ""
+    computed: bool = Field(default=False, description=(
+        "IA-514: the provider gives no table of this season. These are PrediGol's, from its matches and the competition's rulebook "
+        "(fbi.api.services.computed_standings)."))
     rows: list[TableRow] = Field(description="Deprecated: every table's rows flattened (use tables).")
 
 

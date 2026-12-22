@@ -251,6 +251,12 @@ class Phase(_Model):
     withdrawn: int = Field(default=0, ge=0, le=8)
     """IA-492: clubs of a group phase that withdrew and were not replaced: their groups have that many clubs fewer than ``group_size`` and
     their matches do not exist (AFC Challenge League 2026/27: a group of three)."""
+    group_names: dict[str, int] = Field(default_factory=dict)
+    """IA-514: the name of each group of the draw («Group A») and one of its clubs (the provider's id). The matches say who is in a group, not
+    what it is called; only the table PrediGol computes where the provider gives none needs it."""
+    stage_called: str | None = Field(default=None, min_length=2, max_length=60)
+    """IA-514: what the phase is, in the words of the provider's vocabulary, where its label says another thing (Colombia's women's league:
+    the cuadrangulares are filed as «Promotion Group»). For the same table."""
     ranking: Ranking | None = None
     knockout: Knockout | None = None
     zones: tuple[Zone, ...] = ()
@@ -265,6 +271,9 @@ class Phase(_Model):
             raise ValueError(f"{self.key}: a {self.format} phase needs its ranking")
         if self.format == "groups" and (self.groups is None or self.group_size is None):
             raise ValueError(f"{self.key}: a group phase says how many groups and of what size")
+        if self.group_names and (self.format != "groups" or len(self.group_names) != self.groups
+                                 or len(set(self.group_names.values())) != self.groups):
+            raise ValueError(f"{self.key}: group_names gives every group of the phase its name, each by a club of its own")
         if self.withdrawn and (self.format != "groups" or self.legs_between_pair is None):
             raise ValueError(f"{self.key}: withdrawn clubs are of a group phase in which every pair meets")
         if self.carries and self.format == "knockout":

@@ -31,6 +31,8 @@
     "stage": "Fase de la temporada",
     "other": "Otras tablas",
     "source": "Fuente: la tabla que entrega el proveedor de datos, por fase.",
+    "computedTitle": "Tabla",
+    "computed": "Calculada por PrediGol con los resultados y el reglamento de la competición: el proveedor de datos no da esta tabla.",
     "groups_one": "Un grupo",
     "groups_other": "{count} grupos: cada equipo juega contra los de su grupo.",
     "groupLabel": "{table} · grupo {n} de {count}",
