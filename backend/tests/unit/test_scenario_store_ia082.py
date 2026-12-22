@@ -5,6 +5,7 @@ one append-only table and nothing else. The database side is exercised in ``test
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import math
 from datetime import UTC, datetime, timedelta
@@ -93,6 +94,63 @@ def test_the_input_hash_changes_with_any_input() -> None:
         store.input_hash(answer, fx, {}, {"model": "dixon_coles"}, sims=100, seed=1, focus=[]),
     ]
     assert base not in changed and len(set(changed)) == len(changed)
+
+
+def _season(monkeypatch: pytest.MonkeyPatch, *, spec: store.GoalSpec | None) -> None:
+    """Croatia's league 2026/27, ten clubs four times against each other, with its last round to play, read from no database."""
+    fixtures: list[sc.Fixture] = []
+    for rnd in range(36):
+        order = [1, *(2 + (k + rnd) % 9 for k in range(9))]
+        for i in range(5):
+            h, a = order[i], order[9 - i]
+            h, a = (h, a) if (rnd // 9 + i) % 2 == 0 else (a, h)
+            n = len(fixtures) + 1
+            fixtures.append(sc.Fixture(n, f"Regular Season - {rnd + 1}", h, a, *((n * 7 % 4, n * 5 % 3) if rnd < 35 else ())))
+    kickoffs = {f.id: AT + timedelta(days=-7 if f.played else 3) for f in fixtures}
+    monkeypatch.setattr(store, "season_inputs", lambda *_: store.SeasonInputs(77, 5, fixtures, kickoffs, {}))
+    monkeypatch.setattr(store, "promoted_spec", lambda _: spec)
+    monkeypatch.setattr(store, "history", lambda *_: [*_history(), store.Played(AT - timedelta(hours=1), 1, 2, 9, 0)])
+    monkeypatch.setattr(store, "sanctions", lambda *_: {"season.league": {3: -4}})
+
+
+@pytest.mark.parametrize(("spec", "simulate"), [(SPEC, True), (None, True), (SPEC, False)])
+def test_the_hash_is_known_before_anything_is_computed(monkeypatch: pytest.MonkeyPatch, spec: store.GoalSpec | None, simulate: bool) -> None:
+    """IA-501: the hash of what is read is the one the reading had when it was taken after the fit."""
+    _season(monkeypatch, spec=spec)
+    prepared = store.prepare(None, 210, 2026, at=AT, sims=20, simulate=simulate)  # type: ignore[arg-type]
+    assert prepared is not None and len(prepared.focus) == 5
+    reading = store.compute(prepared)
+    assert (reading["model"]["model"], reading["competition_season_id"]) == ("dixon_coles" if spec and simulate else None, 77)
+    assert reading["input_hash"] == prepared.hash == store.input_hash(
+        prepared.answer, prepared.inputs.fixtures, {}, reading["model"], sims=20, seed=sc.DEFAULT_SEED, focus=prepared.focus,
+        docked=prepared.docked)
+    assert reading["input_hash"] == store.read_season(None, 210, 2026, at=AT, sims=20, simulate=simulate)["input_hash"]  # type: ignore[arg-type, index]
+
+
+class _Conn:
+    """A connection that only opens the transaction of a season."""
+
+    def transaction(self) -> contextlib.AbstractContextManager[None]:
+        return contextlib.nullcontext()
+
+
+def test_a_season_whose_inputs_did_not_change_is_not_computed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-501: 86 of the 109 seasons of 22-dec-2026 were proved again to find that nothing had changed."""
+    _season(monkeypatch, spec=None)
+    monkeypatch.setenv(store.SWITCH, "shadow")
+    monkeypatch.setattr(store, "live_seasons", lambda *_: [(210, 2026)])
+    kept: list[str] = []
+    monkeypatch.setattr(store, "newest_hash", lambda *_: kept[-1] if kept else None)
+    monkeypatch.setattr(store, "write", lambda _, reading, **__: kept.append(reading["input_hash"]))
+    first = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
+    assert (first["seasons"], first["written"], first["unchanged"], first["errors"]) == (1, 1, 0, [])
+
+    def never(_: store.Prepared) -> dict[str, Any]:
+        raise AssertionError("computed again")
+
+    monkeypatch.setattr(store, "compute", never)
+    again = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
+    assert (again["seasons"], again["written"], again["unchanged"], again["errors"], len(kept)) == (1, 0, 1, [], 1)
 
 
 # ── against stakes-v5 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

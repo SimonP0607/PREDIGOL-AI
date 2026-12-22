@@ -68,7 +68,7 @@ def _seed(c: psycopg.Connection[Any]) -> None:
                           (9300 + n, settled))
 
 
-def test_0147_reads_as_of_writes_once_append_only_and_goes_back_clean(migrated_database: str) -> None:
+def test_0147_reads_as_of_writes_once_append_only_and_goes_back_clean(migrated_database: str, monkeypatch: pytest.MonkeyPatch) -> None:
     previous = os.environ.get("FBI_DATABASE_URL")
     _drop()
     with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
@@ -102,6 +102,15 @@ def test_0147_reads_as_of_writes_once_append_only_and_goes_back_clean(migrated_d
             rows = c.execute("SELECT status, engine_version, rules_version, sims, contradictions, reading->>'version' "
                              "FROM intel.scenario_readings ORDER BY id").fetchall()
             assert rows == [("ok", "scenarios-v2", 1, 0, 0, "scenarios-v2")] * 2
+            # IA-501: the worker's step keeps the reading once and does not compute it again while its inputs are the same
+            monkeypatch.setenv(store.SWITCH, "shadow")
+            step = store.run_shadow(c, at=AT + timedelta(days=3), code_version="test", sims=20)
+            assert (step["seasons"], step["written"], step["unchanged"], step["errors"]) == (1, 1, 0, [])
+            with monkeypatch.context() as m:
+                m.setattr(store, "compute", lambda _: pytest.fail("computed again"))
+                step = store.run_shadow(c, at=AT + timedelta(days=3, minutes=5), code_version="test", sims=20)
+            assert (step["seasons"], step["written"], step["unchanged"], step["errors"]) == (1, 0, 1, [])
+            c.commit()
             with pytest.raises(psycopg.errors.CheckViolation):
                 c.execute("UPDATE intel.scenario_readings SET contradictions = 1")
             c.rollback()
