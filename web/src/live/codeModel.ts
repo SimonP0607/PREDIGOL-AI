@@ -2,7 +2,7 @@
  * The pure parts of the model-code panel (plan F12): what a fingerprint produced in the order the plan reads it, the
  * words of a status, and the fingerprints newest first. Kept out of the component so the page and its tests share them.
  */
-import { translateOr } from "@/lib/i18n";
+import { translateOr } from "./texts/ai";
 import { localInt } from "@/lib/i18n/format";
 import type { CodeFingerprint } from "@/lib/api/v1/types_ai";
 

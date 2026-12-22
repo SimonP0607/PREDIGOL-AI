@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n";
+import { t } from "./texts/system";
 import { Panel } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD } from "@/components/primitives/DataTable";
 import { Numeric } from "@/components/primitives/Indicators";

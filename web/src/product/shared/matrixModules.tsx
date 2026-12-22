@@ -25,9 +25,9 @@ import type {
 import type { MatrixMode, MatrixModule } from "@/lib/api/v1/types_auth";
 import { present } from "@/lib/api/v1/types_intelligence";
 import { useMatrixMode } from "@/lib/auth/AuthProvider";
-import { t } from "@/lib/i18n";
 import { catalogTarget, targetOfKey } from "@/product/match/marketLink";
 import { blockUnavailable, inSentence, moduleKind, type Unavailable } from "./availabilityState";
+import { t } from "./availabilityText";
 import { UnavailableNotes } from "./Unavailable";
 
 /** The four modules, in the order the API lists them (`Me.matrix_modules`). */

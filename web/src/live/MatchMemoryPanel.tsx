@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { formatDateTime } from "@/lib/time";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

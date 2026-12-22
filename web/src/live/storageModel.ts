@@ -1,5 +1,5 @@
 /** The «Almacenamiento» page's arithmetic and wording, kept apart from the page so that it can be tested on its own. */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/storage";
 import { localFixed } from "@/lib/i18n/format";
 import type { StorageLevel, StorageOverview, StorageReport } from "@/lib/api/v1/types_storage";
 

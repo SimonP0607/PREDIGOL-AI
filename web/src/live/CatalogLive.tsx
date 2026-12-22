@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { countryLabel } from "@/product/matches/country";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/catalog";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, Panel } from "@/components/primitives/Panel";

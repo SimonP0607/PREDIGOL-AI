@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { getTimeZone, zoneAbbrev } from "@/lib/time";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ops";
 import { BusinessSummary } from "@/admin/BusinessSummary";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, MetricCard, Panel, WarningBanner } from "@/components/primitives/Panel";

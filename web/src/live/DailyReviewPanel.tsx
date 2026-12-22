@@ -5,7 +5,7 @@
  * aprendizaje, patrones en observación, hipótesis y experimentos, costos. Read-only: nothing here changes
  * a pick, a model or a rule.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { fmtSignedPct, formatOdds } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { formatDateTime } from "@/lib/time";

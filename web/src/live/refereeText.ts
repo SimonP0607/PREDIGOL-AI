@@ -1,5 +1,5 @@
 /** Referees as people (plan F3): the small pure rules the pages share (labels, which side a pair keeps, what can be undone). */
-import { translateOr } from "@/lib/i18n";
+import { translateOr } from "./texts/referees";
 import type { RefereeCounts, RefereeEvent, RefereeSide } from "@/lib/api/v1/types_referees";
 
 /** The reasons a pair is doubted, in the order the filter offers them. */

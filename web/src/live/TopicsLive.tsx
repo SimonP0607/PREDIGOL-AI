@@ -5,7 +5,7 @@
  * gate and the comparison, then the evidence they stand on: the freshness of each topic, the answers kept, the claims by class of source and by
  * state, each day of the cycle, and the pages read. Reading only: nothing here searches, calls a model, writes a claim or changes a switch.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

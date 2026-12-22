@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/families";
 import {
   DASH,
   fmtLine,
@@ -65,7 +65,6 @@ import {
   ruleText,
   searchesText,
   sourceName,
-  stateName,
   stateTone,
   statusName,
   stepFacts,
@@ -73,9 +72,9 @@ import {
   stepTone,
   unservedName,
   verdictHint,
-  verdictName,
   verdictTone,
 } from "./familiesText";
+import { stateName, verdictName } from "./familiesStates";
 
 const STATES = ["INVESTIGACION", "RECHAZADO"] as const;
 const DEFAULT_DAYS = 14;

@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ExternalLink } from "lucide-react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { formatOdds, localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { shiftDay } from "@/lib/time";

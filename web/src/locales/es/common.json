@@ -150,5 +150,11 @@
     "reset": "Borrar filtros",
     "show": "Ver resultados"
   },
-  "whyNoStatistics": "Datos insuficientes para explicar esta selección."
+  "whyNoStatistics": "Datos insuficientes para explicar esta selección.",
+  "position": {
+    "goalkeeper": "Portero",
+    "defender": "Defensa",
+    "midfielder": "Centrocampista",
+    "attacker": "Delantero"
+  }
 }

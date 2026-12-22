@@ -3,7 +3,7 @@
  * the costs, the learning notes and the proposals read the same wherever they appear.
  */
 import type { ReactNode } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { localInt } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { WarningBanner } from "@/components/primitives/Panel";

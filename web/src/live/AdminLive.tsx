@@ -1,5 +1,5 @@
 /** System / Admin: the private operations view. Everything here is read; nothing is triggered. */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/system";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, MetricCard, Panel } from "@/components/primitives/Panel";

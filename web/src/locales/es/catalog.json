@@ -330,11 +330,5 @@
       "seasons_other": "{count} temporadas",
       "noSeasons": "temporadas no indicadas por el proveedor"
     }
-  },
-  "positions": {
-    "goalkeeper": "Portero",
-    "defender": "Defensa",
-    "midfielder": "Centrocampista",
-    "attacker": "Delantero"
   }
 }

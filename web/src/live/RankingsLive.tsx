@@ -3,7 +3,7 @@
  * rating history. A rating built from fewer than ten matches is marked
  * provisional - it is still mostly the starting value every newcomer gets.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/research";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Panel } from "@/components/primitives/Panel";

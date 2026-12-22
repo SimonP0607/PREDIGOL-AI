@@ -10,7 +10,7 @@ import { TableShell, TableSkeleton, TD, TH, THead, TRow } from "@/components/pri
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { live } from "@/lib/api/v1/queries";
 import type { OddsHealth } from "@/lib/api/v1/types_odds_explorer";
-import { t } from "@/lib/i18n";
+import { t } from "@/live/texts/truth";
 import { localFixed, localInt, localPct } from "@/lib/i18n/format";
 import { ErrorState } from "@/product/shared/States";
 import { ageText, brakeTone, horizonAgeTone, lagTone, quotaTone } from "./oddsHealth";

@@ -16,7 +16,7 @@
  * Nothing here changes a rule, a model or a pick by itself: every change goes through an experiment, a backtest, shadow and the owner.
  */
 import { useState } from "react";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/ai";
 import { shiftDay, todayKey } from "@/lib/time";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { WarningBanner } from "@/components/primitives/Panel";

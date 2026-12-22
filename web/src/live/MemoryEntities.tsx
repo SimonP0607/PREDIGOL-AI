@@ -5,7 +5,9 @@
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { t } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { INTEL_TEXTS } from "./texts/intel";
+import { MEMORY_TEXTS } from "./texts/memory";
 import { fmtSignedPct } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
@@ -28,6 +30,8 @@ import {
   recordText,
   sampleOf,
 } from "./memoryText";
+
+const { t } = textsOf({ ...INTEL_TEXTS, ...MEMORY_TEXTS });
 
 const TYPES = ["team", "competition", "market", "referee", "coach", "player"] as const;
 const LIMIT = 200;

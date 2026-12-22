@@ -31,7 +31,7 @@ import type {
   TruthMatrixRow,
   TruthSummary,
 } from "@/lib/api/v1/types_truth";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "@/live/texts/truth";
 import { localInt, localPct } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { EmptyState, ErrorState } from "@/product/shared/States";

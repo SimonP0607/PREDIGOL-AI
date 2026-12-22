@@ -5,7 +5,7 @@
  * look, inside the day's searches and budget - so a request can be left unserved, and this is where that shows.
  * Admin only: the users never see any of it.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/intel";
 import { KeyValue, Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { TD, TH, THead, TRow, TableShell } from "@/components/primitives/DataTable";

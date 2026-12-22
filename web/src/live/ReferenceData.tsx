@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, Database } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/catalog";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD } from "@/components/primitives/DataTable";

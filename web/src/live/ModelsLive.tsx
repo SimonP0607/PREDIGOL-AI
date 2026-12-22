@@ -4,7 +4,7 @@
  * betting performance are separate panels, and the betting one is labelled
  * hypothetical because it is a backtest simulation, not a record of bets.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/research";
 import { useMemo, useState } from "react";
 import {
   CartesianGrid,

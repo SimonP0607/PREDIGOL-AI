@@ -150,5 +150,11 @@
     "reset": "Clear filters",
     "show": "Show results"
   },
-  "whyNoStatistics": "Not enough data to explain this selection."
+  "whyNoStatistics": "Not enough data to explain this selection.",
+  "position": {
+    "goalkeeper": "Goalkeeper",
+    "defender": "Defender",
+    "midfielder": "Midfielder",
+    "attacker": "Attacker"
+  }
 }

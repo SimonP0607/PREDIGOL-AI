@@ -6,7 +6,7 @@
  * commit as the change of code and copied to the database at a release. A change older than the ledger is listed apart
  * and never counted: the past cannot be decided afterwards.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { localInt, localPct } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";

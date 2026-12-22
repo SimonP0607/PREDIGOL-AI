@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { todayKey } from "@/lib/time";

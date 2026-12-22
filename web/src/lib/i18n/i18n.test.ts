@@ -45,6 +45,19 @@ import "@/product/picks/selectionsText";
 import "@/product/favorites/myBooksText";
 import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
+// The console's words travel with the console (UX-349).
+import "@/live/texts/ai";
+import "@/live/texts/analytics";
+import "@/live/texts/catalog";
+import "@/live/texts/families";
+import "@/live/texts/intel";
+import "@/live/texts/memory";
+import "@/live/texts/ops";
+import "@/live/texts/referees";
+import "@/live/texts/research";
+import "@/live/texts/storage";
+import "@/live/texts/system";
+import "@/live/texts/truth";
 
 function keys(node: Catalog, prefix = ""): string[] {
   return Object.entries(node).flatMap(([k, v]) =>

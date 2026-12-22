@@ -4,7 +4,7 @@
  * over a count, the plan's thresholds are shown as counts against their numbers, and no function answers "did it pass".
  */
 import type { BadgeTone } from "@/components/primitives/StatusBadge";
-import { translateOr } from "@/lib/i18n";
+import { translateOr } from "./texts/ai";
 import type {
   ArmId,
   ArmRow,
