@@ -28,13 +28,14 @@
 # apart. (Caddy runs a site-wide `header` block last, and in this one the -Server removal makes it deferred, so a path cannot override one of its
 # fields from a handler: the path that needs another Content-Security-Policy gets its own block, and the site-wide one skips it.)
 (security_headers) {
-	Strict-Transport-Security "max-age=31536000"
+	Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	X-Content-Type-Options "nosniff"
 	X-Frame-Options "DENY"
 	Referrer-Policy "strict-origin-when-cross-origin"
 	Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 	Cross-Origin-Opener-Policy "same-origin"
 	-Server
+	-Via
 }
 
 {$PREDIGOL_SITE} {

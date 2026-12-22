@@ -158,7 +158,9 @@ def test_both_header_blocks_come_from_the_one_snippet() -> None:
     snippet = _block(code, r"\(security_headers\)")
     for name in SECURITY_HEADERS:
         assert re.search(rf"^\s*{name} \"", snippet, flags=re.M), f"{name} is in the snippet"
-    assert re.search(r"^\s*-Server\s*$", snippet, flags=re.M), "the server's name is not told"
+    for name in ("Server", "Via"):
+        assert re.search(rf"^\s*-{name}\s*$", snippet, flags=re.M), "what software answers is not told"
+    assert 'Strict-Transport-Security "max-age=31536000; includeSubDomains"' in snippet
     assert code.count("import security_headers") == 2, "the page block and the server-function block"
     outside = code.replace(snippet, "")
     for name in SECURITY_HEADERS:
@@ -232,7 +234,7 @@ def test_caddy_puts_the_rule_before_the_catch_all_and_builds_what_the_file_says(
     headers, refusal, upstream = routes[at]["handle"][0]["routes"]
     set_by_rule = headers["handle"][0]["response"]
     assert set_by_rule["set"]["Content-Security-Policy"] == ["default-src 'none'"]
-    assert all(name in set_by_rule["set"] for name in SECURITY_HEADERS) and set_by_rule["delete"] == ["Server"]
+    assert all(name in set_by_rule["set"] for name in SECURITY_HEADERS) and set_by_rule["delete"] == ["Server", "Via"]
     assert refusal["handle"] == [{"handler": "static_response", "status_code": 403}]
     expression = refusal["match"][0]["expression"]["expr"]
     assert [part.strip() for part in expression.split("||")] == list(CONDITIONS)
@@ -245,7 +247,7 @@ def test_caddy_gives_every_path_the_same_headers_except_the_policy_of_the_server
     carrying = [node for node in _walk(routes) if node.get("handler") == "headers" and "Strict-Transport-Security" in node["response"].get("set", {})]
     assert len(carrying) == 2, "the page block and the server-function block"
     for node in carrying:
-        assert all(name in node["response"]["set"] for name in SECURITY_HEADERS) and node["response"]["delete"] == ["Server"]
+        assert all(name in node["response"]["set"] for name in SECURITY_HEADERS) and node["response"]["delete"] == ["Server", "Via"]
         assert node["response"]["deferred"] is True
     wide = next(route for route in routes if route.get("match") == [{"not": [{"path": ["/_serverFn/*"]}]}])
     policy = next(node["response"] for node in wide["handle"] if "Content-Security-Policy" in node["response"]["set"])
