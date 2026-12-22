@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { hasKey } from "@/lib/i18n";
 import type { PlayerNationalCap } from "@/lib/api/v1/types_center";
 import { capRecord, capRole, capScore, isCurrent } from "./playerHistory";
+import { hasKey } from "./texts/catalog";
 
 const cap = (over: Partial<PlayerNationalCap>): PlayerNationalCap => ({
   fixture_id: 1,

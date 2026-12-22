@@ -2,8 +2,8 @@
 /** PrediGol Intelligence in the Admin Console: every state, context, filter and market status has its words in both
  * languages, and the console links to the page. */
 import { describe, expect, test } from "bun:test";
-import { hasKey } from "@/lib/i18n";
 import { adminNav } from "@/components/layout/nav";
+import { hasKey } from "./texts/intel";
 
 const STATES = [
   "RECHAZADO",
