@@ -59,8 +59,14 @@ jobs:
         run: python3 scripts/model_code_guard.py fingerprint dir=.
 
   tests:
-    name: pytest (PostgreSQL 16)
+    # CI-023: la batería entera, repartida en cuatro máquinas a la vez. Cada archivo de pruebas va en una sola parte (backend/scripts/ci_part.py) y
+    # `tests-all`, abajo, solo sale en verde si las cuatro pasan. En una sola máquina tardaba de 23 a 39 minutos.
+    name: pytest, parte ${{ matrix.part }} de 4
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     # The suite takes 30-39 min on a free runner; with several runs at once it passed 45 and was cancelled at 97 %
     # (main cf1ed4e8 and PR #103, 8-nov-2026), which also stops the automatic deploy. 60 leaves room without hiding a hang.
     timeout-minutes: 60
@@ -79,6 +85,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      PART: ${{ matrix.part }}
+      PARTS: 4
       FBI_DATABASE_URL: postgresql+psycopg://fbi@localhost:5432/fbi_test
       FBI_ENV: test
       PYTHONUTF8: '1'
@@ -135,16 +143,36 @@ jobs:
           psql -h localhost -U fbi -d postgres -v ON_ERROR_STOP=1 \
             -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" \
             -c "SELECT pg_reload_conf()"
+      - name: pytest-xdist y los clientes de pruebas
+        # pytest-xdist solo se instala aqui (no es una libreria de la imagen: constraints.txt y pyproject.toml no cambian).
+        run: pip install --no-cache-dir -c constraints.txt 'pytest-xdist==3.8.0' 'hypothesis==6.170.15' 'schemathesis==4.33.1'
       - name: pytest (primero en serie los archivos que dependen del orden)
+        if: matrix.part == 1
         # CI-014. Ocho archivos no pueden compartir una corrida paralela: tres cuentan filas que el resto de la bateria tambien escribe (cuota
         # del dia, eventos de producto, pagina de jugador) y cinco crean y borran ROLES, que son del cluster y no de la base de cada proceso.
         # Marca `serial` (tests/integration/conftest.py). Tardan unos minutos.
-        run: |
-          pip install --no-cache-dir -c constraints.txt 'pytest-xdist==3.8.0' 'hypothesis==6.170.15' 'schemathesis==4.33.1'
-          pytest -q -p no:randomly -m serial
+        run: pytest -q -p no:randomly -m serial
       - name: pytest (4 procesos, una base de datos por proceso)
-        # pytest-xdist solo se instala aqui (no es una libreria de la imagen: constraints.txt y pyproject.toml no cambian).
         # `--dist loadfile`: todas las pruebas de un archivo van al mismo proceso, porque muchos archivos crean y borran su propia base «fbi_test_<algo>».
         # Cada proceso migra una plantilla `fbi_test_gwN_tpl` una vez y cada archivo de pruebas trabaja en un clon propio (ver tests/integration/conftest.py).
         run: |
-          pytest -q -p no:randomly -n 4 --dist loadfile -m "not serial" --durations=15
+          python scripts/ci_part.py "$PART" "$PARTS" > "$RUNNER_TEMP/part.txt"
+          echo "parte $PART de $PARTS: $(wc -l < "$RUNNER_TEMP/part.txt") archivos de pruebas"
+          xargs -a "$RUNNER_TEMP/part.txt" pytest -q -p no:randomly -n 4 --dist loadfile -m "not serial" --durations=15
+
+  tests-all:
+    name: pytest (PostgreSQL 16)
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Las cuatro partes pasaron
+        env:
+          RESULT: ${{ needs.tests.result }}
+        run: |
+          echo "resultado de las cuatro partes: $RESULT"
+          [ "$RESULT" = success ]
