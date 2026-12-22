@@ -187,7 +187,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl pgstat status\|enable\|top [N]\|reset` | las consultas que más cuestan, de `pg_stat_statements`: `enable` crea la extensión una vez (tras el reinicio de PostgreSQL que carga la biblioteca), `top` lista las N de mayor tiempo total (solo la forma de la consulta, nunca los valores), `reset` pone los contadores a cero; `status` dice qué falta |
 | `predigolctl incident list\|show\|note\|severity\|open\|close …` | el registro de incidentes: la causa, los usuarios afectados, el cierre (`docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`) |
 | `predigolctl accounts list\|unlock\|mfa-reset\|revoke-sessions …` | cuentas, desde la terminal |
-| `predigolctl maint` | particiones por delante y retención de restos, con copia verificada |
+| `predigolctl maint` | particiones por delante, retención de restos (con copia verificada) y el índice del buscador al día |
 | `predigolctl psql` | consola de la base en solo lectura |
 | `predigolctl stop` / `up` | parar o levantar el conjunto; no se pierde nada |
 

@@ -101,6 +101,17 @@ SELECT kind, entity_id, label, sublabel, popularity, matched_name, alias_type, p
  ORDER BY kind, rn
 """
 
+NAMES_NOW_SQL = """
+SELECT CASE WHEN t.is_national THEN 'national_team' ELSE 'team' END AS kind, t.id, t.name FROM core.teams t WHERE t.id = ANY(%(teams)s)
+UNION ALL SELECT 'player', p.id, p.name FROM core.players p WHERE p.id = ANY(%(players)s)
+UNION ALL SELECT 'competition', c.id, c.name FROM core.competitions c WHERE c.id = ANY(%(competitions)s)
+UNION ALL SELECT 'coach', k.id, k.name FROM core.coaches k WHERE k.id = ANY(%(coaches)s)
+UNION ALL SELECT 'referee', r.id, r.name FROM core.referees r WHERE r.id = ANY(%(referees)s)
+UNION ALL SELECT 'venue', v.id, v.name FROM core.venues v WHERE v.id = ANY(%(venues)s)
+"""
+"""IA-502: the index keeps the name an entity had when it was refreshed; its page, the matches and the tables read it from its own row. On
+22-dec-2026 a club corrected that morning («Popayan» is Boca Juniors de Cali) still showed its old name in the search box."""
+
 FIXTURES_SQL = """
 WITH fx AS (SELECT f.id FROM core.fixtures f WHERE f.home_team_id = ANY(%(teams)s)
             UNION
@@ -160,6 +171,19 @@ def entities(conn: Conn, key: str, per_group: int, threshold: float = TRIGRAM_TH
     conn.execute("SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)", (str(threshold),))
     return fetch_all(conn, ENTITIES_SQL, {"key": key, "prefix": like_prefix(key), "words": words, "trigrams": trigrams, "threshold": threshold,
                                           "per_group": per_group, "pop_weight": POPULARITY_WEIGHT})
+
+
+def names_now(conn: Conn, rows: list[Row]) -> dict[tuple[str, int], str]:
+    """The name each entity found has today, by kind and id: what its own page says (IA-502)."""
+    ids: dict[str, list[int]] = {}
+    for r in rows:
+        ids.setdefault(r["kind"], []).append(int(r["entity_id"]))
+    if not ids:
+        return {}
+    found = fetch_all(conn, NAMES_NOW_SQL, {"teams": [*ids.get("team", []), *ids.get("national_team", [])], "players": ids.get("player", []),
+                                            "competitions": ids.get("competition", []), "coaches": ids.get("coach", []),
+                                            "referees": ids.get("referee", []), "venues": ids.get("venue", [])})
+    return {(r["kind"], int(r["id"])): r["name"] for r in found if r["name"]}
 
 
 def fixtures(conn: Conn, team_ids: list[int], limit: int) -> list[Row]:

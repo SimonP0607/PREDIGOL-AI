@@ -6,10 +6,14 @@ The contract itself (examples, projection, no leak, versions) is covered by the 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from importlib import import_module
+from typing import cast
 
+import psycopg
 import pytest
+from scripts import db_maintenance, search_index
 from scripts.search_index import build_parser, in_quiet_window, refusal
 
 from fbi.api.contracts.intelligence.registry import CATALOGUE, by_id
@@ -77,7 +81,7 @@ def test_freshness_says_when_the_index_is_missing_or_old() -> None:
 
 
 def test_the_sql_is_static_and_parametrised() -> None:
-    for sql in (repo.ENTITIES_SQL, repo.FIXTURES_SQL, repo.SUGGEST_SQL, repo.STATE_SQL):
+    for sql in (repo.ENTITIES_SQL, repo.NAMES_NOW_SQL, repo.FIXTURES_SQL, repo.SUGGEST_SQL, repo.STATE_SQL):
         assert "{" not in sql, "no formatting into the SQL text"
     assert "%(key)s" in repo.ENTITIES_SQL and "%(prefix)s" in repo.ENTITIES_SQL
 
@@ -104,6 +108,53 @@ def test_the_refresh_refuses_the_window_and_an_open_fixtures_sync() -> None:
     assert refusal(datetime(2026, 11, 21, 4, 0, tzinfo=UTC), 0) is not None
     assert refusal(datetime(2026, 11, 21, 12, 0, tzinfo=UTC), 1) == "1 fixtures_sync run(s) open"
     assert refusal(datetime(2026, 11, 21, 12, 0, tzinfo=UTC), 0) is None
+
+
+# ── IA-502: the index of every day and the name of today ────────────────────────────────────────────────────────────
+
+def test_a_hit_shows_the_name_its_page_shows() -> None:
+    row = {"kind": "team", "entity_id": 7, "label": "Popayan", "sublabel": None, "matched_name": "Popayan", "alias_type": "official",
+           "pass": 0, "score": 1.0, "popularity": 3, "rank": 1.2}
+    assert (service._hit(row, "Boca Juniors de Cali").label, service._hit(row, "Boca Juniors de Cali").matched) == (
+        "Boca Juniors de Cali", "Popayan"), "found by the name the index has, shown by the one of its page"
+    assert service._hit(row).label == "Popayan"
+
+
+class _Conn:
+    def __enter__(self) -> _Conn:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def commit(self) -> None:
+        return None
+
+
+def _step(done: list[str], name: str) -> Callable[..., int]:
+    def run(*_: object, **kw: object) -> int:
+        done.append(f"{name} {kw['apply']}" if "apply" in kw else name)
+        return 0
+    return run
+
+
+@pytest.mark.parametrize(("argv", "steps"), [
+    (["all", "--confirm"], ["partitions", "retention", "search True"]), (["all"], ["partitions", "retention", "search False"]),
+    (["search", "--confirm"], ["search True"]), (["retention"], ["retention"])])
+def test_the_daily_maintenance_refreshes_the_index_last(monkeypatch: pytest.MonkeyPatch, argv: list[str], steps: list[str]) -> None:
+    done: list[str] = []
+    monkeypatch.setattr("sys.argv", ["db_maintenance", *argv])
+    monkeypatch.setattr("psycopg.connect", lambda *_, **__: _Conn())
+    monkeypatch.setattr(db_maintenance, "cmd_partitions", _step(done, "partitions"))
+    monkeypatch.setattr(db_maintenance, "cmd_retention", _step(done, "retention"))
+    monkeypatch.setattr(search_index, "refresh", _step(done, "search"))
+    assert db_maintenance.main() == 0 and done == steps
+
+
+@pytest.mark.parametrize(("refresh", "exit_"), [(0, 0), (search_index.REFUSED, 0), (1, 1)])
+def test_a_day_the_index_may_not_run_is_no_failure_and_a_failure_is_told(monkeypatch: pytest.MonkeyPatch, refresh: int, exit_: int) -> None:
+    monkeypatch.setattr(search_index, "refresh", lambda *_, **__: refresh)
+    assert db_maintenance.cmd_search(cast("psycopg.Connection", _Conn()), confirm=True) == exit_
 
 
 # ── C-10 1.1: the senior national team first ─────────────────────────────────────────────────────────────────────────

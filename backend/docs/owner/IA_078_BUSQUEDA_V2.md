@@ -111,8 +111,14 @@ Los planes de consulta usan los tres índices y nunca recorren la vista entera (
    ```
 
    Tiene que ser el contenedor `ops` (el dueño de la base): solo el dueño de una vista materializada puede refrescarla.
-3. Refrescarlo cuando haga falta (tras cargar alias de IA-071, o una vez por semana). No hay trabajo programado: si el
-   índice tiene más de 7 días, la respuesta lo dice (`indice_antiguo`).
+3. Desde IA-502 lo refresca cada día el mantenimiento de la base (`predigol-maint.timer`, 05:30 UTC: `scripts.db_maintenance`,
+   orden `search`, la última de `all`), unos tres minutos con los nombres del 22-dic-2026. A mano, los tres comandos de arriba
+   (por ejemplo tras cargar alias). Un día que no pueda (una lectura del calendario abierta) lo dice y lo hace el siguiente. Si
+   el índice tiene más de 7 días, la respuesta lo dice (`indice_antiguo`).
+
+   Hasta entonces solo se refrescaba a mano: el 22-dic-2026 el índice era del 24-nov y le faltaban unas 33.800 filas. Además, el
+   nombre que enseña cada resultado es el que la entidad tiene en ese momento (`NAMES_NOW_SQL`), el mismo que su ficha: el índice
+   solo decide qué se encuentra. Así un club corregido hoy se lee bien hoy («Popayan» era Boca Juniors de Cali).
 
 ## 6. Cómo se apaga o se revierte
 
