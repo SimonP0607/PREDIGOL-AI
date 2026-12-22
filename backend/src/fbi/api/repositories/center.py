@@ -475,15 +475,21 @@ SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_da
 
 PLAYER_NUMBER = "SELECT p.provider_player_id FROM core.players p WHERE p.id = %(id)s"
 
-PLAYER = """
+PLAYER_FILE = """
 SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_date, p.photo_url, p.firstname,
        p.lastname, p.height_cm, p.weight_kg,""" + PLAYER_TEAMS_COLUMNS + """
   FROM core.players p
- CROSS JOIN (SELECT %(last_team)s::bigint AS last_team_id, %(last_club)s::bigint AS last_club_id, %(last_national)s::bigint AS last_national_id) a""" + TEAMS_OF_PLAYER + """
+ {last}""" + TEAMS_OF_PLAYER + """
  WHERE p.id = %(id)s
 """
+
+PLAYER = PLAYER_FILE.format(last="""CROSS JOIN (SELECT %(last_team)s::bigint AS last_team_id, %(last_club)s::bigint AS last_club_id,
+                   %(last_national)s::bigint AS last_national_id) a""")
 """A player's file and his teams. The ones of his last matches come from ``fbi.api.services.player_appearances``, which has just read them all;
 until UX-389 this query added his sheets up again, a third of what his page read from the disk, and what it gave was thrown away."""
+
+PLAYER_BY_SHEETS = PLAYER_FILE.format(last="LEFT JOIN LATERAL (" + PLAYER_AGG + ") a ON true")
+"""The same for a reader that has not read his matches (C-09, ``fbi.api.services.profiles``): his last teams, from his sheets after ``since``."""
 
 PLAYER_ABSENCES = """
 SELECT a.fixture_id, f.kickoff_at, a.absence_type AS type, a.reason
