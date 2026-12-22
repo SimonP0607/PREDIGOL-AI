@@ -246,7 +246,7 @@ export function PlayerCard({
               />
             </dl>
             {season.team_matches ? (
-              <p className="numeric mt-1.5 text-caption text-muted-foreground">
+              <p className="mt-1.5 text-caption tabular-nums text-muted-foreground">
                 {t("match.absences.seasonShare", {
                   starts: season.lineups ?? 0,
                   team: season.team_matches,
