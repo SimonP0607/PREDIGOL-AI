@@ -24,6 +24,19 @@ updates:
     groups:
       web-menores:
         update-types: ["minor", "patch"]
+  # SEG-014: la base de datos. Su Dockerfile fija versión y huella, así que sin esto nadie avisaría de una versión nueva. Fusionar este PR
+  # reinicia PostgreSQL en el despliegue que lo lleva (un minuto): se fusiona cuando ese minuto conviene, nunca en automático. La
+  # versión mayor (17, 18) no se propone: exige migrar los datos.
+  - package-ecosystem: docker
+    directory: /backend/deploy/vps/postgres
+    schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
+    commit-message:
+      prefix: "chore(deps)"
+    labels: ["dependencies", "docker", "area:SEG", "tipo:chore"]
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

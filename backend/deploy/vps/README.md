@@ -338,7 +338,7 @@ predigolctl pitr-enable --revert                     lo desactiva (el repositori
 ```
 
 Se niega, sin cambiar nada, si hay un despliegue en marcha, si hay partidos en juego (`PITR_ALLOW_LIVE=<motivo>` lo permite y
-el motivo queda anotado), si el último volcado no tiene una copia verificada fuera de las últimas 26 h, si falta
+el motivo queda anotado), si no hay una copia de la base verificada fuera en las últimas 26 h, si falta
 `PITR_CIPHER_PASS`, si el PITR ya está activo o si quedan menos de 20 GB libres (`PITR_ENABLE_MIN_FREE_GB`). Después de probar
 el token guarda `predigol.env.before-pitr-<fecha>`, pone `PITR_S3_*`, **recrea PostgreSQL una vez** (≈ 1 min), comprueba que el
 contenedor que corre tiene el cubo que dice el fichero y ejecuta `pitr.sh init` (crea el *stanza* y hace `check`: un segmento
