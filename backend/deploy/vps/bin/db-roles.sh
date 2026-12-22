@@ -26,7 +26,7 @@ say() { log "db-roles: $*"; }
 
 command -v python3 > /dev/null || { say "python3 is required"; exit 1; }
 if (( ! CHECK_ONLY )); then
-  super < "$KIT/db/roles.sql" > /dev/null || { say "db/roles.sql could not be applied"; exit 1; }
+  { echo "SET client_min_messages = warning;"; cat "$KIT/db/roles.sql"; } | super > /dev/null || { say "db/roles.sql could not be applied"; exit 1; }
 fi
 for role in "${ADDED[@]}"; do
   name="${DB_ROLE_LINE[$role]}"
