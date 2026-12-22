@@ -44,8 +44,10 @@
 	@not_serverfn not path /_serverFn/*
 	header @not_serverfn {
 		import security_headers
-		# 'unsafe-inline' for scripts: the server-rendered page carries the framework's inline hydration script.
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://media.api-sports.io; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		# What a page may run and load. A page brings its own (the `?`: written only when the answer has none), with a number of its own for the scripts written
+		# inside it (web/src/lib/contentPolicy.ts, SEG-022). This is the same for everything else, and lets no script inside the answer run but the offline
+		# page's, known by its hash. tests/unit/test_vps_caddyfile.py fails when that page changes or the two policies drift apart, and says what to write here.
+		?Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-iyS2BDx7MVZV93IfHTAfbf6qEnm9yDxcTDNNdrJLzCg='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://media.api-sports.io; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 	}
 
 	# The API's interactive docs and schema list every route, the admin ones included: never public.

@@ -16,6 +16,8 @@ their own logic is tried here against a small server that behaves as the rule do
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import posixpath
@@ -109,6 +111,46 @@ def test_the_site_wide_headers_skip_the_server_function_path() -> None:
     assert code.count("Content-Security-Policy") == 2, "the page policy and the one of the server-function path, no other"
     site_level = re.findall(r"^\theader([^\n{]*)\{", code, flags=re.M)
     assert site_level and all(item.strip().startswith("@") for item in site_level), "no header block at the site's level without a matcher"
+
+
+# --- what may run in a page (SEG-022) --------------------------------------------------------------------------------------------------------
+
+WEB = BACKEND.parent / "web"
+
+
+def _rules(policy: str) -> dict[str, str]:
+    return {rule.split(" ", 1)[0]: rule.split(" ", 1)[1] for rule in policy.split("; ")}
+
+
+def _default_policy() -> str:
+    found = re.search(r'^\s*\?Content-Security-Policy "([^"]+)"$', _block(_code(), r"header @not_serverfn"), flags=re.M)
+    assert found, "written with the `?` in front: a page brings its own policy, with the number of its scripts, and this one must not replace it"
+    return found[1]
+
+
+def test_no_script_runs_because_it_is_written_inside_the_page() -> None:
+    for policy in re.findall(r'Content-Security-Policy "([^"]+)"', _code()):
+        rules = _rules(policy)
+        assert "unsafe" not in rules.get("script-src", rules["default-src"]), policy
+
+
+def test_the_offline_page_keeps_its_script() -> None:
+    """web/public/offline.html is a file, so it cannot carry a number of its own: its one script is known by its hash."""
+    page = (WEB / "public" / "offline.html").read_text(encoding="utf-8")
+    inside = re.findall(r"<script>(.*?)</script>", page, flags=re.S)
+    assert len(inside) == page.count("<script") == 1 and not re.search(r"\son[a-z]+=", page)
+    script = "sha256-" + base64.b64encode(hashlib.sha256(inside[0].encode()).digest()).decode()
+    assert _rules(_default_policy())["script-src"] == f"'self' '{script}'", f"the script of offline.html changed: write '{script}' in the Caddyfile"
+    others = [p.name for p in (WEB / "public").rglob("*.html") if p.name != "offline.html"]
+    assert others == [], "another page that is a file: if it has a script, its hash goes in the Caddyfile too"
+
+
+def test_the_policy_of_a_page_and_the_one_of_everything_else_say_the_same_but_for_the_scripts() -> None:
+    source = (WEB / "src" / "lib" / "contentPolicy.ts").read_text(encoding="utf-8")
+    page = _rules("; ".join(re.findall(r'^  "([a-z-]+ [^"]+)",$', source, flags=re.M)))
+    default = _rules(_default_policy())
+    assert page.pop("script-src") == "'self' {scripts}" and default.pop("script-src")
+    assert page == default and len(page) == 11
 
 
 def test_both_header_blocks_come_from_the_one_snippet() -> None:
@@ -206,7 +248,9 @@ def test_caddy_gives_every_path_the_same_headers_except_the_policy_of_the_server
         assert all(name in node["response"]["set"] for name in SECURITY_HEADERS) and node["response"]["delete"] == ["Server"]
         assert node["response"]["deferred"] is True
     wide = next(route for route in routes if route.get("match") == [{"not": [{"path": ["/_serverFn/*"]}]}])
-    assert wide["handle"][0]["response"]["set"]["Content-Security-Policy"][0].startswith("default-src 'self'")
+    policy = next(node["response"] for node in wide["handle"] if "Content-Security-Policy" in node["response"]["set"])
+    assert policy["set"] == {"Content-Security-Policy": [_default_policy()]}
+    assert policy["require"] == {"headers": {"Content-Security-Policy": None}}, "only when the answer brings none (SEG-022)"
 
 
 # --- the scripts that probe a running server (tried against a server that behaves as the rule does, and against one that does not) ---------------

@@ -1,7 +1,19 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
+import { newNonce, pagePolicy } from "./lib/contentPolicy";
 import { renderErrorPage } from "./lib/error-page";
 import { localeFromAcceptLanguage } from "./lib/i18n/negotiate";
+
+// Every page leaves with a number of its own for its scripts (SEG-022): the router reads it from here (src/router.tsx). Not in development,
+// where Vite writes scripts of its own into the page.
+const policyMiddleware = createMiddleware().server(async ({ next }) => {
+  const scriptNonce = newNonce();
+  const result = await next({ context: { scriptNonce } });
+  const { headers } = result.response;
+  if (import.meta.env.PROD && (headers.get("content-type") ?? "").includes("text/html"))
+    headers.set("content-security-policy", pagePolicy(scriptNonce));
+  return result;
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
@@ -28,5 +40,5 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [policyMiddleware, errorMiddleware, csrfMiddleware],
 }));
