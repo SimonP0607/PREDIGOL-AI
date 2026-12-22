@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ChevronRight, Search, Trophy } from "lucide-react";
+import { ChevronRight, Search, Trophy } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { fieldVariants } from "@/components/ui/field";
 import { PlayerPhoto } from "@/components/football/Logos";
@@ -35,14 +35,13 @@ import {
   hubLists,
   isProviderKind,
   nationalities,
-  sortSquad,
-  squadFigure,
   type HubList,
   type HubMode,
   type LeaderKind,
-  type SquadSort,
 } from "./hubModel";
 import { t } from "./hubText";
+import { SquadTable } from "./SquadTable";
+import { squadNote } from "./squadNote";
 
 export interface HubSearch {
   c?: number | undefined;
@@ -271,21 +270,7 @@ function Leaders({ competitionId }: { competitionId: number }) {
 
 // ── a list of players: the search's answers or a team's squad ──────────────────────────────────────────────────────────────
 
-const SORTS: readonly SquadSort[] = ["apps", "minutes", "goals", "assists", "rating"];
-
-function figureText(p: PlayerSummary, col: SquadSort, locale: string): string {
-  const v = squadFigure(p, col);
-  if (v === null) return "—";
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: col === "rating" ? 1 : 0,
-    maximumFractionDigits: col === "rating" ? 1 : 0,
-  }).format(v);
-}
-
-export function SquadTable({ team, players }: { team: string; players: readonly PlayerSummary[] }) {
-  const [col, setCol] = useState<SquadSort>("minutes");
-  const locale = intlTag();
-  const sorted = useMemo(() => sortSquad(players, col), [players, col]);
+export function TeamSquad({ team, players }: { team: string; players: readonly PlayerSummary[] }) {
   return (
     <section aria-labelledby="hub-squad-title" className="space-y-2" data-testid="hub-squad">
       <div className="flex items-baseline justify-between gap-3">
@@ -296,68 +281,10 @@ export function SquadTable({ team, players }: { team: string; players: readonly 
           {t("playershub.squad.count", { n: players.length })}
         </span>
       </div>
-      <div className="card-surface overflow-x-auto rounded-card" data-testid="hub-squad-scroll">
-        <table className="w-full min-w-[34rem] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-border text-caption text-muted-foreground">
-              <th
-                scope="col"
-                className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-medium"
-              >
-                {t("playershub.squad.player")}
-              </th>
-              {SORTS.map((c) => (
-                <th
-                  key={c}
-                  scope="col"
-                  aria-sort={col === c ? "descending" : "none"}
-                  className="px-2 py-1 text-right font-medium"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setCol(c)}
-                    aria-label={t("playershub.squad.sortBy", { col: t(`playershub.squad.${c}`) })}
-                    data-testid={`hub-sort-${c}`}
-                    className={cn(
-                      "inline-flex min-h-9 items-center gap-0.5 rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
-                      col === c && "font-semibold text-foreground",
-                    )}
-                  >
-                    {t(`playershub.squad.${c}`)}
-                    {col === c ? <ArrowDown aria-hidden className="h-3 w-3" /> : null}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {sorted.map((p) => {
-              const pos = positionKey(p.position);
-              return (
-                <tr key={p.id} data-testid="hub-squad-row">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 max-w-[11rem] bg-card px-3 py-2 text-left font-normal"
-                  >
-                    <PlayerLink id={p.id} className="block min-w-0">
-                      <span className="block truncate font-semibold">{p.name}</span>
-                      <span className="block truncate text-caption text-muted-foreground">
-                        {pos ? tp(`playerprofile.position.${pos}`) : "—"}
-                      </span>
-                    </PlayerLink>
-                  </th>
-                  {SORTS.map((c) => (
-                    <td key={c} className="numeric px-3 py-2 text-right">
-                      {figureText(p, c, locale)}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="text-caption text-subtle-foreground">{t("playershub.squad.legend")}</p>
+      <Card className="px-3 py-2 sm:px-5">
+        <SquadTable players={players} />
+      </Card>
+      <p className="text-caption text-subtle-foreground">{squadNote(players)}</p>
     </section>
   );
 }
@@ -574,7 +501,7 @@ export function PlayersHub({
             {t("playershub.noneFiltered")}
           </p>
         ) : (
-          <SquadTable team={teamName} players={filtered} />
+          <TeamSquad team={teamName} players={filtered} />
         )
       ) : null}
       <p className="text-caption text-subtle-foreground">{t("playershub.updated")}</p>

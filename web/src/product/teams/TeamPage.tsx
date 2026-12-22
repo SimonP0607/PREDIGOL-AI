@@ -1,9 +1,8 @@
 /**
- * The profile of a club or a national team (plan maestro unificado, UX-154 and UX-155; maquetas 11 and 12), the part that
- * needs no new contract: the head (crest, country, stadium, follow), the next match, the last results, the league table
- * around the team, the matches before and after, the squad of the last 30 days and the record per competition. What the
- * profile contract (C-09) will bring - «Qué se juega», novedades, bajas with their source and date, the news of the team,
- * the trophies - is not drawn until it arrives: each place says so instead of being filled.
+ * The profile of a club or a national team (plan maestro unificado, UX-154 and UX-155; maquetas 11 and 12): the head (crest,
+ * country, stadium, coach, foundation, follow), the next match, the last results, the league table around the team, the matches before
+ * and after, who may miss the next match, the squad and the record per competition. The coach, the foundation, the absences and the
+ * leagues won come with contract C-09 (UX-350). «Qué se juega» and the news of the team are not drawn until they arrive.
  *
  * Shown only while FBI_PROFILES is on (`/auth/me`): the API behind it is already the product's.
  */
@@ -25,18 +24,27 @@ import { FollowStar } from "@/product/favorites/FollowStar";
 import { DifficultyCard } from "./DifficultyBlock";
 import { difficultyWindow, useScheduleDifficulty } from "./useScheduleDifficulty";
 import { t as td } from "./difficultyText";
-import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { SquadTable, type AbsenceState } from "@/product/players/SquadTable";
+import { squadNote } from "@/product/players/squadNote";
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  SkeletonBlock,
+  SkeletonCards,
+} from "@/product/shared/States";
 import {
   formOf,
   countryName,
   isNation,
   PROFILE_TABS,
-  squadGroups,
   tableCompetition,
   teamLabel,
   type FormItem,
   type ProfileTab,
 } from "./model";
+import { ClubAbsences, LeaguesWon } from "./ClubBlocks";
+import { clubExtras, clubProfileApi, type ClubExtras } from "./clubProfile";
 import { matchday, matchHead } from "./matchHead";
 import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
@@ -60,18 +68,23 @@ function Block({
   icon,
   children,
   testId,
+  right,
 }: {
   title: string;
   icon?: React.ReactNode;
   children: React.ReactNode;
   testId?: string;
+  right?: React.ReactNode;
 }) {
   return (
     <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
-      <h2 className="flex items-center gap-2 text-subheading">
-        {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
-        {title}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-subheading">
+          {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
+          {title}
+        </h2>
+        {right}
+      </div>
       {children}
     </Card>
   );
@@ -518,41 +531,44 @@ function Stats({ detail }: { detail: TeamDetail }) {
   );
 }
 
-function Squad({ teamId }: { teamId: number }) {
+function Squad({
+  teamId,
+  title,
+  report,
+}: {
+  teamId: number;
+  title: string;
+  report: ClubExtras["report"];
+}) {
   const q = useQuery(live.players({ team_id: teamId }));
-  if (q.isPending) return <SkeletonCards count={2} />;
-  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  const groups = squadGroups(q.data?.data ?? []);
-  if (groups.length === 0)
-    return <p className="text-sm text-muted-foreground">{t("profiles.squadNone")}</p>;
+  const players = q.data?.data ?? [];
+  const states = new Map(report?.absences.map((a) => [a.player_id, a.status as AbsenceState]));
   return (
-    <div className="space-y-4" data-testid="profile-squad">
-      {groups.map((g) => (
-        <section key={g.group} aria-label={t(`profiles.positions.${g.group}`)}>
-          <h3 className="text-overline text-subtle-foreground">
-            {t(`profiles.positions.${g.group}`)}
-          </h3>
-          <ul className="mt-1 divide-y divide-border">
-            {g.players.map((p) => (
-              <li key={p.id}>
-                <Link
-                  to="/players/$playerId"
-                  params={{ playerId: String(p.id) }}
-                  className="flex min-h-11 items-center gap-3 py-1.5 hover:text-primary"
-                >
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name}</span>
-                  <span className="numeric shrink-0 text-caption text-muted-foreground">
-                    {t("profiles.appsGoals", { apps: p.apps, goals: p.goals ?? 0 })}
-                  </span>
-                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      <p className="text-caption text-muted-foreground">{t("profiles.squadNote")}</p>
-    </div>
+    <Block
+      title={title}
+      icon={<Users className="h-4 w-4" />}
+      right={
+        players.length > 0 ? (
+          <span className="numeric text-caption text-muted-foreground">
+            {tt("teamtable.squad.count", { n: players.length })}
+          </span>
+        ) : null
+      }
+      testId="profile-squad"
+    >
+      {q.isPending ? (
+        <SkeletonCards count={2} />
+      ) : q.isError ? (
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+      ) : players.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{tt("teamtable.squad.none")}</p>
+      ) : (
+        <>
+          <SquadTable players={players} byPosition stateOf={(id) => states.get(id) ?? null} />
+          <p className="text-caption text-muted-foreground">{squadNote(players)}</p>
+        </>
+      )}
+    </Block>
   );
 }
 
@@ -560,10 +576,13 @@ function Body({
   detail,
   tab,
   kind,
+  extras,
 }: {
   detail: TeamDetail;
   tab: ProfileTab;
   kind: "club" | "nation";
+  /** Contract C-09, once it has answered. */
+  extras: ClubExtras | null;
 }) {
   const { stats: statsV2 } = useStatsSwitches();
   const id = detail.team.id;
@@ -601,12 +620,11 @@ function Body({
     );
   if (tab === "squad")
     return (
-      <Block
+      <Squad
+        teamId={id}
         title={kind === "nation" ? t("profiles.callUp") : t("profiles.squad")}
-        icon={<Users className="h-4 w-4" />}
-      >
-        <Squad teamId={id} />
-      </Block>
+        report={extras?.report ?? null}
+      />
     );
   if (tab === "stats")
     return statsV2 ? (
@@ -631,9 +649,8 @@ function Body({
         />
       </Card>
     );
-  // Lámina 11: the next match, the form and the season on the left; the table and the calendar on the right. Each section's
-  // title above its card. What contract C-09 brings (Qué se juega, novedades, bajas, palmarés) has its place in the order
-  // and is drawn only when it arrives.
+  // Lámina 11: the next match, the form, the season and who may miss the next match on the left; the table, the calendar and the
+  // leagues won on the right. Each section's title above its card. «Qué se juega» and novedades wait for their data.
   const stadium = detail.venue?.name ?? null;
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start">
@@ -663,6 +680,21 @@ function Body({
             <Stats detail={detail} />
           </Card>
         </Section>
+        {extras?.report ? (
+          <Section
+            title={tt("teamtable.absences.title")}
+            right={
+              extras.report.absences.length > 0 ? (
+                <span className="numeric text-caption text-muted-foreground">
+                  {extras.report.absences.length}
+                </span>
+              ) : null
+            }
+            testId="profile-absences"
+          >
+            <ClubAbsences report={extras.report} />
+          </Section>
+        ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-6">
         {competition ? (
@@ -711,6 +743,21 @@ function Body({
             testId="profile-difficulty"
           >
             <DifficultyCard v={difficulty} />
+          </Section>
+        ) : null}
+        {extras && extras.leagues.length > 0 ? (
+          <Section
+            title={tt("teamtable.honours.title")}
+            right={
+              extras.since ? (
+                <span className="text-caption text-muted-foreground">
+                  {tt("teamtable.honours.since", { year: extras.since })}
+                </span>
+              ) : null
+            }
+            testId="profile-leagues"
+          >
+            <LeaguesWon leagues={extras.leagues} />
           </Section>
         ) : null}
       </div>
@@ -787,6 +834,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
     if (tab === "stats") bringAhead(TeamStatsHub);
   }, [tab]);
   const q = useQuery({ ...live.team(teamId), enabled: open });
+  const more = useQuery({ ...clubProfileApi.profile(teamId), enabled: open });
   if (!open)
     return (
       <Card className="p-4">
@@ -807,7 +855,11 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
   const detail = q.data.data;
   const kind = nation || isNation(detail.team) ? "nation" : "club";
   const venue = detail.venue;
-  // lámina 11's facts: what the API has today (stadium, country, capacity); coach and foundation come with contract C-09
+  const extras = clubExtras(more.data?.data);
+  const country = countryName(detail.team.country);
+  // lámina 11's facts; the coach and the foundation come with contract C-09, and their place is kept while it answers
+  const late = (label: string, value: string | null | undefined) =>
+    more.isPending ? { label, value: null } : value ? { label, value } : null;
   const facts = [
     venue?.name
       ? {
@@ -815,9 +867,9 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
           value: [venue.name, venue.city].filter(Boolean).join(", "),
         }
       : null,
-    countryName(detail.team.country)
-      ? { label: tt("teamtable.country"), value: countryName(detail.team.country) }
-      : null,
+    late(tt("teamtable.coach"), extras?.coach),
+    country ? { label: tt("teamtable.country"), value: country } : null,
+    late(tt("teamtable.founded"), extras?.founded ? String(extras.founded) : null),
     venue?.capacity
       ? {
           label: tt("teamtable.capacity"),
@@ -825,7 +877,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
           value: venue.capacity.toLocaleString(getLocale() === "en" ? "en-US" : "es-ES"),
         }
       : null,
-  ].filter((x): x is { label: string; value: string } => Boolean(x));
+  ].filter((x) => x !== null);
   return (
     <div
       className="mx-auto flex w-full max-w-6xl flex-col gap-6"
@@ -861,11 +913,16 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
           }}
         />
         {facts.length > 0 ? (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3" data-testid="profile-facts">
+          <dl
+            className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5"
+            data-testid="profile-facts"
+          >
             {facts.map((f) => (
               <div key={f.label} className="min-w-0">
                 <dt className="text-caption text-muted-foreground">{f.label}</dt>
-                <dd className="break-words text-sm font-semibold">{f.value}</dd>
+                <dd className="break-words text-sm font-semibold">
+                  {f.value ?? <SkeletonBlock className="mt-1 h-4 w-24" />}
+                </dd>
               </div>
             ))}
           </dl>
@@ -881,7 +938,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
           })
         }
       />
-      <Body detail={detail} tab={tab} kind={kind} />
+      <Body detail={detail} tab={tab} kind={kind} extras={extras} />
     </div>
   );
 }

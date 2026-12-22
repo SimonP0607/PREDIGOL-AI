@@ -5,6 +5,7 @@ national team's list from the provider with its reason, and the two projections 
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from typing import Any
 
 import psycopg
@@ -70,6 +71,18 @@ def test_availability_states_its_basis_and_never_a_diagnosis(db: psycopg.Connect
     for answer in (profiles.build_team(db, world.club_id, at=AT), profiles.build_player(db, world.striker_id, at=AT)):
         text = json.dumps(answer.model_dump(mode="json"), ensure_ascii=False)
         assert DIAGNOSIS not in text and "ligamento" not in text and "Red Card" not in text
+
+
+def test_a_clubs_absences_are_its_own_not_its_rivals(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
+    """The provider's report is of the match: in production Fulham's profile named Brighton's players (UX-350)."""
+    db.execute("INSERT INTO core.player_availability_obs (fixture_id, source, provider_player_id, observed_at, status, "
+               "provider_fixture_id, provider_team_id, player_name, absence_type, reason, payload_hash, origin, "
+               "normalizer_version) VALUES (%s, 'api-football', 99477, %s, 'LISTED', 99510, 99302, 'R. Rival', "
+               "'Missing Fixture', 'Knock', %s, 'answer', 'test')", (world.next_fixture_id, AT - timedelta(hours=4), seed.payload_hash))
+    ours, theirs = (profiles.build_team(db, side, at=AT).team for side in (world.club_id, world.rival_id))
+    assert ours is not None and theirs is not None
+    assert [e.name for e in ours.availability.unavailable.items] == ["B. Ejemplo"]  # type: ignore[union-attr]
+    assert [e.name for e in theirs.availability.unavailable.items] == ["R. Rival"]  # type: ignore[union-attr]
 
 
 def test_outside_the_providers_coverage_availability_says_so(db: psycopg.Connection[Any], world: World) -> None:

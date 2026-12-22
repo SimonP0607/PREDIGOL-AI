@@ -187,6 +187,7 @@
   "nextMatch": {
     "notListed": "Not on the provider's injury report",
     "listed": "The provider's injury report",
+    "since": "listed {ago}",
     "starts": "Started {starts} of his last {played} matches.",
     "state": {
       "disponible": "Available",

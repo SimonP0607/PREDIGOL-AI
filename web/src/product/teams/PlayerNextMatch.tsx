@@ -35,6 +35,9 @@ export function StateTile({ state }: { state: PlayerState }) {
     state.basis === "proveedor"
       ? ts(`matchsheets.nextMatch.${state.status === "disponible" ? "notListed" : "listed"}`)
       : state.source;
+  const ago = formatRelative(state.known_at);
+  // when he was put on the list, not how old the report is: «desde hace 42 d»
+  const listed = state.basis === "proveedor" && state.status !== "disponible";
   return (
     <div
       className="rounded-xl border border-border bg-elevated px-3.5 py-2.5"
@@ -53,7 +56,7 @@ export function StateTile({ state }: { state: PlayerState }) {
         )}
       </div>
       <p className="mt-0.5 text-caption text-muted-foreground">
-        {said} · {formatRelative(state.known_at)}
+        {said} · {listed ? ts("matchsheets.nextMatch.since", { ago }) : ago}
       </p>
     </div>
   );

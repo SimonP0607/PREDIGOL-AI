@@ -384,27 +384,58 @@ SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_da
 """
 
 PLAYERS_OF_TEAM = """
--- Figures FOR THIS TEAM only: a player's appearances elsewhere (an earlier club,
--- the national side) are not this squad's. An appearance is a match played (minutes > 0).
-WITH squad AS (
+-- A club's squad NOW - the provider's newest answer, read as SQUAD_OF reads it - with what each man has done FOR THIS TEAM in its
+-- current season (the one of its last match in its domestic league; friendlies apart). An appearance is a match played (minutes > 0).
+-- Where no squad is stored, and for a national side, it is who has played for it in the window; a club's list then leaves out the men
+-- whom another club lists today.
+WITH team AS (
+    SELECT t.id, t.name, t.logo_url, t.squad_checked_at, COALESCE(k.is_national, t.is_national, false) AS national
+      FROM core.teams t LEFT JOIN core.team_kind k ON k.team_id = t.id
+     WHERE t.id = %(team)s
+), listed AS (
+    SELECT m.provider_player_id, m.shirt_number, m.position
+      FROM core.squad_members m JOIN team ON team.id = m.team_id
+     WHERE m.last_seen_at = team.squad_checked_at AND NOT team.national
+), season AS (
+    SELECT cs.season
+      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+      JOIN core.competitions c ON c.id = cs.competition_id
+     WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.status_group = 'finished'
+       AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s AND c.competition_type = 'domestic_league'
+     ORDER BY f.kickoff_at DESC LIMIT 1
+), played AS (
     SELECT ps.provider_player_id, count(*) FILTER (WHERE ps.minutes > 0)::int AS apps,
            sum(ps.minutes)::int AS minutes, sum(ps.goals)::int AS goals, sum(ps.assists)::int AS assists,
            round(avg(NULLIF(ps.rating, 0)) FILTER (WHERE ps.minutes > 0), 2) AS avg_rating,
            max(f.kickoff_at) FILTER (WHERE ps.minutes > 0) AS last_played
       FROM core.fixture_player_stats ps JOIN core.fixtures f ON f.id = ps.fixture_id
+      JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+      JOIN core.competitions c ON c.id = cs.competition_id
      WHERE f.kickoff_at > %(since)s
        AND ((ps.team_side = 'home' AND f.home_team_id = %(team)s) OR (ps.team_side = 'away' AND f.away_team_id = %(team)s))
+       AND (NOT EXISTS (SELECT 1 FROM listed)
+            OR (c.type <> 'friendly' AND cs.season = COALESCE((SELECT season FROM season), cs.season)))
      GROUP BY ps.provider_player_id
+), members AS (
+    SELECT l.provider_player_id, l.shirt_number, l.position FROM listed l
+    UNION ALL
+    SELECT a.provider_player_id, NULL, NULL
+      FROM played a CROSS JOIN team
+     WHERE a.apps > 0 AND NOT EXISTS (SELECT 1 FROM listed)
+       AND (team.national OR NOT EXISTS (
+            SELECT 1 FROM core.squad_members m JOIN core.teams st ON st.id = m.team_id
+              LEFT JOIN core.team_kind sk ON sk.team_id = st.id
+             WHERE m.provider_player_id = a.provider_player_id AND m.team_id <> team.id
+               AND m.last_seen_at = st.squad_checked_at AND NOT COALESCE(sk.is_national, st.is_national, false)))
 )
-SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_date, p.photo_url,
-       %(team)s::bigint AS team_id, t.name AS team, t.logo_url AS team_logo, NULL::text AS national_team_logo,
-       NULL::text AS club_source, NULL::bigint AS national_team_id,
-       NULL::text AS national_team, NULL::bigint AS last_team_id, NULL::text AS last_team,
-       squad.apps, squad.minutes, squad.goals, squad.assists, squad.avg_rating, squad.last_played
-  FROM squad JOIN core.players p ON p.provider_player_id = squad.provider_player_id
-  LEFT JOIN core.teams t ON t.id = %(team)s::bigint
- WHERE squad.apps > 0
- ORDER BY squad.minutes DESC NULLS LAST, p.name
+SELECT p.id, p.provider_player_id, p.name, p.nationality, COALESCE(p.position, m.position) AS position, p.birth_date, p.photo_url,
+       team.id AS team_id, team.name AS team, team.logo_url AS team_logo, NULL::text AS national_team_logo,
+       CASE WHEN EXISTS (SELECT 1 FROM listed) THEN 'squad' ELSE 'appearances' END AS club_source, NULL::bigint AS national_team_id,
+       NULL::text AS national_team, NULL::bigint AS last_team_id, NULL::text AS last_team, m.shirt_number,
+       COALESCE(a.apps, 0) AS apps, a.minutes, a.goals, a.assists, a.avg_rating, a.last_played
+  FROM members m CROSS JOIN team JOIN core.players p ON p.provider_player_id = m.provider_player_id
+  LEFT JOIN played a ON a.provider_player_id = m.provider_player_id
+ ORDER BY a.minutes DESC NULLS LAST, m.shirt_number NULLS LAST, p.name
  LIMIT %(limit)s OFFSET %(offset)s
 """
 

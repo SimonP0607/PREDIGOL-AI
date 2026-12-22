@@ -680,3 +680,86 @@ describe("UX-331 (PM-05-08): «General · Local · Visitante» on the provider's
     setLocale("es");
   });
 });
+
+describe("UX-363: what each place gives, marked in the competition's own table", () => {
+  const side = { played: 1, wins: 1, draws: 0, losses: 0, goals_for: 1, goals_against: 0 };
+  const row = (rank: number, team: string, extra: Record<string, unknown> = {}) => ({
+    rank,
+    team_id: rank,
+    team,
+    played: 2,
+    points: 9 - rank,
+    goals_diff: 0,
+    description: null,
+    zone: null,
+    place: null,
+    home: side,
+    away: side,
+    ...extra,
+  });
+  const tableOf = (rows: unknown[], reviewed?: boolean) =>
+    ({
+      competition_id: 67,
+      season: 2026,
+      snapshot_at: "",
+      rows: [],
+      tables: [
+        {
+          key: "l",
+          label: "Premier Soccer League",
+          stage: null,
+          stages: [],
+          phase: null,
+          kind: "full",
+          method: "single",
+          agreement: "",
+          note: "",
+          is_current: true,
+          zones_reviewed: reviewed,
+          rows,
+        },
+      ],
+    }) as never;
+  const marks = (out: string) =>
+    [...out.matchAll(/aria-label="([^"]+)"[^>]*data-mark="(\w+)"/g)].map((m) => [m[2], m[1]]);
+
+  const read = [
+    row(1, "Sundowns", { zone: "title", place: null, description: "Title" }),
+    row(2, "Amazulu"),
+    row(15, "Galaxy", { zone: "relegation", place: "relegation_playoff" }),
+    row(16, "Polokwane", { zone: "relegation", place: "relegation" }),
+  ];
+
+  test("by the season's rules, as a club's page and a match say it, with where they come from", async () => {
+    const out = await html(<ProviderTables table={tableOf(read, true)} />);
+    expect(marks(out)).toEqual([
+      ["up", "Clasifica o asciende: Título"],
+      ["playoff", "Promoción o playoff de permanencia: Playoff de permanencia"],
+      ["down", "Desciende: Descenso directo"],
+    ]);
+    expect(out).toContain('data-testid="table-marks"');
+    expect(out).toContain("Según el reglamento de la temporada");
+  });
+
+  test("the marks belong to the whole table: none at home or away", async () => {
+    const out = await html(<ProviderTables table={tableOf(read, true)} initialSplit="home" />);
+    expect(marks(out)).toEqual([]);
+    expect(out).not.toContain('data-testid="table-marks"');
+  });
+
+  test("a table nobody reviewed, by the provider's words and saying so; without words, no mark and no legend", async () => {
+    const provider = await html(
+      <ProviderTables
+        table={tableOf([
+          row(1, "Alfa", { description: "Relegation - Division 1" }),
+          row(2, "Beta"),
+        ])}
+      />,
+    );
+    expect(marks(provider)).toEqual([["down", "Desciende"]]);
+    expect(provider).toContain("Según el proveedor de datos");
+    const none = await html(<ProviderTables table={tableOf([row(1, "Alfa"), row(2, "Beta")])} />);
+    expect(marks(none)).toEqual([]);
+    expect(none).not.toContain('data-testid="table-marks"');
+  });
+});

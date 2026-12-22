@@ -137,7 +137,7 @@ describe("status", () => {
     expect(liveLabel("2H", 52, null)).toBe("52'");
     expect(liveLabel("2H", 90, 4)).toBe("90+4'");
     expect(liveLabel("Halftime", 45, null)).toBe("Descanso");
-    expect(liveLabel("P", 120, null)).toBe("Penales");
+    expect(liveLabel("P", 120, null)).toBe("Penaltis");
     expect(liveLabel("SUSP", 60, null)).toBe("Suspendido");
     expect(liveLabel("ET", 105, 2)).toBe("105+2'");
     expect(liveLabel("1H", null, null)).toBe("1T");
@@ -170,6 +170,11 @@ describe("country", () => {
     expect(countryLabel("England", "GB-ENG")).toBe("Inglaterra");
     expect(countryLabel("World", null)).toBeNull();
     expect(countryLabel("Kosovo", null)).toBe("Kosovo");
+    // what football calls them, not what Intl does («Côte d’Ivoire», «RAE de Hong Kong (China)»)
+    expect(countryLabel("Ivory-Coast", "CI")).toBe("Costa de Marfil");
+    expect(countryLabel("Congo-DR", "CD")).toBe("RD del Congo");
+    expect(countryLabel("Hong-Kong", "HK")).toBe("Hong Kong");
+    expect(countryLabel("Antigua-And-Barbuda", null)).toBe("Antigua y Barbuda");
     setLocale("en");
     expect(countryLabel("England", "GB-ENG")).toBe("England");
   });

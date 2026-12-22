@@ -64,6 +64,15 @@ export interface SheetSum {
   assists: number | null;
   shots: number | null;
   onTarget: number | null;
+  /** A goalkeeper's: the goals he let in only over the matches that say them. */
+  saves: number | null;
+  conceded: number | null;
+  cleanSheets: number;
+}
+
+/** He kept goal the whole match and nobody scored against his team. */
+export function cleanSheet(m: SheetMatch): boolean {
+  return m.minutes >= 90 && m.goals_against === 0 && m.figures.goals_conceded === 0;
 }
 
 /** A sum over the matches that measure the figure; null when none does (not measured, never a 0). */
@@ -76,7 +85,7 @@ function sumOf(rows: readonly SheetMatch[], key: FigureKey): number | null {
   return total;
 }
 
-/** The line over a list of matches (J03): matches, minutes, goals, assists, shots and on target. */
+/** The line over a list of matches (J03): matches, minutes and his figures; a goalkeeper's are his own (UX-358). */
 export function sheetSum(rows: readonly SheetMatch[]): SheetSum {
   return {
     matches: rows.length,
@@ -85,6 +94,9 @@ export function sheetSum(rows: readonly SheetMatch[]): SheetSum {
     assists: sumOf(rows, "assists"),
     shots: sumOf(rows, "shots_total"),
     onTarget: sumOf(rows, "shots_on_target"),
+    saves: sumOf(rows, "saves"),
+    conceded: sumOf(rows, "goals_conceded"),
+    cleanSheets: rows.filter(cleanSheet).length,
   };
 }
 
@@ -320,18 +332,38 @@ export type DetailLine =
   | { key: "passes_total"; value: number; accuracy: number | null }
   | { key: "dribbles_success" | "duels_won"; value: number; of: number | null };
 
-/** The measured figures of a match, with «21 · 76 %» for passes and «2 de 3» for dribbles and duels. */
 /** A goalkeeper's own figures: since BE-125 a player's empty ones read 0, which says nothing in his sheet. */
 const KEEPER_ONLY: ReadonlySet<FigureKey> = new Set(["saves", "goals_conceded", "penalties_saved"]);
+/** The other way round (UX-358): a 0 of these says nothing in a goalkeeper's sheet. */
+const FIELD_ONLY: ReadonlySet<FigureKey> = new Set([
+  "goals",
+  "assists",
+  "shots_total",
+  "shots_on_target",
+  "passes_key",
+  "dribbles_success",
+  "offsides",
+  "dribbled_past",
+  "penalties_scored",
+  "penalties_missed",
+  "penalties_won",
+]);
+/** His own figures open a goalkeeper's sheet. */
+const KEEPER_ORDER: readonly FigureKey[] = [
+  ...DETAIL_ORDER.filter((k) => KEEPER_ONLY.has(k)),
+  ...DETAIL_ORDER.filter((k) => !KEEPER_ONLY.has(k)),
+];
 
+/** The measured figures of a match, with «21 · 76 %» for passes and «2 de 3» for dribbles and duels. */
 export function detailLines(m: SheetMatch, position?: PositionKey | null): DetailLine[] {
   const f = m.figures;
+  const keeper = position === "Goalkeeper";
   const lines: DetailLine[] = [];
-  for (const key of DETAIL_ORDER) {
+  for (const key of keeper ? KEEPER_ORDER : DETAIL_ORDER) {
     const v = f[key];
     if (v === null || v === undefined) continue;
-    // «Paradas 0 · Goles encajados 0» under a forward's match: left out, unless he did keep goal
-    if (position !== "Goalkeeper" && KEEPER_ONLY.has(key) && v === 0) continue;
+    // «Paradas 0 · Goles encajados 0» under a forward's match, «Tiros 0» under a goalkeeper's: left out
+    if (v === 0 && (keeper ? FIELD_ONLY : KEEPER_ONLY).has(key)) continue;
     if (key === "passes_total") {
       const acc =
         f.passes_accurate !== null && v > 0 && f.passes_accurate <= v
@@ -362,6 +394,7 @@ export function scoreLine(m: SheetMatch): { home: string; away: string; score: s
 export interface ShotPoint {
   fixtureId: number;
   opponent: string;
+  opponentLogo: string | null;
   competition: string | null;
   minutes: number;
   bench: boolean;
@@ -378,12 +411,42 @@ export function shotPoints(out: PlayerMatchesOut, n: number): ShotPoint[] {
     .map((m) => ({
       fixtureId: m.fixture_id,
       opponent: m.opponent.name,
+      opponentLogo: m.opponent.logo_url ?? null,
       competition: m.competition?.name ?? null,
       minutes: m.minutes,
       bench: !m.started,
       goals: m.figures.goals ?? 0,
       shots: m.detailed ? m.figures.shots_total : null,
       onTarget: m.detailed ? m.figures.shots_on_target : null,
+    }));
+}
+
+/** A match of a goalkeeper's form (UX-358): what he saved and what went in; null: the provider and the score do not say it. */
+export interface KeeperPoint {
+  fixtureId: number;
+  opponent: string;
+  opponentLogo: string | null;
+  competition: string | null;
+  minutes: number;
+  bench: boolean;
+  saves: number | null;
+  conceded: number | null;
+}
+
+/** J02 «Forma» of a goalkeeper from `scope=all`: his last `n` matches of every competition, the oldest first. */
+export function keeperPoints(out: PlayerMatchesOut, n: number): KeeperPoint[] {
+  return out.matches
+    .slice(0, n)
+    .reverse()
+    .map((m) => ({
+      fixtureId: m.fixture_id,
+      opponent: m.opponent.name,
+      opponentLogo: m.opponent.logo_url ?? null,
+      competition: m.competition?.name ?? null,
+      minutes: m.minutes,
+      bench: !m.started,
+      saves: m.detailed ? m.figures.saves : null,
+      conceded: m.figures.goals_conceded,
     }));
 }
 

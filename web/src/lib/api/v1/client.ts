@@ -334,6 +334,7 @@ import type {
   UserParlay,
   UserPick,
 } from "./types_records";
+import { nationsInWords } from "./nations";
 import type { ResearchOverview } from "./types_research";
 import type {
   LabCalibration,
@@ -543,7 +544,7 @@ async function request<T>(
       details,
     );
   }
-  return parsed as T;
+  return nationsInWords(parsed as T);
 }
 
 /** Exported for the screens that keep their own fetchers in their lazy chunk (plan PM, UX-178: the first visit's JS cannot grow). */

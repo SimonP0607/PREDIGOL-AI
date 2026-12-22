@@ -189,8 +189,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setAnonLocale(locale);
       }
+      // the countries of the answers already here are in the language they were asked in (UX-354)
+      void queryClient.invalidateQueries();
     },
-    [user, updatePreferences],
+    [user, updatePreferences, queryClient],
   );
 
   const value = useMemo<AuthValue>(() => {

@@ -14,7 +14,7 @@
   "stale": "Datos con retraso",
   "clock": {
     "BT": "Pausa",
-    "P": "Penales",
+    "P": "Penaltis",
     "INT": "Interrumpido",
     "SUSP": "Suspendido"
   },
@@ -31,7 +31,7 @@
   "stats": {
     "possession": "Posesión",
     "shots": "Tiros",
-    "shotsOnTarget": "Tiros al arco",
+    "shotsOnTarget": "Tiros a puerta",
     "corners": "Córners"
   },
   "odds": {

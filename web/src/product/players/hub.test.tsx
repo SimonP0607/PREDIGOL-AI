@@ -14,15 +14,9 @@ import type { CompetitionSummary } from "@/lib/api/v1/types";
 import type { Leader, LeaderList, PlayerSummary } from "@/lib/api/v1/types_center";
 import type { ComputedLeaderList } from "@/lib/api/v1/types_playerleaders";
 import { parseTeamsSearch } from "@/product/teams/teamsSearch";
-import {
-  filterPlayers,
-  formatValue,
-  hubCompetitions,
-  hubLists,
-  nationalities,
-  sortSquad,
-} from "./hubModel";
-import { LeadersBlock, SquadTable } from "./PlayersHub";
+import { filterPlayers, formatValue, hubCompetitions, hubLists, nationalities } from "./hubModel";
+import { LeadersBlock, TeamSquad } from "./PlayersHub";
+import { sortSquad } from "./squad";
 import "./hubText";
 
 async function html(node: ReactNode): Promise<string> {
@@ -181,15 +175,16 @@ describe("the players a list keeps and how the squad sorts", () => {
     expect(sortSquad(all, "rating").map((p) => p.id)).toEqual([1, 2, 3]);
   });
 
-  test("the table: a sticky first column, a «—» for what the league does not give, each row to the profile", async () => {
-    const markup = await html(<SquadTable team="Unión Caribe" players={all} />);
+  test("the table: every column on a phone, a «—» for what the API does not tell, each row to the profile", async () => {
+    const markup = await html(<TeamSquad team="Unión Caribe" players={all} />);
     expect(markup).toContain("Plantilla de Unión Caribe");
-    expect(markup).toContain("sticky left-0");
     expect(markup).toContain('aria-sort="descending"');
+    expect(markup).toContain("Ordenar por minutos");
     expect(markup).toContain('href="/players/3"');
     expect(markup).toContain("Portero");
     expect(markup).toContain("—");
-    expect(markup).toContain("overflow-x-auto");
+    expect(markup).not.toContain("overflow-x-auto");
+    expect(markup).not.toContain("min-w-[34rem]");
   });
 });
 

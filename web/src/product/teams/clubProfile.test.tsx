@@ -56,7 +56,7 @@ describe("lámina 11 · perfil de club (UX-307)", () => {
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain("surface-pitch");
     expect(html).toContain("Cuadrangular");
-    expect(html).toContain("fecha 7");
+    expect(html).toContain("jornada 7");
     expect(html).toContain("Estadio Alfonso López");
     const form = html.indexOf('data-testid="profile-form-block"');
     expect(form).toBeGreaterThan(-1);

@@ -296,6 +296,9 @@ describe("UX-335 · the sheets' model", () => {
       assists: 1,
       shots: 4,
       onTarget: 1,
+      saves: null,
+      conceded: null,
+      cleanSheets: 0,
     });
     expect(sheetSum([THREE[2]!]).shots).toBeNull();
     expect(scoreLine(THREE[0]!)).toEqual({

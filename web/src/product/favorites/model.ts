@@ -9,6 +9,7 @@ import type { CompetitionBadge, TeamBadge } from "@/lib/api/v1/types_product";
 import type { BookmakerBadge, FavoritesView, PlayerBadge } from "@/lib/api/v1/types_favorites";
 import type { Suggestion } from "@/lib/api/v1/types_personal";
 import type { FollowedMarketKey } from "@/lib/api/v1/types_records";
+import { positionLabel } from "@/product/shared/position";
 
 export interface Choice {
   leagues: CompetitionBadge[];
@@ -137,6 +138,13 @@ export function togglePlayer(choice: Choice, player: PlayerBadge, limits: Limits
 
 export function hasPlayer(choice: Choice, id: number): boolean {
   return choice.players.some((p) => p.id === id);
+}
+
+/** «Centrocampista · Millonarios», to tell two players of one name apart: the provider writes the position «M» or «Midfielder». */
+export function playerDetail(player: PlayerBadge): string {
+  return [player.position ? positionLabel(player.position) : null, player.team]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** Adds the market (at the end: the reader's order) or takes it away; at the limit nothing is added. */

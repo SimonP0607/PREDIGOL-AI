@@ -90,7 +90,8 @@ describe("the state, with who says it and since when", () => {
       "Apto No figura en el parte de bajas del proveedor · hace 9 h",
     );
     const out = text(renderToStaticMarkup(<StateTile state={state({ status: "sancionado" })} />));
-    expect(out).toContain("Sancionado Parte de bajas del proveedor");
+    // since when he is on it: «hace 42 d» alone read as an old report
+    expect(out).toBe("Sancionado Parte de bajas del proveedor · desde hace 9 h");
     expect(out).not.toContain("API-Football");
   });
 
@@ -106,8 +107,8 @@ describe("the state, with who says it and since when", () => {
 
 describe("the card", () => {
   test("competition, phase and matchday; both teams whole; the way to the match", () => {
-    expect(matchday("Regular Season - 17")).toBe("fecha 17");
-    expect(matchHead(match(1, at(30)))).toMatch(/^Premier League · .+ · fecha 17$/);
+    expect(matchday("Regular Season - 17")).toBe("jornada 17");
+    expect(matchHead(match(1, at(30)))).toMatch(/^Premier League · .+ · jornada 17$/);
     expect(matchHead(match(1, at(30), { round: null }))).toBe("Premier League");
   });
 

@@ -292,10 +292,23 @@ def _press_row(r: Row) -> Row:
             "known_at": r["retrieved_at"], "fixture_id": r["fixture_id"], "player_name": attributes.get("player_name")}
 
 
-def _availability_of(conn: Conn, team_id: int, fixture_id: int, squad: Sequence[tuple[int, str]], at: datetime) -> _Report:
+def own_absences(rows: Iterable[Row], provider_team_id: int, squad: Sequence[tuple[int, str]]) -> list[Row]:
+    """The provider's report is of the MATCH and names the absent of both sides: a team's profile keeps its own - by the team the
+    provider gives each man or, where it gives none, by the squad (UX-350: Fulham's list said Brighton's players)."""
+    squad_ids = {pid for pid, _ in squad}
+    return [r for r in rows if (r["provider_player_id"] in squad_ids if r["provider_team_id"] is None
+                                else r["provider_team_id"] == provider_team_id)]
+
+
+def _availability_of(conn: Conn, team_id: int, fixture_id: int, squad: Sequence[tuple[int, str]], at: datetime, *,
+                     own: int | None = None) -> _Report:
+    """What is known of who plays the match. ``own``: only the provider's rows of this team (its provider id); a player's profile
+    asks for himself and reads whatever the report says of him."""
     season = fetch_value(conn, q.SEASON_OF_FIXTURE, {"id": fixture_id})
     checked = provider_absences.checked_at_as_of(conn, int(season), at) if season is not None else None
     listed = provider_absences.absences_as_of(conn, fixture_id, at)
+    if own is not None:
+        listed = own_absences(listed, own, squad)
     press = [_press_row(r) for r in fetch_all(conn, ai_evidence.CONTEXT_SQL, {"fixture": fixture_id, "at": at})
              if r["team_id"] == team_id and r["kind"] != "lineup" and r["provider_player_id"]]
     reports = (av.available_by_default(squad, checked_at=checked, fixture_id=fixture_id)
@@ -310,13 +323,14 @@ def _core_ids(conn: Conn, pids: Iterable[int]) -> dict[int, int]:
     return {int(r["provider_player_id"]): int(r["id"]) for r in fetch_all(conn, q.PLAYER_IDS, {"pids": wanted})}
 
 
-def _team_availability(conn: Conn, team_id: int, next_match: Row | None, squad_rows: Sequence[Row],
-                       at: datetime) -> TeamAvailability | Missing:
+def _team_availability(conn: Conn, team_id: int, next_match: Row | None, squad_rows: Sequence[Row], at: datetime, *,
+                       own: int | None = None) -> TeamAvailability | Missing:
+    """Who may miss the match. ``own``: the team's provider id, to leave the rival's absent out (``own_absences``)."""
     if next_match is None:
         return _missing("sin_datos")
     squad = [(int(r["provider_player_id"]), str(r["player_name"] or r["provider_player_id"])) for r in squad_rows
              if int(r["provider_player_id"]) > 0]
-    report = _availability_of(conn, team_id, int(next_match["fixture_id"]), squad, at)
+    report = _availability_of(conn, team_id, int(next_match["fixture_id"]), squad, at, own=own)
     out = [s for s in report.states.values() if s.status != "disponible"]
     if report.checked_at is None and not out:
         return _missing("sin_cobertura")
@@ -415,7 +429,8 @@ def build_team(conn: Conn, team_id: int, *, at: datetime | None = None) -> Profi
     next_row = upcoming_rows[0] if upcoming_rows else None
     profile = TeamProfilePrivate(
         header=header, next_match=_match_ref(next_row) if next_row else _missing("sin_datos"), form=_list(form),
-        season_stats=season_stats, availability=_team_availability(conn, team_id, next_row, squad_rows, moment),
+        season_stats=season_stats,
+        availability=_team_availability(conn, team_id, next_row, squad_rows, moment, own=int(t["provider_team_id"])),
         squad=squad, upcoming=_list([_match_ref(r) for r in upcoming_rows]), competitions=_list(records),
         honours=_honours(conn, team_id, moment.date()),
         national=_national(conn, team_id, squad, squad_rows, moment) if national else None,

@@ -93,7 +93,7 @@ describe("Home's live tiles", () => {
     expect(await label("2H", 67)).toContain("67'");
     expect(await label("HT", 45)).toContain("Descanso");
     expect(await label("Halftime", 45)).toContain("Descanso");
-    expect(await label("P", 120)).toContain("Penales");
+    expect(await label("P", 120)).toContain("Penaltis");
     expect(await label("P", 120)).not.toContain("120'");
     expect(await label("BT", 90)).toContain("Pausa");
     expect(await label("SUSP", 61)).toContain("Suspendido");

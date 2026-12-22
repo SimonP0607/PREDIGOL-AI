@@ -439,8 +439,8 @@ def players(conn: Conn, *, q: str | None, team_id: int | None, limit: int, offse
         rows = fetch_all(conn, repo.PLAYERS_SEARCH, {**params, "q": f"%{q.strip()}%"})
         empty = f"No stored player matches “{q.strip()}”."
     elif team_id is not None:
-        rows = fetch_all(conn, repo.PLAYERS_OF_TEAM, {**params, "team": team_id})
-        empty = "No player has a stored appearance for this team in the last 400 days."
+        rows = fetch_all(conn, repo.PLAYERS_OF_TEAM, {**params, "team": team_id, "at": moment})
+        empty = "No squad is stored for this team, nor an appearance in the last 400 days."
     else:
         rows = fetch_all(conn, repo.PLAYERS_ACTIVE, {**params, "recent": moment - ACTIVE_WINDOW, "at": moment})
         empty = "No player statistics were stored for matches in the last 30 days."

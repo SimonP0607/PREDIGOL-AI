@@ -49,14 +49,6 @@
   "squad": {
     "title": "Plantilla de {team}",
     "count": "{n} jugadores",
-    "player": "Jugador",
-    "apps": "PJ",
-    "minutes": "Min",
-    "goals": "G",
-    "assists": "A",
-    "rating": "Val.",
-    "sortBy": "Ordenar por {col}",
-    "legend": "Toca una cabecera para ordenar. «Val.»: valoración media del proveedor. «—»: la liga no lo da.",
     "none": "Este equipo todavía no tiene jugadores cargados."
   },
   "hint": "Elige un equipo para ver su plantilla, o busca un jugador por su nombre.",

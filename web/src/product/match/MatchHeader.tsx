@@ -255,7 +255,7 @@ function TeamSide({
 
 export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const { match: m, venue, phase, live, score } = ctx;
-  const round = roundLabel(m.round);
+  const round = roundLabel(m.round, m.competition.name);
   const center = ctx.center.data;
   const tie = tieView(center?.tie, phase, score, { home: m.home.name, away: m.away.name });
   const played = phase === "live" || phase === "finished" || phase === "awaiting";

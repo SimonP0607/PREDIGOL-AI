@@ -49,14 +49,6 @@
   "squad": {
     "title": "{team} squad",
     "count": "{n} players",
-    "player": "Player",
-    "apps": "Apps",
-    "minutes": "Min",
-    "goals": "G",
-    "assists": "A",
-    "rating": "Rtg",
-    "sortBy": "Sort by {col}",
-    "legend": "Tap a header to sort. «Rtg»: the provider's mean rating. «—»: the league does not give it.",
     "none": "This team has no players loaded yet."
   },
   "hint": "Choose a team to see its squad, or search for a player by name.",

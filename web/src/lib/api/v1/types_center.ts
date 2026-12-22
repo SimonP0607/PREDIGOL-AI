@@ -453,7 +453,9 @@ export interface PlayerSummary {
   /** Whoever he last played for (club or national side). */
   last_team_id?: number | null;
   last_team?: string | null;
-  /** Matches PLAYED (minutes > 0); an unused substitute is not an appearance. */
+  /** His number in the club's squad; only in a team's list (UX-350). */
+  shirt_number?: number | null;
+  /** Matches PLAYED (minutes > 0); an unused substitute is not an appearance. In a club's list: for that club, this season. */
   apps: number;
   minutes: number | null;
   goals: number | null;

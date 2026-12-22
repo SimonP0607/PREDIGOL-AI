@@ -38,6 +38,7 @@ import {
   hasPlayer,
   hasTeam,
   leagueMatches,
+  playerDetail,
   playerSearchable,
   searchable,
   MAX_BOOKS,
@@ -133,7 +134,7 @@ function TeamName({ team }: { team: TeamBadge }) {
 }
 
 function PlayerName({ player }: { player: PlayerBadge }) {
-  const detail = [player.position, player.team].filter(Boolean).join(" · ");
+  const detail = playerDetail(player);
   return (
     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
       <span className="max-w-full truncate">{player.name}</span>
