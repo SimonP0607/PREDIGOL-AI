@@ -2277,7 +2277,7 @@ competitions:
     changes:
       - {season: 2028, what: "Nace la USL Premier, primera división, y con ella el ascenso y el descenso entre las ligas de la USL.", source: "https://www.uslsoccer.com/news_article/show/1354227"}
     review_by: 2027-02-12
-    note: "Las rondas 'Group Stage' del proveedor no encajan con la liga; verificar si mezcla la USL Cup."
+    note: "El proveedor archiva la fase regular como 'Group Stage' (375 partidos de 25 clubes en 2026): no mezcla la USL Cup."
   - league_id: 333
     name: "Premier League"
     country: "Ukraine"
@@ -2637,7 +2637,7 @@ competitions:
     evidence:
       - {field: legs, url: "https://www.alairelibre.cl/futbol/campeonato-nacional/supercopa-2027-coquimbo-colo-colo-uc-clasico/", official: false}
     review_by: 2027-01-19
-    note: "Formato de 4 equipos desde 2026. Para 2027: Colo-Colo, U de Chile, Coquimbo y U Católica; fechas y sede por confirmar."
+    note: "Formato de 4 equipos desde 2026. 2027: Colo-Colo, U de Chile, Coquimbo y U Católica; semifinales el 19 y el 20 de enero y final el 24, a partido único; la sede de Coquimbo seguía en revisión el 21-dic (prensa)."
   - league_id: 241
     name: "Copa Colombia"
     country: "Colombia"
@@ -3713,7 +3713,7 @@ competitions:
     final_phase: "Seis grupos de cuatro; los dos primeros y los cuatro mejores terceros, a octavos; eliminatorias a partido único. Del 23 de diciembre de 2027 al 21 de enero de 2028"
     source: {publisher: "AFC", url: "https://www.the-afc.com"}
     review_by: 2027-03-25
-    note: "Edición 2027 en Arabia Saudí con 24 selecciones, prevista en enero-febrero 2027; la fecha del proveedor (23-dic-2027) parece provisional."
+    note: "Edición de Arabia Saudí con 24 selecciones; la AFC la movió de enero de 2027 a diciembre (aviso del 3-nov-2026, ratificado el 18-nov)."
   - league_id: 22
     name: "CONCACAF Gold Cup"
     country: "World"
