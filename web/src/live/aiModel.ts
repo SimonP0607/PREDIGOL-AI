@@ -121,6 +121,7 @@ export const HYPOTHESIS_TONE: Record<HypothesisStatus, BadgeTone> = {
   SHADOW: "brand",
   DONE: "positive",
   PROMOTED: "positive",
+  ARCHIVED: "neutral",
 };
 
 /**

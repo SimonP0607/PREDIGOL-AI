@@ -633,6 +633,7 @@ def admin_overview(conn: Conn, *, frontend_version: str | None = None) -> Envelo
              "provider_status": health.football_provider.model_dump(mode="json")}
     facts = fetch_one(conn, repo.ADMIN_FACTS) or {}
     progress = [BackfillProgress(**r) for r in fetch_all(conn, repo.BACKFILL_PROGRESS)]
+    conn.execute("SET LOCAL jit = off")  # fourteen small counts: compiling them cost more than counting (UX-369)
     c = fetch_one(conn, repo.CAPTURES, {"at": moment}) or {}
     captures = [
         AdminCount(key="prematch_1h", label="Pre-match prices, last hour", value=c.get("prematch_1h"),

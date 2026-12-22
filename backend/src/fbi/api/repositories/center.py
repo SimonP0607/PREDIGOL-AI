@@ -668,16 +668,23 @@ SELECT kind, count(*)::int AS total,
 """
 
 CAPTURES = """
+WITH day AS (
+    SELECT count(*) AS n, count(*) FILTER (WHERE captured_at > %(at)s - interval '1 hour') AS last_hour, max(captured_at) AS newest
+      FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '24 hours'
+)
 SELECT
-  (SELECT count(*) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '1 hour') AS prematch_1h,
-  (SELECT count(*) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '24 hours') AS prematch_24h,
-  (SELECT max(captured_at) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '7 days') AS prematch_last,
+  (SELECT last_hour FROM day) AS prematch_1h,
+  (SELECT n FROM day) AS prematch_24h,
+  coalesce((SELECT newest FROM day),
+           (SELECT max(captured_at) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '7 days')) AS prematch_last,
   (SELECT count(*) FROM market.live_odds_current) AS live_quotes_now,
   (SELECT max(captured_at) FROM market.live_fixture_current) AS live_last,
   (SELECT count(*) FROM market.live_fixture_current
     WHERE captured_at > %(at)s - interval '5 minutes') AS live_priced_now,
-  (SELECT max(finished_at) FROM raw.ingestion_runs
-    WHERE job_type = 'live_odds_capture' AND status = 'completed') AS live_tick_last,
+  coalesce((SELECT max(finished_at) FROM raw.ingestion_runs
+             WHERE job_type = 'live_odds_capture' AND status = 'completed' AND started_at > %(at)s - interval '24 hours'),
+           (SELECT max(finished_at) FROM raw.ingestion_runs
+             WHERE job_type = 'live_odds_capture' AND status = 'completed')) AS live_tick_last,
   (SELECT count(*) FROM core.fixture_live_states WHERE observed_at > %(at)s - interval '24 hours') AS match_states_24h,
   (SELECT max(observed_at) FROM core.fixture_live_states) AS match_states_last,
   (SELECT count(*) FROM core.fixtures WHERE kickoff_at BETWEEN %(at)s AND %(at)s + interval '7 days') AS upcoming_7d,
@@ -687,6 +694,8 @@ SELECT
   (SELECT count(*) FROM models.predictions WHERE created_at > %(at)s - interval '24 hours') AS predictions_24h,
   (SELECT count(*) FROM picks.pick_candidates WHERE evaluated_at > %(at)s - interval '24 hours') AS candidates_24h
 """
+"""UX-369: the prices of the last day are read once (they were read three times, the last one over a week), and the last in-play
+capture is looked for among the runs of the last day: the week and the whole ledger are read only when that day has none."""
 
 RECENT_ERRORS = """
 SELECT id AS run_id, job_type, status, started_at, last_error AS error
