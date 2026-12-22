@@ -9,7 +9,8 @@
 #      is not quiet yet" (a lock held, a backup, a PITR run, the maintenance or a deploy running, a heavy job about to start, a long write
 #      transaction); anything else it stops for;
 #   2. step_backup.sh (the backup, then its restore test): exit 0, and a restore test that is newer than this backup, passed, has no failures and
-#      is of THIS dump ("Backup before the first migration with a proven restore": the existence of a file proves nothing);
+#      is of THIS dump ("Backup before the first migration with a proven restore": the existence of a file proves nothing). A release that changes
+#      only code may go with the last copy already proven, at most 12 hours old (OPS-028): the restore test on record passed on THAT copy;
 #   3. lockwatch.sh (read-only) beside the deploy; deploy_with_retries.sh (QUIET_GAP=60), and again while the only reason is "not quiet yet";
 #   4. with the deploy at status 0: step_smoke.sh; step_roles.sh only if the smoke test passed (idempotent; the role of the automatic roll-back
 #      that only the database superuser can create, and its proof); step_verify.sh and post_deploy_reads.sh (read-only);
@@ -65,18 +66,25 @@ while :; do
 done
 
 # 2. the backup and its restore test
-log "step_backup.sh start: the backup, then its restore test (about 25 minutes)"
+log "step_backup.sh start: the backup, then its restore test (about 75 minutes), or the last proven copy when the release changes only code"
 "$D/step_backup.sh" < /dev/null > "$D/step_backup.out" 2>&1
 rc=$?
 log "step_backup.sh status $rc"
 [ "$rc" -eq 0 ] || stop "step_backup.sh exit $rc (backup.log, restore.log, step_backup.out)"
 RT=/srv/predigol/state/restore-test.json
 [ -f "$RT" ] || stop "no restore-test.json"
-[ "$(stat -c %Y "$RT")" -ge "$(date -d "$(cat "$D/backup.started")" +%s)" ] || stop "restore-test.json is older than this backup"
-jq -e '.passed == true and (.failures | length) == 0 and (.dump | endswith("-'"$REL"'"))' "$RT" > /dev/null \
-  || stop "the restore test did not pass, or it tested another dump than this release's (restore-test.json)"
-grep -q "revision $(jq -r .revision_before "$D/RELEASE.json" | cut -c1-4)\$" "$D/backup.log" || stop "the backup was not taken at the revision the release starts from (backup.log)"
-log "backup and restore test OK: $(jq -c 'del(.counts) | del(.tables)' "$RT" 2> /dev/null | head -c 600)"
+if [ -e "$D/backup.reused" ]; then # OPS-028: checked again here, without taking step_backup.sh's word
+  jq -e '.own_backup == []' "$D/RELEASE.json" > /dev/null || stop "step_backup.sh went with an earlier copy and this release changes more than code"
+  jq -e --arg dump "$(cat "$D/backup.reused")" '.passed == true and (.failures | length) == 0 and .dump == $dump' "$RT" > /dev/null \
+    || stop "the restore test on record did not pass, or it tested another dump than the one this release goes with (restore-test.json)"
+  log "no new backup: only code changes, and $(cat "$D/backup.reused") is proven to restore: $(jq -c 'del(.counts) | del(.tables)' "$RT" 2> /dev/null | head -c 600)"
+else
+  [ "$(stat -c %Y "$RT")" -ge "$(date -d "$(cat "$D/backup.started")" +%s)" ] || stop "restore-test.json is older than this backup"
+  jq -e '.passed == true and (.failures | length) == 0 and (.dump | endswith("-'"$REL"'"))' "$RT" > /dev/null \
+    || stop "the restore test did not pass, or it tested another dump than this release's (restore-test.json)"
+  grep -q "revision $(jq -r .revision_before "$D/RELEASE.json" | cut -c1-4)\$" "$D/backup.log" || stop "the backup was not taken at the revision the release starts from (backup.log)"
+  log "backup and restore test OK: $(jq -c 'del(.counts) | del(.tables)' "$RT" 2> /dev/null | head -c 600)"
+fi
 
 # 3. the deploy
 if systemd-run --unit="$REL-lockwatch" --collect --quiet --working-directory="$D" /bin/bash -c "'$D/lockwatch.sh' 3000 < /dev/null > /dev/null 2>&1"; then

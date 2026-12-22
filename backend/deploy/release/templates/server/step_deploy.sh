@@ -85,6 +85,12 @@ fi
 test "$(git -C "$BE_DIR" rev-parse --short=12 HEAD)" = "$BE_WANT"
 test "$(git -C "$WEB_DIR" rev-parse --short=12 HEAD)" = "$WEB_WANT"
 echo "after: backend $(git -C $BE_DIR rev-parse HEAD), web $(git -C $WEB_DIR rev-parse HEAD)"
+# OPS-028: predigolctl asks the same judge about the same copy before it moves anything; with the limit step_backup.sh used it does not make a second one.
+# A copy that has grown too old in between, or any other "no", is a dump of its own there.
+if [ -e "$D/backup.reused" ]; then
+  PREDEPLOY_REUSE_MAX_MIN="$(cat "$D/backup.reuse_max_min")"
+  export PREDEPLOY_REUSE_MAX_MIN
+fi
 date -u +%FT%TZ > "$D/deploy.started"
 rc=0
 predigolctl deploy > "$D/deploy.log" 2>&1 || rc=$?
