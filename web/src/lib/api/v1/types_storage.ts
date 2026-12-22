@@ -12,7 +12,8 @@ export interface StorageBackup {
   at: string;
   bytes: number | null;
   sha256: string | null;
-  offsite: { remote?: string; bytes?: number; verified_at?: string } | null;
+  /** `skipped`: a deploy's dump, which stays on the server on purpose (SEG-005). */
+  offsite: { remote?: string; bytes?: number; verified_at?: string; skipped?: string } | null;
 }
 
 export interface StorageReport {
@@ -48,6 +49,7 @@ export interface StorageReport {
   database: { bytes: number; top_tables: StorageTable[] };
   backups: {
     latest?: StorageBackup | null;
+    /** The newest copy proven off the server, whatever `latest` is (SEG-013). */
     last_offsite_at?: string | null;
     offsite_configured?: boolean;
     restore_test?: {

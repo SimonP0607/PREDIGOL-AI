@@ -116,3 +116,16 @@ exclusive() {
 
 # True while a deploy, a rollback or an import runs: the monitor then leaves the containers alone.
 deploying() { ! flock -n "$STATE/deploy.lock" true 2> /dev/null; }
+
+# When the newest copy of the database PROVEN off this server was made (UTC, ISO), or nothing at all. backup.sh leaves the proof in
+# state/offsite.json once every tier holds the copy with its size checked; the manifests still on this disk are read as well.
+# SEG-013: the proof used to live only in the dump's own manifest, which leaves with the dump. With several deploys a day the timer's dump
+# rotates out within hours, and then the monitor and the console said that no copy had ever left the server while R2 had every one of them
+# (18-22 Dec 2026) - and could not have told that apart from the day the copies really stop. Never fails the caller.
+offsite_verified_at() {
+  local f
+  {
+    jq -r '.verified_at // empty' "$STATE/offsite.json" 2> /dev/null || true
+    for f in "$DB_BACKUPS"/predigol-*.json; do jq -r '.offsite.verified_at // empty' "$f" 2> /dev/null || true; done
+  } | { grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' || true; } | sort | tail -n 1
+}

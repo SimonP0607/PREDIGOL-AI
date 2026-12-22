@@ -312,6 +312,20 @@ def test_without_a_fresh_verified_copy_off_the_server_no_volume_is_removed(
     assert not sb.docker().get("removed_volumes")
 
 
+@pytest.mark.parametrize(("hours", "removed"), [(2, ["orphan1"]), (40, None)])
+def test_the_copy_counts_even_when_the_newest_dump_on_the_disk_is_a_deploys(
+    sb: Sandbox, hours: float, removed: list[str] | None
+) -> None:
+    """SEG-013: a deploy's dump never leaves the server, and it is nearly always the newest one here; the proof is in state/offsite.json."""
+    _volumes(sb, verified_hours_ago=None)
+    at = datetime.now(UTC) - timedelta(hours=hours)
+    sb.state.mkdir(parents=True, exist_ok=True)
+    (sb.state / "offsite.json").write_text(json.dumps({"verified_at": at.strftime("%Y-%m-%dT%H:%M:%SZ")}))
+    result = sb.run("prune.sh", "--volumes", "orphan1", "--confirm")
+    assert result.returncode == (0 if removed else 1), result.stdout + result.stderr
+    assert sb.docker().get("removed_volumes") == removed
+
+
 def test_removing_volumes_leaves_a_record_of_which_and_how_much(sb: Sandbox) -> None:
     _volumes(sb)
     env = _df_shrinks(sb, from_gib=120, to_gib=70)

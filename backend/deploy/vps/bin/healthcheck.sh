@@ -122,11 +122,7 @@ if [[ -z "${BACKUP_RCLONE_REMOTE:-}" ]]; then
   alert_set backup.offsite SEV2 "no hay ninguna copia de la base fuera del servidor (falta configurar R2)"
 fi
 if [[ -n "${BACKUP_RCLONE_REMOTE:-}" ]]; then
-  last_offsite=""
-  for f in $(ls -t "$DB_BACKUPS"/predigol-*.json 2> /dev/null | head -n 30); do
-    last_offsite="$(jq -r '.offsite.verified_at // empty' "$f" 2> /dev/null)"
-    [[ -n "$last_offsite" ]] && break
-  done
+  last_offsite="$(offsite_verified_at)"  # (lib.sh: the proof is kept apart from the dump, which rotates out within hours)
   if [[ -z "$last_offsite" ]]; then
     warning "no dump has been copied off the server yet"; alert_set backup.offsite SEV3 "todavía no hay ninguna copia verificada fuera del servidor"
   else

@@ -22,8 +22,8 @@
 # prune.sh says so, leaves no temporary file and exits 1 (what was cleaned stays cleaned).
 #
 # Volumes are never pruned by rule. --volumes removes exactly the volumes NAMED, and only when each one is (1) not used by
-# any container, (2) not attached to this compose project, and (3) the newest dump has a VERIFIED copy off the server less
-# than 26 h old: what is lost is lost for good. The owner has seen the list (README, "Podar Docker").
+# any container, (2) not attached to this compose project, and (3) the database has a copy VERIFIED off the server less than
+# 26 h ago: what is lost is lost for good. The owner has seen the list (README, "Podar Docker").
 # Exit 0 done (or nothing to do), 1 refused or failed.
 set -Eeuo pipefail
 # shellcheck source=bin/lib.sh
@@ -81,11 +81,10 @@ note_reclaimed() {  # note_reclaimed "<output of docker ... prune>" "<item>": th
 # ---- Volumes: only the ones named, only when it is safe -------------------------------------------------------------
 if [[ -n "$VOLUMES" ]]; then
   (( CONFIRM )) || { log "prune: --volumes needs --confirm"; exit 1; }
-  newest="$(ls -t "$DB_BACKUPS"/predigol-*.json 2> /dev/null | head -n 1 || true)"
-  verified="$(jq -r '.offsite.verified_at // empty' "$newest" 2> /dev/null || true)"
+  verified="$(offsite_verified_at)"
   fresh=0
   if [[ -n "$verified" ]] && (( $(date +%s) - $(date -d "$verified" +%s) < 26 * 3600 )); then fresh=1; fi
-  (( fresh )) || { log "prune: refused - the newest dump has no verified copy off the server from the last 26 h (nothing was removed)"; exit 1; }
+  (( fresh )) || { log "prune: refused - no verified copy off the server from the last 26 h (nothing was removed)"; exit 1; }
   IFS=',' read -r -a names <<< "$VOLUMES"
   for v in "${names[@]}"; do
     docker volume inspect "$v" > /dev/null 2>&1 || { log "prune: refused - no such volume $v"; exit 1; }

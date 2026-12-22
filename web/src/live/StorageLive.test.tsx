@@ -106,6 +106,29 @@ function overview(over: Partial<StorageOverview> = {}): StorageOverview {
   };
 }
 
+/** What the server holds a few hours after the night's copy: the newest dump is a deploy's, which stays there on purpose (SEG-005). The night's
+ * dump left for R2 `hours` before the measure and has already rotated out of the disk; null, none has ever left. */
+function afterDeploys(hours: number | null): StorageOverview {
+  const measured = Date.now() - 60_000;
+  const before = (h: number) => new Date(measured - h * 3_600_000).toISOString();
+  return overview({
+    report: report({
+      measured_at: new Date(measured).toISOString(),
+      backups: {
+        latest: {
+          name: "predigol-20261222T132801Z-auto-8a34118",
+          at: before(1),
+          bytes: 4.7 * GIB,
+          sha256: null,
+          offsite: { skipped: "deploy dump: stays on the server" },
+        },
+        offsite_configured: true,
+        last_offsite_at: hours === null ? null : before(hours),
+      },
+    }),
+  });
+}
+
 describe("the arithmetic", () => {
   test("sizes are 1024-based and a missing size is a dash, not zero", () => {
     expect(bytes(1536)).toContain("1,5");
@@ -137,6 +160,13 @@ describe("the arithmetic", () => {
     expect(offsiteState(overview({ report: report({ backups: {} }) }))).toBe("none");
   });
 
+  test("the off-site state is the newest copy that left, not the newest dump (SEG-013)", () => {
+    expect(offsiteState(afterDeploys(10))).toBe("ok");
+    expect(offsiteState(afterDeploys(26))).toBe("ok");
+    expect(offsiteState(afterDeploys(27))).toBe("late");
+    expect(offsiteState(afterDeploys(null))).toBe("missing");
+  });
+
   test("the policy is grouped by tier in the backend's order", () => {
     expect(retentionByTier(overview()).map((g) => g.tier)).toEqual(["permanent", "medium", "none"]);
   });
@@ -159,6 +189,14 @@ describe("the page", () => {
     expect(html).toContain("Se borra tras revisarlo, con la palabra del dueño");
     expect(html).toContain("Esta página no borra nada");
     expect(html).toContain("489,0 GB (245 %)");
+  });
+
+  test("the copy off the server: when the last one left, that it is late, or that none has left", () => {
+    const shown = (hours: number | null) =>
+      text(renderToStaticMarkup(<StorageView data={afterDeploys(hours)} stale={false} />));
+    expect(shown(10)).toContain("verificada hace 10 h");
+    expect(shown(30)).toContain("atrasada: la última salió hace");
+    expect(shown(null)).toContain("Configurada, pero todavía no ha salido ninguna copia");
   });
 
   test("no report yet: says when it comes and still shows the policy", () => {

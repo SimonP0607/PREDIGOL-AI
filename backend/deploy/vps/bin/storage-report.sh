@@ -88,8 +88,7 @@ if [[ -n "$latest_manifest" ]]; then
     '{name: $name, at: $at, bytes: (.bytes // null), sha256: (.sha256 // null), offsite: (.offsite // null)}' \
     "$latest_manifest" 2> /dev/null || echo null)"
 fi
-last_offsite="$(for m in $(ls -t "$DB_BACKUPS"/predigol-*.json 2> /dev/null | head -60); do
-  jq -r '.offsite.verified_at // empty' "$m" 2> /dev/null; done | sort | tail -1)"
+last_offsite="$(offsite_verified_at)"  # the newest copy proven off the server, whatever the newest local dump is (often a deploy's, which stays here)
 restore='null'
 [[ -r "$STATE/restore-test.json" ]] && restore="$(jq -c '{dump: (.dump // null), at: (.tested_at // .at // null), passed: (.passed // null),
   seconds: (.seconds // null)}' "$STATE/restore-test.json" 2> /dev/null || echo null)"

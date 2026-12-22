@@ -12,7 +12,15 @@ import type { StorageOverview } from "@/lib/api/v1/types_storage";
 import { int } from "@/lib/format";
 import { localFixed } from "@/lib/i18n/format";
 import { relative } from "./format";
-import { bytes, daysText, levelTone, offsiteState, parts, retentionByTier } from "./storageModel";
+import {
+  bytes,
+  daysText,
+  levelTone,
+  offsiteAt,
+  offsiteState,
+  parts,
+  retentionByTier,
+} from "./storageModel";
 
 export function StorageLive() {
   const q = useLiveQuery(live.adminStorage);
@@ -206,7 +214,7 @@ function GrowthPanel({ data }: { data: StorageOverview }) {
   );
 }
 
-/** A state told in a sentence wraps inside its pill: on a phone «Configurada, pero esta copia no salió» left the card. */
+/** A state told in a sentence wraps inside its pill: on a phone «No configurada: todas las copias están en el mismo disco» left the card. */
 const WRAPS = "h-auto min-h-6 whitespace-normal py-0.5 text-left";
 
 function BackupsPanel({ data }: { data: StorageOverview }) {
@@ -233,12 +241,12 @@ function BackupsPanel({ data }: { data: StorageOverview }) {
           <span data-testid="storage-offsite" data-state={state}>
             <StatusBadge tone={state === "ok" ? "positive" : "negative"} className={WRAPS}>
               {state === "ok"
-                ? t("storage.backups.offsiteYes", {
-                    when: relative(latest?.offsite?.verified_at ?? null),
-                  })
-                : state === "missing"
-                  ? t("storage.backups.offsiteMissing")
-                  : t("storage.backups.offsiteNotConfigured")}
+                ? t("storage.backups.offsiteYes", { when: relative(offsiteAt(data)) })
+                : state === "late"
+                  ? t("storage.backups.offsiteLate", { when: relative(offsiteAt(data)) })
+                  : state === "missing"
+                    ? t("storage.backups.offsiteMissing")
+                    : t("storage.backups.offsiteNotConfigured")}
             </StatusBadge>
           </span>
         }
