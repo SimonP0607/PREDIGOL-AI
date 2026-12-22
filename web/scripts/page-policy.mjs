@@ -14,7 +14,7 @@ for (const url of [...urls, ...urls]) {
   const policy = answer.headers.get("content-security-policy") ?? "";
   const scripts = /(?:^|; )script-src ([^;]*)/.exec(policy)?.[1] ?? "";
   const nonce = /'nonce-([^']+)'/.exec(scripts)?.[1];
-  const tags = [...(await answer.text()).matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
+  const tags = [...(await answer.text()).matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
   const problems = [];
   if (!nonce) problems.push("its policy gives no number");
   if (/unsafe-(inline|eval)/.test(scripts)) problems.push("its policy lets any script run");

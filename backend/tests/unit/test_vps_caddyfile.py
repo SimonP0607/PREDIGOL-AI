@@ -137,8 +137,8 @@ def test_no_script_runs_because_it_is_written_inside_the_page() -> None:
 def test_the_offline_page_keeps_its_script() -> None:
     """web/public/offline.html is a file, so it cannot carry a number of its own: its one script is known by its hash."""
     page = (WEB / "public" / "offline.html").read_text(encoding="utf-8")
-    inside = re.findall(r"<script>(.*?)</script>", page, flags=re.S)
-    assert len(inside) == page.count("<script") == 1 and not re.search(r"\son[a-z]+=", page)
+    inside = re.findall(r"<script\b[^>]*>(.*?)</script[^>]*>", page, flags=re.S | re.I)
+    assert len(inside) == page.lower().count("<script") == 1 and not re.search(r"\son[a-z]+=", page, flags=re.I)
     script = "sha256-" + base64.b64encode(hashlib.sha256(inside[0].encode()).digest()).decode()
     assert _rules(_default_policy())["script-src"] == f"'self' '{script}'", f"the script of offline.html changed: write '{script}' in the Caddyfile"
     others = [p.name for p in (WEB / "public").rglob("*.html") if p.name != "offline.html"]
