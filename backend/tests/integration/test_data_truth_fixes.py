@@ -124,6 +124,9 @@ class CatalogueProvider:
                           payload_hash="h1", file_path="x", bytes_written=1, body=self.body)
         return list(iter_coverage(self.body)), raw
 
+    async def fetch_raw(self, endpoint: str, params: dict[str, Any]) -> Any:
+        raise AssertionError("no club of the seed is one nobody has described")
+
 
 async def test_the_daily_catalogue_refresh_learns_a_new_current_season(conn: psycopg.Connection,
                                                                        seed: Seed) -> None:
@@ -137,6 +140,7 @@ async def test_the_daily_catalogue_refresh_learns_a_new_current_season(conn: psy
         ]}]}
     before = conn.execute("SELECT season, is_current, start_date, end_date, has_odds, has_fixtures, listed_at "
                           "FROM core.competition_seasons WHERE competition_id = %s", (seed.competition_id,)).fetchall()
+    conn.execute("UPDATE core.teams SET is_national = false WHERE is_national IS NULL")  # described: nothing to ask of them (IA-507)
     conn.commit()
     try:
         counters = await refresh_catalogue(conn, CatalogueProvider(body), at=NOW)

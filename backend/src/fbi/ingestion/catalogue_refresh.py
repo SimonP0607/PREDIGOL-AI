@@ -16,6 +16,9 @@ With ``FBI_CATALOGUE_WATCH`` on (OFF by default; plan PM, PM-03-08, DOC-010) the
 the baseline of ``config/catalogue_watch.yaml`` (``fbi.catalog.watch``, by identifier, 0 requests): a new league of a priority
 country, or a new season of a discontinued or cyclical competition, is logged as ``catalogue_watch.finding`` (warning) and goes
 into the run's notes. The watch never fails the refresh.
+
+Afterwards it asks for the clubs that have appeared in a match since and that nobody has described: their country, their crest, their ground
+(``fbi.ingestion.new_clubs``, IA-507; one request per club, once). That never costs the day's catalogue either: it is already stored.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from fbi.catalog.activation import refresh_seasons
 from fbi.core.clock import now
 from fbi.core.errors import ProviderError
 from fbi.core.logging import get_logger
+from fbi.ingestion import new_clubs
 from fbi.ingestion.details import apply_coverage
 from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.providers.api_football.normalize import iter_league_seasons
@@ -70,9 +74,21 @@ async def refresh_catalogue(conn: psycopg.Connection, provider: Any, *, at: date
             notes += "; " + watch_catalogue(conn)
         log.info("catalogue_refresh.done", competitions=len(updates), seasons=len(seasons), coverage=flags,
                  current_changed=len(changed))
+        clubs = await describe_clubs(conn, provider, ledger, run_id, counters, at=moment)
+        notes += f"; {clubs}" if clubs else ""
     finally:
         ledger.close(run_id, counters, notes=notes or None)
     return counters
+
+
+async def describe_clubs(conn: psycopg.Connection, provider: Any, ledger: RunLedger, run_id: int, counters: RunCounters, *, at: datetime) -> str:
+    """IA-507: the clubs that appeared since, as the ledger's note. A failure is logged and noted, never raised."""
+    try:
+        return await new_clubs.describe(conn, provider, ledger, run_id, counters, at=at)
+    except Exception as exc:  # the clubs must never cost the day's catalogue
+        conn.rollback()
+        log.warning("new_clubs.failed", error=str(exc)[:300])
+        return f"clubs failed: {type(exc).__name__}"
 
 
 def watch_catalogue(conn: psycopg.Connection) -> str:
