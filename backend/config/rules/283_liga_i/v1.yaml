@@ -1,0 +1,127 @@
+# SuperLiga of Romania (provider league 283), season 2026/27: 16 clubs, 30 rounds, then a play-off (1-6, home and away) and a play-out
+# (7-16, one round). The LPF publishes no regulation; its own page says the format and what each place gives. The halving of the points and
+# the tie-breakers are the press's. Parameters only.
+schema: competition-rules/1
+league_id: 283
+competition: Liga I
+country: Romania
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2023/24 to 2025/26. The 3rd of the play-off plays one match for the last Conference League place and is told nothing."
+  tables:
+    - {labels: ["Liga I"], teams: 16, places: {"1": title, "13-14": relegation_playoff, "15-16": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title, "2": conference_league}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 10, places: {"7-8": relegation_playoff, "9-10": relegation}}
+sources:
+  - publisher: Liga Profesionistă de Fotbal (LPF)
+    title: "SuperLiga, sezonul 2026-2027: format, locuri europene și retrogradare"
+    url: https://lpf.ro/liga-1
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "rounds, play-off (10), play-out (9), UEFA places, play-off for the Conference League, relegation and its play-off"
+  - publisher: Flashscore România
+    title: "Superliga: format, play-off, play-out și criterii de departajare 2026/27"
+    url: https://www.flashscore.ro/stiri/fotbal-superliga-format-play-off-play-out-criterii-de-departajare/rZ4ZSdJl/
+    checked_at: 2026-12-22
+    applies_to: "season 2026/27: the points halved at the split and the tie-breakers after it (press, not the organiser)"
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 25, Romania: CH; CW; N2 N3"
+tournaments:
+  - key: season
+    name: SuperLiga 2026/27
+    title: play_off
+    phases:
+      - key: regular
+        name: Regular season
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "en.wikipedia, 2026-27 Liga I, table of the regular season"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - playoff
+          in_progress: [goal_difference, goals_for]
+          note: "Neither the LPF's page nor the press gives them for the regular season; they are the ones the encyclopaedia lists (see gaps)."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: play-off}
+          - {kind: next_phase, from: 7, to: 16, target: play-out}
+      - key: play_off
+        name: Play-off
+        format: league
+        rounds: ["Championship Group - *", "Championship Round - *"]
+        teams: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        ranking: &split
+          tiebreakers:
+            - {criterion: h2h_points, note: "after two criteria the code does not have: the club whose points were not rounded up, and the points of the regular season"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - playoff
+          in_progress: [goal_difference, goals_for]
+          note: "Its table starts with half the points of the regular season (see gaps): the points computed here are only those of the phase."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "LPF page: the 1st plays the Champions League"}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League}
+          - {kind: continental, from: 2, to: 2, conditional: true, target: UEFA Conference League, note: "the cup winner has the Europa League place; if it is the champion, the 2nd takes it"}
+          - {kind: playoff_place, from: 3, to: 3, target: one match for the last Conference League place, note: "LPF page: against the winner of the match between the 1st and the 2nd of the play-out"}
+      - key: play_out
+        name: Play-out
+        format: league
+        rounds: ["Relegation Group - *", "Relegation Round - *"]
+        teams: 10
+        schedule: single_round_robin
+        matches_per_team: 9
+        ranking: *split
+        zones:
+          - {kind: playoff_place, from: 1, to: 2, target: one match between them for the play-off for the Conference League, note: "LPF page"}
+          - {kind: relegation_playoff, from: 7, to: 8, target: play-off against the 3rd and the 4th of Liga 2, note: "LPF page; two legs in 2025/26"}
+          - {kind: relegation, from: 9, to: 10, target: Liga 2, note: "LPF page"}
+      - key: conference_first
+        name: Play-off for the Conference League, first match
+        format: knockout
+        rounds: ["Semi-finals", "Conference League Play-offs - 1st Round"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: [], seeding: "at the better placed club"}
+        note: "The 1st and the 2nd of the play-out. The labels are the provider's of 2023/24 and 2025/26."
+      - key: conference_final
+        name: Play-off for the Conference League, final
+        format: knockout
+        rounds: ["Final", "Conference League Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: [], seeding: "at the club of the play-off"}
+        note: "The 3rd of the play-off against the winner of the first match."
+      - key: relegation_playoff
+        name: Relegation play-off
+        format: knockout
+        rounds: ["Relegation - Final", "Relegation Round"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 2, level: []}
+        note: "The 13th and the 14th against the 3rd and the 4th of Liga 2. Two legs in the three seasons of our calendar (2023/24 to 2025/26); the LPF's page does not say how many."
+gaps:
+  - topic: table
+    reason: "The clubs start the play-off and the play-out with half the points of the regular season, rounded up (press and encyclopaedia; the LPF's page does not say it): the code does not halve points, so the table it computes of those two phases counts only their own matches. To write before the split, in March 2027."
+  - topic: tiebreak
+    reason: "No document of the organiser read gives the tie-breakers. Those of the play-off and the play-out are the press's, whose first two are not coded: the club that was not rounded up, then the points of the regular season. Those of the regular season are the encyclopaedia's."
+  - topic: playoff
+    reason: "What decides a level match of the play-offs, and how many legs the relegation play-off has this season, is not in the documents read."

@@ -230,4 +230,5 @@ def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -
     listed = [c for c in lib.coverage.competitions if c.type == "league"]
     assert s["leagues"] == len(listed) and s["leagues_coded"] == sum(c.status == "coded" for c in listed) >= 72  # IA-493; 40 since IA-491
     assert s["tracked_missing_from_coverage"] == [777777]
-    assert s["not_coded_by_reason"]["no_official_source_read"] == 5  # Greece, Romania, India (2) and Egypt: nothing published
+    # Greece, India's second division and the OFC Champions League of 2027: nothing published. IA-499: Romania and the ISL have their league's page
+    assert s["not_coded_by_reason"]["no_official_source_read"] == 3

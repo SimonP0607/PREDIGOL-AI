@@ -1,10 +1,11 @@
 # Bundesliga (provider league 78). DFL Spielordnung (SpOL), Stand 06.03.2026, §§ 2 and 3.
+# Season 2025/26; version 2 is of 2026/27 (IA-499).
 schema: competition-rules/1
 league_id: 78
 competition: Bundesliga
 country: Germany
 version: 1
-seasons: [2025, 2026]
+seasons: [2025]
 points: {win: 3, draw: 1, loss: 0}
 sources:
   - publisher: DFL Deutsche Fußball Liga e.V.

@@ -8,7 +8,7 @@
 # nothing is played after the table; `aggregate`, no other table decides a place; any other, it is not known. `evidence` is the page that
 # says each field confirmed one by one since 22-dic-2026 (IA-498).
 schema: competition-sheets/2
-version: 4
+version: 5
 checked_on: 2026-12-22
 review_by: 2027-07-01
 source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026."
@@ -131,9 +131,10 @@ competitions:
     feeds:
       - {to: "2. Liga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
-      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Österreichische Fußball-Bundesliga", url: "https://www.bundesliga.at"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     changes:
       - {season: 2026, what: "Los puntos ya no se dividen por dos al partirse la tabla."}
     review_by: 2027-04-02
@@ -508,12 +509,13 @@ competitions:
     feeds:
       - {to: "Cypriot Second Division", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Cypriot Super Cup", via: winner}
     source: {publisher: "Cyprus Football Association", url: "https://www.cfa.com.cy"}
     evidence:
       - {field: aka, url: "https://www.cfa.com.cy/Gr/news/53647"}
-      - {field: feeds, url: "https://www.cfa.com.cy/Gr/news/52772"}
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     review_by: 2027-04-02
   - league_id: 345
     name: "Czech Liga"
@@ -1492,8 +1494,11 @@ competitions:
     feeds:
       - {to: "OBOS-ligaen", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Norsk Toppfotball", url: "https://www.eliteserien.no"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     review_by: 2027-03-27
     note: "La ronda 'Final' del proveedor es probablemente el play-off de permanencia con OBOS-ligaen (14º)."
   - league_id: 304
@@ -1619,9 +1624,12 @@ competitions:
     feeds:
       - {to: "I liga", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Superpuchar Polski", via: winner}
     source: {publisher: "Ekstraklasa SA", url: "https://www.ekstraklasa.org"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     review_by: 2027-07-30
   - league_id: 94
     name: "Primeira Liga"
@@ -1861,9 +1869,10 @@ competitions:
     feeds:
       - {to: "Scottish Championship", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
-      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "SPFL", url: "https://spfl.co.uk"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     review_by: 2027-04-02
   - league_id: 286
     name: "Super Liga"
@@ -1882,9 +1891,10 @@ competitions:
     feeds:
       - {to: "Serbian First League", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
-      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Fudbalski savez Srbije / Zajednica fudbalskih klubova Super i Prve lige Srbije", url: "https://www.superliga.rs/wp-content/uploads/2026/06/Propozicije-SLS-26-27.pdf"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     changes:
       - {season: 2026, what: "14 clubes con cuatro descensos, porque la liga baja a 12 en 2027-28."}
     review_by: 2027-04-02
@@ -2124,9 +2134,10 @@ competitions:
     feeds:
       - {to: "Challenge League", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
-      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
     source: {publisher: "Swiss Football League", url: "https://www.sfl.ch"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     review_by: 2027-04-02
   - league_id: 296
     name: "Thai League 1"
@@ -2285,10 +2296,11 @@ competitions:
     feeds:
       - {to: "Ukrainian First League", via: relegation}
       - {to: "UEFA Champions League", via: qualification}
-      - {to: "UEFA Europa League", via: qualification}
       - {to: "UEFA Conference League", via: qualification}
       - {to: "Ukrainian Super Cup", via: winner}
     source: {publisher: "Ukrainian Premier League", url: "https://upl.ua"}
+    evidence:
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     review_by: 2027-04-28
   - league_id: 303
     name: "Division 1"

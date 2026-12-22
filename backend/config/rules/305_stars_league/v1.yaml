@@ -2,6 +2,7 @@
 # 2026-2027, arts. 4 to 7 (approved 01-07-2026, art. 102; file of 09-08-2026). Read in Arabic, the text that prevails: the QFA's English
 # page links the same Arabic file. Paragraph letters below follow the order of the Arabic ones: (e) and (f) of art. 7 are ha' and waw.
 # Parameters only; the text is not reproduced. A tie on points for 1st place has its own order of criteria: see gaps.
+# IA-499 (22-dec-2026): what each place gives, in `provider_zones`.
 schema: competition-rules/1
 league_id: 305
 competition: Stars League
@@ -9,6 +10,12 @@ country: Qatar
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the 1st to the 3rd as AFC and Gulf places of the season before. For 2027/28 the AFC cuts Qatar to two Elite places and one in the Champions League Two; how the federation shares the places of 2027/28 is not published (read 22-dec-2026): only the title, the play-off and the relegation are told."
+  tables:
+    - {labels: ["*"], teams: 12, places: {"1": title, "11": relegation_playoff, "12": relegation}}
 sources:
   - publisher: Qatar Football Association (QFA)
     title: لائحة مسابقة دوري نجوم بنك الدوحة 2026-2027 (Doha Bank Stars League Competition Regulations, Arabic text)

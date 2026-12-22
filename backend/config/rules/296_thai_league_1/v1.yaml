@@ -1,5 +1,6 @@
 # Thai League 1 (provider league 296), season 2026/27 (provider key 2026). FA Thailand, Thai League 1 competition
 # regulations B.E. 2569/70, arts. 11-15, 17 and Appendix 1. Parameters only; the text is not reproduced.
+# IA-499 (22-dec-2026): what each place gives, in `provider_zones`.
 schema: competition-rules/1
 league_id: 296
 competition: Thai League 1
@@ -7,6 +8,12 @@ country: Thailand
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the AFC places of the season before. For 2027/28 Thailand has three Elite places, one of them the FA Cup winner's (FA Thailand, 24-aug-2026), and one in the Champions League Two; how the federation shares the places of 2027/28 is not published (read 22-dec-2026): only the title and the relegation are told."
+  tables:
+    - {labels: ["*"], teams: 16, places: {"1": title, "14-16": relegation}}
 sources:
   - publisher: Football Association of Thailand
     title: Thai League 1 competition regulations B.E. 2569/70 (ระเบียบข้อบังคับว่าด้วยการจัดการแข่งขันกีฬาฟุตบอลลีกอาชีพรายการ ไทยลีก 1)
@@ -45,7 +52,7 @@ tournaments:
           - {kind: relegation, from: 14, to: 16, target: Thai League 2, note: "Art. 15.1. Art. 17.2.2: fewer go down if Thai League 2 cannot supply its promoted clubs; other cases are for FA Thailand."}
 gaps:
   - topic: continental
-    reason: "AFC places are not fixed in the regulation; not coded."
+    reason: "AFC places are not fixed in the regulation. For 2027/28 the FA Cup winner has one of the three Elite places (FA Thailand, 24-aug-2026); which league places take the others is not published."
   - topic: tiebreak
     reason: "Neither art. 13.2 nor 13.3 says what happens when clubs are still level after the last criterion listed."
   - topic: relegation

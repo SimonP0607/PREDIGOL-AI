@@ -83,7 +83,7 @@ ZoneKind = Literal["champion", "next_phase", "playoff_place", "continental", "re
 GapTopic = Literal["format", "tiebreak", "relegation", "promotion", "continental", "table", "playoff", "seeding"]
 PlaceTold = Literal["title", "promotion", "promotion_playoff", "next_phase", "relegation_playoff", "relegation", "champions_league",
                     "europa_league", "conference_league", "libertadores", "sudamericana", "concacaf_champions_cup", "afc_champions_league",
-                    "caf_champions_league"]
+                    "caf_champions_league", "caf_confederation_cup"]
 """IA-497: what a place of a provider's table gives, as the reading tells it (``fbi.competitions.zone_words``)."""
 BACKED_BY: Final[dict[str, frozenset[str]]] = {
     "title": frozenset({"champion"}), "promotion": frozenset({"promotion"}), "promotion_playoff": frozenset({"playoff_place"}),

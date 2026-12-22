@@ -1,10 +1,10 @@
-# IA-492 a IA-498 · Cierre del primer eje: reglamentos, fases finales, 2027 y vigilancia (4.1, 4.2 y 4.3)
+# IA-492 a IA-499 · Cierre del primer eje: reglamentos, fases finales, 2027 y vigilancia (4.1, 4.2 y 4.3)
 
 **Estado (22-dic): probado en local y comprobado en producción en solo lectura. Sin interruptor nuevo ni migración. Lo que ve el lector sigue detrás de `FBI_COMPETITION_TABLES`, ya encendido.**
 
 ## Qué hace
 
-**Reglamentos (IA-492 y IA-493).** De las 200 competiciones que seguimos, 124 tienen su reglamento escrito y activo: 74 ligas y 50 copas. Ayer eran 42. Entran los catorce que estaban en sombra y setenta competiciones nuevas (tabla del final). Solo quedan en sombra la segunda división y la Copa de Egipto, cuyos documentos se leyeron en copias escaneadas de un medio.
+**Reglamentos (IA-492 y IA-493).** De las 200 competiciones que seguimos, 126 tienen su reglamento escrito y activo: 76 ligas y 50 copas. El 21 de diciembre eran 42. Entran los catorce que estaban en sombra y setenta y dos competiciones nuevas (tabla del final). Solo quedan en sombra la segunda división y la Copa de Egipto, cuyos documentos se leyeron en copias escaneadas de un medio.
 
 **Las fases finales.** Los reglamentos llevan ya los play-offs de ascenso, permanencia y plazas europeas, con cuántos partidos tiene cada cruce y qué decide un empate. Las etiquetas de ronda son las que usó el proveedor en 2025/26, leídas en nuestra base: en 32 ligas esas fases faltaban o esperaban una etiqueta que no era la suya.
 
@@ -22,7 +22,7 @@
 
 **Vigilancia (IA-494).** El mensaje de la mañana «Competiciones por revisar» dice además: que el proveedor abrió una temporada, el mismo día; que una tabla no sale de sus resultados (una sanción sin leer), que cambió el orden de dos clubes igualados, que apareció una ronda que el reglamento no conoce o un cruce con otro número de partidos; que un partido abandonado o interrumpido sigue sin resultado (de los tres a los diez días y otra vez al acabar la temporada); y las lecturas con fecha de `config/competitions/review_calendar.yaml`, desde su día y todos los días hasta que se hagan.
 
-**Orden oficial (IA-495).** En seis ligas el proveedor ordena mal a los clubes igualados a puntos: Hungría, Rusia, las dos de Portugal, la segunda de Emiratos y la segunda de Eslovaquia. El lector, la crónica y la ficha del equipo reciben el puesto del reglamento. En las demás el orden del proveedor ya es el oficial.
+**Orden oficial (IA-495 e IA-499).** En siete ligas el proveedor ordena mal a los clubes igualados a puntos: Hungría, Rusia, las dos de Portugal, la segunda de Emiratos, la segunda de Eslovaquia y Chipre (la encontró la vigilancia el primer día). El lector, la crónica y la ficha del equipo reciben el puesto del reglamento. En las demás el orden del proveedor ya es el oficial.
 
 **Fichas.** Continente como campo propio, cambios entre temporadas como datos y las fases finales según el reglamento leído.
 
@@ -42,6 +42,16 @@
 
 La tabla de la competición, la ficha del equipo, la del partido y la crónica dicen lo mismo, con las palabras que ya usaban. En los nueve días medidos (15 al 24 de diciembre), los equipos de liga de los que se decía algo más que el puesto pasan de 620 a 836 de 1.008; en las competiciones continentales, de 70 a 86 de 88. Ninguno pierde nada de lo que ya se decía. Emiratos (segunda división) y Ucrania vuelven a contar sus puestos de descenso: se habían retirado por falta de fuente y su reglamento los confirma. La vigilancia de la mañana avisa si lo que se cuenta de un puesto no es lo que dice el reglamento.
 
+**Plazas continentales (IA-499).** Ningún reglamento de liga las fija: son la lista de la confederación y la decisión de cada federación. Por eso faltaban en unas ligas y en otras el proveedor escribía las del año pasado. Leídas donde se publican:
+
+- Lista provisional de la UEFA para 2027/28 (Circulares 54/2026 y 66/2026): Hungría, Croacia, Polonia, la WSL y la Bundesliga femenina dicen ya sus plazas; en Alemania, Italia y Francia las «plazas internacionales» tienen su nombre.
+- J1 League (decisión de la J.League del 20-ago-2026) y liga saudí (decisión de su federación del 29-abr-2026): los cinco primeros, a la Champions de Asia. Sudáfrica: los dos primeros a la Champions de África y el tercero a la Copa Confederación (reglamentos de la CAF).
+- Emiratos, Catar y Tailandia: su federación no ha publicado el reparto de 2027/28. Se cuentan el título y los descensos; las plazas, no.
+
+En los nueve días medidos (645 partidos, del 15 al 24 de diciembre), los equipos de liga de los que se dice una plaza o su distancia a ella pasan de 87 a 140 de 1.006, y los que tienen algo más que el puesto, de 834 a 890. Ninguno pierde nada.
+
+**Rumanía y la liga india (IA-499).** No tenían documento publicado; tienen la página oficial de cada liga y ya tienen reglamento. Rumanía: el corte tras 30 jornadas, los descensos y su promoción, y las sanciones de diciembre a CFR Cluj (11 puntos) y Petrolul (8), que se pueden apelar. India: los desempates de su reglamento y los play-offs de seis; si baja el último de los trece se queda en blanco, porque las fuentes no coinciden.
+
 ## Errores que ya veía el lector
 
 En la Primera B de Colombia la reclasificación daba 76 puntos a Quindío y son 80: el proveedor archiva la final del segundo torneo como «Final» y el repechaje como «Clausura - Final», y el reglamento lo esperaba al revés. La versión 2 lo corrige y su tabla es la «Tabla Anual» del proveedor.
@@ -50,7 +60,7 @@ Dos clubes salían con un nombre que no es el suyo, porque así los escribe el p
 
 ## Comprobado en producción (22-dic, solo lectura)
 
-- Los 126 reglamentos vigentes contra las tablas y el calendario del proveedor: todas las tablas iguales, salvo el orden de los clubes igualados en las seis ligas de IA-495 (comprobado en la página oficial de cada una o en su reglamento) y en la segunda de Egipto, que está en sombra. Ninguna ronda sin conocer ni cruce con otro número de partidos.
+- Los reglamentos vigentes contra las tablas y el calendario del proveedor: todas las tablas iguales, salvo el orden de los clubes igualados en las siete ligas del orden oficial (comprobado en la página oficial de cada una o en su reglamento) y en la segunda de Egipto, que está en sombra. Ninguna ronda sin conocer ni cruce con otro número de partidos.
 - Los reglamentos de esta temporada sobre la de 2025/26 ya terminada: las tablas finales de Dinamarca (dos divisiones), Escocia, Suiza, Chipre y Eslovaquia salen iguales que las del proveedor, puesto por puesto; Austria difiere en los puntos porque entonces se dividían por dos.
 - EFL Trophy: los 32 clubes que salen de los dieciséis grupos calculados son los que juegan la siguiente ronda.
 
@@ -119,7 +129,7 @@ El proveedor abrirá las temporadas que faltan entre enero y abril; cada una sal
 | 26-07-2027 | 20-08-2027 | Otras copas y ligas menores 2027/28 |
 | 06-09-2027 | 31-12-2027 | Mundial 2030, Eurocopa 2028, Copa América 2028 y Mundial de Clubes 2029 |
 
-Sin documento publicado el 22 de diciembre: Super League de Grecia, SuperLiga de Rumanía, las dos ligas de la India y la Champions de Oceanía 2027. Tienen su fecha arriba.
+Sin documento publicado el 22 de diciembre: Super League de Grecia, la segunda división de la India y la Champions de Oceanía 2027. Tienen su fecha arriba.
 
 ## Lo que no hace
 
@@ -127,9 +137,11 @@ Sin documento publicado el 22 de diciembre: Super League de Grecia, SuperLiga de
 - Qué decide un empate en los play-offs de la National League y de las divisiones inferiores inglesas, en los partidos de transición de Rusia y en los cuartos, semifinales y final de la Copa del Emperador no está publicado: el reglamento lo deja en blanco.
 - El cálculo de lo que se juega cada equipo sigue en sombra: pertenece al segundo eje.
 - No dice en qué grupo jugaría cada equipo después del corte de una liga que se parte, ni los mejores terceros de la Copa Asiática: hacen falta palabras nuevas en la web.
-- Grecia, Rumanía e India no tienen reglamento publicado: de sus equipos se dice el puesto.
+- Grecia y la segunda división de la India no tienen reglamento publicado: de sus equipos se dice el puesto.
+- Las plazas europeas de las ligas que se parten en grupos (Austria, Suiza, Escocia, Dinamarca, Chequia, Chipre, Israel, Serbia, Eslovaquia, Bulgaria y Rumanía) se deciden en el grupo por el título: se escriben en marzo, con su lectura programada.
+- No cuenta a la mitad los puntos de la fase regular, como hace Rumanía al partirse: se escribe antes del 14 de marzo.
 
-## Las setenta competiciones nuevas
+## Las setenta y dos competiciones nuevas
 
 | Competición | País | Temporada | Quién publica el documento | Eliminatorias y qué decide un empate | Estado |
 |---|---|---|---|---|---|
@@ -175,6 +187,8 @@ Sin documento publicado el 22 de diciembre: Super League de Grecia, SuperLiga de
 | Saudi First Division League | Arabia Saudí | 2026 | First Division League (FDL) / Saudi Arabian Football Federation (SAFF) | un partido: prórroga, penales | Activo |
 | Custodian of the Two Holy Mosques Cup | Arabia Saudí | 2027 | Saudi Arabian Football Federation (SAFF) | un partido: prórroga, penales | Activo |
 | Saudi Super Cup | Arabia Saudí | 2027 | Saudi Arabian Football Federation (SAFF) | un partido: penales | Activo |
+| Indian Super League | India | 2026 | Indian Super League | un partido: no publicado; ida y vuelta: no publicado | Activo |
+| SuperLiga | Rumanía | 2026 | Liga Profesionistă de Fotbal (LPF) | un partido: no publicado; ida y vuelta: no publicado | Activo |
 | Scottish Cup | Escocia | 2026 | The Scottish Football Association Ltd | un partido: prórroga, penales | Activo |
 | Scottish Challenge Cup | Escocia | 2026 | Scottish Professional Football League (SPFL) | un partido: penales; un partido: prórroga, penales | Activo |
 | Scottish League Cup | Escocia | 2026 | Scottish Professional Football League (SPFL) | un partido: prórroga, penales | Activo |

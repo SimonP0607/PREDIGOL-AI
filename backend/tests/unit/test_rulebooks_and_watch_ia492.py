@@ -505,7 +505,7 @@ def test_the_words_belong_to_the_place_and_the_figures_to_the_club() -> None:
 
 def test_only_a_season_whose_official_order_was_read_is_put_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
     marked = {f.rules.league_id for f in rl.load_files() if f.rules.provider_order is not None and f.rules.state == "coded"}
-    assert marked == {271, 235, 95, 94, 303, 506}
+    assert marked == {271, 235, 95, 94, 303, 506, 318}  # IA-499: Cyprus, the first two of its clubs level since the 15th round
     monkeypatch.setattr(st, "switch_on", lambda: True)
     assert so.rulebook(271, 2026) is not None and so.rulebook(39, 2026) is None and so.rulebook(271, 2025) is None and so.rulebook(None, 2026) is None
     monkeypatch.setattr(st, "switch_on", lambda: False)

@@ -3,6 +3,7 @@
 # matchdays, two relegated, no play-off. The number of UEFA places comes from the DFB's official page on the season, not from the
 # Spielordnung. The DFB's Official Notices nos. 5 to 10/2026, later than that edition, change nothing in §§ 46-49. Parameters
 # only; the text is not reproduced.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
 schema: competition-rules/1
 league_id: 82
 competition: Frauen-Bundesliga
@@ -13,9 +14,9 @@ points: {win: 3, draw: 1, loss: 0}
 provider_zones:
   checked_at: 2026-12-22
   why: partial
-  note: "The provider words only the 13th and the 14th, as the regulation: the champion's place has no words, and the leader read as any other side. The European places depend on UEFA's access list and are not told."
+  note: "The provider words only the 13th and the 14th, as the regulation: the champion's place and the two others of the Champions League have no words, and those sides read as any other."
   tables:
-    - {labels: ["*"], teams: 14, places: {"1": title, "13-14": relegation}}
+    - {labels: ["*"], teams: 14, places: {"1": title, "2-3": champions_league, "13-14": relegation}}
 sources:
   - publisher: Deutscher Fußball-Bund
     title: Spielordnung und Schiedsrichterordnung (Heft 04), Stand 1. Juli 2026
@@ -47,6 +48,12 @@ sources:
     applies_to: from 1 July 2027 (read only to check that it does not govern 2026/27)
     articles: DFB/FBL Grundlagenvertrag, § 2 (Auf- und Abstieg) and § 2 (Laufzeit)
     sha256: 1e9f50faf27ffcd9bd11872dfcaec7f6dc312d681948abcfd69165f1e3e93af6
+  - publisher: UEFA, Circular 66/2026 (reprinted by the Croatian federation, Službeno glasilo 45/2026)
+    title: "Provisional access list 2027/28, UEFA women's club competitions"
+    url: https://hns.family/files/documents/33605/Glasnik_45-2026.pdf
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 4, Germany: CH RU N3"
 tournaments:
   - key: season
     name: Frauen-Bundesliga
@@ -75,7 +82,7 @@ tournaments:
         note: "Statut § 1 Nr. 2: 14 teams as a rule; § 46 Nr. 1: double round robin; DFB page: 26 matchdays."
 gaps:
   - topic: continental
-    reason: "The Spielordnung (§ 58 Nr. 1) does not fix how many clubs go to the UEFA women's competitions; the DFB's page says three and leaves the competition round of each to the UEFA access list. The zone is conditional and never certified from the table."
+    reason: "The Spielordnung (§ 58 Nr. 1) does not fix how many clubs go to the UEFA women's competitions; the DFB's page says the first three and UEFA's provisional list for 2027/28 has them in the Champions League. The zone is conditional and never certified from the table."
   - topic: relegation
     reason: "§ 48 Nr. 2-5: fewer than two go down if fewer than two clubs of the 2. Frauen-Bundesliga come up, and a club whose admission is withdrawn, refused or given back drops to the bottom of the table in place of a relegated one (Nr. 5 still speaks of a maximum of three, Nr. 1 of two). DFB GmbH & Co. KG decides (§ 49). Never certified from the table."
   - topic: tiebreak

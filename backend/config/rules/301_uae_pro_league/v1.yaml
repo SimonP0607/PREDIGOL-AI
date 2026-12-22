@@ -2,6 +2,7 @@
 # 2026/2027, arts. 5, 6, 14, 15 and 64 (ratified by the UAE PL Board on 30-06-2026; files of 11-08-2026). The English and Arabic texts
 # were both read and give the same rules. Parameters only; the text is not reproduced.
 # The provider lists rounds 1 to 17 so far; the regulation gives 26 (14 clubs, home and away).
+# IA-499 (22-dec-2026): what each place gives, in `provider_zones`.
 schema: competition-rules/1
 league_id: 301
 competition: Pro League
@@ -9,6 +10,12 @@ country: United-Arab-Emirates
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the AFC places of the season before. The UAE has three Elite places and one in the Champions League Two for 2027/28, one of them the President's Cup winner's; how the federation shares the places of 2027/28 is not published (read 22-dec-2026): only the title and the relegation are told."
+  tables:
+    - {labels: ["*"], teams: 14, places: {"1": title, "13-14": relegation}}
 sources:
   - publisher: UAE Pro League
     title: ADNOC Pro League Competition Regulation, 2026/2027 Season (English text)
@@ -56,7 +63,7 @@ tournaments:
           - {kind: relegation, last: 2, target: UAE First Division League, note: "14.6; one or both stay up if the First Division's first four do not meet the entry requirements (6.3)"}
 gaps:
   - topic: continental
-    reason: "AFC places are decided each year by the UAE FA on the UAE PL's recommendation (5.3, 5.4); the regulation fixes neither how many there are nor which places give them, so none is coded."
+    reason: "AFC places are decided each year by the UAE FA on the UAE PL's recommendation (5.3, 5.4). The AFC gives the UAE 3 + 1 places in the Elite and one in the Two for 2027/28; how the federation shares the places of 2027/28 is not published (read 22-dec-2026), so none is coded."
   - topic: table
     reason: "A club may start the league on minus three points under the UAE Club Licensing regulations (14.3); the regulation does not say whether any club does in 2026/27, and a table built from results alone would not show it."
   - topic: tiebreak
