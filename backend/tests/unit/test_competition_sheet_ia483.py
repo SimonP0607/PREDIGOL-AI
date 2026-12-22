@@ -36,6 +36,31 @@ def test_the_base_holds_to_its_schema_and_says_where_it_comes_from() -> None:
     assert code == cli.OK and out["valid"] is True and out["leagues"] == len(s.leagues) and out["competitions"] == len(s.competitions)
 
 
+PARTLY_CODED = {
+    88: "its 16th goes into the Eerste Divisie's play-offs, over two legs: that competition's rulebook has them",
+    475: "the final, one match or two legs, is still to be agreed (art. 14): the sheet marks it unconfirmed"}
+
+
+def test_the_sheet_says_what_the_regulation_read_says() -> None:
+    """IA-496: a sheet was annotated before most regulations were read; where one is active, its format and its ties are the regulation's."""
+    newest: dict[int, rl.CompetitionRules] = {}
+    for f in rl.library().files:
+        if f.rules.state == "coded":
+            newest[f.rules.league_id] = f.rules
+    assert len(newest) >= 124
+    for league, rules in newest.items():
+        entry = sh.entry_of(league)
+        assert entry is not None and entry.format is not None, league
+        ties = {p.knockout.legs for _t, p in rules.phases() if p.knockout is not None}
+        if not ties:
+            continue
+        said = "single" if ties == {1} else "two_legged" if ties <= {2, 3} else "mixed"
+        assert entry.legs == said or league in PARTLY_CODED, (league, entry.legs, said)
+        assert "legs" not in entry.unconfirmed or league in PARTLY_CODED, league
+    assert sh.entry_of(475) is not None and "legs" in sh.entry_of(475).unconfirmed  # type: ignore[union-attr]
+    assert all(e.format is not None for e in BASE.sheets.competitions), "every competition followed has its format"
+
+
 @pytest.mark.parametrize(("league", "division", "level"), [
     (39, 1, "A"), (140, 1, "A"), (239, 1, "A"), (344, 1, "A"),  # first divisions, big or small
     (40, 2, "A"), (79, 2, "A"), (141, 2, "A"), (136, 2, "A"), (62, 2, "A"),  # second divisions with heavy press
