@@ -5,3 +5,7 @@ minimumReleaseAge = 86400
 # Each entry bypasses the 24h guard for one package — confirm with the user
 # before adding any.
 minimumReleaseAgeExcludes = ["@lovable.dev/vite-tanstack-config", "@lovable.dev/mcp-js", "@lovable.dev/email-js", "@lovable.dev/webhooks-js"]
+
+[test]
+# The tests read both languages; the browser brings English only for a reader who has it (src/lib/i18n/languages.ts, UX-360).
+preload = ["./src/lib/i18n/english.ts"]

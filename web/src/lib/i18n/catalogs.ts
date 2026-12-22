@@ -3,6 +3,8 @@
  * "nav.home" or "picks.empty.title". What only one screen or only the console says travels with that screen
  * instead (`textsOf` in texts.ts, UX-349): its text file adds the namespace, and lazyNamespaces.test.ts checks that whoever
  * uses it imports it. The same keys in both languages (src/lib/i18n/i18n.test.ts checks it).
+ *
+ * Only Spanish is here: English comes when it is the reader's language (`loadLanguage` in languages.ts, UX-360).
  */
 import esAdmin from "@/locales/es/admin.json";
 import esAuth from "@/locales/es/auth.json";
@@ -33,35 +35,6 @@ import esProfiles from "@/locales/es/profiles.json";
 import esStats from "@/locales/es/stats.json";
 import esNotices from "@/locales/es/notices.json";
 import esExplorer from "@/locales/es/explorer.json";
-import enAdmin from "@/locales/en/admin.json";
-import enAuth from "@/locales/en/auth.json";
-import enCommon from "@/locales/en/common.json";
-import enErrors from "@/locales/en/errors.json";
-import enHome from "@/locales/en/home.json";
-import enLive from "@/locales/en/live.json";
-import enMarkets from "@/locales/en/markets.json";
-import enMatch from "@/locales/en/match.json";
-import enMatches from "@/locales/en/matches.json";
-import enNav from "@/locales/en/nav.json";
-import enOdds from "@/locales/en/odds.json";
-import enParlays from "@/locales/en/parlays.json";
-import enPicks from "@/locales/en/picks.json";
-import enProfile from "@/locales/en/profile.json";
-import enCenter from "@/locales/en/center.json";
-import enRecords from "@/locales/en/records.json";
-import enGlossary from "@/locales/en/glossary.json";
-import enLegal from "@/locales/en/legal.json";
-import enTransparency from "@/locales/en/transparency.json";
-import enOnboarding from "@/locales/en/onboarding.json";
-import enGuides from "@/locales/en/guides.json";
-import enSupport from "@/locales/en/support.json";
-import enPush from "@/locales/en/push.json";
-import enExplain from "@/locales/en/explain.json";
-import enIntelligence from "@/locales/en/intelligence.json";
-import enProfiles from "@/locales/en/profiles.json";
-import enStats from "@/locales/en/stats.json";
-import enNotices from "@/locales/en/notices.json";
-import enExplorer from "@/locales/en/explorer.json";
 
 export type Locale = "es" | "en";
 
@@ -101,35 +74,5 @@ export const CATALOGS: Record<Locale, Catalog> = {
     profiles: esProfiles,
     stats: esStats,
   },
-  en: {
-    admin: enAdmin,
-    auth: enAuth,
-    common: enCommon,
-    errors: enErrors,
-    home: enHome,
-    live: enLive,
-    markets: enMarkets,
-    match: enMatch,
-    matches: enMatches,
-    nav: enNav,
-    odds: enOdds,
-    parlays: enParlays,
-    picks: enPicks,
-    profile: enProfile,
-    center: enCenter,
-    records: enRecords,
-    glossary: enGlossary,
-    legal: enLegal,
-    transparency: enTransparency,
-    onboarding: enOnboarding,
-    guides: enGuides,
-    support: enSupport,
-    push: enPush,
-    explain: enExplain,
-    notices: enNotices,
-    explorer: enExplorer,
-    intelligence: enIntelligence,
-    profiles: enProfiles,
-    stats: enStats,
-  },
+  en: {},
 };
