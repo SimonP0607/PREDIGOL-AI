@@ -6,6 +6,7 @@
     "players": "Players"
   },
   "filters": {
+    "label": "Search and filter players",
     "competition": "Competition",
     "team": "Team",
     "teamAll": "All teams",
@@ -14,7 +15,7 @@
     "nationality": "Nationality",
     "nationalityAll": "All"
   },
-  "search": "Search for a player",
+  "search": "Search for a player by name",
   "results": "Players found",
   "none": "No players for «{q}».",
   "noneFiltered": "No player with those filters.",
@@ -26,9 +27,12 @@
     "mode": "Total or per 90 minutes",
     "total": "Total",
     "per90": "Per 90 minutes",
-    "more": "See all {n}",
+    "per90Of": "per 90 minutes",
+    "full": "Full list",
     "fewer": "See fewer",
+    "moreLists": "More lists",
     "minutes": "{n} min",
+    "totalIn": "{total} in {n} min",
     "kind": {
       "goals": "Goals",
       "shots_on_target": "Shots on target",
@@ -37,20 +41,86 @@
       "passes_key": "Key passes",
       "dribbles_success": "Dribbles",
       "rating": "Rating",
-      "cards": "Yellow cards"
+      "yellow_cards": "Yellow cards"
     },
-    "ties": "Equal values share a place.",
+    "ties": "At the same figure, fewer minutes go first.",
     "per90Rule": "«Per 90 minutes» and the rating only count players with {n} minutes or more.",
-    "providerOnly": "Goals, assists and yellow cards are the provider's lists: total only.",
     "none": "This competition does not publish player statistics this season.",
     "noneMore": "You see the goals, assists and yellow cards the provider gives; what does not arrive is never shown as 0.",
     "empty": "No leaders in this competition yet."
   },
-  "squad": {
-    "title": "{team} squad",
-    "count": "{n} players",
-    "none": "This team has no players loaded yet."
+  "highlights": {
+    "title": "Best rated",
+    "rating": "The provider's rating, from 1 to 10",
+    "all": "All",
+    "fewer": "See fewer",
+    "note": "The data provider publishes it when each match ends. PrediGol shows it as it is.",
+    "goals_one": "{count} goal",
+    "goals_other": "{count} goals",
+    "assists_one": "{count} assist",
+    "assists_other": "{count} assists",
+    "shots_one": "{count} shot",
+    "shots_other": "{count} shots",
+    "onTarget_one": "{count} on target",
+    "onTarget_other": "{count} on target",
+    "keyPasses_one": "{count} key pass",
+    "keyPasses_other": "{count} key passes",
+    "saves_one": "{count} save",
+    "saves_other": "{count} saves",
+    "cleanSheet_one": "clean sheet",
+    "cleanSheet_other": "clean sheet",
+    "and": "{a} and {b}"
   },
-  "hint": "Choose a team to see its squad, or search for a player by name.",
+  "explore": {
+    "title": "Explore",
+    "count_one": "{count} player",
+    "count_other": "{count} players",
+    "sortedBy": "sorted by {col}",
+    "player": "Player",
+    "sortBy": "Sort by {col}",
+    "short": {
+      "matches": "MP",
+      "minutes": "Min",
+      "goals": "G",
+      "assists": "A",
+      "shots_total": "Shots",
+      "shots_on_target": "On t.",
+      "shots_on_target_pct": "% on t.",
+      "passes_key": "Key p.",
+      "dribbles_success": "Dribbles",
+      "yellow_cards": "Yel.",
+      "rating": "Rtg"
+    },
+    "long": {
+      "matches": "MP",
+      "minutes": "Minutes",
+      "goals": "Goals",
+      "assists": "Assists",
+      "shots_total": "Shots",
+      "shots_on_target": "On target",
+      "shots_on_target_pct": "% on target",
+      "passes_key": "Key passes",
+      "dribbles_success": "Dribbles",
+      "yellow_cards": "Yellow cards",
+      "rating": "Rating"
+    },
+    "name": {
+      "matches": "matches played",
+      "minutes": "minutes",
+      "goals": "goals",
+      "assists": "assists",
+      "shots_total": "shots",
+      "shots_on_target": "shots on target",
+      "shots_on_target_pct": "% on target",
+      "passes_key": "key passes",
+      "dribbles_success": "dribbles",
+      "yellow_cards": "yellow cards",
+      "rating": "rating"
+    },
+    "hint": "Tap a header to sort. «Rtg»: the provider's mean rating.",
+    "hintPhone": "Swipe for more columns; tap a header to sort. «Rtg»: the provider's mean rating.",
+    "hintDesktop": "Click a header to sort. A player opens his profile. «Rating»: the mean of the ones the provider publishes.",
+    "more": "Show {n} more"
+  },
   "updated": "Figures updated when each match ends."
 }

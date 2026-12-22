@@ -7,22 +7,10 @@ import { AvailabilityConsole } from "@/admin/AvailabilityConsole";
 import { t } from "@/product/shared/availabilityText";
 import { useAvailabilityOn } from "@/lib/auth/AuthProvider";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/competitions")({
-  head: () => ({
-    meta: [
-      { title: "Competitions · PrediGol Admin" },
-      {
-        name: "description",
-        content: "Coverage, calendar completeness and data readiness per competition.",
-      },
-      { property: "og:title", content: "Competitions · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Coverage, calendar completeness and data readiness per competition.",
-      },
-    ],
-  }),
+  head: consoleTitled("competitions"),
   component: RouteComponent,
 });
 

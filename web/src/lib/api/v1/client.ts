@@ -465,6 +465,17 @@ type Params = Record<
 >;
 
 /**
+ * An answer's text with the provider's apostrophes as the reader writes them (UX-374): it stores «N. O&apos;Reilly», and React draws a
+ * string as it is, so every page that did not clean the name itself showed the entity. Read here, before the JSON is parsed: an
+ * apostrophe and an ampersand mean nothing in a JSON string, so the answer keeps its shape.
+ */
+export function plainQuotes(json: string): string {
+  return json.includes("&")
+    ? json.replace(/&amp;/g, "&").replace(/&(?:apos|#0?39|#x27);/gi, "'")
+    : json;
+}
+
+/**
  * Every request: same origin, the session cookie (HttpOnly - never readable here), and
  * the same-site header the API requires on anything that changes state.
  */
@@ -503,7 +514,7 @@ async function request<T>(
     throw new LiveApiError("The API is not reachable.", 0, "unreachable", null);
   }
   if (res.status === 204) return undefined as T;
-  const text = await res.text();
+  const text = plainQuotes(await res.text());
   let parsed: unknown = null;
   try {
     parsed = text ? JSON.parse(text) : null;

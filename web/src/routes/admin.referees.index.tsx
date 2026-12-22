@@ -2,19 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { RefereesLive } from "@/live/RefereesLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 const DESCRIPTION =
   "Referees as people: their spellings, the doubts the rules could not settle and the decisions taken.";
 
 export const Route = createFileRoute("/admin/referees/")({
-  head: () => ({
-    meta: [
-      { title: "Referees · PrediGol Admin" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Referees · PrediGol Admin" },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: consoleTitled("referees"),
   component: Page,
 });
 

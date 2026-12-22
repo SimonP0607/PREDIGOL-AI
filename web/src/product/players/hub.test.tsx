@@ -1,7 +1,7 @@
 /// <reference types="bun" />
-/** «Jugadores» beside «Equipos» (UX-339; lámina J01; BE-127): the lists, the filters, the squad table and the switch. */
+/** «Jugadores» beside «Equipos» (UX-339, UX-373; lámina J01; BE-127): the leaders, the highlights, the table, the filters and the switch. */
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -10,13 +10,29 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { CompetitionSummary } from "@/lib/api/v1/types";
+import type { CompetitionSummary, TeamRef } from "@/lib/api/v1/types";
 import type { Leader, LeaderList, PlayerSummary } from "@/lib/api/v1/types_center";
 import type { ComputedLeaderList } from "@/lib/api/v1/types_playerleaders";
+import type {
+  PlayerHighlight,
+  PlayerHighlightsOut,
+  SeasonPlayerRow,
+} from "@/lib/api/v1/types_seasonplayers";
 import { parseTeamsSearch } from "@/product/teams/teamsSearch";
-import { filterPlayers, formatValue, hubCompetitions, hubLists, nationalities } from "./hubModel";
-import { LeadersBlock, TeamSquad } from "./PlayersHub";
-import { sortSquad } from "./squad";
+import { ExploreTable } from "./ExploreTable";
+import { didText } from "./highlightText";
+import { Highlights } from "./Highlights";
+import {
+  cellText,
+  filterPlayers,
+  formatValue,
+  hubCompetitions,
+  hubLists,
+  nationalityChoices,
+  providerLists,
+} from "./hubModel";
+import { LeaderCard, LeadersBlock } from "./Leaders";
+import { PlayerRows } from "./PlayersHub";
 import "./hubText";
 
 async function html(node: ReactNode): Promise<string> {
@@ -27,6 +43,13 @@ async function html(node: ReactNode): Promise<string> {
   await router.load();
   return renderToStaticMarkup(<RouterProvider router={router} />);
 }
+
+const club = (id: number, name: string): TeamRef => ({
+  id,
+  name,
+  provider_team_id: 900 + id,
+  logo_url: null,
+});
 
 const leader = (rank: number, name: string, over: Partial<Leader> = {}): Leader => ({
   rank,
@@ -54,52 +77,101 @@ const leader = (rank: number, name: string, over: Partial<Leader> = {}): Leader 
 const PROVIDER: LeaderList[] = [
   {
     kind: "topscorers",
-    rows: [leader(1, "S. Quintero"), leader(2, "J. Ramírez", { goals: 9 })],
+    rows: [
+      leader(1, "S. Quintero"),
+      leader(2, "J. Ramírez", { goals: 9 }),
+      leader(3, "M. Villamil", { goals: 9 }),
+      leader(4, "R. Pacheco", { goals: 8 }),
+      leader(5, "Sin dato", { goals: null }),
+    ],
     provenance: { source: "x" } as LeaderList["provenance"],
   },
   { kind: "topassists", rows: [], provenance: { source: "x" } as LeaderList["provenance"] },
 ];
 
-const entry = (rank: number, name: string, value: number) => ({
+const entry = (rank: number, name: string, value: number, total: number | null = null) => ({
   rank,
   player_id: rank * 100,
   player_name: name,
-  team: { id: 2, name: "Cordillera", provider_team_id: 2 },
+  photo_url: `https://media.example/${rank}.png`,
+  team: club(2, "Cordillera"),
   value,
+  total,
   matches_with_data: 18,
   minutes_with_data: 1512,
 });
 
 const COMPUTED: ComputedLeaderList[] = [
+  { metric: "goals", mode: "total", min_minutes: 0, entries: [entry(1, "S. Quintero", 11, 11)] },
+  {
+    metric: "goals",
+    mode: "per90",
+    min_minutes: 450,
+    entries: [entry(1, "R. Guerrero", 0.703, 4)],
+  },
   {
     metric: "shots_total",
     mode: "total",
     min_minutes: 0,
-    entries: [entry(1, "R. Pacheco", 49)],
+    entries: [entry(1, "R. Pacheco", 49, 49)],
   },
   {
     metric: "shots_total",
     mode: "per90",
     min_minutes: 450,
-    entries: [entry(1, "A. Torres", 2.853)],
+    entries: [entry(1, "A. Torres", 2.853, 44)],
+  },
+  {
+    metric: "shots_on_target",
+    mode: "total",
+    min_minutes: 0,
+    entries: [entry(1, "S. Quintero", 29, 29)],
   },
   { metric: "shots_on_target", mode: "per90", min_minutes: 450, entries: [] },
   { metric: "rating", mode: "mean", min_minutes: 450, entries: [entry(1, "M. Villamil", 7.52)] },
 ];
 
-describe("the leaders mix the provider's lists and PrediGol's, each as it is", () => {
-  test("«Total»: J01's order, a list without rows left out", () => {
-    const lists = hubLists("total", PROVIDER, COMPUTED);
-    expect(lists.map((l) => l.kind)).toEqual(["goals", "shots_total", "rating"]);
-    expect(lists[0]?.entries[0]).toMatchObject({ name: "S. Quintero", value: 11, playerId: 10 });
-    expect(lists[2]?.mode).toBe("mean");
+describe("the leaders, each as its source gives it", () => {
+  test("J01's order in both modes; a list without rows is left out, and the mean rating is in both", () => {
+    expect(hubLists("total", COMPUTED).map((l) => l.kind)).toEqual([
+      "goals",
+      "shots_on_target",
+      "shots_total",
+      "rating",
+    ]);
+    const per90 = hubLists("per90", COMPUTED);
+    expect(per90.map((l) => [l.kind, l.mode])).toEqual([
+      ["goals", "per90"],
+      ["shots_total", "per90"],
+      ["rating", "mean"],
+    ]);
+    expect(per90[0]?.entries[0]).toMatchObject({
+      name: "R. Guerrero",
+      value: 0.703,
+      total: 4,
+      minutes: 1512,
+      photo: "https://media.example/1.png",
+    });
+    expect(hubLists("total", COMPUTED)[0]?.entries[0]?.total).toBeNull();
   });
 
-  test("«Por 90 minutos»: only the lists PrediGol ranks itself, never a rate from the provider's top 20", () => {
-    const lists = hubLists("per90", PROVIDER, COMPUTED);
-    expect(lists.map((l) => l.kind)).toEqual(["shots_total", "rating"]);
-    expect(lists[0]?.minMinutes).toBe(450);
-    expect(lists[0]?.entries[0]?.value).toBe(2.853);
+  test("an answer from before the photo and the total still reads", () => {
+    const { photo_url: _p, total: _t, ...old } = entry(1, "S. Quintero", 2.1);
+    const lists = hubLists("per90", [
+      { metric: "shots_total", mode: "per90", min_minutes: 450, entries: [old] },
+    ]);
+    expect(lists[0]?.entries[0]).toMatchObject({ photo: null, total: null });
+  });
+
+  test("the provider's lists, for a league without player statistics: equal values share a place, no figure no row", () => {
+    const lists = providerLists(PROVIDER);
+    expect(lists.map((l) => l.kind)).toEqual(["goals"]);
+    expect(lists[0]?.entries.map((e) => [e.rank, e.name])).toEqual([
+      [1, "S. Quintero"],
+      [2, "J. Ramírez"],
+      [2, "M. Villamil"],
+      [4, "R. Pacheco"],
+    ]);
   });
 
   test("a figure reads as a whole total, a rate with two decimals and a mean with one or two", () => {
@@ -109,25 +181,177 @@ describe("the leaders mix the provider's lists and PrediGol's, each as it is", (
     expect(formatValue(7.52, "mean", "es-CO")).toBe("7,52");
   });
 
-  test("the block names the source's rules and draws the provider's photo", async () => {
-    const lists = hubLists("total", PROVIDER, COMPUTED);
+  test("per 90, a row says the total and the minutes behind; the first five, and the rest when asked", async () => {
+    const [goals] = hubLists("per90", COMPUTED);
+    const markup = await html(<LeaderCard list={goals!} titled />);
+    expect(markup).toContain("Cordillera · 4 en 1512 min");
+    expect(markup).toContain("0,70");
+    expect(markup).toContain('src="https://media.example/1.png"');
+    expect(markup).toContain('href="/players/100"');
+    expect(markup).not.toContain("Lista completa");
+    const many = {
+      ...goals!,
+      entries: Array.from({ length: 20 }, (_, i) => goals!.entries[0]!).map((e, i) => ({
+        ...e,
+        playerId: i + 1,
+      })),
+    };
+    const long = await html(<LeaderCard list={many} titled />);
+    expect(long).toContain("Lista completa");
+    expect(long.match(/data-testid="hub-leader-value"/g)).toHaveLength(5);
+  });
+
+  test("a phone opens one list with its pills; without a rate there is no «Por 90 minutos»", async () => {
     const markup = await html(
       <LeadersBlock
-        lists={lists}
+        lists={hubLists("total", COMPUTED)}
+        mode="total"
+        onMode={() => {}}
         minMinutes={450}
         season={2026}
         matches={120}
-        footer={["Regla del vacío.", "Valoración del proveedor, de 1 a 10.", "Fuente."]}
       />,
     );
-    expect(markup).toContain('data-testid="hub-leaders-list"');
-    expect(markup).toContain('href="/players/10"');
-    expect(markup).toContain("Temporada 2026");
+    expect(markup).toContain('data-testid="hub-list-goals"');
+    expect(markup).not.toContain('data-testid="hub-list-shots_on_target"');
+    expect(markup).toContain('data-testid="hub-kind-shots_on_target"');
+    expect(markup).toContain("Temporada 2026 · 120 partidos con estadísticas por jugador");
     expect(markup).toContain("450 minutos o más");
-    expect(markup).toContain("Valoración del proveedor, de 1 a 10.");
-    expect(markup).toContain("solo en total");
-    // the provider's photo, by the owner's decision of 21-dic (UX-342)
-    expect(markup).toContain('src="https://media.example/p.png"');
+    const provider = await html(
+      <LeadersBlock
+        lists={providerLists(PROVIDER)}
+        mode="total"
+        minMinutes={0}
+        season={2026}
+        matches={null}
+        note="Lo que esta liga no da."
+      />,
+    );
+    expect(provider).not.toContain("Por 90 minutos");
+    expect(provider).toContain(
+      "Lo que esta liga no da. A igualdad, va antes quien jugó menos minutos.",
+    );
+  });
+});
+
+const highlight = (over: Partial<PlayerHighlight> = {}): PlayerHighlight => ({
+  rank: 1,
+  player_id: 7,
+  name: "A. Torres",
+  photo_url: null,
+  position: "Attacker",
+  team: club(2, "Cordillera"),
+  rating: 8.6,
+  minutes: 90,
+  fixture_id: 70,
+  kickoff_at: "2026-12-20T20:00:00Z",
+  home: club(1, "Sp. Sabana"),
+  away: club(2, "Cordillera"),
+  goals_home: 0,
+  goals_away: 2,
+  goals: 1,
+  assists: 1,
+  shots_total: 3,
+  shots_on_target: 2,
+  passes_key: 4,
+  saves: null,
+  clean_sheet: false,
+  ...over,
+});
+
+describe("the highlights: the provider's rating and what he did", () => {
+  test("goals and assists together, then his shots; a goalkeeper, his saves and his clean sheet", () => {
+    expect(didText(highlight())).toBe("1 gol y 1 asistencia · 3 tiros, 2 a puerta");
+    expect(didText(highlight({ assists: null, goals: 2 }))).toBe("2 goles · 3 tiros, 2 a puerta");
+    expect(didText(highlight({ goals: null, assists: 0, shots_on_target: 0 }))).toBe(
+      "3 tiros · 4 pases clave",
+    );
+    expect(
+      didText(highlight({ position: "Goalkeeper", saves: 5, clean_sheet: true, goals: null })),
+    ).toBe("5 paradas · portería a cero");
+    expect(
+      didText(highlight({ goals: null, assists: null, shots_total: null, passes_key: null })),
+    ).toBe("");
+  });
+
+  test("the round in the reader's words, the match with its score, and the way to both", async () => {
+    const data: PlayerHighlightsOut = {
+      version: "player-highlights-v1",
+      competition: { id: 1, name: "Liga", country: null },
+      season: 2026,
+      round: "Regular Season - 5",
+      matches: 10,
+      entries: [highlight()],
+      rating_label: "x",
+      source: "x",
+    };
+    const markup = await html(<Highlights data={data} />);
+    expect(markup).toMatch(/Destacados · (Fecha|Jornada) 5/);
+    expect(markup).toContain("Sp. Sabana 0 – 2 Cordillera");
+    expect(markup).toContain('href="/matches/70"');
+    expect(markup).toContain('href="/players/7"');
+    expect(markup).toContain("Delantero · Cordillera");
+    expect(markup).toContain("8,6");
+    expect(await html(<Highlights data={{ ...data, entries: [] }} />)).not.toContain("Destacados");
+  });
+});
+
+const row = (id: number, over: Partial<SeasonPlayerRow> = {}): SeasonPlayerRow => ({
+  player_id: id,
+  name: `Jugador ${id}`,
+  photo_url: null,
+  team: club(1, "Unión Caribe"),
+  position: "Attacker",
+  nationality: "Colombia",
+  matches: 19,
+  minutes: 1604,
+  goals: 11,
+  assists: 2,
+  shots_total: 61,
+  shots_on_target: 29,
+  shots_on_target_pct: 47.5,
+  passes_key: 12,
+  dribbles_success: null,
+  yellow_cards: 4,
+  rating: 7.43,
+  short_sample: false,
+  ...over,
+});
+
+describe("«Explorar»: every player of the season", () => {
+  test("a cell: whole figures, the share in percent, the rating with one decimal and «—» for what nobody measured", () => {
+    expect(cellText(row(1), "minutes", "es-CO")).toBe("1.604");
+    expect(cellText(row(1), "shots_on_target_pct", "es-CO")).toBe("48 %");
+    expect(cellText(row(1), "rating", "es-CO")).toBe("7,4");
+    expect(cellText(row(1), "dribbles_success", "es-CO")).toBe("—");
+    expect(cellText(row(1, { goals: 0 }), "goals", "es-CO")).toBe("0");
+  });
+
+  test("the first column stays, the column sorted says so, a short sample goes in grey and there is a way to the next ones", async () => {
+    const markup = await html(
+      <ExploreTable
+        rows={[row(1), row(2, { short_sample: true })]}
+        total={160}
+        sort="shots_on_target"
+        onSort={() => {}}
+        onMore={() => {}}
+        minMinutes={450}
+      />,
+    );
+    expect(markup).toContain("sticky left-0");
+    expect(markup).toContain('aria-sort="descending"');
+    expect(markup).toContain('href="/players/2"');
+    expect(markup).toContain("160 jugadores");
+    expect(markup).toContain("ordenado por tiros a puerta");
+    expect(markup).toContain("Con menos de 450 minutos, la media va en gris");
+    expect(markup).toContain("Mostrar 20 más");
+    expect(markup).toContain("overflow-x-auto");
+    expect(markup).not.toContain('data-testid="hub-sort-yellow_cards"');
+    const last = await html(
+      <ExploreTable rows={[row(1)]} total={1} sort="goals" onSort={() => {}} minMinutes={450} />,
+    );
+    expect(last).not.toContain("Mostrar");
+    expect(last).not.toContain("va en gris");
   });
 });
 
@@ -149,74 +373,69 @@ const player = (id: number, over: Partial<PlayerSummary> = {}): PlayerSummary =>
   ...over,
 });
 
-describe("the players a list keeps and how the squad sorts", () => {
+describe("the search and its filters", () => {
   const all = [
-    player(1, { position: "G", nationality: "Argentina", minutes: 1800, goals: 0 }),
-    player(2, { minutes: 400, goals: 5 }),
-    player(3, { position: "Midfielder", minutes: null, goals: null, avg_rating: null }),
+    player(1, { position: "G", nationality: "Argentina" }),
+    player(2),
+    player(3, { position: "Midfielder" }),
   ];
 
   test("position reads the provider's letter and word alike; nationality as sent", () => {
-    expect(
-      filterPlayers(all, { position: "Goalkeeper", nationality: "all" }).map((p) => p.id),
-    ).toEqual([1]);
-    expect(
-      filterPlayers(all, { position: "all", nationality: "Colombia" }).map((p) => p.id),
-    ).toEqual([2, 3]);
-    expect(nationalities(all, (e) => (e === "Argentina" ? "Argentina" : "Colombia"))).toEqual([
-      { value: "Argentina", label: "Argentina" },
+    const ids = (f: Parameters<typeof filterPlayers>[1]) => filterPlayers(all, f).map((p) => p.id);
+    expect(ids({ position: "Goalkeeper", nationality: null })).toEqual([1]);
+    expect(ids({ position: null, nationality: "Colombia" })).toEqual([2, 3]);
+    expect(ids({ position: null, nationality: null })).toEqual([1, 2, 3]);
+  });
+
+  test("the nationalities, each once and by the reader's name of it", () => {
+    const label = (e: string) => (e === "Germany" ? "Alemania" : e);
+    expect(nationalityChoices(["Colombia", null, "Germany", "Colombia"], label)).toEqual([
+      { value: "Germany", label: "Alemania" },
       { value: "Colombia", label: "Colombia" },
     ]);
   });
 
-  test("a column sorts highest first and a figure the API does not tell goes last, never as 0", () => {
-    expect(sortSquad(all, "minutes").map((p) => p.id)).toEqual([1, 2, 3]);
-    expect(sortSquad(all, "goals").map((p) => p.id)).toEqual([2, 1, 3]);
-    expect(sortSquad(all, "rating").map((p) => p.id)).toEqual([1, 2, 3]);
-  });
-
-  test("the table: every column on a phone, a «—» for what the API does not tell, each row to the profile", async () => {
-    const markup = await html(<TeamSquad team="Unión Caribe" players={all} />);
-    expect(markup).toContain("Plantilla de Unión Caribe");
-    expect(markup).toContain('aria-sort="descending"');
-    expect(markup).toContain("Ordenar por minutos");
-    expect(markup).toContain('href="/players/3"');
-    expect(markup).toContain("Portero");
-    expect(markup).toContain("—");
-    expect(markup).not.toContain("overflow-x-auto");
-    expect(markup).not.toContain("min-w-[34rem]");
+  test("a player found: his team, his position and his country, and the way to his page", async () => {
+    const markup = await html(<PlayerRows players={all} />);
+    expect(markup).toContain('href="/players/1"');
+    expect(markup).toContain("Unión Caribe · Portero · Argentina");
   });
 });
 
 describe("the competitions, the address and the switch", () => {
-  test("the competitions PrediGol follows with a season, top tier and most matches first", () => {
+  test("the competitions PrediGol follows with a season, top tier and most matches first; the friendlies are no season", () => {
     const c = (id: number, over: Partial<CompetitionSummary>) =>
       ({
         id,
-        name: `C${id}`,
-        is_tracked: true,
+        provider_league_id: 5000 + id,
+        name: `Liga ${id}`,
+        country: "Colombia",
         tier: 1,
-        fixtures: 10,
+        is_tracked: true,
         current_season: 2026,
+        fixtures: 100,
         ...over,
       }) as CompetitionSummary;
-    const out = hubCompetitions([
-      c(1, { tier: 2 }),
+    const ids = hubCompetitions([
+      c(1, { tier: null }),
       c(2, { fixtures: 300 }),
-      c(3, { current_season: null }),
+      c(3, {}),
       c(4, { is_tracked: false }),
-      c(5, {}),
-    ]);
-    expect(out.map((x) => x.id)).toEqual([2, 5, 1, 4]);
+      c(5, { current_season: null }),
+      c(6, { fixtures: 0 }),
+      c(7, { provider_league_id: 667, fixtures: 8483 }),
+      c(8, { provider_league_id: 10 }),
+    ]).map((x) => x.id);
+    expect(ids).toEqual([2, 3, 1, 4]);
   });
 
-  test("the address opens «Jugadores» only with valid values", () => {
-    expect(parseTeamsSearch({ tab: "players", c: "39", team: "33" })).toEqual({
+  test("the address keeps the tab, the competition and the team, and nothing else", () => {
+    expect(parseTeamsSearch({ tab: "players", c: "2", team: 16 })).toEqual({
       tab: "players",
-      c: 39,
-      team: 33,
+      c: 2,
+      team: 16,
     });
-    expect(parseTeamsSearch({ tab: "x", c: "-1", team: "a" })).toEqual({});
+    expect(parseTeamsSearch({ tab: "other", c: "x", team: -1 })).toEqual({});
   });
 
   test("off, «Equipos» is the page it was; on, the tab sits in the same section, inside the page's own chunk", () => {
@@ -228,9 +447,12 @@ describe("the competitions, the address and the switch", () => {
   });
 
   test("no probability of a player in the tab's code", () => {
-    const src = readFileSync(new URL("./PlayersHub.tsx", import.meta.url), "utf8");
-    for (const banned of ["probab", "player_markets", "forecast"]) {
-      expect(src.replace(/^ \*.*$/gm, "")).not.toContain(banned);
+    for (const file of readdirSync(new URL(".", import.meta.url))) {
+      if (file.includes(".test.")) continue;
+      const src = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
+      for (const banned of ["probab", "player_markets", "forecast"]) {
+        expect(src.replace(/^ \*.*$/gm, "")).not.toContain(banned);
+      }
     }
   });
 });

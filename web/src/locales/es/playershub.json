@@ -6,6 +6,7 @@
     "players": "Jugadores"
   },
   "filters": {
+    "label": "Buscar y filtrar jugadores",
     "competition": "Competición",
     "team": "Equipo",
     "teamAll": "Todos los equipos",
@@ -14,7 +15,7 @@
     "nationality": "Nacionalidad",
     "nationalityAll": "Todas"
   },
-  "search": "Busca un jugador",
+  "search": "Busca un jugador por su nombre",
   "results": "Jugadores encontrados",
   "none": "Sin jugadores para «{q}».",
   "noneFiltered": "Ningún jugador con esos filtros.",
@@ -26,9 +27,12 @@
     "mode": "Total o por 90 minutos",
     "total": "Total",
     "per90": "Por 90 minutos",
-    "more": "Ver los {n}",
+    "per90Of": "por 90 minutos",
+    "full": "Lista completa",
     "fewer": "Ver menos",
+    "moreLists": "Más listas",
     "minutes": "{n} min",
+    "totalIn": "{total} en {n} min",
     "kind": {
       "goals": "Goles",
       "shots_on_target": "Tiros a puerta",
@@ -37,20 +41,86 @@
       "passes_key": "Pases clave",
       "dribbles_success": "Regates",
       "rating": "Valoración",
-      "cards": "Amarillas"
+      "yellow_cards": "Amarillas"
     },
-    "ties": "A igualdad, comparten puesto.",
+    "ties": "A igualdad, va antes quien jugó menos minutos.",
     "per90Rule": "En «Por 90 minutos» y en la valoración solo entran quienes suman {n} minutos o más.",
-    "providerOnly": "Goles, asistencias y amarillas son las listas del proveedor: solo en total.",
     "none": "Esta competición no publica estadísticas por jugador en esta temporada.",
     "noneMore": "Se muestran los goles, las asistencias y las amarillas que da el proveedor; lo que no llega no se pinta como 0.",
     "empty": "Todavía no hay líderes en esta competición."
   },
-  "squad": {
-    "title": "Plantilla de {team}",
-    "count": "{n} jugadores",
-    "none": "Este equipo todavía no tiene jugadores cargados."
+  "highlights": {
+    "title": "Destacados",
+    "rating": "Valoración del proveedor, de 1 a 10",
+    "all": "Todos",
+    "fewer": "Ver menos",
+    "note": "La publica el proveedor de datos al terminar cada partido. PrediGol la muestra tal cual.",
+    "goals_one": "{count} gol",
+    "goals_other": "{count} goles",
+    "assists_one": "{count} asistencia",
+    "assists_other": "{count} asistencias",
+    "shots_one": "{count} tiro",
+    "shots_other": "{count} tiros",
+    "onTarget_one": "{count} a puerta",
+    "onTarget_other": "{count} a puerta",
+    "keyPasses_one": "{count} pase clave",
+    "keyPasses_other": "{count} pases clave",
+    "saves_one": "{count} parada",
+    "saves_other": "{count} paradas",
+    "cleanSheet_one": "portería a cero",
+    "cleanSheet_other": "portería a cero",
+    "and": "{a} y {b}"
   },
-  "hint": "Elige un equipo para ver su plantilla, o busca un jugador por su nombre.",
+  "explore": {
+    "title": "Explorar",
+    "count_one": "{count} jugador",
+    "count_other": "{count} jugadores",
+    "sortedBy": "ordenado por {col}",
+    "player": "Jugador",
+    "sortBy": "Ordenar por {col}",
+    "short": {
+      "matches": "PJ",
+      "minutes": "Min",
+      "goals": "G",
+      "assists": "A",
+      "shots_total": "Tiros",
+      "shots_on_target": "A p.",
+      "shots_on_target_pct": "% a p.",
+      "passes_key": "P. clave",
+      "dribbles_success": "Regates",
+      "yellow_cards": "Amar.",
+      "rating": "Val."
+    },
+    "long": {
+      "matches": "PJ",
+      "minutes": "Minutos",
+      "goals": "Goles",
+      "assists": "Asist.",
+      "shots_total": "Tiros",
+      "shots_on_target": "A puerta",
+      "shots_on_target_pct": "% a puerta",
+      "passes_key": "Pases clave",
+      "dribbles_success": "Regates",
+      "yellow_cards": "Amarillas",
+      "rating": "Valoración"
+    },
+    "name": {
+      "matches": "partidos jugados",
+      "minutes": "minutos",
+      "goals": "goles",
+      "assists": "asistencias",
+      "shots_total": "tiros",
+      "shots_on_target": "tiros a puerta",
+      "shots_on_target_pct": "% a puerta",
+      "passes_key": "pases clave",
+      "dribbles_success": "regates",
+      "yellow_cards": "amarillas",
+      "rating": "valoración"
+    },
+    "hint": "Toca una cabecera para ordenar. «Val.»: valoración media del proveedor.",
+    "hintPhone": "Desliza para ver más columnas; toca una cabecera para ordenar. «Val.»: valoración media del proveedor.",
+    "hintDesktop": "Toca una cabecera para ordenar. Un jugador abre su perfil. «Valoración»: media de la que publica el proveedor.",
+    "more": "Mostrar {n} más"
+  },
   "updated": "Cifras actualizadas al terminar cada partido."
 }

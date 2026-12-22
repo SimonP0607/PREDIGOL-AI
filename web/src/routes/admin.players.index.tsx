@@ -2,18 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { PlayersLive } from "@/live/PlayersLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 const DESCRIPTION = "Players from line-ups and match statistics: search, squads and profiles.";
 
 export const Route = createFileRoute("/admin/players/")({
-  head: () => ({
-    meta: [
-      { title: "Players · PrediGol Admin" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Players · PrediGol Admin" },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: consoleTitled("players"),
   component: Page,
 });
 

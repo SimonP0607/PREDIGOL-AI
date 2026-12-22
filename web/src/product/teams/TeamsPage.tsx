@@ -11,7 +11,6 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronRight, Globe, Search } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
-import { Segmented } from "@/components/ui/segmented";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import type { CompetitionSummary, TeamSummary } from "@/lib/api/v1/types";
@@ -139,8 +138,7 @@ export function TeamsPage() {
   const header = (
     <>
       <PageTitle quiet title={th("playershub.title")} />
-      <Segmented<"teams" | "players">
-        full
+      <HubTabs
         value={tab}
         onChange={(v) =>
           void navigate({
@@ -149,18 +147,12 @@ export function TeamsPage() {
             replace: true,
           })
         }
-        label={th("playershub.tabs.label")}
-        testId="teams-tabs"
-        options={[
-          { value: "teams", label: th("playershub.tabs.teams") },
-          { value: "players", label: th("playershub.tabs.players") },
-        ]}
       />
     </>
   );
   if (tab === "teams") return <TeamsDirectory header={header} />;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="teams-page">
       {header}
       <PlayersHub
         search={search}
@@ -168,6 +160,58 @@ export function TeamsPage() {
           void navigate({ to: ".", search: { tab: "players", ...next } as never, replace: true })
         }
       />
+    </div>
+  );
+}
+
+const TABS = ["teams", "players"] as const;
+
+/** «Equipos | Jugadores», as underlined text across the page (láminas E01 and J01), like the tabs of a club and of a player. */
+function HubTabs({
+  value,
+  onChange,
+}: {
+  value: (typeof TABS)[number];
+  onChange: (v: (typeof TABS)[number]) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={th("playershub.tabs.label")}
+      data-testid="teams-tabs"
+      className="-mx-4 flex border-b border-border px-4 sm:mx-0 sm:gap-1 sm:px-0"
+    >
+      {TABS.map((v) => {
+        const selected = v === value;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            data-testid={`teams-tabs-${v}`}
+            onClick={() => onChange(v)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              e.preventDefault();
+              onChange(v === "teams" ? "players" : "teams");
+            }}
+            className={cn(
+              "relative flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+              selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {th(`playershub.tabs.${v}`)}
+            {selected ? (
+              <span
+                aria-hidden
+                className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary"
+              />
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
 }

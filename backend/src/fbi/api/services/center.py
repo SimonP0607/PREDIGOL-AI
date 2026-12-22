@@ -65,6 +65,7 @@ from fbi.api.contracts.center import (
 from fbi.api.envelope import DataStatus, Envelope, Section, listing, ok, section, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as repo
+from fbi.api.repositories import search_v2 as search_index
 from fbi.api.services import absence_importance as importance
 from fbi.api.services import center_tie
 from fbi.api.services.live_quality import completeness
@@ -431,12 +432,26 @@ def live_board(conn: Conn, *, at: datetime | None = None) -> Envelope[LiveBoard]
 
 # ── Players ────────────────────────────────────────────────────────────────
 
+def players_named(conn: Conn, q: str, *, limit: int, offset: int) -> list[int]:
+    """The players a search names, the best first (UX-374): the reader's own index (C-10, ``core.search_entries``), which reads «guzman» as
+    «Guzmán», forgives a typo and puts the known ones first; without the index, or when it finds nobody, the names that hold the letters."""
+    state = search_index.index_state(conn)
+    key = search_index.search_key(conn, q) if state is not None and state["populated"] else None
+    if key:
+        found = [int(r["entity_id"]) for r in search_index.entities(conn, key, offset + limit) if r["kind"] == "player"]
+        if found or offset:
+            return found[offset:]
+    letters = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return [int(r["id"]) for r in fetch_all(conn, repo.PLAYERS_NAMED, {"like": f"%{letters}%", "limit": limit, "offset": offset})]
+
+
 def players(conn: Conn, *, q: str | None, team_id: int | None, limit: int, offset: int,
             at: datetime | None = None) -> Envelope[list[PlayerSummary]]:
     moment = at or now()
     params: dict[str, Any] = {"since": moment - PLAYER_WINDOW, "limit": limit, "offset": offset}
     if q and q.strip():
-        rows = fetch_all(conn, repo.PLAYERS_SEARCH, {**params, "q": f"%{q.strip()}%"})
+        ids = players_named(conn, q.strip(), limit=limit, offset=offset)
+        rows = fetch_all(conn, repo.PLAYERS_FOUND, {**params, "ids": ids}) if ids else []
         empty = f"No stored player matches “{q.strip()}”."
     elif team_id is not None:
         rows = fetch_all(conn, repo.PLAYERS_OF_TEAM, {**params, "team": team_id, "at": moment})

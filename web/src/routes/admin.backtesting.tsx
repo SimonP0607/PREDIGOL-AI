@@ -23,22 +23,10 @@ import { defaultBacktestConfig } from "@/mock/research";
 import { competitions, models } from "@/mock/data";
 import { EMPTY, int, num } from "@/lib/format";
 import type { BacktestConfig, MarketKey } from "@/types/domain";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/backtesting")({
-  head: () => ({
-    meta: [
-      { title: "Backtesting · PrediGol Admin" },
-      {
-        name: "description",
-        content: "Point-in-time replay of model versions against historical fixtures.",
-      },
-      { property: "og:title", content: "Backtesting · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Reproducible, versioned replay scored against the market baseline.",
-      },
-    ],
-  }),
+  head: consoleTitled("backtesting"),
   component: RouteComponent,
 });
 

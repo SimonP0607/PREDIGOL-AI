@@ -11,6 +11,7 @@ from typing import Any
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from psycopg.types.json import Jsonb
 
 from fbi.core.config import reset_cache
 from fbi.core.version import model_code_version
@@ -163,6 +164,25 @@ def test_an_archived_hypothesis_is_listed_with_the_rest(owner_api: tuple[TestCli
     assert page.status_code == 200, page.text
     listed = {h["id"]: h for h in page.json()["data"]["hypotheses"]}
     assert listed[hid]["status"] == "ARCHIVED" and listed[hid]["decision_note"] == "duplicate"
+
+
+def test_the_history_of_a_hypothesis_goes_without_the_measures_of_each_day(owner_api: tuple[TestClient, int], migrated_database: str) -> None:
+    """The calibration adds its evidence to a hypothesis every day (``fbi.intel.cycle``): the list keeps who, when and why, in order (UX-375)."""
+    c, _ = owner_api
+    made = c.post("/api/v1/admin/evolution/hypotheses",
+                  json={"title": "API test: measured every day", "hypothesis": "something", "rationale": "because"})
+    hid = made.json()["data"]["id"]
+    steps: list[dict[str, Any]] = [
+        {"from": "PROPOSED", "to": "INVESTIGATING", "at": AT.isoformat(), "by": 1, "note": "look"},
+        {"at": (AT + timedelta(days=1)).isoformat(), "by": "system", "experiment": "cal-logit2-v1", "note": "ver outcome",
+         "evidence": {"OU/poisson": {"platt": {"n": 3297, "ece": 0.0292}}}}]
+    with psycopg.connect(migrated_database, autocommit=True) as conn:
+        conn.execute("UPDATE analytics.research_hypotheses SET stage_history = %s WHERE id = %s", (Jsonb(steps), hid))
+    listed = {h["id"]: h for h in c.get("/api/v1/admin/evolution").json()["data"]["hypotheses"]}
+    assert listed[hid]["stage_history"] == [steps[0], {k: v for k, v in steps[1].items() if k != "evidence"}]
+    with psycopg.connect(migrated_database, autocommit=True) as conn:
+        kept = conn.execute("SELECT stage_history FROM analytics.research_hypotheses WHERE id = %s", (hid,)).fetchone()
+    assert kept == (steps,), "nothing is lost in the database"
 
 
 def test_the_code_of_the_models_is_the_owners_to_read_and_the_server_runs_the_code_the_ledger_has_in_force(

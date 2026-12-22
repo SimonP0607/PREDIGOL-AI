@@ -42,12 +42,16 @@ LOOP = [
 
 HYPOTHESES_SQL = """
 SELECT h.id, h.proposed_by, h.title, h.hypothesis, h.rationale, h.evidence, h.status, h.experiment_ids, h.created_at,
-       h.decided_at, u.email AS decided_by, h.decision_note, h.target, h.stage_history, h.outcome,
-       h.agent, h.agent_version
+       h.decided_at, u.email AS decided_by, h.decision_note, h.target,
+       COALESCE((SELECT jsonb_agg(s.step - 'evidence' ORDER BY s.n)
+                   FROM jsonb_array_elements(h.stage_history) WITH ORDINALITY AS s(step, n)), '[]'::jsonb) AS stage_history,
+       h.outcome, h.agent, h.agent_version
   FROM analytics.research_hypotheses h LEFT JOIN auth.users u ON u.id = h.decided_by
  ORDER BY (h.status IN ('PROPOSED', 'INVESTIGATING')) DESC, h.created_at DESC, h.id DESC
  LIMIT 200
 """
+"""The history of each one goes without the measures that the calibration adds to it every day (5 KB a step): the page does not draw them, and on
+22-dec-2026 they were 5.5 of the 5.7 MB that it asks for every minute (UX-375). They stay in the database."""
 
 MEMORY_SQL = """
 SELECT m.id, m.topic, m.finding, m.evidence, m.source, m.created_at,

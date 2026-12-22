@@ -373,15 +373,25 @@ PLAYER_TEAMS_COLUMNS = """
            AS club_source,
        nat.id AS national_team_id, nat.name AS national_team, last.id AS last_team_id, last.name AS last_team"""
 
-PLAYERS_SEARCH = """
+PLAYERS_FOUND = """
 SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_date, p.photo_url,""" + PLAYER_TEAMS_COLUMNS + """,
        COALESCE(a.apps, 0) AS apps, a.minutes, a.goals, a.assists, a.avg_rating, a.last_played
-  FROM core.players p
+  FROM unnest(%(ids)s::bigint[]) WITH ORDINALITY AS found(id, place)
+  JOIN core.players p ON p.id = found.id
   LEFT JOIN LATERAL (""" + PLAYER_AGG + """) a ON true""" + TEAMS_OF_PLAYER + """
- WHERE p.name ILIKE %(q)s OR p.lastname ILIKE %(q)s
- ORDER BY COALESCE(a.apps, 0) DESC, p.name
+ ORDER BY found.place
+"""
+"""The players of a search, in its order, each with his figures. The search picks them first (``PLAYERS_NAMED`` or the reader's own index,
+``search_v2``): until UX-374 every player whose name held the letters was added up before the first 50 were taken, and «son» - Johnson,
+Andersson, Sonny… - ran out of its ten seconds."""
+
+PLAYERS_NAMED = """
+SELECT p.id FROM core.players p
+ WHERE p.name ILIKE %(like)s OR p.lastname ILIKE %(like)s
+ ORDER BY p.name, p.id
  LIMIT %(limit)s OFFSET %(offset)s
 """
+"""Without the search index (``core.search_entries``), or for letters inside a word, which it does not look for: the names that hold them."""
 
 PLAYERS_OF_TEAM = """
 -- A club's squad NOW - the provider's newest answer, read as SQUAD_OF reads it - with what each man has done FOR THIS TEAM in its
