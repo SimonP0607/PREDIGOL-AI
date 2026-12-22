@@ -13,6 +13,7 @@ import time
 import unicodedata
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from functools import lru_cache
 from typing import Any, Final
 
 from fbi.api.cache import shared
@@ -30,6 +31,7 @@ from fbi.api.contracts.intelligence.search import (
 )
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import search_v2 as repo
+from fbi.competitions import sheet as competition_sheet
 from fbi.core.clock import now
 
 PER_GROUP: Final = 8
@@ -44,6 +46,14 @@ TEAM_KINDS: Final = ("team", "national_team")
 def clean_query(raw: str) -> str:
     """Spaces collapsed and trimmed, at most 60 characters (the router already asks for 2 to 60)."""
     return re.sub(r"\s+", " ", raw).strip()[:60]
+
+
+@lru_cache(maxsize=1)
+def sheet_names() -> tuple[repo.SheetName, ...]:
+    """IA-512: every name of the followed competitions, from their sheets (``config/competitions/sheets.yaml``, IA-487): the official one and
+    the others each is known by. «Carabao Cup», «Copa de Bélgica» and «Scottish Cup» find what the provider calls «League Cup», «Cup», «FA Cup»."""
+    entries = competition_sheet.loaded().by_id.values()
+    return tuple((e.league_id, name, name == e.official) for e in entries for name in (e.official, *e.aka))
 
 
 def _not_built(piece: str) -> dict[str, Any]:
@@ -114,7 +124,7 @@ def build(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
         suggestions = _not_built("AD-I01")
     else:
         key = repo.search_key(conn, query)
-        rows = repo.entities(conn, key, per_group) if key else []
+        rows = repo.entities(conn, key, per_group, sheet=sheet_names()) if key else []
         names = repo.names_now(conn, rows)
         by_group: dict[str, list[SearchHitV2Private]] = {g: [] for g in KIND_GROUP.values()}
         for row in one_per_club(rows, names):

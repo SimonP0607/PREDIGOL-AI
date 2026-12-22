@@ -202,7 +202,8 @@ def test_0145_builds_nothing_then_the_search_finds_by_three_passes_and_goes_back
         plan = "\n".join(r[0] for r in c.execute(
             "EXPLAIN " + repo.ENTITIES_SQL, {"key": key, "prefix": repo.like_prefix(key), "words": words_on,
                                              "trigrams": trigrams_on, "threshold": 0.6, "per_group": 8,
-                                             "pop_weight": repo.POPULARITY_WEIGHT}).fetchall())
+                                             "pop_weight": repo.POPULARITY_WEIGHT, "leagues": [45], "names": ["Atlético Cup"],
+                                             "official": [True]}).fetchall())
         assert "search_entries_prefix" in plan and "search_entries_words" in plan and "search_entries_trgm" in plan
         assert "Seq Scan on search_entries" not in plan
         c.rollback()
