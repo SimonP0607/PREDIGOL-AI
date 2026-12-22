@@ -82,7 +82,7 @@ def test_the_card_puts_the_sheet_the_rules_and_the_data_together() -> None:
     j = c.as_json()
     assert j["version"] == cd.VERSION and j["sheet"]["official"] and j["rules_summary"]["points"] == [3, 1, 0]
     text = c.text()
-    assert "Nombre oficial" in text and "Reglamento v" in text and "córners: available" in text
+    assert "Nombre oficial" in text and "Reglamento v" in text and "córners: sí" in text
 
     bare = cd.card_of(row(344, table_rows=0, leaders=[], window_played=0), today=TODAY, zones_reviewed=lambda _k: False, library=lib)
     assert bare.rules is None and bare.data["table"] == "absent" and bare.data["corners"] == "unknown" and bare.data["scorers"] == "absent"

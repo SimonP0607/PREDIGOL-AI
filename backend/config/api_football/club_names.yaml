@@ -1,0 +1,16 @@
+# The clubs the provider names wrongly (IA-498; read by fbi.ingestion.club_names). A line works only while the provider writes exactly
+# `provider_says` for that id: the day it writes another name, that one is kept and the line can go. One line per club read in public sources.
+schema: provider-club-names/1
+names:
+  - provider_team_id: 21137
+    provider_says: "East Bengal II"
+    name: "East Bengal"
+    why: "The provider files the first team's matches of the Indian Super League (seasons 2025 and 2026) under the id of its second team; the reserve side does not play in it. Its first team's id, 3463, keeps its AFC matches."
+    source: "https://www.indiansuperleague.com/clubs"
+    checked_on: 2026-12-22
+  - provider_team_id: 1460
+    provider_says: "Popayan"
+    name: "Boca Juniors de Cali"
+    why: "The club of Colombia's second division that lost the final of the Torneo BetPlay 2026-II to Deportes Quindio (28-nov-2026) is Boca Juniors de Cali; the provider gives it another club's name."
+    source: "https://www.noticiasrcn.com/deportes/como-se-define-el-ascenso-a-primera-division-en-colombia-1083616"
+    checked_on: 2026-12-22

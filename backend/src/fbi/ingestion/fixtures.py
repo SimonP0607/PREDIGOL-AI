@@ -41,6 +41,7 @@ from psycopg.rows import tuple_row
 from fbi.core import match_state
 from fbi.core.clock import now
 from fbi.core.errors import ProviderError
+from fbi.ingestion import club_names
 from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.odds.horizons import DEFAULT_HORIZON_DAYS
 from fbi.providers.base import FixtureRef, FootballDataProvider, RawResponse
@@ -282,6 +283,7 @@ class FixtureRepository:
         # every team in it - a new row version each time, locked until the payload's transaction ended - so the
         # in-play capture waited on the fixtures sync: on the server, 9 Oct 2026, three waits of seven minutes.
         # Nor is a known name replaced by the "team <id>" placeholder any more when a payload does not carry one.
+        names = {t: club_names.corrected(t, n) for t, n in names.items()}  # IA-498: the clubs the provider names wrongly
         with self._conn.cursor(row_factory=tuple_row) as cur:
             cur.execute("SELECT provider_team_id, id, name FROM core.teams WHERE provider_team_id = ANY(%s)", (ids,))
             held = {int(p): (int(i), n) for p, i, n in cur.fetchall()}

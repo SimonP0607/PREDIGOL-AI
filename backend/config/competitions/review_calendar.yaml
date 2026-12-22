@@ -20,7 +20,7 @@ reviews:
     leagues: [527, 713, 842, 632, 541]
     title: "Supercopas de enero y Recopa 2027"
     read: "Los reglamentos de la Supercopa de Chile (19 y 20 de enero), la Superliga de Colombia, la Supercopa Uruguaya y la Supercopa do Brasil (24 de enero) y la Recopa (18 y 25 de febrero): partidos por cruce y qué decide un empate; escribir sus archivos de reglas."
-    known: "Recopa: Boca de local el jueves 18 de febrero y Palmeiras el 25 (CONMEBOL, 17-dic-2026; el proveedor aún muestra 17 y 24); el reglamento de 2026 se aprobó en enero. Supercopa do Brasil: Flamengo - Palmeiras, partido único, 24 de enero (CBF)."
+    known: "Recopa: Boca de local el jueves 18 de febrero y Palmeiras el 25 (CONMEBOL, 17-dic-2026; el proveedor aún muestra 17 y 24); el reglamento de 2026 se aprobó en enero. Supercopa do Brasil: Flamengo - Palmeiras, partido único, 24 de enero (CBF). Supercopa Uruguaya: Peñarol - Wanderers, partido único, miércoles 20 de enero (la diaria, El Observador y ESPN; el proveedor aún muestra el 24). Supercopa de Chile: semifinales el 19 y el 20 y final el 24, todo a partido único; la sede de Coquimbo seguía en revisión el 21-dic (prensa)."
     where: ["https://www.conmebol.com/reglamentos-de-competiciones/", "https://www.conmebol.com/noticias/agenda-definida-para-la-conmebol-recopa-2027/", "https://www.cbf.com.br/futebol-brasileiro/noticias/supercopa-masculino/a/supercopa-rei-2027-esta-definida-flamengo-x-palmeiras"]
   - id: panama-clausura-2027
     since: 2027-01-07
@@ -60,7 +60,7 @@ reviews:
     leagues: [268, 269]
     title: "Uruguay, Liga AUF 2027"
     read: "El manual de la competición 2027: el torneo inicial de dos series de ocho, Apertura, Clausura, tabla anual y si siguen los promedios; escribir el reglamento v1, la ficha y las zonas."
-    known: "Sin Intermedio; un torneo inicial de dos series de 8 con final única el 14 de marzo; Apertura del 20 de marzo al 4 de julio, Clausura del 7 de agosto al 14 de noviembre; el inicio pasó del 29 al 22 de enero (prensa, 12-nov a 18-dic-2026). El manual de 2024 se aprobó el 2 de febrero."
+    known: "Sin Intermedio: lo reemplaza la Copa de la Liga AUF (la ronda «Inicial» del proveedor), dos series de 8 con final única el 14 de marzo y puntos para la tabla anual; Apertura del 20 de marzo al 4 de julio, Clausura del 7 de agosto al 14 de noviembre; el inicio pasó del 29 al 22 de enero (prensa, 12-nov a 21-dic-2026). El manual de 2024 se aprobó el 2 de febrero."
     where: ["https://www.auf.org.uy/documentos/"]
   - id: argentina-lpf-2027
     since: 2027-01-15

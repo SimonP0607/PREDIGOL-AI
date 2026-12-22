@@ -1,4 +1,4 @@
-# IA-492 a IA-497 · Cierre del primer eje: reglamentos, fases finales, 2027 y vigilancia (4.1, 4.2 y 4.3)
+# IA-492 a IA-498 · Cierre del primer eje: reglamentos, fases finales, 2027 y vigilancia (4.1, 4.2 y 4.3)
 
 **Estado (22-dic): probado en local y comprobado en producción en solo lectura. Sin interruptor nuevo ni migración. Lo que ve el lector sigue detrás de `FBI_COMPETITION_TABLES`, ya encendido.**
 
@@ -26,6 +26,13 @@
 
 **Fichas.** Continente como campo propio, cambios entre temporadas como datos y las fases finales según el reglamento leído.
 
+**Lo que faltaba confirmar en las fichas (IA-498).** Setenta y una fichas tenían algún dato que nadie había confirmado y veintidós ligas no decían si juegan filiales. Leído todo el 22 de diciembre en la página de cada organizador, y en prensa o enciclopedia cuando el organizador no lo publica (la ficha lo distingue, `evidence`). Quedan dos: a cuántos partidos es la final del Paulistão, que los clubes aún no han acordado, y la fuente de los amistosos de clubes, que no tienen organizador. Cambia lo que sabíamos de varias:
+
+- Nombres de esta temporada: Torneo Mercado Libre (Argentina), OTP Bank Liga (Hungría, que deja «Fizz Liga»), ORA League (Egipto), Cyprus League by Stoiximan (Chipre), BYD Sealion 6 League I (Tailandia), Indian Football League (la antigua I-League) y Jalkapalloliiga (Finlandia, desde 2027).
+- Plazas continentales: la Copa del Rey saudí lleva a la AFC Champions League Two y no a la Elite; las copas de Catar y Emiratos, a la Elite; la Australia Cup, a la Two; la liga india, a la Challenge League.
+- Filiales: las 104 ligas dicen si pueden jugarla, si el reglamento no les deja o si no juega ninguno. La vigilancia de la mañana avisa cuando el proveedor pone un filial donde no juega ninguno (`reserve_listed`).
+- La ficha se lee entera en español (`python -m scripts.ia_competition_sheets card --league 268`).
+
 **Qué da cada puesto de la tabla (IA-497).** El lector sabía qué se juega un equipo por las palabras que el proveedor escribe en cada puesto. Comparadas con los reglamentos, tabla por tabla, faltaban en veintiséis competiciones y en una estaban mal. Ahora esas veintisiete las dice su reglamento (`provider_zones`):
 
 - Sin ninguna palabra: las cuatro ligas inglesas de séptimo nivel, la Premiership de Sudáfrica, la segunda de Arabia Saudí, la segunda de Eslovaquia, y los grupos de la Copa Confederación de la CAF y de las dos Champions de la AFC.
@@ -35,9 +42,11 @@
 
 La tabla de la competición, la ficha del equipo, la del partido y la crónica dicen lo mismo, con las palabras que ya usaban. En los nueve días medidos (15 al 24 de diciembre), los equipos de liga de los que se decía algo más que el puesto pasan de 620 a 836 de 1.008; en las competiciones continentales, de 70 a 86 de 88. Ninguno pierde nada de lo que ya se decía. Emiratos (segunda división) y Ucrania vuelven a contar sus puestos de descenso: se habían retirado por falta de fuente y su reglamento los confirma. La vigilancia de la mañana avisa si lo que se cuenta de un puesto no es lo que dice el reglamento.
 
-## Un error que ya veía el lector
+## Errores que ya veía el lector
 
 En la Primera B de Colombia la reclasificación daba 76 puntos a Quindío y son 80: el proveedor archiva la final del segundo torneo como «Final» y el repechaje como «Clausura - Final», y el reglamento lo esperaba al revés. La versión 2 lo corrige y su tabla es la «Tabla Anual» del proveedor.
+
+Dos clubes salían con un nombre que no es el suyo, porque así los escribe el proveedor: East Bengal, campeón de la India, como «East Bengal II» en su liga, y Boca Juniors de Cali como «Popayan». `config/api_football/club_names.yaml` los corrige al guardarlos, con la página que lo confirma, y deja de actuar el día que el proveedor escriba otro nombre. El cambio llega con el primer calendario que se lea después del despliegue.
 
 ## Comprobado en producción (22-dic, solo lectura)
 

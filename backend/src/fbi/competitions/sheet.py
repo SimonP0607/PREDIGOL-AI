@@ -29,7 +29,8 @@ catalogue's four types do not say them), its confederation (the international on
 that runs it, how the season is decided (``format``, ``legs``, ``final_phase``), whether an annual table or averages decide places, whether
 reserve sides may play or go up, the competitions it is linked to (``feeds``: the division above and below, the continental competitions its
 places lead to, the super cup its winner plays), its official source and the date by which ITS entry must be read again (``review_by``).
-A field nobody could confirm is in ``unconfirmed``; the sheet lists it among the gaps. What the provider gives (teams, rounds, dates, tables,
+A field nobody could confirm is in ``unconfirmed``; the sheet lists it among the gaps. IA-498 read, on 22-dic-2026, the fields the first
+reading had left so (71 entries): each says in ``evidence`` the page that confirms it. What the provider gives (teams, rounds, dates, tables,
 statistics) is not written here: ``fbi.competitions.card`` reads it from the database beside this sheet.
 
 Nothing here reads the database, a model or the web, and nothing is inferred: a competition the file does not list has no sheet.
@@ -73,9 +74,11 @@ teams (UEFA since 2024); ``ties_then_groups`` (IA-496): a round of ties and then
 Cup of Nations and of the CONCACAF World Cup places)."""
 Legs = Literal["single", "two_legged", "mixed"]
 Aggregate = Literal["annual_table", "averages", "annual_and_averages"]
-"""Tables beyond the season's own that decide places: an annual table of the season's tournaments, averages of several seasons."""
-Reserves = Literal["barred", "allowed"]
-"""Whether reserve and B sides may play in it (``allowed``) or may not play or go up from it (``barred``)."""
+"""Tables beyond the season's own that decide places: an annual table of the season's tournaments, averages of several seasons. Left out:
+there is none, unless the field is in ``unconfirmed``."""
+Reserves = Literal["barred", "allowed", "none_playing"]
+"""Whether reserve and B sides may play in it (``allowed``) or, by a rule somebody read, may not play in it or go up to it or from it
+(``barred``). ``none_playing`` (IA-498): none plays in it this season, and the rule was not found - what a list of clubs says, no more."""
 Via = Literal["promotion", "relegation", "qualification", "winner"]
 Field_ = Literal["official", "aka", "kind", "organiser", "format", "legs", "final_phase", "aggregate", "reserves", "feeds", "source",
                  "confederation"]
@@ -97,6 +100,15 @@ class Feed(_Model):
 class Source(_Model):
     publisher: str = Field(min_length=2, max_length=160)
     url: str = Field(pattern=r"^https://[^\s]+$", max_length=300)
+
+
+class Evidence(_Model):
+    """IA-498 (4.2: «fuente oficial y fecha de verificación»): the page that says a field, where it is not the entry's own source."""
+
+    field: Field_
+    url: str = Field(pattern=r"^https://[^\s]+$", max_length=400)
+    official: bool = True
+    """False: the press or an encyclopaedia says it; the organiser's own page did not, or was not found."""
 
 
 class Change(_Model):
@@ -133,6 +145,8 @@ class CompetitionEntry(_Model):
     reserves: Reserves | None = None
     feeds: tuple[Feed, ...] = ()
     source: Source | None = None
+    evidence: tuple[Evidence, ...] = ()
+    """The page that says each field confirmed one by one (22-dic-2026 on)."""
     review_by: date
     """The day by which this entry must be read again: the date its next reading is needed by in the calendar
     (``config/competitions/review_calendar.yaml``, IA-494)."""
@@ -154,6 +168,9 @@ class CompetitionEntry(_Model):
             raise ValueError(f"{self.league_id}: a name is listed twice")
         if len(set(self.unconfirmed)) != len(self.unconfirmed):
             raise ValueError(f"{self.league_id}: an unconfirmed field is listed twice")
+        said = [e.field for e in self.evidence]
+        if len(set(said)) != len(said) or set(said) & set(self.unconfirmed):
+            raise ValueError(f"{self.league_id}: a field has one page that says it, and is then not unconfirmed")
         if self.source is None and "source" not in self.unconfirmed:
             raise ValueError(f"{self.league_id}: an entry without its official source says so (unconfirmed: source)")
         return self
@@ -304,6 +321,7 @@ class Sheet:
             "official": e.official, "aka": list(e.aka), "kind": e.kind, "confederation": e.confederation, "organiser": e.organiser,
             "format": e.format, "legs": e.legs, "final_phase": e.final_phase, "aggregate": e.aggregate, "reserves": e.reserves,
             "feeds": [f.model_dump() for f in e.feeds], "source": None if e.source is None else e.source.model_dump(),
+            "evidence": [v.model_dump() for v in e.evidence],
             "review_by": e.review_by.isoformat(), "unconfirmed": list(e.unconfirmed),
             "changes": [c.model_dump(exclude_none=True) for c in e.changes]}
         return {"league_id": self.league_id, "name": self.name, "country": self.country, "continent": self.continent, "kind": self.kind,
@@ -385,5 +403,5 @@ def coverage(sheets: list[Sheet]) -> dict[str, Any]:
             "review_due": sorted(s.league_id for s in sheets if s.review_due)}
 
 
-__all__ = ["LEAGUE", "SCHEMA", "SHEETS_FILE", "Change", "CompetitionEntry", "Feed", "LeagueEntry", "Loaded", "Sheet", "SheetError", "Sheets", "Source",
+__all__ = ["LEAGUE", "SCHEMA", "SHEETS_FILE", "Change", "CompetitionEntry", "Evidence", "Feed", "LeagueEntry", "Loaded", "Sheet", "SheetError", "Sheets", "Source",
            "coverage", "division_of", "entry_of", "level_for", "loaded", "read", "sheet_of"]
