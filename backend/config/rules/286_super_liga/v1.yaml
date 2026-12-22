@@ -7,6 +7,14 @@ country: Serbia
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["Super Liga"], teams: 14, places: {"1": title, "11-14": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 8, places: {"5-8": relegation}}
 sources:
   - publisher: Fudbalski savez Srbije (FSS) / Zajednica fudbalskih klubova Super i Prve lige Srbije
     title: Propozicije takmičenja za prvenstvo Super lige Srbije u fudbalu za takmičarsku sezonu 2026/2027 (Službeni list FSS "Fudbal" br. 12, 05.06.2026)

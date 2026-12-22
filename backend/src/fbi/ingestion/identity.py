@@ -27,6 +27,7 @@ import psycopg
 import structlog
 from psycopg.rows import tuple_row
 
+from fbi.ingestion import club_names
 from fbi.providers.api_football.details import PersonRef, TeamRef
 
 log = structlog.get_logger(__name__)
@@ -117,7 +118,7 @@ def apply_teams(
                 "WHERE core.teams.source_fetched_at IS NULL "
                 "   OR core.teams.source_fetched_at <= EXCLUDED.source_fetched_at "
                 "RETURNING id",
-                (team.provider_team_id, team.name, team.code, team.country, team.is_national,
+                (team.provider_team_id, club_names.corrected(team.provider_team_id, team.name), team.code, team.country, team.is_national,
                  team.founded, venue_id, team.logo_url, payload_hash, fetched_at),
             )
             row = cur.fetchone()

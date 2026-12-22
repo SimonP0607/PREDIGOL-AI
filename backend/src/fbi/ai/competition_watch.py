@@ -8,6 +8,9 @@ words. ``watch_items`` is the watch for the owner's morning report (``apps.worke
 IA-494 adds the four readings of ``fbi.competitions.season_watch``: the seasons the provider opens, every rulebook of a season being played
 against the provider's own table, the matches that never got their result, and the readings with a date
 (``config/competitions/review_calendar.yaml``). Each is read apart: one that fails is left out and said (``log``), the others go.
+
+IA-497 adds the zones: what readers are told of each place of a league table being played (``fbi.ai.context.row_zones``) against the places of
+its own rulebook. On 22-dic-2026 that comparison, made by hand, found one league told wrong (Hungary's 11th, «descenso directo»).
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from fbi.competitions import season_watch as sw
 from fbi.competitions import sheet as sh
 from fbi.competitions import table_check as tc
 from fbi.competitions import table_read as tr
+from fbi.competitions import zone_words as zw
 from fbi.core.logging import get_logger
 
 log = get_logger(__name__)
@@ -45,23 +49,43 @@ def cards(conn: psycopg.Connection[Any], today: date, league: int | None = None)
     return out
 
 
+def _worded(conn: psycopg.Connection[Any], league: int, season: int) -> dict[str, list[ai_context.TableRow]]:
+    """The newest tables of a league season with the provider's words on each rank (no points: only the words are read)."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(cd.TABLE_WORDS_SQL, {"league": league, "season": season})
+        found = cur.fetchall()
+    groups: dict[str, list[ai_context.TableRow]] = {}
+    for x in found:
+        if x["rank"] is not None:
+            groups.setdefault(str(x["group_key"]), []).append(ai_context.TableRow(0, int(x["rank"]), 0, 0, x["description"]))
+    return groups
+
+
 def words_changed(conn: psycopg.Connection[Any], row: dict[str, Any]) -> bool | None:
     """Whether the provider words the newest table of a reviewed league season otherwise than at its review (IA-379); None when it does not
-    apply (not a league, no season, a season nobody reviewed, no table)."""
+    apply (not a league, no season, a season nobody reviewed, no table). IA-497: a table whose places its rulebook says is told by the
+    rulebook, whatever the provider writes on it."""
     if row.get("competition_type") != sh.LEAGUE or row.get("season") is None:
         return None
     key = (int(row["provider_league_id"]), int(row["season"]))
     if not ai_context.zone_review_of(key):
         return None
-    with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(cd.TABLE_WORDS_SQL, {"league": key[0], "season": key[1]})
-        found = cur.fetchall()
-    if not found:
+    groups = _worded(conn, *key)
+    if not groups:
         return None
-    groups: dict[str, list[ai_context.TableRow]] = {}
-    for x in found:
-        groups.setdefault(str(x["group_key"]), []).append(ai_context.TableRow(0, int(x["rank"]), 0, 0, x["description"]))
-    return any(not ai_context.words_as_reviewed_of(key, group, rows) for group, rows in groups.items())
+    return any(zw.told_table(*key, group, len(rows)) is None and not ai_context.words_as_reviewed_of(key, group, rows)
+               for group, rows in groups.items())
+
+
+def told(league_season: tuple[int, int], group: str, rows: list[ai_context.TableRow], *, library: rl.Library | None = None
+         ) -> dict[int, tuple[str, str | None]] | None:
+    """What readers are told of each rank of a table worded as ``rows`` (zone and exact place), or None when its zones are not told at all.
+    Every side is given a point more than the next one: only the words of each place are read."""
+    table = zw.told_table(*league_season, group, len(rows), library=library)
+    words = {r.rank: r.description for r in rows} if table is None else zw.words(table, (r.rank for r in rows))
+    ordered = [ai_context.TableRow(i, r.rank, len(rows) - i, 1, words.get(r.rank)) for i, r in enumerate(sorted(rows, key=lambda r: r.rank))]
+    zones = ai_context.row_zones(ordered, league_season=league_season, group=group, with_places=True)
+    return None if zones is None else {r.rank: zones[r.team_id] for r in ordered if r.team_id in zones}
 
 
 def season_items(conn: psycopg.Connection[Any], *, at: datetime, library: rl.Library | None = None) -> list[cd.WatchItem]:
@@ -80,15 +104,38 @@ def result_items(conn: psycopg.Connection[Any], *, at: datetime) -> list[cd.Watc
     return sw.results(rows, today=at.date())
 
 
-def table_items(conn: psycopg.Connection[Any], *, at: datetime, library: rl.Library | None = None) -> list[cd.WatchItem]:
-    """Every rulebook, active or in shadow, of a season being played against the provider's newest tables and calendar."""
-    lib = library or rl.library()
+def _playing(conn: psycopg.Connection[Any], at: datetime, lib: rl.Library) -> list[dict[str, Any]]:
+    """The seasons with a rulebook that have a match in the days around ``at``."""
     ids = sorted({f.rules.league_id for f in lib.files if f.rules.state != "retired"})
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(sw.PLAYING_SQL, {"ids": ids, "now": at, "ahead": sw.AHEAD_DAYS, "over": sw.OVER_DAYS})
-        playing = [dict(r) for r in cur.fetchall()]
+        return [dict(r) for r in cur.fetchall()]
+
+
+def zone_items(conn: psycopg.Connection[Any], *, at: datetime, library: rl.Library | None = None) -> list[cd.WatchItem]:
+    """IA-497: the league tables being played of which readers are told a place that is not the one of the season's own rulebook."""
+    lib = library or rl.library()
     out: list[cd.WatchItem] = []
-    for p in playing:
+    for p in _playing(conn, at, lib):
+        key = (int(p["id"]), int(p["season"]))
+        answer = lib.rules_for(*key)
+        if not isinstance(answer, rl.Coded):
+            continue
+        for group, rows in _worded(conn, *key).items():
+            zones = told(key, group, rows, library=lib)
+            differ = [] if zones is None else zw.compared(zones, answer.rules, len(rows))
+            if differ:
+                more = f" (y {len(differ) - 3} más)" if len(differ) > 3 else ""
+                out.append(cd.WatchItem(key[0], str(p["name"]), None if p["country"] is None else str(p["country"]), "zones_differ",
+                                        f"«{group}», {'; '.join(differ[:3])}{more}", int(p["ahead"])))
+    return out
+
+
+def table_items(conn: psycopg.Connection[Any], *, at: datetime, library: rl.Library | None = None) -> list[cd.WatchItem]:
+    """Every rulebook, active or in shadow, of a season being played against the provider's newest tables and calendar."""
+    lib = library or rl.library()
+    out: list[cd.WatchItem] = []
+    for p in _playing(conn, at, lib):
         league, season = int(p["id"]), int(p["season"])
         answer = lib.rules_for(league, season, include_shadow=True)
         if not isinstance(answer, rl.Coded):
@@ -121,8 +168,8 @@ def watch_items(conn: psycopg.Connection[Any], *, at: datetime) -> list[cd.Watch
     seasons = part("seasons", lambda: season_items(conn, at=at))
     planned = part("calendar", lambda: sw.calendar(rc.loaded(), today=today))
     dated = {i for r in rc.loaded().due(today) for i in r.leagues} if planned else set()
-    return sw.merge(own, seasons, planned, part("tables", lambda: table_items(conn, at=at)), part("results", lambda: result_items(conn, at=at)),
-                    dated=dated)
+    return sw.merge(own, seasons, planned, part("tables", lambda: table_items(conn, at=at)), part("zones", lambda: zone_items(conn, at=at)),
+                    part("results", lambda: result_items(conn, at=at)), dated=dated)
 
 
-__all__ = ["cards", "result_items", "season_items", "table_items", "watch_items", "words_changed"]
+__all__ = ["cards", "result_items", "season_items", "table_items", "told", "watch_items", "words_changed", "zone_items"]

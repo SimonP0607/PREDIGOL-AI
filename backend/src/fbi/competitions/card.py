@@ -20,7 +20,7 @@ WHAT
 * ``card_of`` - the card itself (pure), from that row, the sheet and the rules.
 * ``watch`` - what must be read again, today (pure): an entry past its date, a competition with no entry, a season its rules do not cover
   any more, a league that plays in the next 14 days with its zones unread, a table whose provider words changed since its review, a season
-  whose teams are not the rules' teams. ``text_watch`` words it for the owner's morning report. Since IA-494 the watch also has the seasons
+  whose teams are not the rules' teams, a reserve side where none may play or none does (IA-498). ``text_watch`` words it for the owner's morning report. Since IA-494 the watch also has the seasons
   the provider opens, the rulebooks whose table is no longer the provider's and the readings with a date
   (``fbi.competitions.season_watch``).
 
@@ -29,7 +29,8 @@ Nothing here writes anything or asks the provider or a model anything.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+import re
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Final, Literal, get_args
@@ -59,6 +60,11 @@ SELECT comp.provider_league_id, comp.name, comp.country, comp.competition_type, 
                 (SELECT count(DISTINCT x.team) FROM core.fixtures f
                   CROSS JOIN LATERAL (VALUES (f.home_team_id), (f.away_team_id)) x(team)
                   WHERE f.competition_season_id = comp.season_id)) AS teams,
+       (SELECT array_agg(DISTINCT t.name ORDER BY t.name) FROM core.fixtures f
+         CROSS JOIN LATERAL (VALUES (f.home_team_id), (f.away_team_id)) x(team)
+         JOIN core.teams t ON t.id = x.team
+        WHERE f.competition_season_id = comp.season_id
+          AND t.name ~ '( (II|III|B|U-?[0-9]{2}|Reserves?)$)|^Jong ') AS reserve_sides,
        (SELECT count(*) FROM core.season_rounds_latest r WHERE r.competition_season_id = comp.season_id) AS rounds,
        (SELECT array_to_string(cr.rounds, ' | ') FROM core.season_current_round cr
          WHERE cr.competition_season_id = comp.season_id ORDER BY cr.observed_at DESC LIMIT 1) AS current_round,
@@ -120,10 +126,59 @@ STAT_NAMES: Final[dict[str, str]] = {
     "scorers": "goleadores", "assists": "asistentes", "clean_sheets": "porterías a cero", "table": "clasificación"}
 
 
+ZONES_TOLD: Final[dict[str, str]] = {
+    "none": "el proveedor no las escribe", "partial": "el proveedor no las escribe todas", "wrong": "el proveedor escribe otras",
+    "halves": "el proveedor escribe los grupos que se juegan después, no lo que da cada puesto"}
+"""``provider_zones.why`` (IA-497) in the owner's words."""
 LEVEL_WORDS: Final[dict[str, str]] = {
     "points_over_legs": "los puntos de los dos partidos", "aggregate": "el marcador global", "away_goals": "los goles fuera de casa",
     "extra_time": "la prórroga", "penalties": "los penales", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
 """``Knockout.level`` in the owner's words."""
+
+
+KIND_WORDS: Final[dict[str, str]] = {
+    "league": "liga", "cup": "copa", "league_cup": "copa de la liga", "supercup": "supercopa", "continental_clubs": "torneo continental de clubes",
+    "continental_supercup": "supercopa continental", "intercontinental": "torneo intercontinental de clubes",
+    "national_teams": "torneo de selecciones", "national_teams_qualifiers": "clasificación de selecciones", "friendlies": "amistosos"}
+FORMAT_WORDS: Final[dict[str, str]] = {
+    "league": "todos contra todos, sin fase final", "league_then_split": "todos contra todos y después la tabla se parte en grupos",
+    "league_then_playoffs": "todos contra todos y fase final", "split_season": "varios torneos en la temporada, cada uno con su campeón",
+    "groups_then_knockout": "grupos y eliminatorias", "ties_then_groups": "eliminatorias y después grupos",
+    "league_phase_then_knockout": "fase de liga y eliminatorias", "knockout": "eliminatorias", "single_match": "un solo partido",
+    "friendlies": "amistosos"}
+LEGS_WORDS: Final[dict[str, str]] = {
+    "single": "a partido único", "two_legged": "a ida y vuelta", "mixed": "unas a partido único y otras a ida y vuelta"}
+AGGREGATE_WORDS: Final[dict[str, str]] = {
+    "annual_table": "tabla anual", "averages": "promedios", "annual_and_averages": "tabla anual y promedios"}
+RESERVES_WORDS: Final[dict[str, str]] = {
+    "barred": "el reglamento no les deja jugarla o ascender", "allowed": "pueden jugarla",
+    "none_playing": "no juega ninguno esta temporada; la regla no se encontró"}
+VIA_WORDS: Final[dict[str, str]] = {
+    "promotion": "asciende a", "relegation": "desciende a", "qualification": "clasifica para", "winner": "su campeón juega"}
+AVAILABILITY_WORDS: Final[dict[str, str]] = {
+    "available": "sí", "partial": "en parte", "absent": "el proveedor no la da", "unknown": "sin partidos para saberlo"}
+GAP_WORDS: Final[dict[str, str]] = {
+    "sheet": "la ficha", "division": "la división", "rules": "el reglamento", "zones": "revisar las zonas",
+    "review": "leerla contra el documento del organizador", "unconfirmed": "confirmar un campo", "season": "la temporada",
+    "table": "la clasificación", "words_changed": "volver a leer las palabras de la tabla"}
+FIELD_WORDS: Final[dict[str, str]] = {
+    "official": "nombre oficial", "aka": "otros nombres", "kind": "tipo", "confederation": "confederación", "organiser": "organizador",
+    "format": "formato", "legs": "partidos por cruce", "final_phase": "fase final", "aggregate": "otras tablas", "reserves": "filiales",
+    "feeds": "relaciones", "source": "fuente"}
+NOT_CODED_WORDS: Final[dict[str, str]] = {
+    "no_official_source_read": "no hay un documento oficial leído", "source_unreachable": "el documento no se pudo abrir",
+    "not_yet_coded": "aún sin escribir", "season_not_covered": "los escritos son de otra temporada", "version_retired": "versión retirada",
+    "outside_scope": "fuera de alcance", "pending_review": "en sombra, pendiente de una lectura", "no_season": "sin temporada"}
+"""IA-498: the sheet's codes in the owner's words (``Card.text``)."""
+
+RESERVE_SIDE: Final = re.compile(r"(?: (?:II|III|B|U-?\d{2}|Reserves?)$)|^Jong ")
+NOT_RESERVES: Final = frozenset({"Willem II"})
+"""First teams whose names end like a reserve side's."""
+
+
+def reserve_sides(names: Iterable[str]) -> tuple[str, ...]:
+    """IA-498: the names of a season's teams that read as a reserve side's (pure): «Benfica B», «Jong Ajax», «Barcelona U19»."""
+    return tuple(sorted({n for n in names if n not in NOT_RESERVES and RESERVE_SIDE.search(n)}))
 
 
 def availability(have: int | None, of: int | None) -> Availability:
@@ -162,6 +217,8 @@ class RulesSummary:
     gaps: tuple[str, ...]
     shootout: int = 0
     """What the winner of the penalties after a level match of a table takes on top (IA-492)."""
+    zones_told: str | None = None
+    """Why the places of its tables are said by the rulebook and not by the provider's words (IA-497); None when the words are its own."""
 
 
 def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
@@ -180,7 +237,8 @@ def rules_summary(answer: rl.Answer | None) -> RulesSummary | None:
                                        () if p.ranking is None else tuple(str(tb.criterion) for tb in p.ranking.tiebreakers), zones,
                                        () if p.knockout is None else tuple(map(str, p.knockout.level)), tuple(q.name for q in t.carried(p))))
     return RulesSummary(r.version, (r.points.win, r.points.draw, r.points.loss), tuple(phases),
-                        tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps), r.points.shootout)
+                        tuple((s.title, s.checked_at.isoformat()) for s in r.sources), tuple(str(g.topic) for g in r.gaps), r.points.shootout,
+                        None if r.provider_zones is None else r.provider_zones.why)
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,6 +262,8 @@ class Card:
     words_changed: bool | None = None
     """For a league season whose zones were reviewed: whether the provider words its newest table otherwise than at the review."""
     gaps: tuple[str, ...] = field(default=())
+    reserve_sides: tuple[str, ...] = ()
+    """The teams of the season whose names read as a reserve side's (IA-498)."""
 
     @property
     def league_id(self) -> int:
@@ -215,11 +275,12 @@ class Card:
                 "season_data": {"start": None if self.start is None else self.start.isoformat(),
                                 "end": None if self.end is None else self.end.isoformat(), "teams": self.teams, "rounds": self.rounds,
                                 "current_round": self.current_round, "matches": self.matches, "played": self.played,
-                                "next_days": self.next_days},
+                                "next_days": self.next_days, "reserve_sides": list(self.reserve_sides)},
                 "table": {"at": self.table_at, "rows": self.table_rows, "groups": self.table_groups, "with_words": self.table_words,
                           "words_changed": self.words_changed},
                 "rules_summary": None if r is None else {
-                    "version": r.version, "points": list(r.points), "shootout_point": r.shootout, "sources": [list(s) for s in r.sources],
+                    "version": r.version, "points": list(r.points), "shootout_point": r.shootout, "zones_told": r.zones_told,
+                    "sources": [list(s) for s in r.sources],
                     "gaps": list(r.gaps),
                     "phases": [{"tournament": p.tournament, "phase": p.phase, "format": p.format, "teams": p.teams, "schedule": p.schedule,
                                 "legs": p.legs, "level": list(p.level), "carries": list(p.carries), "tiebreakers": list(p.tiebreakers),
@@ -234,20 +295,25 @@ class Card:
             lines.append("Sin ficha en la base.")
         else:
             lines.append(f"Nombre oficial: {e.official}" + (f" · también: {', '.join(e.aka)}" if e.aka else ""))
-            lines.append(f"Tipo: {e.kind} · confederación: {e.confederation or 'sin dato'} · organiza: {e.organiser or 'sin dato'}"
+            lines.append(f"Tipo: {KIND_WORDS[e.kind]} · confederación: {e.confederation or 'sin dato'} · organiza: {e.organiser or 'sin dato'}"
                          + (f" · división {e.division}" if e.division else ""))
-            lines.append(f"Formato: {e.format or 'sin dato'} · eliminatorias: {e.legs or 'sin dato'}"
+            lines.append(f"Formato: {FORMAT_WORDS[e.format] if e.format else 'sin dato'}"
+                         + (f" · eliminatorias: {LEGS_WORDS[e.legs]}" if e.legs else "")
                          + (f" · fase final: {e.final_phase}" if e.final_phase else "")
-                         + (f" · tabla: {e.aggregate}" if e.aggregate else "") + (f" · filiales: {e.reserves}" if e.reserves else ""))
+                         + (f" · también deciden puestos: {AGGREGATE_WORDS[e.aggregate]}" if e.aggregate else "")
+                         + (f" · filiales: {RESERVES_WORDS[e.reserves]}" if e.reserves else ""))
             if e.feeds:
-                lines.append("Relaciones: " + "; ".join(f"{f.via} → {f.to}" for f in e.feeds))
+                lines.append("Relaciones: " + "; ".join(f"{VIA_WORDS[f.via]} {f.to}" for f in e.feeds))
             lines.extend(f"Cambio en {c.season}{'' if c.official else ' (según la prensa)'}: {c.what}" for c in e.changes)
             lines.append(f"Fuente: {e.source.url if e.source else 'sin confirmar'} · revisar antes del {e.review_by.isoformat()}"
-                         + (f" · sin confirmar: {', '.join(e.unconfirmed)}" if e.unconfirmed else ""))
+                         + (f" · sin confirmar: {', '.join(FIELD_WORDS[x] for x in e.unconfirmed)}" if e.unconfirmed else ""))
+            if e.evidence:
+                lines.append("Confirmado en: " + "; ".join(f"{FIELD_WORDS[v.field]}{'' if v.official else ' (no oficial)'} {v.url}"
+                                                             for v in e.evidence))
         lines.append(f"Temporada del proveedor: {self.start or '-'} a {self.end or '-'} · {self.teams} equipos · {self.rounds} rondas"
                      f" · jugados {self.played} de {self.matches} · próximos {NEXT_DAYS} días: {self.next_days}")
         if self.rules is None:
-            lines.append(f"Reglamento: no codificado ({s.rules_reason or '-'})")
+            lines.append(f"Reglamento: no codificado ({NOT_CODED_WORDS[s.rules_reason] if s.rules_reason else '-'})")
         else:
             r = self.rules
             lines.append(f"Reglamento v{r.version}: puntos {r.points[0]}-{r.points[1]}-{r.points[2]}"
@@ -261,10 +327,14 @@ class Card:
                              + (f", desempate: {', '.join(p.tiebreakers)}" if p.tiebreakers else "")
                              + (f", zonas: {', '.join(p.zones)}" if p.zones else ""))
         zones = {True: "revisadas", False: "sin revisar", None: "no aplica"}[s.zones_reviewed]
+        if self.rules is not None and self.rules.zones_told is not None:
+            zones = f"las dice su reglamento, {ZONES_TOLD[self.rules.zones_told]}"
         lines.append(f"Zonas de la tabla: {zones}" + (" · el proveedor cambió sus palabras" if self.words_changed else ""))
-        lines.append("Datos: " + " · ".join(f"{STAT_NAMES.get(k, k)}: {v}" for k, v in self.data.items()))
+        lines.append("Datos: " + " · ".join(f"{STAT_NAMES.get(k, k)}: {AVAILABILITY_WORDS[v]}" for k, v in self.data.items()))
+        if self.reserve_sides:
+            lines.append("Filiales en la temporada: " + ", ".join(self.reserve_sides))
         if s.gaps or self.gaps:
-            lines.append("Falta: " + ", ".join((*s.gaps, *self.gaps)))
+            lines.append("Falta: " + ", ".join(GAP_WORDS[g] for g in (*s.gaps, *self.gaps)))
         return "\n".join(lines)
 
 
@@ -305,18 +375,21 @@ def card_of(row: Mapping[str, Any], *, today: date, zones_reviewed: Callable[[tu
                 matches=_int(row, "matches"), played=_int(row, "played"), next_days=_int(row, "next_days"),
                 table_at=None if row.get("table_at") is None else str(row["table_at"]), table_rows=rows,
                 table_groups=_int(row, "table_groups"), table_words=_int(row, "with_words"), rules=rules_summary(answer), data=data,
-                words_changed=words_changed, gaps=tuple(gaps))
+                words_changed=words_changed, gaps=tuple(gaps), reserve_sides=reserve_sides(row.get("reserve_sides") or ()))
 
 
-Finding = Literal["review_planned", "season_open", "starts_soon", "points_differ", "result_missing", "order_differs", "rounds_unknown",
-                  "legs_differ", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread", "words_changed", "teams_differ",
-                  "entry_due", "no_sheet"]
-"""What must be looked at. The first ten are IA-494's (``fbi.competitions.season_watch``); the rest, the card's own (``watch``)."""
+Finding = Literal["review_planned", "season_open", "starts_soon", "points_differ", "result_missing", "order_differs", "zones_differ",
+                  "rounds_unknown", "legs_differ", "reserve_listed", "decision_stale", "shadow_ready", "season_not_covered", "zones_unread",
+                  "words_changed", "teams_differ", "entry_due", "no_sheet"]
+"""What must be looked at. IA-494's (``fbi.competitions.season_watch``), IA-497's (``zones_differ``, ``fbi.ai.competition_watch``) and the
+card's own (``watch``): the last six and ``reserve_listed`` (IA-498) - a team named as a reserve side in a competition where none may play
+or none does, which is the provider's mistake or a rule that changed."""
 FINDING_NAMES: Final[dict[str, str]] = {
     "review_planned": "lectura programada", "season_open": "el proveedor abrió una temporada", "starts_soon": "temporada sin reglamento",
     "points_differ": "puntos que no salen de los resultados", "result_missing": "partido sin resultado",
-    "order_differs": "orden distinto entre igualados",
+    "order_differs": "orden distinto entre igualados", "zones_differ": "se cuenta un puesto que no es el del reglamento",
     "rounds_unknown": "rondas que el reglamento no conoce", "legs_differ": "cruces con otro número de partidos",
+    "reserve_listed": "el proveedor pone un filial donde no juega ninguno",
     "decision_stale": "una decisión guardada ya no encaja", "shadow_ready": "reglamento en sombra listo para activar",
     "entry_due": "ficha vencida", "no_sheet": "sin ficha", "season_not_covered": "temporada nueva sin reglamento",
     "zones_unread": "juega con zonas sin revisar", "words_changed": "el proveedor cambió las palabras de la tabla",
@@ -361,6 +434,8 @@ def watch(cards: Sequence[Card], *, today: date, library: rl.Library | None = No
             add("no_sheet")
         elif today > e.review_by:
             add("entry_due", f"revisar desde el {e.review_by.isoformat()}")
+        if e is not None and e.reserves in ("barred", "none_playing") and c.reserve_sides:
+            add("reserve_listed", ", ".join(c.reserve_sides))
         if s.rules_reason == "season_not_covered" and not _next_is_written(s.league_id, s.season, lib):
             add("season_not_covered", f"temporada {s.season}")
         if s.kind == sh.LEAGUE and s.zones_reviewed is False and c.next_days > 0:
@@ -392,5 +467,5 @@ def text_watch(items: Sequence[WatchItem], *, limit: int = 15) -> str:
 
 
 __all__ = ["CARD_SQL", "FINDING_NAMES", "FINDING_ORDER", "NEXT_DAYS", "STATS", "TABLE_WORDS_SQL", "VERSION", "WINDOW_DAYS", "Availability",
-           "Card", "Finding", "PhaseSummary", "RulesSummary", "WatchItem", "availability", "by_urgency", "card_of", "rules_summary", "text_watch",
-           "watch"]
+           "Card", "Finding", "PhaseSummary", "RulesSummary", "WatchItem", "availability", "by_urgency", "card_of", "reserve_sides", "rules_summary",
+           "text_watch", "watch"]

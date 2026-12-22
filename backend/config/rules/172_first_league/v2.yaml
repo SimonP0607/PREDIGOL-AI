@@ -9,6 +9,15 @@ country: Bulgaria
 version: 2
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league. Nothing is told of the middle group: its winner plays one match for a Conference League place only when the cup allows it."
+  tables:
+    - {labels: ["A PFG"], teams: 14, places: {"1": title, "12-13": relegation_playoff, "14": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 4, places: {"1": title}}
+    - {labels: ["*Conference League Group"], teams: 4, places: {}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"4-5": relegation_playoff, "6": relegation}}
 sources:
   - publisher: Bulgarian Football Union (BFU / BFS)
     title: Naredba for the championships and tournaments in the BFU system, season 2026/2027

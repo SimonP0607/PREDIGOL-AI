@@ -10,6 +10,12 @@ country: England
 version: 1
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: partial
+  note: "The provider words only the 13th and the 14th, as the regulation: the champion's place has no words, and the leader read as any other side."
+  tables:
+    - {labels: ["*"], teams: 14, places: {"1": title, "13": relegation_playoff, "14": relegation}}
 sources:
   - publisher: Women's Super League Football Limited (WSL Football)
     title: WSL Football Handbook 2026/27, Section C Competition Rules

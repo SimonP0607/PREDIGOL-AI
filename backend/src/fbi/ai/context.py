@@ -31,6 +31,7 @@ from itertools import pairwise
 from typing import Any, Final, Literal
 
 from fbi.ai.reviewed_words import REVIEWED_WORDS
+from fbi.competitions import zone_words
 
 # ── rest and congestion ──────────────────────────────────────────────────────
 
@@ -473,7 +474,8 @@ class TableZones:
     """What a whole table says about its zones (stakes-v5): read once, it decides what each of them is."""
 
     top_flight: bool
-    """It sends teams down AND has places abroad (``INTERNATIONAL``, whole words)."""
+    """It sends teams down AND has places abroad (``INTERNATIONAL``, whole words). IA-497: or a title, in the words of a rulebook
+    (``fbi.competitions.zone_words``: the champion of a first division; a second division's first place reads as a promotion)."""
     relegation: bool
     """It sends teams down."""
     sends_up: bool
@@ -484,12 +486,16 @@ class TableZones:
     """IA-356: every team of it is in one of the parts a league splits into (``split_table``)."""
 
 
+_OWN_TITLE: Final = zone_words.WORDS["title"].lower()
+"""IA-497: the word a rulebook writes on the champion's place (the provider writes no such word on any table read until 22-dic-2026)."""
+
+
 def table_zones(descriptions: Iterable[str | None]) -> TableZones:
     """The table-wide facts ``zone_kind`` needs to read one zone of the table (stakes-v5)."""
     given = list(descriptions)
     texts = [d.lower().strip() for d in given if d]
     relegation = any("relegation" in d or "descenso" in d for d in texts)
-    abroad = any(INTERNATIONAL.search(d) for d in texts)
+    abroad = any(INTERNATIONAL.search(d) or d == _OWN_TITLE for d in texts)
     targets: set[str] = set()
     sends_up = False
     for d in texts:
@@ -640,14 +646,9 @@ WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (296, 2026): frozenset({"europe"}),
     (301, 2026): frozenset({"europe"}),
     (307, 2026): frozenset({"europe"}),
-    (303, 2026): frozenset({"relegation"}),
-    (333, 2026): frozenset({"relegation"}),
     (887, 2026): frozenset({"relegation"}),
     (305, 2026): frozenset({"europe"}),
     (100, 2026): frozenset({"relegation"}),
-    (119, 2026): frozenset({"europe", "relegation"}),
-    (120, 2026): frozenset({"promotion", "relegation"}),
-    (207, 2026): frozenset({"europe", "relegation"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
 league id, season) - read in public sources and the day they were read. Nothing of such a zone is told: not the zone, not the distance to
@@ -713,7 +714,12 @@ IA-487 (Plan Maestro, first axis, 4.1) - the review of the 24 leagues whose seas
 * Swiss Super League 2026-27 (207, 2026): the provider words the 7th to the 12th «Relegation Play-offs». The 11th plays the Challenge
   League's runner-up and the 12th goes down (en.wikipedia «2026-27 Swiss Super League»: «play against relegation (last place) and the
   relegation play-off (second-to-last place)»; fclugano.com, 28-nov-2025): the 12th would read «playoff de descenso». The 1st-6th
-  «Play-offs» are the championship group of the five last rounds: read as the next phase of the league, which it is."""
+  «Play-offs» are the championship group of the five last rounds: read as the next phase of the league, which it is.
+
+IA-497, on 22-dic-2026: five of the seasons above left the list, their regulations read since. Two confirm the provider's words: the UAE's
+Division 1 (UAE FA, annual circular 2026/27, second section, 8.1: the last two go down) and the Ukrainian Premier League (its regulations
+of 2026/27, art. 5.10.1: the 13th and the 14th play off, the 15th and the 16th go down). The places of three are told by their rulebooks and
+not by the provider's words (``provider_zones``): the Danish Superliga and 1st Division and the Swiss Super League."""
 
 
 def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:
@@ -908,8 +914,9 @@ until it is read (``fbi.ai.reviewed_words``)."""
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:
     """IA-375: whether the zones of a league season were read against its rules (``REVIEWED_ZONES``, ``WITHHELD_ZONES``,
-    ``ZONE_PLACES``). Pure."""
-    return league_season in REVIEWED_ZONES or league_season in WITHHELD_ZONES or league_season in ZONE_PLACES
+    ``ZONE_PLACES``) - or are said by its rulebook itself (IA-497, ``fbi.competitions.zone_words``). Pure."""
+    return (league_season in REVIEWED_ZONES or league_season in WITHHELD_ZONES or league_season in ZONE_PLACES
+            or zone_words.said_by_the_rulebook(*league_season))
 
 
 zones_reviewed = zone_review_of
@@ -927,9 +934,15 @@ def words_as_reviewed_of(league_season: tuple[int, int], group: str, rows: Itera
     against its rules (``fbi.ai.reviewed_words.REVIEWED_WORDS``) - the same descriptions on the same ranks of the same table (``group``, as
     the provider files it). False for a table the review did not see. A review read against other words is no review: on 13-dic-2026 at
     23:56 UTC, hours after its review, the provider moved the 4th of the championship group of Ecuador's Liga Pro from the Copa
-    Libertadores to the Sudamericana. Pure."""
+    Libertadores to the Sudamericana. IA-497: a table whose places its rulebook says is worded by the rulebook
+    (``fbi.competitions.standing_order``), so the words to find on it are those; with the provider's own - the tables of the
+    regulation switched off - none of its zones is told. Pure."""
+    table = list(rows)
+    told = zone_words.told_table(*league_season, group, len(table))
+    if told is not None:
+        return words_of(table) == tuple(sorted(zone_words.words(told, (r.rank for r in table)).items()))
     reviewed = REVIEWED_WORDS.get(league_season, {}).get(group)
-    return reviewed is not None and words_of(rows) == reviewed
+    return reviewed is not None and words_of(table) == reviewed
 
 
 words_reviewed = words_as_reviewed_of
