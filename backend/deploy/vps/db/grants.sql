@@ -15,6 +15,9 @@
 --                    notices on devices, the owner's notices, its own cycles in the job ledger, the retention of the
 --                    readers' data. Nothing by default: only the block at the end of this file, by column where a table
 --                    holds more than it needs. It never reads a password hash, a second factor or a session.
+--   predigol_readonly  the diagnostic account of the server (SEG-025; S4, P5), LOGIN, created by `predigolctl diag on`: it reads what the
+--                    manifest below classes as football's, PrediGol's own work or the ledger, and the audit tables that name nobody.
+--                    Never an account, a reader's data or a notice; it writes nothing anywhere.
 --   predigol_rollback  (NOLOGIN, created by the operator: db/roles.sql) the automatic roll-back of an agent's promotion:
 --                    reads intel.promotions and inserts into it, nothing else anywhere. Which row it may insert is the
 --                    row policy of migration 0111, not this file: the worker reaches the role with SET ROLE.
@@ -738,6 +741,14 @@ DECLARE
   letters constant text[] := ARRAY['a', 'r', 'w', 'd'];
   names constant text[] := ARRAY['INSERT', 'SELECT', 'UPDATE', 'DELETE'];
   roles constant text[] := ARRAY['predigol_worker', 'predigol_api'];
+  -- The diagnostic account (SEG-025), on a server that has it. It reads a relation because of its class: a new one of a reader's or of the accounts is closed to it
+  -- the day it is written in the manifest, and one that is not there gives it nothing. Of the audit class, only what names nobody.
+  diag constant oid := to_regrole('predigol_readonly');
+  diag_classes constant text[] := ARRAY['futbol', 'interno', 'sistema'];
+  diag_audit constant text[] := ARRAY['audit.data_quality_checks', 'audit.data_quality_codes', 'audit.data_quality_issues', 'audit.data_repairs',
+    'audit.dataset_versions', 'audit.db_size_history', 'audit.decision_audit', 'audit.deprecated_api_use', 'audit.evidence_ledger',
+    'audit.open_quality_issues', 'audit.settled_detail_changes', 'audit.storage_cleanups', 'audit.truth_findings', 'audit.truth_runs', 'audit.truth_v2_runs'];
+  diag_reads boolean;
   entry text;
   f text[];
   rel regclass;
@@ -793,6 +804,23 @@ BEGIN
         END IF;
       END LOOP;
     END LOOP;
+    IF diag IS NOT NULL THEN
+      diag_reads := f[2] = ANY (diag_classes) OR f[1] = ANY (diag_audit);
+      FOR target IN
+        WITH RECURSIVE tree(oid) AS (
+          SELECT rel::oid UNION ALL SELECT h.inhrelid FROM pg_inherits h JOIN tree ON h.inhparent = tree.oid
+        )
+        SELECT tree.oid::regclass FROM tree
+      LOOP
+        EXECUTE format('REVOKE ALL ON %s FROM predigol_readonly', target);
+        IF diag_reads THEN
+          EXECUTE format('GRANT SELECT ON %s TO predigol_readonly', target);
+        END IF;
+      END LOOP;
+      IF diag_reads THEN
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO predigol_readonly', split_part(f[1], '.', 1));
+      END IF;
+    END IF;
   END LOOP;
   FOR target IN
     SELECT c.oid::regclass FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

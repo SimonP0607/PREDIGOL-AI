@@ -1,0 +1,99 @@
+# Liga Femenina BetPlay DIMAYOR 2026 (provider league 712 «Liga Femenina», season 2026). DIMAYOR regulation of the Liga Femenina 2026, edition
+# «V4 - 2026/02/07», read on 22-dec-2026 (arts. 4-19 and 44). Parameters only; the text is not reproduced.
+# IA-514 (22-dec-2026): written once the season was over, so that its tables can be told: the provider gives none for this league and the page
+# had the 158 results and no table. The 2027 regulation is read when DIMAYOR publishes it (sheet: review_by 2027-02-20).
+# Its labels: "Regular Season - N" for Fase I and "Promotion Group - N" for the two cuadrangulares, in one round label for both groups.
+schema: competition-rules/1
+league_id: 712
+competition: Liga Femenina
+country: Colombia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: División Mayor del Fútbol Profesional Colombiano (DIMAYOR)
+    title: Reglamento Liga Femenina BetPlay DIMAYOR 2026 (V4)
+    url: https://dimayor.com.co/wp-content/uploads/2026/02/REGLAMENTO-LIGA-FEMENINA-2026-V4.pdf
+    published: 2026-02-07
+    checked_at: 2026-12-22
+    applies_to: Liga Femenina BetPlay DIMAYOR 2026
+    articles: arts. 4-19
+    edition: V4 - 2026/02/07
+  - publisher: Claro Sports
+    title: "Cuadrangulares de la Liga Femenina BetPlay 2026: cómo quedaron los grupos y la primera fecha"
+    url: https://www.clarosports.com/futbol/futbol-femenil/cuadrangulares-de-la-liga-femenina-betplay-2026-como-quedaron-los-grupos-y-la-primera-fecha/
+    published: 2026-08-20
+    checked_at: 2026-12-22
+    applies_to: which clubs are in each cuadrangular
+  - publisher: Vanguardia
+    title: "Liga Femenina 2026: así quedaron las semifinales tras una última fecha de infarto"
+    url: https://www.vanguardia.com/deportes/futbol/2026/09/13/liga-femenina-2026-asi-quedaron-las-semifinales-tras-una-ultima-fecha-de-infarto/
+    published: 2026-09-13
+    checked_at: 2026-12-22
+    applies_to: the final points of the cuadrangulares, and Deportivo Cali before Santa Fe by the seeds' priority (art. 9)
+tournaments:
+  - key: liga
+    name: Liga Femenina BetPlay DIMAYOR 2026
+    phases:
+      - key: fase_1
+        name: Fase I - Todos contra todos
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: single_round_robin
+        matches_per_team: 16
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - goals_against_fewer
+            - away_goals_against_fewer
+            - {criterion: lots, note: "art. 8, criterion 6; for the last place into the next phase, a tie still open after criterion 5 is settled by the match or matches DIMAYOR sets (art. 9)"}
+          note: "Art. 7: 16 rounds, all against all once and an extra round of clásicos."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: cuadrangulares}
+      - key: cuadrangulares
+        name: Fase II - Cuadrangulares
+        format: groups
+        rounds: ["Promotion Group - *"]
+        groups: 2
+        group_size: 4
+        stage_called: "Quadrangular"
+        group_names:  # IA-514: the draw's name of each group, by one of its clubs
+          "Group A": 15722  # Atlético Nacional
+          "Group B": 15723  # Deportivo Cali
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: seed_priority, note: "art. 9: in a tie with the other clubs, the 1st and 2nd of Fase I go to the semi-finals"}
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - goals_against_fewer
+            - away_goals_against_fewer
+            - {criterion: prior_phase_rank, note: "the last criterion: the better placed in the Fase I table"}
+          note: "Art. 10: the 1st and 2nd of Fase I head groups A and B and are at home in the last round; the other six are drawn."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: semifinales}
+      - key: semifinales
+        name: Fase III - Semifinales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs]
+          seeding: "art. 12: 1st of A v 2nd of B and 1st of B v 2nd of A; the 1st of each group is away in the first leg. Art. 13: level, goal difference, goals for and away goals over Fases I to III"
+      - key: final
+        name: Fase IV - Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs]
+          seeding: "art. 12: away in the first leg the club with more points over Fases I to III"

@@ -9,6 +9,7 @@ with the backup running, 6 to 12 s, 18 to 23 s (one answer 500) and 13 s. Only t
 read each time. And for Odds > Historical, 11 s on a quiet hour of the same day (UX-378).
 The rules of the competitions are some 150 files that each process reads once and keeps: the first reader of a table after a deploy
 waited for them too (that table took 3.8 s on 22-dic-2026, and 0.2 s the next time). They are read as soon as the process starts (UX-361).
+So are the names of the competitions' sheets, before them: the first search after a deploy waited nine seconds for them that day (IA-514).
 
 What: while the API's cache is on (the server's API turns it on; the worker, the scripts and the tests never do), one
 thread per API process computes those answers a minute after start and again before each one expires, so a reader finds
@@ -32,7 +33,7 @@ import structlog
 
 from fbi.api import cache
 from fbi.api.deps import read_only_connection
-from fbi.api.services import analytics, explorer, odds, ops
+from fbi.api.services import analytics, explorer, odds, ops, search_v2
 from fbi.competitions import rules
 
 log = structlog.get_logger(__name__)
@@ -79,18 +80,29 @@ def run_one(job: Job) -> None:
         conn.close()
 
 
-def read_rules() -> None:
-    """The competitions' rules, kept by this process from here on."""
+def _read_once(job: str, read: Callable[[], object]) -> None:
+    """Something of the process's own files, kept by it from here on."""
     started = time.monotonic()
     try:
-        rules.library()
-    except Exception as exc:  # the request that needs them says what is wrong with them
-        log.warning("api_warm_failed", job="competitions.rules", error=exc.__class__.__name__)
+        read()
+    except Exception as exc:  # the request that needs it says what is wrong with it
+        log.warning("api_warm_failed", job=job, error=exc.__class__.__name__)
     else:
-        log.info("api_warm_done", job="competitions.rules", seconds=round(time.monotonic() - started, 1))
+        log.info("api_warm_done", job=job, seconds=round(time.monotonic() - started, 1))
+
+
+def read_names() -> None:
+    """The names the search finds a competition by."""
+    _read_once("competitions.names", search_v2.sheet_names)
+
+
+def read_rules() -> None:
+    """The competitions' rules."""
+    _read_once("competitions.rules", rules.library)
 
 
 def _loop(stop: threading.Event, jobs: tuple[Job, ...]) -> None:
+    read_names()
     read_rules()
     if stop.wait(START_DELAY_S):
         return

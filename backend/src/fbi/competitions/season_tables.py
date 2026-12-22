@@ -476,9 +476,20 @@ def prior_places(reading: TableReading) -> dict[int, float]:
     return {int(r["team"]): float(min(at[x] for x in (int(r["team"]), *map(int, r["shared_with"])))) for r in reading.rows}
 
 
-def _uses_prior(ranking: Ranking) -> bool:
+def _uses(ranking: Ranking, criterion: str) -> bool:
     chains = (ranking.tiebreakers, ranking.tiebreakers_if_two or (), ranking.in_progress or ())
-    return any(t.criterion == "prior_phase_rank" for chain in chains for t in chain)
+    return any(t.criterion == criterion for chain in chains for t in chain)
+
+
+def _uses_prior(ranking: Ranking) -> bool:
+    return _uses(ranking, "prior_phase_rank")
+
+
+def seeds(places: Mapping[int, float], groups: int) -> dict[int, float]:
+    """IA-514: ``seed_priority`` in the groups that follow a table: its first clubs, one for each group they head, go before the others level
+    with them (the Colombian cuadrangulares: the 1st and 2nd of Fase I; in 2026 Deportivo Cali before Santa Fe in the women's league, both
+    on 11). 1 for a seed, 0 for any other."""
+    return {team: 1.0 if place <= groups else 0.0 for team, place in places.items()}
 
 
 def _aggregate(rules: CompetitionRules, table: Table, season: int, matches: Sequence[Match],
@@ -760,6 +771,8 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
                  else before[1] if before is not None and before[0] == t.key else None)
         if prior is not None and _uses_prior(p.ranking):
             external = {"prior_phase_rank": prior_places(prior)}
+        if prior is not None and p.format == "groups" and p.groups is not None and _uses(p.ranking, "seed_priority"):
+            external = {**(external or {}), "seed_priority": seeds(prior_places(prior), p.groups)}
         adjust: dict[int, int] = {}
         mine = [a for a in season_adjustments if a.phase == f"{t.key}.{p.key}"]
         for a in mine:

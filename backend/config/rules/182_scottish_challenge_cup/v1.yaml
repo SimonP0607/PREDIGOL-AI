@@ -131,7 +131,7 @@ tournaments:
         note: "Reg. 4.6: 30 minutes of extra time, then penalties, in the final only. Label expected, not yet used by the provider (27-28 March or 3-4 April 2027)."
 gaps:
   - topic: table
-    reason: "Cumbernauld Colts v St Mirren B (26 September 2026), won 4-2 by St Mirren B, is recorded as a 3-0 win for Cumbernauld Colts (SPFL, 6 October 2026: ineligible player). A table computed from the score on the pitch is not the official one: the same 22 clubs go through, in another order."
+    reason: "Cumbernauld Colts v St Mirren B (26 September 2026), won 4-2 by St Mirren B, is recorded as a 3-0 win for Cumbernauld Colts (SPFL, 6 October 2026: ineligible player). A table computed from the score on the pitch is not the official one: the same 22 clubs go through, in another order. The decision is in decisions/2026.yaml (IA-514)."
   - topic: tiebreak
     reason: "Reg. 4.13.4 counts the cards of players and of club officials, which are not in the results: a tie that reached it would stay open. None did this season: goal difference and goals scored settle every tie of the final table (120 results recomputed; places 1-22 are the SPFL's)."
   - topic: format

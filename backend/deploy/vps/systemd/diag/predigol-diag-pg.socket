@@ -1,0 +1,14 @@
+[Unit]
+Description=PrediGol: the diagnostic account's way to the database (read-only login, SEG-025)
+
+[Socket]
+# Only the account may open it; what it can ask there is what the role predigol_readonly may read (db/grants.sql).
+ListenStream=/run/predigol-diag/.s.PGSQL.5432
+DirectoryMode=0755
+SocketUser=root
+SocketGroup=predigol-diag
+SocketMode=0660
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

@@ -25,6 +25,8 @@
 #   predigolctl alert-drill KEY|--list|--healthchecks NAME|--evidence   a drill of one alert: its message to the owner's phone through the real bot, without the alert
 #                                  being true (bin/alert-drill.sh); the session runs it during the drills, the owner looks at the phone
 #   predigolctl sentry-drill       ONE made-up error to Sentry, with the API's settings: the "new exception" alert arrives (scripts/sentry_drill.py); the DSN is never printed
+#   predigolctl diag on [KEY.pub] | off | rotate | status | verify   the diagnostic account predigol-diag: it looks at the server and the database and can
+#                                  change nothing (bin/diag-account.sh)
 #   predigolctl front-door         Caddy reads the Caddyfile of the checkout, without dropping a request (bin/front-door.sh); a deploy does it by itself
 #   predigolctl config-baseline [--status]   take (or just look at) the baseline of the alert "the configuration changed" (bin/config-baseline.sh): deploy and
 #                                  rollback take it when they finish; take it by hand as the LAST step of any change to an env file, the Caddyfile or sshd
@@ -182,6 +184,7 @@ case "${1:-}" in
   alert-drill) shift; exec "$BIN/alert-drill.sh" "$@" ;;
   sentry-drill) shift; ops python -m scripts.sentry_drill "$@" ;;
   front-door) shift; exec "$BIN/front-door.sh" "$@" ;;
+  diag) shift; exec "$BIN/diag-account.sh" "$@" ;;
   config-baseline) shift; exec "$BIN/config-baseline.sh" "$@" ;;
   maint) shift; exec "$BIN/maint.sh" "$@" ;;
   research) shift; exec "$BIN/research-run.sh" "$@" ;;
