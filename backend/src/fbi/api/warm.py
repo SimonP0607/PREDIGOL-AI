@@ -4,6 +4,9 @@ Why: Analytics > Competitions, Analytics > Coverage and Performance read the who
 249k stored fixtures; every settled pick). Measured in production on 23-nov-2026 they took 17.3 s, 25.1 s and 12.4 s
 the first time and the API keeps their answers (``fbi.api.cache``) - so each person who opened the console after a deploy
 or after the answer expired waited that long.
+The same goes for the totals of Overview (every page of the console asks for it), Picks and Models: measured on 22-dic-2026,
+with the backup running, 6 to 12 s, 18 to 23 s (one answer 500) and 13 s. Only their totals are kept; what those pages list is
+read each time.
 
 What: while the API's cache is on (the server's API turns it on; the worker, the scripts and the tests never do), one
 thread per API process computes those answers a minute after start and again before each one expires, so a reader finds
@@ -27,7 +30,7 @@ import structlog
 
 from fbi.api import cache
 from fbi.api.deps import read_only_connection
-from fbi.api.services import analytics, explorer
+from fbi.api.services import analytics, explorer, ops
 
 log = structlog.get_logger(__name__)
 
@@ -45,6 +48,9 @@ class Job:
 
 # The lifetimes (`@shared(...)`) are in the services; every_s is a third shorter so the entry is replaced before it expires.
 JOBS: tuple[Job, ...] = (
+    Job("overview.history", ops.history, every_s=ops.HISTORY_SECONDS * 2 / 3),
+    Job("picks.totals", analytics.pick_totals, every_s=analytics.TOTALS_SECONDS * 2 / 3),
+    Job("models.consensus", analytics.live_consensus, every_s=analytics.TOTALS_SECONDS * 2 / 3),
     Job("analytics.competitions", explorer.competitions, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("analytics.coverage", explorer.coverage, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("performance", analytics.performance, every_s=analytics.PERFORMANCE_CACHE_SECONDS * 2 / 3),

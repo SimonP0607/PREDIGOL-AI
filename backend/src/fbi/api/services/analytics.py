@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
@@ -90,6 +93,20 @@ def _backtest(b: dict[str, Any], comps: list[dict[str, Any]], primary_key: str |
     )
 
 
+HISTORY_TIMEOUT = "60s"
+"""What a read of the whole history may take, in place of the API's ten seconds; its answer is kept."""
+
+TOTALS_SECONDS = 90 * 60
+"""How long the totals of the whole history are kept: they are renewed in the background every hour (``fbi.api.warm``, AP-A06)."""
+
+
+@shared(TOTALS_SECONDS)
+def live_consensus(conn: Conn) -> Mapping[str, Any]:
+    """The one part of the Models page that reads every fixture; the rest of the page is read each time."""
+    conn.execute(f"SET LOCAL statement_timeout = '{HISTORY_TIMEOUT}'")
+    return repo.market_baseline(conn)
+
+
 def models(conn: Conn) -> Envelope[ModelsOverview]:
     session = repo.latest_session(conn)
     labels = repo.competition_names(conn, list(session["competition_ids"])) if session else {}
@@ -107,7 +124,7 @@ def models(conn: Conn) -> Envelope[ModelsOverview]:
         )
         for v in versions
     ]
-    base = repo.market_baseline(conn)
+    base = live_consensus(conn)
     live_baseline = (
         Section[MarketBaselineSummary | None](
             status=DataStatus.OK,
@@ -144,6 +161,38 @@ def models(conn: Conn) -> Envelope[ModelsOverview]:
                              models=listed))
 
 
+@dataclass(frozen=True)
+class PickTotals:
+    """The Picks page's figures of the whole history: candidates and picks by where they stand, and why prices were rejected."""
+
+    lifecycle: Lifecycle
+    rejection_reasons: Mapping[str, int]
+    by_decision: Mapping[str, int]
+    by_mode: Mapping[str, int]
+
+
+@shared(TOTALS_SECONDS)
+def pick_totals(conn: Conn) -> PickTotals:
+    """Counted at most an hour and a half ago: the page took 20 s, or answered 500, counting every candidate ever evaluated each
+    time it was opened (AP-A06). The picks and the candidates it lists are read each time."""
+    conn.execute(f"SET LOCAL statement_timeout = '{HISTORY_TIMEOUT}'")
+    decisions: Counter[str] = Counter()
+    reasons: Counter[str] = Counter()
+    for r in repo.candidate_totals(conn):
+        decisions[str(r["decision"])] += int(r["n"])
+        if r["decision"] == "rejected":
+            reasons[str(r["reason"])] += int(r["n"])
+    modes: Counter[str] = Counter()
+    states: Counter[str] = Counter()
+    for r in repo.pick_totals(conn):
+        modes[str(r["mode"])] += int(r["n"])
+        states[str(r["status"])] += int(r["n"])
+    return PickTotals(
+        lifecycle=Lifecycle(candidates=decisions.total(), rejected=decisions["rejected"], shadow=states["shadow"],
+                            qualified=states["qualified"], published=states["published"], settled=states["settled"]),
+        rejection_reasons=dict(reasons.most_common()), by_decision=dict(decisions), by_mode=dict(modes))
+
+
 def picks(conn: Conn, *, limit: int, offset: int, public: bool = False) -> Envelope[PicksOverview]:
     """``public`` is the client-facing view: only picks that passed qualification, and none of the
     shadow-mode candidates or rejection detail. Shadow stays an internal instrument."""
@@ -155,12 +204,13 @@ def picks(conn: Conn, *, limit: int, offset: int, public: bool = False) -> Envel
         events.setdefault(int(e["pick_id"]), []).append(PickEvent(**{k: v for k, v in e.items() if k != "pick_id"}))
     items = [PickRow(**r, events=events.get(int(r["id"]), [])) for r in rows]
     candidates = [] if public else [CandidateRow(**c) for c in repo.recent_candidates(conn, limit=50)]
+    totals = pick_totals(conn)
     body = PicksOverview(
-        lifecycle=Lifecycle(**{k: int(v) for k, v in repo.lifecycle(conn).items()}),
+        lifecycle=totals.lifecycle,
         rule=CURRENT_RULE.as_dict(),
-        rejection_reasons={} if public else repo.rejection_reasons(conn),
-        candidates_by_decision=repo.candidate_counts(conn),
-        picks_by_mode=repo.pick_counts(conn),
+        rejection_reasons={} if public else dict(totals.rejection_reasons),
+        candidates_by_decision=dict(totals.by_decision),
+        picks_by_mode=dict(totals.by_mode),
         picks=section(items) if items else section(
             items, status=DataStatus.NOT_AVAILABLE,
             reason="No qualified pick: none has beaten the market in walk-forward testing yet." if public else "No shadow pick yet: one needs a real-time forecast AND a price captured after it that passes "
@@ -174,7 +224,6 @@ def picks(conn: Conn, *, limit: int, offset: int, public: bool = False) -> Envel
     return ok(body, limit=limit, offset=offset)
 
 
-PERFORMANCE_TIMEOUT = "60s"
 PERFORMANCE_CACHE_SECONDS = 30 * 60  # picks settle through the day; fbi.api.warm renews the answer before it expires
 """The console reads every shadow bet ever made, twice (the totals and the slices). It answered 500 on 7 Nov 2026
 (plan PICKS, R1) and its tests had only ever run the small-sample branch; the likeliest cause is the API's ten seconds,
@@ -185,7 +234,7 @@ request may take longer, and its answer is kept half an hour and renewed in the 
 
 @shared(PERFORMANCE_CACHE_SECONDS)
 def performance(conn: Conn) -> Envelope[PerformanceSummary]:
-    conn.execute(f"SET LOCAL statement_timeout = '{PERFORMANCE_TIMEOUT}'")
+    conn.execute(f"SET LOCAL statement_timeout = '{HISTORY_TIMEOUT}'")
     s = repo.settled_summary(conn)
     settled, pending = int(s["settled"] or 0), int(s["pending"] or 0)
     staked = Decimal(s["staked"]) if s["staked"] is not None else None

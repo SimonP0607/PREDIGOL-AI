@@ -29,25 +29,34 @@ SELECT DISTINCT ON (l.fixture_id) l.fixture_id, th.name AS home, ta.name AS away
 """Per match, its FIRST settlement (when its bets stopped saying "pending"), with everything settled for it."""
 
 WAITING_SQL = """
-WITH ended AS (
-    SELECT f.id, f.kickoff_at, f.status_short, th.name AS home, ta.name AS away
+WITH ended AS MATERIALIZED (
+    SELECT f.id, f.kickoff_at, f.status_short, f.home_team_id, f.away_team_id
       FROM core.fixtures f
-      JOIN core.teams th ON th.id = f.home_team_id
-      JOIN core.teams ta ON ta.id = f.away_team_id
      WHERE upper(f.status_short) = ANY(%(ended)s) AND f.kickoff_at >= %(since)s AND f.kickoff_at <= %(at)s
+), still_open AS (
+    SELECT x.fixture_id, sum(x.picks)::bigint AS open_picks, sum(x.items)::bigint AS open_items
+      FROM (SELECT p.fixture_id, 1 AS picks, 0 AS items FROM picks.picks p JOIN ended e ON e.id = p.fixture_id WHERE p.status <> 'settled'
+            UNION ALL
+            SELECT i.fixture_id, 0, 1 FROM picks.daily_set_items i JOIN ended e ON e.id = i.fixture_id WHERE i.status = 'PENDING'
+            UNION ALL
+            SELECT l.fixture_id, 0, 1 FROM picks.parlay_legs l JOIN ended e ON e.id = l.fixture_id WHERE l.status = 'PENDING'
+            UNION ALL
+            SELECT u.fixture_id, 0, 1 FROM picks.user_picks u JOIN ended e ON e.id = u.fixture_id WHERE u.status = 'PENDING') x
+     GROUP BY x.fixture_id
 )
-SELECT e.id AS fixture_id, e.home, e.away, e.kickoff_at, e.status_short,
-       (SELECT count(*) FROM picks.picks p WHERE p.fixture_id = e.id AND p.status <> 'settled') AS open_picks,
-       (SELECT count(*) FROM picks.daily_set_items i WHERE i.fixture_id = e.id AND i.status = 'PENDING')
-     + (SELECT count(*) FROM picks.parlay_legs l WHERE l.fixture_id = e.id AND l.status = 'PENDING')
-     + (SELECT count(*) FROM picks.user_picks u WHERE u.fixture_id = e.id AND u.status = 'PENDING') AS open_items,
+SELECT e.id AS fixture_id, th.name AS home, ta.name AS away, e.kickoff_at, e.status_short, o.open_picks, o.open_items,
        COALESCE((SELECT min(s.observed_at) FROM core.fixture_live_states s
                   WHERE s.fixture_id = e.id AND s.status_short = ANY(%(ended)s)),
                 (SELECT r.settled_at FROM core.fixture_results r WHERE r.fixture_id = e.id)) AS ended_at,
        (SELECT pr.review_reason FROM picks.pick_results pr JOIN picks.picks p ON p.id = pr.pick_id
          WHERE p.fixture_id = e.id AND pr.review_reason IS NOT NULL LIMIT 1) AS review_reason
-  FROM ended e
+  FROM still_open o
+  JOIN ended e ON e.id = o.fixture_id
+  JOIN core.teams th ON th.id = e.home_team_id
+  JOIN core.teams ta ON ta.id = e.away_team_id
 """
+"""The matches that ended and still have a bet open. The open bets are found first and once, and only their matches are looked into:
+asked match by match it read the parlay legs and the readers' own picks, whole, for every match of the week (AP-A06)."""
 
 
 def latency(conn: Conn, *, days: int, at: datetime | None = None) -> Envelope[SettlementLatency]:
@@ -60,7 +69,7 @@ def latency(conn: Conn, *, days: int, at: datetime | None = None) -> Envelope[Se
     for r in rows:
         by_path[r.path] = by_path.get(r.path, 0) + 1
     waiting = [WaitingSettlement(**r) for r in fetch_all(conn, WAITING_SQL, {
-        "since": since, "at": moment, "ended": sorted(match_state.ENDED)}) if r["open_picks"] or r["open_items"]]
+        "since": since, "at": moment, "ended": sorted(match_state.ENDED)})]
     waiting.sort(key=lambda w: w.kickoff_at, reverse=True)
     body = SettlementLatency(
         days=days, matches=len(rows),

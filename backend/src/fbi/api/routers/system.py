@@ -198,20 +198,28 @@ def get_notifications(conn: Db, limit: Annotated[int, Query(ge=1, le=200)] = 50)
 
 
 JOBS_SQL = """
-    SELECT job_type,
-           count(*) FILTER (WHERE started_at > now() - interval '24 hours') AS runs_24h,
-           count(*) FILTER (WHERE started_at > now() - interval '24 hours' AND status = 'failed') AS failed_24h,
-           count(*) FILTER (WHERE started_at > now() - interval '24 hours' AND status = 'partial') AS partial_24h,
-           COALESCE(sum(api_calls) FILTER (WHERE started_at > now() - interval '24 hours'), 0) AS api_calls_24h,
-           (array_agg(status ORDER BY started_at DESC))[1] AS last_status,
-           max(started_at) AS last_started_at,
-           max(started_at) FILTER (WHERE status IN ('completed', 'partial')) AS last_success_at,
+    WITH book AS (
+        SELECT job_type,
+               count(*) FILTER (WHERE started_at > now() - interval '24 hours') AS runs_24h,
+               count(*) FILTER (WHERE started_at > now() - interval '24 hours' AND status = 'failed') AS failed_24h,
+               count(*) FILTER (WHERE started_at > now() - interval '24 hours' AND status = 'partial') AS partial_24h,
+               COALESCE(sum(api_calls) FILTER (WHERE started_at > now() - interval '24 hours'), 0) AS api_calls_24h,
+               max(started_at) AS last_started_at,
+               max(started_at) FILTER (WHERE status IN ('completed', 'partial')) AS last_success_at,
+               avg(duration_ms) FILTER (WHERE started_at > now() - interval '7 days')::int AS mean_duration_ms
+        FROM raw.ingestion_runs WHERE job_type <> 'unspecified'
+        GROUP BY job_type
+    )
+    SELECT b.job_type, b.runs_24h, b.failed_24h, b.partial_24h, b.api_calls_24h, last.status AS last_status, b.last_started_at,
+           b.last_success_at,
            -- the LAST run's error, not the latest error ever: a job that failed once
            -- a week ago and has run cleanly since must not show that error as current.
-           (array_agg(last_error ORDER BY started_at DESC))[1] AS last_error,
-           avg(duration_ms) FILTER (WHERE started_at > now() - interval '7 days')::int AS mean_duration_ms
-    FROM raw.ingestion_runs WHERE job_type <> 'unspecified'
-    GROUP BY job_type ORDER BY max(started_at) DESC
+           last.last_error, b.mean_duration_ms
+    FROM book b
+    -- the last run is looked up by its time: sorting every run of the book to take the first of each job took 4 s (AP-A06)
+    CROSS JOIN LATERAL (SELECT r.status, r.last_error FROM raw.ingestion_runs r
+                         WHERE r.started_at = b.last_started_at AND r.job_type = b.job_type ORDER BY r.id DESC LIMIT 1) last
+    ORDER BY b.last_started_at DESC
 """
 
 

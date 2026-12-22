@@ -91,14 +91,17 @@ def market_baseline(conn: Conn) -> Row:
     return {**r, "methods": [str(m["method"]) for m in methods]}
 
 
-def candidate_counts(conn: Conn) -> dict[str, int]:
-    rows = fetch_all(conn, "SELECT decision, count(*) AS n FROM picks.pick_candidates GROUP BY decision")
-    return {str(r["decision"]): int(r["n"]) for r in rows}
+def candidate_totals(conn: Conn) -> list[Row]:
+    """Every candidate ever evaluated, by decision and reason, in ONE read of the table: the page's totals read it four times
+    (AP-A06). The reason goes without the figure the rule observed («ev below minimum (observed 0.012)»)."""
+    return fetch_all(conn, r"""
+        SELECT decision, split_part(rejection_reason, ' (observed ', 1) AS reason, count(*) AS n
+        FROM picks.pick_candidates GROUP BY 1, 2
+    """)
 
 
-def pick_counts(conn: Conn) -> dict[str, int]:
-    rows = fetch_all(conn, "SELECT mode, count(*) AS n FROM picks.picks GROUP BY mode")
-    return {str(r["mode"]): int(r["n"]) for r in rows}
+def pick_totals(conn: Conn) -> list[Row]:
+    return fetch_all(conn, "SELECT mode, status, count(*) AS n FROM picks.picks GROUP BY 1, 2")
 
 
 QUALIFIED_ONLY = """
@@ -141,41 +144,33 @@ def pick_events(conn: Conn, pick_ids: list[int]) -> list[Row]:
                            "WHERE pick_id = ANY(%s) ORDER BY pick_id, at, id", (pick_ids,))
 
 
+CANDIDATE_DECISIONS = ("selected", "rejected")
+"""The decisions ``picks.pick_candidates`` admits (its CHECK, migration 0007)."""
+
+
 def recent_candidates(conn: Conn, *, limit: int) -> list[Row]:
+    """The newest candidates. The index is ``(decision, evaluated_at DESC)``, so the newest of each decision are read and then the
+    newest of those: ordering the whole table for fifty rows took the page past the API's ten seconds (AP-A06)."""
     return fetch_all(conn, """
+        WITH newest AS (
+            SELECT x.id FROM unnest(%(decisions)s::text[]) AS d (decision)
+            CROSS JOIN LATERAL (SELECT c.id, c.evaluated_at FROM picks.pick_candidates c WHERE c.decision = d.decision
+                                ORDER BY c.evaluated_at DESC, c.id DESC LIMIT %(limit)s) x
+            ORDER BY x.evaluated_at DESC, x.id DESC LIMIT %(limit)s
+        )
         SELECT pc.id, pc.fixture_id, th.name || ' v ' || ta.name AS fixture, pc.market_key, pc.selection, pc.line,
                m.name AS model, b.name AS bookmaker, pc.market_odds, pc.p_calibrated AS p_model, pc.p_market_fair,
                pc.edge AS probability_edge, pc.ev, pc.decision, pc.rejection_reason, pc.decision_rule_version,
                pc.odds_captured_at, pc.evaluated_at
-        FROM picks.pick_candidates pc
+        FROM newest
+        JOIN picks.pick_candidates pc ON pc.id = newest.id
         JOIN core.fixtures f ON f.id = pc.fixture_id
         JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
         JOIN models.predictions pd ON pd.id = pc.prediction_id
         JOIN models.model_versions v ON v.id = pd.model_version_id JOIN models.model_registry m ON m.id = v.model_id
         LEFT JOIN market.bookmakers b ON b.id = pc.bookmaker_id
-        ORDER BY pc.evaluated_at DESC, pc.id DESC LIMIT %s
-    """, (limit,))
-
-
-def lifecycle(conn: Conn) -> Row:
-    r = fetch_one(conn, """
-        SELECT (SELECT count(*) FROM picks.pick_candidates) AS candidates,
-               (SELECT count(*) FROM picks.pick_candidates WHERE decision = 'rejected') AS rejected,
-               (SELECT count(*) FROM picks.picks WHERE status = 'shadow') AS shadow,
-               (SELECT count(*) FROM picks.picks WHERE status = 'qualified') AS qualified,
-               (SELECT count(*) FROM picks.picks WHERE status = 'published') AS published,
-               (SELECT count(*) FROM picks.picks WHERE status = 'settled') AS settled
-    """)
-    assert r is not None
-    return r
-
-
-def rejection_reasons(conn: Conn) -> dict[str, int]:
-    rows = fetch_all(conn, r"""
-        SELECT split_part(rejection_reason, ' (observed ', 1) AS reason, count(*) AS n
-        FROM picks.pick_candidates WHERE decision = 'rejected' GROUP BY 1 ORDER BY 2 DESC
-    """)
-    return {str(r["reason"]): int(r["n"]) for r in rows}
+        ORDER BY pc.evaluated_at DESC, pc.id DESC
+    """, {"decisions": list(CANDIDATE_DECISIONS), "limit": limit})
 
 
 def settled_summary(conn: Conn) -> Row:

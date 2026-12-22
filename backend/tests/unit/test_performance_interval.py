@@ -37,7 +37,7 @@ def test_the_console_may_take_longer_than_the_boards_and_builds_every_slice(monk
     monkeypatch.setattr(repo, "settled_summary", lambda _c: summary)
     monkeypatch.setattr(repo, "performance_slices", lambda _c: [row])
     env = analytics.performance(Conn())  # type: ignore[arg-type]
-    assert executed == [f"SET LOCAL statement_timeout = '{analytics.PERFORMANCE_TIMEOUT}'"]
+    assert executed == [f"SET LOCAL statement_timeout = '{analytics.HISTORY_TIMEOUT}'"]
     assert env.data is not None and env.data.roi_pct == Decimal("-3.95") and env.data.roi_ci95_pct is not None
     (s,) = env.data.slices
     assert s.key == "1.70-2.49" and s.roi_pct == Decimal("5.26") and s.hit_rate == Decimal("45.00")
