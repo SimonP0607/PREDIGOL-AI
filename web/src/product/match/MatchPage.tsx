@@ -12,18 +12,14 @@ import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
+import { bringAhead, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
 import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { buttonVariants } from "@/components/ui/button";
 import type { MatchCtx, TabKey } from "./context";
-import { LineupsTab } from "./LineupsTab";
-import { MarketsTab } from "./MarketsTab";
 import { MatchHeader } from "./MatchHeader";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
-import { AnalysisTab } from "./AnalysisTab";
-import { NewsTab } from "@/product/news/NewsTab";
 import { liveSnapshot, matchPhase, shownScore } from "./model";
-import { StatsTab } from "./StatsTab";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
 import { useMatchAvailability } from "./stats/coverage";
@@ -36,6 +32,28 @@ import { BACK_LINK } from "@/components/layout/nav";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
 const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
+
+/** What a section shows while its code comes, the first time it is opened. */
+function SectionSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+      <SkeletonBlock className="h-40" />
+      <SkeletonBlock className="h-64" />
+    </div>
+  );
+}
+
+/** Each section but the Resumen comes when it is opened (UX-364): most readers of a match never see the charts of its figures. */
+const SECTIONS: Partial<Record<TabKey, OnDemand<{ ctx: MatchCtx }>>> = {
+  analysis: onDemand(() => import("./AnalysisTab").then((m) => m.AnalysisTab), <SectionSkeleton />),
+  stats: onDemand(() => import("./StatsTab").then((m) => m.StatsTab), <SectionSkeleton />),
+  markets: onDemand(() => import("./MarketsTab").then((m) => m.MarketsTab), <SectionSkeleton />),
+  lineups: onDemand(() => import("./LineupsTab").then((m) => m.LineupsTab), <SectionSkeleton />),
+  news: onDemand(
+    () => import("@/product/news/NewsTab").then((m) => m.NewsTab),
+    <SectionSkeleton />,
+  ),
+};
 
 /**
  * «‹ Partidos»: back through the history when the match was opened from the list (plan Partidos, P4), so the list
@@ -207,6 +225,8 @@ function TabBar({
               // the owner's research view is no tab: while it is open none is chosen and the first takes the keyboard
               tabIndex={selected || (!tabs.includes(active) && key === tabs[0]) ? 0 : -1}
               onClick={() => onSelect(key)}
+              onPointerEnter={() => bringAhead(SECTIONS[key])}
+              onFocus={() => bringAhead(SECTIONS[key])}
               className={cn(
                 "relative flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:flex-none sm:px-3 sm:text-sm",
                 selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
@@ -267,6 +287,8 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     ? tabsForCoverage(availability, { pricesShown, noPrices, played })
     : tabsFor(noPrices);
   const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
+  // the section a link opens on comes with the match's data, not after it
+  useEffect(() => bringAhead(SECTIONS[tab]), [tab]);
   // Plan UX, A6: which matches readers open, from where, and which sections they read.
   useEffect(() => {
     if (valid) track("match_opened", { match_id: Number(fixtureId), origin: originOf() });
@@ -321,34 +343,16 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     goTo: openSection,
   };
 
+  const Section = SECTIONS[tab];
   let panel: ReactNode;
-  switch (tab) {
-    case "analysis":
-      panel = <AnalysisTab ctx={ctx} />;
-      break;
-    case "stats":
-      panel = <StatsTab ctx={ctx} />;
-      break;
-    case "markets":
-      panel = <MarketsTab ctx={ctx} />;
-      break;
-    case "lineups":
-      panel = <LineupsTab ctx={ctx} />;
-      break;
-    case "news":
-      panel = <NewsTab ctx={ctx} />;
-      break;
-    case "advanced":
-      panel = auth.showAdmin ? (
-        <Suspense fallback={<SkeletonBlock className="h-64" />}>
-          <AdvancedTab fixtureId={fixtureId} />
-        </Suspense>
-      ) : null;
-      break;
-    default:
-      // the three moments of the match each have their own Resumen; how a match that is over went is the Análisis' (UX-275)
-      panel = <SummaryTab ctx={ctx} />;
-  }
+  if (tab === "advanced")
+    panel = auth.showAdmin ? (
+      <Suspense fallback={<SkeletonBlock className="h-64" />}>
+        <AdvancedTab fixtureId={fixtureId} />
+      </Suspense>
+    ) : null;
+  // the three moments of the match each have their own Resumen; how a match that is over went is the Análisis' (UX-275)
+  else panel = Section ? <Section ctx={ctx} /> : <SummaryTab ctx={ctx} />;
   const advanced = tab === "advanced";
 
   return (

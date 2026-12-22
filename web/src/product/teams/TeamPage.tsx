@@ -7,10 +7,12 @@
  *
  * Shown only while FBI_PROFILES is on (`/auth/me`): the API behind it is already the product's.
  */
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, ListOrdered, Newspaper, Users } from "lucide-react";
 import { live } from "@/lib/api/v1/queries";
+import { bringAhead, onDemand } from "@/lib/onDemand";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { MatchSummary, TeamDetail, TeamRecord } from "@/lib/api/v1/types";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
@@ -20,7 +22,6 @@ import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } fr
 import { cn } from "@/lib/utils";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
-import { TeamStatsHub } from "./stats/TeamStatsHub";
 import { DifficultyCard } from "./DifficultyBlock";
 import { difficultyWindow, useScheduleDifficulty } from "./useScheduleDifficulty";
 import { t as td } from "./difficultyText";
@@ -41,6 +42,12 @@ import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
+
+/** «Estadísticas», with the charts' library, comes when it is opened (UX-364). */
+const TeamStatsHub = onDemand(
+  () => import("./stats/TeamStatsHub").then((m) => m.TeamStatsHub),
+  <SkeletonCards count={3} />,
+);
 
 const RESULT_TONE: Record<FormItem["result"], string> = {
   W: "bg-positive-soft text-positive",
@@ -736,6 +743,9 @@ function ProfileTabs({
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(v)}
+            onPointerEnter={() => {
+              if (v === "stats") bringAhead(TeamStatsHub);
+            }}
             onKeyDown={(e) => {
               const i = PROFILE_TABS.indexOf(v);
               const to =
@@ -772,6 +782,10 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
   const search = useSearch({ strict: false }) as { tab?: ProfileTab };
   const navigate = useNavigate();
   const tab = search.tab ?? "summary";
+  // a link that opens on them brings them with the profile, not after it
+  useEffect(() => {
+    if (tab === "stats") bringAhead(TeamStatsHub);
+  }, [tab]);
   const q = useQuery({ ...live.team(teamId), enabled: open });
   if (!open)
     return (
