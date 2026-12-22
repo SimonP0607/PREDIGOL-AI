@@ -7,6 +7,7 @@ The roles are created here as on the server (db/initdb) and dropped afterwards; 
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
@@ -37,7 +38,8 @@ def granted(migrated_database: str) -> Iterator[str]:
     with psycopg.connect(migrated_database, autocommit=True) as conn:
         for role in ROLES:
             conn.execute(f"DROP OWNED BY {role}")
-            conn.execute(f"DROP ROLE IF EXISTS {role}")
+            if not os.environ.get("PYTEST_XDIST_WORKER"):  # there the other files' requests run as these roles (SEG-021)
+                conn.execute(f"DROP ROLE IF EXISTS {role}")
 
 
 def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool:
