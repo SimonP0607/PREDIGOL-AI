@@ -161,3 +161,14 @@ docker compose run --rm ops python -m scripts.search_index refresh --apply
 Vuelta atrás: `python -m scripts.entity_identity retire <load> --note "..." --apply` oculta la carga y trae la anterior
 (después, `search_index refresh --apply`). Preguntas para el dueño: los **países** no son entidades del índice (no hay página
 de país): «España» lleva a la selección, no a «el fútbol de España»; si se quiere un grupo de países, es un contrato nuevo.
+
+## 9. Los nombres de la ficha de cada competición (IA-512, 22-dic-2026)
+
+El índice conoce el nombre del proveedor y los que se escribieron a mano para las competiciones principales (sección 8). El proveedor llama
+«Cup» a la Copa de Bélgica, así que «copa de belgica» daba la Jupiler Pro League.
+
+La consulta lleva ahora los nombres de las 200 fichas (`config/competitions/sheets.yaml`, IA-487): el oficial y los demás por los que se conoce
+a cada una, 875 en total. Se buscan con las mismas tres pasadas que el índice y cada competición sale una vez, con su mejor nombre. No hay tabla,
+migración ni refresco: un nombre nuevo en la ficha vale desde que se despliega.
+
+Medido en producción el 22-dic, en solo lectura: de 13 a 24 ms más por búsqueda, 33 a 69 en total.

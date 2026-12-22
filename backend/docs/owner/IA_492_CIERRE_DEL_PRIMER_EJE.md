@@ -71,6 +71,8 @@ IA-509 e IA-510 (22-dic), los nombres de los clubes. Se leyeron uno por uno los 
 
 También las tablas y las rondas que salían con las palabras del proveedor: «Primera Division: Tabla Anual» en la liga colombiana, «Eastern Conference» en la MLS, «Qualification Round 1» en la Libertadores. Se leyeron las 139 rondas de los últimos catorce meses; las 45 que seguían en inglés están ya en español.
 
+Y las competiciones (IA-511): «Cup» era la Copa de Bélgica, la de Austria y la de Egipto a la vez; «Super Cup», la Supercopa de España y diez más; «FA Cup», también la Copa de Escocia y la de Corea. La web las llama ya por su país y su nombre, y a la Conference League, la Concachampions y la liga femenina francesa, por el que llevan hoy. El buscador las encuentra por cualquiera de los 875 nombres de sus fichas (IA-512): hasta hoy «copa de belgica» daba la Jupiler Pro League.
+
 Al leerlos apareció otra cosa: dos filiales de la 2. Liga de Austria no lo dicen en su nombre (FC Liefering, del Salzburgo, y Young Violets, del Austria de Viena), así que la lectura podía darles una plaza de ascenso que no pueden ocupar (hoy van 8.º y 4.º, sin ella). Ahora se reconocen, y la plaza pasa al siguiente que puede subir (`fbi.competitions.reserves`).
 
 ## Comprobado en producción (22-dic, solo lectura)
