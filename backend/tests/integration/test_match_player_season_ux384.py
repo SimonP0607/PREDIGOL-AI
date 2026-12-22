@@ -1,0 +1,70 @@
+"""UX-384 against a real database: a match says of a player the season his own page says, also in a league without the provider's sheets,
+where the provider's own total is short; what it marks of him (IA-275) still reads the provider's."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import psycopg
+import pytest
+
+from fbi.api.cache import clear as clear_cache
+from fbi.api.repositories import fetch_all
+from fbi.api.services import center
+
+from .conftest import Seed
+from .test_player_appearances_ux379 import AT, IDLE, MATE, RIVAL, SCORER, World, world
+
+pytestmark = pytest.mark.integration
+__all__ = ["world"]
+
+
+def next_match(w: World, seed: Seed) -> int:
+    """The club's next match at home: its scorer and a man who never left the bench are out, and the rival's scorer too."""
+    fixture = w.match(w.second, w.club, w.rival, -7, (0, 0))
+    w.db.execute("UPDATE core.fixtures SET status_group = 'scheduled', status_short = 'NS' WHERE id = %s", (fixture,))
+    w.db.execute("DELETE FROM core.fixture_results WHERE fixture_id = %s", (fixture,))
+    provider = w.one("SELECT provider_fixture_id FROM core.fixtures WHERE id = %s", (fixture,))
+    for pid, team in ((SCORER, w.club), (IDLE, w.club), (RIVAL, w.rival)):
+        w.db.execute("INSERT INTO core.player_absences (source, provider_fixture_id, provider_player_id, fixture_id, provider_team_id, player_name, "
+                     "absence_type, reason, payload_hash, fetched_at) SELECT 'api-football', %s, %s, %s, provider_team_id, 'x', 'Missing Fixture', "
+                     "'Knee Injury', %s, %s FROM core.teams WHERE id = %s", (provider, pid, fixture, seed.payload_hash, AT, team))
+        w.db.execute("INSERT INTO core.player_season_stats (provider_player_id, provider_league_id, season, provider_team_id, observed_at, appearances, "
+                     "lineups, minutes, goals, assists, yellow_cards, red_cards, payload_hash, normalizer_version) SELECT %s, 979101, 2034, provider_team_id, "
+                     "%s, 1, 1, 90, 1, 0, 0, 0, %s, 'test' FROM core.teams WHERE id = %s", (pid, AT, seed.payload_hash, team))
+    clear_cache()
+    return fixture
+
+
+def absent(db: psycopg.Connection[Any], fixture: int) -> dict[int, Any]:
+    page = center.match_center(db, fixture).data
+    assert page is not None
+    ids = {r["id"]: r["pid"] for r in fetch_all(db, "SELECT id, provider_player_id AS pid FROM core.players WHERE provider_player_id > 979400", {})}
+    return {ids[a.player_id]: a for a in page.absences.data}
+
+
+def test_an_absence_says_the_season_his_page_says(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    fixture = next_match(world, seed)
+    short = absent(db, fixture)
+    assert [(short[p].season.appearances, short[p].season.goals) for p in (SCORER, RIVAL)] == [(1, 1), (1, 1)], (
+        "two of the club's three matches tell who played: the provider's total, as before")
+    monkeypatch.setattr(center, "KNOWN_SHARE", 0.6)
+    clear_cache()
+    told = absent(db, fixture)
+    his = told[SCORER].season
+    assert (his.appearances, his.lineups, his.minutes, his.goals, his.team_matches) == (2, 1, 129, 3, 3)
+    page = center.player(db, world.ids[SCORER], at=AT).data
+    assert page is not None and (page.seasons.data[0].apps, page.seasons.data[0].minutes, page.seasons.data[0].goals) == (2, 129, 3)
+    assert (told[IDLE].season.appearances, told[IDLE].season.goals) == (1, 1), "a man no match names keeps the provider's"
+    assert [told[p].importance for p in (SCORER, IDLE)] == [short[p].importance for p in (SCORER, IDLE)], "the marks read what they read"
+    assert center.absence_marks(db, fixture)["home"][SCORER] == told[SCORER].importance
+
+
+def test_a_line_up_says_it_too(db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(center, "KNOWN_SHARE", 0.6)
+    fixture = next_match(world, seed)
+    world.lineup(fixture, "home", [MATE], [SCORER])
+    page = center.match_center(db, fixture).data
+    assert page is not None
+    men = {p.provider_player_id: p.season for p in page.lineups.data[0].players}
+    assert [(s.appearances, s.lineups, s.minutes, s.goals) for s in (men[MATE], men[SCORER]) if s] == [(2, 2, 151, 0), (2, 1, 129, 3)]

@@ -295,11 +295,19 @@ def summed(found: Sequence[Appearance]) -> Sum:
                rating=sum(rated) / len(rated) if rated else None, figures=figures, last_played=max(a.kickoff_at for a in found))
 
 
-def of_club(conn: Conn, sides: Mapping[int, str], league: int | None) -> dict[int, Sum]:
-    """What every man of a club adds up to over some of its matches (``sides``: match -> the club's side), by the provider's number.
-    ``league``: the competition season that says what is recorded where the club's matches have no sheet."""
+@dataclass(frozen=True, slots=True)
+class Club:
+    """Some matches of a club: how many tell who played (``known``) and what each man adds up to over them, by the provider's number."""
+
+    known: int
+    men: Mapping[int, Sum]
+
+
+def of_club(conn: Conn, sides: Mapping[int, str], league: int | None) -> Club:
+    """What every man of a club adds up to over some of its matches (``sides``: match -> the club's side). ``league``: the competition
+    season that says what is recorded where the club's matches have no sheet."""
     if not sides:
-        return {}
+        return Club(0, {})
     ids = sorted(sides)
     rows = fetch_all(conn, SIDES_SQL, {"ids": ids, "sides": [sides[i] for i in ids]})
     told = sources(conn, ids)
@@ -315,4 +323,4 @@ def of_club(conn: Conn, sides: Mapping[int, str], league: int | None) -> dict[in
     for player, his in men.items():
         given = of_man(season, player) if season.seen else dict.fromkeys(FIGURES, 0)
         out[player] = replace(summed(his), figures={f: given[f] if given[f] or f in measured else None for f in FIGURES})
-    return out
+    return Club(len({a.fixture_id for a in found}), out)
