@@ -7,7 +7,7 @@
 import type { MatchSummary, TeamDetail, TeamSummary } from "@/lib/api/v1/types";
 import type { PlayerSummary, TableRow } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
-import { countryFromEnglish } from "@/product/matches/country";
+import { countryFromEnglish, plain } from "@/product/matches/country";
 import { positionKey } from "./playerTabs";
 
 export type ProfileTab = "summary" | "matches" | "squad" | "stats" | "news";
@@ -17,10 +17,15 @@ export function parseTab(raw: unknown): ProfileTab {
   return PROFILE_TABS.includes(raw as ProfileTab) ? (raw as ProfileTab) : "summary";
 }
 
-/** A national side: the provider names it after its country (Colombia, country Colombia). */
+/**
+ * A national side: the provider names it after its country (Colombia, country Colombia). Its name arrives in the reader's language and
+ * its country as the provider gives it: «Noruega», of Norway (UX-354, UX-381).
+ */
 export function isNation(team: Pick<TeamSummary, "name" | "country">): boolean {
+  if (!team.country) return false;
+  const name = plain(team.name);
   return (
-    Boolean(team.country) && team.name.trim().toLowerCase() === team.country!.trim().toLowerCase()
+    name === plain(team.country) || name === plain(countryFromEnglish(team.country) ?? team.country)
   );
 }
 

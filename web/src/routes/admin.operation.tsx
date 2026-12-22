@@ -7,19 +7,13 @@ import { ProviderUsageConsole } from "@/admin/ProviderUsageConsole";
 import { t } from "@/admin/usageText";
 import { useUsageConsoleOn } from "@/lib/auth/AuthProvider";
 import { useUrlTab } from "@/lib/useUrlTab";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 const DESCRIPTION =
   "The day of PrediGol Intelligence and of the AI: what was analysed and decided, the dossier of each match, the AI's work, what it costs and what ran.";
 
 export const Route = createFileRoute("/admin/operation")({
-  head: () => ({
-    meta: [
-      { title: "Operation · PrediGol Admin" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Operation · PrediGol Admin" },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: consoleTitled("operation"),
   component: Page,
 });
 

@@ -154,12 +154,14 @@ SELECT started_at FROM raw.ingestion_runs
 """
 
 BOOKMAKERS_SQL = """
-SELECT b.provider_bookmaker_id, b.name, b.is_active,
-       (SELECT min(s.captured_at) FROM market.odds_snapshots s WHERE s.bookmaker_id = b.id) AS first_seen,
-       (SELECT max(s.captured_at) FROM market.odds_snapshots s WHERE s.bookmaker_id = b.id) AS last_seen
+SELECT b.provider_bookmaker_id, b.name, b.is_active, seen.first_seen, seen.last_seen
   FROM market.bookmakers b
+  LEFT JOIN (SELECT s.bookmaker_id, min(s.captured_at) AS first_seen, max(s.captured_at) AS last_seen
+               FROM market.odds_snapshots s GROUP BY s.bookmaker_id) seen ON seen.bookmaker_id = b.id
  ORDER BY b.provider_bookmaker_id
 """
+"""Every captured price is read once: no index starts by the bookmaker, and asking for the first and the last of each one read all of them
+twice per bookmaker (UX-378: the console waited more than 40 s for this report on 22-dec-2026)."""
 
 FIRST_CAPTURE_SQL = "SELECT min(captured_at) FROM market.odds_snapshots WHERE source = 'prematch'"
 

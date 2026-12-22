@@ -2,16 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
 import { StorageLive } from "@/live/StorageLive";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 const DESCRIPTION = "Disk, database, RAW, Docker, copies, cleanup and retention policy. Read-only.";
 
 export const Route = createFileRoute("/admin/storage")({
-  head: () => ({
-    meta: [
-      { title: "Storage / Admin · PrediGol Admin" },
-      { name: "description", content: DESCRIPTION },
-    ],
-  }),
+  head: consoleTitled("storage"),
   component: Page,
 });
 

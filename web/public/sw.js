@@ -6,7 +6,7 @@
  *   - the API (/api/*) and /health: odds, picks, scores and the account are always read live, and a cached
  *     answer could show yesterday's price as today's or one account's data to another;
  *   - pages (HTML): a navigation always goes to the network; only when the network fails is the offline page
- *     shown - never a stale copy of a page;
+ *     shown - never a stale copy of a page. While a deploy restarts the web, the page waits for it;
  *   - anything from another origin (team logos): the browser's own HTTP cache handles those.
  *
  * Updates are CONTROLLED: a new version of this file installs in the background and then WAITS. The page shows
@@ -99,10 +99,21 @@ async function cacheFirst(event) {
   return response;
 }
 
+/** What the door of the server answers while the web behind it changes version, some seconds in each deploy. The web itself never does. */
+const RESTARTING = new Set([502, 503, 504]);
+/** The pauses before asking again for a page, 20 s in all: it opens when the web is back, with no error on the way (UX-380). */
+const PAUSES = [500, 1000, 1500, 2000, 3000, 4000, 4000, 4000];
+
 /** A page from the network: the answer the browser asked for while this worker woke up, where it can (navigation preload). */
 async function networkOrOffline(event) {
   try {
-    return (await event.preloadResponse) || (await fetch(event.request));
+    let response = (await event.preloadResponse) || (await fetch(event.request));
+    for (const pause of PAUSES) {
+      if (!RESTARTING.has(response.status)) break;
+      await new Promise((done) => setTimeout(done, pause));
+      response = await fetch(event.request);
+    }
+    return response;
   } catch (error) {
     const offline = await caches.match(OFFLINE_URL);
     if (offline) return offline;

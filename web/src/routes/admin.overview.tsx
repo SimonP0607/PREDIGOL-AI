@@ -22,23 +22,10 @@ import { DemoRegion } from "@/components/system/DataSources";
 import { OverviewLive } from "@/live/OverviewLive";
 import { EMPTY, dateTimeOf, int, pct, timeOf } from "@/lib/format";
 import { models as modelList } from "@/mock/data";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/overview")({
-  head: () => ({
-    meta: [
-      { title: "Overview · PrediGol Admin" },
-      {
-        name: "description",
-        content:
-          "Operations overview: monitored fixtures, model versus market candidates, system health and model status.",
-      },
-      { property: "og:title", content: "Overview · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Operations overview for the football intelligence workspace.",
-      },
-    ],
-  }),
+  head: consoleTitled("overview"),
   component: OverviewRoute,
 });
 

@@ -192,7 +192,7 @@ function MatchDetail({
     .join(" · ");
   return (
     <div id={id} className="space-y-3 px-2 pb-3 pt-1" data-testid="sheet-detail">
-      {m.detailed && lines.length > 0 ? (
+      {lines.length > 0 ? (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3 lg:grid-cols-4">
           <div className="flex items-baseline justify-between gap-2">
             <dt className="text-muted-foreground">{t("playerprofile.sheet.label.minutes")}</dt>
@@ -338,7 +338,11 @@ export function SheetMatches({
       else next.add(id);
       return next;
     });
-  const cols = tableColumns(position);
+  // a column none of these matches measures is left out (UX-379)
+  const cols = tableColumns(position).filter(
+    (k) => k === "cards" || rows.some((m) => m.figures[k] !== null),
+  );
+  const rated = rows.some((m) => m.rating !== null);
   const line = [
     t("playerprofile.matchesN", { count: sum.matches }),
     t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }),
@@ -451,9 +455,11 @@ export function SheetMatches({
                       <ColHead k={c} />
                     </th>
                   ))}
-                  <th scope="col" className="px-1 py-1 text-right font-medium">
-                    {t("playerprofile.sheet.col.rating")}
-                  </th>
+                  {rated ? (
+                    <th scope="col" className="px-1 py-1 text-right font-medium">
+                      {t("playerprofile.sheet.col.rating")}
+                    </th>
+                  ) : null}
                   <th scope="col" className="py-1 pl-1 text-right font-medium">
                     <span className="sr-only">{t("playerprofile.sheet.col.detail")}</span>
                   </th>
@@ -498,15 +504,17 @@ export function SheetMatches({
                           <Cell m={m} k={c} />
                         </td>
                       ))}
-                      <td className="px-1 py-2 text-right">
-                        {m.rating !== null ? (
-                          <span className="flex justify-end">
-                            <RatingBadge value={m.rating} />
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
+                      {rated ? (
+                        <td className="px-1 py-2 text-right">
+                          {m.rating !== null ? (
+                            <span className="flex justify-end">
+                              <RatingBadge value={m.rating} />
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      ) : null}
                       <td className="py-2 pl-1 text-right">
                         <button
                           type="button"
@@ -525,7 +533,7 @@ export function SheetMatches({
                     </tr>
                     {isOpen ? (
                       <tr>
-                        <td colSpan={cols.length + 6} className="bg-elevated/40">
+                        <td colSpan={cols.length + (rated ? 6 : 5)} className="bg-elevated/40">
                           <MatchDetail m={m} id={id} position={position} />
                         </td>
                       </tr>
@@ -588,7 +596,9 @@ function DivisionsTable({
   position: PositionKey | null;
 }) {
   const rows = divisionRows(out);
-  const cols = divisionColumns(position);
+  const cols = divisionColumns(position).filter((c) =>
+    rows.some((s) => (figureOf(s, c)?.total ?? null) !== null),
+  );
   if (rows.length === 0) return null;
   return (
     <Card className="space-y-3 p-4 sm:p-5" data-testid="sheet-divisions">

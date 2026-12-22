@@ -564,7 +564,7 @@ function Squad({
         <p className="text-sm text-muted-foreground">{tt("teamtable.squad.none")}</p>
       ) : (
         <>
-          <SquadTable players={players} byPosition stateOf={(id) => states.get(id) ?? null} />
+          <SquadTable players={players} stateOf={(id) => states.get(id) ?? null} />
           <p className="text-caption text-muted-foreground">{squadNote(players)}</p>
         </>
       )}

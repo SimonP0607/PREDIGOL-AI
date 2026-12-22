@@ -223,6 +223,17 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
     ]);
   });
 
+  test("a name already read in one language is read again in the other", () => {
+    const board = () =>
+      nationsInWords({ home: "Germany", away: "Spain", competition: "World Cup" });
+    setLocale("es");
+    expect(board()).toEqual({ home: "Alemania", away: "España", competition: "Mundial" });
+    setLocale("en");
+    expect(board()).toEqual({ home: "Germany", away: "Spain", competition: "World Cup" });
+    setLocale("es");
+    expect(board()).toEqual({ home: "Alemania", away: "España", competition: "Mundial" });
+  });
+
   test("in English, the name of the game; and nothing breaks on what is not a match", () => {
     setLocale("en");
     expect(nationsInWords({ home: "Czech Republic", away: "Congo DR" })).toEqual({

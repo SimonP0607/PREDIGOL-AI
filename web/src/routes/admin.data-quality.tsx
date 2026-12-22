@@ -15,23 +15,10 @@ import { DATA_MODE } from "@/lib/api/mode";
 import { DemoRegion } from "@/components/system/DataSources";
 import { DataQualityLive } from "@/live/DataQualityLive";
 import { dateTimeOf, pct } from "@/lib/format";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/data-quality")({
-  head: () => ({
-    meta: [
-      { title: "Data Quality · PrediGol Admin" },
-      {
-        name: "description",
-        content:
-          "Ingestion completeness, odds coverage, stale captures, provider errors and entity mapping gaps.",
-      },
-      { property: "og:title", content: "Data Quality · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Ingestion completeness and coverage monitoring for the football data pipeline.",
-      },
-    ],
-  }),
+  head: consoleTitled("dataQuality"),
   component: DataQualityRoute,
 });
 

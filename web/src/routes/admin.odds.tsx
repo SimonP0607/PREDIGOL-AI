@@ -28,23 +28,10 @@ import { EMPTY, num, pct, timeOf } from "@/lib/format";
 import { formatOdds } from "@/lib/i18n/format";
 import { useSortable } from "@/hooks/useSortable";
 import type { ValueRow } from "@/types/domain";
+import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/odds")({
-  head: () => ({
-    meta: [
-      { title: "Odds Intelligence · PrediGol Admin" },
-      {
-        name: "description",
-        content:
-          "Price capture, consensus construction and market movement across tracked bookmakers.",
-      },
-      { property: "og:title", content: "Odds Intelligence · PrediGol Admin" },
-      {
-        property: "og:description",
-        content: "Price capture, overround removal, movement and near-close snapshots.",
-      },
-    ],
-  }),
+  head: consoleTitled("odds"),
   component: RouteComponent,
 });
 
