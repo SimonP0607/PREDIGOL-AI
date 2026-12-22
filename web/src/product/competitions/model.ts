@@ -1,8 +1,8 @@
 /**
- * What a competition's page shows (plan PM, PM-09-04; UX-178): each tab by the level of ITS OWN data in C-16, never by the summary
- * (section 4 of the plan: «ninguna pantalla decide con el resumen»). The calendar and the results are always there; the tables and
- * the leaders need the base data (events and line-ups) above level D, and data to show. Without C-16 (`FBI_AVAILABILITY` off) the
- * page shows what the routes it reads have, as every page did before the matrix.
+ * What a competition's page shows (plan PM, PM-09-04; UX-178): each tab by ITS OWN data, never by the summary of C-16 (section 4 of the
+ * plan: «ninguna pantalla decide con el resumen»). The calendar and the results are always there; the tables and the leaders, when there
+ * is one. The base data (events and line-ups) at level D only says what a competition with none does not offer: until IA-513 it hid them,
+ * and on 22-dec-2026 the page wrote «no ofrece la tabla» of 14 competitions that had one (ten leagues and four cups), up to date.
  */
 import type {
   CompetitionAvailability,
@@ -40,17 +40,22 @@ export function newestSeason(
 
 export function competitionModules(
   c: CompetitionAvailability | null | undefined,
-  has: { table: boolean; leaders: boolean },
+  has: {
+    table: boolean;
+    leaders: boolean;
+    /** The leaders are still on their way: nothing is said of them yet. */
+    leadersPending?: boolean;
+  },
 ): CompetitionModules {
   const base = familyLevel(c, "base");
   const limited = base === "D";
   const tabs: CompetitionTab[] = [];
   const notOffered: CompetitionModules["notOffered"] = [];
-  if (has.table && !limited) tabs.push("table");
+  if (has.table) tabs.push("table");
   else if (limited) notOffered.push("table");
   tabs.push("calendar");
-  if (has.leaders && !limited) tabs.push("leaders");
-  else if (limited) notOffered.push("leaders");
+  if (has.leaders) tabs.push("leaders");
+  else if (limited && !has.leadersPending) notOffered.push("leaders");
   if (c) tabs.push("coverage");
   return { tabs, notOffered, level: c ? c.summary : null, label: c ? c.summary_label : null };
 }
