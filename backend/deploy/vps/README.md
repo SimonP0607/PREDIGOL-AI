@@ -177,8 +177,9 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl status` / `health` | contenedores, versiones y veredicto del monitor / el monitor, ahora |
 | `predigolctl logs worker` | logs en vivo de un servicio |
 | `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
-| `predigolctl pitr status\|backup\|verify\|test` | el repositorio PITR |
+| `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
+| `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cuatro roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
 | `predigolctl secrets-export` | los secretos del servidor en un fichero cifrado con la clave pública del dueño; no imprime ningún valor |
 | `predigolctl alert-test` | un mensaje de prueba a tu Telegram, por el mismo camino que usan los avisos; dice qué bot lo envió y no imprime ningún token |
 | `predigolctl alert-drill --list\|KEY\|--all\|--healthchecks NAME\|--evidence` | un simulacro: el mensaje de un aviso (o de todos) a tu Telegram por el bot de verdad, sin que el problema sea cierto; lo lanza la sesión en la ventana y tú miras el teléfono (`docs/owner/SIMULACROS_AVISOS.md`) |
@@ -525,6 +526,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/predigolctl` | el mando |
 | `bin/backup.sh`, `restore-test.sh`, `raw-sync.sh`, `pitr.sh`, `pitr-enable.sh` | copias, PITR, sus pruebas y su activación |
 | `bin/secrets-export.sh` | los secretos del servidor en un fichero cifrado solo para el dueño (§7) |
+| `bin/rotate-db-passwords.sh` | contraseñas nuevas para los cuatro roles de la base (`docs/owner/SECRETS_AND_ROTATION.md`, «Contraseñas de la base») |
 | `bin/offsite-tiers.sh`, `r2-setup.sh`, `r2-lock-check.sh`, `r2-restore-drill.sh` | copias fuera: niveles, puesta en marcha, prueba de los candados y simulacro de restauración (en el portátil del dueño) |
 | `bin/prune.sh` | poda de imágenes y caché de Docker; volúmenes solo con nombre y confirmación |
 | `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |

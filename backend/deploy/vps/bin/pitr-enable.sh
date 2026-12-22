@@ -43,13 +43,6 @@ done
 
 conf="$PREDIGOL_ENV_FILE"
 KEYS=(PITR_S3_BUCKET PITR_S3_ENDPOINT PITR_S3_PORT PITR_S3_REGION PITR_S3_KEY PITR_S3_KEY_SECRET PITR_S3_PATH PITR_S3_URI_STYLE PITR_S3_VERIFY_TLS PITR_S3_CA_FILE)
-set_key() {  # set_key NAME VALUE in predigol.env (replace the line, or append it); the file keeps its owner and mode
-  local tmp  # (mktemp: mode 0600 - the file holds the database password and the cipher pass)
-  tmp="$(mktemp "$conf.new.XXXXXX")"
-  K="$1" V="$2" awk 'BEGIN { k = ENVIRON["K"]; v = ENVIRON["V"] } index($0, k "=") == 1 { print k "=" v; done = 1; next } { print } END { if (!done) print k "=" v }' "$conf" > "$tmp"
-  cat "$tmp" > "$conf"
-  rm -f "$tmp"
-}
 recreate_postgres() {  # recreate_postgres: the container is rebuilt from the env file as it is NOW; waits until it is healthy
   # lib.sh exported the values this process read at the start, and compose lets the environment win over --env-file: without
   # this the new settings would be ignored and the old ones used.
@@ -73,7 +66,7 @@ restore_settings() {  # restore_settings BACKUP_FILE: only PITR_S3_* go back to 
   local k line
   for k in "${KEYS[@]}"; do
     line="$(grep -m1 "^$k=" "$1" || true)"
-    set_key "$k" "${line#"$k"=}"
+    set_env_line "$k" "${line#"$k"=}"
   done
 }
 
@@ -150,16 +143,16 @@ cp -p "$conf" "$backup"
 put_back() { cat "$backup" > "$conf"; rm -f "$conf".new.*; }  # the file byte for byte as it was before this run
 # A write that fails half way (a full disk) must not leave a half-set PITR in the file: the next deploy would start PostgreSQL with it.
 trap 'trap - ERR; log "pitr-enable FAILED while writing $conf: putting it back as it was"; put_back; exit 1' ERR
-set_key PITR_S3_BUCKET "$R2_BUCKET"
-set_key PITR_S3_ENDPOINT "$HOST"
-set_key PITR_S3_PORT 443
-set_key PITR_S3_REGION auto
-set_key PITR_S3_KEY "$R2_PITR_ACCESS_KEY_ID"
-set_key PITR_S3_KEY_SECRET "$R2_PITR_SECRET_ACCESS_KEY"
-set_key PITR_S3_PATH /pitr
-set_key PITR_S3_URI_STYLE path
-set_key PITR_S3_VERIFY_TLS y
-set_key PITR_S3_CA_FILE "${R2_PITR_CA_FILE:-}"
+set_env_line PITR_S3_BUCKET "$R2_BUCKET"
+set_env_line PITR_S3_ENDPOINT "$HOST"
+set_env_line PITR_S3_PORT 443
+set_env_line PITR_S3_REGION auto
+set_env_line PITR_S3_KEY "$R2_PITR_ACCESS_KEY_ID"
+set_env_line PITR_S3_KEY_SECRET "$R2_PITR_SECRET_ACCESS_KEY"
+set_env_line PITR_S3_PATH /pitr
+set_env_line PITR_S3_URI_STYLE path
+set_env_line PITR_S3_VERIFY_TLS y
+set_env_line PITR_S3_CA_FILE "${R2_PITR_CA_FILE:-}"
 trap - ERR
 log "pitr-enable: predigol.env now archives to $R2_BUCKET/pitr (the previous file is $(basename "$backup")); recreating PostgreSQL"
 back_out() { log "pitr-enable FAILED at $1: putting the settings back"; put_back; recreate_postgres || log "pitr-enable: PostgreSQL is NOT healthy after the rollback - look at it now"; exit 1; }

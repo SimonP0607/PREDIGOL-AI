@@ -85,6 +85,28 @@ def test_without_a_bucket_pitr_is_not_configured(sb: Sandbox) -> None:
     assert result.returncode == 3 and "not configured" in result.stdout
 
 
+# ---- backup: full when it is asked for ---------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("args", "has_a_full", "today", "asked"),
+    [
+        (["full"], True, "2026-12-22T21:00:00Z", "full"),  # README: "predigolctl pitr backup full"
+        ([], True, "2026-12-22T21:00:00Z", "diff"),
+        ([], False, "2026-12-22T21:00:00Z", "full"),
+        ([], True, "2026-12-27T10:33:00Z", "full"),  # Sunday, the timer's
+    ],
+)
+def test_the_copy_is_full_when_it_is_asked_for_and_not_a_differential_one(
+    sb: Sandbox, args: list[str], has_a_full: bool, today: str, asked: str
+) -> None:
+    sb.set_docker(pg=PG, pitr={"stanza": True, "backups": [{"type": "full"}] if has_a_full else []})
+    result = sb.run("pitr.sh", "backup", *args, FAKE_NOW=today)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert sb.docker()["pitr"]["asked"] == [f"--type={asked}"]
+    assert f"pitr: {asked} backup done" in result.stdout
+
+
 # ---- recover: a failure half way says where everything is -------------------------------------------------------------------
 
 

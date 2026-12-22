@@ -13,6 +13,9 @@
 #   predigolctl incident list|show|note|severity|open|close ...   the incident register: causes, users affected, closing (bin/incident.sh)
 #   predigolctl pitr-enable /root/r2.env [--check-only] | --revert   switch point-in-time recovery on (or off): one planned
 #                                  restart of PostgreSQL (bin/pitr-enable.sh)
+#   predigolctl rotate-db-passwords [--check-only] | --from-file   new passwords for the four roles of the database, in one planned
+#                                  restart; none is typed or printed, and secrets-export comes after. --from-file: the roles get the
+#                                  ones predigol.env has, after a recovery to before a rotation (bin/rotate-db-passwords.sh)
 #   predigolctl secrets-export [--out DIR]   the server's secrets, encrypted with the owner's age PUBLIC key, in one file for
 #                                  the password manager and the offline copy (bin/secrets-export.sh); no value is printed
 #   predigolctl alert-test         one test message to the owner's Telegram, through the function every alert uses (bin/alert-test.sh);
@@ -164,6 +167,7 @@ case "${1:-}" in
   pitr) shift; exec "$BIN/pitr.sh" "$@" ;;
   incident) shift; exec "$BIN/incident.sh" "$@" ;;
   pitr-enable) shift; exec "$BIN/pitr-enable.sh" "$@" ;;
+  rotate-db-passwords) shift; exec "$BIN/rotate-db-passwords.sh" "$@" ;;
   secrets-export) shift; exec "$BIN/secrets-export.sh" "$@" ;;
   alert-test) shift; exec "$BIN/alert-test.sh" "$@" ;;
   alert-drill) shift; exec "$BIN/alert-drill.sh" "$@" ;;

@@ -88,33 +88,36 @@ siguiente inicio de sesión, porque es obligatorio para SUPER_ADMIN. Una restaur
 restaura (por eso va en `secrets-export`); si se perdiera, el remedio es este mismo procedimiento y lo único que se pierde son los segundos
 factores.
 
-**Contraseñas de la base.** Son cuatro (`postgres`, `fbi`, `predigol_worker`, `predigol_api`) y las cuatro están en
-`predigol.env`. El `docker-compose.yml` entrega cada una **dos veces**: a quien se conecta con ella (la URL de la API,
-del worker o de `ops`) y al propio servicio `postgres` (`POSTGRES_PASSWORD` y `PREDIGOL_DB_*_PASSWORD`), que solo las
-lee cuando el volumen es nuevo. Es a propósito: un servidor nuevo, o una recuperación desde cero, nace con las
-contraseñas que el fichero tiene en ese momento. La consecuencia es que **cambiar una en el fichero cambia la receta del
-contenedor `postgres`**: el siguiente `predigolctl up` o `deploy` recrea PostgreSQL (del orden de un minuto en el que
-las peticiones que necesitan la base fallan; la API se reconecta sola) además de recrear a quien usa ese rol. No basta
-con "recrear la API", y por eso se planifica como un paso propio, con aviso al dueño, y en este orden:
+**Contraseñas de la base.** Son cuatro (`postgres`, `fbi`, `predigol_worker`, `predigol_api`), las cuatro están en `predigol.env` y se
+cambian juntas, con un solo mandato:
 
-1. se para a quien usa el rol (el worker, si es `predigol_worker`);
-2. `ALTER ROLE` con la contraseña nueva, con la base viva (el único momento en que se puede);
-3. se cambia esa línea de `predigol.env` (con copia fechada del fichero antes);
-4. se recrea `postgres` desde el fichero y después el servicio que usa el rol;
-5. se comprueba: el rol entra con la nueva, la antigua se rechaza y `predigolctl up` ya no quiere recrear nada.
+1. `predigolctl rotate-db-passwords --check-only`: dice si se puede; no cambia nada;
+2. `predigolctl rotate-db-passwords`: las cambia;
+3. `predigolctl secrets-export` (ver «Copia de los secretos»).
 
-Para `predigol_worker` está empaquetado y ensayado (paquete S1.e del plan de seguridad: `step_precheck.sh`,
-`step_apply.sh`, `step_verify.sh`, `step_revert.sh` y `step_cleanup.sh`): la contraseña nueva se genera en el
-servidor, la base recibe solo su verificador SCRAM, nadie la teclea ni la ve, y si algo falla vuelve a la antigua. No
-se hace a mano con `\password` y `nano`: la contraseña pasaría por una pantalla, un historial de terminal o un
-portapapeles.
+Las contraseñas nuevas se generan en el servidor y la base recibe solo sus verificadores SCRAM: nadie las teclea ni las ve. Es un corte
+planeado, fuera de partidos y con aviso al dueño: PostgreSQL se recrea una vez (del orden de un minuto en el que las peticiones que
+necesitan la base fallan) y después la API, el worker y el messenger (unos 15 segundos de 502). Antes de tocar nada comprueba que no hay un
+despliegue en marcha, partidos en juego (`ROTATE_ALLOW_LIVE=<motivo>` lo permite y queda anotado) ni un comando suelto usando la base, y que
+la base acepta las cuatro contraseñas del fichero y ninguna otra. Al terminar prueba que cada rol entra con la nueva y que la antigua se
+rechaza. Si algo falla, o la sesión se corta a medias, todo vuelve a como estaba: los roles, el fichero byte a byte y los servicios. Lo que
+fue diciendo queda en `state/rotate-db-passwords.log`, sin ningún valor. No deja ninguna copia fechada de `predigol.env`.
 
-Si se restaura PITR a un punto **anterior** a una rotación, el rol vuelve con la contraseña antigua mientras el
-fichero tiene la nueva y el servicio que lo usa no entra. Se detecta con `step_verify.sh` (o con cualquier login de
-prueba) y se arregla dándole otra vez al rol la contraseña que tiene el fichero. Una recuperación desde cero no tiene
-ese problema: toma las contraseñas del fichero.
+PostgreSQL se recrea porque el `docker-compose.yml` entrega cada contraseña **dos veces**: a quien se conecta con ella (la URL de la API,
+del worker o de `ops`) y al propio servicio `postgres` (`POSTGRES_PASSWORD` y `PREDIGOL_DB_*_PASSWORD`), que solo las lee cuando el volumen es
+nuevo. Es a propósito: un servidor nuevo, o una recuperación desde cero, nace con las contraseñas que el fichero tiene en ese momento. La
+consecuencia es que cambiar una en el fichero cambia la receta del contenedor, y el siguiente `predigolctl deploy` lo reiniciaría sin que nadie
+lo haya previsto. Con `predigolctl rotate-db-passwords --keep-postgres` ese reinicio se deja a `bin/pitr-enable.sh`, cuando es lo que viene
+justo detrás: un corte y no dos.
 
-Las copias fechadas de `predigol.env` guardan la contraseña antigua (ya muerta) y todos los demás secretos vivos del
+No se hace a mano con `\password` y `nano`: la contraseña pasaría por una pantalla, un historial de terminal o un portapapeles.
+
+Si se restaura PITR a un punto **anterior** a una rotación, los roles vuelven con las contraseñas antiguas mientras el fichero tiene las
+nuevas, y nadie entra. `predigolctl pitr recover` lo arregla solo, antes de arrancar los servicios. A mano, y sin reiniciar nada:
+`predigolctl rotate-db-passwords --from-file`, que les da a los roles las contraseñas que tiene el fichero. Una recuperación desde cero no
+tiene ese problema: toma las del fichero.
+
+Las copias fechadas de `predigol.env` que dejan otros cambios guardan contraseñas antiguas (ya muertas) y todos los demás secretos vivos del
 fichero: se borran con las demás copias `.bak`, con el OK del dueño.
 
 **Cifrado del PITR (`PITR_CIPHER_PASS`).** Un repositorio no cambia de clave. Para rotarla:
@@ -124,8 +127,8 @@ fichero: se borran con las demás copias `.bak`, con el OK del dueño.
    se hace con aviso al dueño;
 3. `predigolctl pitr init && predigolctl pitr backup`.
 
-Hoy no hay paquete para esto (solo hace falta si la frase se filtra): si llega el caso, se prepara y se ensaya como el de la contraseña
-de `predigol_worker`, para que la frase nueva no pase por una pantalla. La frase antigua se guarda hasta que caduquen las copias del
+Hoy no hay paquete para esto (solo hace falta si la frase se filtra): si llega el caso, se prepara y se ensaya como el de las contraseñas
+de la base, para que la frase nueva no pase por una pantalla. La frase antigua se guarda hasta que caduquen las copias del
 repositorio antiguo (4 completas, ≈ 4 semanas): mientras tanto se conserva también el fichero cifrado de `secrets-export` que la lleva.
 Solo entonces se borra esa ruta en R2.
 

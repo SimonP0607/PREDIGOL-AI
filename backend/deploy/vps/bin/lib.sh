@@ -54,6 +54,16 @@ psql_q() {
     -c "SET default_transaction_read_only = on" -c "$1" < /dev/null | tail -n 1
 }
 
+# One line of predigol.env: replaced, or added at the end. The file keeps its owner and its mode, and the value travels in the environment, never on a command line.
+set_env_line() {  # <NAME> <value>
+  local tmp  # (mktemp: mode 0600 - the file holds every password of the server)
+  tmp="$(mktemp "$PREDIGOL_ENV_FILE.new.XXXXXX")"
+  K="$1" V="$2" awk 'BEGIN { k = ENVIRON["K"]; v = ENVIRON["V"] } index($0, k "=") == 1 { print k "=" v; done = 1; next } { print } END { if (!done) print k "=" v }' \
+    "$PREDIGOL_ENV_FILE" > "$tmp"
+  cat "$tmp" > "$PREDIGOL_ENV_FILE"
+  rm -f "$tmp"
+}
+
 # What the worker and the API may do in the database (db/grants.sql), applied as the owner. Idempotent.
 # The file travels through stdin, from the checkout: the container's copy is a bind mount of ONE file, which keeps pointing at the
 # inode it was started with, and `git checkout` replaces the file (a new inode) - so after a deploy the container still showed the

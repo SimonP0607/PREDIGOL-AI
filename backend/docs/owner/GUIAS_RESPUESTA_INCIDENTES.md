@@ -206,10 +206,11 @@ reiniciar nada: reiniciar la base corta a todos.
    Hasta S8: si alguien pidió borrar su cuenta en la ventana perdida, rehaz el borrado y anótalo en la bitácora.
 6. `predigolctl up`, `systemctl start predigol-health.timer`.
 
-**Después de restaurar a un punto anterior a una rotación de contraseña:** el rol de la base vuelve con la contraseña
+**Después de restaurar a un punto anterior a una rotación de contraseña:** los roles de la base vuelven con la contraseña
 antigua mientras el fichero de entorno tiene la nueva, y la API o el worker no entran («password authentication failed»).
-No lo arregles con `ALTER ROLE` a mano: la contraseña pasaría por tu pantalla o tu historial. Pide el guion al asistente
-(SECRETS_AND_ROTATION.md, «Contraseñas de la base»).
+`pitr recover` lo arregla solo. Si aun así lo ves: `predigolctl rotate-db-passwords --from-file` les da a los roles las
+contraseñas del fichero, sin reiniciar nada. No lo arregles con `ALTER ROLE` a mano: la contraseña pasaría por tu pantalla
+o tu historial.
 
 **Cómo sé que terminó:** `predigolctl health` sin problemas y llegan los `[recuperado]`; la revisión del esquema y las
 cifras clave cuadran con el último volcado (Anexo A10 y `jq '{alembic_revision, counts_after}'
@@ -418,7 +419,7 @@ momento, y hay que ponerlo enseguida o te quedas sin avisos.
 | Claves de Anthropic y de Exa | Su consola → API keys → desactivar la de Claude (Disable; nunca Delete) y revocar la de Exa | La IA | `app.env` y recrear API y worker (SECRETS_AND_ROTATION.md, «Claves de Anthropic y de Exa») | Su consola de uso y costes |
 | DSN de Sentry | Sentry → Settings → Projects → el proyecto → Client Keys → desactivar esa clave | Los avisos de errores de la aplicación | SECRETS_AND_ROTATION.md, «Sentry» | Sentry: el proyecto, por eventos que no esperabas |
 | Tokens de R2 (copias, PITR, lectura) | Cloudflare → R2 → Manage API tokens → revocar | Copias o PITR hasta tener el nuevo | SECRETS_AND_ROTATION.md, «Tokens de R2» | Cloudflare: métricas del cubo y registro de auditoría de la cuenta |
-| Contraseñas de la base | No se revocan: se cambian en la base | El rol cambiado, hasta recrear su servicio | `predigol_worker`: paquete S1.e. Las demás, con aviso (SECRETS_AND_ROTATION.md) | La base no tiene puerto público: solo importa si hubo acceso al servidor (Guía 5) |
+| Contraseñas de la base | No se revocan: se cambian en la base | La base, cerca de un minuto, y la API unos segundos más | `predigolctl rotate-db-passwords`, las cuatro a la vez (SECRETS_AND_ROTATION.md, «Contraseñas de la base») | La base no tiene puerto público: solo importa si hubo acceso al servidor (Guía 5) |
 | `FBI_AUTH_SECRET_KEY` | Se rota | Los segundos factores de todos | SECRETS_AND_ROTATION.md: `mfa-reset --all` | Solo importa con acceso a la base (Guía 5) |
 | `PITR_CIPHER_PASS` | Se rota | Nada | Ruta nueva y frase nueva (SECRETS_AND_ROTATION.md, «Cifrado del PITR») | Solo importa con acceso al cubo (token de R2) |
 | Clave privada `age` | Se genera otra | Copias futuras, hasta poner la pública nueva | SECRETS_AND_ROTATION.md, «Clave `age`» | Solo importa con acceso a los volcados de R2 |
