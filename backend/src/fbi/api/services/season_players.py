@@ -46,6 +46,7 @@ from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.center import leader_name
+from fbi.api.services.player_appearances import season_count
 from fbi.api.services.player_matches import season_firsts
 from fbi.api.switches import profiles_on
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
@@ -274,7 +275,7 @@ def load(conn: Conn, competition_id: int, season: int | None) -> Season:
     first = season_firsts(conn, cs)
     conn.execute("SET LOCAL jit = off")  # some thirty sums over a few thousand sheets: compiling them costs more than adding them
     rows = fetch_all(conn, SUMS_SQL, {"cs": cs, "now": _now(), **{f"first_{c}": first.get(c) for _, c in COUNTS}})
-    count, _newest = season_leaders.read(conn, cs)
+    count, _newest = season_count(conn, cs)
     given = {m for m, kind in COUNTED if count.given(kind)}
     tallies = {i: t for t in count.players.values() for i in t.ids}
     men: dict[season_leaders.Key, list[Mapping[str, Any]]] = defaultdict(list)

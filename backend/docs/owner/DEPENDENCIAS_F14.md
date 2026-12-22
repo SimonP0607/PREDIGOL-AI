@@ -78,6 +78,10 @@ Lo que **no** se pudo hacer en el entorno de pruebas fue construir la imagen de 
   no afectan a producción.
 * **La web** ya estaba fijada: `bun.lock` y `bun install --frozen-lockfile`.
 
+**Caddy es otro caso, y desde SEG-015 está fijado** por versión y huella en `deploy/vps/docker-compose.yml`. No se construye aquí: Docker usa la imagen
+que ya tiene y un despliegue no la vuelve a bajar. Con la etiqueta `2-alpine` seguía en la 2.11.7 de octubre cuando ya existían la 2.11.8 y la
+2.11.9 (noviembre de 2026), y nada lo decía. Ahora Dependabot propone cada versión nueva.
+
 ## 7. Decisión 24 (tuya): ¿fijar también las imágenes base?
 
 * **a) Dejarlas como están (lo que recomiendo).** Reciben los parches de seguridad sin que nadie haga nada y los saltos de versión

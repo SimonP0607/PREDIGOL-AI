@@ -66,6 +66,8 @@ IMPORTS: dict[str, dict[str, str]] = {
     "fbi.knowledge": {
         "api/services/center.py": "the page of a competition (IA-503): who has scored, assisted and been booked in the season, counted from its "
                                   "finished matches by the pure reading of the events (fbi.knowledge.season_leaders); it writes nothing",
+        "api/services/player_appearances.py": "the page of a player and the squad of a club (UX-379): his goals, assists and cards are what each match "
+                                              "tells, by the rule of the competition's page (fbi.knowledge.season_leaders); it writes nothing",
         "api/services/season_players.py": "«Jugadores» (UX-373): the goals, the assists and the yellow cards of the season's players are the count "
                                           "of the competition's page (fbi.knowledge.season_leaders); it writes nothing",
         "api/services/knowledge.py": "the page of a match: only the pure layers (the names of the layers, the version of the rules, the wait "

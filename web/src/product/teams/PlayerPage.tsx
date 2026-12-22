@@ -298,24 +298,27 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const onTarget = season ? figureOf(season, "shots_on_target") : null;
   const keeper = season && sheet && positionKey(d.player.position) === "Goalkeeper";
   const saved = keeper ? (ratioOf(season, "save_pct")?.value ?? null) : null;
+  const conceded = keeper ? (figureOf(season, "goals_conceded")?.total ?? null) : null;
+  const saves = keeper ? (figureOf(season, "saves")?.total ?? null) : null;
+  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero»
   const figures = [
     { key: "apps", value: fmtInt(s.apps) },
     { key: "starts", value: fmtInt(s.starts) },
     { key: "minutes", value: fmtInt(s.minutes) },
     { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
     // a goalkeeper's own four (UX-358): his goals and shots would be four zeros
-    ...(keeper
+    ...(keeper && (saves !== null || conceded !== null)
       ? [
-          { key: "saves", value: fmtInt(figureOf(season, "saves")?.total ?? null) },
-          { key: "conceded", value: fmtInt(figureOf(season, "goals_conceded")?.total ?? null) },
-          { key: "savePct", value: saved !== null ? localPct(saved / 100, 0) : "—" },
+          ...(saves !== null ? [{ key: "saves", value: fmtInt(saves) }] : []),
+          { key: "conceded", value: fmtInt(conceded) },
+          ...(saved !== null ? [{ key: "savePct", value: localPct(saved / 100, 0) }] : []),
           { key: "cleanSheets", value: fmtInt(sheetSum(sheet.matches).cleanSheets) },
         ]
       : [
           { key: "goals", value: fmtInt(s.goals) },
           { key: "assists", value: fmtInt(s.assists) },
         ]),
-    ...(season && !keeper
+    ...(season && !keeper && (shots?.total ?? null) !== null
       ? [
           { key: "shots", value: fmtInt(shots?.total ?? null) },
           { key: "onTarget", value: fmtInt(onTarget?.total ?? null) },
@@ -348,7 +351,12 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         )
       }
     >
-      <dl className={cn("grid gap-2", season ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6")}>
+      <dl
+        className={cn(
+          "grid gap-2",
+          figures.length > 6 ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6",
+        )}
+      >
         {figures.map((f) => (
           <div
             key={f.key}
@@ -449,13 +457,17 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   const [n, setN] = useState<5 | 10>(10);
   const every = usePlayerSheetAll(playerId).data?.data ?? null;
   const all = every && isAll(every) && every.matches.length > 0 ? every : null;
-  const shots = all ? shotPoints(all, n) : null;
+  // without one sheet of the provider among them (UX-379), his minutes and his goals: a chart of shots would be empty
+  const latest = all ? shotPoints(all, n) : null;
+  const shots = latest?.some((p) => p.shots !== null) ? latest : null;
   // what came to his goal, in place of the shots he does not take (UX-358)
-  const kept = all && positionKey(d.player.position) === "Goalkeeper" ? keeperPoints(all, n) : null;
+  const goal = all && positionKey(d.player.position) === "Goalkeeper" ? keeperPoints(all, n) : null;
+  const kept = goal?.some((p) => p.saves !== null || p.conceded !== null) ? goal : null;
   const keptSum = all && kept ? sheetSum(all.matches.slice(0, n)) : null;
   const points = formPoints(d.matches.data ?? [], n);
-  if (!shots && points.length === 0) return null;
-  const sum = shots ? shotSummary(shots) : formSummary(points);
+  if (!shots && !kept && points.length === 0) return null;
+  const drawn = shots ?? (kept ? latest : null);
+  const sum = drawn ? shotSummary(drawn) : formSummary(points);
   const shotSum = shots ? shotSummary(shots) : null;
   const line = [
     t("playerprofile.formAll"),
@@ -518,10 +530,12 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
         {kept ? (
           <>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
-              {t("playerprofile.legendSaves")}
-            </li>
+            {kept.some((p) => p.saves !== null) ? (
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden className="h-3 w-3 rounded-sm bg-positive" />
+                {t("playerprofile.legendSaves")}
+              </li>
+            ) : null}
             <li className="flex items-center gap-1.5">
               <span aria-hidden className="h-3 w-3 rounded-sm bg-foreground" />
               {t("playerprofile.legendConceded")}

@@ -73,9 +73,11 @@ export function SquadTable({
       })),
     [players, col],
   );
-  // a league without figures per player: only who they are, never a column of zeros
+  // without a match of anyone, only who they are; and a column nobody has a figure in is left out (UX-379), never drawn as zeros
   const measured = players.some((p) => p.apps > 0);
-  const columns = measured ? SORTS : [];
+  const columns = measured
+    ? SORTS.filter((c) => players.some((p) => squadFigure(p, c) !== null))
+    : [];
   return (
     <table className="w-full table-fixed border-collapse text-sm" data-testid="squad-table">
       <colgroup>

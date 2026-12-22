@@ -12,6 +12,7 @@ from fbi.api.app import create_app
 from fbi.api.contracts.player_matches import PLAYER_MATCHES_VERSION, PlayerMatchesOut, SheetMatch
 from fbi.api.problem import ApiError
 from fbi.api.services import player_matches as svc
+from fbi.api.services.player_appearances import FIGURES, Appearance
 
 KICKOFF = datetime(2034, 5, 1, 18, tzinfo=UTC)
 
@@ -20,10 +21,15 @@ def row(**given: Any) -> dict[str, Any]:
     out: dict[str, Any] = dict.fromkeys(svc.STATS_COLUMNS)
     out.update(fixture_id=7, kickoff_at=KICKOFF, team_side="away", minutes=90, started=True, is_captain=False, rating=7.25, detailed=True,
                team_id=1, team_name="Club A", team_provider_id=11, team_logo=None, opponent_id=2, opponent_name="Club B",
-               opponent_provider_id=12, opponent_logo=None, goals_home=0, goals_away=2, cs_id=5, season=2034, competition_id=3,
-               competition_name="Copa A", competition_country="Colombia")
+               opponent_provider_id=12, opponent_logo=None, goals_home=0, goals_away=2)
     out.update(given)
     return out
+
+
+def his(**told: int | None) -> Appearance:
+    return Appearance(fixture_id=7, player=9, side="away", kickoff_at=KICKOFF, started=True, minutes=90, sheet=True, rating=7.25,
+                      figures={**dict.fromkeys(FIGURES), **told}, cs_id=5,
+                      row={"season": 2034, "competition_id": 3, "competition": "Copa A", "country": "Colombia"})
 
 
 class NoDatabase:
@@ -36,11 +42,18 @@ def test_the_contract_names_the_competition_only_with_all() -> None:
     assert PlayerMatchesOut.model_fields["scope"].default == "season"
     assert SheetMatch.model_fields["competition"].default is None and SheetMatch.model_fields["season"].default is None
     figures = svc.figures_of(row(), None, True, {})
-    labelled = svc._match(row(), figures, labelled=True)
+    labelled = svc._match(his(), row(), figures, labelled=True)
     assert labelled.competition is not None and (labelled.competition.id, labelled.competition.name) == (3, "Copa A")
     assert labelled.season == 2034 and labelled.venue == "away" and labelled.result == "W" and labelled.goals_for == 2
-    plain = svc._match(row(), figures)
+    plain = svc._match(his(), row(), figures)
     assert plain.competition is None and plain.season is None, "the list of one competition season: the one shown"
+
+
+def test_the_goals_and_the_cards_are_what_the_match_tells() -> None:
+    sheet = svc.figures_of(row(goals=1, passes_total=20, shots_total=3), None, True, {"goals": KICKOFF, "assists": KICKOFF})
+    assert (sheet["goals"], sheet["assists"]) == (1.0, 0.0)
+    got = svc.with_told(sheet, his(goals=2, assists=None, yellow_cards=1))
+    assert (got["goals"], got["assists"], got["yellow_cards"], got["shots_total"]) == (2.0, 0.0, 1.0, 3.0), "what it does not tell is the sheet's"
 
 
 @pytest.mark.parametrize("given", [{"competition_id": 3}, {"season": 2034}, {"competition_id": 3, "season": 2034}])
