@@ -5,6 +5,8 @@ league_id: 94
 competition: Primeira Liga
 country: Portugal
 version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-492, 22-dic-2026): art. 18.3 makes only the head-to-head goal difference wait for both matches, and the schema of v1 could not say it. The rest is v1's."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

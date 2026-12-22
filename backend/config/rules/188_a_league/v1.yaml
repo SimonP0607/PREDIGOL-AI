@@ -4,6 +4,8 @@ league_id: 188
 competition: A-League
 country: Australia
 version: 1
+state: retired
+retired_reason: "The provider files the elimination finals as «Quarter-finals», a label it did not have: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

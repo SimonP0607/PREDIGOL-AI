@@ -1,0 +1,156 @@
+# League Cup: EFL Cup, sponsored as Carabao Cup (provider league 48), season 2026/27 (provider season key 2026). EFL Cup Rules 2026/27
+# (master version linked from efl.com/documents/efl-cup-rules, server date 09-07-2026): rules 3, 4.4, 12.3-12.5 and 20.3; clubs per
+# round and draw conditions from the EFL's own 2026/27 announcements. Parameters only; the text is not reproduced.
+# Rounds one to five: one match, penalties straight after 90 minutes. Semi-finals: two legs. Extra time only in the second leg of the
+# semi-finals and in the final, then penalties. No away-goals rule and no replays.
+# The provider's labels were matched by date and number of clubs: "Round of 128" is Round One, "Round of 64" Round Two, "Round of 32"
+# Round Three, "Round of 16" Round Four, "Quarter-finals" Round Five.
+schema: competition-rules/1
+league_id: 48
+competition: League Cup
+country: England
+version: 1
+seasons: [2026]
+sources:
+  - publisher: The English Football League
+    title: EFL Cup Rules 2026/27 (Carabao Cup Rules, master version)
+    url: https://images.gc.eflservices.co.uk/Carabao+Cup+Rules+26.27+MASTER+VERSION.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: rules 1, 2.2, 3.1-3.5 (with guidance), 4.3, 4.4, 5.3, 5.4, 8.2, 12.3-12.5, 20.3
+    sha256: 3ee149d44017142442cc63a2559f2b2858dcb862407523bc0c3bd6efb455c439
+  - publisher: The English Football League
+    title: Carabao Cup 2026/27 Preliminary Round draw
+    url: https://www.efl.com/news/2026/june/03/carabao-cup-2026-27-preliminary-round-draw/
+    published: 2026-06-03
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (clubs entering at each round, regional draws)
+  - publisher: The English Football League
+    title: Carabao Cup Round Three draw details
+    url: https://www.efl.com/news/2026/august/25/carabao-cup-round-three-draw-details/
+    published: 2026-08-25
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (conditions of the Round Three and Round Four draws)
+  - publisher: The English Football League
+    title: Carabao Cup 2026/27 - Key Information
+    url: https://www.efl.com/news/2026/august/06/carabao-cup-2026-27---key-information-/
+    published: 2026-08-06
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (dates of the rounds, rule changes of the season)
+  - publisher: The English Football League
+    title: Rochdale beat Tranmere on penalties to reach Carabao Cup first round
+    url: https://www.efl.com/news/2026/august/01/rochdale-edge-dramatic-shoot-out-at-prenton-park-to-reach-carabao-cup-first-round/
+    published: 2026-08-01
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (a level Preliminary Round tie; used in gaps only)
+  - publisher: The English Football League
+    title: About the Carabao Cup
+    url: https://www.efl.com/competitions/carabao-cup/about-the-carabao-cup/
+    checked_at: 2026-12-21
+    applies_to: undated description of the competition (used in gaps only)
+tournaments:
+  - key: cup
+    name: EFL Cup 2026/27
+    note: "The 72 EFL clubs and the 20 of the Premier League: a preliminary round (rule 3.2), five rounds, semi-finals and final. Rule 3.3: in rounds one to five the club drawn first is at home."
+    phases:
+      - key: preliminary_round
+        name: Preliminary Round
+        format: knockout
+        rounds: ["Preliminary Round"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "Rule 3.2: called by the Management Committee to fit the number of clubs in Round One. In 2026/27 the two clubs promoted from the National League and the 21st and 22nd of League Two 2025/26, drawn at random."
+        note: "2 ties. Rule 12.4 (no extra time, then penalties) names rounds one to five only, so what decides a level tie is not coded (see gaps)."
+      - key: round_one
+        name: Round One
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 70
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw in a Northern and a Southern section: the 2 preliminary winners and the other 68 EFL clubs; club drawn first at home (rule 3.3)."
+        note: "35 ties: the provider's label says 128, the round has 70 clubs. Rule 12.4: no extra time."
+      - key: round_two
+        name: Round Two
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 46
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw in a Northern and a Southern section: the 35 winners and the 11 Premier League clubs not in UEFA competitions; club drawn first at home (rule 3.3)."
+        note: "23 ties: the provider's label says 64, the round has 46 clubs. Rule 12.4: no extra time."
+      - key: round_three
+        name: Round Three
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The 23 winners and the 9 Premier League clubs in UEFA competitions, no longer by region. The 8 of the Champions League and Europa League cannot meet; a pre-draw sets whether each is at home. The other eight ties are drawn freely (EFL, 25 August 2026)."
+        note: "16 ties over two weeks. Rule 12.4: no extra time."
+      - key: round_four
+        name: Round Four
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 16 winners without conditions (EFL, 25 August 2026); club drawn first at home (rule 3.3)."
+        note: "Rule 12.4: no extra time."
+      - key: round_five
+        name: Round Five (Quarter-Finals)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 8 winners; club drawn first at home (rule 3.3)."
+        note: "Rule 12.4: no extra time in round five either."
+      - key: semi_finals
+        name: Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "Draw of the 4 winners; first leg at the club drawn first, second leg at the club drawn second (rule 3.4)."
+        note: "Rule 12.5: aggregate level after 90 minutes of the second leg, an extra half hour, then penalties; the rules have no away-goals criterion."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a neutral ground fixed by the Management Committee (rule 3.5)."
+        note: "Rule 12.5: an extra half hour, then penalties. Label expected, not yet used by the provider (21 March 2027)."
+gaps:
+  - topic: playoff
+    reason: "How a level Preliminary Round tie is decided is not in the rules: 12.4 names rounds one to five and 12.5 the semi-finals and final. The EFL reported that Rochdale beat Tranmere Rovers on penalties on 1 August 2026: that is a result, not the rule, so nothing is coded."
+  - topic: format
+    reason: "Rule 4.4 exempts at most eight clubs in UEFA competitions until round three, but the EFL announced nine for 2026/27, hence the preliminary round: the clubs per round follow the announcement of 3 June 2026. The guidance to rules 3.1 and 3.2 still describes 2024/25 and 2025/26. The label 'Final' is expected, not seen."
+  - topic: seeding
+    reason: "Each round is a draw made by the Management Committee (rule 3.1), which can add conditions (rule 4.3); no bracket is fixed, so none is coded."
+  - topic: continental
+    reason: "Rule 20.3 mentions qualifying for a UEFA competition through the cup without naming it. The EFL's 'About the Carabao Cup' page says Europa League; the UEFA access list, which decides it, was not read. Not coded."
+notes:
+  - "Rule 5.3: a club that cannot fulfil a match before the next round can be made to forfeit it, with a bye for the opponent."
+  - "Rule changes of 2026/27 (EFL, 6 August 2026) are about players who change club and loan players; none is about format or tie rules."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

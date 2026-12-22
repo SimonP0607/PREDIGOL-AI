@@ -1,0 +1,136 @@
+# Belgian Cup, the Croky Cup (provider league 147 «Cup»), season 2026/27 (provider season key 2026). KBVB, Bondsreglement, Boek B, Titel 7 -
+# Competities (file of 11-08-2026, the one in force on 22-12-2026): chapter 3.2, arts. B7.52-B7.59, and art. B7.25. Parameters only; the text
+# is not reproduced.
+# From its fourth matchday (speeldag) on, every tie is one match with extra time and then penalties, except the semi-finals: home and away,
+# goals of both matches, extra time, penalties. No away-goals rule.
+# The provider's labels were matched by date and number of ties: "Round of 64" is speeldag 6, the 1/32 finals (16 ties, 26-27 September
+# 2026), "Round of 32" the 1/16 finals, "Round of 16" the 1/8 finals. Its 48 teams are the 32 clubs of speeldag 6 and the 16 of division 1A
+# that enter in the 1/16 finals.
+schema: competition-rules/1
+league_id: 147
+competition: Cup
+country: Belgium
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement, Boek B, Titel 7 - Competities
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_B_Titel_7_Competities.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (version in force; its clubs per matchday are those of the 2026/27 calendar)
+    articles: arts. B7.15, B7.25, B7.52-B7.59
+    edition: file of 11-08-2026
+    sha256: 3c59053f17f4b66587871c6e15c85da2f3b2790c3b9f5286d9b8204d7c5db3b6
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Croky Cup 2026-2027 (calendar of the first six matchdays, draw of 24 June 2026)
+    url: https://cdn.uc.assets.prezly.com/e823dd77-a0b5-45db-930a-70a0e77b5da2/-/inline/no/Croky%20Cup%202026-2027.pdf
+    published: 2026-06-24
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (clubs entering at each matchday, speeldag 6)
+    sha256: 17f27086f5a04b4702c04fad26df302d3cce18107711478c8fb410fc212a95b6
+  - publisher: Pro League
+    title: Croky Cup krijgt prominente plaats in kalender van 2026-2027
+    url: https://www.proleague.be/nieuws/croky-cup-krijgt-prominente-plaats-in-kalender-van-2026-2027
+    published: 2026-09-01
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates of the rounds)
+  - publisher: Pro League
+    title: "Heist ontvangt Antwerp, Beerschot loot Anderlecht: dit zijn de affiches van de 1/16e finales"
+    url: https://www.proleague.be/nieuws/heist-ontvangt-antwerp-beerschot-loot-anderlecht-dit-zijn-de-affiches-van-de-116e-finales
+    published: 2026-09-28
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (conditions of the draws of the 1/16 and 1/8 finals)
+  - publisher: Pro League
+    title: "De weg naar de Croky Cup-finale ligt vast: dit zijn de affiches van de kwartfinales"
+    url: https://www.proleague.be/nieuws/weg-naar-de-croky-cup-finale-ligt-vast
+    published: 2026-12-06
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (draw of the quarter-finals and semi-finals)
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement, Boek P (Pro League), v. 12/10/2026
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_P_proleague.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (version in force; used in gaps only)
+    articles: art. P7.89
+    sha256: 2c5dbb0f84bd1e1d1c930508009cbd97e64b016334ef8979eb720089b4868a7f
+tournaments:
+  - key: cup
+    name: Croky Cup 2026/27
+    note: "Art. B7.55: six matchdays, 1/16 to 1/4 finals, semi-finals and final. Up to the 1/4 finals the club drawn first is at home, but up to the 1/8 finals an amateur club drawn with a professional one is at home if its ground qualifies (note 4). No under-23 teams of professional clubs (art. B7.54)."
+    phases:
+      - key: speeldag_6
+        name: Speeldag 6 (1/32 finales)
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 19 winners of speeldag 5, the 11 clubs of division 1B and the 2 clubs promoted to 1A (art. B7.55, note 5), drawn on 24 June 2026 with the first five matchdays (art. B7.56)."
+        note: "16 ties, 26-27 September 2026: the provider's label says 64, the round has 32 clubs. Art. B7.55: extra time first, then penalties."
+      - key: zestiende_finales
+        name: 1/16 finales
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 16 winners and the other 16 clubs of division 1A, which could not be drawn against each other (Pro League, 28 September 2026)."
+        note: "16 ties, 16-18 October 2026. Art. B7.55."
+      - key: achtste_finales
+        name: 1/8 finales
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 16 winners; from this round on the clubs of 1A can meet each other (Pro League, 28 September 2026)."
+        note: "8 ties, 4-6 December 2026. Art. B7.55."
+      - key: kwartfinales
+        name: 1/4 finales
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Drawn on 6 December 2026 together with the semi-finals; the club drawn first is at home, whatever its division (art. B7.55)."
+        note: "4 ties, 2-4 February 2027. Art. B7.55."
+      - key: halve_finales
+        name: 1/2 finales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "Drawn on 6 December 2026: winner of Charleroi v Genk against winner of Zulte Waregem v Union SG; winner of OH Leuven v SK Beveren against winner of La Louvière v Union Rochefortoise."
+        note: "Art. B7.25: goals of the two matches, then two periods of 15 minutes in the second, then penalties; no away-goals rule is stated. 2-4 March and 20-22 April 2027. Label expected, not yet used by the provider."
+      - key: finale
+        name: Finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at the King Baudouin Stadium unless the KBVB chooses another ground (art. B7.55)."
+        note: "Played after the 1A championship and the 1B promotion play-offs; no date in the documents read. Label expected, not yet used by the provider."
+gaps:
+  - topic: continental
+    reason: "Art. P7.89 keeps Belgium's best Europa League ticket for the cup winner unless it gets a better one through the league, and gives the beaten finalist nothing; art. B7.59 hands it to the 1A table when the final cannot be played before UEFA's closing date. The round of entry is UEFA's access list and a knockout file has no table to hold the place: not coded."
+  - topic: seeding
+    reason: "Every round is a draw, which may cover several rounds or follow a scheme fixed beforehand (art. B7.56). The home side of an amateur club against a professional one depends on its ground (1,500 places, 300 of them seated; 300 lux from the 1/16 finals) and on the local authorities, and two clubs can agree to change ground (art. B7.55, notes 2-4): not computed."
+  - topic: format
+    reason: "Speeldagen 1 to 5 are not coded: the provider's season starts with the sixth. They are single matches too, with penalties straight away in the first three and extra time first in the fourth and fifth (art. B7.55). 'Semi-finals' and 'Final' are the labels expected, not seen."
+notes:
+  - "Art. B7.57: a match of speeldag 6 postponed or stopped because of the pitch or the weather can be played, or played again, at the visiting club's ground."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

@@ -112,9 +112,11 @@ def cmd_card(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
 
 def cmd_watch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
-    today = datetime.now(UTC).date()
     with connect(args.dsn) as conn:
-        items = cd.watch(competition_watch.cards(conn, today), today=today)
+        found = competition_watch.watch_items(conn, at=datetime.now(UTC))
+    if found is None:
+        return {"error": "the cards cannot be read"}, CANNOT
+    items = cd.by_urgency(found)
     return {"items": [{"league_id": w.league_id, "name": w.name, "country": w.country, "finding": w.finding, "detail": w.detail,
                        "next_days": w.next_days} for w in items], "text": cd.text_watch(items, limit=len(items) or 1)}, OK
 

@@ -1,0 +1,138 @@
+# Korea Cup, the Hana Bank Korea Cup (provider league 294 «FA Cup»), season 2026-27 (provider season key 2026). KFA, 2026-2027 하나은행
+# 코리아컵 운영규정, chapter 1 (대회규정), read in Korean, the only text published. Parameters only; the text is not reproduced.
+# Eight rounds, all one match (arts. 12, 16 (1)): a level match goes to extra time (2 x 15 minutes), then penalties, the final included
+# (art. 16 (3)). The season runs over two years: up to the round of 16 in 2026, from the quarter-finals in May and June 2027.
+# The provider's labels were matched by date and number of ties: "1/128-finals" is the 프리라운드 or preliminary round (4 ties, 20 June 2026),
+# "Round of 128" the 1라운드 (15 ties, 4-5 July), "Round of 64" the 2라운드 (16, 15 July), "Round of 32" the 3라운드 (12, 29 July) and
+# "Round of 16" the 16강 (8, 19 August). The numbers in the first four labels are not the number of clubs.
+# The file read is the fourth the KFA has published: page by page, it differs from the third only in the number of semi-finals of art. 12
+# (2 matches, not 4).
+schema: competition-rules/1
+league_id: 294
+competition: FA Cup
+country: South-Korea
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Korea Football Association (KFA, 대한축구협회)
+    title: 2026-2027 하나은행 코리아컵 운영규정 (operating regulations of the 2026-2027 Hana Bank Korea Cup, Korean text)
+    url: https://img.kfa.or.kr/data_rule/2026_2027_korea_cup_operation_rule_04.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026-27
+    articles: "chapter 1 (대회규정): arts. 5, 6, 9, 10, 12, 14, 16, 24 (5)-(6), 27 (1)"
+    edition: fourth file published (01-10-2026)
+    sha256: 9ba8a6d30e46b8f3aadfc0543f80f9c9f7e333b7f781586126c5f3cddb56e52d
+  - publisher: Korea Football Association (KFA, 대한축구협회)
+    title: 확 달라진 코리아컵, 6월 20일 킥오프 (draw of the first rounds and changes of the edition)
+    url: https://www.kfa.or.kr/layer_popup/popup_live.php?act=news_tv_detail&div_code=news&idx=27989
+    published: 2026-05-21
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (single matches, draw up to the round of 16, dates)
+  - publisher: Korea Football Association (KFA, 대한축구협회)
+    title: 2026-2027 하나은행 코리아컵 경기일정/결과 (bracket, fixtures and results)
+    url: https://kfa.or.kr/competition/korea_cup.php
+    checked_at: 2026-12-22
+    applies_to: season 2026-27 (ties of each round; one draw from the quarter-finals to the final)
+tournaments:
+  - key: cup
+    name: Korea Cup 2026-27
+    note: "63 clubs from the first to the fifth level (art. 6 (2)): 8 of the K5 League in the preliminary round, 13 of the K4 and 13 of the K3 League in the 1st round, 17 of K League 2 in the 2nd, 8 of K League 1 in the 3rd, and in the round of 16 the 4 clubs in the AFC Champions League Elite or its play-off."
+    phases:
+      - key: preliminary_round
+        name: 프리라운드 (preliminary round)
+        format: knockout
+        rounds: ["1/128-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw by the KFA (art. 9 (1)), made on 21 May 2026 for every round up to the round of 16."
+        note: "4 ties between K5 League clubs, 20 June 2026 (arts. 5, 12). Art. 16 (3)."
+      - key: round_1
+        name: 1라운드 (1st round)
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 30
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of 21 May 2026 (art. 9 (1)): the 4 winners of the preliminary round, 13 K4 League and 13 K3 League clubs."
+        note: "15 ties, 4-5 July 2026: the provider's label says 128, the round has 30 clubs. Art. 16 (3)."
+      - key: round_2
+        name: 2라운드 (2nd round)
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of 21 May 2026 (art. 9 (1)): the 15 winners of the round before and the 17 clubs of K League 2."
+        note: "16 ties, 15 July 2026: the provider's label says 64, the round has 32 clubs. Art. 16 (3)."
+      - key: round_3
+        name: 3라운드 (3rd round)
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 24
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of 21 May 2026 (art. 9 (1)): the 16 winners of the round before and 8 clubs of K League 1."
+        note: "12 ties, 29 July 2026: the provider's label says 32, the round has 24 clubs. Art. 16 (3)."
+      - key: round_of_16
+        name: 16강 (round of 16)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of 21 May 2026 (art. 9 (1)): the 12 winners of the round before and the 4 clubs in the AFC Champions League Elite or its play-off (Jeonbuk, Daejeon, Pohang, Gangwon)."
+        note: "8 ties, 19 August 2026. Art. 16 (3)."
+      - key: quarter_finals
+        name: 8강 (quarter-finals)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "A separate draw, not yet made on 22 December 2026, fixes the bracket from here to the final (KFA); at a club's ground (art. 5)."
+        note: "4 ties, 19 May 2027. Art. 16 (3). Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: 준결승 (semi-finals)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The bracket fixed by the draw of the quarter-finals (KFA); at a club's ground (art. 5)."
+        note: "2 ties of one match, 26 May 2027 (arts. 5, 12). Art. 16 (3). Label expected, not yet used by the provider."
+      - key: final
+        name: 결승 (final)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a ground set by the KFA (art. 5 (1))."
+        note: "One match, 5 June 2027. Art. 16 (3). Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "The KFA sets how each draw is made (art. 9 (1)) and the regulation gives neither pots nor a rule for the home side. The draw from the quarter-finals on has no date yet. After a draw the KFA can still change the date and swap home and away (art. 9 (4)), and a match can move to the other club's ground or a third one (art. 14 (4)): not computed."
+  - topic: continental
+    reason: "Art. 27 (1): the winner enters an AFC club competition, the Champions League Elite if it ends in the first four of K League 1 and the Champions League Two if it ends 5th or lower, subject to the places the AFC gives Korea. It depends on another table and on the AFC's list; not coded."
+  - topic: format
+    reason: "The KFA can change the dates (art. 5 (3)) and cancel all or part of the competition for force majeure (art. 10). 'Quarter-finals', 'Semi-finals' and 'Final' are the labels expected, not seen in the provider's season yet."
+notes:
+  - "Arts. 14 (4), 24 (5)-(6): a match lost through an ineligible player or by a club's own fault counts as 0-3."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

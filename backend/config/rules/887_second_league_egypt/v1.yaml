@@ -1,0 +1,63 @@
+# Egyptian Second Division A, «دوري المحترفين» (provider league 887 «Second League»), season 2026/27. Letter of 14-07-2026
+# from the EFA Competitions Department to the clubs (نظام وشروط بطولة الدوري العام القسم الثاني (أ) موسم 2026/2027), sections
+# 1 to 3. Parameters only; the text is not reproduced.
+# WHERE IT WAS READ: the stamped and signed four-page scan published by the newspaper Cairo24. The copy of the EFA's own
+# regulations page that could be read listed only the 2025/26 letter, not this one.
+schema: competition-rules/1
+league_id: 887
+competition: Second League
+country: Egypt
+version: 1
+state: shadow
+pending: "IA-493: el reglamento leído es una copia escaneada que publicó un medio, no la federación, y su orden no es el de la tabla del proveedor en cinco puestos; se activa con el documento o la tabla de la federación."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Egyptian Football Association (EFA), Competitions Department
+    title: نظام وشروط بطولة الدوري العام القسم الثاني (أ) موسم 2026/2027 (letter to the clubs; stamped and signed scan published by the newspaper Cairo24)
+    url: https://www.cairo24.com/2459496
+    published: 2026-07-14
+    checked_at: 2026-12-21
+    applies_to: Second Division A, season 2026/27
+    articles: "sections 1 (format), 2 (promotion and relegation), 3 a-b (ranking)"
+    edition: 14-07-2026 (handwritten number, 2882 or 2883)
+  - publisher: Egyptian Football Association (EFA)
+    title: لائحة المسابقات 2025 (general competitions regulation)
+    url: https://efa.eg/media/mdufquaq/%D9%84%D8%A7%D9%8A-%D8%AD%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D9%85%D8%B9%D8%AA%D9%85%D8%AF%D8%A9-%D9%88-%D8%A7%D9%84%D9%86%D9%87%D8%A7%D9%8A-%D9%8A%D8%A9-2025-206%D9%85.pdf
+    checked_at: 2026-12-21
+    applies_to: EFA competitions; 2025 edition, no later one found
+    articles: arts. 54, 55
+    edition: EFA board decision no. 8 of 27-07-2025
+tournaments:
+  - key: season
+    name: Second Division A 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "section 3 a; for more than two clubs (3 b) a table of the matches between them only"}
+            - {criterion: h2h_goal_difference, note: "section 3 a"}
+            - {criterion: goal_difference, note: "section 3 a, the whole competition"}
+            - {criterion: goals_for, note: "section 3 a, the whole competition"}
+            - {criterion: playoff, note: "two clubs: one match on neutral ground, a draw goes straight to penalties; more than two: a single round-robin among them (section 3 a-b)"}
+          h2h: {mode: once}
+          note: "Section 3 ranks the clubs after the end of the competition; it gives no in-season order."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "general regulation art. 55.1 (most points)"}
+          - {kind: promotion, from: 1, to: 3, target: Egyptian Premier League, note: "section 2 (the first three)"}
+          - {kind: relegation, last: 4, target: Second Division B, note: "section 2 (the last four)"}
+gaps:
+  - topic: tiebreak
+    reason: "The criteria are for the final ranking; the order while the level clubs have matches between them pending is not fixed. For more than two clubs section 3 b applies all the criteria of 3 a to their own table without saying whether goal difference and goals scored are then of that table or of the whole competition, nor whether the head-to-head is applied again to a subset."
+  - topic: table
+    reason: "Neither the letter nor arts. 54-55 of the general regulation states the points per result; 3-1-0 is what the EFA's own published 2025/26 table of this division adds up to."
+notes:
+  - "The 2026/27 document is official (EFA letterhead, number, date, stamp on each page, signature of the Secretary General) but was read on a newspaper's site, not on the EFA's: the owner's comparison should start there."
+  - "efa.eg challenges automated access and was read only through a search index copy of unknown date: a 2026/27 letter posted there later may have been missed."
+  - "Cross-check: the EFA-hosted letter for 2025/26 (efa.eg/media/klsnofpo) lists the same tie-breakers in the same order, with 18 clubs, three promoted and two relegated."

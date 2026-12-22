@@ -1,0 +1,80 @@
+# Saudi Super Cup (provider league 826, named "Super Cup" there), season 2026/27 (provider season key 2027), played in Kuwait from 19 to
+# 23 December 2026. SAFF, اللائحة التنظيمية لمسابقة كأس السوبر السعودي 2026-2027 (Saudi Super Cup Regulation), arts. 1-4 and 8:
+# approved on 06-08-2026, read in Arabic, the only text published. Parameters only; the text is not reproduced.
+# Two semi-finals and a final, all one match in one city: level after 90 minutes, penalties at once, with no extra time (art. 3 (5)). It is
+# not the King's Cup's rule, which has extra time, nor SAFF's general one for single matches (extra time, then penalties), which gives way
+# to each competition's own regulation (Competitions and Tournaments Regulation, art. 26 (5)).
+# The provider's labels were matched by date: "Semi-finals" are the matches of 19 and 20 December, "Final" that of 23 December.
+schema: competition-rules/1
+league_id: 826
+competition: Super Cup
+country: Saudi-Arabia
+version: 1
+seasons: [2027]
+sources:
+  - publisher: Saudi Arabian Football Federation (SAFF)
+    title: اللائحة التنظيمية لمسابقة كأس السوبر السعودي 2026-2027 (Saudi Super Cup Regulation 2026-2027, Arabic text)
+    url: https://www.saff.com.sa/uploadcenter/saffFilesa96kS1786611696.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 1 (2), 2, 3, 4, 8
+    edition: SAFF board, decision 48/145 of 06-08-2026
+    sha256: 4816f3f0df20560f7cc114279d7c51861f5764bf4fc9ebb0d387ab7d7f09685d
+  - publisher: Saudi Arabian Football Federation (SAFF)
+    title: لائحة المسابقات والبطولات 2026-2027 (Competition & Tournament Regulations 2026-2027, Arabic text)
+    url: https://www.saff.com.sa/uploadcenter/saffFiles2SU1b1787486221.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (length of a match; the general rule for a level single match, which gives way here)
+    articles: arts. 21 (2), 26 (5)
+    sha256: 7a1aacc9c356b23b2700ffac964dc13d954bab9cfe09461d88eca93428acf3ae
+  - publisher: Saudi Arabian Football Federation (SAFF)
+    title: The Saudi Super Cup Draw Charting the path of competition in Kuwait
+    url: https://saff.com.sa/en/news.php?id=4412
+    published: 2026-10-14
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (draw of the semi-finals, ground and dates)
+  - publisher: Saudi Arabian Football Federation (SAFF)
+    title: Saudi Super Cup (official page, matches and results)
+    url: https://www.saff.com.sa/Championships/live-372
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates, home sides and results of the semi-finals, pairing of the final)
+  - publisher: Saudi Press Agency (SPA), award of the Saudi Sports Arbitration Center
+    title: "مركز التحكيم الرياضي السعودي: إلغاء قرار لجنة الاستئناف وتثبيت مخالفة نادي الهلال"
+    url: https://www.spa.gov.sa/N2483839
+    published: 2026-01-07
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (Al-Hilal barred from this edition; used in a note only)
+tournaments:
+  - key: super_cup
+    name: Saudi Super Cup 2026/27
+    note: "Four clubs (art. 2 (1)): winners and runners-up of the King's Cup and of the Saudi Pro League of the season before; if one club is in two of those places the 3rd of the league comes in, if two are, the 3rd and the 4th. This edition: Al-Nassr, Al-Kholood, Al-Ahli and Al-Qadsiah; Al-Hilal is barred from it (award of 7 January 2026)."
+    phases:
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Open draw of the pairings and of the home sides, the rule for when a club holds two of the four places (art. 3 (7)); with four different clubs the pairings are fixed (art. 3 (6)). Drawn on 14 October 2026: Al-Qadsiah v Al-Ahli and Al-Nassr v Al-Kholood, the first named at home."
+        note: "Art. 3 (5): no extra time. 19 and 20 December 2026, Jaber Al-Ahmad International Stadium, Kuwait."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The two semi-final winners (art. 3 (4)): Al-Ahli v Al-Nassr, the first named at home on SAFF's page"
+        note: "Art. 3 (5) is the same for the final: no extra time. 23 December 2026, Jaber Al-Ahmad International Stadium, Kuwait."
+gaps:
+  - topic: seeding
+    reason: "Art. 3 (6) names the home side of the final only when the semi-finals are fixed; with a draw (art. 3 (7)), as in this edition, the regulation does not say who it is. SAFF's page lists Al-Ahli, winner of the first semi-final."
+notes:
+  - "Art. 1 (2): the SAFF Competitions and Tournaments Regulation applies to whatever this regulation does not settle."
+  - "Art. 4 (1): a player sent off misses the next match, unless the disciplinary committee decides otherwise. How cards pass from one competition to another is in the Discipline and Ethics Regulation, not read."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

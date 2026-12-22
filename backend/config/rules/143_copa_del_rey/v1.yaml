@@ -1,0 +1,154 @@
+# Copa del Rey: Campeonato de España / Copa de S.M. el Rey (provider league 143), season 2026/27 (provider season key 2026). RFEF, Normas
+# reguladoras y bases de competición de los Torneos Federación de fútbol masculino 2026-2027, articles 7-11. Parameters only; the text
+# is not reproduced.
+# Seven rounds and the final, all one match except the previa and the semi-finals, which are home and away (art. 8). A level match, or a
+# level aggregate, goes to 30 minutes of extra time and then penalties; there is no away-goals rule.
+# The file read is the edition on the RFEF site (server date 02-07-2026). It differs from circular 88 of 30-06-2026 only in annex 1 (12
+# Tercera Federación clubs added); circulars 1 to 22 of 2026/27 do not change arts. 7-11.
+# The provider's labels were matched by date and number of clubs: "1/128-finals" is the previa (from 26 September 2026), "Round of 128"
+# the first round (112 clubs, 27-29 October), "Round of 64" the second round (56 clubs, 2 December).
+schema: competition-rules/1
+league_id: 143
+competition: Copa del Rey
+country: Spain
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Real Federación Española de Fútbol
+    title: Normas reguladoras y bases de competición de los Torneos Federación de fútbol masculino, temporada 2026-2027
+    url: https://rfef.es/sites/default/files/2026-07/5._Torneos_Federacion.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1, 2, 6-12, 14, 47.2, disposiciones finales segunda y tercera, anexo 1
+    sha256: 1d36a8cbd9baece14511ec89e61bb28bb5f3f85e00e6a0edfdc45f01f2669151
+  - publisher: Real Federación Española de Fútbol
+    title: "Circular n.º 88 (temporada 2025/2026): Normas reguladoras y bases de competición de los Torneos Federación de fútbol masculino 2026/2027"
+    url: https://rfef.es/sites/default/files/pdf/circulares/5._Circular_88_-_Torneos_Federacion___Anexo.pdf
+    published: 2026-06-30
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (publication of the norms; compared with the edition above)
+    articles: arts. 7-14, anexo 1
+    sha256: d76ae34326302bb6cfe95704e751387b5bd01fbd90eec8bd48263623731cfdcf
+  - publisher: Real Federación Española de Fútbol
+    title: "Circular n.º 15 (temporada 2026/2027): sorteo de la primera eliminatoria"
+    url: https://rfef.es/sites/default/files/pdf/circulares/CIRCULAR_No15_-_SORTEO_PRIMERA_ELIMINATORIA_-_COPA_DE_S.M._EL_REY_2026-2027.pdf
+    published: 2026-10-01
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (clubs by category, first round draw)
+    articles: sections 1-4
+    sha256: 79f28a8cb6381df9351a83a566f00593b5a68830997eda9bb809b649100c7409
+  - publisher: Real Federación Española de Fútbol
+    title: La eliminatoria previa ya tiene emparejamientos
+    url: https://rfef.es/es/noticias/la-eliminatoria-previa-ya-tiene-emparejamientos
+    published: 2026-09-10
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (the previa drawn and scheduled over two legs)
+  - publisher: Real Federación Española de Fútbol
+    title: La temporada 2026/27 ya tiene establecidas sus fechas clave
+    url: https://rfef.es/es/noticias/la-temporada-202627-ya-tiene-establecidas-sus-fechas-clave
+    published: 2026-06-30
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (dates of the rounds)
+tournaments:
+  - key: copa
+    name: Copa de S.M. el Rey 2026/27
+    note: "126 clubs (art. 7): 106 qualified by the leagues of 2025/26 and the Copa Federación, and 20 regional-category clubs that play the previa. Arts. 8 and 10: seven rounds and the final."
+    phases:
+      - key: previa
+        name: Eliminatoria previa
+        format: knockout
+        rounds: ["1/128-finals"]
+        teams: 20
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "Art. 10.A: the 20 regional-category clubs drawn in four pots by territory (Copas A-D); first leg at the club drawn first. The ten winners go to the first round."
+        note: "Arts. 8 and 10.A set two legs; art. 7.1.G says a single match (see gaps). Art. 8.B: aggregate, extra time of 30 minutes, penalties. Scheduled for 26-27 September and 3-4 October 2026."
+      - key: primera
+        name: Primera eliminatoria
+        format: knockout
+        rounds: ["Round of 128"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Art. 10.B: draw by geographical proximity, lower category against higher as far as possible; at home the club of the lower category, or the one drawn first when both are of the same. The four Supercopa clubs are exempt."
+        note: "56 ties, 112 clubs. Art. 8.A: extra time of 30 minutes, then penalties."
+      - key: segunda
+        name: Segunda eliminatoria
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 56
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Art. 10.C: the 56 winners, drawn as in the first round (proximity, lower against higher category); home as in the first round."
+        note: "28 ties: the provider's label says 64, the round has 56 clubs."
+      - key: dieciseisavos
+        name: Dieciseisavos de final
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Art. 10.D: the 28 winners and the 4 Supercopa clubs, which are paired first with the clubs of the lowest category; the rest lower against higher. A Conference League club cannot meet a Champions or Europa League club. Home as before."
+        note: "16 ties, no longer by proximity (art. 10.D)."
+      - key: octavos
+        name: Octavos de final
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Art. 10.E: drawn lower against higher category as far as possible; the Supercopa clubs still in keep their condition of the round before. Home as before."
+        note: "8 ties; 6 January 2027 in the RFEF calendar."
+      - key: cuartos
+        name: Cuartos de final
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Art. 10.F: drawn lower against higher category as far as possible. Home as before."
+        note: "Label expected, not yet used by the provider (13 January 2027)."
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "Art. 10.G: open draw of the 4 winners; first leg at the club drawn first."
+        note: "Art. 8.B. Both winners also enter the Supercopa de España (art. 10.G). Label expected, not yet used by the provider (10 February and 3 March 2027)."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, on the date and at the stadium set by the RFEF (art. 10.H)."
+        note: "Label expected, not yet used by the provider (24 April 2027)."
+gaps:
+  - topic: format
+    reason: "The norms contradict themselves on the previa: art. 7.1.G has it as a single match at the club drawn first, arts. 8 and 10.A as two legs. Coded as two legs because the RFEF drew and scheduled it that way (10 September 2026). The labels from the quarter-finals to the final are expected, not seen. The first round (112 clubs) is beyond the schema's team limit (80); its size is in the note."
+  - topic: seeding
+    reason: "Art. 10: every round is a draw by category 'as far as possible' and home advantage depends on the category of each club in 2026/27 and on its ground meeting the RFEF's minimum requirements; no bracket is fixed. Not computed."
+  - topic: continental
+    reason: "Art. 11 gives the winner a place in the UEFA Europa League 2027/28. What happens when it already has a UEFA place through the league is not in these norms and depends on UEFA; a knockout file has no table to hold the place, so it is not certified."
+notes:
+  - "Art. 47.2: yellow-card cycles not yet turned into a suspension are cancelled after the quarter-finals."
+  - "Art. 14 changes the entry list for 2027/28, not for this season."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

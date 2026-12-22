@@ -5,8 +5,6 @@ league_id: 204
 competition: 1. Lig
 country: Turkey
 version: 1
-state: shadow
-pending: "IA-491: la tabla calculada no coincide con la del proveedor (un club con 2 puntos menos, una sanción sin leer, y la tabla del proveedor con una jornada menos); se activa cuando coincida."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:
@@ -14,7 +12,7 @@ sources:
     title: 2026-2027 Sezonu TFF 1. Lig Müsabakaları Statüsü
     url: https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-1-lig-musabakalari-statusu.pdf
     published: 2026-05-21
-    checked_at: 2026-12-21
+    checked_at: 2026-12-22
     applies_to: season 2026/27
     articles: arts. 1, 3, 11, 14
     edition: TFF Board 14.05.2026, no. 72
@@ -27,6 +25,11 @@ sources:
     articles: arts. 9, 10, 24
     edition: last amended 18.08.2025
     sha256: 2310086111a22d289f944ffc0df97a57bc1d03392bd54334fac709903c6c223c
+  - publisher: Türkiye Futbol Federasyonu
+    title: TFF 1. Lig puan durumu, the note under the official table and its box of clubs with points deducted
+    url: https://www.tff.org/default.aspx?pageID=142
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the order while the season is played
 tournaments:
   - key: season
     name: TFF 1. Lig
@@ -52,8 +55,8 @@ tournaments:
             - goal_difference
             - goals_for
             - {criterion: official_decision, note: "a) V: the club with no forfeit defeat ranks higher, not computed here; a) VI: a single deciding match"}
-          h2h: {mode: once}
-          note: "FMT art. 9.3: the TFF may decide not to apply goal difference or to apply it otherwise."
+          h2h: {mode: once, requires_all_played: true}
+          note: "While the season is played: head-to-head only once all the matches between the level clubs are played (note under the TFF's official table, IA-492). FMT art. 9.3: the TFF may decide not to apply goal difference or to apply it otherwise."
         zones:
           - {kind: champion, from: 1, to: 1, note: "statute art. 11"}
           - {kind: promotion, from: 1, to: 2, target: Süper Lig, note: "statute art. 3.3"}
@@ -62,33 +65,36 @@ tournaments:
       - key: playoff_quarter
         name: Play-Off first round
         format: knockout
-        rounds: ["Promotion Play-offs - Quarter-finals"]
+        rounds: ["Quarter-finals"]
+        teams: 4
         schedule: ties
         knockout:
           legs: 1
           level: [extra_time, penalties]
           seeding: "4th v 7th and 5th v 6th, at the ground of the 4th and the 5th (statute art. 3.4 b-c)"
-        note: "Not among the provider's labels yet; the label is the one expected."
+        note: "Statute art. 3.4 c. Label as the provider used it in 2025/26 (2 matches, 7 May 2026)."
       - key: playoff_semi
         name: Play-Off second round
         format: knockout
-        rounds: ["Promotion Play-offs - Semi-finals"]
+        rounds: ["Semi-finals"]
+        teams: 2
         schedule: ties
         knockout:
           legs: 2
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "the two first-round winners; first leg at the club that finished lower (statute art. 3.4 d)"
-        note: "Not among the provider's labels yet; the label is the one expected. Level on wins and draws, the aggregate decides, then extra time after the 2nd leg and penalties."
+        note: "Level on wins and draws, the aggregate decides, then extra time after the 2nd leg and penalties (statute art. 3.4 d). Label as the provider used it in 2025/26 (2 matches, 11-15 May 2026)."
       - key: playoff_final
         name: Play-Off final
         format: knockout
-        rounds: ["Promotion Play-offs - Final"]
+        rounds: ["Final"]
+        teams: 2
         schedule: ties
         knockout:
           legs: 1
           level: [extra_time, penalties]
           seeding: "3rd v the second-round winner, on a neutral ground set by the TFF; the winner is the third club promoted (statute art. 3.5)"
-        note: "Not among the provider's labels yet; the label is the one expected."
+        note: "Statute art. 3.5. Label as the provider used it in 2025/26 (1 match, 24 May 2026)."
 gaps:
   - topic: tiebreak
-    reason: "FMT art. 9 ranks clubs level on points without saying whether the head-to-head applies while the matches between them are not all played; the in-season order is not fixed."
+    reason: "FMT art. 9 ranks clubs level on points without saying whether the head-to-head applies while the matches between them are not all played; the in-season order written here is the one stated under the TFF's official table, not an article."

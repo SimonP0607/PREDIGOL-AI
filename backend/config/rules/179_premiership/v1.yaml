@@ -5,6 +5,8 @@ league_id: 179
 competition: Premiership
 country: Scotland
 version: 1
+state: retired
+retired_reason: "Its split counted only its own five rounds, had one label expected («Regular Season - 34») where the provider files «Championship Group - N» and «Relegation Group - N», and left the Premiership/Championship play-off out: version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

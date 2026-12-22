@@ -1,0 +1,119 @@
+# ÖFB-Cup, the UNIQA ÖFB Cup (provider league 220 «Cup»), season 2026/27 (provider season key 2026). ÖFB, Durchführungsbestimmungen für den
+# Cup des Österreichischen Fußball-Bundes, valid for 2026/27, and the ÖFB-Cupregeln they rest on (in force since 1 July 2022, the edition the
+# ÖFB lists for its cup on 22-12-2026). Parameters only; the text is not reproduced.
+# Six rounds, all one match, the semi-finals included: a level match goes to extra time (2 x 15 minutes), then penalties.
+# The provider's labels were matched by date and number of ties: "Round of 64" is the 1. Runde (24-26 July 2026), "Round of 32" the 2. Runde
+# (4-6 September), "Round of 16" the 3. Runde or Achtelfinale (27-29 October).
+schema: competition-rules/1
+league_id: 220
+competition: Cup
+country: Austria
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: Durchführungsbestimmungen für den Cup des Österreichischen Fußball-Bundes, gültig für die Saison 2026/27
+    url: https://www.oefb.at/oefb/OeFB-Cup-Durchfuehrungsbestimmungen-2026-27.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: Präambel; §§ 3, 4, 5, 6, 9 (1), 10, 24 (1)
+    edition: Saison 2026/27 (file of 16-06-2026)
+    sha256: 0111df2d6cf9d253863d9a27ecaac9bf16573f348396d50d911fff19c7d2a2f3
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: Cupregeln des Österreichischen Fußball-Bundes, gültig ab 1. Juli 2022
+    url: https://www.oefb.at/oefb/OeFB-Cupregeln-gueltig-ab-1-7-2022.pdf
+    checked_at: 2026-12-22
+    applies_to: in force for 2026/27 (the 2026/27 rules are issued on their basis; Präambel and § 4 (1))
+    articles: §§ 1, 6, 8, 9, 11
+    edition: gültig ab 1. Juli 2022
+    sha256: 39bd320bf2b60d3d8a651c0b4486c7a2d7b202c0e024e37a55563d19b20dc68c
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: UNIQA ÖFB Cup startet mit Auslosung der 1. Runde in neue Saison
+    url: https://www.oefb.at/cup/News/Cup-Rd1-Draw-Vorschau-22062026
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (clubs taking part, phases of the first draw, dates of the rounds)
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: Viertelfinaltermine im UNIQA ÖFB Cup festgelegt
+    url: https://www.oefb.at/cup/News/Viertelfinaltermine-im-UNIQA-OeFB-Cup-festgelegt
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (pairings of the quarter-finals, dates of the last rounds)
+tournaments:
+  - key: cup
+    name: UNIQA ÖFB Cup 2026/27
+    note: "64 clubs: the 12 of the Bundesliga, 12 of the 2. Liga (its 4 second teams are not admitted, § 3 (8)) and 40 of the regional associations, the 9 regional cup winners among them (§ 3 (1)-(3); ÖFB, June 2026). Six rounds without return matches (§ 4 (1)-(2))."
+    phases:
+      - key: runde_1
+        name: 1. Runde
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "First 8 ties between regional clubs, then 12 regional clubs v those of the 2. Liga, both by region (east, west), then 12 v those of the Bundesliga without regions (§ 6 (1); ÖFB, June 2026). A regional club is always at home to a league club; otherwise the club drawn first (§ 5 (1))."
+        note: "32 ties, 24-26 July 2026. Cupregeln § 8 (2): two periods of 15 minutes, then penalties."
+      - key: runde_2
+        name: 2. Runde
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Pots A (regional clubs), B (2. Liga) and C (Bundesliga): A against C, those left in A or C against B, the rest of a pot among themselves (§ 6 (1) d-f). The club of the lower of these three levels is always at home; within a level, the club drawn first (§ 5 (1))."
+        note: "16 ties, 4-6 September 2026. Cupregeln § 8 (2)."
+      - key: runde_3
+        name: 3. Runde (Achtelfinale)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The three pots and the home rule of the 2. Runde (§§ 5 (1), 6 (1)); the last round with pots."
+        note: "8 ties, 27-29 October 2026. Cupregeln § 8 (2)."
+      - key: runde_4
+        name: 4. Runde (Viertelfinale)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "One pot, the club drawn first at home (§§ 5 (1), 6 (2)). Drawn: Rapid v Altach, Hartberg v Austria Lustenau, LASK v Salzburg, WSG Tirol v Hertha Wels."
+        note: "4 ties, 9-11 February 2027. Cupregeln § 8 (2)."
+      - key: runde_5
+        name: 5. Runde (Halbfinale)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "One pot, the club drawn first at home (§§ 5 (1), 6 (2))."
+        note: "2 ties, one match each (§ 4 (1)), 2-4 March 2027. Cupregeln § 8 (2). Label expected, not yet used by the provider."
+      - key: finale
+        name: 6. Runde (Finale)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Ground set by the ÖFB supervisory board (§ 10 (3)); the winner of the semi-final drawn first is the home side (§ 5 (4))."
+        note: "1 May 2027. Cupregeln § 8 (2). Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "Every round is a draw; the pots and the home side up to the 3. Runde depend on each club's level, which this file does not hold, and the Cup Committee can set geographical criteria for the first round (§ 6 (1) g). The two clubs can agree to change ground within three days of the draw (§ 5 (2)) and the ÖFB can order another stadium (§§ 3 (6), 5 (3)): not computed."
+  - topic: continental
+    reason: "Neither the Durchführungsbestimmungen nor the Cupregeln state the UEFA place of the winner; not coded."
+  - topic: format
+    reason: "§ 3 (1) gives 12 + 16 + 36 clubs and § 3 (2) passes the places the league clubs leave free to the regional associations: the 12 + 12 + 40 of this season are the ÖFB's own list. 'Semi-finals' and 'Final' are the labels expected, not seen in the provider's season yet."
+notes:
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

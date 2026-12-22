@@ -1,0 +1,112 @@
+# Liga BBVA Expansión MX (provider league 263), season 2026 = Torneo Apertura 2026 and Torneo Clausura 2027.
+# FMF / Expansión MX Reglamento de Competencia, Temporada 2026-2027, arts. 4 and 22-35 (approved 22-04-2026; the FMF's file is of 21-07-2026;
+# art. 68: it cannot be changed during the season). Parameters only; the text is not reproduced.
+# 16 clubs, one round of 15 matches per tournament; the first eight go to the quarter-finals (no play-in); nobody goes up or down.
+# The provider's label 'Clausura - Play Offs' (1 match, 10 May 2026 UTC) is the first leg of the Clausura 2026 final (Tampico Madero v
+# Tepatitlán, 9 May at 19:00 in Mexico City), not a play-in: it goes with the Gran Final.
+schema: competition-rules/1
+league_id: 263
+competition: Liga de Expansión MX
+country: Mexico
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federación Mexicana de Fútbol Asociación / EXPANSIÓN MX
+    title: Reglamento de Competencia LIGA BBVA EXPANSIÓN MX, Temporada 2026-2027
+    url: https://fmf.mx/docs/reglamentos/525.pdf
+    checked_at: 2026-12-22
+    applies_to: Torneo Apertura 2026 and Torneo Clausura 2027
+    articles: arts. 1, 4, 22-32, 34, 35, 61, 68
+    sha256: fd33d5667697f28e926f7b245ecd48dc0bdf9b15e55fb2781210c0783ccb521b
+tournaments:
+  - key: apertura
+    name: Torneo Apertura 2026
+    phases:
+      - key: calificacion
+        name: Fase de Calificación
+        format: league
+        rounds: ["Apertura - [0-9]*"]
+        teams: 16
+        schedule: single_round_robin
+        matches_per_team: 15
+        ranking: &calificacion
+          tiebreakers:
+            - {criterion: goal_difference, note: "art. 25, 1"}
+            - {criterion: goals_for, note: "art. 25, 2"}
+            - {criterion: away_goals_for, note: "art. 25, 3: over the same number of away matchdays (15 rounds give 7 or 8), leaving out the last one of the club with more; see gaps"}
+            - {criterion: fair_play, note: "art. 25, 4: fewest points in the Tabla Fair Play: first yellow 1, second yellow 3, direct red 3, yellow and direct red 4"}
+            - {criterion: coefficient_table, note: "art. 25, 5: better placed in the Tabla de Cociente"}
+            - {criterion: lots, note: "art. 25, 6"}
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: cuartos de final, note: "art. 26; a club with unpaid or undocumented obligations loses the place to the next one in the table (arts. 26, 61)"}
+      - key: liguilla
+        name: Cuartos de final y semifinales
+        format: knockout
+        rounds: ["Apertura - Quarter-finals", "Apertura - Semi-finals"]
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla General de Calificación; semi-finals re-seeded by it, 1v4 and 2v3 (arts. 30-31)"}
+      - key: final
+        name: Gran Final
+        format: knockout
+        rounds: ["Apertura - Final", "Apertura - Play Offs"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the two semi-final winners (art. 32)"}
+        note: "'Apertura - Play Offs' in case the provider files a leg under it, as it did in the Clausura 2026."
+  - key: clausura
+    name: Torneo Clausura 2027
+    phases:
+      - key: calificacion
+        name: Fase de Calificación
+        format: league
+        rounds: ["Clausura - [0-9]*"]
+        teams: 16
+        schedule: single_round_robin
+        matches_per_team: 15
+        ranking: *calificacion
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: cuartos de final, note: "art. 26; a club with unpaid or undocumented obligations loses the place to the next one in the table (arts. 26, 61)"}
+      - key: liguilla
+        name: Cuartos de final y semifinales
+        format: knockout
+        rounds: ["Clausura - Quarter-finals", "Clausura - Semi-finals"]
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "as in the Apertura (arts. 30-31)"}
+        note: "Labels expected, as the provider's Apertura ones: it lists only the 15 matchdays of the Clausura so far."
+      - key: final
+        name: Gran Final
+        format: knockout
+        rounds: ["Clausura - Final", "Clausura - Play Offs"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the two semi-final winners (art. 32)"}
+        note: "'Clausura - Final' is expected, as the provider's Apertura one. In 2025/26 it filed the first leg of the final under 'Clausura - Play Offs' (1 match, 10 May 2026 UTC); arts. 22 and 26-27 have no play-in it could be."
+tables:
+  - key: cociente
+    name: Tabla de Cociente
+    kind: average
+    counts: ["apertura.calificacion", "clausura.calificacion"]
+    seasons: 3
+    metric: points_per_match
+    past:
+      - {season: 2024, rounds: ["Apertura - [0-9]*", "Clausura - [0-9]*"], note: "Apertura 2024 and Clausura 2025; labels expected as this season's, not checked"}
+      - {season: 2025, rounds: ["Apertura - [0-9]*", "Clausura - [0-9]*"], note: "Apertura 2025 and Clausura 2026; labels expected as this season's, not checked"}
+    ranking:
+      tiebreakers:
+        - goal_difference
+        - goals_for
+        - {criterion: official_decision, note: "criterion 3, 'marcadores particulares', is not defined; then away goals (as in art. 25), fewest Fair Play points and lots"}
+    exceptions:
+      - "A club with only one or two seasons in the division counts the seasons it has played without interruption."
+      - "The club last of this table in an earlier season counts only from the season after; the last of 2026-2027 restarts at 0.0000, unless it is an invited club (art. 35)."
+      - "Ties are broken over the uninterrupted seasons of the club with the fewest, not over this season only."
+    note: "Art. 34: points divided by matches from the Apertura 2024 to the Clausura 2027, four decimals. It relegates nobody: it is the 5th tie-breaker of each tournament, and its last three pay into the clubs' stabilisation fund (art. 35; Liga MX affiliates and invited clubs do not pay)."
+gaps:
+  - topic: tiebreak
+    reason: "Art. 25 orders the table once the 15 matchdays are over; the order while they are played is not fixed. Its 3rd criterion compares away goals over the same number of away matchdays, which the schema cannot hold: it counts all of them, so a tie that gets that far must be checked by hand."
+  - topic: table
+    reason: "Tabla de Cociente: art. 34 divides by the matches played in the tournaments without naming a phase; only the Fase de Calificación is counted here, the one that gives points (art. 23). The clubs that count fewer seasons (new ones, or last of the table before) are not named, so the average cannot be computed from this file alone."
+notes:
+  - "2026-2027 has no promotion to Liga MX, no relegation from it and no relegation to the Liga Premier (art. 35)."
+  - "Art. 4: 16 clubs, two of them affiliates of Liga MX clubs (Cruz Azul Hidalgo, Tapatío) and two invited from the Liga Premier (Durango, Tlaxcala)."

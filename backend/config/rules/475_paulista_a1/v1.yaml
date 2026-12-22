@@ -1,0 +1,95 @@
+# Campeonato Paulista Série A1, Paulistão Sil (provider league 475), season 2027. FPF Regulamento Específico da Competição (REC) of
+# 25-11-2026: 16 clubs; a first phase of 8 matches per club against opponents drawn from four pots, ranked in one table; the top 8 play
+# single-match quarter-finals and semi-finals, the last 2 are relegated. The final (one match or two legs) is still to be set (art. 14).
+# IA-492 (22-dec-2026): active before the season starts. Its rules, run on the closed 2026 season (the FPF keeps the system), give the
+# provider's final table of the first phase, points, goals and order.
+schema: competition-rules/1
+league_id: 475
+competition: Paulista - A1
+country: Brazil
+version: 1
+seasons: [2027]
+sources:
+  - publisher: Federação Paulista de Futebol
+    title: Regulamento Específico do Campeonato Paulista de Futebol Profissional Primeira Divisão - Série A1 - 2027
+    url: https://futebolpaulista.com.br/Repositorio/Noticia/33619/33619_2611202617220_0.pdf
+    published: 2026-11-25
+    checked_at: 2026-12-21
+    applies_to: season 2027
+    articles: arts. 1, 4, 5, 9-16, 71, 72
+    sha256: 3b34705eaf8f297570c5216bd911ac39a26f0bdc15f223b7134362eece3f0e4b
+  - publisher: Federação Paulista de Futebol
+    title: Regulamento Geral das Competições 2026
+    url: https://futebolpaulista.com.br/Repositorio/Competicao/Regulamento/1609/1609_639124531643484378.pdf
+    checked_at: 2026-12-21
+    applies_to: FPF competitions from 1 January 2026, part of the REC by its art. 1 (read for the points per result; none stated)
+    articles: arts. 1-4, 16, 46
+    sha256: 6065731f0103c2bca3d7d8fccc3799f28744a5b21cfb72ec38973e2f2b2bd12f
+  - publisher: Federação Paulista de Futebol
+    title: Conheça o regulamento do Paulistão Sil 2027
+    url: https://futebolpaulista.com.br/Noticias/Detalhe.aspx?Noticia=33619
+    published: 2026-11-25
+    checked_at: 2026-12-21
+    applies_to: season 2027 (publication of the REC; system kept from 2026; final's format pending)
+tournaments:
+  - key: season
+    name: Paulistão Sil 2027
+    phases:
+      - key: primeira_fase
+        name: Primeira Fase
+        format: league_phase
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: swiss
+        matches_per_team: 8
+        ranking: &fpf
+          tiebreakers:
+            - wins
+            - goal_difference
+            - goals_for
+            - red_cards_fewer
+            - yellow_cards_fewer
+            - {criterion: lots, note: "public draw at the FPF (art. 16 f)"}
+          note: "art. 16 caput. Each club plays the other three clubs of its pot and five drawn from the other pots, once (arts. 5 § 2 and 9)."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: quarter-finals, note: "art. 9"}
+          - {kind: relegation, last: 2, target: Paulistão Série A2 2028, note: "art. 9, sole paragraph"}
+        note: "The provider's labels for the 8 rounds (10 January to 14 February 2027)."
+      - key: quartas
+        name: Quartas de final
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "1st v 8th, 2nd v 7th, 3rd v 6th, 4th v 5th of the Primeira Fase, at the better placed club (arts. 10-11)."
+        note: "Label expected, not yet used by the provider. A draw goes straight to penalties (art. 16 § 1)."
+      - key: semifinal
+        name: Semifinal
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "1st v 4th and 2nd v 3rd of the best campaign (table 'campanha': points of all earlier phases), at the club with the better campaign (arts. 12-13)."
+        note: "Label expected, not yet used by the provider. A draw goes straight to penalties (art. 16 § 1)."
+tables:
+  - key: campanha
+    name: Melhor campanha
+    kind: aggregate
+    counts: ["season.*"]
+    ranking: *fpf
+    note: "art. 16 § 4: points of all phases, then the criteria of art. 16 caput. It pairs the semi-finals and gives home ground in the semi-finals and the final (arts. 13 and 15)."
+gaps:
+  - topic: playoff
+    reason: "Art. 14: the final is one match (penalties after a draw, art. 16 § 2) or two legs (points of the final only, penalties after the second leg if level, art. 16 § 3), as the FPF and the CBF agree; not set by 21-12-2026, so no final phase is coded."
+  - topic: table
+    reason: "Points per result are stated neither in the REC nor in the FPF RGC 2026; the file keeps the schema's default 3/1/0."
+  - topic: table
+    reason: "Arts. 71-72 give Série D 2028 places (best 3) and Copa do Brasil 2028 places (best 5) by the final classification, excluding clubs already qualified; the REC does not define that classification beyond champion and runner-up. Not coded as zones."
+notes:
+  - "The FPF keeps the 2026 competition system (FPF news, 25-11-2026); the final's format is to be agreed with the CBF."

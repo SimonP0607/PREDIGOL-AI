@@ -72,8 +72,11 @@ SELECT f.id AS fixture_id, (f.home_team_id = %(id)s) AS home,
 """
 
 TEAM_STANDING: Final = """
-SELECT DISTINCT ON (s.competition_season_id) s.competition_season_id, s.rank, s.points
+SELECT DISTINCT ON (s.competition_season_id) s.competition_season_id, s.rank, s.points, s.group_key, s.snapshot_at,
+       c.provider_league_id, cs.season
   FROM core.standings s
+  JOIN core.competition_seasons cs ON cs.id = s.competition_season_id
+  JOIN core.competitions c ON c.id = cs.competition_id
  WHERE s.team_id = %(id)s AND s.competition_season_id = ANY(%(seasons)s)
  ORDER BY s.competition_season_id, s.snapshot_at DESC
 """

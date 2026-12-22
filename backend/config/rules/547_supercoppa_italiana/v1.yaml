@@ -1,0 +1,60 @@
+# Supercoppa Italiana, the EA SPORTS FC Supercup (provider league 547, named "Super Cup" there), season 2026/27 (provider season key 2026),
+# 39th edition. Lega Calcio Serie A, Comunicato Ufficiale n. 43 of 1 October 2026 (the regulation of this edition) and chapter 23 of the
+# Regolamento Generale Competizioni 2026/2027, format B (two clubs): both give the same rule. Parameters only; the text is not reproduced.
+# One match: level after 90 minutes, extra time (2 x 15 minutes), then penalties. The rule of the four-club format (chapter 23.1 A: penalties
+# at once) is another one and does not apply to this edition.
+# The provider's only label, "Final", is that match: Inter v Lazio, Milan, 22 December 2026.
+schema: competition-rules/1
+league_id: 547
+competition: Super Cup
+country: Italy
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Lega Calcio Serie A
+    title: "Comunicato Ufficiale n. 43 del 1° ottobre 2026: EA SPORTS FC Supercup 2026/2027, regolamento e programmazione della competizione"
+    url: https://images.legaseriea.it/image/private/fl_attachment/prd/cuauneg9k8wibh9h1thh.pdf
+    published: 2026-10-01
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: points 1, 2, 3, 4, 8
+    sha256: fa2693dc182626564f047a36b3d2cc34c55d817c366fa9a9d7e558f0f1ef6522
+  - publisher: Lega Calcio Serie A
+    title: Regolamento Generale Competizioni Lega Serie A, stagione sportiva 2026/2027 (chapter 23, Regolamento Supercoppa Italiana)
+    url: https://images.legaseriea.it/image/private/fl_attachment/prd/aegoankwttfmjaamki5o.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "23.1 (formats A and B), 23.2, 23.3, 23.6"
+    edition: Ultima revisione Agosto 2026
+    sha256: 19ec5b0248c3b9423a9f19b328d48d15fbfb4af8ec230452155d85d303d4a4fc
+  - publisher: Lega Calcio Serie A
+    title: Inter-Lazio, è il momento della verità
+    url: https://www.legaseriea.it/supercoppa/news/inter-lazio-e-il-momento-della-verita
+    published: 2026-12-21
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (the tie rule repeated by the league on the eve of the match)
+tournaments:
+  - key: supercoppa
+    name: Supercoppa Italiana 2026/27
+    note: "Format B of chapter 23.1: the Serie A champion and the Coppa Italia winner of the season before, in one match; when one club won both, the beaten cup finalist comes in."
+    phases:
+      - key: final
+        name: Final (gara unica)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "No draw: FC Internazionale, champion and cup winner of 2025/26, v SS Lazio, beaten cup finalist (C.U. 43, point 1; chapter 23.1 B)"
+        note: "C.U. 43, point 2: two periods of 15 minutes, then penalties. One match, 22 December 2026 at 21:00, Stadio Giuseppe Meazza, Milan (point 1)."
+gaps:
+  - topic: seeding
+    reason: "The comunicato names the clubs and the ground (Inter's home stadium) and says neither which of them is the home side nor that the ground is neutral: not coded."
+  - topic: format
+    reason: "Chapter 23.1 gives two formats used in turn, with different rules for a level match, and does not fix which edition has which: this file holds for 2026/27 only, by C.U. 43."
+notes:
+  - "C.U. 43, point 8: a league ban (unless it is for a fixed period of time) is not served in this match but in the next league match, and the cards shown here take effect in the league afterwards."
+  - "C.U. 43, point 3: five substitutions per club, and a sixth if there is extra time."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

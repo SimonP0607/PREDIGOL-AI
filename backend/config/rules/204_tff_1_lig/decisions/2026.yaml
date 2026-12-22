@@ -1,0 +1,11 @@
+# Points taken off by the TFF in the 1. Lig 2026/27 (IA-492). Facts and links only.
+schema: competition-decisions/1
+league_id: 204
+season: 2026
+adjustments:
+  - team: 6342
+    points: -2
+    phase: season.league
+    source: https://www.tff.org/default.aspx?pageID=687&ftxtID=51058
+    decided_on: 2026-07-31
+    evidence: "Vanspor FK starts the season with 2 points less by decision of the TFF's club licensing board (31-jul-2026, published 1-ago-2026); the appeal was rejected on 11-sep-2026 (https://www.tff.org/default.aspx?ftxtID=51323&pageID=247). The TFF's own table lists it in its box of clubs with points deducted (https://www.tff.org/default.aspx?pageID=142), read on 21-dic-2026."

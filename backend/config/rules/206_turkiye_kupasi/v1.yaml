@@ -1,0 +1,140 @@
+# Türkiye Kupası (provider league 206), season 2026/27: the Ziraat Türkiye Kupası. TFF, 2026-2027 Sezonu Türkiye Kupası Müsabakaları Statüsü
+# (in force 04-08-2026, amended 26-08-2026). Parameters only; the text is not reproduced.
+# No group stage this season: five elimination rounds, last 16, quarter-finals, semi-finals and final. Every tie is one match (extra
+# time, then penalties) except the semi-finals, over two matches (art. 2).
+# The provider's labels (21-12-2026): "1st Round" to "5th Round" = Birinci to Beşinci Eleme Turu. Its 82 teams match the clubs in by the
+# second round (40 + 42), out of 146. The labels of the later rounds are the ones expected.
+schema: competition-rules/1
+league_id: 206
+competition: Türkiye Kupası
+country: Turkey
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: 2026-2027 Sezonu Türkiye Kupası Müsabakaları Statüsü
+    url: https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/Turkiye-Kupasi-Musabakalari-Statusu.pdf
+    published: 2026-08-04
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1-5, 10, 13, Geçici Madde 1
+    edition: Board 30.07.2026 no. 79, amended 26.08.2026 no. 80
+    sha256: 0be42baa1814172591c506bbbd7daf791d1141dfc8b81ecb790f413d51c9267c
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Futbol Müsabaka Talimatı
+    url: https://www.tff.org/Resources/TFF/Documents/TALIMATLAR/Futbol-Musabaka-Talimati.pdf
+    checked_at: 2026-12-21
+    applies_to: all TFF competitions (points per result)
+    articles: art. 9 (1)
+    edition: last amended 18.08.2025
+    sha256: 2310086111a22d289f944ffc0df97a57bc1d03392bd54334fac709903c6c223c
+tournaments:
+  - key: cup
+    name: Türkiye Kupası 2026/27
+    note: "146 clubs entering in five stages (art. 1(2)). Seeds of each round from the 2nd on: the 2025/26 cup winner, then by league level in 2026/27, by level in 2025/26 and by place in the 2025/26 tables (art. 5)."
+    phases:
+      - key: round_1
+        name: Birinci Eleme Turu
+        format: knockout
+        rounds: ["1st Round"]
+        teams: 40
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "20 clubs of the PGL (from provinces with no professional club) and 20 of the 3. Lig (art. 1(2) a-b); regional draw without seeds, the lower number drawn at home (art. 3(1))"
+        note: "Art. 2(2): two periods of 15 minutes, then penalties. 20 clubs go through."
+      - key: round_2
+        name: İkinci Eleme Turu
+        format: knockout
+        rounds: ["2nd Round"]
+        teams: 62
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 20 winners, 33 clubs of the 3. Lig and 9 of the 2. Lig (art. 1(2) c-ç); regional draw, 31 seeds v the other 31, the lower number drawn at home (art. 3(2))"
+        note: "Art. 2(2). 31 clubs go through."
+      - key: round_3
+        name: Üçüncü Eleme Turu
+        format: knockout
+        rounds: ["3rd Round"]
+        teams: 72
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 31 winners, 26 clubs of the 2. Lig, 9 of the 1. Lig and 6 of the Süper Lig (art. 1(2) d, e, g); 36 seeds v the other 36, the lower number drawn at home (art. 3(3))"
+        note: "Art. 2(2). 36 clubs go through."
+      - key: round_4
+        name: Dördüncü Eleme Turu
+        format: knockout
+        rounds: ["4th Round"]
+        teams: 54
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 36 winners, 11 clubs of the 1. Lig and 7 of the Süper Lig (art. 1(2) f, h); 27 seeds v the other 27, the lower number drawn at home (art. 3(4))"
+        note: "Art. 2(2). 27 clubs go through."
+      - key: round_5
+        name: Beşinci Eleme Turu
+        format: knockout
+        rounds: ["5th Round"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 27 winners, the 2025/26 cup winner and the 4 Süper Lig clubs with a UEFA place by the 2025/26 table (art. 1(2) ı); 16 seeds v the other 16, the lower number drawn at home (art. 3(5))"
+        note: "Art. 2(2). 16 clubs go through."
+      - key: round_of_16
+        name: Son 16 Turu
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "8 seeds v the other 8, the lower number drawn at home (art. 3(6))"
+        note: "Art. 2(2). Label expected, not yet used by the provider."
+      - key: quarter_finals
+        name: Çeyrek Final
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "4 seeds v the other 4, pairings and home side by draw (art. 4(1))"
+        note: "Art. 2(2). Label expected, not yet used by the provider."
+      - key: semi_finals
+        name: Yarı Final
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "pairings drawn together with the quarter-finals (art. 4(2))"
+        note: "Art. 2(3): level in wins or in draws over the two matches, then the goals of both, then extra time after the second match and penalties; no away-goals rule is stated. Label expected, not yet used by the provider."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "neutral ground set by the TFF (art. 4(3))"
+        note: "Art. 4(4). Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "The seeds of art. 5 come from other competitions' data (cup holder, league levels, 2025/26 final tables with their own tie-breaks between groups): recorded, not computed. Which club is at home in the first semi-final match is not stated."
+  - topic: continental
+    reason: "The statute does not state the UEFA place of the winner; not coded."

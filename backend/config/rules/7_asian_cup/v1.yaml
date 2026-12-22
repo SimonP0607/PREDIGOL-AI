@@ -1,0 +1,130 @@
+# AFC Asian Cup Saudi Arabia 2027 (provider league 7 «Asian Cup», season 2027). Competition Regulations ratified by the AFC Executive
+# Committee on 09-08-2024 and amended on 16-10-2025 and 19-10-2026, arts. 7, 9 and 10, with the AFC Competition Operations Manual
+# (Edition 2026). Parameters only; the text is not reproduced. The file codes the Finals; the Qualifiers (art. 8) are over.
+# Dates: 23 December 2027 to 21 January 2028 (AFC, 03-11-2026, ratified by its Executive Committee on 18-11-2026), moved from 7 January
+# to 5 February 2027. The provider's 2027-12-23 is the opening day; it shows the same day as the end, which is 2028-01-21.
+# The regulations are older than the new dates and give none: to be read again if the AFC amends them before the tournament.
+schema: competition-rules/1
+league_id: 7
+competition: AFC Asian Cup
+country: World
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Asian Cup Saudi Arabia 2027 Competition Regulations (October 2026)
+    url: https://assets.the-afc.com/downloads/tournament-regulations/AFC-Asian-Cup-Saudi-Arabia-2027%E2%84%A2-Competition-Regulations-20oct-upd.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC Asian Cup Saudi Arabia 2027
+    articles: arts. 7.2-7.4, 9.1-9.12, 10.1-10.3, 11, 66
+    edition: ratified 09-08-2024, last amended 19-10-2026
+    sha256: b7b51f0e4c662202e3c67859dc94a6cad66ec3095022a627c0168b87c66c1716
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Competition Operations Manual (Edition 2026)
+    url: https://assets.the-afc.com/downloads/miscellaneous-regulations/AFC-Competition-Operations-Manual-Edition-2026-23JanUPD.pdf
+    checked_at: 2026-12-22
+    applies_to: AFC competitions (points, card score, best-ranked across groups)
+    articles: arts. 1.2, 1.3, 2, 4, Appendices 1 and 2
+    edition: Edition 2026, update of 23-01-2026
+    sha256: 2090953b60da3e16938a00b41181710096039c28756e38d41fc983a7065c6be4
+  - publisher: Asian Football Confederation (AFC)
+    title: Important update on AFC Asian Cup Saudi Arabia 2027
+    url: https://www.the-afc.com/en/national/afc_asian_cup.html/news/important-update-afc-asian-cup-saudi-arabia-2027%E2%84%A2
+    published: 2026-11-03
+    checked_at: 2026-12-22
+    applies_to: AFC Asian Cup Saudi Arabia 2027 (new dates)
+  - publisher: Asian Football Confederation (AFC)
+    title: "Shaikh Salman: Asian resilience the blueprint for our biggest triumphs (9th Executive Committee meeting)"
+    url: https://www.the-afc.com/en/about_afc/committees/executive_committee.html/news/shaikh-salman-asian-resilience-blueprint-for-biggest-triumphs
+    published: 2026-11-18
+    checked_at: 2026-12-22
+    applies_to: AFC Asian Cup Saudi Arabia 2027 (new dates ratified)
+  - publisher: Asian Football Confederation (AFC)
+    title: AFC Competitions Calendar (Jul 2027 - Jun 2028)
+    url: https://assets.the-afc.com/downloads/calendars/AFC-Competitions-Calendar-(Jul-2027-Jun-2028)-upd17Dec.pdf
+    published: 2026-12-17
+    checked_at: 2026-12-22
+    applies_to: AFC Asian Cup Saudi Arabia 2027 (dates)
+    sha256: 1243694cd17ce8ee51f6f1e92187acc00d6bc3456effb7aa536818450f83ea52
+tournaments:
+  - key: season
+    name: AFC Asian Cup Saudi Arabia 2027
+    note: "24 national teams at centralised venues in Saudi Arabia, 23 December 2027 to 21 January 2028. Group Stage, round of 16, quarter-finals, semi-finals and final, all single matches; no match for third place (9.2, 9.6, 9.7)."
+    phases:
+      - key: group_stage
+        name: Group Stage
+        format: groups
+        rounds: ["Group Stage - *"]
+        teams: 24
+        groups: 6
+        group_size: 4
+        schedule: single_round_robin
+        matches_per_team: 3
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "7.3.2.1: only the group matches between the teams level on points"}
+            - {criterion: h2h_goal_difference, note: "7.3.2.2"}
+            - {criterion: h2h_goals_for, note: "7.3.2.3; 7.3.2.4 applies the three again to the matches between the teams still level"}
+            - {criterion: goal_difference, note: "7.3.2.5: all group matches"}
+            - {criterion: goals_for, note: "7.3.2.6: all group matches"}
+            - {criterion: disciplinary_points, note: "7.3.2.8 and Manual, Appendix 1: yellow 1, red after two yellows 3, direct red 3, yellow then direct red 4; fewest ranks higher. 7.3.2.7 (penalties when only two teams are still level and met in their last group match) comes before it and is not coded"}
+            - {criterion: lots, note: "7.3.2.9"}
+          h2h: {mode: reapply}
+          note: "9.4 sends to 7.3 and 7.4: one list, with no other order for a group still being played."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: Round of 16, note: "9.5.1"}
+          - {kind: next_phase, from: 3, to: 3, per_group: true, conditional: true, target: Round of 16, note: "9.5.1: only the four best of the six third-placed teams (Manual, Appendix 2): it depends on the other groups, see gaps"}
+          - {kind: eliminated, from: 4, to: 4, per_group: true, note: "9.5.2"}
+        note: "Groups A to F, one match against each team of the group (9.2, 9.3)."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "fixed (9.8): 2A v 2C, 1D v 3B/E/F, 1B v 3A/C/D, 1F v 2E, 1C v 3A/B/F, 1E v 2D, 1A v 3C/D/E, 2B v 2F (R16-1 to R16-8); which third meets which winner depends on the four groups they come from (table of 9.9)"
+        note: "10.1: two periods of 15 minutes, then penalties. Label expected, not yet used by the provider for season 2027."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "fixed: winners R16-1 v R16-2, R16-3 v R16-4, R16-5 v R16-6, R16-7 v R16-8 (9.10)"
+        note: "Label expected, not yet used by the provider for season 2027."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (9.11)"
+        note: "Label expected, not yet used by the provider for season 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "winner SF1 v winner SF2 (9.12)"
+        note: "21 January 2028, the last day of the AFC's new dates. Label expected, not yet used by the provider for season 2027."
+gaps:
+  - topic: table
+    reason: "7.4, 9.5.1 and Manual, Appendix 2: the four best third-placed teams are found across the six groups by points, goal difference, goals scored, card score, then lots, over the group matches (over equal numbers of matches if the groups differ in size). The schema has no ranking across groups: third place is marked conditional and is never certified from a group's table."
+  - topic: tiebreak
+    reason: "7.3.2.7 (penalties when only two teams are still level and met in their last group match) is no figure of the table and is not coded."
+  - topic: seeding
+    reason: "The round-of-16 table of 9.9 (15 combinations of the groups of the four best thirds) is not coded: only the possible opponents of each winner are listed."

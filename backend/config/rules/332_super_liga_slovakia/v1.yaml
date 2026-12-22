@@ -11,6 +11,8 @@ league_id: 332
 competition: Niké liga
 country: Slovakia
 version: 1
+state: retired
+retired_reason: "Its two groups counted only their own ten rounds and expected labels the provider does not use («Championship Group - N», «Relegation Group - N»): version 2."
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

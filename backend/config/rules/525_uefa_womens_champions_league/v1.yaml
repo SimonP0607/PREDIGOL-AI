@@ -1,0 +1,135 @@
+# UEFA Women's Champions League (provider league 525, "UEFA Champions League Women"), season 2026/27 (provider season key 2026).
+# Regulations of the UEFA Women's Champions League, 2025-30 cycle, 2026/27 season, edition of 29 July 2026: Chapter II (articles 13-22)
+# and Annexes A-C. Parameters only; the text is not reproduced.
+# The provider files the knockout phase play-offs (places 5-12) as "Round of 16": this format has no round of 16, and the last date of
+# that label (11 February 2027) is the return leg of the play-offs in the calendar of Annex C.
+# Checked: run on the 54 results of the league phase (scores from Wikipedia), these rules give UEFA's final table, five pairs of clubs
+# level on points included (all settled by goal difference).
+schema: competition-rules/1
+league_id: 525
+competition: UEFA Women's Champions League
+country: World
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Women's Champions League, 2025-30 Cycle, 2026/27 Season (PDF)
+    url: https://documents.uefa.com/api/khub/maps/CvDdA8TvQXn30hOH4Z~lGQ/attachments/i2V5nUL1FmpfUWsKQhisvA-CvDdA8TvQXn30hOH4Z~lGQ/content
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "3.03-3.12, 13.02, 14.01-14.04, 15.01-15.04, 16.01-16.02, 17.01-17.04, 18.01, 19.01-19.05, 20.01-20.03, 21.01-21.03, 22.01, Annexes A-C"
+    edition: 29 July 2026
+    sha256: 2f102c40b8ef05490058e6e85a22065758f20651fccd746e1a0bd6238482e800
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Women's Champions League 2026/27, II - Competition System (online reader, same text as the PDF)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Women-s-Champions-League-2026/27/II-Competition-System-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "13-22"
+  - publisher: Union des Associations Européennes de Football
+    title: "UEFA.com interface texts: the note under the Women's Champions League table for matchdays 1-5 (new_standings_procedure_md1_UWCL)"
+    url: https://www.uefa.com/api/v1/vocabulary/82/en
+    checked_at: 2026-12-22
+    applies_to: order of the table during matchdays 1-5 (the note names Article 18; it carries no season)
+  - publisher: Union des Associations Européennes de Football
+    title: UEFA Women's Champions League, table and standings (final table of the league phase, with its tie-breakers view)
+    url: https://www.uefa.com/womenschampionsleague/standings/
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, league phase (to compare the order)
+  - publisher: Union des Associations Européennes de Football
+    title: "2026/27 UEFA Women's Champions League: Dates, full guide"
+    url: https://www.uefa.com/womenschampionsleague/fixtures-results/format/
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates of the rounds, date and place of the final)
+tournaments:
+  - key: season
+    name: UEFA Women's Champions League 2026/27
+    phases:
+      - key: qualifying_round_1
+        name: First qualifying round (mini-tournaments)
+        format: knockout
+        rounds: ["1st Qualifying Round - *"]
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "champions path only (13.02); four clubs per mini-tournament, semi-finals pot 1 v pot 2, pot 1 the nominal home side; in a group of three the club with the highest coefficient goes straight to the final (14.02)"}
+        note: "15.01: semi-finals, final and third-place match, each a single match at the ground of one of the clubs, all with extra time and penalties. Only the winners of the finals go on; the others are out (15.04 gives them no place in the Women's Europa Cup). 22 and 25 July 2026 (Annex C). The provider has no label of its own for the third-place matches of this round."
+      - key: qualifying_round_2
+        name: Second qualifying round (mini-tournaments)
+        format: knockout
+        rounds: ["2nd Qualifying Round - *"]
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "champions path and league path drawn apart (13.02); four clubs per mini-tournament, semi-finals pot 1 v pot 2, pot 1 the nominal home side (14.02)"}
+        note: "15.01: semi-finals, final and third-place match, each a single match, all with extra time and penalties; the winners of the finals go on. 15.04: the runner-up enters the UEFA Women's Europa Cup in its second qualifying round, the third-placed club in its first. 5 and 8 August 2026 (Annex C)."
+      - key: qualifying_round_3
+        name: Third qualifying round
+        format: knockout
+        rounds: ["3rd Qualifying Round"]
+        teams: 18
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "seeded v unseeded on club coefficients, champions path and league path apart; the club drawn first at home in the first leg (14.01, 14.03)"}
+        note: "15.02, 21.01-21.03: no away-goals rule. Four ties on the champions path and five on the league path (Annex B); the nine winners enter the league phase, the losers the second qualifying round of the UEFA Women's Europa Cup (15.04)."
+      - key: league_phase
+        name: League phase
+        format: league_phase
+        rounds: ["League Stage - *"]
+        teams: 18
+        schedule: swiss
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - wins
+            - away_wins
+            - opponents_points
+            - opponents_goal_difference
+            - opponents_goals_for
+            - {criterion: disciplinary_points, note: "players and team officials: red card 3, yellow card 1, expulsion for two yellow cards in one match 3"}
+            - {criterion: club_coefficient, note: "Annex D"}
+          in_progress: [goal_difference, goals_for, away_goals_for, wins, away_wins]
+          in_progress_fallback: alphabetical
+          note: "18.01 on completion of the league phase. Matchdays 1 to 5: criteria a) to e) only, then level, in alphabetical order of the abbreviated name (note of UEFA's own table)."
+        zones:
+          - {kind: next_phase, from: 1, to: 4, target: quarter-finals}
+          - {kind: playoff_place, from: 5, to: 12, target: knockout phase play-offs, note: "17.04; 5th to 8th seeded, 9th to 12th unseeded (19.02)"}
+          - {kind: eliminated, from: 13, to: 18}
+        note: "17.01-17.04. Six opponents, two from each of three pots of six, three matches at home and three away (16.01-16.02)."
+      - key: knockout_playoffs
+        name: Knockout phase play-offs
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 8
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "drawn: 5/6 v 11/12 and 7/8 v 9/10 of the league phase, places 5 to 8 at home in the return leg (19.02)"}
+        note: "20.01, 20.03, 21.01-21.03: no away-goals rule. The provider's 'Round of 16' is this round (3-4 and 10-11 February 2027, Annex C); the format has no round of 16."
+      - key: quarter_finals
+        name: Quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "places 1/2 and 3/4 of the league phase drawn into the bracket of Annex B against the play-off winners, at home in the return leg (19.03)"}
+        note: "20.01, 20.03, 21.01-21.03. 23-24 March and 31 March-1 April 2027 (Annex C). Label expected, not yet used by the provider for season 2026."
+      - key: semi_finals
+        name: Semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "bracket of Annex B; places 1 and 2 at home in the return leg, the place passing to the club that beats its holder in the quarter-finals (19.04)"}
+        note: "20.01, 20.03, 21.01-21.03. 1-2 and 8-9 May 2027 (Annex C). Label expected, not yet used by the provider for season 2026."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "single match at a neutral, predetermined stadium; the club of the silver side of the bracket is the nominal home side (19.05, 22.01)"}
+        note: "22.01. 29 May 2027, Warsaw (uefa.com). Label expected, not yet used by the provider for season 2026."
+gaps:
+  - topic: continental
+    reason: "What the winner earns next (a place in the 2027/28 competition, FIFA women's club competitions) is not in this regulation: 3.03 only gives the 2025/26 title holder its place in this season's league phase. Not coded."
+notes:
+  - "Annex B gives the default access list (first qualifying round: 24 clubs in six mini-tournaments of four). Article 3 rebalances it every season, and 15.01 allows a mini-tournament of three clubs with a single semi-final: the number of clubs of the first two rounds is not coded."
+  - "15.03 and 20.02: UEFA may order a tie to be played in one leg when circumstances require it. No such decision was looked for."

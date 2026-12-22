@@ -10,7 +10,7 @@ import math
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -19,6 +19,7 @@ from fbi.competitions import rules as rl
 from fbi.competitions import scenario_compare as cmp
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
+from fbi.competitions.season_tables import load_decisions
 
 ROOT = Path(__file__).resolve().parents[2]
 AT = datetime(2026, 11, 16, 12, tzinfo=UTC)
@@ -103,6 +104,50 @@ def _reading(objectives: list[dict[str, Any]], *, fact: bool = False, gaps: tupl
             for o in objectives]
     return {"status": "ok", "rules": {"gaps": [{"topic": g} for g in gaps]}, "tables": [{"key": "t", "teams": [{"team": 7, "objetivos": rows}]}],
             "teams": {"7": {"demostrado": fact, "motivos": [] if fact else ["hueco_reglamento:continental"]}}}
+
+
+def test_the_sanctions_read_in_the_decisions_reach_the_tables_by_our_team_id() -> None:
+    """IA-492: Crystal Palace women, three points off since 23 November 2026 (decisions/2026.yaml of league 44)."""
+
+    class Cursor:
+        def __enter__(self) -> Cursor:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def execute(self, _sql: str, params: dict[str, object]) -> None:
+            assert params == {"cs": 9, "teams": [15409]}
+
+        def fetchall(self) -> list[tuple[int, int]]:
+            return [(15409, 77)]
+
+    class Connection:
+        def cursor(self, **_: object) -> Cursor:
+            return Cursor()
+
+    conn = cast(Any, Connection())
+    decided = min(a.decided_on for a in load_decisions(44)[2026].adjustments)
+    after = datetime(decided.year, decided.month, decided.day, 12, tzinfo=UTC)
+    assert store.sanctions(conn, 44, 2026, 9, after) == {"season.league": {77: -3}}
+    assert store.sanctions(conn, 44, 2026, 9, after - timedelta(days=1)) == {}, "not known yet on the eve"
+    assert store.sanctions(conn, 39, 2026, 9, after) == {}
+    answer = rl.rules_for(44, 2026)
+    plain = store.input_hash(answer, [], {}, {}, sims=1, seed=1, focus=())
+    assert plain == store.input_hash(answer, [], {}, {}, sims=1, seed=1, focus=(), docked={})
+    assert plain != store.input_hash(answer, [], {}, {}, sims=1, seed=1, focus=(), docked={"season.league": {77: -3}})
+
+
+def test_only_a_table_still_being_played_needs_the_goal_model() -> None:
+    """IA-492: a cup has no table to simulate, and fitting the model on the clubs of an FA Cup took minutes."""
+    cup = [sc.Fixture(1, "1st Round Qualifying", 1, 2, 1, 0), sc.Fixture(2, "2nd Round Qualifying", 1, 3)]
+    assert sc.to_simulate(rl.rules_for(45, 2026), cup) == set()
+    clubs = range(1, 21)
+    pairs = [(h, a) for h in clubs for a in clubs if h != a]
+    league = [sc.Fixture(i, "Regular Season - 1", h, a, *((1, 0) if i < 370 else ())) for i, (h, a) in enumerate(pairs, start=1)]
+    assert sc.to_simulate(rl.rules_for(39, 2026), league) == set(range(370, 381))
+    assert sc.to_simulate(rl.rules_for(39, 2026), league[:-1]) == set(), "a match missing from the calendar: nothing to simulate yet"
+    assert sc.to_simulate(rl.rules_for(281, 2026), league) == set()
 
 
 def test_settled_against_an_open_objective_is_a_contradiction() -> None:
