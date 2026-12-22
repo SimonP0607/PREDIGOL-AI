@@ -50,7 +50,7 @@
     "unnamed_one": "The data provider names no scorer for {count} goal.",
     "unnamed_other": "The data provider names no scorer for {count} goals.",
     "none": "This competition does not have player statistics for enough of this season's matches.",
-    "noneMore": "You see the goals, assists and yellow cards of the matches; what does not arrive is never shown as 0.",
+    "noneMore": "You see what the matches tell; what does not arrive is never shown as 0.",
     "empty": "No leaders in this competition yet."
   },
   "highlights": {

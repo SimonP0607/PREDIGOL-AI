@@ -30,6 +30,10 @@ import {
   hubCompetitions,
   hubLists,
   nationalityChoices,
+  OPEN_KINDS,
+  openLists,
+  type HubList,
+  type LeaderKind,
 } from "./hubModel";
 import { LeaderCard, LeadersBlock } from "./Leaders";
 import { PlayerRows } from "./PlayersHub";
@@ -273,6 +277,43 @@ describe("the leaders, each as its source gives it", () => {
   });
 });
 
+describe("the lists that open side by side (UX-390)", () => {
+  const list = (kind: LeaderKind): HubList => ({ kind, mode: "total", entries: [] });
+  const open = (kinds: LeaderKind[], drawn: readonly LeaderKind[]) =>
+    openLists(kinds.map(list), drawn).map((x) => x.map((l) => l.kind));
+
+  test("a league with every figure opens the ones J01 draws", () => {
+    const all: LeaderKind[] = [
+      "goals",
+      "shots_on_target",
+      "assists",
+      "shots_total",
+      "passes_key",
+      "rating",
+    ];
+    expect(open(all, OPEN_KINDS.desktop)).toEqual([
+      ["goals", "shots_on_target", "assists", "passes_key"],
+      ["shots_total", "rating"],
+    ]);
+    expect(open(all, OPEN_KINDS.tablet)[0]).toEqual(["goals", "shots_on_target"]);
+  });
+
+  test("one with two or three shows them together, and none waits alone", () => {
+    expect(open(["goals", "yellow_cards"], OPEN_KINDS.desktop)).toEqual([
+      ["goals", "yellow_cards"],
+      [],
+    ]);
+    expect(open(["goals", "yellow_cards"], OPEN_KINDS.tablet)).toEqual([
+      ["goals", "yellow_cards"],
+      [],
+    ]);
+    expect(open(["goals", "assists", "yellow_cards"], OPEN_KINDS.tablet)).toEqual([
+      ["goals", "assists"],
+      ["yellow_cards"],
+    ]);
+  });
+});
+
 const highlight = (over: Partial<PlayerHighlight> = {}): PlayerHighlight => ({
   rank: 1,
   player_id: 7,
@@ -386,6 +427,10 @@ describe("«Explorar»: every player of the season", () => {
     expect(markup).toContain("Mostrar 20 más");
     expect(markup).toContain("overflow-x-auto");
     expect(markup).not.toContain('data-testid="hub-sort-yellow_cards"');
+    // on a phone the order's own column is the first beside the name (UX-390): in its place it was beyond the edge
+    const heads = [...markup.matchAll(/data-testid="hub-sort-(\w+)"/g)].map((m) => m[1]);
+    expect(heads.slice(0, 4)).toEqual(["shots_on_target", "matches", "minutes", "goals"]);
+    expect(heads.filter((c) => c === "shots_on_target")).toHaveLength(1);
     const last = await html(
       <ExploreTable rows={[row(1)]} total={1} sort="goals" onSort={() => {}} minMinutes={450} />,
     );

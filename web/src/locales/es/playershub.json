@@ -50,7 +50,7 @@
     "unnamed_one": "A {count} gol el proveedor de datos no le pone autor.",
     "unnamed_other": "A {count} goles el proveedor de datos no les pone autor.",
     "none": "Esta competición no tiene estadísticas por jugador en suficientes partidos de esta temporada.",
-    "noneMore": "Se muestran los goles, las asistencias y las amarillas de los partidos; lo que no llega no se pinta como 0.",
+    "noneMore": "Se muestra lo que cuentan los partidos; lo que no llega no se pinta como 0.",
     "empty": "Todavía no hay líderes en esta competición."
   },
   "highlights": {
