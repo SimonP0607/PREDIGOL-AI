@@ -1,0 +1,250 @@
+#!/bin/bash
+# predigol-diag-shell - the ONLY thing the key of the account predigol-diag can run (SEG-025; S4, pieces P4 and P5).
+#
+# WHY. The sessions that look at the server share one root key without a passphrase, a few hundred times a day, and almost all they do with it is READ: a query, a log,
+# whether a container is well. This account does that and nothing else, so that root is left for what changes something.
+#
+# sshd runs it as the forced command of that account (`command=` in the key and ForceCommand in a `Match User predigol-diag` block), as the unprivileged user
+# predigol-diag: no sudo, no docker group, no way to read /etc/predigol. The client's own command line arrives in $SSH_ORIGINAL_COMMAND and is DATA: it is never
+# evaluated, never expanded, never split by a shell. What it can ask for:
+#
+#   help                                  this list
+#   status | health | versions | disk | backups | alerts | incidents | deploys | config | access
+#                                         the sanitized snapshots that root writes (bin/diag-snapshot.sh): no secrets, no emails, no addresses
+#   logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]
+#                                         SERVICE: postgres api worker messenger web caddy access. --since: 5m..48h (m, h or d). --grep is a fixed string
+#   db "SELECT ..."                       ONE read-only statement (select, with, show, explain, values) as the database role predigol_readonly: no accounts, no
+#                                         readers' data, no writes (db/grants.sql); a result is cut at 256 KiB / 3000 lines and passes through the sanitizer
+#                                         (e-mails, public addresses, keys, hashes masked) or it is not shown at all
+#   schema [SCHEMA.TABLE]                 the tables that role can read, or the columns of one
+#
+# Anything else is REFUSED and written to the journal as `REJECTED reason=...` (tag predigol-diag-shell, from this user); `access` says how many there were in the last
+# day. A known command with a mistake in its arguments is only a usage error (exit 64). Exit codes: 0 done, 1 the command failed, 2 refused, 64 usage.
+#
+# This file is installed as a COPY (root:root 0755) by `predigolctl diag on`, and so is the sanitizer it calls (/usr/local/bin/predigol-diag-sanitize, a copy of
+# bin/diag-sanitize): the account cannot edit either, nor can a deploy change what it may do without that command being run again. From the environment it reads only
+# what sshd sets (SSH_ORIGINAL_COMMAND, SSH_CONNECTION): the constants below are the only knobs, and the tests rewrite that block in a copy, never the shipped file.
+set -Eeuo pipefail
+umask 077
+PATH=/usr/local/bin:/usr/bin:/bin
+export PATH
+export LC_ALL=C
+IFS=$' \t\n'
+unset BASH_ENV ENV CDPATH GLOBIGNORE PGPASSWORD PGSERVICE PGSERVICEFILE PGSSLMODE PGOPTIONS PSQLRC 2> /dev/null || true
+
+# --- constants: the tests rewrite this block ---
+DIAG_DIR=/var/lib/predigol-diag
+SNAP_DIR=$DIAG_DIR/snapshots
+PGPASS=/var/lib/predigol-diag/pgpass
+PSQL=/usr/bin/psql
+SANITIZE=/usr/local/bin/predigol-diag-sanitize
+PG_HOST=/run/predigol-diag   # the socket of predigol-diag-pg.socket, which carries it to the container: the database publishes no port
+PG_PORT=5432
+PG_DB=fbi
+PG_USER=predigol_readonly
+LOG_TAG=predigol-diag-shell
+MAX_CMD=4400
+MAX_SQL=4000
+MAX_OUT_BYTES=262144
+MAX_OUT_LINES=3000
+MAX_FILE_KB=1024      # where the answer waits to be sanitized: psql is stopped there
+MAX_PSQL_KB=786432    # and its memory: what it reads before it writes a line
+SERVICES='postgres api worker messenger web caddy access'
+LOGGER=/usr/bin/logger
+TMP_DIR=/tmp
+# --- end of the constants ---
+
+from_ip="${SSH_CONNECTION-}"; from_ip="${from_ip%% *}"
+[[ "$from_ip" =~ ^[0-9a-fA-F.:]{3,45}$ ]] || from_ip="-"
+orig="${SSH_ORIGINAL_COMMAND-}"
+
+TMP_FILES=()
+cleanup() { [[ ${#TMP_FILES[@]} -eq 0 ]] || rm -f -- "${TMP_FILES[@]}"; }
+trap cleanup EXIT
+
+# One line to the journal: root reads it from there (the user can write it, never edit or remove it). `level` is a syslog priority of facility authpriv.
+audit() {  # level text...
+  local level=$1; shift
+  "$LOGGER" -t "$LOG_TAG" -p "authpriv.$level" -- "from=$from_ip $*" 2> /dev/null || true
+}
+shorten() {  # the text, cut at 200 characters, for the journal
+  local t=$1
+  printf '%s' "${t:0:200}"
+}
+refuse() {  # reason
+  audit warning "REJECTED reason=$1 cmd=$(shorten "$orig")"
+  echo "predigol-diag-shell: order refused ($1). Type: help" >&2
+  exit 2
+}
+usage_error() {  # text
+  audit notice "USAGE verb=${verb:-} $1"
+  echo "predigol-diag-shell: $1" >&2
+  exit 64
+}
+failed() {  # text
+  audit notice "ERROR verb=${verb:-} $1"
+  echo "predigol-diag-shell: $1" >&2
+  exit 1
+}
+
+usage_text() {
+  cat << 'EOF'
+predigol-diag-shell: what this account can ask for (everything else is refused and logged)
+  status | health | versions | disk | backups | alerts | incidents | deploys | config | access   the server's sanitized snapshots
+  logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]    SERVICE: postgres api worker messenger web caddy access; --since 5m..48h
+  db "SELECT ..."                  one read-only statement as the role predigol_readonly (no accounts, no readers' data); the answer is sanitized
+  schema [SCHEMA.TABLE]            the tables that role can read, or the columns of one
+EOF
+}
+
+# A snapshot file, with how old it is.
+show_snapshot() {  # file
+  local f="$SNAP_DIR/$1" age
+  [[ -r "$f" ]] || failed "no snapshot yet: $1 (the timer writes it every minute or five)"
+  age=$(( ($(date +%s) - $(stat -c %Y "$f")) / 60 ))
+  echo "# snapshot $1, ${age} min old"
+  head -c "$MAX_OUT_BYTES" "$f" | head -n "$MAX_OUT_LINES" || true   # head closing the pipe early is not a failure
+}
+
+is_service() {
+  local s
+  # shellcheck disable=SC2086  # the list is split on purpose
+  for s in $SERVICES; do [[ "$1" == "$s" ]] && return 0; done
+  return 1
+}
+
+# logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]
+cmd_logs() {
+  local svc="" since="60m" lines=200 pat="" tok secs cutoff f
+  local -a toks
+  read -r -a toks <<< "$args"
+  (( ${#toks[@]} >= 1 )) || usage_error "logs needs a service: $SERVICES"
+  svc=${toks[0]}
+  [[ "$svc" != */* && "$svc" != *..* ]] || refuse "path_in_argument"
+  is_service "$svc" || usage_error "unknown service '$svc' (one of: $SERVICES)"
+  local i=1
+  while (( i < ${#toks[@]} )); do
+    tok=${toks[i]}
+    case "$tok" in
+      --since | --lines | --grep) ;;
+      *) usage_error "unknown option '$tok' (--since, --lines, --grep)" ;;
+    esac
+    (( i + 1 < ${#toks[@]} )) || usage_error "$tok needs a value"
+    case "$tok" in
+      --since) since=${toks[i+1]} ;;
+      --lines) lines=${toks[i+1]} ;;
+      --grep) pat=${toks[i+1]} ;;
+    esac
+    i=$((i + 2))
+  done
+  [[ "$since" =~ ^([1-9][0-9]{0,3})([mhd])$ ]] || usage_error "--since must look like 90m, 6h or 2d"
+  secs=$(( BASH_REMATCH[1] ))
+  case "${BASH_REMATCH[2]}" in m) secs=$((secs * 60)) ;; h) secs=$((secs * 3600)) ;; d) secs=$((secs * 86400)) ;; esac
+  (( secs >= 300 && secs <= 172800 )) || usage_error "--since must be between 5m and 48h"
+  if ! [[ "$lines" =~ ^[1-9][0-9]{0,3}$ ]] || (( lines > 2000 )); then usage_error "--lines must be a number from 1 to 2000"; fi
+  if [[ -n "$pat" ]]; then
+    [[ "$pat" =~ ^[A-Za-z0-9_.:/@=,+%-]{1,80}$ ]] || usage_error "--grep takes one word of letters, digits and _.:/@=,+%- (up to 80)"
+  fi
+  f="$SNAP_DIR/logs/$svc.log"
+  [[ -r "$f" ]] || failed "no log snapshot for $svc yet"
+  cutoff=$(date -u -d "@$(( $(date +%s) - secs ))" +%Y-%m-%dT%H:%M:%S)
+  echo "# $svc since $cutoff UTC (the snapshot is at most 5 min old; secrets, emails and addresses are masked)"
+  {
+    if [[ -n "$pat" ]]; then
+      awk -v c="$cutoff" '$1 >= c' "$f" | grep -F -- "$pat" || true
+    else
+      awk -v c="$cutoff" '$1 >= c' "$f"
+    fi
+  } | tail -n "$lines" | head -c "$MAX_OUT_BYTES" || true
+}
+
+# One read-only statement, as the database role predigol_readonly. The text goes to psql as ONE argument of -c, never through stdin (where psql
+# would obey backslash commands such as \! and \copy ... to program) and never through a shell.
+run_psql() {  # sql
+  timeout 25 env -i PATH="$PATH" HOME=/nonexistent LC_ALL=C PGPASSFILE="$PGPASS" PGCONNECT_TIMEOUT=5 PGAPPNAME=predigol-diag \
+    PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=10000 -c lock_timeout=2000 -c idle_in_transaction_session_timeout=10000' \
+    "$PSQL" -X -q -v FETCH_COUNT=1000 -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" -w -v ON_ERROR_STOP=1 -P pager=off -P null=NULL -c "$1"
+}
+psql_capped() {  # sql: what the database said, cut and sanitized; the exit status is psql's
+  local out clean rc=0
+  # Nothing the database says is shown as it is (e-mail addresses, addresses of visitors, keys in a text column): without the sanitizer there is no answer,
+  # and the statement is not even run.
+  [[ -x "$SANITIZE" ]] || failed "the sanitizer is not installed ($SANITIZE): the database output is not shown without it"
+  out=$(mktemp "$TMP_DIR/predigol-diag.XXXXXX")
+  clean=$(mktemp "$TMP_DIR/predigol-diag.XXXXXX")
+  TMP_FILES+=("$out" "$clean")
+  # A question with a huge answer must not take the server's memory or its disk: the rows come a thousand at a time, and psql stops at the two limits
+  ( ulimit -f "$MAX_FILE_KB" -v "$MAX_PSQL_KB"; run_psql "$1" ) > "$out" 2>&1 || rc=$?
+  (( rc != 153 )) || rc=0   # stopped by the size of the file: the answer below is cut, and says so
+  { head -c "$MAX_OUT_BYTES" "$out" | head -n "$MAX_OUT_LINES" || true; } | env -i PATH="$PATH" LC_ALL=C "$SANITIZE" > "$clean" || failed "the sanitizer failed: the database output is not shown"
+  cat "$clean"
+  if [[ $(stat -c %s "$out") -gt $MAX_OUT_BYTES ]] || [[ $(wc -l < "$out") -gt $MAX_OUT_LINES ]]; then echo "(output cut at $MAX_OUT_BYTES bytes / $MAX_OUT_LINES lines)"; fi
+  return "$rc"
+}
+
+cmd_db() {
+  local sql=$args lower
+  # the client's quotes around the statement are not part of it (ssh joins its arguments with spaces and no quoting)
+  sql="${sql#"${sql%%[![:space:]]*}"}"; sql="${sql%"${sql##*[![:space:]]}"}"
+  if [[ ${#sql} -ge 2 && ( ( "${sql:0:1}" == '"' && "${sql: -1}" == '"' ) || ( "${sql:0:1}" == "'" && "${sql: -1}" == "'" ) ) ]]; then sql=${sql:1:${#sql}-2}; fi
+  sql="${sql#"${sql%%[![:space:]]*}"}"; sql="${sql%"${sql##*[![:space:]]}"}"
+  sql="${sql%;}"; sql="${sql%"${sql##*[![:space:]]}"}"
+  [[ -n "$sql" ]] || usage_error 'db needs one statement: db "SELECT ..."'
+  (( ${#sql} <= MAX_SQL )) || refuse "sql_too_long"
+  [[ "$sql" != *\\* ]] || refuse "sql_backslash"
+  [[ "$sql" != *';'* ]] || refuse "sql_several_statements"
+  lower=${sql,,}
+  [[ "$lower" =~ ^(select|with|show|explain|values)([^a-z0-9_]|$) ]] || refuse "sql_not_a_read"
+  [[ -r "$PGPASS" ]] || failed "the database login file is not there (predigolctl diag on makes it)"
+  audit info "ALLOWED verb=db sql=$(shorten "$sql")"
+  psql_capped "$sql"
+}
+
+cmd_schema() {
+  local what=$args sql
+  if [[ -z "$what" ]]; then
+    sql="SELECT table_schema || '.' || table_name AS readable_table FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
+  else
+    [[ "$what" =~ ^([a-z_][a-z0-9_]{0,62})\.([a-z_][a-z0-9_]{0,62})$ ]] || usage_error "schema takes nothing, or SCHEMA.TABLE in lower case"
+    sql="SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = '${BASH_REMATCH[1]}' AND table_name = '${BASH_REMATCH[2]}' ORDER BY ordinal_position"
+  fi
+  [[ -r "$PGPASS" ]] || failed "the database login file is not there (predigolctl diag on makes it)"
+  audit info "ALLOWED verb=schema ${what:-all}"
+  psql_capped "$sql"
+}
+
+# ---- the dispatcher ----
+if [[ -z "$orig" ]]; then
+  usage_text
+  exit 0
+fi
+(( ${#orig} <= MAX_CMD )) || refuse "too_long"
+[[ "$orig" != *[[:cntrl:]]* ]] || refuse "control_characters"
+
+verb=${orig%% *}
+args=${orig#"$verb"}
+args="${args#"${args%%[![:space:]]*}"}"
+args="${args%"${args##*[![:space:]]}"}"
+
+case "$verb" in
+  help | --help | -h | status | health | versions | disk | backups | alerts | incidents | deploys | config | access | logs | db | schema) ;;
+  *) refuse "unknown_command" ;;
+esac
+# Beyond `db`, which carries a statement, the arguments are plain words: anything with a shell or SQL metacharacter in them is not a typo.
+case "$verb" in
+  db) ;;
+  *) [[ "$args" =~ ^[A-Za-z0-9\ _.:@=/,+%-]*$ ]] || refuse "metacharacters" ;;
+esac
+
+case "$verb" in
+  help | --help | -h) audit info "ALLOWED verb=help"; usage_text ;;
+  status | health | versions | disk | backups | alerts | incidents | deploys | config | access)
+    [[ -z "$args" ]] || usage_error "$verb takes no arguments"
+    audit info "ALLOWED verb=$verb"
+    show_snapshot "$verb.txt"
+    ;;
+  logs) audit info "ALLOWED verb=logs $(shorten "$args")"; cmd_logs ;;
+  db) cmd_db ;;
+  schema) cmd_schema ;;
+  *) refuse "unknown_command" ;;
+esac

@@ -38,6 +38,14 @@
 	-Via
 }
 
+# Every release puts a new API and a new web in the place of the ones that run, several times a day, and the API is away for about 15 seconds (OPS-029). A request that
+# finds nobody at the other end waits for the new one instead of answering with an error: nothing of it had been sent, whatever it asks for. One that was cut half way is
+# asked again only if it is a GET. /health does not wait: who watches the site must see that it is down.
+(wait_for_the_new_one) {
+	lb_try_duration 30s
+	lb_try_interval 250ms
+}
+
 {$PREDIGOL_SITE} {
 	import /etc/caddy/snippets/tls-{$PREDIGOL_TLS_MODE}.caddy
 	encode zstd gzip
@@ -62,6 +70,7 @@
 		}
 		reverse_proxy api:8000 {
 			header_up X-Forwarded-For {client_ip}
+			import wait_for_the_new_one
 		}
 	}
 	handle /health {
@@ -83,17 +92,23 @@
 		}
 		@not_a_call expression `{http.request.header.X-Tsr-Serverfn} != "true" || {http.request.header.Sec-Fetch-Mode} == "navigate" || {http.request.header.Accept}.contains("text/html")`
 		respond @not_a_call 403
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			import wait_for_the_new_one
+		}
 	}
 
 	# The service worker must be re-read on every visit, or an update would wait up to a day. (The web server
 	# itself marks the hashed /assets/ files immutable and serves the manifest with its own type.)
 	handle /sw.js {
 		header Cache-Control "no-cache"
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			import wait_for_the_new_one
+		}
 	}
 	handle {
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			import wait_for_the_new_one
+		}
 	}
 
 	log {

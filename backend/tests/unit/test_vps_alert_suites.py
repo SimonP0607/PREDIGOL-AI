@@ -34,7 +34,7 @@ EXPECTED = {
     ),
     "test_security_alerts.sh": (
         "security-alerts.sh: sign-in records, Caddy's log and the server's own door (SEG-016)",
-        92,
+        96,
     ),
     "test_weekly_summary.sh": ("weekly-summary.sh: the Monday message", 9),
     "test_notify.sh": (
@@ -54,6 +54,14 @@ EXPECTED = {
     "test_gh_deploy_gate.sh": (
         "predigol-gh-deploy: the forced command of the GitHub deploy key (CI/CD C4)",
         60,
+    ),
+    "test_diag_shell.sh": (
+        "predigol-diag-shell: the forced command of the diagnostic account (SEG-025)",
+        448,
+    ),
+    "test_diag_snapshot.sh": (
+        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 118 when root runs it, with the real groups",
+        112,
     ),
     "test_audits_gate.sh": (
         "predigol-audits: the forced command of the read-only audits key (plan PICKS, F1/F2/F6)",

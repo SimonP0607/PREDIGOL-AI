@@ -1,0 +1,13 @@
+[Unit]
+Description=PrediGol: what the diagnostic account reads of the server (status, health, versions, alerts, sanitized logs)
+Requires=docker.service
+After=docker.service predigol.service
+
+[Service]
+Type=oneshot
+# bin/diag-snapshot.sh always exits 0: a section that cannot be made keeps its previous text under one line that says so. A second run while one is
+# still going exits at once (a lock), so a slow docker never piles runs up.
+ExecStart=/opt/predigol/backend/deploy/vps/bin/diag-snapshot.sh
+TimeoutStartSec=90
+Nice=10
+IOSchedulingClass=idle

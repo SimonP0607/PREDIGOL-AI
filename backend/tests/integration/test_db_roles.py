@@ -21,7 +21,7 @@ from fbi.odds.partitions import ensure_partitions
 from tests import db_manifest
 
 GRANTS = Path(__file__).resolve().parents[2] / "deploy" / "vps" / "db" / "grants.sql"
-ROLES = ("predigol_worker", "predigol_api", "predigol_messenger")
+ROLES = ("predigol_worker", "predigol_api", "predigol_messenger", "predigol_readonly")
 
 
 @pytest.fixture(scope="module")
@@ -540,21 +540,25 @@ def _messenger_block() -> dict[str, dict[str, set[str] | None]]:
 
 
 def _of_the_messenger(conn: psycopg.Connection) -> dict[str, dict[str, set[str]]]:
-    """What the messenger can do in fact: relation -> privilege -> columns (a row's DELETE and the like have none)."""
+    return _can_do(conn, "predigol_messenger")
+
+
+def _can_do(conn: psycopg.Connection, role: str) -> dict[str, dict[str, set[str]]]:
+    """What a role can do in fact: relation -> privilege -> columns (a row's DELETE and the like have none)."""
     found: dict[str, dict[str, set[str]]] = {}
     for relation, privilege, column in conn.execute("""
         SELECT n.nspname || '.' || c.relname, p.name, a.attname
           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
          CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) AS p(name)
-         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema' AND a.attnum > 0
-           AND NOT a.attisdropped AND has_column_privilege('predigol_messenger', c.oid, a.attnum, p.name)
+         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%%' AND n.nspname <> 'information_schema' AND a.attnum > 0
+           AND NOT a.attisdropped AND has_column_privilege(%(role)s, c.oid, a.attnum, p.name)
         UNION ALL
         SELECT n.nspname || '.' || c.relname, p.name, NULL
           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
          CROSS JOIN (VALUES ('DELETE'), ('TRUNCATE'), ('TRIGGER')) AS p(name)
-         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
-           AND has_table_privilege('predigol_messenger', c.oid, p.name)
-    """).fetchall():
+         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%%' AND n.nspname <> 'information_schema'
+           AND has_table_privilege(%(role)s, c.oid, p.name)
+    """, {"role": role}).fetchall():
         found.setdefault(relation, {}).setdefault(privilege, set()).update({column} if column else set())
     return found
 
@@ -602,6 +606,48 @@ def test_what_the_messenger_no_longer_needs_goes_with_the_next_run(granted: str)
                                 "has_function_privilege('predigol_messenger', 'customer.forget_lifecycle(bigint)', 'EXECUTE')").fetchone() == (False, False, False)
         finally:
             conn.execute("DROP TABLE customer.zz_future_table")
+
+
+def test_the_diagnostic_account_reads_by_class_and_nothing_that_names_a_person(granted: str) -> None:
+    """SEG-025: the login of `predigolctl diag` reads what the manifest classes as football's, PrediGol's own work or the ledger, and of the audit class only what
+    names nobody. It writes nothing, and it runs no function that acts as the owner."""
+    declared = re.search(r"diag_audit constant text\[\] := ARRAY\[(.*?)\];", GRANTS.read_text(encoding="utf-8"), re.S)
+    assert declared
+    audit = set(re.findall(r"'([a-z0-9_.]+)'", declared[1]))
+    classes = {line.relation: line.klass for line in db_manifest.lines()}
+    assert {classes[relation] for relation in audit} == {"auditoria"}
+    assert not audit & {"audit.notifications", "audit.incidents", "audit.incident_events"}, "a notice or an incident may name somebody"
+    expected = {relation for relation, klass in classes.items() if klass in ("futbol", "interno", "sistema")} | audit
+    with psycopg.connect(granted) as conn:
+        found = _can_do(conn, "predigol_readonly")
+        assert {privilege for privileges in found.values() for privilege in privileges} == {"SELECT"}
+        children = {row[0]: row[1] for row in conn.execute(
+            "SELECT i.inhrelid::regclass::text, i.inhparent::regclass::text FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE c.relkind IN ('r', 'p')").fetchall()}
+        assert {children.get(relation, relation) for relation in found} == expected
+        personal = {f"{relation}.{column}" for relation, privileges in found.items() for column in privileges["SELECT"] if db_manifest.PERSONAL.match(column)}
+        assert personal == set(), "a column with a person's data can be read"
+        assert conn.execute("SELECT count(*) FROM pg_proc WHERE prosecdef AND prorettype <> 'trigger'::regtype AND pronamespace <> 'pg_catalog'::regnamespace "
+                            "AND has_function_privilege('predigol_readonly', oid, 'EXECUTE')").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM pg_auth_members WHERE member = 'predigol_readonly'::regrole").fetchone() == (0,)
+        assert conn.execute("SELECT has_schema_privilege('predigol_readonly', 'auth', 'USAGE'), has_schema_privilege('predigol_readonly', 'customer', 'USAGE')"
+                            ).fetchone() == (False, False)
+
+
+def test_what_somebody_gives_the_diagnostic_account_by_hand_goes_with_the_next_deploy(granted: str) -> None:
+    with psycopg.connect(granted, autocommit=True) as conn:
+        before = _can_do(conn, "predigol_readonly")
+        conn.execute("CREATE TABLE customer.zz_future_table (id bigserial PRIMARY KEY, email text)")
+        conn.execute("CREATE TABLE core.zz_future_table (id bigserial PRIMARY KEY, v int)")
+        try:
+            assert _can_do(conn, "predigol_readonly") == before, "a new table is closed until it is in the manifest"
+            conn.execute("GRANT SELECT ON auth.users, picks.user_picks TO predigol_readonly")
+            conn.execute("GRANT UPDATE (name) ON core.teams TO predigol_readonly")
+            assert _can_do(conn, "predigol_readonly") != before
+            conn.execute(GRANTS.read_text(encoding="utf-8"))
+            assert _can_do(conn, "predigol_readonly") == before
+        finally:
+            conn.execute("DROP TABLE customer.zz_future_table")
+            conn.execute("DROP TABLE core.zz_future_table")
 
 
 def test_an_unconfirmed_account_is_closed_only_by_the_owners_function(granted: str) -> None:

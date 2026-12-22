@@ -200,6 +200,20 @@ seeded; keyfile "command=\"bash -i\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBBBBBB
 eq "$(keys)" "ssh.login" "13 a key added with an order of its own, whose sign-ins would not be looked at, is told too"
 seeded; cp "$SSH_KEYS" "${SSH_KEYS}2"; at 300; eq "$(keys)" "ssh.login" "13 and so is the second file that sshd reads"; rm -f "${SSH_KEYS}2"
 
+# the diagnostic account (SEG-025): its key runs one program that changes nothing, so its sign-ins are not news; any other key on it is, and so is a change in its list
+keyfile() { printf '%s\n' "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA owner" "$@" > "$SSH_KEYS"; }   # GitHub's keys out: only the account has the other
+export SSH_DIAG_KEYS="$T/diag.keys"; echo "restrict,command=\"/usr/local/bin/predigol-diag-shell\" $ORDERED sessions" > "$SSH_DIAG_KEYS"
+seeded; door 100 192.0.2.44 publickey predigol-diag "$ORDERED_PRINT"; at 300
+eq "$(keys):$(sent)" ":0" "13 the diagnostic account with its own key, from anywhere: nothing"
+door 400 192.0.2.44 publickey predigol-diag SHA256:another; at 600
+case "$(last)" in *": entró alguien con el usuario predigol-diag a las "*) ok "13 the same account with another key is told" ;; *) no "13 diagnostic account, another key: $(last)" ;; esac
+seeded; echo "restrict,command=\"/usr/local/bin/predigol-diag-shell\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB x" >> "$SSH_DIAG_KEYS"; at 300
+case "$(last)" in *": cambió la lista de llaves que pueden entrar a las "*) ok "13 a key added to that account is told before anybody uses it" ;; *) no "13 its list of keys: $(last)" ;; esac
+rm -f "$SSH_DIAG_KEYS"; seeded; door 100 198.51.100.7; at 300; eq "$(keys):$(sent)" ":0" "13 a server without that account works as before"
+unset SSH_DIAG_KEYS
+keyfile() { printf '%s\n' "# the owner" "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA owner" \
+  "command=\"/usr/local/sbin/predigol-gh-deploy\",restrict $ORDERED deploys" "$@" > "$SSH_KEYS"; }
+
 seeded; door 100 2001:db8:77::1; at 300
 case "$(last)" in *"red nueva (2001:db8::) a las 22:15 (hora"*) ok "13 IPv6: its first two groups" ;; *) no "13 IPv6: $(last)" ;; esac
 
