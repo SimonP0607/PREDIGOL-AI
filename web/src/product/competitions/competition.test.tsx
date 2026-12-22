@@ -93,12 +93,28 @@ describe("the tabs follow the level of their own data", () => {
     expect(m.level).toBe("C");
   });
 
-  test("level D: only the calendar and the results, and what it does not offer said once", () => {
-    const m = competitionModules(competition("D"), has);
+  test("level D with nothing: only the calendar and the results, and what it does not offer said once", () => {
+    const m = competitionModules(competition("D"), { table: false, leaders: false });
     expect(m.tabs).toEqual(["calendar", "coverage"]);
     expect(m.notOffered).toEqual(["table", "leaders"]);
     expect(chosenTab(undefined, m.tabs)).toBe("calendar");
     expect(chosenTab("table", m.tabs)).toBe("calendar");
+  });
+
+  test("IA-513: at level D too, the table and the leaders there are get their tab", () => {
+    // the National League North on 22-dec-2026: 24 clubs in its table and 262 matches counted, and «no ofrece la tabla ni los líderes»
+    const both = competitionModules(competition("D"), has);
+    expect(both.tabs).toEqual(["table", "calendar", "leaders", "coverage"]);
+    expect(both.notOffered).toEqual([]);
+    // the CAF Champions League: its four groups, and no leaders
+    const table = competitionModules(competition("D"), { table: true, leaders: false });
+    expect(table.tabs).toEqual(["table", "calendar", "coverage"]);
+    expect(table.notOffered).toEqual(["leaders"]);
+    // while the leaders are on their way nothing is said of them
+    expect(
+      competitionModules(competition("D"), { table: true, leaders: false, leadersPending: true })
+        .notOffered,
+    ).toEqual([]);
   });
 
   test("the summary never decides: a summary D with its base data at B keeps the tables", () => {

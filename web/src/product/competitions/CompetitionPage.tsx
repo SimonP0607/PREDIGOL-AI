@@ -587,7 +587,11 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
     !!ref && ref.leaders.status === "ok" && ref.leaders.data.some((l) => l.rows.length > 0);
   // the computed tables are of leagues the provider gives a table of too: a cup with none opens on its matches (IA-508)
   const hasTable = standings.isPending || !!standings.data?.data;
-  const modules = competitionModules(availability, { table: hasTable, leaders: hasLeaders });
+  const modules = competitionModules(availability, {
+    table: hasTable,
+    leaders: hasLeaders,
+    leadersPending: reference.isPending,
+  });
   const tab = chosenTab(search.tab, modules.tabs);
   const facts = [
     countryLabel(c.country, c.country_code) ?? t("competitions.world"),
