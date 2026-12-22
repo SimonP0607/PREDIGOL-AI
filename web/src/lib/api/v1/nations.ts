@@ -2,9 +2,9 @@
  * The provider names the national sides and their tournaments in English: «Denmark 2 – 3 Norway», «World Cup - Qualification South
  * America». They go in the reader's language as the answer arrives (UX-354), so every screen that names them says it.
  *
- * Only what is certainly a national side changes: the two sides of a match when both are countries, a list where every team is one (a
- * group of the World Cup), a side named after its own country or marked as national, and the rivals of such a side. A club keeps its
- * name, and so does a club's competition («Serie A»). The console reads what is stored.
+ * A side named after a country is one, but for the few clubs that share a country's name (`CLUBS`): there it changes only where the
+ * answer leaves no doubt, in a match or a table of countries, on its own page or marked as national. A club keeps its name, and so does
+ * a club's competition («Serie A»). The console reads what is stored.
  */
 import { nationName, tournamentName } from "@/product/matches/country";
 
@@ -16,8 +16,11 @@ const SIDES = [
 ] as const;
 const TEAMS = ["team", "opponent", "home", "away"] as const;
 const TITLES = ["competition", "competition_name", "last_competition"] as const;
-/** A club with the name of a country that plays the competitions of the world. */
-const CLUBS: ReadonlySet<string> = new Set(["Monaco"]);
+/**
+ * The clubs that share their name with a country, their youth sides too. No other team of the provider does: its search was asked for
+ * the 274 countries and territories on 22-dic-2026. («Costa Rica», of Brazil, reads the same in both languages.)
+ */
+const CLUBS = /^(Monaco|Guernsey|Isle of Man)\b|^San Marino W$/;
 
 const isRow = (x: unknown): x is Row => typeof x === "object" && x !== null && !Array.isArray(x);
 const text = (x: unknown): string | null => (typeof x === "string" ? x : null);
@@ -36,6 +39,11 @@ function rename(row: Row, key: string, word: (name: string | null) => string | n
   if (name) write(row, key, name);
 }
 
+/** A side's name in the reader's language when it is a country's; null for a club. */
+function sideName(name: string | null): string | null {
+  return name !== null && !CLUBS.test(name) ? nationName(name) : null;
+}
+
 /** «Norway» or «Norway U19», of Norway: a side named after its own country. */
 function ownCountry(row: Row): boolean {
   const country = nationName(text(row["country"]));
@@ -52,13 +60,15 @@ function ofNation(row: Row): boolean {
   // C-13: the team of a competition of the world, inside its own block
   const where = row["competition"];
   const name = read(team["team"]);
-  return (
-    isRow(where) &&
-    where["country"] === "World" &&
-    name !== null &&
-    !CLUBS.has(name) &&
-    nationName(name) !== null
-  );
+  return isRow(where) && where["country"] === "World" && sideName(name) !== null;
+}
+
+/** Every team of a list, {id, name}: the ones a reader follows, the ones of a tournament. A filter's choice, without id, goes back as it came. */
+function named(teams: unknown): void {
+  if (!Array.isArray(teams)) return;
+  const rows = teams.filter((x): x is Row => isRow(x) && "id" in x);
+  const countries = rows.length > 1 && rows.every((x) => nationName(text(x["name"])) !== null);
+  for (const x of rows) rename(x, "name", countries ? nationName : sideName);
 }
 
 /** «Denmark v Norway», the match as the search names it. */
@@ -69,18 +79,16 @@ function both(label: string | null): string | null {
 
 function walk(node: unknown, national: boolean): void {
   if (Array.isArray(node)) {
-    // each row by itself first: a match says its two sides
-    for (const x of node) walk(x, national);
     const teams = node.map((x) => (isRow(x) ? nationName(read(x["team"])) : null));
     // two countries at least: a list of one team alone may be Monaco's
     if (teams.every((name) => name !== null) && new Set(teams).size > 1)
       node.forEach((x, i) => write(x as Row, "team", teams[i] as string));
+    for (const x of node) walk(x, national);
     return;
   }
   if (!isRow(node)) return;
   const inside = national || ofNation(node);
-  if (inside) for (const key of TEAMS) rename(node, key, nationName);
-  else
+  if (!inside)
     for (const [a, b] of SIDES) {
       const one = nationName(read(node[a]));
       const other = one && nationName(read(node[b]));
@@ -89,10 +97,21 @@ function walk(node: unknown, national: boolean): void {
         write(node, b, other);
       }
     }
+  for (const key of TEAMS) rename(node, key, inside ? nationName : sideName);
+  named(node["teams"]);
+  const names = node["names"];
+  if (Array.isArray(names) && (node["kind"] === "team" || node["kind"] === "league")) {
+    // why a match is the reader's: the teams or the leagues they follow
+    const word = node["kind"] === "team" ? sideName : tournamentName;
+    node["names"] = names.map((x) => word(text(x)) ?? x);
+  }
   if (node["kind"] === "national_team") {
     // a hit of the search, or the head of its page
     for (const key of ["name", "label", "sublabel"]) rename(node, key, nationName);
   } else if (ownCountry(node)) rename(node, "name", nationName);
+  // a youth side the provider does not mark as national, and the team of a player
+  if (node["kind"] === "team") rename(node, "label", sideName);
+  if (node["kind"] === "player") rename(node, "sublabel", sideName);
   if ("kickoff_at" in node && "label" in node) {
     rename(node, "label", both);
     rename(node, "sublabel", tournamentName);

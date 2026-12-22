@@ -56,14 +56,73 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
   test("a club keeps its name, even one that shares it with a country", () => {
     setLocale("es");
     const clubs = [
-      { home: { name: "Chile" }, away: { name: "Colo Colo" } },
       { home: "Arsenal", away: "Chelsea" },
-      { team: "Jordan", opponent: "Al-Faisaly" },
-      { team: "Mexico" },
       { squad: [{ team: "Monaco" }, { team: "Monaco" }] },
       { home: "Monaco", away: "Lyon" },
+      { home: { name: "Monaco U19" }, away: { name: "Lyon U19" } },
+      { team: "San Marino W", opponent: "Bologna W" },
+      { team: { id: 16180, name: "Guernsey" } },
+      { team: "Isle of Man" },
+      { teams: [{ id: 306, name: "Monaco", logo_url: null }] },
     ];
     expect(nationsInWords(structuredClone(clubs))).toEqual(clubs);
+    // the women of San Marino's national side, against another country
+    expect(nationsInWords({ home: "Malta W", away: "San Marino W" })).toEqual({
+      home: "Malta Femenina",
+      away: "San Marino Femenina",
+    });
+  });
+
+  test("a national side named alone, with no rival beside it", () => {
+    setLocale("es");
+    // the goals of one side, a fact of the reading, the team of a followed player, the team of a news item
+    expect(
+      nationsInWords({
+        match: { home: "Norway", away: "Italy" },
+        events: [{ side: "home", team: "Norway" }],
+        facts: [{ code: "form", params: { team: "Norway", n: 5 } }],
+        players: [
+          { id: 1, name: "E. Haaland", team: { id: 3388, name: "Norway" } },
+          { id: 2, name: "A. Torres", team: "Arsenal" },
+        ],
+      }),
+    ).toEqual({
+      match: { home: "Noruega", away: "Italia" },
+      events: [{ side: "home", team: "Noruega" }],
+      facts: [{ code: "form", params: { team: "Noruega", n: 5 } }],
+      players: [
+        { id: 1, name: "E. Haaland", team: { id: 3388, name: "Noruega" } },
+        { id: 2, name: "A. Torres", team: "Arsenal" },
+      ],
+    });
+  });
+
+  test("the teams a reader follows and the ones of a tournament; a filter's choices go back as they came", () => {
+    setLocale("es");
+    const teams = (...names: string[]) => ({ teams: names.map((name, id) => ({ id, name })) });
+    expect(nationsInWords(teams("Norway", "Arsenal", "Monaco"))).toEqual(
+      teams("Noruega", "Arsenal", "Monaco"),
+    );
+    expect(nationsInWords(teams("Malta W", "San Marino W"))).toEqual(
+      teams("Malta Femenina", "San Marino Femenina"),
+    );
+    const choices = {
+      teams: [{ name: "Norway", count: 3 }],
+      nationalities: [{ name: "Norway", players: 12 }],
+    };
+    expect(nationsInWords(structuredClone(choices))).toEqual(choices);
+    // why a match is the reader's
+    expect(
+      nationsInWords([
+        { followed: { kind: "team", names: ["Norway", "Arsenal"] } },
+        { followed: { kind: "league", names: ["World Cup", "Serie A"] } },
+        { followed: { kind: "player", names: ["Jordan"] } },
+      ]),
+    ).toEqual([
+      { followed: { kind: "team", names: ["Noruega", "Arsenal"] } },
+      { followed: { kind: "league", names: ["Mundial", "Serie A"] } },
+      { followed: { kind: "player", names: ["Jordan"] } },
+    ]);
   });
 
   test("the page of a national side: its name and its rivals', named one by one", () => {
@@ -121,6 +180,9 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
         { kind: "competition", label: "World Cup", sublabel: "World" },
         { id: 7, label: "Denmark v Norway", sublabel: "UEFA Nations League", kickoff_at: "x" },
         { id: 8, label: "Arsenal v Chelsea", sublabel: "Premier League", kickoff_at: "x" },
+        { kind: "team", label: "USA U18", sublabel: "USA" },
+        { kind: "team", label: "Monaco", sublabel: "France" },
+        { kind: "player", label: "J. Jordan", sublabel: "Norway" },
       ]),
     ).toEqual([
       { kind: "national_team", label: "Noruega Sub-21", sublabel: "Noruega" },
@@ -132,6 +194,9 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
         kickoff_at: "x",
       },
       { id: 8, label: "Arsenal v Chelsea", sublabel: "Premier League", kickoff_at: "x" },
+      { kind: "team", label: "Estados Unidos Sub-18", sublabel: "USA" },
+      { kind: "team", label: "Monaco", sublabel: "France" },
+      { kind: "player", label: "J. Jordan", sublabel: "Noruega" },
     ]);
   });
 
