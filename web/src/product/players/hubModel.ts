@@ -1,8 +1,9 @@
 /**
  * «Jugadores» beside «Equipos» (módulo Jugadores, fase 3; lámina J01; UX-339): the pure part. The leaders mix two sources, each
- * shown as it is: the provider's own lists (goals, assists, cards: a season total, never a rate) and PrediGol's lists from the match
- * sheets (BE-127: shots, shots on target, key passes, dribbles in total and per 90, and the provider's mean rating). A rate per 90
- * of a provider list would be ranked from its top 20 only, so «Por 90 minutos» offers only the lists BE-127 ranks itself.
+ * shown as it is: the season's lists of goals, assists and cards (`/reference`, counted from every match since IA-503: a total, never
+ * a rate) and PrediGol's lists from the match sheets (BE-127: shots, shots on target, key passes, dribbles in total and per 90, and
+ * the provider's mean rating). A rate per 90 of a list of 20 would be ranked from those 20 only, so «Por 90 minutos» offers only the
+ * lists BE-127 ranks itself.
  */
 import type { CompetitionSummary } from "@/lib/api/v1/types";
 import type { Leader, LeaderList, LeaderListName, PlayerSummary } from "@/lib/api/v1/types_center";

@@ -293,8 +293,8 @@
       "title": "Títulos (proveedor)"
     },
     "leaders": {
-      "title": "Líderes de la temporada (proveedor)",
-      "description": "Listas de API-Football con sus propios desempates; la valoración es la del proveedor.",
+      "title": "Líderes de la temporada",
+      "description": "Contados en los partidos de la temporada; los partidos jugados y la valoración son los del proveedor.",
       "topscorers": "Goleadores",
       "topassists": "Asistencias",
       "topyellowcards": "Amarillas",

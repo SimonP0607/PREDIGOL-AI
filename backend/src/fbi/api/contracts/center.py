@@ -813,9 +813,10 @@ class Leader(Contract):
     goals: int | None
     assists: int | None
     penalties_scored: int | None
-    yellow_cards: int | None
-    yellowred_cards: int | None
-    red_cards: int | None
+    yellow_cards: int | None = Field(description="One per match: the second one of a dismissal is the dismissal.")
+    yellowred_cards: int | None = Field(description="The dismissals for two yellows, as far as the provider tells them apart.")
+    red_cards: int | None = Field(description="In a list counted from the matches, every dismissal; in the provider's own, the "
+                                              "straight red cards.")
     rating: Decimal | None = Field(description="The provider's rating (its own metric), as sent; none for its 0 "
                                                "(not rated).")
     unrated_matches: int = Field(0, description="Matches of this season in which the provider played him but sent a "
@@ -827,6 +828,9 @@ class LeaderList(Contract):
     kind: LeaderListName
     rows: list[Leader]
     provenance: Provenance
+    matches: int | None = Field(None, description="The matches of the season the list is counted from (IA-503); none: the provider's own "
+                                                  "list, of a season with no match stored to check it with.")
+    unnamed: int | None = Field(None, description="In the scorers counted from the matches: the goals nobody is named for.")
 
 
 class SeasonRound(Contract):
@@ -839,8 +843,8 @@ class SeasonRound(Contract):
 
 
 class CompetitionReference(Contract):
-    """The provider's lists for a competition season: top scorers, assists and cards, and the round calendar
-    (with the round it calls current). Each list says which payload it comes from."""
+    """The leaders of a competition season (scorers, assists and cards, counted from its matches: IA-503) and the provider's round
+    calendar (with the round it calls current). Each list says where it comes from; one the season does not record is not given."""
 
     competition_id: int
     season: int

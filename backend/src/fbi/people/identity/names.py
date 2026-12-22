@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable
+from functools import lru_cache
 from typing import Final
 
 _LETTERS: Final = str.maketrans({"\u00df": "ss", "\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u00e6": "ae",
@@ -128,6 +129,44 @@ def names_compatible(ours: Iterable[str | None], theirs: Iterable[str | None], *
         return True
     return any(is_acronym_of(x, y) for x in ours if x for y in theirs if y) or any(
         is_acronym_of(y, x) for x in ours if x for y in theirs if y)
+
+
+@lru_cache(maxsize=65536)
+def person_words(name: str) -> tuple[str, ...]:
+    """The words of a person's name in order, an initial being a word of one letter (``P.Tomasiak`` -> ``p``, ``tomasiak``)."""
+    return tuple(alias_key(name.replace(".", ". ")).split())
+
+
+@lru_cache(maxsize=65536)
+def telling_words(name: str) -> frozenset[str]:
+    """The words of a person's name that say who he is: three letters or more, no particle."""
+    return frozenset(w for w in person_words(name) if len(w) >= 3 and w not in PARTICLES)
+
+
+def names_share_word(a: str | None, b: str | None) -> bool:
+    """Whether two names of persons have a word in common that says who they are."""
+    return bool(telling_words(a or "") & telling_words(b or ""))
+
+
+def names_agree(a: str | None, b: str | None) -> bool:
+    """Whether one name of a person is the other one shortened: ``H. A. Benitez`` and ``Hugo Adrián Benítez``, ``Klauss`` and ``João Klauss``,
+    ``Rhuan Silveira`` and ``Rhuan da Silveira Castro``, ``Teng Yi`` and ``Yi Teng``; never ``S. Clark`` and ``H. Clark``, nor ``J. P.
+    Ibarguen`` and ``Jhon Alexander Ibargüen Hurtado``. The words of the shorter are in the longer in the same order, an initial standing
+    for its word, and they share a word that says who (``names_share_word``)."""
+    if not names_share_word(a, b):
+        return False
+    x, y = person_words(a or ""), person_words(b or "")
+    if sorted(x) == sorted(y):
+        return True
+    short, long = (x, y) if len(x) <= len(y) else (y, x)
+    at = 0
+    for word in short:
+        while at < len(long) and not (word == long[at] or (1 in (len(word), len(long[at])) and word[0] == long[at][0])):
+            at += 1
+        if at == len(long):
+            return False
+        at += 1
+    return True
 
 
 def _initials(name: str) -> str:

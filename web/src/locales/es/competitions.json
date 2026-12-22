@@ -127,7 +127,7 @@
   "leaders": {
     "title": "Líderes",
     "choose": "Clasificación",
-    "none": "El proveedor no entrega líderes de esta competición.",
+    "none": "Los partidos de esta competición no traen los datos completos para dar sus líderes.",
     "kind": {
       "topscorers": "Goleadores",
       "topassists": "Asistencias",
@@ -135,6 +135,10 @@
       "topredcards": "Rojas"
     },
     "source": "Fuente: los líderes que publica el proveedor de datos.",
+    "counted_one": "Contados por PrediGol en el partido jugado de la temporada.",
+    "counted_other": "Contados por PrediGol en los {count} partidos jugados de la temporada.",
+    "unnamed_one": "A {count} gol el proveedor de datos no le pone autor.",
+    "unnamed_other": "A {count} goles el proveedor de datos no les pone autor.",
     "allPlayers": "Más líderes en Jugadores: tiros, pases clave, regates y valoración"
   },
   "coverage": {
