@@ -4,7 +4,12 @@ what the least-privileged worker may not do, and the retention of operational le
     python -m scripts.db_maintenance partitions            # odds partitions three months ahead
     python -m scripts.db_maintenance retention             # dry run: what the policy would remove
     python -m scripts.db_maintenance retention --confirm   # remove it (only what is listed below)
+    python -m scripts.db_maintenance search --confirm      # the names of the search box (core.search_entries), refreshed
     python -m scripts.db_maintenance all --confirm
+
+SEARCH refreshes the index the search box reads (``scripts.search_index``): only the owner of a materialized view may do it. Without it
+a player, a club or a referee that arrives, and a name that is corrected, are not found: on 22-dec-2026 the index was of 24-nov and 33,000
+names were missing (IA-502). About three minutes; readers keep the previous rows until the new ones are ready.
 
 RETENTION removes ONLY operational leftovers that nothing reads and that are not history (FASE 10):
 
@@ -36,6 +41,7 @@ from fbi.core.clock import today
 from fbi.core.config import settings
 from fbi.core.version import code_version
 from fbi.odds.partitions import ensure_partitions
+from scripts import search_index
 
 
 @dataclass(frozen=True)
@@ -118,10 +124,19 @@ def cmd_retention(conn: psycopg.Connection, *, confirm: bool, backups: Path) -> 
     return 0
 
 
+def cmd_search(conn: psycopg.Connection, *, confirm: bool) -> int:
+    """The search index as of now (IA-502). A day it may not run (a calendar read is open) is said and left for the next one: 0."""
+    rc = search_index.refresh(conn, apply=confirm, force=False)
+    if rc == search_index.REFUSED:
+        print("search: not refreshed today, the reason is above; the next maintenance tries again")
+        return 0
+    return rc
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="db_maintenance", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("cmd", choices=("partitions", "retention", "all"))
+    parser.add_argument("cmd", choices=("partitions", "retention", "search", "all"))
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--backups", type=Path, default=Path("/backups"))
     args = parser.parse_args()
@@ -131,6 +146,9 @@ def main() -> int:
             rc |= cmd_partitions(conn)
         if args.cmd in ("retention", "all"):
             rc |= cmd_retention(conn, confirm=args.confirm, backups=args.backups)
+        if args.cmd in ("search", "all"):  # the last one: the longest, and what fails here leaves the rest done
+            conn.commit()
+            rc |= cmd_search(conn, confirm=args.confirm)
     return rc
 
 

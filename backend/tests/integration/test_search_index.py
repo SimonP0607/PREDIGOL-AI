@@ -148,6 +148,12 @@ def test_0145_builds_nothing_then_the_search_finds_by_three_passes_and_goes_back
         assert accents.groups.players.missing_reason == "sin_resultados"
         assert accents.groups.news.missing_reason == "no_entregado"
 
+        # IA-502: a name corrected since the refresh is shown as its page shows it, found by the one the index still has
+        c.execute("UPDATE core.teams SET name = 'Atlético Corregido' WHERE name = 'Atlético Ejemplo'")
+        renamed = service.build(c, "atletico ejemplo").groups.teams.items[0]
+        assert (renamed.label, renamed.matched) == ("Atlético Corregido", "Atlético Ejemplo")
+        c.rollback()
+
         words = service.build(c, "jai rod")
         assert words.groups.players.items[0].id == ids["player"]
         assert words.groups.players.items[0].match == "palabras"

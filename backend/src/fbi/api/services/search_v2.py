@@ -32,7 +32,8 @@ from fbi.core.clock import now
 
 PER_GROUP: Final = 8
 STALE_AFTER: Final = timedelta(days=7)
-"""An index older than this is served with ``freshness.stale`` (``indice_antiguo``): the refresh is a script, not a job."""
+"""An index older than this is served with ``freshness.stale`` (``indice_antiguo``). It is refreshed every day by the database's
+maintenance (``scripts.db_maintenance``, IA-502); until 22-dec-2026 only by hand, and it was four weeks old."""
 
 PASSES: Final[dict[int, MatchPass]] = {0: "prefijo", 1: "palabras", 2: "trigramas"}
 TEAM_KINDS: Final = ("team", "national_team")
@@ -51,8 +52,8 @@ def _listing(items: list[Any]) -> dict[str, Any]:
     return {"items": items} if items else {"items": [], "missing_reason": "sin_resultados"}
 
 
-def _hit(row: Row) -> SearchHitV2Private:
-    return SearchHitV2Private(kind=row["kind"], id=int(row["entity_id"]), label=row["label"], sublabel=row["sublabel"] or "",
+def _hit(row: Row, name_now: str | None = None) -> SearchHitV2Private:
+    return SearchHitV2Private(kind=row["kind"], id=int(row["entity_id"]), label=name_now or row["label"], sublabel=row["sublabel"] or "",
                               matched=row["matched_name"], alias_type=row["alias_type"], match=PASSES[int(row["pass"])],
                               score=round(min(1.0, max(0.0, float(row["score"]))), 4),
                               popularity=float(row["popularity"]), rank=round(float(row["rank"]), 4))
@@ -88,9 +89,10 @@ def build(conn: Conn, q: str, per_group: int = PER_GROUP) -> SearchV2Private:
     else:
         key = repo.search_key(conn, query)
         rows = repo.entities(conn, key, per_group) if key else []
+        names = repo.names_now(conn, rows)
         by_group: dict[str, list[SearchHitV2Private]] = {g: [] for g in KIND_GROUP.values()}
         for row in rows:
-            by_group[KIND_GROUP[row["kind"]]].append(_hit(row))
+            by_group[KIND_GROUP[row["kind"]]].append(_hit(row, names.get((row["kind"], int(row["entity_id"])))))
         team_ids = [h.id for kind in TEAM_KINDS for h in by_group[KIND_GROUP[kind]]][:PER_GROUP]
         fixtures = [_fixture(r) for r in repo.fixtures(conn, team_ids, per_group)]
         groups = {g: _listing(hits) for g, hits in by_group.items()} | {"fixtures": _listing(fixtures)}

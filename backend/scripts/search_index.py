@@ -4,7 +4,8 @@
     python -m scripts.search_index refresh             # dry run: says what it would do and whether the moment is allowed
     python -m scripts.search_index refresh --apply     # fill it (the first time) or refresh it CONCURRENTLY (afterwards)
 
-Run it as the owner of the database (``docker compose run --rm ops python -m scripts.search_index refresh --apply``): only
+The daily maintenance of the database does it (``scripts.db_maintenance``, predigol-maint.timer, 05:30 UTC; IA-502). By hand, run it as the
+owner of the database (``docker compose run --rm ops python -m scripts.search_index refresh --apply``): only
 the owner of a materialized view may refresh it. It refuses between 03:50 and 05:00 UTC and while a ``fixtures_sync`` run is
 open (the moment the plan reserves for the night's jobs), unless ``--force``. The first fill locks the empty view for its
 duration (about 8 s on a copy of production's names, 17-nov-2026); every later refresh is CONCURRENTLY: readers keep the
@@ -26,6 +27,8 @@ import psycopg
 
 from fbi.core.config import settings
 
+REFUSED = 2
+"""The exit of a refresh that may not run now (the night's window, a calendar read open)."""
 QUIET_FROM, QUIET_TO = dtime(3, 50), dtime(5, 0)
 """The night's window the plan keeps free (AD-I01): never built between 03:50 and 05:00 UTC."""
 
@@ -97,7 +100,7 @@ def refresh(conn: psycopg.Connection[Any], *, apply: bool, force: bool) -> int:
     plan = {"mode": mode, "now_utc": now, "refused": why, "forced": force, "before": before, "apply": apply}
     if why and not force:
         _print(plan | {"done": False})
-        return 2
+        return REFUSED
     if not apply:
         _print(plan | {"done": False, "note": "dry run: add --apply"})
         return 0
