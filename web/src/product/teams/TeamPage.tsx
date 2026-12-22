@@ -36,6 +36,7 @@ import {
   type FormItem,
   type ProfileTab,
 } from "./model";
+import { matchday, matchHead } from "./matchHead";
 import { phaseTable, stageLabel } from "./phaseTable";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
@@ -182,15 +183,13 @@ function NextMatch({
       : rel === "tomorrow"
         ? tt("teamtable.tomorrow")
         : formatDate(m.kickoff_at);
-  const stage = m.round ? stageLabel(m.round.replace(/ - \d+$/, ""), getLocale() === "es") : null;
-  const head = [m.competition.name, stage, matchday(m.round)].filter(Boolean).join(" · ");
   const home = m.home.id === teamId;
   return (
     <div className="space-y-3" data-testid="profile-next-card">
       <div className="surface-pitch relative overflow-hidden rounded-feature p-4 sm:p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 space-y-2.5">
-            <p className="text-caption text-muted-foreground">{head}</p>
+            <p className="text-caption text-muted-foreground">{matchHead(m)}</p>
             {[m.home, m.away].map((side) => (
               <div
                 key={side.id}
@@ -293,12 +292,6 @@ function FormRows({ items }: { items: FormItem[] }) {
       })}
     </ol>
   );
-}
-
-/** «fecha 5» from the provider's round («Clausura - Quadrangular - 5»), as lámina 11 writes each result. */
-function matchday(round: string | null): string | null {
-  const n = round?.match(/ - (\d+)$/)?.[1];
-  return n ? tt("teamtable.matchday", { n }) : null;
 }
 
 /** Lámina 11: under the club's name, where it stands now - the current phase's table, never the season's first one. */

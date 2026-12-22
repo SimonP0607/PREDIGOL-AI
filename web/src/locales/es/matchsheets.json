@@ -183,5 +183,21 @@
     "more": "Ver las {n}",
     "noEnd": "{date} · sin fecha de fin",
     "openNote": "Sin fecha de fin no quiere decir que siga de baja: el proveedor deja abiertas muchas lesiones pasadas."
+  },
+  "nextMatch": {
+    "notListed": "No figura en el parte de bajas del proveedor",
+    "listed": "Parte de bajas del proveedor",
+    "starts": "Titular en {starts} de sus últimos {played} partidos.",
+    "state": {
+      "disponible": "Apto",
+      "duda": "Duda",
+      "baja": "Baja",
+      "sancionado": "Sancionado"
+    },
+    "basis": {
+      "oficial": "Oficial",
+      "dos_origenes": "Dos orígenes",
+      "un_medio": "Un medio"
+    }
   }
 }

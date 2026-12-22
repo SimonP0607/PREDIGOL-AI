@@ -27,6 +27,8 @@ import { RatingBadge } from "@/product/match/ui";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/injury";
 import { t as ts } from "@/product/shared/matchSheetsText";
+import { PlayerNextMatch } from "./PlayerNextMatch";
+import { Block } from "./ProfileBlock";
 import { PlayerStatsHub } from "./stats/PlayerStatsHub";
 import { ageOf } from "./model";
 import { t } from "./profileText";
@@ -47,28 +49,6 @@ import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
 import { figureOf, isAll, shotPoints, shotSummary, splitOf } from "./playerSheet";
 import { SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
 import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
-
-function Block({
-  title,
-  children,
-  testId,
-  aside,
-}: {
-  title: string;
-  children: React.ReactNode;
-  testId?: string;
-  aside?: React.ReactNode;
-}) {
-  return (
-    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-subheading">{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </Card>
-  );
-}
 
 function None({ text }: { text: string }) {
   return <p className="text-sm text-muted-foreground">{text}</p>;
@@ -579,6 +559,7 @@ function SummaryTab({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
       <div className="flex min-w-0 flex-col gap-4">
+        <PlayerNextMatch d={d} playerId={playerId} />
         <SeasonFigures d={d} playerId={playerId} />
         <Form d={d} playerId={playerId} />
       </div>

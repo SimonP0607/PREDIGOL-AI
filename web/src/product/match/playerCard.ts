@@ -5,7 +5,7 @@
 import type { MatchEvent, PlayerLine, TeamLineup } from "@/lib/api/v1/types_center";
 import { localInt } from "@/lib/i18n/format";
 import { t } from "@/product/shared/matchSheetsText";
-import { eventKind, minuteText, subDirection } from "./model";
+import { eventKind, subDirection } from "./model";
 
 // ── The events that name him ────────────────────────────────────────────────
 
@@ -34,7 +34,7 @@ export function momentsByPlayer(
       shown = dir === "playerIn" ? "subIn" : dir === "playerOut" ? "subOut" : null;
     }
     if (!shown) continue;
-    const at = minuteText(e.minute, e.extra_minute).replace("'", "′");
+    const at = e.extra_minute ? `${e.minute}+${e.extra_minute}′` : `${e.minute}′`;
     out.set(e.player_id, [...(out.get(e.player_id) ?? []), { kind: shown, at }]);
   }
   return out;

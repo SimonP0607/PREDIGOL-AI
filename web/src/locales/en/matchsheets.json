@@ -183,5 +183,21 @@
     "more": "See all {n}",
     "noEnd": "{date} · no end date",
     "openNote": "No end date does not mean he is still out: the provider leaves many past injuries open."
+  },
+  "nextMatch": {
+    "notListed": "Not on the provider's injury report",
+    "listed": "The provider's injury report",
+    "starts": "Started {starts} of his last {played} matches.",
+    "state": {
+      "disponible": "Available",
+      "duda": "Doubtful",
+      "baja": "Out",
+      "sancionado": "Suspended"
+    },
+    "basis": {
+      "oficial": "Official",
+      "dos_origenes": "Two sources",
+      "un_medio": "One outlet"
+    }
   }
 }
