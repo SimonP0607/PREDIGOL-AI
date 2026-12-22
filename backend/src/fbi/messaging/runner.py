@@ -1,5 +1,6 @@
 """The messenger process (plan UX, A5): sends the queue, drafts the owner's notices about the readers' side, and
-nothing else - no model, no decision, no data of PrediGol Intelligence (it runs with the API's database role).
+nothing else - no model, no decision, no data of PrediGol Intelligence (it runs with its own database user, SEG-020:
+a step that needs one more thing of the database needs its line in db/grants.sql).
 
 One messenger per database (a PostgreSQL advisory lock on a connection of its own; a second one waits). Work is
 organised in cycles of five minutes, each one row of the job ledger (``raw.ingestion_runs``, job

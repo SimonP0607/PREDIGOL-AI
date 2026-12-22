@@ -1,7 +1,7 @@
 """Entry point the compose file runs: python -m apps.messenger.main
 
 The messenger (fbi.messaging.runner) sends the readers' messages and drafts the owner's notices about them, with
-the API's database role. ``python -m apps.messenger.main --alive`` is the container's health check: exit 0 when a
+a database user of its own. ``python -m apps.messenger.main --alive`` is the container's health check: exit 0 when a
 tick touched the alive file in the last two minutes (it imports nothing of the application: it runs every minute).
 """
 

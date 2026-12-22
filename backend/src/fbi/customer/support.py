@@ -327,14 +327,14 @@ def _rows(conn: psycopg.Connection[Any], sql: str, params: tuple[Any, ...]) -> l
 
 
 def _tickets(conn: psycopg.Connection[Any], where: str, params: tuple[Any, ...], *, owner: bool = False,
-             order: str = READER_ORDER, limit: int = 200) -> list[Ticket]:
+             order: str = READER_ORDER, limit: int = 200, words: bool = True) -> list[Ticket]:
     extra = f", u.email, u.display_name, u.status AS account_status, {AT_RISK_SQL} AS at_risk" if owner else ""
     join = " JOIN auth.users u ON u.id = t.user_id" if owner else ""
     rows = _rows(conn, SELECT_SQL.format(extra=extra, join=join, where=where, order=order), (*params, limit))
     ids = [r["id"] for r in rows]
     messages: dict[int, list[Message]] = {i: [] for i in ids}
     if ids:
-        for m in _rows(conn, "SELECT id, ticket_id, author, body, at, channel FROM customer.ticket_messages "
+        for m in _rows(conn, f"SELECT id, ticket_id, author, {'body' if words else "'' AS body"}, at, channel FROM customer.ticket_messages "
                              "WHERE ticket_id = ANY(%s) ORDER BY at, id", (ids,)):
             messages[m["ticket_id"]].append(Message(id=m["id"], author=m["author"], body=m["body"], at=m["at"],
                                                     channel=m["channel"]))
@@ -471,9 +471,10 @@ PRIORITY_CATEGORIES: Final[dict[str, tuple[str, ...]]] = {
 
 
 def inbox(conn: psycopg.Connection[Any], *, status: InboxStatus = "open", category: str | None = None,
-          priority: str | None = None, limit: int = 200) -> list[Ticket]:
+          priority: str | None = None, limit: int = 200, words: bool = True) -> list[Ticket]:
     """Every ticket and privacy request for the owner, with the reader's address: waiting first, by priority, the
-    oldest first (closed ones: the newest closed first)."""
+    oldest first (closed ones: the newest closed first). ``words=False`` leaves out what was written: the messenger only
+    counts the tickets, and its user of the database may not read the words (SEG-020)."""
     where = ["TRUE"]
     params: list[Any] = []
     if status == "open":
@@ -492,7 +493,7 @@ def inbox(conn: psycopg.Connection[Any], *, status: InboxStatus = "open", catego
         where.append("t.category = ANY(%s)")
         params.append(list(PRIORITY_CATEGORIES[priority]))
     order = "t.closed_at DESC, t.id DESC" if status == "closed" else QUEUE_ORDER
-    return _tickets(conn, " AND ".join(where), tuple(params), owner=True, order=order, limit=limit)
+    return _tickets(conn, " AND ".join(where), tuple(params), owner=True, order=order, limit=limit, words=words)
 
 
 def counts(conn: psycopg.Connection[Any], *, at: datetime) -> dict[str, int]:

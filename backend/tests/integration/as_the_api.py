@@ -25,10 +25,10 @@ LOCK = 0x5E6_021
 
 
 def grant(dsn: str, admin: str) -> None:
-    """The two roles of the application, and what each one may do in this database. A role belongs to the whole cluster: the workers take turns."""
+    """The roles of the application, and what each one may do in this database. A role belongs to the whole cluster: the workers take turns."""
     with psycopg.connect(admin, autocommit=True) as turn:
         turn.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
-        for role in ("predigol_worker", "predigol_api"):
+        for role in ("predigol_worker", "predigol_api", "predigol_messenger"):
             turn.execute(f"DO $$ BEGIN CREATE ROLE {role} NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$")
         turn.execute("GRANT pg_read_all_stats TO predigol_api")  # as db/initdb gives it: the console reads the statistics views
         with psycopg.connect(dsn, autocommit=True) as conn:

@@ -30,6 +30,7 @@ Usuario ──HTTPS──▶ Cloudflare (DNS, proxy, TLS, anti-bots; solo cachea
   | `fbi` | dueño de los datos: migraciones, copias, mantenimiento |
   | `predigol_worker` | el worker: lee y escribe datos; nada de cuentas ni de esquema |
   | `predigol_api` | la API: lee; escribe solo cuentas, registros del usuario y la consola |
+  | `predigol_messenger` | el mensajero (SEG-020): la cola de correos y avisos y la retención de los datos del lector; ninguna contraseña, sesión ni segundo factor |
 
   Ningún servicio usa un superusuario. Lo que cada rol puede hacer con cada tabla lo dice una línea del **manifiesto** al final
   de `db/grants.sql` (SEG-008): una migración que crea una tabla, una vista o un esquema añade su línea en el mismo cambio, o
@@ -179,7 +180,8 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
 | `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
-| `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cuatro roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
+| `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
+| `predigolctl db-roles [--check-only]` | crea los usuarios de la base que un despliegue añade (hoy, el del mensajero) y les da la contraseña del fichero; no reinicia nada. El despliegue lo hace solo |
 | `predigolctl secrets-export` | los secretos del servidor en un fichero cifrado con la clave pública del dueño; no imprime ningún valor |
 | `predigolctl alert-test` | un mensaje de prueba a tu Telegram, por el mismo camino que usan los avisos; dice qué bot lo envió y no imprime ningún token |
 | `predigolctl alert-drill --list\|KEY\|--all\|--healthchecks NAME\|--evidence` | un simulacro: el mensaje de un aviso (o de todos) a tu Telegram por el bot de verdad, sin que el problema sea cierto; lo lanza la sesión en la ventana y tú miras el teléfono (`docs/owner/SIMULACROS_AVISOS.md`) |
@@ -526,7 +528,8 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/predigolctl` | el mando |
 | `bin/backup.sh`, `restore-test.sh`, `raw-sync.sh`, `pitr.sh`, `pitr-enable.sh` | copias, PITR, sus pruebas y su activación |
 | `bin/secrets-export.sh` | los secretos del servidor en un fichero cifrado solo para el dueño (§7) |
-| `bin/rotate-db-passwords.sh` | contraseñas nuevas para los cuatro roles de la base (`docs/owner/SECRETS_AND_ROTATION.md`, «Contraseñas de la base») |
+| `bin/rotate-db-passwords.sh` | contraseñas nuevas para los cinco roles de la base (`docs/owner/SECRETS_AND_ROTATION.md`, «Contraseñas de la base») |
+| `bin/db-roles.sh`, `bin/db_roles_lib.sh` | los usuarios de la base que llegaron después de nacer el servidor, y lo que comparten con la rotación |
 | `bin/offsite-tiers.sh`, `r2-setup.sh`, `r2-lock-check.sh`, `r2-restore-drill.sh` | copias fuera: niveles, puesta en marcha, prueba de los candados y simulacro de restauración (en el portátil del dueño) |
 | `bin/prune.sh` | poda de imágenes y caché de Docker; volúmenes solo con nombre y confirmación |
 | `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |

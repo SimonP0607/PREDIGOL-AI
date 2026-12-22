@@ -31,9 +31,9 @@ imágenes, sin píxel de apertura y sin enlaces rastreados.
 | `synthetic_failed` | El recorrido sintético falló 2 veces seguidas (una vez por racha) |
 | `membership_due`, `ai_user_budget` | Reservados: los escriben A8 y A11 |
 
-- **El messenger** es un proceso propio (contenedor `predigol-messenger`, la misma imagen del backend) con el **rol de
-  la API** en la base de datos: no lee nada de PrediGol Intelligence (una prueba lo comprueba), y el worker no puede
-  leer la cola ni las preferencias. Trabaja en ciclos de 5 minutos, cada uno una fila del registro de trabajos
+- **El messenger** es un proceso propio (contenedor `predigol-messenger`, la misma imagen del backend) con un **usuario
+  propio** en la base de datos (`predigol_messenger`, SEG-020): no lee ninguna contraseña, sesión ni segundo factor, ni nada de
+  PrediGol Intelligence (una prueba lo comprueba), y el worker no puede leer la cola ni las preferencias. Trabaja en ciclos de 5 minutos, cada uno una fila del registro de trabajos
   (`messenger_cycle`, en la página Sistema); si se cae, el vigilante de corridas lo cierra y te avisa
   (`run_recovered`), y tres ciclos fallidos seguidos son un `job_failing`.
 - **Reintentos:** 1 min, 5 min, 30 min, 2 h y 12 h; después, «falló». Un rechazo definitivo (dirección inválida) falla

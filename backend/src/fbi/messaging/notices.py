@@ -1,7 +1,7 @@
 """The owner's notices about the readers' side (plan UX, A5): counts and a link to the console, never a reader's
 address, alias or words (``tests/integration/test_messaging.py`` writes distinctive ones and looks for them).
 
-The messenger drafts them every cycle into ``audit.notifications`` (the API's role may insert there); the worker's
+The messenger drafts them every cycle into ``audit.notifications`` (its role may insert there); the worker's
 notifier sends every queued row to the owner's channel, as it does with its own (fbi.notify.service). A notice is
 keyed so that drafting it again is free:
 
@@ -95,7 +95,7 @@ def support_waiting(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draf
     local = at.astimezone(events.BOGOTA)
     if local.hour < MORNING_HOUR:
         return []
-    live = [t for t in support.inbox(conn, status="waiting", limit=10_000) if t.kind == "support"]
+    live = [t for t in support.inbox(conn, status="waiting", limit=10_000, words=False) if t.kind == "support"]
     if not live:
         return []
     late = sum(1 for t in live if t.late(at))

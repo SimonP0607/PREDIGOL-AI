@@ -17,7 +17,7 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
     sin las claves que no usan (SEG-015): en su lugar ven una palabra, `not-here`, que no abre nada. Lo decide `docker-compose.yml`
     (`x-worker-only`), y `test_vps_containers.py` falla si un secreto nuevo no dice quién lo usa.
   * `/root/.config/rclone/rclone.conf`: el token de las copias externas.
-* `install.sh` **genera** las cuatro contraseñas de la base, `PITR_CIPHER_PASS` y `FBI_AUTH_SECRET_KEY` de un servidor nuevo: nadie las
+* `install.sh` **genera** las cinco contraseñas de la base, `PITR_CIPHER_PASS` y `FBI_AUTH_SECRET_KEY` de un servidor nuevo: nadie las
   teclea ni las ve en pantalla. Las dos que no existen en ninguna otra copia, `PITR_CIPHER_PASS` y `FBI_AUTH_SECRET_KEY`, salen del
   servidor en el fichero cifrado de `predigolctl secrets-export` (más abajo, «Copia de los secretos»).
 * Un valor que da un proveedor (token, clave, URL) se crea en su panel y se copia al servidor sin pasar por un chat ni por una captura.
@@ -46,7 +46,7 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 | `FBI_TELEGRAM_WEBHOOK_SECRET` | `app.env`, vacío hasta que el dueño abre el canal de comunicados (plan UX, 4.3) | la API: va en la dirección del webhook del bot y solo deja pasar a quien la conozca | mandar a la API falsos mensajes del bot, que solo provocan el saludo de bienvenida; no lee nada ni publica nada | «Bot de avisos» |
 | `POSTGRES_ADMIN_PASSWORD` | `predigol.env` | solo el operador, dentro del contenedor de la base | control total de la base (no tiene puerto público) | «Contraseñas de la base» |
 | `POSTGRES_PASSWORD` (el dueño de la base, `fbi`) | `predigol.env` | migraciones, copias y mantenimiento | escribir y cambiar el esquema | «Contraseñas de la base» |
-| `POSTGRES_WORKER_PASSWORD`, `POSTGRES_API_PASSWORD` | `predigol.env` | el worker y la API | lo que puede hacer ese rol (`db/grants.sql`) | «Contraseñas de la base» |
+| `POSTGRES_WORKER_PASSWORD`, `POSTGRES_API_PASSWORD`, `POSTGRES_MESSENGER_PASSWORD` | `predigol.env` | el worker, la API y el mensajero, cada uno la suya | lo que puede hacer ese rol (`db/grants.sql`) | «Contraseñas de la base» |
 | `PITR_CIPHER_PASS` | `predigol.env` y `secrets-export` | pgBackRest | con acceso al cubo, leer el PITR; **perderla es perder el PITR** | «Cifrado del PITR» |
 | `PITR_S3_KEY`, `PITR_S3_KEY_SECRET` (token `predigol-pitr`) | `predigol.env` | pgBackRest, dentro del contenedor de la base | leer o borrar `pitr/` (cifrado) | «Tokens de R2» |
 | `PREDIGOL_ALERT_BOT_TOKEN`, `PREDIGOL_ALERT_CHAT_ID` | `predigol.env` | los scripts de avisos; ningún contenedor | mandar mensajes como el bot (falsos avisos) | «Bot de avisos» |
@@ -88,8 +88,8 @@ siguiente inicio de sesión, porque es obligatorio para SUPER_ADMIN. Una restaur
 restaura (por eso va en `secrets-export`); si se perdiera, el remedio es este mismo procedimiento y lo único que se pierde son los segundos
 factores.
 
-**Contraseñas de la base.** Son cuatro (`postgres`, `fbi`, `predigol_worker`, `predigol_api`), las cuatro están en `predigol.env` y se
-cambian juntas, con un solo mandato:
+**Contraseñas de la base.** Son cinco (`postgres`, `fbi`, `predigol_worker`, `predigol_api`, `predigol_messenger`), las cinco están en
+`predigol.env` y se cambian juntas, con un solo mandato:
 
 1. `predigolctl rotate-db-passwords --check-only`: dice si se puede; no cambia nada;
 2. `predigolctl rotate-db-passwords`: las cambia;
@@ -99,16 +99,19 @@ Las contraseñas nuevas se generan en el servidor y la base recibe solo sus veri
 planeado, fuera de partidos y con aviso al dueño: PostgreSQL se recrea una vez (del orden de un minuto en el que las peticiones que
 necesitan la base fallan) y después la API, el worker y el messenger (unos 15 segundos de 502). Antes de tocar nada comprueba que no hay un
 despliegue en marcha, partidos en juego (`ROTATE_ALLOW_LIVE=<motivo>` lo permite y queda anotado) ni un comando suelto usando la base, y que
-la base acepta las cuatro contraseñas del fichero y ninguna otra. Al terminar prueba que cada rol entra con la nueva y que la antigua se
+la base acepta las cinco contraseñas del fichero y ninguna otra. Al terminar prueba que cada rol entra con la nueva y que la antigua se
 rechaza. Si algo falla, o la sesión se corta a medias, todo vuelve a como estaba: los roles, el fichero byte a byte y los servicios. Lo que
 fue diciendo queda en `state/rotate-db-passwords.log`, sin ningún valor. No deja ninguna copia fechada de `predigol.env`.
 
-PostgreSQL se recrea porque el `docker-compose.yml` entrega cada contraseña **dos veces**: a quien se conecta con ella (la URL de la API,
-del worker o de `ops`) y al propio servicio `postgres` (`POSTGRES_PASSWORD` y `PREDIGOL_DB_*_PASSWORD`), que solo las lee cuando el volumen es
+PostgreSQL se recrea porque el `docker-compose.yml` entrega **dos veces** las cuatro con las que nació el servidor: a quien se conecta con
+ella (la URL de la API, del worker o de `ops`) y al propio servicio `postgres` (`POSTGRES_PASSWORD` y `PREDIGOL_DB_*_PASSWORD`), que solo las lee cuando el volumen es
 nuevo. Es a propósito: un servidor nuevo, o una recuperación desde cero, nace con las contraseñas que el fichero tiene en ese momento. La
 consecuencia es que cambiar una en el fichero cambia la receta del contenedor, y el siguiente `predigolctl deploy` lo reiniciaría sin que nadie
 lo haya previsto. Con `predigolctl rotate-db-passwords --keep-postgres` ese reinicio se deja a `bin/pitr-enable.sh`, cuando es lo que viene
 justo detrás: un corte y no dos.
+
+La del mensajero (`predigol_messenger`, SEG-020) no va al servicio `postgres`: ese usuario lo crea `bin/db-roles.sh` en cada despliegue si
+falta, con una contraseña hecha allí mismo, y añadirlo no reinicia la base. `predigolctl db-roles --check-only` dice si entra.
 
 No se hace a mano con `\password` y `nano`: la contraseña pasaría por una pantalla, un historial de terminal o un portapapeles.
 

@@ -147,6 +147,20 @@ def test_a_deploy_makes_the_role_after_the_database_is_up_and_before_what_needs_
     assert imported.index("db-roles.sh") < imported.index("\napply_grants")
 
 
+def test_a_recovery_to_before_the_role_makes_it_again_with_what_it_may_do() -> None:
+    script = (BIN / "pitr.sh").read_text(encoding="utf-8")
+    body = script[script.index("cmd_recover() {") : script.index('case "${1:-}" in\n  init)')]
+    opened, started = (
+        body.index("recover: database open"),
+        body.index("compose up -d --no-build > /dev/null"),
+    )
+    made = body.index('"$KIT/bin/db-roles.sh" || log ')
+    fresh = body.index(f"unset {LINE}")
+    given = body.index('rotate-db-passwords.sh" --from-file')
+    grants = body.index("apply_grants || log ")
+    assert opened < made < fresh < given < grants < started, "told if it fails, and the recovery goes on"
+
+
 def test_every_role_that_signs_in_has_its_line_in_the_example_and_in_a_new_server() -> None:
     lib = (BIN / "db_roles_lib.sh").read_text(encoding="utf-8")
     assert dict(re.findall(r"\[(\w+)\]=(POSTGRES_\w+)", lib)) == ROLES
