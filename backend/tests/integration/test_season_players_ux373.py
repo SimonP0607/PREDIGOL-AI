@@ -1,5 +1,5 @@
 """UX-373 against a real database and over the real application: the sums of ``fbi.api.services.season_players`` are the ones the rule of
-BE-125 gives sheet by sheet; ``GET /competitions/{id}/season-players`` orders, filters and pages them; ``GET
+BE-125 gives sheet by sheet, and the goals, the assists and the yellow cards the ones of the competition's page (IA-503); ``GET /competitions/{id}/season-players`` orders, filters and pages them; ``GET
 /competitions/{id}/player-highlights`` names the best rated of the round everybody played; the friendlies and a closed switch are 404."""
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from fbi.api.problem import ApiError
 from fbi.api.services import player_highlights as ph
 from fbi.api.services import season_players as sp
 from fbi.api.services.player_matches import season_firsts
+from fbi.knowledge import season_leaders
 from fbi.people import player_sheet
 from tests.integration.signed_in import SAME_SITE, signed_in
 
@@ -83,8 +84,10 @@ def _by_the_rule(db: psycopg.Connection[Any], cs: int) -> dict[int, dict[str, An
 
 
 def test_the_database_adds_up_what_the_rule_reads_sheet_by_sheet(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sheets alone: a season whose scorers, assists and cards are not counted."""
     clear_cache()
     monkeypatch.setattr(sp, "_now", lambda: AT)
+    monkeypatch.setattr(season_leaders, "read", lambda *a: (season_leaders.Season(), None))
     cs, _teams, _ = _league(db, seed)
     ids = _players(db, 988000, 12)
     dice = random.Random(373)
@@ -102,7 +105,7 @@ def test_the_database_adds_up_what_the_rule_reads_sheet_by_sheet(db: psycopg.Con
     want = _by_the_rule(db, cs)
     assert {p.id for p in s.players} == set(want) and len(want) == 12 and set(want) <= set(ids.values())
     for p in s.players:
-        mine = want[p.id]
+        mine = want[p.id or 0]
         assert (p.matches, p.minutes) == (mine["matches"], mine["minutes"])
         for metric in (*(m for m, _ in sp.COUNTS), "rating"):
             got = p.sums[metric]
@@ -116,6 +119,8 @@ def _season(db: psycopg.Connection[Any], seed: Seed) -> tuple[int, dict[int, int
     cs, _teams, _ = _league(db, seed)
     ids = _players(db, 988100, 6)
     played = _fixtures(db, cs)[:10]
+    db.execute("UPDATE core.fixtures SET status_group = 'scheduled', status_short = 'NS' WHERE competition_season_id = %s AND NOT id = ANY(%s)",
+               (cs, [f[0] for f in played]))
     for k, (fid, _at, _home, _away) in enumerate(played):
         for i in range(5):
             _sheet(db, seed, fid, 988100 + i, "home", minutes=90 if i else 30, passes_total=20, shots_total=i, shots_on=1 if i in (1, 4) else 0,
@@ -144,7 +149,8 @@ def test_the_table_orders_filters_and_pages(db: psycopg.Connection[Any], seed: S
         return [r["name"] for r in answer.json()["data"]["rows"]]
 
     body = api.get(route + "?sort=shots_total&limit=2&offset=1").json()
-    assert body["meta"]["total"] == 6 and body["meta"]["count"] == 2 and body["data"]["matches"] == 10 and body["data"]["season"] == 2034
+    assert body["meta"]["total"] == 6 and body["meta"]["count"] == 2 and body["data"]["season"] == 2034
+    assert (body["data"]["matches"], body["data"]["played"]) == (10, 10)
     assert [(r["name"], r["shots_total"], r["matches"], r["minutes"]) for r in body["data"]["rows"]] == [("Jugador 03", 30, 10, 900), ("Jugador 02", 20, 10, 900)]
     top = api.get(route + "?sort=goals&limit=1").json()["data"]["rows"][0]
     assert (top["name"], top["goals"], top["shots_total"], top["shots_on_target"], top["shots_on_target_pct"], top["assists"]) == ("Jugador 04", 5, 40, 10, 25.0, None)
@@ -164,34 +170,56 @@ def test_the_table_orders_filters_and_pages(db: psycopg.Connection[Any], seed: S
     assert [(e["rank"], e["player_name"], e["total"]) for e in shots["entries"]] == [(1, "Jugador 03", 30), (2, "Jugador 01", 10), (2, "Jugador 05", 10)]
 
 
-def test_a_player_the_provider_lists_has_the_lists_goals(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_goals_are_the_ones_of_the_competitions_page(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The events name every scorer and assister: ten goals of one with five on his sheets, ten of a man without a sheet; and the page of the
+    competition says the same."""
     clear_cache()
     monkeypatch.setattr(sp, "_now", lambda: AT)
+    monkeypatch.setenv("FBI_PROFILES", "1")
     cs, ids, played = _season(db, seed)
     unseen = _players(db, 988190, 1)[988190]
-    team = db.execute("SELECT provider_team_id FROM core.teams WHERE id = %s", (played[-1][2],)).fetchone()
-    assert team is not None
+    for minute, player, name, assist in ((20, 988104, "Jugador 04", 988103), (90, 988190, "Jugador 00", 988104), (55, 988105, "Jugador 05", None)):
+        db.execute("UPDATE core.fixture_events SET provider_player_id = %s, player_name = %s, provider_assist_id = %s, assist_name = %s "
+                   "WHERE fixture_id = ANY(%s) AND event_type = 'Goal' AND minute = %s",
+                   (player, name, assist, None if assist is None else f"Jugador {assist - 988100:02d}", [f[0] for f in played], minute))
+    competition = _competition(db, cs)
+    s = sp.load(db, competition, None)
+    by_id = {p.id: p for p in (*s.players, *s.others)}
+    assert (s.matches, s.played, s.unnamed, [p.id for p in s.others]) == (10, 10, 0, [unseen])
+    striker = by_id[ids[988104]]
+    assert (sp.total_of(striker, "goals"), sp.total_of(striker, "assists"), striker.matches, striker.sums["goals"].total) == (10, 10, 10, 10)
+    assert sp.total_of(by_id[ids[988101]], "goals") == 0 and by_id[unseen].matches == 0
+    api = client(db)
+    answer = api.get(f"/api/v1/competitions/{competition}/player-leaders").json()["data"]
+    goals, rate = (next(x["entries"] for x in answer["lists"] if x["metric"] == "goals" and x["mode"] == mode) for mode in ("total", "per90"))
+    assert [(e["rank"], e["player_name"], e["value"], e["minutes_with_data"]) for e in goals] == [
+        (1, "Jugador 04", 10.0, 900), (1, "Jugador 05", 10.0, 900), (1, "Jugador 00", 10.0, None)]
+    assert [(e["player_name"], e["value"], e["total"]) for e in rate] == [("Jugador 04", 1.0, 10), ("Jugador 05", 1.0, 10)]
+    page = api.get(f"/api/v1/competitions/{competition}/reference").json()["data"]["leaders"]["data"]
+    scorers = next(x["rows"] for x in page if x["kind"] == "topscorers")
+    assert {(r["player_id"], r["goals"]) for r in scorers} == {(e["player_id"], int(e["value"])) for e in goals}, "the same men and the same goals"
 
-    def listed(name: str, observed: datetime, rows: list[tuple[int, int, int, int]]) -> None:
-        for i, (player, apps, minutes, goals) in enumerate(rows):
-            db.execute("INSERT INTO core.season_leaders (competition_season_id, list, observed_at, ordinal, provider_player_id, provider_team_id, appearances, "
-                       "minutes, goals, assists, yellow_cards, statistics, payload_hash, normalizer_version) "
-                       "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1, NULL, '{}', %s, 't')",
-                       (cs, name, observed, i, player, team[0], apps, minutes, goals, seed.payload_hash))
 
-    listed("topscorers", AT - timedelta(days=3), [(988104, 8, 720, 4)])
-    listed("topscorers", AT - timedelta(days=1), [(988104, 10, 890, 6), (988190, 4, 360, 3), (988103, 9, 810, 2)])
-    by_id = {p.id: p for p in sp.load(db, _competition(db, cs), None).players}
-    assert len(by_id) == 7
-    first = by_id[ids[988104]]
-    assert (first.matches, first.minutes, first.sums["goals"].total, first.sums["shots_total"].total) == (10, 890, 6, 40), "six in the list, five on the sheets"
-    assert by_id[unseen].sums["goals"].total == 3 and by_id[unseen].sums["shots_total"].matches == 0, "listed, and without a sheet"
-    assert by_id[ids[988103]].sums["goals"].total == 0 and by_id[ids[988103]].matches == 10, "a list that misses his latest match is not read"
+def test_a_season_with_statistics_of_a_few_matches_is_not_given(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    clear_cache()
+    monkeypatch.setattr(sp, "_now", lambda: AT)
+    cs, _ids, played = _season(db, seed)
+    competition = _competition(db, cs)
+    db.execute("DELETE FROM core.fixture_player_stats WHERE fixture_id = ANY(%s)", ([f[0] for f in played[:2]],))
+    s = sp.load(db, competition, None)
+    assert (s.matches, s.played) == (8, 10), "eight in ten are a season"
+    clear_cache()
+    db.execute("DELETE FROM core.fixture_player_stats WHERE fixture_id = %s", (played[2][0],))
+    with pytest.raises(ApiError):
+        sp.load(db, competition, None)
+    with pytest.raises(ApiError):
+        ph.highlights(db, competition)
 
 
 def test_the_highlights_are_of_the_round_everybody_played(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
     clear_cache()
     monkeypatch.setattr(ph, "_now", lambda: AT)
+    monkeypatch.setattr(sp, "told_share", lambda *a, **k: 1.0)  # seven matches of ninety have a sheet here: the round is what is looked at
     cs, _teams, _ = _league(db, seed)
     ids = _players(db, 988200, 8)
     fixtures = _fixtures(db, cs)

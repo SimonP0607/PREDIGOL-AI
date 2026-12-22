@@ -117,16 +117,20 @@ export function LeadersBlock({
   onMode,
   minMinutes,
   season,
-  matches,
+  told,
+  unnamed,
   note,
 }: {
   lists: readonly HubList[];
   mode: HubMode;
-  /** Absent for a league with the provider's lists only: they are a total and never a rate. */
+  /** Absent for a league with the lists of its page only: they are a total and never a rate. */
   onMode?: ((mode: HubMode) => void) | undefined;
   minMinutes: number;
   season: number | null;
-  matches: number | null;
+  /** The matches with player statistics and all the ones played; null for a league without them. */
+  told: { matches: number; played: number } | null;
+  /** The goals of the season nobody is named for. */
+  unnamed: number;
   /** What this league does not give. */
   note?: string | undefined;
 }) {
@@ -143,9 +147,13 @@ export function LeadersBlock({
       ]
     : [lists.find((l) => l.kind === kind) ?? lists[0]].filter((l): l is HubList => l !== undefined);
   const rest = wide ? lists.filter((l) => !main.includes(l.kind)) : [];
-  const told = [
+  const about = [
     season !== null ? t("playershub.leaders.season", { season }) : null,
-    matches !== null ? t("playershub.leaders.matches", { n: matches }) : null,
+    told === null
+      ? null
+      : told.matches < told.played
+        ? t("playershub.leaders.matchesOf", { n: told.matches, m: told.played })
+        : t("playershub.leaders.matches", { n: told.matches }),
   ].filter(Boolean);
   return (
     <section
@@ -158,9 +166,9 @@ export function LeadersBlock({
           <h2 id="hub-leaders-title" className={SECTION_TITLE}>
             {t("playershub.leaders.title")}
           </h2>
-          {told.length ? (
+          {about.length ? (
             <p className="text-caption text-muted-foreground" data-testid="hub-leaders-season">
-              {told.join(" · ")}
+              {about.join(" · ")}
             </p>
           ) : null}
         </div>
@@ -232,7 +240,8 @@ export function LeadersBlock({
       <p className="text-caption text-subtle-foreground" data-testid="hub-leaders-notes">
         {[
           note,
-          t("playershub.leaders.ties"),
+          unnamed > 0 ? t("playershub.leaders.unnamed", { count: unnamed }) : null,
+          onMode ? t("playershub.leaders.ties") : null,
           onMode && minMinutes > 0 ? t("playershub.leaders.per90Rule", { n: minMinutes }) : null,
         ]
           .filter(Boolean)

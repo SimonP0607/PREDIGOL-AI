@@ -427,7 +427,12 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
           );
         })}
       </ol>
-      <p className="text-caption text-subtle-foreground">{t("competitions.leaders.source")}</p>
+      <p className="text-caption text-subtle-foreground">
+        {shown.matches
+          ? t("competitions.leaders.counted", { count: shown.matches })
+          : t("competitions.leaders.source")}
+        {shown.unnamed ? ` ${t("competitions.leaders.unnamed", { count: shown.unnamed })}` : null}
+      </p>
       {playersHub ? (
         <Link
           to="/teams"

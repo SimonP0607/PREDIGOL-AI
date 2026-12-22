@@ -5,7 +5,7 @@
  *   the table;
  * - «Líderes», in total or per 90 minutes, and «Destacados», the best rated of the latest round;
  * - «Explorar», every player of the season in one table that sorts by column.
- * A league whose matches come without player statistics has the provider's own lists of goals, assists and yellow cards, and says so.
+ * A league without player statistics of enough of its matches has the lists of goals, assists and yellow cards of its page, and says so.
  * Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -29,11 +29,11 @@ import { ExploreTable } from "./ExploreTable";
 import { Highlights } from "./Highlights";
 import { playersHubApi, type HubFilters } from "./hubApi";
 import {
+  countedLists,
   filterPlayers,
   hubCompetitions,
   hubLists,
   nationalityChoices,
-  providerLists,
   type HubMode,
 } from "./hubModel";
 import { t } from "./hubText";
@@ -124,12 +124,13 @@ function Found({ term, filters }: { term: string; filters: HubFilters }) {
   );
 }
 
-/** A league whose matches come without player statistics: what the provider lists itself, and what it does not give. */
-function ProviderOnly({ competitionId }: { competitionId: number }) {
+/** A league without player statistics of enough of its matches: the lists of its page, and what it does not give. */
+function CountedOnly({ competitionId }: { competitionId: number }) {
   const reference = useQuery(live.competitionReference(String(competitionId)));
   if (reference.isPending) return <SkeletonCards count={1} />;
   const data = reference.data?.data;
-  const lists = providerLists(data?.leaders.status === "ok" ? data.leaders.data : []);
+  const counted = data?.leaders.status === "ok" ? data.leaders.data : [];
+  const lists = countedLists(counted);
   if (lists.length === 0)
     return (
       <Card className="p-4">
@@ -144,7 +145,8 @@ function ProviderOnly({ competitionId }: { competitionId: number }) {
       mode="total"
       minMinutes={0}
       season={data?.season ?? null}
-      matches={null}
+      told={null}
+      unnamed={counted.find((l) => l.kind === "topscorers")?.unnamed ?? 0}
       note={`${t("playershub.leaders.none")} ${t("playershub.leaders.noneMore")}`}
     />
   );
@@ -156,7 +158,7 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
   const leaders = useQuery(playersHubApi.leaders(competitionId, filters));
   const best = useQuery(playersHubApi.highlights(competitionId));
   const table = useInfiniteQuery(playersHubApi.table(competitionId, filters, sort));
-  if (gone(leaders.error)) return <ProviderOnly competitionId={competitionId} />;
+  if (gone(leaders.error)) return <CountedOnly competitionId={competitionId} />;
   const out = leaders.data?.data;
   const pages = table.data?.pages ?? [];
   const head = pages[0]?.data;
@@ -186,7 +188,8 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
             onMode={setMode}
             minMinutes={out.min_minutes}
             season={out.season}
-            matches={out.matches}
+            told={{ matches: out.matches, played: out.played ?? out.matches }}
+            unnamed={out.unnamed ?? 0}
           />
         ) : (
           <p className="text-sm text-muted-foreground" data-testid="hub-leaders-empty">
@@ -213,7 +216,16 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
           className="rounded-card border border-border px-4 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground"
           data-testid="hub-note"
         >
-          {[t("playershub.updated"), out.rule, out.source].join(" ")}
+          {[
+            t("playershub.updated"),
+            out.played !== undefined && out.matches < out.played
+              ? t("playershub.leaders.partly")
+              : null,
+            out.rule,
+            out.source,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </p>
       ) : null}
     </>

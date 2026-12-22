@@ -4,6 +4,8 @@ minutes, the order of the lists, the total beside a rate and the switch. How eac
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from fbi.api.contracts.common import TeamRef
@@ -40,8 +42,19 @@ def test_a_rate_needs_the_minimum_minutes_and_says_the_total_behind_it() -> None
 def test_a_mean_has_no_total_and_who_is_not_measured_has_no_place() -> None:
     got = svc.ranked(players({1: (36.5, 5, 450), 2: (0, 0, 0)}, "rating"), "rating", "mean", min_minutes=450, limit=10)
     assert [(e.player_id, e.value, e.total) for e in got] == [(1, 7.3, None)]
-    zero = svc.ranked(players({1: (0, 6, 540), 2: (0, 0, 540)}, "goals"), "goals", "total", min_minutes=0, limit=10)
-    assert [(e.player_id, e.value) for e in zero] == [(1, 0.0)], "a 0 is a figure; not measured is not"
+    assert svc.ranked(players({1: (0, 6, 540), 2: (0, 0, 540)}, "goals"), "goals", "total", min_minutes=0, limit=10) == [], "a 0 leads nothing"
+
+
+def test_a_total_is_the_seasons_count_and_a_rate_is_of_the_minutes_there_are() -> None:
+    """IA-503: the goals of every match, sheet or no sheet; one with no sheet at all has his place and no minutes."""
+    ten = replace(player(1, "goals", 9, 9, 810), counted={"goals": 10})
+    alone = replace(player(2, "goals"), id=None, counted={"goals": 10, "assists": 0})
+    total = svc.ranked([alone, ten, player(3, "goals", 4, 5, 450)], "goals", "total", min_minutes=0, limit=10)
+    assert [(e.rank, e.player_id, e.value, e.matches_with_data, e.minutes_with_data) for e in total] == [
+        (1, 1, 10.0, 9, 810), (1, None, 10.0, None, None), (3, 3, 4.0, 5, 450)]
+    rate = svc.ranked([alone, ten], "goals", "per90", min_minutes=450, limit=10)
+    assert [(e.player_id, e.value, e.total) for e in rate] == [(1, 1.0, 9)]
+    assert svc.ranked([alone, ten], "shots_total", "total", min_minutes=0, limit=10) == []
 
 
 def test_the_lists_in_order() -> None:

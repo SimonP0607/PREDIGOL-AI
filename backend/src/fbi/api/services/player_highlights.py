@@ -105,7 +105,7 @@ def entries_of(rows: Sequence[Mapping[str, Any]]) -> list[PlayerHighlight]:
 
 @shared(CACHE_SECONDS)
 def highlights(conn: Conn, competition_id: int) -> PlayerHighlightsOut:
-    chosen = season_of(conn, competition_id, None)
+    chosen, _matches = season_of(conn, competition_id, None)
     found = fetch_one(conn, ROUND_SQL, {"cs": int(chosen["cs_id"]), "now": _now(), "around": AROUND, "same": SAME_ROUND})
     fixtures = [int(f) for f in found["fixtures"]] if found else []
     rows = fetch_all(conn, RATED_SQL, {"fixtures": fixtures, "limit": LIMIT}) if fixtures else []

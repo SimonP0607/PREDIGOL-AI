@@ -3,7 +3,8 @@
 
 ``GET /competitions/{id}/season-players`` and ``GET /competitions/{id}/player-highlights`` answer them while ``FBI_PROFILES`` is on. The
 figures are the season's sums of ``GET /competitions/{id}/player-leaders`` (BE-127), read with PrediGol's rule for the provider's NULL
-(``fbi.people.player_sheet``, BE-125): null is a figure the season's sheets never measure, never a 0. The rating is the provider's, shown as
+(``fbi.people.player_sheet``, BE-125): null is a figure the season's sheets never measure, never a 0. The goals, the assists and the yellow
+cards are the ones of the competition's page, counted over every match (IA-503). The rating is the provider's, shown as
 it is: PrediGol neither computes it nor uses it. Nothing here is a forecast.
 """
 
@@ -32,9 +33,11 @@ class SeasonPlayerRow(Contract):
     team: TeamRef | None = Field(description="The team of his latest appearance in the season.")
     position: PlayerPosition | None
     nationality: str | None = Field(description="The provider's English name of the country.")
-    matches: int = Field(description="His appearances of the season (minutes > 0).")
+    matches: int = Field(description="His appearances of the season (minutes > 0), of the matches with player statistics; so are his minutes and "
+                                     "every figure but the goals, the assists and the yellow cards.")
     minutes: int
-    goals: int | None
+    goals: int | None = Field(description="Over every match of the season, as the competition's page counts them, when the season records them; "
+                                          "so are the assists and the yellow cards.")
     assists: int | None
     shots_total: int | None
     shots_on_target: int | None
@@ -55,7 +58,8 @@ class SeasonPlayersOut(Contract):
     version: Literal["season-players-v1"]
     competition: LeadersCompetition
     season: int
-    matches: int = Field(description="Matches of the season with player statistics read.")
+    matches: int = Field(description="Matches of the season with player statistics.")
+    played: int = Field(description="All its finished matches. Under four in five with player statistics there is no season to give: 404.")
     sort: SeasonSort
     rows: list[SeasonPlayerRow] = Field(description="The page asked; `meta.total` counts the players the filters keep.")
     teams: list[TeamRef] = Field(description="The season's teams, by name: the choices of the team filter.")

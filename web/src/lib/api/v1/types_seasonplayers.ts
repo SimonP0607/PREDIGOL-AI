@@ -2,8 +2,9 @@
  * UX-373 (lámina J01): every player of a competition season in one table, `GET /competitions/{id}/season-players`
  * (`season-players-v1`), and the best rated of its latest round, `GET /competitions/{id}/player-highlights`
  * (`player-highlights-v1`). The figures are the season's sums of the leaders (`types_playerleaders`): null is a figure nobody measured,
- * never a 0. The rating is the provider's, as it is. Nothing here is a forecast. 404 while FBI_PROFILES is off, without player
- * statistics and for the friendlies.
+ * never a 0; goals, assists and yellow cards are counted over every match, and the rest over the matches with player statistics. The
+ * rating is the provider's, as it is. Nothing here is a forecast. 404 while FBI_PROFILES is off, without player statistics of four in
+ * five of the season's matches and for the friendlies.
  */
 import type { TeamRef } from "./types";
 import type { LeaderPosition } from "./types_playerleaders";
@@ -51,8 +52,10 @@ export interface SeasonPlayersOut {
   version: "season-players-v1";
   competition: { id: number; name: string; country: string | null };
   season: number;
-  /** Matches of the season with player statistics read. */
+  /** Matches of the season with player statistics. */
   matches: number;
+  /** All its finished matches. */
+  played: number;
   sort: SeasonSort;
   /** The page asked; `meta.total` counts the players the filters keep. */
   rows: SeasonPlayerRow[];

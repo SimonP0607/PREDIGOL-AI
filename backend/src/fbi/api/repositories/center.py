@@ -650,6 +650,15 @@ SELECT l.list, l.ordinal + 1 AS rank, l.provider_player_id, p.id AS player_id, l
 ``core.season_leaders_latest`` does, and the matches without a rating are counted once, over the season's own sheets: each leader's
 whole career used to be read for it, and the page of a big league waited 5 to 9 seconds for its scorers."""
 
+LEADER_PEOPLE = """
+SELECT p.provider_player_id, p.id AS player_id, p.name, p.photo_url FROM core.players p WHERE p.provider_player_id = ANY(%(ids)s)
+"""
+
+LEADER_CLUBS = """
+SELECT t.id AS team_id, t.provider_team_id, t.name AS team, t.logo_url AS team_logo FROM core.teams t WHERE t.id = ANY(%(ids)s)
+"""
+"""IA-503: who the men of the lists counted from the matches are (``fbi.knowledge.season_leaders``), and their clubs."""
+
 COMPETITION_ROUNDS = """
 SELECT ordinal, round, dates, observed_at, payload_hash, normalizer_version
   FROM core.season_rounds

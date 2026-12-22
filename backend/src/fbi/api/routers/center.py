@@ -124,7 +124,7 @@ def get_competition_reference(
     competition_id: Annotated[int, Path(ge=1)],
     season: Annotated[int | None, Query(ge=1900, le=2100)] = None,
 ) -> Envelope[CompetitionReference | None]:
-    """The provider's top scorers, assists and cards, and the round calendar, with the payload each comes from."""
+    """The season's scorers, assists and cards, counted from its matches, and the round calendar, with where each comes from."""
     return center.competition_reference(conn, competition_id, season=season)
 
 

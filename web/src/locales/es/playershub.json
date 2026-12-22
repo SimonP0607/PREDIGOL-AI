@@ -23,6 +23,8 @@
     "title": "Líderes",
     "season": "Temporada {season}",
     "matches": "{n} partidos con estadísticas por jugador",
+    "matchesOf": "{n} de {m} partidos con estadísticas por jugador",
+    "partly": "Los goles, las asistencias y las amarillas son de todos los partidos; lo demás, de los que tienen estadísticas por jugador.",
     "choose": "Elegir la lista",
     "mode": "Total o por 90 minutos",
     "total": "Total",
@@ -45,8 +47,10 @@
     },
     "ties": "A igualdad, va antes quien jugó menos minutos.",
     "per90Rule": "En «Por 90 minutos» y en la valoración solo entran quienes suman {n} minutos o más.",
-    "none": "Esta competición no publica estadísticas por jugador en esta temporada.",
-    "noneMore": "Se muestran los goles, las asistencias y las amarillas que da el proveedor; lo que no llega no se pinta como 0.",
+    "unnamed_one": "A {count} gol el proveedor de datos no le pone autor.",
+    "unnamed_other": "A {count} goles el proveedor de datos no les pone autor.",
+    "none": "Esta competición no tiene estadísticas por jugador en suficientes partidos de esta temporada.",
+    "noneMore": "Se muestran los goles, las asistencias y las amarillas de los partidos; lo que no llega no se pinta como 0.",
     "empty": "Todavía no hay líderes en esta competición."
   },
   "highlights": {

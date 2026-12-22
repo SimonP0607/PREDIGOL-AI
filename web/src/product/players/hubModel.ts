@@ -1,7 +1,8 @@
 /**
  * «Jugadores» beside «Equipos» (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026; UX-339, UX-373): the pure
- * part. The leaders and the table «Explorar» are the season's sums of PrediGol's match sheets (BE-127); a league without player
- * statistics has only the provider's own lists (goals, assists and yellow cards of its first 20, a total and never a rate).
+ * part. The leaders and the table «Explorar» are the season's sums of PrediGol's match sheets (BE-127), with the goals, assists and
+ * yellow cards the competition's page counts over every match (IA-503); a league without player statistics of enough of its matches has
+ * only those three lists: its first 20, a total and never a rate.
  */
 import type { CompetitionSummary } from "@/lib/api/v1/types";
 import type { Leader, LeaderList, LeaderListName, PlayerSummary } from "@/lib/api/v1/types_center";
@@ -83,17 +84,17 @@ export function hubLists(mode: HubMode, computed: readonly ComputedLeaderList[])
   return out;
 }
 
-const PROVIDER: ReadonlyArray<readonly [LeaderKind, LeaderListName, (r: Leader) => number | null]> =
+const COUNTED: ReadonlyArray<readonly [LeaderKind, LeaderListName, (r: Leader) => number | null]> =
   [
     ["goals", "topscorers", (r) => r.goals],
     ["assists", "topassists", (r) => r.assists],
     ["yellow_cards", "topyellowcards", (r) => r.yellow_cards],
   ];
 
-/** The provider's own lists, for a league whose matches come without player statistics. Equal values share a place, as in the others. */
-export function providerLists(lists: readonly LeaderList[]): HubList[] {
+/** The lists of the competition's page, for a league without player statistics. Equal values share a place, as in the others. */
+export function countedLists(lists: readonly LeaderList[]): HubList[] {
   const out: HubList[] = [];
-  for (const [kind, name, read] of PROVIDER) {
+  for (const [kind, name, read] of COUNTED) {
     const entries: HubEntry[] = [];
     for (const r of lists.find((l) => l.kind === name)?.rows ?? []) {
       const value = read(r);

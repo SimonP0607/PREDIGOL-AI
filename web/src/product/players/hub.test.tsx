@@ -24,12 +24,12 @@ import { didText } from "./highlightText";
 import { Highlights } from "./Highlights";
 import {
   cellText,
+  countedLists,
   filterPlayers,
   formatValue,
   hubCompetitions,
   hubLists,
   nationalityChoices,
-  providerLists,
 } from "./hubModel";
 import { LeaderCard, LeadersBlock } from "./Leaders";
 import { PlayerRows } from "./PlayersHub";
@@ -74,7 +74,7 @@ const leader = (rank: number, name: string, over: Partial<Leader> = {}): Leader 
   ...over,
 });
 
-const PROVIDER: LeaderList[] = [
+const COUNTED: LeaderList[] = [
   {
     kind: "topscorers",
     rows: [
@@ -163,8 +163,8 @@ describe("the leaders, each as its source gives it", () => {
     expect(lists[0]?.entries[0]).toMatchObject({ photo: null, total: null });
   });
 
-  test("the provider's lists, for a league without player statistics: equal values share a place, no figure no row", () => {
-    const lists = providerLists(PROVIDER);
+  test("the lists of its page, for a league without player statistics: equal values share a place, no figure no row", () => {
+    const lists = countedLists(COUNTED);
     expect(lists.map((l) => l.kind)).toEqual(["goals"]);
     expect(lists[0]?.entries.map((e) => [e.rank, e.name])).toEqual([
       [1, "S. Quintero"],
@@ -209,7 +209,8 @@ describe("the leaders, each as its source gives it", () => {
         onMode={() => {}}
         minMinutes={450}
         season={2026}
-        matches={120}
+        told={{ matches: 120, played: 120 }}
+        unnamed={0}
       />,
     );
     expect(markup).toContain('data-testid="hub-list-goals"');
@@ -217,20 +218,58 @@ describe("the leaders, each as its source gives it", () => {
     expect(markup).toContain('data-testid="hub-kind-shots_on_target"');
     expect(markup).toContain("Temporada 2026 · 120 partidos con estadísticas por jugador");
     expect(markup).toContain("450 minutos o más");
-    const provider = await html(
+    expect(markup).toContain("A igualdad, va antes quien jugó menos minutos.");
+    expect(markup).not.toContain("no les pone autor");
+    const page = await html(
       <LeadersBlock
-        lists={providerLists(PROVIDER)}
+        lists={countedLists(COUNTED)}
         mode="total"
         minMinutes={0}
         season={2026}
-        matches={null}
+        told={null}
+        unnamed={12}
         note="Lo que esta liga no da."
       />,
     );
-    expect(provider).not.toContain("Por 90 minutos");
-    expect(provider).toContain(
-      "Lo que esta liga no da. A igualdad, va antes quien jugó menos minutos.",
+    expect(page).not.toContain("Por 90 minutos");
+    expect(page).not.toContain("estadísticas por jugador");
+    expect(page).toContain(
+      "Lo que esta liga no da. A 12 goles el proveedor de datos no les pone autor.</p>",
     );
+  });
+
+  test("a season without the statistics of every match says of how many, and a man without a page has no way to one", async () => {
+    const [goals] = hubLists("total", [
+      {
+        metric: "goals",
+        mode: "total",
+        min_minutes: 0,
+        entries: [
+          {
+            ...entry(1, "Sin Ficha", 9, 9),
+            player_id: null,
+            matches_with_data: null,
+            minutes_with_data: null,
+          },
+        ],
+      },
+    ]);
+    const markup = await html(
+      <LeadersBlock
+        lists={[goals!]}
+        mode="total"
+        onMode={() => {}}
+        minMinutes={450}
+        season={2026}
+        told={{ matches: 199, played: 242 }}
+        unnamed={1}
+      />,
+    );
+    expect(markup).toContain("Temporada 2026 · 199 de 242 partidos con estadísticas por jugador");
+    expect(markup).toContain("A 1 gol el proveedor de datos no le pone autor.");
+    expect(markup).toContain("Sin Ficha");
+    expect(markup).not.toContain("/players/");
+    expect(markup).not.toContain(" min<");
   });
 });
 
