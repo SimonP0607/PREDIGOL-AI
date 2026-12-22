@@ -14,6 +14,11 @@ sheets, 21,117 of them detailed): counting the NULLs as 0, the players' sum give
 shots on target (8,167 of 8,235), 98.6 % in fouls, 99.3 % in saves, 97.9 % in passes and 99.1 % in offsides - more than on the sheets
 without any NULL - and of the 118,268 NULL goals only 35 have a goal of that player in the events (0.03 %; written zeros: 22).
 
+One counter is not like the rest: the goals a goalkeeper let in (UX-355). This season the provider leaves them NULL on most sheets, also
+when his team lost. Measured in production on 22-dic-2026 on the 313 whole matches among the last 20 of 16 goalkeepers: read as 0, the NULL
+contradicted the score in 147 (108 of 197 in the Premier League). So for who kept goal the NULL is never a 0: it is what the score says he
+let in (``let_in``) or not measured.
+
 One rule for every reader of a sheet: the statistics pass (``fbi.stats.data.zero_filled``, C-13) and the API. Pure, and a leaf like the
 rest of ``fbi.people``.
 """
@@ -35,6 +40,9 @@ ZERO_COUNTS: Final[tuple[str, ...]] = (
 (``passes_accuracy_pct``), the rating or the minutes. A test keeps them in step with ``fbi.stats.data``'s columns."""
 DETAIL_MARK: Final = "passes_total"
 """With player statistics, every side passes: a sheet with nobody's passes has no detail."""
+CONCEDED: Final = "goals_conceded"
+"""The counter whose NULL is not a 0 for who kept goal: see ``let_in``."""
+_GOALKEEPER: Final = frozenset({"G", "GOALKEEPER"})
 
 
 class Sheet(Protocol):
@@ -70,11 +78,27 @@ def first_matches(sheets: Iterable[Sheet], detailed: Collection[tuple[int, str]]
     return first
 
 
-def zeros(sheet: Sheet, detailed: Collection[tuple[int, str]], first: Mapping[str, datetime]) -> dict[str, float]:
-    """The counters of this sheet whose NULL is a 0, as ``{counter: 0.0}``; empty when there is none."""
+def zeros(sheet: Sheet, detailed: Collection[tuple[int, str]], first: Mapping[str, datetime], *, keeper: bool = False) -> dict[str, float]:
+    """The counters of this sheet whose NULL is a 0, as ``{counter: 0.0}``; empty when there is none. ``keeper``: he kept goal in this
+    match, so the goals he let in are left out (``let_in`` reads them)."""
     if (sheet.fixture_id, sheet.team_side) not in detailed:
         return {}
-    return {c: 0.0 for c, at in first.items() if c in sheet.counts and sheet.counts[c] is None and sheet.kickoff_at >= at}
+    return {c: 0.0 for c, at in first.items()
+            if c in sheet.counts and sheet.counts[c] is None and sheet.kickoff_at >= at and not (keeper and c == CONCEDED)}
+
+
+def keeps_goal(position: str | None) -> bool:
+    """Whether a position is the goalkeeper's, as a sheet («G») or a player's file («Goalkeeper») writes it."""
+    return (position or "").strip().upper() in _GOALKEEPER
+
+
+def let_in(against: int | None, *, minutes: int, keepers: int, longest: int) -> int | None:
+    """The goals a goalkeeper let in where the provider leaves them NULL: the rival's in the score, when the goal was his the whole match -
+    the only goalkeeper of his side to play (``keepers``), and nobody of his side played longer than he did (``longest``, in minutes).
+    None when there is no score, when two shared the goal or when he left it: not measured, never a 0."""
+    if against is None or keepers != 1 or minutes < longest:
+        return None
+    return against
 
 
 @dataclass(frozen=True, slots=True)

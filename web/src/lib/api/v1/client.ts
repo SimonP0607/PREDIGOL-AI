@@ -1,5 +1,6 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
 import type { KeptExplanation } from "./types_kept_explanation";
 import type { MatchMarkets, MatchProfile } from "./types_profile";
@@ -852,11 +853,11 @@ export const v1 = {
     q: { season?: number; scope?: StatsScope; context?: StatsContext } = {},
   ) => getJson<Envelope<StatsProfile>>(`/teams/${id}/stats`, q),
   playerStats: (id: number | string, season?: number) =>
-    getJson<Envelope<StatsProfile>>(`/players/${id}/stats`, { season }),
+    getJson<Envelope<StatsProfile>>(`/players/${id}/stats`, { season }).then(keeperFiguresHeld),
   compareTeams: (a: number, b: number, q: { scope?: StatsScope; context?: StatsContext } = {}) =>
     getJson<Envelope<StatsProfile>>("/stats/compare/teams", { a, b, ...q }),
   comparePlayers: (a: number, b: number) =>
-    getJson<Envelope<StatsProfile>>("/stats/compare/players", { a, b }),
+    getJson<Envelope<StatsProfile>>("/stats/compare/players", { a, b }).then(keeperFiguresHeld),
   matchStatsPreview: (id: number | string, scope?: StatsScope) =>
     getJson<Envelope<StatsProfile>>(`/matches/${id}/stats-preview`, { scope }),
   /** C-14: the three marks of every price in force; the owner reads the private projection (models in calibration). */
