@@ -1,6 +1,6 @@
 # SuperLiga of Romania (provider league 283), season 2026/27: 16 clubs, 30 rounds, then a play-off (1-6, home and away) and a play-out
 # (7-16, one round). The LPF publishes no regulation; its own page says the format and what each place gives. The halving of the points and
-# the tie-breakers are the press's. Parameters only.
+# the tie-breakers are the press's, checked against the final tables of 2023/24 to 2025/26 (IA-500). Parameters only.
 schema: competition-rules/1
 league_id: 283
 competition: Liga I
@@ -67,16 +67,19 @@ tournaments:
         teams: 6
         schedule: double_round_robin
         matches_per_team: 10
+        carries: [regular]
+        halved: {odd: up, matches: false}
         ranking: &split
           tiebreakers:
-            - {criterion: h2h_points, note: "after two criteria the code does not have: the club whose points were not rounded up, and the points of the regular season"}
+            - {criterion: exact_points, note: "the club whose points were not rounded up"}
+            - {criterion: points, matches: earlier, note: "the points of the regular season"}
+            - h2h_points
             - h2h_goal_difference
             - h2h_goals_for
             - goal_difference
             - goals_for
             - playoff
-          in_progress: [goal_difference, goals_for]
-          note: "Its table starts with half the points of the regular season (see gaps): the points computed here are only those of the phase."
+          note: "Its clubs start with half the points of the regular season, an odd one rounded up, and with no goals: the table has only the matches of the phase. The first two criteria settle every tie of the final tables of 2023/24 to 2025/26 as the provider ordered them."
         zones:
           - {kind: champion, from: 1, to: 1, note: "LPF page: the 1st plays the Champions League"}
           - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League}
@@ -89,6 +92,8 @@ tournaments:
         teams: 10
         schedule: single_round_robin
         matches_per_team: 9
+        carries: [regular]
+        halved: {odd: up, matches: false}
         ranking: *split
         zones:
           - {kind: playoff_place, from: 1, to: 2, target: one match between them for the play-off for the Conference League, note: "LPF page"}
@@ -119,9 +124,7 @@ tournaments:
         knockout: {legs: 2, level: []}
         note: "The 13th and the 14th against the 3rd and the 4th of Liga 2. Two legs in the three seasons of our calendar (2023/24 to 2025/26); the LPF's page does not say how many."
 gaps:
-  - topic: table
-    reason: "The clubs start the play-off and the play-out with half the points of the regular season, rounded up (press and encyclopaedia; the LPF's page does not say it): the code does not halve points, so the table it computes of those two phases counts only their own matches. To write before the split, in March 2027."
   - topic: tiebreak
-    reason: "No document of the organiser read gives the tie-breakers. Those of the play-off and the play-out are the press's, whose first two are not coded: the club that was not rounded up, then the points of the regular season. Those of the regular season are the encyclopaedia's."
+    reason: "No document of the organiser read gives the tie-breakers nor says that the points are halved. Those of the play-off and the play-out are the press's, those of the regular season the encyclopaedia's: both, and the half rounded up, give the final tables of 2023/24 to 2025/26 as the provider has them."
   - topic: playoff
     reason: "What decides a level match of the play-offs, and how many legs the relegation play-off has this season, is not in the documents read."
