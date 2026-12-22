@@ -636,7 +636,8 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                         <SeasonLine season={a.season} />
                       </span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
+                    {/* a long reason wraps in its own half: the name keeps the rest (UX-343) */}
+                    <span className="flex max-w-[55%] shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-right">
                       <span
                         className="text-caption text-muted-foreground"
                         title={a.reason ?? undefined}

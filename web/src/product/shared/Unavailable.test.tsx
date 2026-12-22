@@ -51,7 +51,9 @@ describe("the five states", () => {
     expect(text(html)).toContain("Suele publicarse 1 h antes: hacia las 17:30.");
     expect(html).toContain("Avisarme cuando salgan");
     const price = text(renderToStaticMarkup(<PendingData subject="Córners" step="cuota" />));
-    expect(price).toContain("al menos 3 casas");
+    // a price shows and goes to Mi parlay from the first house (the owner's rule of 21-dic; BE-134, BE-135)
+    expect(price).toContain("Todavía no hay precio de ninguna casa.");
+    expect(price).not.toContain("3 casas");
   });
 
   test("3 · thin sample: the count and the distance to the minimum, never a rate", () => {
