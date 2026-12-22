@@ -60,7 +60,7 @@ def test_his_matches_read_the_goals_from_the_score(db: psycopg.Connection[Any], 
     clear_cache()
     keeper, fixtures = world(db, seed)
     for scope in ("season", "all"):
-        got = svc.build(db, keeper, at=AT, scope=scope)  # type: ignore[arg-type]
+        got = svc.build(db, keeper, at=AT, scope=scope)
         by_k = {fixtures.index(m.fixture_id) + 1: m for m in got.matches}
         assert [by_k[k].figures.goals_conceded for k in range(1, 7)] == [2, 2, None, 2, 2, 2], "written; the score; shared; no line-up; the score"
         assert by_k[3].figures.saves == 3 and by_k[2].goals_against == 2
