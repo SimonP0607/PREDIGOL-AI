@@ -129,12 +129,12 @@ def tables(rules: rl.CompetitionRules, season: int, matches: Sequence[st.Match],
         zones = zones_of(r, with_places=with_places)
         sides = splits_of(own) if plain else {}
         rows: list[TableRow] = []
-        for x in r.rows:
+        for rank, x in enumerate(r.rows, start=1):  # clubs still level are numbered one after the other, as the provider and the leagues do
             club, row = int(x["team"]), teams[int(x["team"])]
             zone, place = zones.get(club, (None, None))
             split = sides.get(club, {})
             rows.append(TableRow(
-                rank=int(x["position"]), team_id=int(row["id"]), team=str(row["name"]), team_logo=row["logo_url"], played=int(x["played"]),
+                rank=rank, team_id=int(row["id"]), team=str(row["name"]), team_logo=row["logo_url"], played=int(x["played"]),
                 wins=int(x["wins"]), draws=int(x["draws"]), losses=int(x["losses"]), goals_for=int(x["goals_for"]),
                 goals_against=int(x["goals_against"]), goals_diff=int(x["goal_difference"]), points=int(x["points"]), form=None, group=None,
                 zone=zone, place=place, home=split.get("home"), away=split.get("away")))

@@ -142,6 +142,14 @@ def test_each_club_carries_its_own_row_and_its_games_at_home_and_away() -> None:
             assert [getattr(r.home, f) + getattr(r.away, f) for f in figures] == [getattr(r, f) for f in figures], r.team
 
 
+def test_every_row_has_a_number_of_its_own() -> None:
+    """Al Ahli and Al-Sailiya are level on everything in the QSL Cup. The league lists them 16th and 17th; a page reads the same number twice as
+    two groups put together (IA-348)."""
+    for league in SAVED:
+        for x in computed(int(league)):
+            assert [r.rank for r in x.table.rows] == list(range(1, len(x.table.rows) + 1)), (league, x.table.label)
+
+
 def test_a_season_under_way_has_the_table_of_what_it_has_played() -> None:
     tables = computed(712, matches=24)
     assert [x.stage for x in tables] == ["Regular Season"] and sum(r.played for r in tables[0].table.rows) == 48
