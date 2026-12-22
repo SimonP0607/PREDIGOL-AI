@@ -1,0 +1,73 @@
+// UX-372: a piece that does not arrive has a second chance before the page is reloaded.
+import { describe, expect, test } from "bun:test";
+import { reloadOnStaleChunks } from "./pwa";
+import { askTwice, hasSecondChance } from "./staleModule";
+
+const missing = () =>
+  new TypeError("Failed to fetch dynamically imported module: https://predigolai.com/assets/x.js");
+
+describe("a piece of the app that does not arrive", () => {
+  test("is asked for once more, a moment later", async () => {
+    let asked = 0;
+    const piece = askTwice(async () => {
+      asked += 1;
+      if (asked === 1) throw missing();
+      return "here";
+    }, 5);
+    expect(hasSecondChance()).toBe(true);
+    expect(await piece).toBe("here");
+    expect([asked, hasSecondChance()]).toEqual([2, false]);
+  });
+
+  test("the second failure is the real one", async () => {
+    let asked = 0;
+    const chances: boolean[] = [];
+    const piece = askTwice(async () => {
+      asked += 1;
+      chances.push(hasSecondChance());
+      throw missing();
+    }, 5);
+    await expect(piece).rejects.toThrow("Failed to fetch");
+    expect(asked).toBe(2);
+    expect(chances).toEqual([true, false]); // the page reloads for the second, not for the first
+  });
+
+  test("a fault of the piece itself is told at once", async () => {
+    let asked = 0;
+    const piece = askTwice(async () => {
+      asked += 1;
+      throw new Error("a bug");
+    }, 5);
+    await expect(piece).rejects.toThrow("a bug");
+    expect([asked, hasSecondChance()]).toEqual([1, false]);
+  });
+
+  test("the page does not reload while the piece has its second chance", async () => {
+    const listeners: Array<(e: { preventDefault: () => void }) => void> = [];
+    let reloads = 0;
+    const scope = globalThis as { window?: unknown };
+    const before = scope.window;
+    scope.window = {
+      dispatchEvent: () => true,
+      addEventListener: (_: string, fn: (e: { preventDefault: () => void }) => void) =>
+        listeners.push(fn),
+      sessionStorage: { getItem: () => null, setItem: () => undefined },
+      location: { reload: () => void (reloads += 1) },
+    };
+    try {
+      reloadOnStaleChunks();
+      const failed = () => listeners.forEach((fn) => fn({ preventDefault: () => undefined }));
+      let asked = 0;
+      const piece = askTwice(async () => {
+        asked += 1;
+        failed(); // Vite says so before the import is rejected
+        throw missing();
+      }, 5);
+      expect(reloads).toBe(0);
+      await expect(piece).rejects.toThrow();
+      expect([asked, reloads]).toEqual([2, 1]);
+    } finally {
+      scope.window = before;
+    }
+  });
+});

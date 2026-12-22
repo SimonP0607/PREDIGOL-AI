@@ -3,6 +3,7 @@
  * not in the screen's own download. `bring` asks for it ahead, when a finger or a key is already on its tab.
  */
 import { lazy, Suspense, useState, type ComponentType, type ReactNode } from "react";
+import { askTwice } from "@/lib/staleModule";
 
 export interface OnDemand<P> {
   (props: P): ReactNode;
@@ -18,7 +19,7 @@ export function onDemand<P extends object>(
   let here: ComponentType<P> | null = null;
   let coming: Promise<ComponentType<P>> | null = null;
   const bring = () =>
-    (coming ??= load().then(
+    (coming ??= askTwice(load).then(
       (piece) => (here = piece),
       (error: unknown) => {
         coming = null;

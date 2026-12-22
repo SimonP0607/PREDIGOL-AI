@@ -12,3 +12,29 @@ export function isStaleModuleError(error: unknown): boolean {
   if (error instanceof Error) return error.name === "ChunkLoadError" || STALE.test(error.message);
   return typeof error === "string" && STALE.test(error);
 }
+
+const AGAIN_AFTER_MS = 400;
+let again = 0;
+
+/** Whether a piece is being asked for with a second chance: its first failure is not a reason to reload the page (src/lib/pwa.ts). */
+export function hasSecondChance(): boolean {
+  return again > 0;
+}
+
+/**
+ * Asks for a piece of the app and, if it does not arrive, once more a moment later (UX-372): a hiccup of the server or of the
+ * network is over by then, and the reader keeps the page as it was. The second failure is the real one: after a deploy the file is
+ * no longer there, and the page reloads as before.
+ */
+export async function askTwice<T>(ask: () => Promise<T>, wait = AGAIN_AFTER_MS): Promise<T> {
+  again += 1;
+  try {
+    return await ask();
+  } catch (error) {
+    if (!isStaleModuleError(error)) throw error;
+  } finally {
+    again -= 1;
+  }
+  await new Promise((done) => setTimeout(done, wait));
+  return ask();
+}
