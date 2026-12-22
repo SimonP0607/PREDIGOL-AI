@@ -259,22 +259,26 @@ def data_quality_snapshot(
             WHERE c.is_tracked AND f.status_group = 'scheduled' AND f.kickoff_at BETWEEN %s AND %s
         """, (moment, until)))
         fixtures_with_odds = int(_scalar(cur, """
-            SELECT count(DISTINCT f.id) FROM core.fixtures f
+            SELECT count(*) FROM core.fixtures f
             JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
             JOIN core.competitions c ON c.id = cs.competition_id
-            JOIN market.odds_snapshots o ON o.fixture_id = f.id
             WHERE c.is_tracked AND f.status_group = 'scheduled' AND f.kickoff_at BETWEEN %s AND %s
+              AND EXISTS (SELECT 1 FROM market.odds_snapshots o WHERE o.fixture_id = f.id)
         """, (moment, until)))
         fixtures_with_near_close = int(_scalar(cur, """
             SELECT count(DISTINCT n.fixture_id) FROM market.near_close_snapshots n
             JOIN core.fixtures f ON f.id = n.fixture_id WHERE f.kickoff_at BETWEEN %s AND %s
         """, (since, until)))
         bookmakers_active = int(_scalar(cur, "SELECT count(*) FROM market.bookmakers WHERE is_active"))
-        bookmakers_seen = int(_scalar(cur, "SELECT count(DISTINCT bookmaker_id) FROM market.odds_snapshots WHERE captured_at >= %s", (since,)))
         markets_tracked = int(_scalar(cur, "SELECT count(*) FROM market.markets WHERE is_tracked"))
         markets_model_enabled = int(_scalar(cur, "SELECT count(*) FROM market.markets WHERE is_model_enabled"))
-        markets_seen = int(_scalar(cur, "SELECT count(DISTINCT market_key) FROM market.odds_snapshots WHERE captured_at >= %s", (since,)))
-        snapshots_24h = int(_scalar(cur, "SELECT count(*) FROM market.odds_snapshots WHERE captured_at >= %s", (since,)))
+        cur.execute("""
+            SELECT count(DISTINCT bookmaker_id), count(DISTINCT market_key), coalesce(sum(n), 0) FROM (
+              SELECT bookmaker_id, market_key, count(*) AS n FROM market.odds_snapshots WHERE captured_at >= %s
+              GROUP BY bookmaker_id, market_key
+            ) day
+        """, (since,))  # the prices of the last day, read once for the three counts (UX-369)
+        bookmakers_seen, markets_seen, snapshots_24h = (int(n) for n in cur.fetchone() or (0, 0, 0))
         cur.execute(CAPTURE_STATE_SQL, (moment, until))
         states = dict.fromkeys(CAPTURE_STATES, 0)
         provider_prices = 0

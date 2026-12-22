@@ -64,7 +64,15 @@ describe("the owner's answers", () => {
   test("a proposal can be rejected, investigated or approved as an experiment - nothing else", () => {
     expect(decisionsFor("PROPOSED")).toEqual(["reject", "investigate", "approve_experiment"]);
     expect(decisionsFor("INVESTIGATING")).toEqual(["reject", "approve_experiment"]);
-    for (const s of ["ACCEPTED", "RUNNING", "SHADOW", "DONE", "PROMOTED", "REJECTED"] as const) {
+    for (const s of [
+      "ACCEPTED",
+      "RUNNING",
+      "SHADOW",
+      "DONE",
+      "PROMOTED",
+      "REJECTED",
+      "ARCHIVED",
+    ] as const) {
       expect(decisionsFor(s)).toEqual([]);
     }
   });
@@ -83,6 +91,7 @@ describe("the owner's answers", () => {
     expect(groupOf({ status: "DONE", outcome: { gate_passed: true } })).toBe("promotable");
     expect(groupOf({ status: "DONE", outcome: { gate_passed: false } })).toBe("closed");
     expect(groupOf({ status: "PROMOTED", outcome: { gate_passed: true } })).toBe("closed");
+    expect(groupOf({ status: "ARCHIVED", outcome: null })).toBe("closed");
   });
 
   test("a promotion needs the typed word", () => {

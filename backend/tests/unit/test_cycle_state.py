@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -69,6 +70,14 @@ def test_the_states_of_the_graph_are_the_ones_the_database_accepts() -> None:
     assert old is not None
     accepted = set(re.findall(r"'([A-Z]+)'", old.group(1))) | {"ARCHIVED"}
     assert accepted == set(cs.STATES)
+
+
+def test_the_console_reads_every_state_of_the_graph() -> None:
+    """A state its contract did not know made GET /admin/evolution answer 500 for every hypothesis at once: the ones archived in the triage of
+    November did (UX-368)."""
+    from fbi.api.contracts.evolution import HypothesisStatus
+
+    assert set(get_args(HypothesisStatus)) == set(cs.STATES)
 
 
 def test_the_evolution_module_only_uses_states_of_the_graph() -> None:
