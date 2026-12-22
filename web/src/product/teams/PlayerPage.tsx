@@ -8,11 +8,12 @@
  *
  * Shown only while FBI_PROFILES is on (`/auth/me`).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
 import { live } from "@/lib/api/v1/queries";
+import { bringAhead, onDemand } from "@/lib/onDemand";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { PlayerDetail } from "@/lib/api/v1/types_center";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
@@ -29,7 +30,6 @@ import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/inj
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { PlayerNextMatch } from "./PlayerNextMatch";
 import { Block } from "./ProfileBlock";
-import { PlayerStatsHub } from "./stats/PlayerStatsHub";
 import { ageOf } from "./model";
 import { t } from "./profileText";
 import {
@@ -49,6 +49,12 @@ import { PLAYER_TABS, positionKey, type PlayerTab } from "./playerTabs";
 import { figureOf, isAll, shotPoints, shotSummary, splitOf } from "./playerSheet";
 import { SheetMatches, SheetStats, ShotsFormChart } from "./SheetBlocks";
 import { usePlayerSheetAll, useSheetNamed } from "./usePlayerSheet";
+
+/** The rates per 90 on his position's distribution, with the charts' library, come when «Estadísticas» is opened (UX-364). */
+const PlayerStatsHub = onDemand(
+  () => import("./stats/PlayerStatsHub").then((m) => m.PlayerStatsHub),
+  <SkeletonCards count={2} />,
+);
 
 function None({ text }: { text: string }) {
   return <p className="text-sm text-muted-foreground">{text}</p>;
@@ -226,6 +232,9 @@ function PlayerTabs({ value, onChange }: { value: PlayerTab; onChange: (v: Playe
             aria-controls="player-tab-panel"
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(v)}
+            onPointerEnter={() => {
+              if (v === "stats") bringAhead(PlayerStatsHub);
+            }}
             onKeyDown={(e) => {
               const i = PLAYER_TABS.indexOf(v);
               const to =
@@ -842,6 +851,10 @@ export function PlayerPage({ playerId }: { playerId: string }) {
   const search = useSearch({ strict: false }) as { tab?: PlayerTab };
   const navigate = useNavigate();
   const tab = search.tab ?? "summary";
+  // a link that opens on them brings them with the profile, not after it
+  useEffect(() => {
+    if (tab === "stats") bringAhead(PlayerStatsHub);
+  }, [tab]);
   const q = useQuery({ ...live.player(playerId), enabled: open });
   if (!open)
     return (
