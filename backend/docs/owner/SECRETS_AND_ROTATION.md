@@ -13,7 +13,9 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 * En el servidor hay dos ficheros de entorno, los dos de root y con permisos 600, y un tercer fichero con el token de las copias:
   * `/etc/predigol/predigol.env`: los del servidor (base de datos, PITR, avisos, Healthchecks). Lo leen los scripts.
     Ningún contenedor de la aplicación lo recibe entero.
-  * `/etc/predigol/app.env`: los de la aplicación (`FBI_*`). Lo reciben la API, el worker y los comandos `ops`.
+  * `/etc/predigol/app.env`: los de la aplicación (`FBI_*`). Lo reciben enteros el worker y los comandos `ops`. La API y el messenger lo reciben
+    sin las claves que no usan (SEG-015): en su lugar ven una palabra, `not-here`, que no abre nada. Lo decide `docker-compose.yml`
+    (`x-worker-only`), y `test_vps_containers.py` falla si un secreto nuevo no dice quién lo usa.
   * `/root/.config/rclone/rclone.conf`: el token de las copias externas.
 * `install.sh` **genera** las cuatro contraseñas de la base, `PITR_CIPHER_PASS` y `FBI_AUTH_SECRET_KEY` de un servidor nuevo: nadie las
   teclea ni las ve en pantalla. Las dos que no existen en ninguna otra copia, `PITR_CIPHER_PASS` y `FBI_AUTH_SECRET_KEY`, salen del
@@ -70,8 +72,8 @@ los secretos»), para que el fichero cifrado lleve el valor nuevo.
 minutos entre el clic del dueño y el worker nuevo con la clave nueva, en los que el worker no puede pedir datos (la API no se entera).
 El paquete, antes de tocar nada, comprueba que el proveedor acepta la clave nueva; guarda una copia fechada de `app.env`; cambia **una**
 línea; recrea **solo el worker** (el único que llama al proveedor; un reinicio no basta, porque el contenedor lee `app.env` al crearse); y
-no imprime ninguna clave. Se elige una hora con pocos partidos en juego, a más de 15 minutos de un comienzo. La API toma la clave nueva
-en el próximo despliegue que la recree. La clave nueva se guarda también en el gestor.
+no imprime ninguna clave. Se elige una hora con pocos partidos en juego, a más de 15 minutos de un comienzo. La API no tiene esta
+clave (SEG-015). La clave nueva se guarda también en el gestor.
 
 **`FBI_AUTH_SECRET_KEY`.** Solo si se filtró. Protege únicamente el segundo factor: los secretos TOTP están cifrados con ella y los códigos
 de recuperación se guardan como un HMAC con ella. Al cambiarla, nadie puede usar su segundo factor ni sus códigos:

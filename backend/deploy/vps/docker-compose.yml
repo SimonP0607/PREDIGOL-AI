@@ -11,7 +11,8 @@
 #                               Read by the scripts and interpolated here; NEVER handed whole to an application
 #                               container.
 #   /etc/predigol/app.env       the application's FBI_* settings (API-Football, Telegram, the second-factor key...):
-#                               handed to the API, the worker, the messenger and one-off commands (ops).
+#                               handed to the API, the worker, the messenger and one-off commands (ops) - the API and
+#                               the messenger without the keys they do not use (x-worker-only).
 # The database roles (db/grants.sql): the API connects as predigol_api, the worker as predigol_worker, migrations
 # and maintenance as the owner fbi - never as a superuser.
 # Data lives under PREDIGOL_DATA (default /srv/predigol): the database, the RAW store, the backups, Caddy's
@@ -22,7 +23,15 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "20m", max-file: "5" }
 
+# SEG-015: the most a program inside one of these containers may do. The application runs as uid 1000 and uses no kernel capability, so none is
+# left within reach (cap_drop) and no setuid file can hand one back (no-new-privileges). Caddy, root inside its container, keeps the only one it
+# needs: to listen on 80 and 443. PostgreSQL stays as Docker starts it: its entrypoint begins as root to own its folder and change user.
+x-confined: &confined
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 x-backend: &backend
+  <<: *confined
   image: predigol-backend:${PREDIGOL_VERSION:-local}
   # A real PID 1 (tini) reaps whatever a child leaves behind.
   init: true
@@ -44,6 +53,18 @@ x-backend-env: &backend-env
   FBI_RAW_STORE_DIR: /app/data/raw
   FBI_WEB_BASE_URL: https://${PREDIGOL_DOMAIN:?set PREDIGOL_DOMAIN in the env file}
   TZ: UTC
+
+# SEG-015: app.env goes whole to every container of the application, with every secret in it. The API answers the Internet and the messenger
+# sends e-mail; neither calls API-Football, The Odds API, Exa or a language model, nor walks the site as the test reader - the worker does -, so
+# in place of those secrets they get a word that opens nothing, `not-here`. A word and not an empty value: the console only asks whether each key
+# is set, and goes on saying so.
+x-worker-only: &worker-only
+  FBI_APIFOOTBALL_KEY: not-here
+  FBI_THEODDSAPI_KEY: not-here
+  EXA_API_KEY: not-here
+  FBI_AI_KEY_ANTHROPIC: not-here
+  FBI_AI_KEY_ANTHROPIC_LAB: not-here
+  FBI_SYNTHETIC_PASSWORD: not-here
 
 services:
   postgres:
@@ -156,12 +177,15 @@ services:
   api:
     <<: *backend
     container_name: predigol-api
+    networks: [default, front]
     # Behind Caddy: the client's address comes from X-Forwarded-For, which Caddy always sets itself (from
     # CF-Connecting-IP when Cloudflare proxies). The API is not published, so only Caddy can reach it.
     command: ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2",
               "--proxy-headers", "--forwarded-allow-ips", "*", "--log-level", "warning"]
     environment:
-      <<: *backend-env
+      <<: [*backend-env, *worker-only]
+      # The messenger sends the e-mails; the console only shows whether the key is set.
+      FBI_RESEND_API_KEY: not-here
       FBI_DATABASE_URL: postgresql+psycopg://predigol_api:${POSTGRES_API_PASSWORD}@postgres:5432/fbi
       FBI_API_DOCS: "0"
       FBI_API_HEALTH_DETAIL: "0"
@@ -227,7 +251,11 @@ services:
     hostname: predigol-messenger
     command: ["python", "-m", "apps.messenger.main"]
     environment:
-      <<: *backend-env
+      <<: [*backend-env, *worker-only]
+      # It drafts the owner's notices and the worker sends them; the API is who receives Resend's signed events and the bot's.
+      FBI_TELEGRAM_BOT_TOKEN: not-here
+      FBI_TELEGRAM_WEBHOOK_SECRET: not-here
+      FBI_RESEND_WEBHOOK_SECRET: not-here
       FBI_DATABASE_URL: postgresql+psycopg://predigol_api:${POSTGRES_API_PASSWORD}@postgres:5432/fbi
     stop_grace_period: 30s
     healthcheck:
@@ -275,8 +303,10 @@ services:
     cpus: ${EXPERIMENTS_CPUS:-1}
 
   web:
+    <<: *confined
     image: predigol-web:${PREDIGOL_WEB_VERSION:-local}
     container_name: predigol-web
+    networks: [front]
     build:
       context: ${PREDIGOL_WEB_SRC:-/opt/predigol/web}
       args:
@@ -291,8 +321,11 @@ services:
     logging: *logging
 
   caddy:
-    image: caddy:2-alpine
+    <<: *confined
+    cap_add: [NET_BIND_SERVICE]
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     container_name: predigol-caddy
+    networks: [front]
     restart: unless-stopped
     depends_on: [api, web]
     ports:
@@ -317,3 +350,8 @@ services:
     mem_limit: ${CADDY_MEM_LIMIT:-256m}
     cpus: ${CADDY_CPUS:-1}
     logging: *logging
+
+# SEG-015: of the other containers, the two that take the Internet's requests - Caddy and the web app - reach the API alone. PostgreSQL stays on
+# `default` with the API, the worker, the messenger and the one-off commands: from `front` nobody can even open a connection to it.
+networks:
+  front: {}

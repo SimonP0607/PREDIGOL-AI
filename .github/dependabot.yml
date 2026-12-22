@@ -34,3 +34,16 @@ updates:
     groups:
       acciones-menores:
         update-types: ["minor", "patch"]
+  # SEG-015: Caddy, la puerta de producción. El compose fija su versión y su huella, así que sin esto nadie avisaría de una versión nueva. (Con
+  # la etiqueta `2-alpine` tampoco llegaba ninguna: un despliegue no vuelve a bajar una imagen que el servidor ya tiene.) Fusionar este PR recrea
+  # Caddy en el despliegue que lo lleva: un par de segundos sin web.
+  - package-ecosystem: docker-compose
+    directory: /backend/deploy/vps
+    schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
+    commit-message:
+      prefix: "chore(deps)"
+    labels: ["dependencies", "area:SEG", "tipo:chore"]
+    ignore:
+      - dependency-name: caddy
+        update-types: ["version-update:semver-major"]
