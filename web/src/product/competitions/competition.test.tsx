@@ -21,7 +21,7 @@ import type {
   CoverageFamily,
   CoverageLevel,
 } from "@/lib/api/v1/types_availability";
-import type { CompetitionReference } from "@/lib/api/v1/types_center";
+import type { CompetitionReference, CompetitionTable } from "@/lib/api/v1/types_center";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 import { live } from "@/lib/api/v1/queries";
 import {
@@ -676,6 +676,16 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
     const none = await html(<ProviderTables table={tableWith(null)} />);
     expect(none).not.toContain('data-testid="table-matchday"');
     expect(none).not.toContain("Jornada");
+  });
+
+  test("IA-514: a table PrediGol computes says so, and never that the provider gives it", async () => {
+    const provider = await html(<ProviderTables table={tableWith(null)} />);
+    expect(provider).toContain("Fuente: la tabla que entrega el proveedor de datos");
+    const own = await html(
+      <ProviderTables table={{ ...(tableWith(null) as CompetitionTable), computed: true }} />,
+    );
+    expect(own).toContain("Calculada por PrediGol con los resultados y el reglamento");
+    expect(own).not.toContain("Fuente: la tabla que entrega el proveedor");
   });
 
   test("with two tables in a stage, it goes after the table's name", async () => {

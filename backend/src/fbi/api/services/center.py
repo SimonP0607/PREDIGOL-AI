@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import html
 import os
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -69,7 +70,7 @@ from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as repo
 from fbi.api.repositories import search_v2 as search_index
 from fbi.api.services import absence_importance as importance
-from fbi.api.services import center_tie, player_appearances
+from fbi.api.services import center_tie, computed_standings, player_appearances
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
 from fbi.api.services.stage_matchday import stage_matchdays
@@ -79,9 +80,9 @@ from fbi.competitions.confederation import confederation
 from fbi.competitions.importance import mode as importance_facts_mode
 from fbi.competitions.phases import VERSION as PHASES_VERSION
 from fbi.competitions.phases import Match as PhaseMatch
-from fbi.competitions.phases import TableMap, current_stage
+from fbi.competitions.phases import Stage, TableMap, current_stage
 from fbi.competitions.stages import phase_of, stage_of
-from fbi.competitions.tables import load_season, match_tables, newest_maps
+from fbi.competitions.tables import Season, load_season, match_tables, newest_maps
 from fbi.core.clock import now
 from fbi.intel.h2h import head_to_head
 from fbi.knowledge import season_leaders
@@ -842,8 +843,14 @@ def _matchdays(conn: Conn, cs_id: int) -> dict[str, StageMatchday]:
 def competition_table(conn: Conn, competition_id: int, *, season: int | None = None) -> Envelope[CompetitionTable | None]:
     """A competition season's tables, each kept apart and mapped to the stage it ranks (its newest
     season with a table, or the season asked): Apertura and Clausura, groups, conferences, a ranking
-    of third-placed teams, an annual aggregate - never one table built from all of them."""
+    of third-placed teams, an annual aggregate - never one table built from all of them. Of a season the
+    provider gives none of, the ones its matches and its rulebook give (IA-514)."""
     seasons = fetch_all(conn, repo.COMPETITION_SEASONS, {"c": competition_id})
+    zone_key = fetch_one(conn, repo.COMPETITION_ZONE_KEY, {"c": competition_id}) or {}
+    given = [int(r["season"]) for r in seasons]
+    own = computed_standings.of_season(conn, competition_id, zone_key.get("provider_league_id"), season=season, given=given)
+    if own is not None:
+        return _computed_table(conn, competition_id, own, given)
     chosen = next((r for r in seasons if season is None or int(r["season"]) == season), None)
     newest = None
     if chosen is not None:
@@ -855,7 +862,6 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
                            status=DataStatus.EMPTY)
     at, maps = newest
     rows_by_key: dict[str, list[TableRow]] = {}
-    zone_key = fetch_one(conn, repo.COMPETITION_ZONE_KEY, {"c": competition_id}) or {}
     for r in standing_order.reorder(conn, fetch_all(conn, repo.COMPETITION_TABLE, {"cs": int(chosen["id"]), "at": at}), cs_id=int(chosen["id"]),
                                     at=at, league=zone_key.get("provider_league_id"), season=int(chosen["season"])):  # IA-495
         rows_by_key.setdefault(str(r["group_key"]), []).append(_table_row(r))
@@ -881,21 +887,42 @@ def competition_table(conn: Conn, competition_id: int, *, season: int | None = N
         is_current=current is not None and m.stage == current.name,
         rows=rows_by_key.get(m.key, []), zones_reviewed=zoned[m.key][1] if m.key in zoned else False,
         matchday=matchdays.get(m.stage) if m.stage and m.kind in ("full", "group") else None) for m in sorted(maps, key=rank)]
-    per_stage = {s.name: sum(1 for m in maps if m.stage == s.name) for s in structure.stages}
-    last_finished: dict[str, datetime] = {}
-    for match in structure.matches:
-        if match.finished and (match.stage not in last_finished or match.kickoff > last_finished[match.stage]):
-            last_finished[match.stage] = match.kickoff
-    stages = [SeasonStage(name=s.name, phase=s.phase, kind=s.kind, first_kickoff=s.first_kickoff,
-                          last_kickoff=s.last_kickoff, fixtures=s.fixtures, finished=s.finished,
-                          last_finished=last_finished.get(s.name),
-                          tables=per_stage.get(s.name, 0), is_current=current is not None and s.name == current.name)
-              for s in structure.stages]
+    stages = _season_stages(structure, Counter(m.stage for m in maps if m.stage is not None), current)
     body = CompetitionTable(
         competition_id=competition_id, season=int(chosen["season"]), snapshot_at=at,
         seasons=[int(r["season"]) for r in seasons], stages=stages, tables=tables, mapping_version=PHASES_VERSION,
         rows=flat)
     return ok(body, data_as_of=at)
+
+
+def _season_stages(structure: Season, tables: Mapping[str, int], current: Stage | None, called: Mapping[str, str] | None = None
+                   ) -> list[SeasonStage]:
+    """The season's stages as its tables' page reads them; ``tables``: how many rank each. ``called``: the name of a stage the provider
+    labels as something it is not (IA-514)."""
+    last: dict[str, datetime] = {}
+    for match in structure.matches:
+        if match.finished and (match.stage not in last or match.kickoff > last[match.stage]):
+            last[match.stage] = match.kickoff
+    names = called or {}
+    return [SeasonStage(name=names.get(s.name, s.name), phase=phase_of(names[s.name]) if s.name in names else s.phase, kind=s.kind,
+                        first_kickoff=s.first_kickoff, last_kickoff=s.last_kickoff, fixtures=s.fixtures, finished=s.finished,
+                        last_finished=last.get(s.name), tables=tables.get(s.name, 0), is_current=current is not None and s.name == current.name)
+            for s in structure.stages]
+
+
+def _computed_table(conn: Conn, competition_id: int, own: computed_standings.Computed, given: Sequence[int]) -> Envelope[CompetitionTable | None]:
+    """IA-514: the season's tables from its matches and its rulebook, in the shape of the provider's."""
+    structure = load_season(conn, own.cs_id)
+    current = current_stage(structure.stages, now())
+    matchdays = _matchdays(conn, own.cs_id) if importance_facts_mode() == "on" else {}
+    tables = [x.table.model_copy(update={"is_current": current is not None and x.stage == current.name, "matchday": matchdays.get(x.stage)})
+              for x in own.tables]
+    called = {x.stage: x.table.stage for x in own.tables if x.table.stage is not None and x.table.stage != x.stage}
+    at = now()
+    return ok(CompetitionTable(
+        competition_id=competition_id, season=own.season, snapshot_at=at, seasons=sorted({own.season, *given}, reverse=True),
+        stages=_season_stages(structure, Counter(x.stage for x in own.tables), current, called), tables=tables,
+        mapping_version=PHASES_VERSION, computed=True, rows=[row for t in tables for row in t.rows]), data_as_of=at)
 
 
 def _split(r: Row, side: str) -> TableSplit | None:

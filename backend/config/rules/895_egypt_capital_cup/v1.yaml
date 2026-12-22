@@ -45,6 +45,11 @@ tournaments:
         teams: 20
         groups: 4
         group_size: 5
+        group_names:  # IA-514: the draw's number of each group, by one of its clubs
+          "Group 1": 1040  # Zamalek
+          "Group 2": 1036  # Pyramids
+          "Group 3": 1577  # Al Ahly
+          "Group 4": 1031  # Al Masry
         schedule: single_round_robin
         matches_per_team: 4
         ranking:

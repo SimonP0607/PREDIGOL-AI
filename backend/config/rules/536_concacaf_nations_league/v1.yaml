@@ -34,6 +34,12 @@ sources:
     published: 2026-11-18
     checked_at: 2026-12-22
     applies_to: edition 2026/27, finals of Leagues A, B and C (pairings, dates)
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: 2026/27 Concacaf Nations League Groups Confirmed
+    url: https://www.concacaf.com/news/2026-27-concacaf-nations-league-groups-confirmed
+    published: 2026-07-24
+    checked_at: 2026-12-22
+    applies_to: edition 2026/27 (which national sides are in each group)
 tournaments:
   - key: season
     name: Concacaf Nations League 2026/27
@@ -46,6 +52,9 @@ tournaments:
         teams: 12
         groups: 2
         group_size: 6
+        group_names:  # IA-514: the draw's name of each group, by one of its clubs
+          "League A - Group A": 29  # Costa Rica
+          "League A - Group B": 4672  # Honduras
         schedule: swiss
         matches_per_team: 4
         ranking: &group_stage
@@ -79,6 +88,11 @@ tournaments:
         teams: 16
         groups: 4
         group_size: 4
+        group_names:  # IA-514: the draw's name of each group, by one of its clubs
+          "League B - Group A": 5162  # Guyana
+          "League B - Group B": 10983  # Guadeloupe
+          "League B - Group C": 2388  # Cuba
+          "League B - Group D": 8118  # French Guiana
         schedule: double_round_robin
         matches_per_team: 6
         ranking: *group_stage
@@ -96,6 +110,10 @@ tournaments:
         teams: 9
         groups: 3
         group_size: 3
+        group_names:  # IA-514: the draw's name of each group, by one of its clubs
+          "League C - Group A": 8170  # Montserrat
+          "League C - Group B": 5526  # Antigua and Barbuda
+          "League C - Group C": 10984  # Saint Martin
         schedule: double_round_robin
         matches_per_team: 4
         ranking: *group_stage
