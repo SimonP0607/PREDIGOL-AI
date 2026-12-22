@@ -206,6 +206,9 @@ function GrowthPanel({ data }: { data: StorageOverview }) {
   );
 }
 
+/** A state told in a sentence wraps inside its pill: on a phone «Configurada, pero esta copia no salió» left the card. */
+const WRAPS = "h-auto min-h-6 whitespace-normal py-0.5 text-left";
+
 function BackupsPanel({ data }: { data: StorageOverview }) {
   const b = data.report?.backups;
   const latest = b?.latest ?? null;
@@ -228,7 +231,7 @@ function BackupsPanel({ data }: { data: StorageOverview }) {
         label={t("storage.backups.offsite")}
         value={
           <span data-testid="storage-offsite" data-state={state}>
-            <StatusBadge tone={state === "ok" ? "positive" : "negative"}>
+            <StatusBadge tone={state === "ok" ? "positive" : "negative"} className={WRAPS}>
               {state === "ok"
                 ? t("storage.backups.offsiteYes", {
                     when: relative(latest?.offsite?.verified_at ?? null),
@@ -244,7 +247,7 @@ function BackupsPanel({ data }: { data: StorageOverview }) {
         label={t("storage.backups.restore")}
         value={
           restore?.at ? (
-            <StatusBadge tone={restore.passed ? "positive" : "negative"}>
+            <StatusBadge tone={restore.passed ? "positive" : "negative"} className={WRAPS}>
               {restore.passed
                 ? t("storage.backups.restorePassed", {
                     when: relative(restore.at),

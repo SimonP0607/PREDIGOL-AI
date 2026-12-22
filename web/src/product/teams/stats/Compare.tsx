@@ -215,7 +215,7 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
         terms={["percentile"]}
         testId="compare-distributions"
       >
-        <p className="text-small text-subtle-foreground">
+        <p className="mb-3 text-small text-subtle-foreground">
           {a.player.name}: {t("stats.sampleNineties", { n: localFixed(a.nineties, 1) })} ·{" "}
           {b.player.name}: {t("stats.sampleNineties", { n: localFixed(b.nineties, 1) })}
         </p>

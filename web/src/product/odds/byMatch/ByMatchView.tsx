@@ -396,7 +396,7 @@ function Board({
       <Card as="div" className="hidden overflow-hidden @[46rem]:block" data-testid="by-match-table">
         <div
           role="row"
-          className="grid grid-cols-[3.5rem_minmax(7.5rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
+          className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
           <span role="columnheader">{t("odds.byMatch.time")}</span>
           <span role="columnheader">{t("odds.byMatch.match")}</span>
@@ -505,7 +505,7 @@ function TableRow({
     <li
       data-testid="by-match-row"
       data-fixture={line.fixture_id}
-      className="grid grid-cols-[3.5rem_minmax(7.5rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 px-4 py-3"
+      className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 px-4 py-3"
     >
       <span className="numeric text-sm font-semibold">
         {withDay ? formatKickoff(line.kickoff_at) : formatTime(line.kickoff_at)}

@@ -256,7 +256,7 @@ function Body({ r }: { r: DailyReview }) {
         </section>
         <section className="space-y-2">
           <SubTitle>{t("ai.dailyReview.hypotheses")}</SubTitle>
-          <StatGrid className="lg:grid-cols-4">
+          <StatGrid className="sm:grid-cols-2 lg:grid-cols-2">
             <Stat label={t("ai.dailyReview.hyp.new")} value={int(hyp.new)} />
             <Stat label={t("ai.dailyReview.hyp.investigating")} value={int(hyp.investigating)} />
             <Stat label={t("ai.dailyReview.hyp.rejected")} value={int(hyp.rejected)} />

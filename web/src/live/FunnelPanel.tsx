@@ -137,20 +137,20 @@ function ItemRow({ x }: { x: FunnelItem }) {
           params={{ fixtureId: String(x.fixture_id) }}
           className="tap-y relative block text-sm font-medium hover:underline"
         >
-          <span className="block truncate">
+          <span className="block break-words">
             {x.home.name} – {x.away.name}
           </span>
         </Link>
-        <div className="truncate text-caption text-muted-foreground">
+        <div className="break-words text-caption text-muted-foreground">
           {formatKickoff(x.kickoff_at)} · {x.competition.name}
         </div>
       </div>
       <div className="min-w-0">
-        <div className="truncate text-sm">
+        <div className="break-words text-sm">
           <span className="text-subtle-foreground">{marketShort(x.market_key)}</span> {label}{" "}
           <span className="numeric font-semibold">@{formatOdds(x.odds)}</span>
         </div>
-        <div className="truncate text-caption text-muted-foreground">
+        <div className="break-words text-caption text-muted-foreground">
           {t("ops.picks.funnel.probs", {
             model: fmtPct(x.p_model),
             low: fmtPct(x.p_low),
