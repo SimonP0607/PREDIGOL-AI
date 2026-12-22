@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
 import psycopg
 
+from fbi.api.cache import shared
 from fbi.api.contracts.common import RunSummary
 from fbi.api.contracts.ops import (
     CheckRun,
@@ -57,10 +59,23 @@ def runs(conn: Conn, *, limit: int, job_type: str | None = None, status: str | N
                    limit=limit)
 
 
+HISTORY_SECONDS = 90 * 60
+
+
+@shared(HISTORY_SECONDS)
+def history(conn: Conn) -> Mapping[str, int]:
+    """The size of the history, counted at most an hour and a half ago and renewed in the background (``fbi.api.warm``): every
+    page of the console asks for the overview, and it counted millions of rows each time (AP-A06)."""
+    conn.execute("SET LOCAL statement_timeout = '60s'")
+    return {k: int(v) for k, v in repo.history_counts(conn).items()}
+
+
 def overview(conn: Conn) -> Envelope[Overview]:
     moment = now()
     sysh = system_health(conn)
-    stats = DatabaseStats(**repo.database_stats(conn))
+    held: dict[str, Any] = dict(history(conn))
+    ended = {k: held.pop(k) for k in ("finished", "finished_with_result")}
+    stats = DatabaseStats(**repo.database_stats(conn), **held)
     beat = latest_heartbeat(conn)
     worker = WorkerState(
         alive=beat.is_alive(moment) if beat else None,
@@ -86,7 +101,7 @@ def overview(conn: Conn) -> Envelope[Overview]:
     counts = repo.fixture_counts(conn, moment)
     next_id = repo.next_fixture_id(conn, moment)
     next_row = fixtures_repo.get_fixture(conn, next_id) if next_id else None
-    fixtures = FixtureCounts(**counts, next_fixture=summary(next_row, moment) if next_row else None)
+    fixtures = FixtureCounts(**counts, **ended, next_fixture=summary(next_row, moment) if next_row else None)
     fresh = Freshness(**repo.freshness(conn))
     recent = [RunSummary(**r) for r in repo.recent_runs(conn, limit=10)]
     picks = (

@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from fbi.api import cache, warm
+from fbi.api.services import analytics, explorer, ops
 
 
 class FakeConn:
@@ -40,10 +41,16 @@ def test_off_unless_the_api_cache_is_on(monkeypatch: pytest.MonkeyPatch) -> None
         assert warm.enabled() is False
 
 
-def test_the_jobs_are_the_three_heavy_reads_and_renew_before_they_expire() -> None:
-    assert {j.name for j in warm.JOBS} == {"analytics.competitions", "analytics.coverage", "performance"}
+def test_the_jobs_are_the_heavy_reads_and_renew_before_they_expire() -> None:
+    kept = {
+        "overview.history": ops.HISTORY_SECONDS, "picks.totals": analytics.TOTALS_SECONDS, "models.consensus": analytics.TOTALS_SECONDS,
+        "analytics.competitions": explorer.CACHE_SECONDS, "analytics.coverage": explorer.CACHE_SECONDS,
+        "performance": analytics.PERFORMANCE_CACHE_SECONDS,
+    }
+    assert {j.name for j in warm.JOBS} == set(kept)
     for job in warm.JOBS:
-        assert 0 < job.every_s < 6 * 3600
+        assert 0 < job.every_s < kept[job.name]
+        assert hasattr(job.read, "recompute"), "an answer the API keeps"
 
 
 def test_run_one_computes_on_its_own_connection_and_leaves_the_answer_kept(monkeypatch: pytest.MonkeyPatch) -> None:

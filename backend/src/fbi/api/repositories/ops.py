@@ -8,36 +8,48 @@ from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 
 
 def database_stats(conn: Conn) -> Row:
+    """The catalogue's own counts and the schema: small tables, read each time."""
     r = fetch_one(conn, """
         SELECT (SELECT version_num FROM alembic_version) AS revision,
                (SELECT count(*) FROM core.competitions) AS competitions_known,
                (SELECT count(*) FROM core.competitions WHERE is_tracked) AS competitions_tracked,
                (SELECT count(*) FROM core.teams) AS teams,
-               (SELECT count(*) FROM core.fixtures) AS fixtures,
+               (SELECT count(*) FROM market.bookmakers) AS bookmakers,
+               (SELECT count(*) FROM market.markets WHERE is_tracked) AS markets_tracked
+    """)
+    assert r is not None
+    return r
+
+
+def history_counts(conn: Conn) -> Row:
+    """How many rows the history holds: every one of them is counted, so its caller keeps the answer (AP-A06)."""
+    r = fetch_one(conn, """
+        SELECT (SELECT count(*) FROM core.fixtures) AS fixtures,
                (SELECT count(*) FROM core.fixture_results) AS fixtures_with_result,
                (SELECT count(*) FROM market.odds_snapshots) AS odds_snapshots,
                (SELECT count(*) FROM market.near_close_snapshots) AS near_close_snapshots,
-               (SELECT count(*) FROM market.bookmakers) AS bookmakers,
-               (SELECT count(*) FROM market.markets WHERE is_tracked) AS markets_tracked,
                (SELECT count(*) FROM raw.ingestion_payloads) AS raw_payloads,
                (SELECT count(*) FROM models.predictions) AS predictions,
-               (SELECT count(*) FROM picks.picks) AS picks
+               (SELECT count(*) FROM picks.picks) AS picks,
+               ended.finished, ended.finished_with_result
+        FROM (SELECT count(*) AS finished, count(r.fixture_id) AS finished_with_result
+              FROM core.fixtures f LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
+              WHERE f.status_group = 'finished') ended
     """)
     assert r is not None
     return r
 
 
 def fixture_counts(conn: Conn, at: datetime) -> Row:
+    """The matches ahead and the ones whose result is late, through the index of the matches not played yet."""
     r = fetch_one(conn, """
         SELECT count(*) FILTER (WHERE f.status_group = 'scheduled' AND f.kickoff_at BETWEEN %(at)s AND %(at)s + interval '24 hours') AS upcoming_24h,
                count(*) FILTER (WHERE f.status_group = 'scheduled' AND f.kickoff_at BETWEEN %(at)s AND %(at)s + interval '7 days') AS upcoming_7d,
-               count(*) FILTER (WHERE c.is_tracked AND ((f.status_group = 'scheduled' AND f.kickoff_at < %(at)s - interval '15 minutes') OR (f.status_group = 'live' AND f.kickoff_at < %(at)s - interval '210 minutes'))) AS awaiting_result,
-               count(*) FILTER (WHERE f.status_group = 'finished') AS finished,
-               count(r.fixture_id) FILTER (WHERE f.status_group = 'finished') AS finished_with_result
+               count(*) FILTER (WHERE c.is_tracked AND ((f.status_group = 'scheduled' AND f.kickoff_at < %(at)s - interval '15 minutes') OR (f.status_group = 'live' AND f.kickoff_at < %(at)s - interval '210 minutes'))) AS awaiting_result
         FROM core.fixtures f
         JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
         JOIN core.competitions c ON c.id = cs.competition_id
-        LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
+        WHERE f.status_group IN ('scheduled', 'live') AND f.kickoff_at <= %(at)s + interval '7 days'
     """, {"at": at})
     assert r is not None
     return r
@@ -51,14 +63,34 @@ def next_fixture_id(conn: Conn, at: datetime) -> int | None:
     return int(r["id"]) if r else None
 
 
+_LAST_RUN = """COALESCE(
+                   (SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_type = '{job}' AND status IN ('completed','partial')
+                       AND started_at > now() - interval '1 day'),
+                   (SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_type = '{job}' AND status IN ('completed','partial')))"""
+
+FRESHNESS = f"""
+        WITH RECURSIVE endpoints AS (
+            (SELECT endpoint FROM raw.ingestion_payloads ORDER BY endpoint LIMIT 1)
+            UNION ALL
+            SELECT (SELECT p.endpoint FROM raw.ingestion_payloads p WHERE p.endpoint > e.endpoint ORDER BY p.endpoint LIMIT 1)
+              FROM endpoints e WHERE e.endpoint IS NOT NULL
+        )
+        SELECT (SELECT max(newest.fetched_at) FROM endpoints e CROSS JOIN LATERAL (
+                    SELECT p.fetched_at FROM raw.ingestion_payloads p WHERE p.endpoint = e.endpoint
+                     ORDER BY p.fetched_at DESC LIMIT 1) newest) AS last_payload_at,
+               {_LAST_RUN.format(job="fixtures_sync")} AS last_fixtures_sync_at,
+               {_LAST_RUN.format(job="results_sync")} AS last_results_sync_at,
+               {_LAST_RUN.format(job="odds_capture")} AS last_odds_capture_at,
+               COALESCE((SELECT max(captured_at) FROM market.odds_snapshots WHERE captured_at > now() - interval '3 hours'),
+                        (SELECT max(captured_at) FROM market.odds_snapshots)) AS last_snapshot_at
+"""
+"""When each thing last arrived, without walking its table (AP-A06). The newest payload of each endpoint is the first entry of the
+index ``(endpoint, fetched_at DESC)``; a run or a price of the last hours is found by date, and only when there is none is the
+whole table read - ``COALESCE`` reads the second only then."""
+
+
 def freshness(conn: Conn) -> Row:
-    r = fetch_one(conn, """
-        SELECT (SELECT max(fetched_at) FROM raw.ingestion_payloads) AS last_payload_at,
-               (SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_type = 'fixtures_sync' AND status IN ('completed','partial')) AS last_fixtures_sync_at,
-               (SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_type = 'results_sync' AND status IN ('completed','partial')) AS last_results_sync_at,
-               (SELECT max(finished_at) FROM raw.ingestion_runs WHERE job_type = 'odds_capture' AND status IN ('completed','partial')) AS last_odds_capture_at,
-               (SELECT max(captured_at) FROM market.odds_snapshots) AS last_snapshot_at
-    """)
+    r = fetch_one(conn, FRESHNESS)
     assert r is not None
     return r
 
