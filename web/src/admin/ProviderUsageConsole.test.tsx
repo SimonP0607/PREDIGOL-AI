@@ -123,4 +123,10 @@ describe("the console of the provider's requests", () => {
     expect(words).toContain("Guardián de la cuenta encendido");
     expect(words).toContain("900 s");
   });
+
+  test("the lanes' table scrolls inside its card: its grid cell can shrink below the table (UX-323)", () => {
+    setLocale("es");
+    const html = renderToStaticMarkup(<ProviderUsageView usage={usage} />);
+    expect(html).toContain('class="min-w-0 xl:col-span-2"');
+  });
 });

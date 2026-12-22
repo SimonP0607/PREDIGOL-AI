@@ -1,0 +1,191 @@
+# FA Trophy (provider league 47), season 2026/27. Rules of the FA Challenge Trophy Competition 2026-27 (24 pages; the file the FA's Trophy
+# page links, server date 15-07-2026): rules 4, 5, 8-11, 15, 28 and 29. Parameters only; the text is not reproduced.
+# Every tie is one match and a level one goes straight to penalties in every round, the qualifying rounds included (rule 10(d)): unlike the
+# FA Cup, there are no replays. In the final, extra time is played only if both clubs agree and the FA approves (rule 10(e)).
+# The provider's labels were matched by date and number of clubs, as in the FA Cup: "1/128-finals" is the First Round Proper (24 October
+# 2026), "Round of 128" the Second Round Proper (14 November), "Round of 64" the Third Round Proper (12 December) and "Round of 32" the
+# Fourth Round Proper (16 January 2027). Its 320 teams are the clubs in from the First Round Qualifying (160 + 88 + 48 + 24).
+schema: competition-rules/1
+league_id: 47
+competition: FA Trophy
+country: England
+version: 1
+seasons: [2026]
+sources:
+  - publisher: The Football Association
+    title: Rules of the FA Challenge Trophy Competition, season 2026-27
+    url: https://www.thefa.com/-/media/thefacom-new/files/competitions/2026-27/rules/rules-of-the-fa-challenge-trophy-2026-27.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: rules 1(b), 4, 5(a), 7(e), 8(a)-(b), 9(a), 10, 11, 15(c), 28, 29
+    sha256: 3ce518e2964a2258c3d7d1fea8293fc19d69c6d45e1801cdca596535430733cb
+  - publisher: The Football Association
+    title: The FA Trophy season 2026-27, List of Exemptions
+    url: https://www.thefa.com/-/media/thefacom-new/files/competitions/2026-27/accepted-exemptions-and-prize-fund/the-fa-trophy---list-of-exemptions.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (round at which each club enters)
+    sha256: 75db465fce4e2c633ddb5ff6954ffdf0a800162cf28f0ec75d1b4b81520336ec
+  - publisher: The Football Association
+    title: The FA Trophy, First Round Qualifying draw
+    url: https://www.thefa.com/-/media/thefacom-new/files/competitions/2026-27/early-round-draws-030726/the-fa-trophy-first-round-qualifying.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (80 ties; dates of all the rounds)
+    sha256: b69c091e50860b91dd2c5912b8429425650dacc43f7f7412c0c2bbd7bc43b091
+  - publisher: The Football Association
+    title: FA Trophy First Round Proper Draw
+    url: https://www.thefa.com/news/2026/sep/28/fa-trophy-first-round-proper-draw-20252809
+    published: 2026-09-28
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (32 ties)
+  - publisher: The Football Association
+    title: FA Trophy Second Round Proper Draw
+    url: https://www.thefa.com/news/2026/oct/26/fa-trophy-second-round-proper-draw-20262610
+    published: 2026-10-26
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (40 ties)
+  - publisher: The Football Association
+    title: FA Trophy third round draw
+    url: https://www.thefa.com/news/2026/nov/16/fa-trophy-third-round-proper-draw-20261611
+    published: 2026-11-16
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (32 ties in two sections)
+  - publisher: The Football Association
+    title: FA Trophy Fourth Round Proper draw
+    url: https://www.thefa.com/news/2026/dec/14/fa-trophy-fourth-round-proper-draw-20261412
+    published: 2026-12-14
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (16 ties)
+tournaments:
+  - key: trophy
+    name: FA Trophy 2026/27
+    note: "First teams of Steps 1 to 4 of the National League System (rule 5(a)). Each round is drawn in couples and played in one match at the ground of the club drawn first (rules 8(a), 9(a)); the final is at a ground the FA sets (29(a))."
+    phases:
+      - key: first_round_qualifying
+        name: First Round Qualifying
+        format: knockout
+        rounds: ["1st Round Qualifying"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw: the 16 winners of the Preliminary Round and the other 144 clubs of Step 4; club drawn first at home"
+        note: "80 ties, 160 clubs (the schema's team count stops at 80). Rule 10(d): penalties straight after 90 minutes. 29 August 2026."
+      - key: second_round_qualifying
+        name: Second Round Qualifying
+        format: knockout
+        rounds: ["2nd Round Qualifying"]
+        teams: 80
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 80 winners; club drawn first at home"
+        note: "40 ties. Rule 10(d). 12 September 2026."
+      - key: third_round_qualifying
+        name: Third Round Qualifying
+        format: knockout
+        rounds: ["3rd Round Qualifying"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw: the 40 winners and the 88 clubs of Step 3, exempt to this round; club drawn first at home"
+        note: "64 ties, 128 clubs. Rule 10(d). 26 September 2026."
+      - key: first_round_proper
+        name: First Round Proper
+        format: knockout
+        rounds: ["1/128-finals"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 64 winners; club drawn first at home"
+        note: "32 ties: the provider's label says 1/128, the round has 64 clubs. Rule 10(d). 24 October 2026."
+      - key: second_round_proper
+        name: Second Round Proper
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 80
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw: the 32 winners and the 48 clubs of Step 2 (National League North and South), exempt to this round; club drawn first at home"
+        note: "40 ties: the provider's label says 128, the round has 80 clubs. Rule 10(d). 14 November 2026."
+      - key: third_round_proper
+        name: Third Round Proper
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw in a North section (14 ties) and a South section (18): the 40 winners and the 24 clubs of Step 1 (National League), exempt to this round; club drawn first at home"
+        note: "32 ties. Rule 10(d). 12 December 2026."
+      - key: fourth_round_proper
+        name: Fourth Round Proper
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 32 winners (14 December 2026); club drawn first at home"
+        note: "16 ties. Rule 10(d). 16 January 2027."
+      - key: fifth_round_proper
+        name: Fifth Round Proper
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 16 winners; club drawn first at home"
+        note: "Rule 10(d). Label expected, not yet used by the provider (6 February 2027)."
+      - key: sixth_round_proper
+        name: Sixth Round Proper (Quarter-Finals)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 8 winners; club drawn first at home"
+        note: "Rule 10(d). Label expected, not yet used by the provider (6 March 2027)."
+      - key: semi_finals
+        name: Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Draw of the 4 winners; at the ground of the club drawn first (rule 28(a))"
+        note: "One match. Rule 10(d). Label expected, not yet used by the provider (3 April 2027)."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The two semi-final winners, at a ground set by the FA (rule 29(a))"
+        note: "Rule 10(d): penalties straight after 90 minutes, unless both clubs agree to 30 minutes of extra time first and the FA approves (10(e)(i); see gaps). Label expected, not yet used by the provider (16 May 2027)."
+gaps:
+  - topic: playoff
+    reason: "Rule 10(e)(i): in the final, 30 minutes of extra time come before the penalties only if both finalists agree within 48 hours of the end of the semi-finals and the FA approves. That is not known until April 2027: the final is coded with the general rule (10(d), penalties at once) and nothing must be said about its extra time before then."
+  - topic: seeding
+    reason: "Rules 4(b)-(c) and 8(a): the National Leagues Pyramid Board decides the exemptions and which rounds are drawn by region, and each round is a new draw: no bracket is fixed. Rules 9 and 11 let a match move to another ground. Not computed."
+  - topic: format
+    reason: "The labels from the Fifth Round Proper to the final are expected, not seen. The Preliminary Round (16 ties, 15 August 2026) follows the same rules and is not coded: the provider's season starts at the First Round Qualifying. The sizes of the rounds with more than 80 clubs are in their notes (schema's limit)."
+notes:
+  - "Rule 1(b): the National Leagues Pyramid Board can amend these rules during the season."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

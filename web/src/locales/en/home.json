@@ -4,7 +4,8 @@
   "liveNone": "No recent live data",
   "picks": {
     "seeAll": "See all",
-    "allTile": "See all picks"
+    "allTile": "See all picks",
+    "seeCount": "See all {count}"
   },
   "parlays": {
     "seeDetail": "See details",
@@ -171,6 +172,7 @@
       "relegation": "{team} are fighting to avoid relegation",
       "promotion": "{team} are fighting for promotion"
     },
+    "pressurePlace": "{team} are fighting for {place}",
     "state": {
       "ahead": "and are winning now",
       "level": "and are level now",
@@ -229,7 +231,8 @@
     "matchesLabel_other": "matches today",
     "liveLabel": "live",
     "why": "See why",
-    "matchesToday": "Today's matches"
+    "matchesToday": "Today's matches",
+    "updated": "Updated {time}"
   },
   "todayMatches": {
     "title": "Today's matches",

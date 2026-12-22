@@ -9,7 +9,7 @@ import { TableShell, TableSkeleton, TD, TH, THead, TRow } from "@/components/pri
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
 import { live } from "@/lib/api/v1/queries";
 import type { DatasetClass, ModelEligibility } from "@/lib/api/v1/types_truth";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "@/live/texts/truth";
 import { localInt, localPct } from "@/lib/i18n/format";
 import { formatRelative } from "@/lib/time";
 import { EmptyState, ErrorState } from "@/product/shared/States";

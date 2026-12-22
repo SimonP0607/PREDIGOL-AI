@@ -32,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from fbi.ai import cache, fact_writer, gates, source_policy
 from fbi.ai.absences import absences_as_of, checked_at_as_of
-from fbi.ai.budget_v3 import exa_budget
+from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.config import AiSettings
 from fbi.ai.evidence import (
     TIER_RANK,
@@ -49,7 +49,8 @@ from fbi.ai.prompts import EXTRACT_SCHEMA, EXTRACT_SYSTEM, EXTRACT_VERSION
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
 from fbi.ai.usage import budget as budget_of
-from fbi.analyst.search import SearchResult
+from fbi.analyst.search import DEFAULT_PLAN, SearchPlan, SearchResult
+from fbi.core.env import environment
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
 
@@ -97,6 +98,8 @@ class Collected:
     read: int = 0
     """Pages the extraction read for the match in this pass - new ones only: a page already read for it is never read again (IA-016)."""
     press: bool = False
+    plan: str | None = None
+    """IA-481: the plan the searches of this match were asked with (``PLAN_KINDS``), or None for the call of always."""
     """The press-conference search of a priority competition was asked (``press_query``, IA-016)."""
     quarantine: dict[str, int] = field(default_factory=dict)
     """IA-060: what the quarantined extractor did with the pages of this pass (``fbi.ai.quarantine``, the ``xq_*`` counts), when
@@ -407,13 +410,46 @@ def record_source_results(conn: psycopg.Connection[Any], results: list[SearchRes
                         "computed_at = EXCLUDED.computed_at", (local_day(at), d, tier_of(conn, d), share, at))
 
 
-def default_search(settings: AiSettings, transport: httpx.BaseTransport | None = None) -> SearchFn | None:
+EXA_PLAN_SWITCH: Final = "FBI_EXA_PLAN"
+"""IA-481. ``level``: a search is asked the way the LAB of 18 Dec 2026 found best for the match's level (``plan_kind``). Absent or any
+other word: the call of always (``auto``, the first 2,000 characters of each page)."""
+PLAN_KINDS: Final[tuple[str, ...]] = ("auto-hl", "lite-hl")
+LITE_LEVELS: Final = frozenset({"C", "D"})
+GUIDE: Final = "{home} {away}: players injured, suspended, doubtful or unavailable; squad list; probable line-up"
+"""What Exa is told to pick from each page (the query of the highlights): the wording the LAB measured."""
+
+
+def exa_plan_on() -> bool:
+    return (environment().get(EXA_PLAN_SWITCH) or "").strip().lower() == "level"
+
+
+def plan_kind(level: str | None, pass_kind: str) -> str | None:
+    """How a match of ``level`` is searched in a pass (IA-481), or None for the call of always (the switch is off).
+
+    LAB of 18 Dec 2026 (30 matches already played, read by the production extractor, scored against the confirmed matchday squad): with
+    the passages Exa picks for ``GUIDE`` instead of each page's first characters, ``auto`` named 131 absences that were true against 116,
+    with the same single player who then started and the same price. ``lite`` did as well as ``auto`` only in the competitions with
+    little press (38 true against 33, one starter each, 43 % cheaper); in the others it named more starters as absent. ``lite`` never
+    fetches a page at query time, and a replay cannot measure what that loses hours before kick-off: it is used in the morning pass alone."""
+    if not exa_plan_on():
+        return None
+    return "lite-hl" if level in LITE_LEVELS and pass_kind == "first" else "auto-hl"
+
+
+def plan_of(kind: str, home: str, away: str) -> SearchPlan:
+    if kind not in PLAN_KINDS:
+        raise ValueError(f"unknown search plan {kind!r}")
+    return SearchPlan(name=kind, type="lite" if kind == "lite-hl" else "auto", content="highlights",
+                      guide=GUIDE.format(home=home, away=away))
+
+
+def default_search(settings: AiSettings, transport: httpx.BaseTransport | None = None,
+                   plan: SearchPlan | None = None) -> SearchFn | None:
     if settings.search == "exa" and settings.search_configured:
         from fbi.analyst.search import search
 
-        return lambda q, at: search(q, at=at, days=7, transport=transport)
+        return lambda q, at: search(q, at=at, days=7, transport=transport, plan=plan or DEFAULT_PLAN)
     return None
-
 
 def _parse_ts(s: str | None) -> datetime | None:
     if not s:
@@ -433,7 +469,7 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
                 ledger: UsageLedger | None = None, search: SearchFn | None = None,
                 provider: tuple[LlmProvider, str] | None = None,
                 transport: httpx.BaseTransport | None = None, levels: int | Sequence[int] = 1,
-                priority: bool = False) -> Collected:
+                priority: bool = False, plan: str | None = None) -> Collected:
     """Team news for one match from the web, when a search API and a model are configured and the budget
     allows - otherwise nothing is fetched and the reason is returned. A search whose cached answer is fresh is not
     asked again; a page already read for this match is not read again; a search that fails costs nothing and is
@@ -444,9 +480,12 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     also asks the press-conference search (``press_query``) - never more than ``MAX_PRIORITY_SEARCHES`` searches. A match with more levels
     (a candidate, the topics a brief asked for) keeps exactly the levels it had.
 
+    ``plan`` (IA-481): one of ``PLAN_KINDS`` - what is asked of Exa for each page (``plan_of``); None is the call of always.
+
     RP-4.1 (IA-241): with ``FBI_CONTEXT_FACT_SCHEMA_WEB=on`` what v1's extractor finds is written under ``context-fact-v1`` when the page gives its
     date - complete, or as before (``fbi.ai.fact_writer``). Off, every row and its hash are what they always were."""
     out = Collected()
+    own_search = search is None
     search = search or default_search(settings, transport)
     if search is None:
         out.skipped = "search_not_configured"
@@ -464,6 +503,9 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     if f is None:
         out.skipped = "no such fixture"
         return out
+    if plan is not None and own_search:  # IA-481: the way this match's level is asked (never over a search the caller brought)
+        search = default_search(settings, transport, plan_of(plan, f["home_name"], f["away_name"])) or search
+        out.plan = plan
     ledger = ledger or UsageLedger()
     policy = source_policy.load(conn)
     exa_envelope = priority or gates.enabled(conn, settings, "budget_v3")
@@ -485,7 +527,8 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
         key = search_key(query, bucket, level)
         cached = cache.get(conn, "search", key, at=at)
         if cached is None:
-            if exa_envelope and not exa_budget(conn, at=at, settings=settings).allowed:
+            # IA-402: a match outside the priority competitions leaves EXA_RESERVE of the day's cap to the priority ones
+            if exa_envelope and not exa_budget(conn, at=at, settings=settings, keep=Decimal(0) if priority else EXA_RESERVE).allowed:
                 out.skipped = "budget_exa"  # Exa's own envelope (budget v3): spent for the month, or for today
                 if tried == 1:
                     return out

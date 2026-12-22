@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 
 from fbi.api.limits import BodyTooLargeError
 from fbi.api.problem import ApiError
+from fbi.auth.passwords import HashingBusyError
 from fbi.auth.service import AuthError
 
 __all__ = ["ApiError", "install", "request_id"]
@@ -33,6 +34,10 @@ def body(code: str, message: str, request_id: str, **extra: object) -> dict[str,
 
 STATUS_CODES = {400: "bad_request", 401: "unauthenticated", 403: "forbidden", 404: "not_found", 409: "conflict",
                 422: "invalid", 429: "rate_limited", 503: "unavailable"}
+
+
+HASHING_BUSY_RETRY_S = 5
+"""What a sign-in refused for want of an Argon2 slot is told to wait (passwords.HashingBusyError)."""
 
 
 def request_id(request: Request) -> str:
@@ -60,6 +65,12 @@ def install(app: FastAPI) -> None:
             extra["retry_after"] = exc.retry_after
         return JSONResponse(body(exc.code, exc.code.replace("_", " "), request_id(request), **extra),
                             status_code=exc.status, headers=headers)
+
+    @app.exception_handler(HashingBusyError)
+    async def _hashing_busy(request: Request, exc: HashingBusyError) -> JSONResponse:
+        # Every Argon2 slot of this process is taken (SEG-009, H-AUT-01): nothing was verified or counted.
+        return JSONResponse(body("rate_limited", "too many requests", request_id(request)), status_code=429,
+                            headers={"retry-after": str(HASHING_BUSY_RETRY_S)})
 
     @app.exception_handler(BodyTooLargeError)
     async def _too_large(request: Request, exc: BodyTooLargeError) -> JSONResponse:

@@ -1,0 +1,66 @@
+# Süper Lig (provider league 203), season 2026/27. TFF 2026-2027 Sezonu Süper Lig Müsabakaları Statüsü (format, relegation,
+# UEFA places) and TFF Futbol Müsabaka Talimatı art. 9 (points and tie-breakers, applied as the Statü sets no others).
+# Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 203
+competition: Süper Lig
+country: Turkey
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: 2026-2027 Sezonu Süper Lig Müsabakaları Statüsü
+    url: https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-super-lig-musabakalari-statusu.pdf
+    published: 2026-05-21
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1, 3, 11, 12, 15
+    sha256: b2fa9a2667309c4aaaf990e796f7dbf3c3cb59e55400b1a002e119dbd72d6444
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Futbol Müsabaka Talimatı
+    url: https://www.tff.org/Resources/TFF/Documents/TALIMATLAR/Futbol-Musabaka-Talimati.pdf
+    checked_at: 2026-12-21
+    applies_to: all TFF competitions unless their Statü says otherwise (last amended 18.08.2025)
+    articles: art. 9 (1)-(3), art. 37
+    sha256: 2310086111a22d289f944ffc0df97a57bc1d03392bd54334fac709903c6c223c
+  - publisher: Türkiye Futbol Federasyonu (TFF)
+    title: Süper Lig puan durumu, the note under the official table
+    url: https://www.tff.org/default.aspx?pageID=198
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the order while the season is played
+tournaments:
+  - key: season
+    name: Süper Lig
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "FMT art. 9(2) b, three or more teams: a table of the matches between them, not recomputed for teams still level"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - {criterion: playoff, note: "match(es) between the teams on terms set by the TFF"}
+          tiebreakers_if_two:
+            - {criterion: h2h_points, note: "FMT art. 9(2) a, two teams"}
+            - {criterion: h2h_goal_difference, note: "away goals do not count double"}
+            - goal_difference
+            - goals_for
+            - {criterion: playoff, note: "single knockout match"}
+          h2h: {mode: once, requires_all_played: true}
+          note: "While the season is played: head-to-head only once all the matches between the level clubs are played (note under the TFF's official table, IA-492). Before the play-off, both lists rank higher a team with no forfeit defeat (hükmen yenilgi) - not a coded criterion. FMT art. 9(3): the TFF may decide not to apply goal difference or to apply it otherwise."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "Statü art. 11"}
+          - {kind: relegation, from: 16, to: 18, target: TFF 1. Lig, note: "Statü art. 3(2)"}
+gaps:
+  - topic: continental
+    reason: "Statü art. 12: UEFA places follow the criteria and list UEFA sets for the end of 2026/27; not fixed in the regulation and not coded."
+  - topic: tiebreak
+    reason: "FMT art. 9 gives the ranking of the completed competition; the in-season order written here is the one stated under the TFF's official table, not an article."

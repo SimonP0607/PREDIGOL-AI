@@ -8,10 +8,10 @@ THREE ENVELOPES, never one number:
     lab         Claude of the LAB workspace against ``FBI_AI_LAB_MONTHLY_BUDGET_USD`` (US$55), its own envelope whole since IA-141:
                 when the LAB's month is spent it stops by whole days, and never by changing its model (an arm that changes judge
                 is another experiment)
-    exa         every search against ``FBI_AI_EXA_MONTHLY_BUDGET_USD`` (US$35): web search is Exa's money, not Claude's
+    exa         every search against ``FBI_AI_EXA_MONTHLY_BUDGET_USD`` (US$100 since IA-393): web search is Exa's money, not Claude's
 
 Each envelope the code applies is the environment's figure, never above the owner's figure in force (``capability_budget.envelope_cap``:
-185 / 55 / 35, ``envelopes-v2``).
+185 / 55 / 100, ``envelopes-v3``).
 
 PRODUCTION'S MONTH is projected, not only counted:
 
@@ -22,7 +22,8 @@ PRODUCTION'S MONTH is projected, not only counted:
 
 THE DAY'S ALLOCATION is what is left, less the reserve (US$10 that only production may use, released in the last 5 days), shared in
 proportion to each day's expected load: from 0.5 to ``FBI_AI_DAILY_MAX_FACTOR`` times the average, never above the soft target's
-ceiling. Its hard cap is 1.5 times it, and never more than what is left.
+ceiling. Its hard cap is 1.5 times it, and never more than what is left. IA-480: while the month projects within 95 % of the envelope, a
+day is not given less than the owner's daily figure (or the average of what is left, if that is less): ``light_day_floor``.
 
 STATES, by the projection against the envelope (a fixed percentage of the day no longer decides alone):
 
@@ -104,6 +105,14 @@ LIMIT_COOLDOWN = timedelta(minutes=30)
 LIMIT_COOLDOWN_MAX = timedelta(hours=6)
 PROJECTION_ALERTS = (95, 100)
 EXA_HARD_FACTOR = Decimal("2")
+EXA_MAX_FACTOR = Decimal("3")
+"""IA-402: a day of many matches gets up to three times the average share of what Exa's month has left, a quiet one down to ``LOAD_MIN`` of
+it, by the matches each day is expected to have (``expected_loads``, the calendar production's budget already reads): the owner's «lo que
+sobre en la semana para el fin de semana» (16-dec-2026). What a day does not spend stays in the month and the next days share it; the month's
+envelope is never passed."""
+EXA_RESERVE = Decimal("0.3")
+"""IA-402: the part of the day's cap that a search for a match OUTSIDE the priority competitions leaves untouched, for the priority ones and
+the later passes of the day (the first pass at 00:05 Bogotá would otherwise spend the day on the order of the morning)."""
 EXA_SEARCH_USD = Decimal("0.015")
 """What the code charges a search (``fbi.ai.pricing.SEARCH_PRICES['exa']`` / 1,000). Exa's page says 0.007 (``pricing.EXA_PUBLISHED_PER_K``):
 unverified until an invoice says which one is right, and this figure is not changed before."""
@@ -111,9 +120,10 @@ ENVELOPE_ALERTS = capability_budget.ALERT_AT
 """IA-058: the internal warnings at 80 and 95 % of each envelope of decision 12 (and of each new capability's cap)."""
 JOINT_CEILING_PENDING = False
 """Whether the owner still has to say if the envelopes replace the joint ceiling of 190. True until 17-nov-2026; False since IA-141: they
-replace it (``capability_budget.ENVELOPES_IN_FORCE``, ``envelopes-v2``)."""
-JOINT_CEILING_REPLACED_BY = capability_budget.ENVELOPES_IN_FORCE.version
-"""The decision that replaced the joint ceiling (``envelopes-v2``), said by the panel."""
+replace it (``envelopes-v2``, and every decision after it: ``capability_budget.ENVELOPES_IN_FORCE``)."""
+JOINT_CEILING_REPLACED_BY = next(d.version for d in capability_budget.ENVELOPE_DECISIONS if not d.joint_ceiling_applies)
+"""The decision that replaced the joint ceiling (``envelopes-v2``), said by the panel: the first that no longer applies it, whatever came after
+(IA-393: ``envelopes-v3`` only raised Exa's envelope)."""
 MIN_LAB_DAY = Decimal("0.01")
 
 COSTS_SQL = """
@@ -172,6 +182,18 @@ def daily_allocation(*, available: Decimal, days_left: int, weight: float, ceili
         return Decimal(0)
     average = available / days_left
     return _money(min(average * Decimal(str(round(weight, 4))), ceiling, available))
+
+
+def light_day_floor(daily: Decimal, *, target: Decimal, available: Decimal, days_left: int, projected: Decimal,
+                    monthly: Decimal) -> Decimal:
+    """IA-480: a day with few matches is not given less than the owner's daily figure while the month has room for it. The share by
+    load gave a light day half the average: on 17-dec-2026, US$ 3.51 with US$ 114 left for 15 days, and the search before the match
+    stopped at three quarters of it - nine matches (Real Madrid, Everton, Benfica, four of the Conference League) went without. The
+    floor is the owner's figure (``FBI_AI_DAILY_BUDGET_USD``) or the average of what is left, whichever is less, and only while the
+    month's projection is within ``AJUSTE_AT`` of the envelope: past it, the share by load decides alone, as before."""
+    if monthly <= 0 or days_left <= 0 or available <= 0 or projected > monthly * Decimal(str(AJUSTE_AT)):
+        return daily
+    return max(daily, _money(min(target, available / days_left)))
 
 
 def project_month(*, spent_month: Decimal, spent_today: Decimal, unit_cost: Decimal | None, load_today: float,
@@ -413,6 +435,8 @@ def budget(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings)
     weight = day_weight(load_today=load_today, loads_rest=rest, days_left=days_left, factor=settings.daily_max_factor)
     ceiling = settings.daily_budget * settings.daily_max_factor
     daily = daily_allocation(available=available, days_left=days_left, weight=weight, ceiling=ceiling)
+    daily = light_day_floor(daily, target=settings.daily_budget, available=available, days_left=days_left, projected=fc.projected,
+                            monthly=monthly)
     cap = _money(min(remaining, daily * HARD_FACTOR))
     limit = limit_state(conn, at=at, workspace=settings.workspace)
     state, reasons = state_of(monthly=monthly, spent_month=before + today, spent_today=today, daily=daily, cap=cap,
@@ -491,16 +515,30 @@ class ExaBudget:
     daily: Decimal
     cap: Decimal
     reason: str
+    weight: float = 1.0
+    """IA-402: today's share against the average one, by the matches of each day left in the month (``EXA_MAX_FACTOR``)."""
+    keep: Decimal = Decimal(0)
+    """IA-402: the part of the cap this search had to leave untouched (``EXA_RESERVE`` outside the priority competitions)."""
 
     def as_json(self) -> dict[str, Any]:
         return {"allowed": self.allowed, "envelope_usd": str(self.envelope), "spent_month_usd": str(_money(self.spent_month)),
                 "spent_today_usd": str(_money(self.spent_today)), "daily_usd": str(_money(self.daily)),
-                "daily_cap_usd": str(_money(self.cap)), "reason": self.reason}
+                "daily_cap_usd": str(_money(self.cap)), "reason": self.reason, "weight": round(self.weight, 4), "keep": str(self.keep)}
 
 
-def exa_budget(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings) -> ExaBudget:
-    """Exa's own envelope: searches stop when the month has spent it, or when today has spent twice its average share of what is
-    left - Exa's money never moves Claude's budget and Claude's never moves Exa's."""
+def exa_loads(conn: psycopg.Connection[Any], day: date) -> dict[date, float]:
+    """The matches with a market each day from ``day`` to the month's last is expected to have (``expected_loads``)."""
+    return expected_loads(conn, day, plans(conn, day - timedelta(days=7 * WEEKDAY_WEEKS), day + timedelta(days=CALENDAR_DAYS)))
+
+
+def exa_budget(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings, keep: Decimal = Decimal(0)) -> ExaBudget:
+    """Exa's own envelope: searches stop when the month has spent it, or when today has spent twice its share of what is left - Exa's
+    money never moves Claude's budget and Claude's never moves Exa's.
+
+    IA-402 (owner's decision of 16-dec-2026): the share is no longer the plain average of the days left. A day gets what is left in proportion
+    to its matches against those of the days left (``EXA_MAX_FACTOR``): a weekend gets what the week did not need, and what a day does not
+    spend stays for the next ones. ``keep`` is the part of the cap the caller must leave untouched (``EXA_RESERVE`` for a match outside the
+    priority competitions): with 30 % kept, that search stops at 70 % of the day's cap (``day_reserve``)."""
     day = local_day(at)
     month_first = month_start(day)
     costs = costs_by_day(conn, "exa", day_start(month_first), at + timedelta(seconds=1))
@@ -508,15 +546,26 @@ def exa_budget(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSetti
     today = costs.get(day, Decimal(0))
     envelope = capability_budget.envelope_cap("exa", settings.exa_monthly_budget)
     remaining = max(Decimal(0), envelope - before)
-    daily = remaining / days_left_in_month(day)
+    days_left = days_left_in_month(day)
+    loads = exa_loads(conn, day) if remaining > 0 else {}
+    weight = day_weight(load_today=loads.get(day, 0.0), loads_rest=sum(n for d, n in loads.items() if d > day), days_left=days_left,
+                        factor=EXA_MAX_FACTOR)
+    daily = remaining / days_left * Decimal(str(round(weight, 4)))
     cap = min(remaining, daily * EXA_HARD_FACTOR)
+    usable = cap * (Decimal(1) - keep)
+
+    def said(allowed: bool, reason: str) -> ExaBudget:
+        return ExaBudget(allowed, envelope, before + today, today, daily, cap, reason, weight, keep)
+
     if envelope <= 0:
-        return ExaBudget(False, envelope, before + today, today, daily, cap, "no_envelope")
+        return said(False, "no_envelope")
     if before + today + EXA_SEARCH_USD > envelope:
-        return ExaBudget(False, envelope, before + today, today, daily, cap, "month_spent")
+        return said(False, "month_spent")
     if today + EXA_SEARCH_USD > cap:
-        return ExaBudget(False, envelope, before + today, today, daily, cap, "day_cap")
-    return ExaBudget(True, envelope, before + today, today, daily, cap, "ok")
+        return said(False, "day_cap")
+    if today + EXA_SEARCH_USD > usable:
+        return said(False, "day_reserve")
+    return said(True, "ok")
 
 
 # ── alerts ─────────────────────────────────────────────────────────────────────────────────────────────────

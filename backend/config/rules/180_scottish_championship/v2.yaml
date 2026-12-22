@@ -1,0 +1,79 @@
+# Scottish Championship (provider league 180), season 2026/27. SPFL Rules and Regulations as at 29 July 2026, Section C
+# (C6, C20-C26, C30-C33, C35-C38). Parameters only; the text is not reproduced.
+# Version 2 (22-dec-2026): the provider's labels of 2025/26 are known, so the Championship/League One Play-Off is two phases under them, and
+# the Premiership/Championship Play-Off is no longer a phase of this file: the provider files it under the Premiership (league 179).
+schema: competition-rules/1
+league_id: 180
+competition: Championship
+country: Scotland
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Scottish Professional Football League Limited
+    title: The Rules and Regulations of the Scottish Professional Football League (as at 29 July 2026)
+    url: https://spfl.co.uk/admin/filemanager/images/shares/pdfs/MASTER%20-%20Rules%20and%20Regulations%20(CLEAN%20-%2029%20July%202026).pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: C6, C8, C20-C26, C30-C33, C35-C38, C41
+    edition: As at 29 July 2026
+    sha256: 998bb3824b484d9b8488f02a8aefeca0e9e07a19fa8bce6fd10a9e6020f9d789
+  - publisher: The Scottish Professional Football League Limited
+    title: Key dates for 2026/27
+    url: https://spfl.co.uk/news/key-dates-for-202627
+    published: 2025-12-04
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the day the play-offs start
+tournaments:
+  - key: season
+    name: Championship
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "C36, league matches between the relevant clubs"}
+            - h2h_goal_difference
+            - {criterion: playoff, when: decisive, note: "C37: a deciding match on neutral ground (extra time, penalties) only when the title, promotion, relegation, a play-off place or another competition depends on it"}
+          h2h: {mode: once}
+          note: "C38: clubs still level whose positions decide nothing finish in equal positions. C36 speaks of the end of the season; the in-season order is not fixed."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "C41"}
+          - {kind: promotion, from: 1, to: 1, target: Premiership, note: "C21"}
+          - {kind: playoff_place, from: 2, to: 4, target: Premiership/Championship Play-Off, note: "C24-C25, two legs each: 3rd v 4th, the 2nd v that winner, the 11th of the Premiership v that winner (the club named first at home in the 2nd leg); aggregate, extra time, penalties. Its matches are under the Premiership (provider league 179). A club not meeting the Premiership Membership Criteria is replaced by the next club that does (C26)"}
+          - {kind: relegation_playoff, from: 9, to: 9, target: Championship/League One Play-Off, note: "C31-C32"}
+          - {kind: relegation, from: 10, to: 10, target: League One, note: "C20"}
+        note: "C6 fixes ten clubs; the number of league matches is not fixed in the Rules outside the Premiership (C15-C17). The provider lists 36 rounds."
+      - key: league_one_playoff_sf
+        name: Championship/League One Play-Off, semi-finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "9th v 4th of League One (9th at home in the 2nd leg) and 2nd v 3rd of League One (2nd at home in the 2nd leg), C32.1-C32.2"
+        note: "C32.5: extra time is 30 minutes, after the second leg. A League One club that would not meet the Membership Criteria of the Championship is replaced by the next one that does (C33). The play-offs start on 4 May 2027 (SPFL key dates). Label as the provider used it in 2025/26 (4 matches, 5-9 May 2026)."
+      - key: league_one_playoff_final
+        name: Championship/League One Play-Off, final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "the two semi-final winners; the club higher in the League is at home in the 2nd leg (C32.3)"
+        note: "C32.5, as the semi-finals. The winner plays in the Championship next season, the losers of all the ties in League One (C32.6-C32.7). Label as the provider used it in 2025/26 (2 matches, 13-16 May 2026)."
+gaps:
+  - topic: format
+    reason: "The Rules fix ten clubs (C6) but not the number of league matches or how often clubs meet in the Championship; schedule is left 'other' and matches_per_team is not coded."
+  - topic: tiebreak
+    reason: "C36-C38 rank the clubs at the end of the season; the order while the season is played is not fixed by the Rules."

@@ -7,6 +7,7 @@
  * together in layers (plan F7: c1 to c6 - the internal layers stay the owner's); and the news published once it had started.
  * Facts only: the forecast is not re-written after the fact and a pick is never re-priced.
  */
+import { lazy, Suspense } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookmarkCheck, ChevronRight, Clock3, Newspaper, Scale } from "lucide-react";
@@ -37,10 +38,12 @@ import {
 } from "./postmatch";
 import { useUsefulMoment } from "@/product/feedback/moments";
 import { KnowledgeBlock } from "./KnowledgeBlock";
-import { Postmortems } from "./PicksTab";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import { Block, SectionNote } from "./ui";
+
+// only the admin sees them: a reader does not download them (UX-349)
+const Postmortems = lazy(() => import("./Postmortems").then((m) => ({ default: m.Postmortems })));
 
 function sidesOf(ctx: MatchCtx): Sides {
   return { home: ctx.match.home.name, away: ctx.match.away.name };
@@ -366,7 +369,11 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
     },
     {
       key: "postmortems",
-      node: ctx.showAdmin ? <Postmortems ctx={ctx} /> : null,
+      node: ctx.showAdmin ? (
+        <Suspense fallback={<SkeletonBlock className="h-24" />}>
+          <Postmortems ctx={ctx} />
+        </Suspense>
+      ) : null,
       order: 4,
     },
   ];

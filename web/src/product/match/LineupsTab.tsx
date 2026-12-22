@@ -18,13 +18,15 @@ import type { MatchCtx } from "./context";
 import { AbsencesBlock } from "./ContextBlocks";
 import { PressAbsences } from "@/product/news/PressAbsences";
 import { bench, eventKind, minuteText, pitchSpots, starters, subDirection } from "./model";
+import { momentsByPlayer } from "./playerCard";
 import { useMatchVizSwitches } from "@/lib/auth/AuthProvider";
 import { LineupLayers } from "./LineupLayers";
 import { layerFigures, layersReady } from "./layers";
-import { Pitch } from "./Pitch";
+import { Pitch, type CardOf } from "./Pitch";
 import { blockAllows, useMatchBlocks } from "./stats/coverage";
-import { PlayerSummary } from "./PlayerSummary";
+import { PlayerSummary, type PlayerCardProps } from "./PlayerSummary";
 import { BallIcon, Block, CardIcon, CenterSection, RatingBadge } from "./ui";
+import { plainName } from "@/lib/plainName";
 
 function position(code: string | null): string {
   return code ? translateOr(`match.lineups.position.${code}`, code) : "—";
@@ -119,16 +121,12 @@ function PlayerRows({
   players,
   marks,
   ratings,
-  lines,
-  competition,
-  admin,
+  card,
 }: {
   players: LineupPlayer[];
   marks: Map<number, PlayerMarks>;
   ratings: Map<number, number>;
-  lines: Map<number, PlayerLine>;
-  competition: string;
-  admin: boolean;
+  card: (p: LineupPlayer) => PlayerCardProps;
 }) {
   return (
     <ul className="divide-y divide-border/50">
@@ -142,21 +140,14 @@ function PlayerRows({
             <span className="numeric w-6 shrink-0 text-right text-xs text-subtle-foreground">
               {p.number ?? "—"}
             </span>
-            <PlayerPhoto src={p.photo_url} name={p.name ?? "?"} size={22} />
+            <PlayerPhoto src={p.photo_url} name={plainName(p.name) ?? "?"} size={22} />
             <PlayerSummary
-              name={p.name}
-              photo={p.photo_url}
-              position={p.position}
-              season={p.season}
-              competition={competition}
-              line={lines.get(p.provider_player_id)}
-              playerId={p.player_id}
-              admin={admin}
+              {...card(p)}
               // Touch: the whole row's height answers (44 px); the name wraps inside, never cut.
               className="flex min-w-0 flex-1 items-center self-stretch pointer-coarse:min-w-11"
             >
               <span className="block min-w-0 break-words leading-snug">
-                {p.name ?? t("match.events.unknownPlayer")}
+                {plainName(p.name) ?? t("match.events.unknownPlayer")}
               </span>
             </PlayerSummary>
             <Marks m={p.player_id !== null ? marks.get(p.player_id) : undefined} />
@@ -179,18 +170,14 @@ function TeamSheet({
   side,
   marks,
   ratings,
-  lines,
-  competition,
-  admin,
+  card,
 }: {
   lineup: TeamLineup | undefined;
   team: TeamRef;
   side: Side;
   marks: Map<number, PlayerMarks>;
   ratings: Map<number, number>;
-  lines: Map<number, PlayerLine>;
-  competition: string;
-  admin: boolean;
+  card: (p: LineupPlayer) => PlayerCardProps;
 }) {
   const xi = lineup ? starters(lineup) : [];
   const subs = lineup ? bench(lineup) : [];
@@ -229,28 +216,14 @@ function TeamSheet({
             <h3 className="mb-0.5 text-label text-subtle-foreground">
               {t("match.lineups.starters", { count: xi.length })}
             </h3>
-            <PlayerRows
-              players={xi}
-              marks={marks}
-              ratings={ratings}
-              lines={lines}
-              competition={competition}
-              admin={admin}
-            />
+            <PlayerRows players={xi} marks={marks} ratings={ratings} card={card} />
           </div>
           <div>
             <h3 className="mb-0.5 text-label text-subtle-foreground">
               {t("match.lineups.bench", { count: subs.length })}
             </h3>
             {subs.length ? (
-              <PlayerRows
-                players={subs}
-                marks={marks}
-                ratings={ratings}
-                lines={lines}
-                competition={competition}
-                admin={admin}
-              />
+              <PlayerRows players={subs} marks={marks} ratings={ratings} card={card} />
             ) : (
               <p className="py-1.5 text-xs text-muted-foreground">{t("match.lineups.noBench")}</p>
             )}
@@ -304,16 +277,40 @@ export function LineupsTab({ ctx }: { ctx: MatchCtx }) {
           const marks = marksByPlayer(events, lineups);
           const ratings = ratingMap(players);
           const lines = new Map(players.map((pl) => [pl.provider_player_id, pl]));
+          const moments = momentsByPlayer(events, lineups);
+          const teamOf = { home: m.home, away: m.away };
+          // lámina J05: the same card from his name in the list and from his marker on the pitch
+          const cardFor = (p: LineupPlayer, side: Side): PlayerCardProps => ({
+            name: p.name,
+            photo: p.photo_url,
+            position: p.position,
+            number: p.number,
+            team: teamOf[side].name,
+            season: p.season,
+            competition: m.competition.name,
+            line: lines.get(p.provider_player_id),
+            moments: p.player_id !== null ? moments.get(p.player_id) : undefined,
+            finished: m.status_group === "finished",
+            playerId: p.player_id,
+            admin: ctx.showAdmin,
+          });
+          const cardOf: CardOf = (p, side, marker) => (
+            <PlayerSummary
+              {...cardFor(p, side)}
+              onPitch
+              className="block w-full rounded-lg text-center data-[shown=true]:[&>span>span:first-child]:ring-[3px] data-[shown=true]:[&>span>span:first-child]:ring-primary-strong"
+            >
+              {marker}
+            </PlayerSummary>
+          );
           const sheet = (side: Side) => (
             <TeamSheet
               lineup={side === "home" ? home : away}
-              team={side === "home" ? m.home : m.away}
+              team={teamOf[side]}
               side={side}
               marks={marks}
               ratings={ratings}
-              lines={lines}
-              competition={m.competition.name}
-              admin={ctx.showAdmin}
+              card={(p) => cardFor(p, side)}
             />
           );
           const canDraw =
@@ -336,18 +333,14 @@ export function LineupsTab({ ctx }: { ctx: MatchCtx }) {
                   <LineupLayers
                     home={home}
                     away={away}
-                    teams={{ home: m.home, away: m.away }}
+                    teams={teamOf}
                     players={players}
                     events={c?.events.status === "ok" ? events : null}
                     ratings={ratings}
+                    cardOf={cardOf}
                   />
                 ) : (
-                  <Pitch
-                    home={home}
-                    away={away}
-                    teams={{ home: m.home, away: m.away }}
-                    ratings={ratings}
-                  />
+                  <Pitch home={home} away={away} teams={teamOf} ratings={ratings} cardOf={cardOf} />
                 )}
               </div>
               <div className="min-w-0 lg:order-1">{sheet("home")}</div>

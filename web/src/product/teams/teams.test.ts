@@ -19,7 +19,7 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import { groupRows, mixedGroups, phaseTable, stageLabel } from "./phaseTable";
+import { groupRows, mixedGroups, phaseTable, splitGroups, zoneMark } from "./phaseTable";
 import {
   byCountry,
   byRegion,
@@ -29,6 +29,7 @@ import {
   nationOf,
 } from "./TeamsPage";
 import { REGIONS } from "@/product/competitions/region";
+import { stageLabel } from "@/product/shared/rounds";
 import { t as tc } from "@/product/competitions/text";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -369,10 +370,51 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
     expect(phaseTable(legacy, 5, []).table).toBeNull();
   });
 
+  test("IA-348: the competition's page splits a mixed table into its groups from the stage's matches", () => {
+    const stage = "Clausura - Quadrangular";
+    const all = [
+      match(11, 1, 5, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(12, 6, 7, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(13, 1, 6, `${stage} - 2`, "2026-11-24T00:00:00Z"),
+      match(14, 2, 3, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(15, 4, 8, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(16, 2, 4, `${stage} - 2`, "2026-11-24T00:00:00Z"),
+      // a match of another stage joins nothing
+      match(17, 1, 2, "Clausura - 19", "2026-11-10T00:00:00Z"),
+    ];
+    const groups = splitGroups(quad.rows, stage, all);
+    expect(groups?.map((g) => g.map((r) => r.team_id))).toEqual([
+      [1, 5, 6, 7],
+      [2, 3, 4, 8],
+    ]);
+    expect(groups?.every((g) => g.map((r) => r.rank).join() === "1,2,3,4")).toBe(true);
+  });
+
+  test("IA-348: when the matches do not tell the groups apart, the table stays as the provider sent it", () => {
+    const stage = "Clausura - Quadrangular";
+    // after one round: pairs, not groups - a pair ranked 1 and 3 is no group
+    const oneRound = [
+      match(21, 1, 6, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(22, 5, 7, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(23, 2, 4, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+      match(24, 3, 8, `${stage} - 1`, "2026-11-20T00:00:00Z"),
+    ];
+    expect(splitGroups(quad.rows, stage, oneRound)).toBeNull();
+    expect(splitGroups(quad.rows, stage, [])).toBeNull();
+    // a table without repeated ranks is not split at all
+    expect(splitGroups(apertura.rows, "Apertura", [])).toBeNull();
+  });
+
   test("the stage is told in the reader's words", () => {
-    expect(stageLabel("Clausura - Quadrangular", true)).toBe("Clausura · Cuadrangular");
-    expect(stageLabel("Clausura - Quadrangular", false)).toBe("Clausura · Quadrangular");
-    expect(stageLabel("Regular Season", true)).toBe("Fase regular");
+    expect(stageLabel("Clausura - Quadrangular")).toBe("Clausura · Cuadrangular");
+    expect(stageLabel("Regular Season")).toBe("Fase regular");
+    // the profiles read the Match Center's words since UX-351: whole phrases, never half of one («Championship Grupo»)
+    expect(stageLabel("League Stage")).toBe("Fase liga");
+    expect(stageLabel("Apertura - Round of 16")).toBe("Apertura · Octavos de final");
+    expect(stageLabel("Championship Round")).toBe("Ronda por el título");
+    setLocale("en");
+    expect(stageLabel("Clausura - Quadrangular")).toBe("Clausura · Quadrangular");
+    setLocale("es");
   });
 
   test("UX-301: the Match Center cuts a mixed table the same way, from either side's matches", () => {
@@ -382,5 +424,27 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
       2, 5, 6, 7,
     ]);
     expect(groupRows(quad.rows, quad.stage, 5, [matches[3]!])).toBeNull();
+  });
+});
+
+describe("the mark of a table row (UX-325)", () => {
+  test("the provider's relegation goes down, its play-offs and groups are a play-off, the rest goes up", () => {
+    // descriptions read from production on 15-dic (70 leagues)
+    expect(zoneMark("Relegation - National League")).toBe("down");
+    expect(zoneMark("Relegation - LaLiga2")).toBe("down");
+    expect(zoneMark("Relegation")).toBe("down");
+    expect(zoneMark("Relegation Playoffs")).toBe("playoff");
+    expect(zoneMark("Relegation Play-offs")).toBe("playoff");
+    expect(zoneMark("Ligue 2 (Relegation)")).toBe("playoff");
+    expect(zoneMark("Eredivisie (Relegation)")).toBe("playoff");
+    expect(zoneMark("Serie B (Play Out)")).toBe("playoff");
+    expect(zoneMark("Bundesliga (Relegation Group)")).toBe("playoff");
+    expect(zoneMark("Promotion - Bundesliga (Relegation)")).toBe("up");
+    expect(zoneMark("Promotion - Champions League (League phase)")).toBe("up");
+    expect(zoneMark("Promotion - Ligue 1 (Promotion - Play Offs: Final)")).toBe("up");
+    expect(zoneMark("Champions League league stage")).toBe("up");
+    expect(zoneMark("Play-offs")).toBe("up");
+    expect(zoneMark(null)).toBeNull();
+    expect(zoneMark("  ")).toBeNull();
   });
 });

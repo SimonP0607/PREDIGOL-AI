@@ -3,7 +3,7 @@
  * rejected, nothing qualifies until a model has beaten the market, and
  * publishing does not exist - and every pick opens onto its lineage.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ops";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/PageHeader";

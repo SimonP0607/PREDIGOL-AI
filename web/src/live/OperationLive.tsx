@@ -15,7 +15,7 @@
  * from the owner's "run now": nothing here changes a pick, a probability or a model.
  */
 import { useState } from "react";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/ai";
 import { todayKey } from "@/lib/time";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { WarningBanner } from "@/components/primitives/Panel";

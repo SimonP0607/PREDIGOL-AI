@@ -144,7 +144,7 @@ describe("the cards", () => {
     expect(html).toContain('data-evidence="E1"');
     expect(html).toContain('data-review="completa"');
     expect(html).toContain("Fuente: estadísticas del partido · 1 partido.");
-    for (const s of ["Posesión", "Remates en el área", "Córners", "Ver como tabla"]) {
+    for (const s of ["Posesión", "Tiros en el área", "Córners", "Ver como tabla"]) {
       expect(html).toContain(s);
     }
     expect(html).toMatch(/56\s%/);

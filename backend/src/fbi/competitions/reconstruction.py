@@ -19,7 +19,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
-from fbi.competitions.ranking import Result, Table, rank
+from fbi.competitions.ranking import Result, Table, halved, rank, rows_of
 from fbi.competitions.rules import CompetitionRules, Phase
 
 VERSION: Final = "reconstruction-v1"
@@ -111,17 +111,28 @@ def reconstruct(rules: CompetitionRules, phase_ref: str, matches: Sequence[Match
     """Rebuild the table(s) of one phase (``tournament.phase``) from ``matches`` and compare each with the provider's group of
     the same teams (``groups``: provider group label -> its rows). A phase of groups is ranked group by group, each group's
     rows counting all the phase's matches of its teams."""
-    _, phase = rules.phase(phase_ref)
+    tournament, phase = rules.phase(phase_ref)
     if phase.ranking is None:
         raise ValueError(f"{phase_ref} is a knockout phase: it has no table")
     results, total, played = results_of(phase, matches)
     complete = total > 0 and total == played
+    carried = [r for p in tournament.carried(phase) for r in results_of(p, matches)[0]]  # a group after the split (IA-492)
+    counted = [*carried, *results] if phase.halved is None or phase.halved.matches else results
+    legs = phase.legs_between_pair if not phase.carries else None
     out: list[Comparison] = []
     for label, rows in groups.items():
         members = [r.team for r in rows]
         size = len(members)
-        table = rank(results, phase.ranking, points=rules.points, complete=complete, legs=phase.legs_between_pair,
-                     zones=phase.zones, size=size, external=external, names=names,
-                     members=members if phase.format == "groups" or len(groups) > 1 else None)
+        start: dict[int, int] = {}
+        given = dict(external or {})
+        if phase.halved is not None:  # IA-500: half the points of the phases carried
+            start, given["exact_points"] = halved(carried, rules.points, members, odd=phase.halved.odd)
+            if phase.halved.matches:
+                raw = rows_of(carried, rules.points, teams=members)
+                start = {t: n - raw[t].points for t, n in start.items()}
+        table = rank(counted, phase.ranking, points=rules.points, complete=complete, legs=legs,
+                     zones=phase.zones, size=size, adjustments=start or None, external=given or None, names=names,
+                     members=members if phase.format == "groups" or len(groups) > 1 or phase.carries else None,
+                     scopes={"earlier": carried, "own": results} if phase.carries else None)
         out.append(compare(table, rows, phase=phase_ref, group=label))
     return out

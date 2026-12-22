@@ -20,7 +20,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, Loader2, Plus, Search, X } from "lucide-react";
 import { CompetitionLogo, CountryFlag, TeamLogo } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
-import type { PlayerBadge } from "@/lib/api/v1/types_favorites";
+import type { BookmakerBadge, PlayerBadge } from "@/lib/api/v1/types_favorites";
 import type { CompetitionBadge, TeamBadge } from "@/lib/api/v1/types_product";
 import { t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
@@ -38,8 +38,11 @@ import {
   hasPlayer,
   hasTeam,
   leagueMatches,
+  playerDetail,
   playerSearchable,
   searchable,
+  MAX_BOOKS,
+  toggleBook,
   toggleCatalog,
   toggleLeague,
   toggleMarket,
@@ -49,6 +52,7 @@ import {
   type Limits,
 } from "./model";
 import { catalogKeyName } from "./catalogName";
+import { t as tb } from "./myBooksText";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [settled, setSettled] = useState(value);
@@ -130,7 +134,7 @@ function TeamName({ team }: { team: TeamBadge }) {
 }
 
 function PlayerName({ player }: { player: PlayerBadge }) {
-  const detail = [player.position, player.team].filter(Boolean).join(" · ");
+  const detail = playerDetail(player);
   return (
     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
       <span className="max-w-full truncate">{player.name}</span>
@@ -345,6 +349,76 @@ function MarketToggles({ choice, limits, onChange }: Props) {
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+/**
+ * «Mis casas» (BE-132, lámina U09): the houses with a price in the last 30 days, by name, as toggles, and the kept ones that no
+ * longer price, marked «sin cuotas» (they stay until the reader takes them away). Up to 10. What the reader stakes is never
+ * asked or kept; a price is never hidden.
+ */
+function BookToggles({
+  choice,
+  limits,
+  onChange,
+  options,
+}: Props & { options: readonly BookmakerBadge[] }) {
+  const books = choice.books ?? [];
+  const max = limits.books ?? MAX_BOOKS;
+  const kept = new Set(books.map((b) => b.id));
+  // As lámina U09 draws them: the reader's houses first, the others after them (both by name, as the API sends them),
+  // and the ones without prices in 30 days last. «First» is the choice the picker opened with, so a chip never jumps
+  // while the reader toggles it.
+  const [opened] = useState(() => new Set(books.map((b) => b.id)));
+  const rank = (b: BookmakerBadge) => (!b.recent ? 2 : opened.has(b.id) ? 0 : 1);
+  // the options, and any kept house the options do not bring (an older answer): never lost from the list
+  const all = [...options, ...books.filter((b) => !options.some((o) => o.id === b.id))]
+    .map((b, i) => ({ b, i }))
+    .sort((x, y) => rank(x.b) - rank(y.b) || x.i - y.i)
+    .map((x) => x.b);
+  const stale = all.some((b) => !b.recent);
+  return (
+    <section aria-labelledby="fav-books" data-testid="fav-books">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id="fav-books" className="text-title">
+          {tb("mybooks.title")}
+        </h3>
+        <span className="numeric text-caption text-muted-foreground" data-testid="fav-books-count">
+          {tb("mybooks.count", { n: books.length, max })}
+        </span>
+      </div>
+      <p className="mt-0.5 text-caption text-muted-foreground">{tb("mybooks.help")}</p>
+      {all.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">{tb("mybooks.none")}</p>
+      ) : (
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {all.map((b) => {
+            const on = kept.has(b.id);
+            return (
+              <li key={b.id} className="max-w-full">
+                <Toggle
+                  on={on}
+                  disabled={!on && books.length >= max}
+                  onClick={() => onChange(toggleBook(choice, b, limits))}
+                  testId="fav-book"
+                >
+                  <span className="min-w-0 truncate">
+                    {b.name}
+                    {b.recent ? null : (
+                      <span className="text-muted-foreground"> · {tb("mybooks.stale")}</span>
+                    )}
+                  </span>
+                </Toggle>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {stale ? (
+        <p className="mt-2 text-caption text-muted-foreground">{tb("mybooks.staleNote")}</p>
+      ) : null}
+      <p className="mt-2 text-caption text-muted-foreground">{tb("mybooks.never")}</p>
     </section>
   );
 }
@@ -630,6 +704,14 @@ export function FavoritesPicker({ choice, limits, onChange }: Props) {
       </div>
       {/* «Mercados que lees» is a block of its own, after what the search found */}
       <MarketToggles choice={choice} limits={limits} onChange={onChange} />
+      {choice.books !== undefined ? (
+        <BookToggles
+          choice={choice}
+          limits={limits}
+          onChange={onChange}
+          options={options.data?.bookmakers ?? []}
+        />
+      ) : null}
     </div>
   );
 }

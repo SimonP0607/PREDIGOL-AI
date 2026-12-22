@@ -1,0 +1,166 @@
+# CAF Champions League (provider league 12), season 2026/27 (provider season 2026). CAF's regulations of the competition, approved by its
+# Executive Committee on 02-10-2026 (files dated 24-11-2026), chapter III. Parameters only; the text is not reproduced.
+# The French text prevails over the others (XXXII.1). It and the English one differ on criteria 17.5 and 17.10 (which card points count
+# where): the French order is the one coded.
+# The First Preliminary Round was played in September, before that approval. What CAF announced as amended is the registration of players and
+# discipline; its earlier text (17-07-2019) decides those ties the same way, and so were the level ones of this season (San Pédro on away
+# goals after 3-3, Colombe on penalties after two 0-0; CAF, 13-09-2026).
+# Checked on 21-12-2026 with CAF's own table after three of the six matchdays: same order in the four groups (no clubs level on points).
+schema: competition-rules/1
+league_id: 12
+competition: CAF Champions League
+country: World
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Règlements de la Ligue des Champions de la CAF (version française)
+    url: https://www.cafonline.com/media/2a4nw03c/reglements-cl-caf.pdf
+    checked_at: 2026-12-22
+    applies_to: CAF Champions League, the text in force in season 2026/27
+    articles: "III.7-III.23, IV.17, XII.4-XII.8, XIV.1, XV.2, XXXII.1, XXXIII.1"
+    edition: Executive Committee, 2 October 2026
+    sha256: df77739e63a1844cd9e5706f8e7789ac01c3cb2c1ab8c0a011b17e77264448e0
+  - publisher: Confédération Africaine de Football (CAF)
+    title: CAF Champions League Regulations (English version)
+    url: https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf
+    checked_at: 2026-12-22
+    applies_to: CAF Champions League, the text in force in season 2026/27
+    articles: "III.7-III.23, IV.17, XII.4-XII.8, XIV.1, XV.2, XXXII.1, XXXIII.1"
+    edition: Executive Committee, 2 October 2026
+    sha256: a94887349f03a8df6fd8f812d290b86a89bff69abfc8bec398d91a16e7110550
+  - publisher: Confédération Africaine de Football (CAF)
+    title: "EXPLAINER: Draw procedures for TotalEnergies CAF Champions League 2026/27 Preliminary Rounds"
+    url: https://www.cafonline.com/caf-champions-league/news/explainer-draw-procedures-for-totalenergies-caf-champions-league-202627-preliminary-rounds/
+    published: 2026-08-06
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, number of clubs and home advantage in the preliminary rounds
+  - publisher: Confédération Africaine de Football (CAF)
+    title: CAF announces Match Calendar for TotalEnergies CAF Champions League 2026-27 and TotalEnergies CAF Confederation Cup 2026-27 seasons
+    url: https://www.cafonline.com/news/caf-announces-match-calendar-for-totalenergies-caf-champions-league-2026-27-and-totalenergies-caf-confederation-cup-2026-27-seasons/
+    published: 2026-07-02
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, rounds, matchdays and dates
+  - publisher: Confédération Africaine de Football (CAF)
+    title: CAF Executive Committee approves 2026-2030 CAF Competitions Calendar, CAF event dates and amendments to CAF Interclub Competitions Regulations
+    url: https://www.cafonline.com/inside-caf/news/caf-executive-committee-approves-2026-2030-caf-competitions-calendar-caf-event-dates-and-amendments-to-caf-interclub-competitions-regulations/
+    published: 2026-10-03
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, what the approval of 2 October 2026 amended
+  - publisher: Confédération Africaine de Football (CAF)
+    title: CAF Champions League Regulations (English version), the earlier text
+    url: https://www.cafonline.com/media/wo2fvlwb/dzccwlfeawo1gewhntcj.pdf
+    checked_at: 2026-12-22
+    applies_to: earlier editions (read only to compare the ties of the First Preliminary Round)
+    articles: "III.11-III.14, III.20-III.21"
+    edition: Executive Committee, 17 July 2019
+    sha256: addd704292d5d555a7d8c8cdc8f59359eaf59af792b1159568f9a14db4c5fa95
+tournaments:
+  - key: season
+    name: CAF Champions League 2026/27
+    note: "61 clubs entered (CAF, 06-08-2026). Two preliminary rounds, a group phase of 16 clubs and the knock-out rounds; every tie is over two legs, the final included (III.10, III.21). Points: III.15."
+    phases:
+      - key: preliminary_1
+        name: First Preliminary Round
+        format: knockout
+        rounds: ["1st Preliminary Round"]
+        teams: 58
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, penalties]
+          seeding: "draw between seeded and unseeded clubs (III.8), in levels of CAF's five-year club ranking; a non-ranked club drawn against a ranked one is at home in the first leg; the 3 best ranked are exempted, as fewer than 64 clubs entered (III.9; CAF, 06-08-2026)"
+        note: "III.10-III.12: goals over the two legs, then away goals, then penalties right after the 90 minutes of the second leg: no extra time. 29 ties, 4-6 and 11-13 September 2026."
+      - key: preliminary_2
+        name: Second Preliminary Round
+        format: knockout
+        rounds: ["2nd Preliminary Round"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, penalties]
+          seeding: "the 29 winners and the 3 exempted clubs, which are at home in the second leg; pairings fixed by the same draw (CAF, 06-08-2026); the 16 winners go to the group phase (III.13)"
+        note: "III.11-III.12, under the heading of both rounds; no extra time. The French III.10 names only the first round where the English says the Preliminary Rounds. 16-18 and 23-25 October 2026."
+      - key: group_phase
+        name: Group Phase
+        format: groups
+        rounds: ["Regular season - *"]
+        teams: 16
+        groups: 4
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "III.17.1, more than two clubs level: the matches between them only"}
+            - {criterion: h2h_goal_difference, note: "III.17.2"}
+            - {criterion: h2h_goals_for, note: "III.17.3"}
+            - {criterion: h2h_away_goals_for, note: "III.17.4"}
+            - {criterion: disciplinary_points, note: "III.17.5, French text: fewest in all the group matches; yellow card 1, red card 3, sent off for two yellows 3, players and officials. The English text counts only the matches between the clubs level"}
+            - {criterion: goal_difference, note: "III.17.7, all group matches"}
+            - {criterion: goals_for, note: "III.17.8, all group matches"}
+            - {criterion: away_goals_for, note: "III.17.9, all group matches"}
+            - {criterion: fair_play, note: "III.17.10, French text: the same card points, only in the matches between the clubs level. The English text counts all the group matches"}
+            - {criterion: lots, note: "III.17.11"}
+          tiebreakers_if_two:
+            - {criterion: h2h_points, note: "III.16.1, two clubs level"}
+            - {criterion: h2h_goal_difference, note: "III.16.2"}
+            - {criterion: h2h_away_goals_for, note: "III.16.3"}
+            - {criterion: goal_difference, note: "III.16.4, all group matches"}
+            - {criterion: goals_for, note: "III.16.5, all group matches"}
+            - {criterion: disciplinary_points, note: "III.16.6, fewest in all group matches; yellow card 1, red card 3, sent off for two yellows 3"}
+            - {criterion: lots, note: "III.16.7"}
+          h2h: {mode: once}
+          note: "III.16 and III.17 give the order at the conclusion of the group phase. Why the head-to-head is coded once although III.17.6 applies it again: see gaps."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: Quarterfinals, note: "III.18"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true, note: "III.18"}
+        note: "Four groups of four drawn on CAF's five-year club ranking (III.13); six matchdays, 27 November 2026 to 24 January 2027 (match calendar). The provider's label is 'Regular season - N', with a lower-case s."
+      - key: quarter_finals
+        name: Quarterfinals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, penalties]
+          seeding: "group winners drawn against runners-up of other groups, who are at home in the first leg; the draw also gives the pairings of the semifinals and the final (III.18-III.20)"
+        note: "III.21-III.23: no extra time. 26-28 February and 5-7 March 2027. Label expected, not yet used by the provider for this season."
+      - key: semi_finals
+        name: Semifinals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, penalties]
+          seeding: "pairings from the draw held for the quarterfinals (III.19); the regulations do not say who is at home first"
+        note: "III.21-III.23: no extra time. 9-11 and 16-18 April 2027. Label expected."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, penalties]
+          seeding: "home and away (III.21); the regulations do not say who is at home first"
+        note: "III.21-III.23 name the final too: two legs, away goals, then penalties, no extra time. Between 9 and 31 May 2027 (match calendar). Label expected."
+gaps:
+  - topic: tiebreak
+    reason: "III.17.6 applies 17.1 to 17.5 again to two clubs still level after all five, between themselves. The code would apply the head-to-head again before the card points of 17.5, which III.17.6 puts first, so it is coded once: clubs still level after 17.4 stay open on the card points."
+  - topic: tiebreak
+    reason: "The French and English texts give the card points of 17.5 and 17.10 opposite scopes (all the group matches, or those between the clubs level). The French prevails (XXXII.1) and is coded. The schema has no criterion for cards between clubs: fair_play stands for 17.10."
+  - topic: tiebreak
+    reason: "III.16 and III.17 speak of the conclusion of the group phase; no order is given for clubs level while it is being played, and CAF's own table of 21-12-2026 had none level. The same criteria are applied then."
+  - topic: format
+    reason: "XV.2: outside the group phase a tie moved to neutral ground by agreement or decision is one match, with extra time and then penalties; XIV.1: with a country at war or in force majeure a tie may be one match on the opponent's ground. Not coded: every tie is written over two legs."
+  - topic: continental
+    reason: "The regulations give the champion a place in the next edition, subject to eligibility (IV.17), and in the CAF Super Cup (XXXIII.1). Places in the FIFA Intercontinental Cup or the FIFA Club World Cup are not stated there and are not coded."
+notes:
+  - "XII.6-XII.7: a club that withdraws before playing half of its group matches has all its results cancelled; later, it loses the matches left 0-3."

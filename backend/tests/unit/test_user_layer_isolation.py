@@ -38,7 +38,9 @@ CLIENT_TABLES = re.compile(r"\b(?:auth\.[a-z_]+|customer\.[a-z_]+|picks\.user_[a
 USER_ROUTERS = ("system", "auth", "account", "product", "records", "football", "market", "center", "ai_layer",
                 "forecast", "match_calendar", "knowledge", "postmatch", "reading", "today", "news", "customer", "messaging",
                 "events", "membership", "payment_requests", "transparency", "favorites", "guides", "support", "personal", "feedback", "push",
-                "explain", "odds_explorer", "stats", "availability", "calendar_feed", "period_stats", "wellbeing", "reader_odds")
+                "explain", "odds_explorer", "stats", "availability", "calendar_feed", "period_stats", "wellbeing", "reader_odds",
+                "referee_block", "schedule_difficulty", "expected_table",
+                "player_matches", "player_leaders")
 """``fbi.api.routers`` modules mounted on the public and app tiers by ``create_app`` (every other router is ``/admin``)."""
 
 CALLS_OUT = ("fbi.ai.providers", "fbi.analyst.agent", "fbi.analyst.search", "anthropic", "openai", "httpx", "requests",
@@ -203,7 +205,7 @@ def test_the_api_never_loads_the_providers_client() -> None:
 USER_AI_TABLES = re.compile(r"\bai\.(?:user_narratives|evidence_translations|user_usage)\b")
 """The readers' AI (plan UX, A11): its narratives, its translations of the news and its own spend."""
 
-USER_AI_MODULES = frozenset({"fbi.narrative.job", "fbi.narrative.v4", "fbi.ai.user_budget"})
+USER_AI_MODULES = frozenset({"fbi.narrative.job", "fbi.narrative.v4", "fbi.narrative.basic", "fbi.ai.user_budget"})
 """The readers' AI: its job (``fbi.narrative``, outside Intelligence) and its budget, which lives beside Intelligence's in ``fbi.ai``
 and is not part of it."""
 
@@ -211,7 +213,12 @@ MAY_NAME_USER_AI = {
     "fbi.narrative.job": "writes the narrative and the translations, reads what it answered already",
     "fbi.narrative.v4": "IA-268: the paragraph chronicle written beside v3 in shadow by the same job; reads which matches v3 told and what it "
                         "answered already",
+    "fbi.narrative.basic": "IA-343: the basic chronicle the code writes from the story's facts, stored beside the model's by the same job "
+                           "(no model, no cost); reads whether a story already has its row",
     "fbi.ai.user_budget": "the readers' budget: writes ai.user_usage and sums it",
+    "fbi.api.services.chronicle_coverage": "IA-341: the read-only count of the matches told before kick-off and of what the readers' AI spent on them "
+                              "(C-11), for the Admin Console's view of the readers' AI; it decides nothing and nothing of Intelligence "
+                              "imports it",
     "fbi.api.services.reading": "shows a reader the narrative of the reading beside it",
     "fbi.api.services.news": "shows a reader an item's headline and English summary",
     "fbi.api.services.ai_layer": "the Admin Console's view of the readers' AI beside Intelligence's",
@@ -221,6 +228,7 @@ MAY_NAME_USER_AI = {
     "fbi.ai.cost_paths_readers": "the owner's read-only report of the cost by path (IA-034) shows the readers' spend beside Intelligence's and never in its total; it decides nothing and nothing of Intelligence imports it",
     "fbi.api.services.intelligence_console": "the Intelligence console's schema check (IA-079) asks whether ai.user_usage exists (to_regclass); it reads none of its rows (the costs come through fbi.ai.costs_v3)",
     "fbi.ai.envelopes_readers": "the owner's cost panel (IA-058) adds the readers' spend to production's envelope of decision 12; read-only, it decides nothing and only the panel imports it (test_the_cycle_never_loads_the_envelopes_reader)",
+    "fbi.ai.value_sheet_user_readers": "IA-387: the owner's read-only value sheet (RP-12.1) counts the readers' chronicle answers beside their ledger's cost; it decides nothing and only the owner's script imports it (test_nothing_of_fbi_loads_the_value_sheets_reader_of_the_readers)",
 }
 """The only modules that may name those tables, each with its reason."""
 
@@ -253,6 +261,13 @@ def test_the_cycle_never_loads_the_envelopes_reader() -> None:
     assert "fbi.ai.envelopes_readers" not in reach and "fbi.ai.costs_v3" not in reach
     importers = sorted(name for name in modules() if "fbi.ai.envelopes_readers" in fbi_imports(name))
     assert importers == ["fbi.ai.costs_v3"], importers
+
+
+def test_nothing_of_fbi_loads_the_value_sheets_reader_of_the_readers() -> None:
+    """IA-387: the value sheet's line of the readers' chronicle reads their narratives; only the owner's script
+    (``scripts/ia_value_sheet.py``, outside ``fbi``) loads that reader - no module of the package, Intelligence's least of all."""
+    importers = sorted(name for name in modules() if "fbi.ai.value_sheet_user_readers" in fbi_imports(name))
+    assert importers == [], importers
 
 
 SQL_CLIENT_TABLES = re.compile(r"(?<![\w.])(?:auth\.[a-z_]+|customer\.[a-z_]+|picks\.user_[a-z_]+)\b")

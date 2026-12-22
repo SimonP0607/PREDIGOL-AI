@@ -1,0 +1,64 @@
+# SuperSport HNL (provider league 210), season 2026/27: 10 clubs, four rounds (36 matchdays), the last club relegated.
+# HNS Propozicije natjecanja SuperSport HNL 2026./2027., arts. 1, 3, 33, 34, 35; the text is not reproduced.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 210
+competition: HNL
+country: Croatia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the 2nd «Europa League (Qualification)» and the 3rd and the 4th «Conference League (Qualification)», last season's outcome, when the champion won the cup too (IA-363). For 2027/28 the 2nd and the 3rd have the Conference League and the cup winner the Europa League."
+  tables:
+    - {labels: ["*"], teams: 10, places: {"1": title, "2-3": conference_league, "10": relegation}}
+sources:
+  - publisher: Hrvatski nogometni savez (HNS)
+    title: Propozicije natjecanja za prvenstvo SuperSport Hrvatske nogometne lige za natjecateljsku godinu 2026./2027.
+    url: https://hns.family/files/documents/33080/Propozicije%20natjecanja%20SuperSport%20HNL%2026-27.pdf
+    published: 2026-07-15
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (adopted by the HNS Executive Board on 01.06.2026)
+    articles: arts. 1, 3, 33, 34, 35
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 20, Croatia: CH; CW; N2 N3"
+tournaments:
+  - key: season
+    name: SuperSport HNL
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 10
+        schedule: other
+        matches_per_team: 36
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, when: decisive, note: "art. 34(3)-(4): only after round 36 and for the title, international places or relegation: a table of the matches between the clubs level on points"}
+            - {criterion: h2h_goal_difference, when: decisive, note: "art. 34(5)"}
+            - {criterion: goal_difference, note: "art. 34(2); art. 34(6) in the decisive case, over all matches of the season"}
+            - {criterion: fair_play, when: decisive, note: "art. 34(7): fewer cautions and dismissals over the season (caution 1, dismissal 3 minus points)"}
+            - {criterion: lots, when: decisive, note: "art. 34(8)"}
+          in_progress:
+            - goal_difference
+            - goals_for
+          in_progress_fallback: shared
+          h2h: {mode: once}
+          note: "art. 34(2): goal difference, then goals scored, otherwise the clubs share the places. Art. 34(3)-(8) replaces this, after round 36, for a tie that decides the title, international places or relegation."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League, note: "UEFA list, 20 Croatia: CH"}
+          - {kind: continental, from: 2, to: 3, conditional: true, target: UEFA Conference League, note: "UEFA list, 20 Croatia: N2 N3; the cup winner has the Europa League place; if it is one of these, the places pass down one"}
+          - {kind: relegation, from: 10, to: 10, target: SuperSport Prva NL, note: "art. 33(1): the last club is relegated directly; the HNL keeps 10 clubs in 2027/28"}
+        note: "art. 3(1): four rounds (9 + 9 + 9 + 9 = 36 matchdays), each pair meets four times. No relegation play-off in this season (art. 33)."
+gaps:
+  - topic: tiebreak
+    reason: "After round 36 a tie that decides nothing is ranked by art. 34(2) (goal difference, goals scored, then shared places); the schema holds one final chain, so goals scored is not applied to such a tie here."

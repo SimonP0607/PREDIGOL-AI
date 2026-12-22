@@ -4,18 +4,22 @@ season (``load_season``), then computed in memory (``fbi.stats.team``, ``fbi.sta
 
 Every count comes from ``market.fixture_outcomes`` - the numbers the settlement rules of IA-070 read - so «more than 9.5 corners» means
 the same thing here as in a settled bet. xG, possession and passes, which no rule reads, come from ``core.fixture_team_stats``
-(API-Football). A NULL stays None: never a 0.
+(API-Football). A NULL stays None: never a 0 - except a player's counter on a detailed sheet, which the provider leaves NULL for
+what the player did not do (BE-125, ``zero_filled`` with ``fbi.people.player_sheet``).
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
 import psycopg
 from psycopg.rows import dict_row
+
+from fbi.people import player_sheet as ps
 
 OUTCOME_COLUMNS: Final = (
     "goals_ft_home", "goals_ft_away", "goals_1h_home", "goals_1h_away", "goals_2h_home", "goals_2h_away",
@@ -175,9 +179,23 @@ EXTRA_COUNTS: Final = ("offsides", "dribbled_past", "penalties_won", "penalties_
 """``fbi.stats.extras.PLAYER_COLUMNS`` (a test keeps them equal: the data layer does not import the documents')."""
 
 
+def zero_filled(players: Sequence[PlayerLine]) -> list[PlayerLine]:
+    """The season's player lines with API-Football's NULL for what a player did not do read as the 0 it is (BE-125): on a detailed
+    sheet, from the first match of the season with that counter; the rule and its measurement are ``fbi.people.player_sheet``'s, the
+    one every reader of a sheet uses. A line with nothing to fill is the same line. Pure."""
+    detailed = ps.detailed_sides(players)
+    first = ps.first_matches(players, detailed)
+    out: list[PlayerLine] = []
+    for p in players:
+        zeros = ps.zeros(p, detailed, first)
+        out.append(replace(p, counts={**p.counts, **zeros}) if zeros else p)
+    return out
+
+
 def load_season(conn: psycopg.Connection[Any], season: Season, *, extras: bool = False) -> SeasonData:
     """One competition season, read once. ``extras`` (``FBI_STATS_PROVIDER_EXTRAS``, PM-05-05): each player line also carries his
-    extras of the match (``fbi.stats.extras.PLAYER_COLUMNS``; absent when the provider sent none)."""
+    extras of the match (``fbi.stats.extras.PLAYER_COLUMNS``; absent when the provider sent none). The player lines come out of
+    ``zero_filled`` (BE-125)."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(MATCHES_SQL, {"cs": season.id})
         matches = [Match(int(r["fixture_id"]), r["kickoff_at"], int(r["home_team_id"]), int(r["away_team_id"]), str(r["home_name"]),
@@ -215,4 +233,4 @@ def load_season(conn: psycopg.Connection[Any], season: Season, *, extras: bool =
                               r["sheet_position"] if r["sheet_position"] in ("G", "D", "M", "F") else None, r["profile_position"],
                               {**{c: _num(r[c]) for c in PLAYER_COUNTS},
                                **extra.get((int(r["fixture_id"]), int(r["provider_player_id"])), {})}) for r in cur.fetchall()]
-    return SeasonData(season, matches, players)
+    return SeasonData(season, matches, zero_filled(players))

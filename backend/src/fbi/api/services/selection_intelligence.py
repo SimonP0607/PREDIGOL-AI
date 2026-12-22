@@ -376,4 +376,16 @@ def public_for_pick(conn: Conn, pick_id: int, *, at: datetime | None = None) -> 
         return None
     projected = to_public(built, SelectionIntelligence)
     assert isinstance(projected, SelectionIntelligence)
-    return projected
+    return for_reader(projected)
+
+
+def for_reader(answer: SelectionIntelligence) -> SelectionIntelligence:
+    """The public C-02 as a reader gets it (IA-482): the probability and the expected value without their interval - the model's own,
+    which says less than the uncertainty of the number shown (IA-476). Nothing else changes; the owner's projection keeps both."""
+    update: dict[str, Any] = {}
+    none = Missing(missing_reason="sin_datos")
+    if isinstance(answer.probability, Probability) and not isinstance(answer.probability.interval_pct, Missing):
+        update["probability"] = answer.probability.model_copy(update={"interval_pct": none})
+    if isinstance(answer.expected_value, ExpectedValue) and not isinstance(answer.expected_value.interval_pct, Missing):
+        update["expected_value"] = answer.expected_value.model_copy(update={"interval_pct": none})
+    return answer.model_copy(update=update) if update else answer

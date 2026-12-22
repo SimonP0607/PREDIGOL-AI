@@ -1,0 +1,91 @@
+# Google Pixel Frauen-Bundesliga (provider league 82 «Frauen Bundesliga», Germany), season 2026/27. DFB-Spielordnung (Stand
+# 1. Juli 2026) §§ 46-49 and 58, and Statut Frauen-Bundesliga (Stand 1. Juli 2026) §§ 1, 13, 20, 22: 14 clubs, home and away, 26
+# matchdays, two relegated, no play-off. The number of UEFA places comes from the DFB's official page on the season, not from the
+# Spielordnung. The DFB's Official Notices nos. 5 to 10/2026, later than that edition, change nothing in §§ 46-49. Parameters
+# only; the text is not reproduced.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 82
+competition: Frauen-Bundesliga
+country: Germany
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: partial
+  note: "The provider words only the 13th and the 14th, as the regulation: the champion's place and the two others of the Champions League have no words, and those sides read as any other."
+  tables:
+    - {labels: ["*"], teams: 14, places: {"1": title, "2-3": champions_league, "13-14": relegation}}
+sources:
+  - publisher: Deutscher Fußball-Bund
+    title: Spielordnung und Schiedsrichterordnung (Heft 04), Stand 1. Juli 2026
+    url: https://assets.dfb.de/uploads/000/336/416/original_Heft_04_Spielordnung_Schiedsrichterordnung_20260701.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: § 46 Nr. 1.1-1.3 and Nr. 4.2, § 47 Nr. 1-3, § 48 Nr. 1-5, § 49, § 58 Nr. 1
+    edition: Stand 1. Juli 2026
+    sha256: 392ba7bf736004dac329748e91eadfba2e2cd26096d74bdeab32452b99269d69
+  - publisher: Deutscher Fußball-Bund
+    title: Statut Frauen-Bundesliga (Heft 03 A), Stand 1. Juli 2026
+    url: https://assets.dfb.de/uploads/000/336/472/original_Heft_03_A_Statut_Frauen-Bundesliga_1_FBL1_20260701.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: § 1 Nr. 2, § 13, § 20, § 22
+    edition: Stand 1. Juli 2026
+    sha256: fb17ac4d4d35c59cd11921f2944a35985485692767c257942d719c81ff079557
+  - publisher: Deutscher Fußball-Bund
+    title: "FAQ zur Google Pixel Frauen-Bundesliga: Alles Wichtige zur neuen Saison"
+    url: https://www.dfb.de/news/faq-zur-google-pixel-frauen-bundesliga-alles-wichtige-zur-saison-2026/2027/
+    published: 2026-08-21
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: matchdays, UEFA places for 2027/28, relegation, promotion
+  - publisher: Deutscher Fußball-Bund
+    title: Satzung, Geschäftsordnung, Grundlagenverträge (Heft 01), with the DFB/FBL e.V. Grundlagenvertrag
+    url: https://assets.dfb.de/uploads/000/342/528/original_Heft_01_Satzung_Geschaeftsordnung_DFB_DFL_Grundlagenvertrag_DFB_FBL_Grundlagenvertrag_20261217.pdf
+    checked_at: 2026-12-21
+    applies_to: from 1 July 2027 (read only to check that it does not govern 2026/27)
+    articles: DFB/FBL Grundlagenvertrag, § 2 (Auf- und Abstieg) and § 2 (Laufzeit)
+    sha256: 1e9f50faf27ffcd9bd11872dfcaec7f6dc312d681948abcfd69165f1e3e93af6
+  - publisher: UEFA, Circular 66/2026 (reprinted by the Croatian federation, Službeno glasilo 45/2026)
+    title: "Provisional access list 2027/28, UEFA women's club competitions"
+    url: https://hns.family/files/documents/33605/Glasnik_45-2026.pdf
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 4, Germany: CH RU N3"
+tournaments:
+  - key: season
+    name: Frauen-Bundesliga
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_goal_difference, note: "§ 46 Nr. 1.3: aggregate result of the home and away matches in the direct comparison"}
+            - h2h_away_goals_for
+            - away_goals_for
+            - {criterion: playoff, when: complete, note: "§ 46 Nr. 1.3: deciding match on neutral ground"}
+          h2h: {mode: once}
+          note: "§ 46 Nr. 1.2-1.3 rank the final table; no in-season order and no rule for three or more level clubs are given. The direct comparison is computed here among the tied teams."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "§ 46 Nr. 1.2 and 4.2: also German women's champion"}
+          - {kind: continental, from: 1, to: 3, conditional: true, target: "a UEFA women's club competition 2027/28", note: "DFB page of 21-08-2026: the first three qualify; the round each enters is set every season by the UEFA access list"}
+          - {kind: relegation, from: 13, to: 14, target: 2. Frauen-Bundesliga, note: "§ 48 Nr. 1: the two lowest, without a play-off; fewer if fewer than two clubs come up (Nr. 2)"}
+        note: "Statut § 1 Nr. 2: 14 teams as a rule; § 46 Nr. 1: double round robin; DFB page: 26 matchdays."
+gaps:
+  - topic: continental
+    reason: "The Spielordnung (§ 58 Nr. 1) does not fix how many clubs go to the UEFA women's competitions; the DFB's page says the first three and UEFA's provisional list for 2027/28 has them in the Champions League. The zone is conditional and never certified from the table."
+  - topic: relegation
+    reason: "§ 48 Nr. 2-5: fewer than two go down if fewer than two clubs of the 2. Frauen-Bundesliga come up, and a club whose admission is withdrawn, refused or given back drops to the bottom of the table in place of a relegated one (Nr. 5 still speaks of a maximum of three, Nr. 1 of two). DFB GmbH & Co. KG decides (§ 49). Never certified from the table."
+  - topic: tiebreak
+    reason: "§ 46 Nr. 1.3 gives the criteria for the final placing only; whether the direct comparison waits for both matches and how it works for three or more clubs is not stated."
+notes:
+  - "From 1 July 2027 the league passes to its clubs' association (FBL e.V.) under a contract that keeps at least two relegated clubs a season; it does not govern 2026/27."

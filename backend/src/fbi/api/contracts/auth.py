@@ -167,8 +167,12 @@ class Me(Contract):
     markets_v3: bool = Field(default=False, description="A match's markets as a bookmaker lays them out (plan de correcciones UX, AP-P08, decision D6) (FBI_MARKETS_V3, off by default).")
     day_highlights: bool = Field(default=False, description="«Lo más interesante de hoy» on days without picks (plan de correcciones UX, AP-K04, decision D2) (FBI_DAY_HIGHLIGHTS, off by default).")
     my_books: bool = Field(default=False, description="«Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5) (FBI_MY_BOOKS, off by default).")
+    referee_block: bool = Field(default=False, description="The block «Árbitro designado» in a match's Resumen, from GET /matches/{id}/referee (plan PM, PM-08-02; FBI_REFEREE_BLOCK, off by default).")
+    schedule_difficulty: bool = Field(default=False, description="The difficulty of a team's coming matches in its profile, from GET /teams/{id}/schedule-difficulty (plan PM, PM-08-05; FBI_SCHEDULE_DIFFICULTY, off by default).")
+    expected_table: bool = Field(default=False, description="The expected table with the provider's xG on a competition's page, from GET /competitions/{id}/expected-table (plan PM, PM-09-06; FBI_EXPECTED_TABLE, off by default).")
     stakes: bool = Field(default=False, description="Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3) (FBI_STAKES, off by default).")
     trend_builder: bool = Field(default=False, description="The parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7) (FBI_TREND_BUILDER, off by default).")
+    players_hub: bool = Field(default=False, description="The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026) (FBI_PLAYERS_HUB, off by default).")
     transparency_export: bool = Field(default=False, description="The download of the published picks (CSV and JSON, with the calibration and its uncertainty) in «Cómo le va a PrediGol» (plan PM, PM-14-08; FBI_TRANSPARENCY_EXPORT, off by default; it needs the page open).")
     matrix_modules: MatrixModules = Field(default_factory=MatrixModules, description=(
         "What Cuotas, Picks, Noticias and Mi parlay do with C-16 (plan PM, PM-14-04; FBI_MATRIX_ODDS, FBI_MATRIX_PICKS, FBI_MATRIX_NEWS, "

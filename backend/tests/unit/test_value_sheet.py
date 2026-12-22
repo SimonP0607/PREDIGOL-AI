@@ -1,4 +1,4 @@
-"""RP-12.1: the value sheet per AI process (value-sheet-v1) - useful unit written in advance, costs from the ledger's report, nothing decided."""
+"""RP-12.1: the value sheet per AI process (value-sheet-v2) - useful unit written in advance, costs from the ledger's report, nothing decided."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def r4(selections: int = 601, common: int = 600, agree_reject: int = 540, kept_s
 
 
 COUNTS = vs.Counts(fixtures=692, fixtures_with_web_facts=269, web_facts=1000, web_facts_confirmed=200, web_facts_probable=300,
-                   chronicles_written=100, chronicles_valid=90)
+                   chronicles_written=100, chronicles_valid=90, readers_answers=120, readers_accepted=110)
 CAPS = [cap("production.review", "26.20", 2000), cap("research.search", "8.00", 700), cap("research.extraction", "1.00", 900),
         cap("production.brief", "6.00", 2000), cap("chronicles.chronicle", "2.00", 100), cap("narrator.pick_why", "0.23", 5)]
 
@@ -72,6 +72,23 @@ def test_what_no_process_claims_goes_to_otros_and_the_total_reconciles_with_the_
     assert off["total"]["reconciles"] is False
 
 
+
+def test_cents_rounded_line_by_line_do_not_read_as_a_sheet_that_does_not_reconcile_ia383() -> None:
+    """IA-383: the capability report rounds each capability to cents and gives its exact sum beside the ledger (``rows_usd``). Seven lines
+    of cents can stray from it: on 14-dic-2026 the sheet read US$ 55.00 against a ledger of 54.98, «concilia: False», with every row
+    claimed. The check is the exact sum against the ledger; the lines are still shown in cents."""
+    caps = [cap("production.review", "21.15", 460), cap("research.search", "10.00", 700), cap("research.extraction", "1.72", 900),
+            cap("production.brief", "5.53", 1712), cap("deliberation.council", "5.99", 1272), cap("chronicles.chronicle", "9.99", 6180),
+            cap("rest.learning", "0.62", 112)]
+    rep = report(caps, "54.98")
+    rep["total"]["rows_usd"] = "54.983117"
+    d = vs.sheet(rep, r4(), COUNTS, days=7)
+    assert d["total"]["sheet_usd"] == "55.00" and d["total"]["exact_usd"] == "54.98" and d["total"]["reconciles"] is True
+    assert "sin redondear US$ 54.98" in "\n".join(vs.lines(d))
+    rep["total"]["rows_usd"] = "54.90"
+    assert vs.sheet(rep, r4(), COUNTS, days=7)["total"]["reconciles"] is False, "a row the ledger does not have is still told"
+    assert "exact_usd" in doc()["total"] and doc()["total"]["reconciles"] is True, "a report without rows_usd: the lines' sum, as before"
+
 def test_loose_spend_is_added_so_the_sheet_never_hides_a_row_no_capability_claims() -> None:
     d = vs.sheet(report(CAPS, "44.43", loose="1.00"), r4(), COUNTS, days=30)
     assert d["sin_capacidad_usd"] == "1.00" and d["total"]["sheet_usd"] == "44.43" and d["total"]["reconciles"] is True
@@ -86,8 +103,21 @@ def test_an_empty_window_is_without_sample_not_a_measurement() -> None:
 
 def test_it_decides_nothing_and_prints_each_rate_with_its_cases() -> None:
     d = doc()
-    assert d["decides"] is False and d["version"] == "value-sheet-v1"
+    assert d["decides"] is False and d["version"] == "value-sheet-v2"
     text = "\n".join(vs.lines(d))
     assert "no decide nada" in text and "60/600" in text and "IC95" in text and "sin unidad útil medible" in text
 
 
+def test_the_readers_chronicle_and_the_v4_are_two_lines_with_their_own_units_ia387() -> None:
+    """IA-387: v1 had one line of chronicles whose cost added the readers' ledger and the v4's and whose units were only the v4's rows
+    (on 14-dic-2026, US$ 9.94 against 1,557 v4 chronicles). Each one now has its cost, its units and its useful part."""
+    caps = [cap("chronicles.chronicle", "4.50", 4600), cap("chronicle_v4", "5.44", 1544)]
+    d = vs.sheet(report(caps, "9.94"), r4(), COUNTS, days=7)
+    readers, v4 = by_key(d, "cronica_lectores"), by_key(d, "cronica_v4")
+    assert readers["capabilities"] == ["chronicles.chronicle"] and v4["capabilities"] == ["chronicle_v4"]
+    assert (readers["cost_usd"], readers["units"], readers["useful"]) == ("4.50", 120, 110)
+    assert readers["cost_per_unit_usd"] == "0.038" and readers["cost_per_useful_usd"] == "0.041"
+    assert readers["useful_share"]["counted"] == 110 and readers["useful_share"]["cases"] == 120
+    assert (v4["cost_usd"], v4["units"], v4["useful"]) == ("5.44", 100, 90)
+    assert "cronicas" not in {x["key"] for x in d["processes"]} and d["total"]["reconciles"] is True
+    assert vs.sheet(report([], "0"), {}, vs.Counts(), days=7)["processes"][4]["state"] == "sin_muestra"

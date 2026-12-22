@@ -20,8 +20,8 @@ def day(n: int) -> date:
     return BASE + timedelta(days=n)
 
 
-def seen(club: int, n: int, ref: int | None = None) -> Event:
-    return Event(day(n), "seen", club, ref if ref is not None else n * 1000 + club)
+def seen(club: int, n: int, ref: int | None = None, against: int = 0) -> Event:
+    return Event(day(n), "seen", club, ref if ref is not None else n * 1000 + club, against=against)
 
 
 def joined(club: int, n: int, via: str | None = None) -> Event:
@@ -57,7 +57,7 @@ def test_nothing_known_is_no_history() -> None:
     result = build([])
     assert result == Build(spells=[], phantoms=0)
     assert club_at(result.spells, day(0)) is None
-    assert spells.VERSION == "spells-v1"
+    assert spells.VERSION == "spells-v2" and spells.COMPATIBLE == ("spells-v1", "spells-v2")
 
 
 def test_a_chain_of_transfers_dates_every_streak() -> None:
@@ -216,6 +216,41 @@ def test_two_arrivals_on_one_day_the_larger_club_id_has_the_last_word() -> None:
     assert result.phantoms == 1
 
 
+# ── spells-v2: a match against the club he is at (the owner's decision of 18-dic-2026) ──────────────────────────────────────────
+
+
+def test_a_match_against_the_club_he_is_at_is_that_clubs() -> None:
+    """Haaland, 4-feb-2026: on City's bench in the squad sheet, in Newcastle's block of the statistics; the statistics win (sides-v1) and
+    spells-v1 opened four days at Newcastle. The match was City's: it counts for City and opens nothing."""
+    city, newcastle = 50, 34
+    events = [seen(city, 0), seen(city, 3), seen(newcastle, 5, against=city), seen(city, 9)]
+    result = build(events).spells
+    assert streaks(events) == [(city, 0, None)]
+    assert result[0].matches == 4 and result[0].last_evidence == day(9)
+    assert club_on(events, 6) == city
+
+
+def test_the_same_mistake_with_nothing_after_it_is_still_the_clubs() -> None:
+    assert streaks([seen(1, 0), seen(2, 5, against=1)]) == [(1, 0, None)]
+
+
+def test_a_transfer_on_or_before_the_match_is_never_undone() -> None:
+    assert streaks([seen(1, 0), joined(2, 5), seen(2, 5, against=1)]) == [(1, 0, 5), (2, 5, None)]
+    assert streaks([seen(1, 0), joined(2, 3), seen(2, 5, against=1)]) == [(1, 0, 3), (2, 3, None)]
+
+
+def test_a_move_nobody_recorded_shows_at_the_next_match_for_the_new_club() -> None:
+    events = [seen(1, 0), seen(2, 5, against=1), seen(2, 9, against=3)]
+    assert streaks(events) == [(1, 0, 9), (2, 9, None)]
+    assert build(events).spells[0].matches == 2
+
+
+def test_a_match_against_another_club_or_with_no_club_known_opens_its_streak_as_before() -> None:
+    assert streaks([seen(1, 0), seen(2, 5, against=3)]) == [(1, 0, 5), (2, 5, None)]
+    assert streaks([seen(1, 0), seen(2, 5)]) == [(1, 0, 5), (2, 5, None)]
+    assert streaks([seen(2, 5, against=1)]) == [(2, 5, None)], "nothing says he was at the other club"
+
+
 def test_an_event_of_an_unknown_kind_is_refused() -> None:
     with pytest.raises(ValueError, match="unknown kind"):
         Event(day(0), "visited", 1)
@@ -229,7 +264,8 @@ def random_history(rng: random.Random) -> list[Event]:
     for i in range(rng.randint(0, 40)):
         kind = rng.choice(["seen", "seen", "seen", "joined", "left", "squad"])
         out.append(Event(day(rng.randint(0, 60)), kind, rng.randint(1, 4), ref=i + 1 if kind == "seen" else 0,
-                         via=rng.choice([None, "Loan", "Free"]) if kind in ("joined", "left") else None))
+                         via=rng.choice([None, "Loan", "Free"]) if kind in ("joined", "left") else None,
+                         against=rng.choice([0, 0, 1, 2, 3, 4]) if kind == "seen" else 0))
     return out
 
 

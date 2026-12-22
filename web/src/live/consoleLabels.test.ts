@@ -5,7 +5,8 @@
  * name stays in the technical detail.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { setLocale, t } from "@/lib/i18n";
+import { setLocale } from "@/lib/i18n";
+import { t } from "./texts/intel";
 
 afterEach(() => setLocale("es"));
 

@@ -18,6 +18,7 @@ import {
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { TeamLogo } from "@/components/football/Logos";
 import { NO_SPOTS, type SpotMap } from "./spots";
+import { placeShort } from "./places";
 
 interface Crests {
   homeLogo?: string | null | undefined;
@@ -33,13 +34,14 @@ const CHIP: Record<FormLetter, string> = {
 };
 
 function FormChips({ letters }: { letters: FormLetter[] }) {
+  // lámina P04: the form in one line of small marks per side, never wrapped into two rows
   return (
-    <span className="inline-flex flex-wrap justify-center gap-1">
+    <span className="inline-flex flex-nowrap justify-center gap-0.5">
       {letters.map((l, i) => (
         <span
           key={i}
           className={cn(
-            "inline-flex h-6 min-w-6 items-center justify-center rounded-md border px-1 text-caption font-semibold",
+            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.625rem] font-semibold leading-none",
             CHIP[l],
           )}
         >
@@ -50,9 +52,11 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
   );
 }
 
-function zoneName(zone: string): string {
-  const key = `match.facts.zone.${zone}`;
-  return hasKey(key) ? t(key) : zone;
+/** The zone's word for a cell («ascenso», «la siguiente fase»), or null for one the page does not know: never the raw code. */
+function zoneName(zone: string): string | null {
+  for (const key of [`match.keyFigures.zones.${zone}`, `match.facts.zone.${zone}`])
+    if (hasKey(key)) return t(key);
+  return null;
 }
 
 function days(d: number): string {
@@ -78,11 +82,17 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
   add("rank", t("match.keyFigures.rank"), rank(h), rank(a));
   const gap = (s: SideFigures) => {
     if (!s.gap) return null;
-    // a general «plazas internacionales» says which one when the table does: the team's own spot or the nearest above it
+    // the concrete place when the reading carries it (FBI_CONTEXT_PLACES on); else a general «plazas internacionales» says which
+    // one when the table does: the team's own spot or the nearest above it
+    const place = placeShort(s.gap.place, s.gap.zone);
     const spot = s.gap.zone === "europe" && s.rank !== null ? spots.toward(s.rank) : null;
+    const zone = place ?? spot ?? zoneName(s.gap.zone);
+    if (zone === null) return null;
+    // UX-325: level on points, not «0 a título»
+    if (s.gap.points === 0) return t("match.keyFigures.gapTied", { zone });
     return t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
       count: s.gap.points,
-      zone: spot ?? zoneName(s.gap.zone),
+      zone,
     });
   };
   add("gap", t("match.keyFigures.gap"), gap(h), gap(a));
@@ -181,7 +191,13 @@ export function KeyFiguresView({
                 <div
                   key={r.key}
                   data-testid={`key-figure-${r.key}`}
-                  className="grid min-h-11 grid-cols-[1fr_minmax(0,1.1fr)_1fr] items-center gap-x-2 border-t border-border/60 py-1.5"
+                  className={cn(
+                    "grid min-h-11 items-center gap-x-2 border-t border-border/60 py-1.5",
+                    // the form's marks take what they need on each side; its name, the middle
+                    r.key === "form"
+                      ? "grid-cols-[auto_minmax(0,1fr)_auto]"
+                      : "grid-cols-[1fr_minmax(0,1.1fr)_1fr]",
+                  )}
                 >
                   <dd className="numeric min-w-0 break-words text-sm font-semibold">{r.home}</dd>
                   <dt className="min-w-0 break-words text-center text-caption text-subtle-foreground">
@@ -205,7 +221,7 @@ export function KeyFiguresView({
             {t("match.keyFigures.tableTitle")}
           </h3>
           <div className="overflow-x-auto rounded-lg border border-border/70 bg-elevated/40">
-            <table className="w-full min-w-[20rem] text-left text-sm">
+            <table className="w-full min-w-[20rem] text-left text-[0.8125rem] leading-snug">
               <thead>
                 <tr className="text-caption text-subtle-foreground">
                   <th scope="col" className="px-3 py-1.5 font-medium">
@@ -222,7 +238,7 @@ export function KeyFiguresView({
               <tbody>
                 {figures.table.map((s) => (
                   <tr key={s.result} data-result={s.result} className="border-t border-border/60">
-                    <th scope="row" className="min-h-11 px-3 py-2 text-sm font-semibold">
+                    <th scope="row" className="min-h-11 px-3 py-2 font-semibold">
                       {scenarioLabel(s, figures)}
                     </th>
                     <td className="numeric px-2 py-2">

@@ -112,8 +112,8 @@
       "BTTS": "Ambos marcan"
     },
     "calibrated": "Calibrado",
-    "uncalibrated": "Estimación preliminar",
-    "uncalibratedNote": "Mostramos la cifra del modelo y la rotulamos «estimación preliminar»: todavía no hay una calibración comprobada.",
+    "uncalibrated": "No se publica todavía",
+    "uncalibratedNote": "Este mercado todavía no tiene una calibración comprobada, así que PrediGol no publica su cifra en los partidos.",
     "matches_one": "{count} partido",
     "matches_other": "{count} partidos",
     "calibratedOf": "{calibrated} de {matches} calibrados",

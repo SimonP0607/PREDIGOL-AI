@@ -15,6 +15,18 @@ export interface PlayerBadge {
   team: string | null;
 }
 
+/**
+ * A house of «Mis casas» (BE-132; AP-P10; DM-08). Two ids: PrediGol's (`id`, the one Mercados gives in `books[].bookmaker_id`
+ * and the one `PUT /me/favorites` takes) and the provider's (`provider_id`, the one Cuotas gives).
+ */
+export interface BookmakerBadge {
+  id: number;
+  provider_id: number;
+  name: string;
+  /** A closing price in a match of the last 30 days; a house the reader keeps stays when it stops pricing. */
+  recent: boolean;
+}
+
 export interface FavoritesView {
   /** The followed teams whose bell is off (decision 8): no line-up notice, out of the day's summary. Absent from an older API. */
   muted_teams?: number[];
@@ -41,6 +53,9 @@ export interface FavoritesView {
   max_catalog_markets?: number;
   /** FBI_PERSONALIZATION: false gives every reader the common view (Home without «Hoy en tus ligas»). */
   personalization: boolean;
+  /** «Mis casas» (BE-132), in the order chosen; empty while FBI_MY_BOOKS is off. Absent from an older API. */
+  bookmakers?: BookmakerBadge[];
+  max_bookmakers?: number;
 }
 
 export interface FavoritesIn {
@@ -52,6 +67,8 @@ export interface FavoritesIn {
   markets?: FollowedMarketKey[];
   /** Left out: the catalogue markets the reader follows stay (a page from before BE-025 never clears them); [] clears them. */
   catalog_markets?: string[];
+  /** «Mis casas» (BE-132), PrediGol's ids: left out, the houses stay; [] clears them. Ignored while FBI_MY_BOOKS is off. */
+  bookmakers?: number[];
 }
 
 export interface FavoriteOptions {
@@ -66,6 +83,8 @@ export interface FavoriteOptions {
   idle_teams?: number[];
   /** Players who appeared in a line-up of those leagues whose name matches the search (three letters or more), at most 20. */
   players: PlayerBadge[];
+  /** «Mis casas» (BE-132): the houses with a price in the last 30 days, by name, and the kept ones that no longer price. */
+  bookmakers?: BookmakerBadge[];
 }
 
 export type WelcomeStep = "football" | "about";

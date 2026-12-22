@@ -16,7 +16,7 @@ export function ShadowToggle({ className }: { className?: string | undefined }) 
       type="button"
       role="switch"
       aria-checked={on}
-      title={t("admin.shadowToggleHelp")}
+      title={t("common.source.shadowToggleHelp")}
       data-testid="shadow-toggle"
       onClick={() => auth.setShadowPreview(!on)}
       className={cn(
@@ -28,7 +28,7 @@ export function ShadowToggle({ className }: { className?: string | undefined }) 
       )}
     >
       <FlaskConical aria-hidden className="h-3.5 w-3.5 shrink-0" />
-      <span>{t("admin.shadowToggle")}</span>
+      <span>{t("common.source.shadowToggle")}</span>
       <span
         aria-hidden
         className={cn(

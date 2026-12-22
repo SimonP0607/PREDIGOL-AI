@@ -6,7 +6,7 @@
  * Nothing here ever prints JSON. A key or a code nobody has named yet is shown as it comes, so a new criterion or a new value
  * appears without a change here and is simply not translated yet.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/intel";
 import { DASH, fmtPct, localFixed, localInt } from "@/lib/i18n/format";
 import { bogotaDateTime, toNum } from "./aiModel";
 

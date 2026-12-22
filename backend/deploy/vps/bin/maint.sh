@@ -4,6 +4,8 @@
 #   - the grants re-applied (idempotent: covers anything a migration added);
 #   - retention of operational leftovers ONLY (scripts/db_maintenance.py: old revoked sessions, per-minute
 #     request counters) - refused unless a verified backup is younger than 26 h; every removal is recorded;
+#   - the names of the search box refreshed (core.search_entries: only its owner may; about three minutes, readers
+#     keep the previous rows meanwhile);
 #   - Cloudflare's ranges refreshed when the site is behind it (PREDIGOL_CLOUDFLARE=1).
 #
 #   bin/maint.sh            do it

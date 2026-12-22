@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/system";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MetricCard, Panel, WarningBanner } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";

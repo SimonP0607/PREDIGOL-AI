@@ -18,6 +18,16 @@ import { INTELLIGENCE_ID } from "./AnalysisBlock";
 import type { MatchCtx } from "./context";
 import { UpcomingPicks } from "./PicksTab";
 
+/**
+ * The way to the whole Análisis, named by what waits there: the chronicle, the data summary the code wrote (IA-343), or - with
+ * neither - the analysis of the facts. It said «la crónica completa» even for a match without one.
+ */
+function seeAllLabel(reading: ReadingLoad): string {
+  const narrative = reading.status === "success" ? reading.envelope.data?.narrative : null;
+  if (narrative?.level === "basic") return t("match.readingBlock.seeAllBasic");
+  return narrative ? t("match.readingBlock.seeAll") : t("match.readingBlock.seeAllAnalysis");
+}
+
 /** The block from its parts, apart from the queries so that a test can render it from fixtures. */
 export function IntelligenceView({
   reading,
@@ -56,7 +66,7 @@ export function IntelligenceView({
           data-testid="reading-see-all"
           className="tap-y relative inline-flex min-h-9 items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          {t("match.readingBlock.seeAll")}
+          {seeAllLabel(reading)}
           <ChevronRight aria-hidden className="h-4 w-4" />
         </button>
       </div>

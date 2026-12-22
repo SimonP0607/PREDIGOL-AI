@@ -54,8 +54,11 @@ export function OddsStatusChip() {
         <span className="numeric font-medium text-muted-foreground">
           {" · "}
           {view.when}
-          {" · "}
-          {t("odds.status.chipOf", { n: view.priced, total: view.fixtures })}
+          {/* on a phone it does not fit: one tap away, in the page this opens (lámina C01) */}
+          <span className="hidden sm:inline">
+            {" · "}
+            {t("odds.status.chipOf", { n: view.priced, total: view.fixtures })}
+          </span>
         </span>
       </span>
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -5,7 +5,7 @@
  * ISO code ("NL", or "GB-ENG" for the home nations). The code is what gets translated;
  * "World" competitions (friendlies, Nations League...) carry no country at all.
  */
-import { intlTag, translateOr } from "@/lib/i18n";
+import { intlTag, t, translateOr } from "@/lib/i18n";
 
 const NAMES = new Map<string, Intl.DisplayNames | null>();
 
@@ -20,23 +20,40 @@ function displayNames(tag: string): Intl.DisplayNames | null {
   return NAMES.get(tag) ?? null;
 }
 
+/**
+ * The code a competition's country goes by: the stored one or, for the competitions that come without it («Non League Premier»,
+ * England), the one its English name stands for. The same country is then one, whichever way it was stored (UX-351).
+ */
+export function countryCode(
+  country: string | null | undefined,
+  code: string | null | undefined,
+): string | null {
+  return (code ?? "").trim().toUpperCase() || codeFromEnglish(country);
+}
+
+/** What football calls them, where Intl says something else («Côte d’Ivoire», «RAE de Hong Kong (China)») or nothing (GB-*). */
+const OWN_NAMES = new Set(["GB-ENG", "GB-SCT", "GB-WLS", "GB-NIR", "CI", "CD", "HK", "MO", "PS"]);
+
+/** A country's name in the reader's language; null for a code that is not one. */
+export function regionName(code: string): string | null {
+  if (OWN_NAMES.has(code)) return translateOr(`matches.country.${code}`, "") || null;
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  try {
+    const local = displayNames(intlTag())?.of(code);
+    return local && local !== code ? local : null;
+  } catch {
+    return null;
+  }
+}
+
 export function countryLabel(
   country: string | null | undefined,
   code: string | null | undefined,
 ): string | null {
   const name = (country ?? "").trim();
   if (!name || name.toLowerCase() === "world") return null;
-  const iso = (code ?? "").trim().toUpperCase();
-  if (/^[A-Z]{2}$/.test(iso)) {
-    try {
-      const local = displayNames(intlTag())?.of(iso);
-      if (local && local !== iso) return local;
-    } catch {
-      /* unknown code: the stored name stands */
-    }
-  }
-  if (iso.startsWith("GB-")) return translateOr(`matches.country.${iso}`, name);
-  return name;
+  // an unknown code: the stored name stands
+  return regionName(countryCode(name, code) ?? "") ?? name;
 }
 
 /**
@@ -65,6 +82,8 @@ export const SPELLINGS: Record<string, string> = {
   "dr congo": "CD",
   "trinidad and tobago": "TT",
   "republic of ireland": "IE",
+  "rep of ireland": "IE",
+  palestine: "PS",
   england: "GB-ENG",
   scotland: "GB-SCT",
   wales: "GB-WLS",
@@ -108,24 +127,50 @@ export function englishCodes(): Map<string, string> {
   return english;
 }
 
+/** The code of a country the provider names in English; null when the name cannot be matched to one with certainty. */
+function codeFromEnglish(country: string | null | undefined): string | null {
+  const key = plain(country ?? "");
+  if (!key) return null;
+  const codes = englishCodes();
+  // Intl writes «Antigua & Barbuda», the provider «Antigua and Barbuda»
+  return SPELLINGS[key] ?? codes.get(key) ?? codes.get(key.replaceAll(" and ", " ")) ?? null;
+}
+
 /**
  * A country the provider names only in English («Spain», «Czech-Republic», «England»), in the reader's language
  * («España», «República Checa», «Inglaterra»). Null when the name cannot be matched to a country with certainty: a name in
  * the provider's English is never shown to a Spanish reader, it is left out.
  */
 export function countryFromEnglish(country: string | null | undefined): string | null {
-  const key = plain(country ?? "");
-  if (!key) return null;
-  const code = SPELLINGS[key] ?? englishCodes().get(key);
-  if (!code) return null;
-  if (code.startsWith("GB-")) {
-    const name = translateOr(`matches.country.${code}`, "");
-    return name || null;
-  }
-  try {
-    const local = displayNames(intlTag())?.of(code);
-    return local && local !== code ? local : null;
-  } catch {
-    return null;
-  }
+  const code = codeFromEnglish(country);
+  return code ? regionName(code) : null;
+}
+
+/**
+ * A national side is named after its country, in the provider's English («Denmark», «Brazil U20», «Germany W»): in the reader's
+ * language, women's and age-group sides too («Brasil Sub-20», «Alemania Femenina»). Null for a side that is not a country's.
+ */
+export function nationName(name: string | null | undefined): string | null {
+  const parts = /^(.+?)( W)?(?: U(\d{2}))?( W)?$/.exec((name ?? "").trim());
+  const country = countryFromEnglish(parts?.[1]);
+  if (!country) return null;
+  return [
+    country,
+    parts?.[2] || parts?.[4] ? t("matches.national.women") : null,
+    parts?.[3] ? t("matches.national.under", { n: parts[3] }) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * A tournament between countries, or one of clubs the provider names in plain English («World Cup», «Friendlies Clubs»), in the
+ * reader's language. Null for a competition that keeps its own name («Serie A», «UEFA Champions League»).
+ */
+export function tournamentName(name: string | null | undefined): string | null {
+  const key = (name ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  return key ? translateOr(`matches.tournament.${key}`, "") || null : null;
 }

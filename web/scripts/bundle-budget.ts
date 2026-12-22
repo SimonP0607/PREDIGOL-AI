@@ -32,7 +32,7 @@ if (manifest) {
 const verdict = checkBudget(assets, budget, initial);
 const kb = (n: number) => `${Math.round(n / 1024)} KB`;
 console.log(
-  `Arranque ${kb(verdict.initialJs)} / ${kb(budget.maxInitialJsGzip ?? 0)} · JS ${kb(verdict.totalJs)} / ${kb(budget.maxTotalJsGzip)} · mayor fragmento ${verdict.largest?.name ?? "-"} ${kb(verdict.largest?.gzip ?? 0)} / ${kb(budget.maxChunkJsGzip)} · CSS ${kb(verdict.totalCss)} / ${kb(budget.maxTotalCssGzip)}`,
+  `Arranque ${kb(verdict.initialJs)} / ${kb(budget.maxInitialJsGzip ?? 0)} en ${verdict.initialFiles} ficheros · JS ${kb(verdict.totalJs)} / ${kb(budget.maxTotalJsGzip)} · mayor fragmento ${verdict.largest?.name ?? "-"} ${kb(verdict.largest?.gzip ?? 0)} / ${kb(budget.maxChunkJsGzip)} · CSS ${kb(verdict.totalCss)} / ${kb(budget.maxTotalCssGzip)}`,
 );
 if (!verdict.ok) {
   for (const p of verdict.problems) console.error(`✗ ${p}`);

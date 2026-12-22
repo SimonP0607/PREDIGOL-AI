@@ -125,6 +125,12 @@ export interface Me {
   player_profile_extras?: boolean;
   /** The calculator «¿Qué pasa si…?» (plan PM, PM-09-03; FBI_WHAT_IF, off until the owner signs DM-14). */
   what_if?: boolean;
+  /** The block «Árbitro designado» in a match's Resumen (plan PM, PM-08-02; BE-122; FBI_REFEREE_BLOCK, off until its window). */
+  referee_block?: boolean;
+  /** The difficulty of a team's coming matches in its profile (plan PM, PM-08-05; BE-123; FBI_SCHEDULE_DIFFICULTY, off until its window). */
+  schedule_difficulty?: boolean;
+  /** The expected table with the provider's xG on a competition's page (plan PM, PM-09-06; BE-124; FBI_EXPECTED_TABLE, off until its window). */
+  expected_table?: boolean;
   /** One Inicio for everyone, with the «Tus favoritos» strip (plan de correcciones UX, AP-I01, decision D1) (FBI_HOME_UNIFIED, off by default). */
   home_unified?: boolean;
   /** A match's markets as a bookmaker lays them out (plan de correcciones UX, AP-P08, decision D6) (FBI_MARKETS_V3, off by default). */
@@ -139,6 +145,8 @@ export interface Me {
   stakes?: boolean;
   /** The parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7) (FBI_TREND_BUILDER, off by default). */
   trend_builder?: boolean;
+  /** The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026) (FBI_PLAYERS_HUB, off by default). */
+  players_hub?: boolean;
   /** The data layers of the line-up pitch (plan PM, PM-10-04, lámina I02; FBI_LINEUP_LAYERS, off by default). */
   lineup_layers?: boolean;
   /** The Match Center adapted to the coverage of C-16: tabs and blocks by level (plan PM, PM-14-02; FBI_MATCH_COVERAGE, off). */

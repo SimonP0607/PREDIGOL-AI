@@ -1,0 +1,133 @@
+# ADMIRAL Bundesliga (provider league 218), season 2026/27. BL1-Spielbetriebsrichtlinien (Stand 7 October 2026) §§ 2, 3a-3c,
+# ÖFB-Meisterschaftsregeln (in force from 1 July 2026) §§ 8-9, Richtlinien Relegations-Bewerb BL1-BL2 2026/27 § 2.
+# 22 rounds, then a championship group and a qualifying group of six, all points carried (no halving from 2026/27), then the
+# Europacup-Play-off (a one-match semi-final and a two-legged final).
+# Version 2 (22-dec-2026): the provider's labels of 2025/26 are known, so the Finaldurchgang (which now carries the Grunddurchgang) has them and the Europacup-Play-off is two phases.
+schema: competition-rules/1
+league_id: 218
+competition: Bundesliga
+country: Austria
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["Bundesliga"], teams: 12, places: {"1": title, "12": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"6": relegation}}
+sources:
+  - publisher: Österreichische Fußball-Bundesliga
+    title: Spielbetriebsrichtlinien für die höchste Spielklasse der Österreichischen Fußball-Bundesliga, Spieljahr 2026/27
+    url: https://cdn.bundesliga.at/website_content/2026-10-28/BL1-Spielbetriebsrichtlinien_ab%2007102026.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: § 2 (1)-(7), § 3a, § 3b, § 3c, § 4 (7)
+    edition: Stand 7. Oktober 2026
+    sha256: 5bed7cda3130a0e73bb24d22f22725314f1fb7020e61a04664c4672a3b85ea62
+  - publisher: Österreichischer Fußball-Bund (ÖFB)
+    title: ÖFB-Meisterschaftsregeln, gültig ab 01.07.2026
+    url: https://www.oefb.at/oefb/OeFB-Meisterschaftsregeln-gueltig-ab-1-7-2026.pdf
+    checked_at: 2026-12-22
+    applies_to: competitions from 1 July 2026 (referred to by BL1-SpielbetriebsRL § 3a (2) and § 3b (5))
+    articles: § 1 (1), § 8 (1), § 9 (1), § 33
+    edition: Gültig ab 01.07.2026
+    sha256: 22bbe7d85cc269f373cb3941d22539d01289ec848fc20daae21c3ec6115aeed7
+  - publisher: Österreichische Fußball-Bundesliga
+    title: Richtlinien Relegations-Bewerb zwischen höchster und zweithöchster Spielklasse, Spieljahr 2026/27
+    url: https://cdn.bundesliga.at/downloads/2026-08-05/Richtlinien%20Relegations-Bewerb%20BL1-BL2_ab%2001072026.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: § 2 (1)-(5)
+    edition: Stand 1. Juli 2026
+    sha256: 4b2460685326652b087935e9b1beb0519e786b7a72a1f0ccf88b0018eb5a4ad7
+  - publisher: Österreichische Fußball-Bundesliga
+    title: Rahmenterminplan 2026/27 (new version of 9 June 2026)
+    url: https://cdn.bundesliga.at/downloads/2026-06-09/Bundesliga-Rahmenterminplan_2026-27_Neue-Variante.pdf
+    published: 2026-06-09
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the dates of the Europacup-Play-off and of a possible Relegation
+    sha256: 433b26799c74b5d6fd970565f798c51bc4b4eb8f784c80b2082ee88ef3545fcd
+tournaments:
+  - key: season
+    name: Bundesliga
+    title: final
+    phases:
+      - key: grunddurchgang
+        name: Grunddurchgang
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-2]"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: &oefb
+          tiebreakers:
+            - {criterion: h2h_points, note: "ÖFB § 9 (1) b): a tied team with a match of its own forfeited (strafverifiziert, its fault) is ranked behind the other tied teams"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - wins
+            - away_wins
+            - away_goals_for
+          h2h: {mode: once}
+          note: "BL1 § 3a (2): ranked by the ÖFB-Meisterschaftsregeln, § 9 (1) a)-i). Head-to-head among all the tied teams; nothing follows criterion i)."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Meistergruppe, note: "BL1 § 3b (2)"}
+          - {kind: next_phase, from: 7, to: 12, target: Qualifikationsgruppe, note: "BL1 § 3b (3)"}
+      - key: finaldurchgang
+        name: Finaldurchgang (Meistergruppe and Qualifikationsgruppe)
+        format: groups
+        rounds: ["Regular Season - 2[3-9]", "Regular Season - 3[0-2]", "Championship Round - *", "Relegation Round - *", "Championship Group - *", "Relegation Group - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [grunddurchgang]
+        ranking: *oefb
+        note: "BL1 § 3b: each group of six plays home and away. Each club carries ALL its Grunddurchgang points, head-to-head record, goal difference and wins/draws/losses (§ 3b (4), no halving), so the table of each group counts both phases; the places are in table 'final'. 'Championship Group - *' and 'Relegation Group - *' (23 to 32) are the labels the provider used in 2025/26, when the points were still halved; the other patterns are kept in case it changes them."
+      - key: ec_playoff_halbfinale
+        name: Europacup-Play-off, Halbfinale
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "1st of the Qualifikationsgruppe at home v 4th of the Meistergruppe, or v its 5th if the ÖFB Cup winner finishes 1st-4th there; if the 1st of the Qualifikationsgruppe is the cup winner, its 2nd plays, at home, v the 4th (BL1 § 3c (4)-(5))"
+        note: "BL1 § 3c (1)-(2): extra time is 2 x 15 minutes. On 25 May 2027 in the Rahmenterminplan. Label as the provider used it in 2025/26 (1 match, 19 May 2026)."
+      - key: ec_playoff_finale
+        name: Europacup-Play-off, Finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "3rd of the Meistergruppe, or its 4th if the ÖFB Cup winner finishes 1st-3rd there, v the winner of the semi-final (BL1 § 3c (4)-(5)); the 3rd says who is at home in the first leg (§ 3c (4) b))"
+        note: "BL1 § 3c (3): extra time is 2 x 15 minutes, in the second leg. On 28 and 31 May 2027 in the Rahmenterminplan. Label as the provider used it in 2025/26 (2 matches, 22-25 May 2026)."
+tables:
+  - key: final
+    name: Tabelle nach dem Finaldurchgang
+    kind: aggregate
+    counts: ["season.grunddurchgang", "season.finaldurchgang"]
+    within: ["season.finaldurchgang"]
+    ranking: *oefb
+    zones:
+      - {kind: champion, from: 1, to: 1, target: Österreichischer Meister, note: "BL1 § 2 (4): first of the Meistergruppe"}
+      - {kind: playoff_place, from: 3, to: 5, target: Europacup-Play-off final, conditional: true, note: "BL1 § 3c (4)-(5): normally the 3rd of the Meistergruppe in the final and the 4th in the semi-final; 4th/5th instead depending on where the ÖFB Cup winner finishes"}
+      - {kind: playoff_place, from: 7, to: 8, target: Europacup-Play-off semi-final (at home), conditional: true, note: "BL1 § 3c (4)-(5): 1st of the Qualifikationsgruppe; its 2nd if the 1st is the ÖFB Cup winner"}
+      - {kind: relegation, from: 12, to: 12, target: ADMIRAL 2. Liga, conditional: true, note: "BL1 § 2 (5)-(7): last of the Qualifikationsgruppe goes down; if the 2. Liga champion may not go up, it plays a two-legged Relegation against the next eligible 2. Liga club (aggregate, extra time, penalties); if none is eligible it stays; a club refused its licence takes last place instead"}
+    note: "Places 1-6 are the Meistergruppe and 7-12 the Qualifikationsgruppe (BL1 § 2 (4)-(5) and § 3c name places within each group); points, goals and head-to-head count both phases (§ 3b (4))."
+gaps:
+  - topic: continental
+    reason: "Austria's UEFA places other than the Europacup-Play-off ticket depend on the UEFA access list and the ÖFB Cup; the RL does not fix them and they are not coded."
+  - topic: tiebreak
+    reason: "ÖFB § 9 (1) is stated for the table at the end of the championship; the order of the table on other matchdays and what follows criterion i) are not fixed in the documents read."
+  - topic: playoff
+    reason: "The BL1-BL2 Relegation (two legs, home order by lot; possible dates 27 and 30 May 2027) is not coded as a phase: it is played only if the first of the 2. Liga may not go up (BL1 § 2 (6)) and the provider showed no label for it in 2025/26. Were it filed as 'Final' too, a level tie is decided as in the Europacup-Play-off final. The file of the 2. Liga (league 219) has it under the labels expected there."

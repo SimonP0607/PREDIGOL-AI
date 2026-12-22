@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { localInt } from "@/lib/i18n/format";
 import { int } from "@/lib/format";
 import { todayKey } from "@/lib/time";
@@ -362,12 +362,15 @@ function Promote({ h }: { h: Hypothesis }) {
   );
 }
 
+/** A state in words; one that has none yet shows its own name, as in «Atribución», never the key of a text. */
+const stageName = (status: string): string => translateOr(`ai.evolution.status.${status}`, status);
+
 function HypothesisCard({ h }: { h: Hypothesis }) {
   return (
     <li className="space-y-2 rounded-md border border-border p-3" data-testid="hypothesis">
       <div className="flex flex-wrap items-center gap-1.5">
         <StatusBadge tone={HYPOTHESIS_TONE[h.status]}>
-          <span data-status={h.status}>{t(`ai.evolution.status.${h.status}`)}</span>
+          <span data-status={h.status}>{stageName(h.status)}</span>
         </StatusBadge>
         <StatusBadge tone={h.proposed_by === "ai" ? "brand" : "neutral"}>
           {t(`ai.evolution.by.${h.proposed_by}`)}
@@ -405,7 +408,7 @@ function HypothesisCard({ h }: { h: Hypothesis }) {
           {h.stage_history.map((s, i) => (
             <li key={i}>
               {i ? "→ " : ""}
-              {t(`ai.evolution.status.${s.to}`)} · {utcDateTime(s.at)}
+              {stageName(s.to)} · {utcDateTime(s.at)}
             </li>
           ))}
         </ol>

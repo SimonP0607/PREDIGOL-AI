@@ -25,6 +25,8 @@ from datetime import datetime, timedelta
 from typing import Final
 
 from fbi.ai.day import DayFixture
+from fbi.competitions import sheet
+from fbi.core.env import environment
 from fbi.intel import day_priority
 
 VERSION: Final = "research-order-v1"
@@ -43,12 +45,27 @@ class Ranked:
     level: str
 
 
-def level_of(fixture: DayFixture, *, followers: int = 0) -> str:
-    """The level of a match (pure). A match of a priority competition is A with or without a market: the research does not wait for a price."""
+DIVISION_SWITCH: Final = "FBI_LEVEL_BY_DIVISION"
+"""IA-483. ``on``: the division of a league raises its level (``fbi.competitions.sheet.level_for``): a men's national first division is A, and so
+is a second division with heavy press; every other men's national league is at least B. Absent or any other word: the levels of always. It never
+lowers a level."""
+
+
+def by_division_on() -> bool:
+    return (environment().get(DIVISION_SWITCH) or "").strip().lower() == "on"
+
+
+def level_of(fixture: DayFixture, *, followers: int = 0, by_division: bool | None = None) -> str:
+    """The level of a match. A match of a priority competition is A with or without a market: the research does not wait for a price.
+    ``by_division``: whether the division raises the level (IA-483); None reads the switch."""
     league = fixture.provider_league_id
-    if (league in EXTRA_A) or day_priority.group_of(league) in A_GROUPS:
+    club = getattr(fixture, "club_level", None)  # IA-480: the level its clubs give it (``DayFixture.club_level``)
+    if (league in EXTRA_A) or day_priority.group_of(league) in A_GROUPS or club == "A":
         return "A"
-    if fixture.tier in (1, 2) or followers > 0:
+    division = sheet.level_for(league) if (by_division_on() if by_division is None else by_division) else None
+    if division == "A":
+        return "A"
+    if fixture.tier in (1, 2) or followers > 0 or club == "B" or division == "B":
         return "B"
     if fixture.has_market:
         return "C"

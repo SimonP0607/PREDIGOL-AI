@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiAway } from "@/lib/api/comeBack";
 import { LiveApiError, STAGE_EVENT, UNAUTHENTICATED_EVENT, v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type {
@@ -95,8 +96,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const user = me.data ?? null;
   // The account's pseudonym on the errors the page reports (plan UX, A2); none once signed out.
   useEffect(() => setObservedUser(user?.observability_id ?? null), [user?.observability_id]);
+  // While it asks again after the API was not there, the reader keeps what says so: not the opening screen, on and off (UX-362)
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (!me.isPending) setAway(apiAway(error) && !user);
+  }, [me.isPending, error, user]);
   const status: AuthStatus = me.isPending
-    ? "loading"
+    ? away
+      ? "error"
+      : "loading"
     : user
       ? user.stage && user.stage !== "full"
         ? "staged"
@@ -181,8 +189,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setAnonLocale(locale);
       }
+      // the countries of the answers already here are in the language they were asked in (UX-354)
+      void queryClient.invalidateQueries();
     },
-    [user, updatePreferences],
+    [user, updatePreferences, queryClient],
   );
 
   const value = useMemo<AuthValue>(() => {
@@ -365,6 +375,9 @@ export function usePmReaderSwitches(): {
   directory: boolean;
   playerExtras: boolean;
   whatIf: boolean;
+  refereeBlock: boolean;
+  scheduleDifficulty: boolean;
+  expectedTable: boolean;
 } {
   const u = useContext(AuthContext)?.user;
   return {
@@ -373,6 +386,9 @@ export function usePmReaderSwitches(): {
     directory: u?.competition_directory === true,
     playerExtras: u?.player_profile_extras === true,
     whatIf: u?.what_if === true,
+    refereeBlock: u?.referee_block === true,
+    scheduleDifficulty: u?.schedule_difficulty === true,
+    expectedTable: u?.expected_table === true,
   };
 }
 
@@ -388,6 +404,7 @@ export function useUxFixSwitches(): {
   myBooks: boolean;
   stakes: boolean;
   trendBuilder: boolean;
+  playersHub: boolean;
 } {
   const u = useContext(AuthContext)?.user;
   return {
@@ -397,6 +414,7 @@ export function useUxFixSwitches(): {
     myBooks: u?.my_books === true,
     stakes: u?.stakes === true,
     trendBuilder: u?.trend_builder === true,
+    playersHub: u?.players_hub === true,
   };
 }
 

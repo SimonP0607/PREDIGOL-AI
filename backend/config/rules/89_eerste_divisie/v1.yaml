@@ -1,0 +1,128 @@
+# Keuken Kampioen Divisie / Eerste Divisie (provider league 89, Netherlands), season 2026/27 (provider season 2026).
+# KNVB: Reglement Wedstrijden Betaald Voetbal art. 17 (in the Reglementen Betaald Voetbal, last amended 26-05-2026),
+# Promotie- en degradatieregeling betaald voetbal 2026/'27, Reglement play-off promotie/degradatie 2026/'27 and Reglement
+# periodekampioenschappen eerste divisie 2026/'27 (all dated 01-08-2026). Parameters only; the text is not reproduced.
+# 20 teams, 38 rounds (periods art. 1 and 7), four reserve teams (Jong Ajax, Jong AZ, Jong FC Utrecht, Jong PSV) that can be
+# champion but cannot promote nor play the play-offs. No relegation of first teams to the Tweede Divisie this season.
+# The promotion / relegation play-off has three rounds this season (it had four in 2025/26), all of two legs.
+schema: competition-rules/1
+league_id: 89
+competition: Eerste Divisie
+country: Netherlands
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglementen Betaald Voetbal - Reglement Wedstrijden Betaald Voetbal (juli 2026)
+    url: https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal
+    checked_at: 2026-12-21
+    applies_to: professional football from 2026/27
+    articles: RWBV art. 17 (1)-(4)
+    sha256: cac430075bf4ec86a958d706e1c26060bb01a9ce77d74a802ab5a2de94d6ccce
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Promotie- en degradatieregeling betaald voetbal seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30190/promotie--en-degradatieregeling-betaald-voetbal-seizoen-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: Titel I, arts. 1, 5-11
+    sha256: 44a3046885d1d79b0e19456ef700f255a0731c0c354b9e4644f9e7589c93c3c5
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglement play-off promotie/degradatie betaald voetbal seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30197/reglement-play-off-promotie-degradatie-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 1-7
+    sha256: ecc65b475989d5da728fa03727afdb8a56ac8c1681406d389d21e146594279c1
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglement periodekampioenschappen eerste divisie betaald voetbal seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30195/reglement-periodekampioenschappen-eerste-divisie-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1, 3, 5-9
+    sha256: 24aba256728ed05ec61787a78049ac78cad0914ac4650de6ab162eb2866c5ccf
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Promotie-/degradatieregeling beloftenteams in de 1e en 2e divisie en O21 divisie 1 mannen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30189/pd-beloftenteams-in-1e-en-2e-divisie-en-o21-divisie-1-mannen-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "sections 'Promotie vanuit de 1e divisie', 'Degradatie vanuit de 1e divisie'"
+    sha256: 3d4288d02e163eddb52ce8987afccc39aa3c7a62f263650529b2ac34d2732caa
+tournaments:
+  - key: season
+    name: Eerste Divisie 2026/27
+    phases:
+      - key: league
+        name: Reguliere competitie
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - {criterion: playoff, note: "RWBV art. 17(4)(b)-(c): a deciding match (extra time, penalties) or series"}
+          in_progress:
+            - {criterion: points_lost_fewer, note: "RWBV art. 17(1), during the competition: level on points, the club that has dropped more ranks lower"}
+            - goal_difference
+            - goals_for
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+          in_progress_fallback: alphabetical
+          h2h: {mode: once}
+          note: "Final ranking by RWBV art. 17(4)(a); the order of art. 17(1) applies while the competition is played (see in_progress)."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "The highest team, first or reserve team, is champion (P/D-regeling art. 1)"}
+          - {kind: promotion, from: 1, to: 2, conditional: true, target: Eredivisie, note: "The two highest FIRST teams promote; a reserve team (Jong) above them passes its place down (P/D-regeling arts. 1, Titel I c)"}
+      - key: playoff_first_round
+        name: Play-off promotie/degradatie, eerste ronde
+        format: knockout
+        rounds: ["Quarter-finals", "Round of 16"]
+        teams: 6
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "Six Eerste Divisie clubs on a notional ranking (ED1-ED6): A, ED6 v ED1; B, ED5 v ED2; C, ED4 v ED3; the better ranked plays the second leg at home (arts. 4-5)"
+        note: "Label expected, not yet used by the provider for this format: in 2025/26 there were two rounds before the semi-finals ('Round of 16', 'Quarter-finals'), now there is one. 17/18 and 21/22 May 2027, provisional. Clubs: the four period champions and the two best first teams not promoted and without a period title; no reserve teams. The notional ranking is broken by goal difference, goals for, head-to-head, fewest disciplinary points, then lots (art. 2)."
+      - key: playoff_semi_finals
+        name: Play-off promotie/degradatie, halve finales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "winner A v winner B; the 16th of the Eredivisie v winner C; second leg at the better ranked, always at the Eredivisie club (arts. 4, 6)"
+        note: "Label as the provider used it in 2025/26, when the Eredivisie club entered only in the final. 25/26 and 29/30 May 2027, provisional. The 17th of the Eredivisie takes the place of the 16th if a licence lapses (arts. 2, 6)."
+      - key: playoff_final
+        name: Play-off promotie/degradatie, finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "the two semi-final winners; second leg at the better ranked, always at the Eredivisie club; the winner plays in the Eredivisie in 2027/28 (arts. 4, 7)"
+        note: "Label as the provider used it in 2025/26. 3 and 6 June 2027, provisional."
+gaps:
+  - topic: playoff
+    reason: "The six play-off places go to the four period champions (Reglement periodekampioenschappen) and to the two best first teams without a period title, with replacements for reserve teams, double qualifiers and the 20th (arts. 5-9): they are not positions of the final table and are not coded as zones."
+  - topic: table
+    reason: "The four period tables (rounds 1-10, 11-19, 21-28, 29-38 as printed in art. 1; round 20 is in no period although art. 1 says each period has nine or ten rounds) and their tie-breakers (goal difference, goals for, fewest disciplinary points, deciding match; art. 3) cannot be held by the schema."
+  - topic: relegation
+    reason: "No first team is relegated (P/D-regeling art. 9). A reserve team relegates if its first team drops from the Eredivisie (art. 10), and the lowest reserve team can drop or face a decider depending on its place and on the Tweede Divisie reserve teams (beloftenteams regulation): not coded."

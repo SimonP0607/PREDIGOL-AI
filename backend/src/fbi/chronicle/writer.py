@@ -88,7 +88,8 @@ GLOSSARY: Final[dict[str, str]] = {
     "streak.unbeaten": "the team is [n] matches unbeaten", "streak.winless": "the team is [n] matches without a win",
     "venue_record": "the team's record at this venue: [wins], [draws], [losses] in [n] matches (a description, never a cause)",
     "xg": "the team's expected goals for [xg_for] and against [xg_against] per match in [n] matches",
-    "top_scorer": "the team's top scorer [player] with [goals] goals",
+    "top_scorer": "a player of the team and his goals in its latest matches: [player], [goals] goals in [matches] matches - never «the "
+                  "top scorer» / «máximo goleador» nor a total of the season (IA-349)",
     "h2h.summary": "the head-to-head: [n] meetings, [home_wins], [draws], [away_wins] (a description, never a cause)",
     "h2h.meeting": "one meeting: [home] [goals_home]-[goals_away] [away], [months_ago] months ago, in [competition]",
     "absence.out": "a player OUT according to the data provider: [player] of [team]; [kind] injury, suspension, illness, fitness or "

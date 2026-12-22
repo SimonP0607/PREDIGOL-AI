@@ -6,7 +6,8 @@ secret of that size needs no salt or slow hash - nobody can guess or enumerate i
 
 THE RULES.
 * At most one live link per reader (a partial unique index): making a new one revokes the previous (``replaced``) in the same transaction.
-* The reader revokes it at any time (``reader``); the owner may, from the container (``owner``: no console route); anonymising the account deletes every link (A7, ``forget``).
+* The reader revokes it at any time (``reader``); the owner may, from the container (``owner``: no console route); disabling the account
+  revokes it (``account``, SEG-010) and a link of an account that is not active never opens; anonymising the account deletes every link (A7, ``forget``).
 * A link is READ-ONLY: it answers the fixtures of the teams the reader follows and nothing else - no account data, no price, probability or
   pick. It cannot change anything, sign in or reach any other route.
 * ``last_read_at`` is written at most once an hour (``TOUCH_EVERY``): enough for the reader to see whether a leaked link is in use, never a
@@ -67,8 +68,10 @@ class Made:
 
 LIVE_SQL: Final = ("SELECT id, user_id, created_at, last_read_at FROM customer.calendar_feeds "
                    "WHERE user_id = %(u)s AND revoked_at IS NULL")
-BY_HASH_SQL: Final = ("SELECT id, user_id, created_at, last_read_at FROM customer.calendar_feeds "
-                      "WHERE link_sha256 = %(h)s AND revoked_at IS NULL")
+BY_HASH_SQL: Final = ("SELECT f.id, f.user_id, f.created_at, f.last_read_at FROM customer.calendar_feeds f "
+                      "JOIN auth.users u ON u.id = f.user_id AND u.status = 'active' "
+                      "WHERE f.link_sha256 = %(h)s AND f.revoked_at IS NULL")
+"""SEG-010 (H-NEW-03): a link opens only while its account is active - a disabled account's link answers what an unknown one does."""
 REVOKE_SQL: Final = ("UPDATE customer.calendar_feeds SET revoked_at = %(at)s, revoked_why = %(why)s "
                      "WHERE user_id = %(u)s AND revoked_at IS NULL")
 INSERT_SQL: Final = ("INSERT INTO customer.calendar_feeds (user_id, link_sha256, created_at) VALUES (%(u)s, %(h)s, %(at)s) "
@@ -114,6 +117,12 @@ def revoke(user_id: int, *, at: datetime, why: Why = "reader") -> bool:
         return conn.execute(REVOKE_SQL, {"u": user_id, "at": at, "why": why}).rowcount > 0
 
 
+def revoke_account(conn: psycopg.Connection[Any], user_id: int, *, at: datetime) -> int:
+    """SEG-010 (H-NEW-03): the account was disabled - its live link is revoked as ``account``, in the caller's transaction (the one that
+    disables it). Enabling the account again does not bring the link back: the reader makes a new one. How many were revoked."""
+    return conn.execute(REVOKE_SQL, {"u": user_id, "at": at, "why": "account"}).rowcount
+
+
 def touch(feed: Feed, *, at: datetime) -> None:
     """Notes that a calendar read the link - at most once per ``TOUCH_EVERY``; never fails the reading."""
     if feed.last_read_at is not None and at - feed.last_read_at < TOUCH_EVERY:
@@ -128,4 +137,4 @@ def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
 
 
 __all__ = ["TOKEN_PATTERN", "TOUCH_EVERY", "Feed", "Made", "forget", "live", "looks_like_token", "make", "new_token", "resolve", "revoke",
-           "token_id", "touch"]
+           "revoke_account", "token_id", "touch"]

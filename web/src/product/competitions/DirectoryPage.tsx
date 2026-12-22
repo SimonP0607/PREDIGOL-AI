@@ -78,9 +78,11 @@ function Row({ e, page }: { e: DirectoryEntry; page: boolean }) {
   const body = (
     <>
       <LevelBadge level={e.level} />
+      {/* The name wraps instead of being cut: on a phone «AFC Champions League Elite» and «… Two» were both
+          «AFC Champions Le…», two competitions that read the same (UX-323). */}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{e.name}</span>
-        <span className="block truncate text-caption text-muted-foreground">
+        <span className="block break-words text-sm font-semibold">{e.name}</span>
+        <span className="block break-words text-caption text-muted-foreground">
           {entryCountry(e)} · {t(`competitions.type.${kind}`).toLowerCase()}
         </span>
       </span>

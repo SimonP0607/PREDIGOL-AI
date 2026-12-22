@@ -1,5 +1,5 @@
 """IA-072 (AD-B01): the tie-breakers applied to results. One test per criterion that differs between regulations (UEFA-style
-head-to-head reapplied, LaLiga's once, FIFA-style goal difference first, Brazil's wins first and head-to-head only between two,
+head-to-head reapplied - after all its criteria, IA-492 -, LaLiga's once, FIFA-style goal difference first, Brazil's wins first and head-to-head only between two,
 Ligue 1 and Bundesliga only with both matches played, the Premier League's head-to-head only when it decides something), points
 deductions, criteria the results cannot settle - and the closed seasons of production rebuilt place by place."""
 
@@ -35,12 +35,65 @@ def test_head_to_head_once_keeps_the_mini_league_of_all_the_tied_teams() -> None
     assert t.place_of(B).decided_by == "h2h_goal_difference"
 
 
-def test_head_to_head_reapplied_among_those_still_level_uefa_style() -> None:
+def test_every_head_to_head_criterion_is_applied_to_the_same_teams_before_starting_again() -> None:
     t = rank(THREE_WAY, ranking("h2h_points", "h2h_goal_difference", "h2h_goals_for", "goal_difference", mode="reapply"),
+             complete=True)
+    # A is out by head-to-head points; B and C are told apart by the next criterion, still among the three (IA-492)
+    assert t.order()[:3] == [A, B, C]
+    assert t.place_of(B).decided_by == "h2h_goal_difference"
+
+
+def test_where_the_head_to_head_restarts_as_soon_as_a_criterion_tells_a_team_apart() -> None:
+    t = rank(THREE_WAY, ranking("h2h_points", "h2h_goal_difference", "h2h_goals_for", "goal_difference", mode="restart"),
              complete=True)
     # A is out by head-to-head points; B and C start again between themselves: 2-2, level - then overall goal difference
     assert t.order()[:3] == [A, C, B]
     assert t.place_of(C).decided_by == "goal_difference"
+
+
+def test_the_uae_first_division_as_its_own_table_orders_level_clubs() -> None:
+    """The UAE FA's table of 21-dec-2026: three clubs on 16 points, Al Dhaid out by the matches between them, then Dibba above Al Hamriyah
+    (1-1 between them) on the goal difference of the season, although Al Hamriyah lost to Al Dhaid by fewer goals."""
+    coded = rl.rules_for(303, 2026)
+    assert isinstance(coded, rl.Coded)
+    league = coded.rules.phase("season.league")[1].ranking
+    assert league is not None
+    dhaid, dibba, hamriyah = 1, 2, 3
+    between = [Result(dhaid, dibba, 2, 0), Result(dibba, hamriyah, 1, 1), Result(hamriyah, dhaid, 0, 1)]
+    others = [Result(dibba, X, 1, 0), Result(X, dibba, 0, 0), Result(dibba, X, 0, 0),
+              Result(hamriyah, X, 1, 0), Result(X, hamriyah, 0, 0), Result(hamriyah, X, 0, 0), Result(X, hamriyah, 6, 0)]
+    t = rank([*between, *others], league, complete=False, members=[dhaid, dibba, hamriyah])
+    assert {p.row.points for p in t.places} == {6}
+    assert t.order() == [dhaid, dibba, hamriyah] and t.place_of(dibba).decided_by == "goal_difference"
+
+
+def test_euro_2024_group_e_as_uefa_ranked_it() -> None:
+    belgium, romania, slovakia, ukraine = 1, 2, 3, 4
+    played = [Result(romania, ukraine, 3, 0), Result(belgium, slovakia, 0, 1), Result(slovakia, ukraine, 1, 2),
+              Result(belgium, romania, 2, 0), Result(slovakia, romania, 1, 1), Result(ukraine, belgium, 0, 0)]
+    t = rank(played, ranking("h2h_points", "h2h_goal_difference", "h2h_goals_for", "goal_difference", "goals_for", mode="reapply"),
+             complete=True, legs=1)
+    # four teams on 4 points; Romania and Belgium level on goal difference, Romania first with four goals to two - although Belgium
+    # had beaten Romania: the head-to-head does not start again between two teams its own criteria tell apart
+    assert t.order() == [romania, belgium, slovakia, ukraine]
+    assert t.place_of(romania).decided_by == "h2h_goals_for"
+
+
+# Four teams level on 7 points. Among them: A 6, B and C 4 (goal difference 0, one goal each), D 2. B beat C; C has the better
+# goal difference in the whole table.
+FOUR_WAY = [Result(B, C, 1, 0), Result(A, B, 1, 0), Result(B, 4, 0, 0), Result(C, A, 1, 0), Result(C, 4, 0, 0), Result(A, 4, 2, 0),
+            Result(A, X, 0, 0), Result(B, X, 1, 0), Result(C, Y, 5, 0), Result(4, Y, 1, 0), Result(4, X, 1, 1), Result(4, Y, 0, 0)]
+
+
+def test_the_head_to_head_starts_again_among_those_its_criteria_leave_level() -> None:
+    criteria = ("h2h_points", "h2h_goal_difference", "h2h_goals_for", "goal_difference")
+    again = rank(FOUR_WAY, ranking(*criteria, mode="reapply"), complete=True)
+    assert again.order()[:4] == [A, B, C, 4] and again.place_of(B).decided_by == "h2h_points"
+    once = rank(FOUR_WAY, ranking(*criteria, mode="once"), complete=True)
+    assert once.order()[:4] == [A, C, B, 4] and once.place_of(C).decided_by == "goal_difference"
+    # where the list ends with the head-to-head, it is applied again too
+    only = rank(FOUR_WAY, ranking("h2h_points", "h2h_goal_difference", "h2h_goals_for", mode="reapply"), complete=True)
+    assert only.order()[:4] == [A, B, C, 4] and not only.open_ties
 
 
 def test_goal_difference_first_fifa_style_ignores_head_to_head() -> None:

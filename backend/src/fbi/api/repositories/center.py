@@ -7,12 +7,13 @@ from fbi.core import match_state
 FIXTURE = """
 SELECT f.id, f.kickoff_at, f.status_group, f.round, f.competition_season_id, f.home_team_id, f.away_team_id,
        th.name AS home, ta.name AS away, th.provider_team_id AS home_pid, ta.provider_team_id AS away_pid,
-       cs.season, c.provider_league_id
+       cs.season, c.provider_league_id, c.country AS competition_country, r.goals_home, r.goals_away
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
+  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
  WHERE f.id = %(f)s
 """
 
@@ -112,6 +113,7 @@ SELECT ps.provider_player_id, p.id AS player_id, ps.team_side AS side, ps.player
        NULLIF(ps.rating, 0) AS rating, ps.goals, ps.assists, ps.shots_total AS shots, ps.shots_on,
        ps.passes_total AS passes,
        ps.passes_key AS key_passes, ps.tackles, ps.yellow_cards, ps.red_cards, ps.saves,
+       ps.duels_total, ps.duels_won, ps.dribbles_attempts, ps.dribbles_success, ps.fouls_drawn, ps.goals_conceded,
        ps.is_substitute AS substitute, p.photo_url, x.position_played, x.offsides, x.dribbled_past,
        x.penalties_won, x.penalties_committed, x.penalties_saved
   FROM core.fixture_player_stats ps
@@ -382,27 +384,58 @@ SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_da
 """
 
 PLAYERS_OF_TEAM = """
--- Figures FOR THIS TEAM only: a player's appearances elsewhere (an earlier club,
--- the national side) are not this squad's. An appearance is a match played (minutes > 0).
-WITH squad AS (
+-- A club's squad NOW - the provider's newest answer, read as SQUAD_OF reads it - with what each man has done FOR THIS TEAM in its
+-- current season (the one of its last match in its domestic league; friendlies apart). An appearance is a match played (minutes > 0).
+-- Where no squad is stored, and for a national side, it is who has played for it in the window; a club's list then leaves out the men
+-- whom another club lists today.
+WITH team AS (
+    SELECT t.id, t.name, t.logo_url, t.squad_checked_at, COALESCE(k.is_national, t.is_national, false) AS national
+      FROM core.teams t LEFT JOIN core.team_kind k ON k.team_id = t.id
+     WHERE t.id = %(team)s
+), listed AS (
+    SELECT m.provider_player_id, m.shirt_number, m.position
+      FROM core.squad_members m JOIN team ON team.id = m.team_id
+     WHERE m.last_seen_at = team.squad_checked_at AND NOT team.national
+), season AS (
+    SELECT cs.season
+      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+      JOIN core.competitions c ON c.id = cs.competition_id
+     WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.status_group = 'finished'
+       AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s AND c.competition_type = 'domestic_league'
+     ORDER BY f.kickoff_at DESC LIMIT 1
+), played AS (
     SELECT ps.provider_player_id, count(*) FILTER (WHERE ps.minutes > 0)::int AS apps,
            sum(ps.minutes)::int AS minutes, sum(ps.goals)::int AS goals, sum(ps.assists)::int AS assists,
            round(avg(NULLIF(ps.rating, 0)) FILTER (WHERE ps.minutes > 0), 2) AS avg_rating,
            max(f.kickoff_at) FILTER (WHERE ps.minutes > 0) AS last_played
       FROM core.fixture_player_stats ps JOIN core.fixtures f ON f.id = ps.fixture_id
+      JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+      JOIN core.competitions c ON c.id = cs.competition_id
      WHERE f.kickoff_at > %(since)s
        AND ((ps.team_side = 'home' AND f.home_team_id = %(team)s) OR (ps.team_side = 'away' AND f.away_team_id = %(team)s))
+       AND (NOT EXISTS (SELECT 1 FROM listed)
+            OR (c.type <> 'friendly' AND cs.season = COALESCE((SELECT season FROM season), cs.season)))
      GROUP BY ps.provider_player_id
+), members AS (
+    SELECT l.provider_player_id, l.shirt_number, l.position FROM listed l
+    UNION ALL
+    SELECT a.provider_player_id, NULL, NULL
+      FROM played a CROSS JOIN team
+     WHERE a.apps > 0 AND NOT EXISTS (SELECT 1 FROM listed)
+       AND (team.national OR NOT EXISTS (
+            SELECT 1 FROM core.squad_members m JOIN core.teams st ON st.id = m.team_id
+              LEFT JOIN core.team_kind sk ON sk.team_id = st.id
+             WHERE m.provider_player_id = a.provider_player_id AND m.team_id <> team.id
+               AND m.last_seen_at = st.squad_checked_at AND NOT COALESCE(sk.is_national, st.is_national, false)))
 )
-SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_date, p.photo_url,
-       %(team)s::bigint AS team_id, t.name AS team, t.logo_url AS team_logo, NULL::text AS national_team_logo,
-       NULL::text AS club_source, NULL::bigint AS national_team_id,
-       NULL::text AS national_team, NULL::bigint AS last_team_id, NULL::text AS last_team,
-       squad.apps, squad.minutes, squad.goals, squad.assists, squad.avg_rating, squad.last_played
-  FROM squad JOIN core.players p ON p.provider_player_id = squad.provider_player_id
-  LEFT JOIN core.teams t ON t.id = %(team)s::bigint
- WHERE squad.apps > 0
- ORDER BY squad.minutes DESC NULLS LAST, p.name
+SELECT p.id, p.provider_player_id, p.name, p.nationality, COALESCE(p.position, m.position) AS position, p.birth_date, p.photo_url,
+       team.id AS team_id, team.name AS team, team.logo_url AS team_logo, NULL::text AS national_team_logo,
+       CASE WHEN EXISTS (SELECT 1 FROM listed) THEN 'squad' ELSE 'appearances' END AS club_source, NULL::bigint AS national_team_id,
+       NULL::text AS national_team, NULL::bigint AS last_team_id, NULL::text AS last_team, m.shirt_number,
+       COALESCE(a.apps, 0) AS apps, a.minutes, a.goals, a.assists, a.avg_rating, a.last_played
+  FROM members m CROSS JOIN team JOIN core.players p ON p.provider_player_id = m.provider_player_id
+  LEFT JOIN played a ON a.provider_player_id = m.provider_player_id
+ ORDER BY a.minutes DESC NULLS LAST, m.shirt_number NULLS LAST, p.name
  LIMIT %(limit)s OFFSET %(offset)s
 """
 
@@ -579,30 +612,58 @@ SELECT cs.id, cs.season, cs.is_current FROM core.competition_seasons cs WHERE cs
 """
 
 COMPETITION_LEADERS = """
+WITH reads AS (
+SELECT k.list, (SELECT max(x.observed_at) FROM core.season_leaders x
+                 WHERE x.competition_season_id = %(cs)s AND x.list = k.list) AS observed_at
+  FROM unnest(ARRAY['topscorers', 'topassists', 'topyellowcards', 'topredcards']) AS k(list)
+), season AS MATERIALIZED (
+SELECT f.id FROM core.fixtures f WHERE f.competition_season_id = %(cs)s
+), unrated AS MATERIALIZED (
+SELECT ps.provider_player_id, count(*)::int AS n
+  FROM season s JOIN core.fixture_player_stats ps ON ps.fixture_id = s.id
+ WHERE ps.rating = 0 AND ps.minutes > 0
+ GROUP BY ps.provider_player_id
+)
 SELECT l.list, l.ordinal + 1 AS rank, l.provider_player_id, p.id AS player_id, l.player_name AS name,
        coalesce(l.photo_url, p.photo_url) AS photo_url, t.id AS team_id, l.provider_team_id, l.team_name AS team,
        t.logo_url AS team_logo, l.appearances, l.minutes, l.goals, l.assists, l.penalties_scored, l.yellow_cards,
-       l.yellowred_cards, l.red_cards, NULLIF(l.rating, 0) AS rating,
-       (SELECT count(*)::int FROM core.fixture_player_stats ps JOIN core.fixtures f ON f.id = ps.fixture_id
-         WHERE f.competition_season_id = l.competition_season_id AND ps.provider_player_id = l.provider_player_id
-           AND ps.rating = 0 AND COALESCE(ps.minutes, 0) > 0) AS unrated_matches,
+       l.yellowred_cards, l.red_cards, NULLIF(l.rating, 0) AS rating, coalesce(u.n, 0) AS unrated_matches,
        l.observed_at, l.payload_hash, l.normalizer_version
-  FROM core.season_leaders_latest l
+  FROM reads r
+  JOIN core.season_leaders l ON l.competition_season_id = %(cs)s AND l.list = r.list AND l.observed_at = r.observed_at
   LEFT JOIN core.players p ON p.provider_player_id = l.provider_player_id
   LEFT JOIN core.teams t ON t.provider_team_id = l.provider_team_id
- WHERE l.competition_season_id = %(cs)s
+  LEFT JOIN unrated u ON u.provider_player_id = l.provider_player_id
  ORDER BY l.list, l.ordinal
 """
+"""Each list as last read (UX-361). Its newest read comes from the index, not from every read of the season as
+``core.season_leaders_latest`` does, and the matches without a rating are counted once, over the season's own sheets: each leader's
+whole career used to be read for it, and the page of a big league waited 5 to 9 seconds for its scorers."""
 
 COMPETITION_ROUNDS = """
 SELECT ordinal, round, dates, observed_at, payload_hash, normalizer_version
-  FROM core.season_rounds_latest WHERE competition_season_id = %(cs)s ORDER BY ordinal
+  FROM core.season_rounds
+ WHERE competition_season_id = %(cs)s
+   AND observed_at = (SELECT max(x.observed_at) FROM core.season_rounds x WHERE x.competition_season_id = %(cs)s)
+ ORDER BY ordinal
 """
 
 CURRENT_ROUNDS = """
 SELECT rounds, observed_at FROM core.season_current_round WHERE competition_season_id = %(cs)s
  ORDER BY observed_at DESC LIMIT 1
 """
+
+STAGE_CALENDAR = """
+SELECT (cs.id = %(cs)s) AS now, f.round, f.home_team_id, f.away_team_id, f.status_group
+  FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+ WHERE f.status_group <> 'cancelled'
+   AND (cs.id = %(cs)s OR cs.id = (
+        SELECT p.id FROM core.competition_seasons p JOIN core.competition_seasons mine ON mine.id = %(cs)s
+         WHERE p.competition_id = mine.competition_id AND p.season < mine.season ORDER BY p.season DESC LIMIT 1))
+"""
+"""PM-05-08 (BE-121): every match of the season and of the season before it, by its round - the calendar a league stage has. The same
+matches as ``fbi.ai.packet.STAGE_SQL`` (IA-347), so that «Jornada X de Y» and the chronicle agree on whether a calendar is whole. A
+cancelled match is no part of a calendar."""
 
 REFERENCE_CHECK = """
 SELECT max(checked_at) AS checked_at FROM core.reference_checks WHERE feed = %(feed)s AND target = %(key)s
@@ -638,16 +699,23 @@ SELECT kind, count(*)::int AS total,
 """
 
 CAPTURES = """
+WITH day AS (
+    SELECT count(*) AS n, count(*) FILTER (WHERE captured_at > %(at)s - interval '1 hour') AS last_hour, max(captured_at) AS newest
+      FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '24 hours'
+)
 SELECT
-  (SELECT count(*) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '1 hour') AS prematch_1h,
-  (SELECT count(*) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '24 hours') AS prematch_24h,
-  (SELECT max(captured_at) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '7 days') AS prematch_last,
+  (SELECT last_hour FROM day) AS prematch_1h,
+  (SELECT n FROM day) AS prematch_24h,
+  coalesce((SELECT newest FROM day),
+           (SELECT max(captured_at) FROM market.odds_snapshots WHERE captured_at > %(at)s - interval '7 days')) AS prematch_last,
   (SELECT count(*) FROM market.live_odds_current) AS live_quotes_now,
   (SELECT max(captured_at) FROM market.live_fixture_current) AS live_last,
   (SELECT count(*) FROM market.live_fixture_current
     WHERE captured_at > %(at)s - interval '5 minutes') AS live_priced_now,
-  (SELECT max(finished_at) FROM raw.ingestion_runs
-    WHERE job_type = 'live_odds_capture' AND status = 'completed') AS live_tick_last,
+  coalesce((SELECT max(finished_at) FROM raw.ingestion_runs
+             WHERE job_type = 'live_odds_capture' AND status = 'completed' AND started_at > %(at)s - interval '24 hours'),
+           (SELECT max(finished_at) FROM raw.ingestion_runs
+             WHERE job_type = 'live_odds_capture' AND status = 'completed')) AS live_tick_last,
   (SELECT count(*) FROM core.fixture_live_states WHERE observed_at > %(at)s - interval '24 hours') AS match_states_24h,
   (SELECT max(observed_at) FROM core.fixture_live_states) AS match_states_last,
   (SELECT count(*) FROM core.fixtures WHERE kickoff_at BETWEEN %(at)s AND %(at)s + interval '7 days') AS upcoming_7d,
@@ -657,6 +725,8 @@ SELECT
   (SELECT count(*) FROM models.predictions WHERE created_at > %(at)s - interval '24 hours') AS predictions_24h,
   (SELECT count(*) FROM picks.pick_candidates WHERE evaluated_at > %(at)s - interval '24 hours') AS candidates_24h
 """
+"""UX-369: the prices of the last day are read once (they were read three times, the last one over a week), and the last in-play
+capture is looked for among the runs of the last day: the week and the whole ledger are read only when that day has none."""
 
 RECENT_ERRORS = """
 SELECT id AS run_id, job_type, status, started_at, last_error AS error
@@ -677,6 +747,12 @@ SELECT cs.id, cs.season FROM core.competition_seasons cs
    AND EXISTS (SELECT 1 FROM core.standings s WHERE s.competition_season_id = cs.id)
  ORDER BY cs.season DESC
 """
+
+COMPETITION_ZONE_KEY = """
+SELECT c.provider_league_id, c.country FROM core.competitions c WHERE c.id = %(c)s
+"""
+"""IA-391: what a competition's table zones are read with - the provider's league id (``fbi.ai.context.REVIEWED_ZONES``) and the
+country (its confederation, ``fbi.competitions.confederation``)."""
 
 COMPETITION_TABLE = """
 SELECT s.group_key, s.rank, s.team_id, t.name AS team, t.logo_url AS team_logo, s.played, s.wins, s.draws,

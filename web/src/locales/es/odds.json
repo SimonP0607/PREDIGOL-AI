@@ -121,7 +121,9 @@
     "byBookNote": "Las casas no publican su propia hora: la hora es la de la última lectura de PrediGol de esos partidos."
   },
   "byMatch": {
-    "subtitle": "La mejor cuota de cada selección, entre {count} casas.",
+    "subtitle_one": "La mejor cuota de cada selección, en {count} casa.",
+    "subtitle_other": "La mejor cuota de cada selección, entre {count} casas.",
+    "subtitleNone": "La mejor cuota de cada selección y su casa.",
     "mode": {
       "label": "Ver las cuotas",
       "byMatch": "Por partido",
@@ -157,7 +159,7 @@
     "all": "Todos los partidos",
     "summary": "{count} de {total} partidos con precio",
     "emptyTitle": "Todavía no hay precios en esta ventana",
-    "emptyBody": "Prueba con 48 o 72 horas, o vuelve más tarde: el libro se actualiza solo.",
+    "emptyBody": "Prueba con otro día, o vuelve más tarde: las cuotas se actualizan solas.",
     "noneTitle": "Ningún partido cumple estos filtros",
     "noneBody": "Quita «Solo con valor» o la competición elegida.",
     "more": "Ver más partidos",

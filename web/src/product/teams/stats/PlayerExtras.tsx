@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { localFixed, localInt } from "@/lib/i18n/format";
 import { familyLevel } from "@/product/competitions/model";
 import { competitionApi } from "@/product/competitions/api";
+import { inSentence } from "@/product/shared/availabilityState";
 import { NotOffered, PartialCoverage, ThinSample, UnderReview } from "@/product/shared/Unavailable";
 import { Card } from "@/product/shared/States";
 import { hasValues, playerExtrasView, type ShownFigure } from "./extrasModel";
@@ -116,8 +117,8 @@ export function PlayerExtrasView({
   if (v.state === "no_ofrece")
     return (
       <NotOffered
-        subjects={[t("players.blocks.discipline").toLowerCase()].concat(
-          v.keeper ? [t("players.blocks.underPosts").toLowerCase()] : [],
+        subjects={[inSentence(t("players.blocks.discipline"))].concat(
+          v.keeper ? [inSentence(t("players.blocks.underPosts"))] : [],
         )}
       />
     );
@@ -149,7 +150,7 @@ export function PlayerExtrasView({
           <p className="text-caption text-muted-foreground">{sampleLine}</p>
           {v.goalsPreventedHeld ? (
             <UnderReview
-              subject={t("players.goalsPrevented")}
+              subject={inSentence(t("players.goalsPrevented"))}
               why={t("players.goalsPreventedWhy")}
             />
           ) : null}

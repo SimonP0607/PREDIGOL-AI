@@ -1,0 +1,119 @@
+# Niké liga (provider league 332 «Super Liga», Slovakia), season 2026/27 (provider season 2026).
+# ÚLK competition rules (Rozpis súťaže riadenej ÚLK 2026/2027, part of the SFZ/ÚLK Rozpis 2026/27, pp. 66-85) and the SFZ
+# Súťažný poriadok (version of 01-07-2026), arts. 10, 17, 18. Parameters only; the text is not reproduced.
+# Format (Rozpis ÚLK arts. 12 and 18): 12 clubs, 22 rounds home and away, then a championship group (1st-6th) and a
+# relegation group (7th-12th) of 10 more rounds each (32 rounds in all).
+# Round labels: the provider uses "Regular Season - 1..22" so far this season. The group labels ("Championship Group - 1..10",
+# "Relegation Group - 1..10") are those of 2025/26. The labels of the Conference League play-off and of the baráž are EXPECTED: the
+# first was not played in 2025/26 and the second was filed under league 506 ("Final"). The regular phase is pinned to rounds 1-22 so
+# that a later "Regular Season - 23" (if the provider numbers on) is not taken as regular phase.
+# Version 2 (22-dec-2026): the two groups have the provider's labels of 2025/26 and count the regular phase too (the schema can carry it now).
+schema: competition-rules/1
+league_id: 332
+competition: Niké liga
+country: Slovakia
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["Super Liga"], teams: 12, places: {"1": title, "11": relegation_playoff, "12": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"5": relegation_playoff, "6": relegation}}
+sources:
+  - publisher: Slovenský futbalový zväz / Únia ligových klubov
+    title: Rozpis republikových súťaží riadených SFZ a ÚLK na súťažný ročník 2026/2027 (part Rozpis súťaže riadenej ÚLK, Niké liga)
+    url: https://mediamanager.ws/media/pages/f/futbalsfz.sk/2026/07/rozpis-republikovych-sutazi-riadenych-sfz-a-ulk-2026-27.pdf
+    checked_at: 2026-12-22
+    applies_to: Niké liga 2026/27
+    articles: "ÚLK part: B arts. 12 (a-k), 13, 18, 19"
+    sha256: 5d74389a49ca5a0331b004bf934efbe076719ea038d4d002885a39a625361501
+  - publisher: Slovenský futbalový zväz
+    title: Súťažný poriadok futbalu SFZ (znenie 01-07-2026)
+    url: https://mediamanager.ws/media/pages/f/futbalsfz.sk/2026/07/sutazny-poriadok-sfz-20260701.pdf
+    checked_at: 2026-12-22
+    applies_to: SFZ and ÚLK competitions from 2026/27
+    articles: arts. 10, 17, 18
+    sha256: ec8d830e2fae62df4ce3726ed602063951b3394c732b101a2fe23636ce215fa6
+tournaments:
+  - key: season
+    name: Niké liga 2026/27
+    phases:
+      - key: regular
+        name: Základná časť
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-2]"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: &ranking
+          tiebreakers:
+            - {criterion: h2h_points, note: "SP art. 17(1)(a) / 18(2)(a): points in the matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "SP art. 17(1)(b)"}
+            - goal_difference
+            - goals_for
+            - wins
+            - away_wins
+            - {criterion: official_decision, note: "SP art. 18(2)(f)-(g): more draws, then more away draws (no criterion in the schema); for the winner, a promotion or relegation place still level, a deciding match set by the ÚLK (art. 17(3)-(4): extra time, penalties)"}
+          h2h: {mode: once}
+          note: "SP art. 18(2): the same order during and after the competition."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: nadstavbová skupina o titul}
+          - {kind: next_phase, from: 7, to: 12, target: nadstavbová skupina o udržanie}
+      - key: championship_group
+        name: Nadstavbová časť o titul
+        format: league
+        rounds: ["Championship Group - *", "Championship Round - *"]
+        teams: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [regular]
+        ranking: *ranking
+        zones:
+          - {kind: champion, from: 1, to: 1, target: Majster SR}
+          - {kind: playoff_place, from: 4, to: 6, conditional: true, target: Conference League qualification play-off, note: "Rozpis art. 12(b): only if the Slovak Cup winner finishes 1st-3rd of this group; semi-finals 4th v 7th, 5th v 6th of the final table"}
+        note: "The table counts every league match of the season (SP art. 18(1)): the 22 regular rounds are carried in full, not halved. Label 'Championship Group - N' as the provider used it in 2025/26."
+      - key: relegation_group
+        name: Nadstavbová časť o udržanie
+        format: league
+        rounds: ["Relegation Group - *", "Relegation Round - *"]
+        teams: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [regular]
+        ranking: *ranking
+        zones:
+          - {kind: playoff_place, from: 1, to: 1, conditional: true, target: Conference League qualification play-off, note: "7th of the final table; Rozpis art. 12(b), only if the cup winner finishes 1st-3rd of the championship group"}
+          - {kind: relegation_playoff, from: 5, to: 5, conditional: true, target: two-legged baráž v the 2nd (or 3rd) of the Monacobet liga, note: "11th of the final table; Rozpis arts. 12(f)-(j), 18(b): not played if the second-tier club does not commit to the licensing conditions or a licence decision is not appealed"}
+          - {kind: relegation, from: 6, to: 6, target: Monacobet liga (II. liga), note: "12th of the final table, Rozpis art. 18(b)"}
+        note: "Places 1-6 of this group are 7th-12th of the final table. Points of the regular phase carried in full (SP art. 18(1)). Label 'Relegation Group - N' as the provider used it in 2025/26."
+      - key: conference_playoff
+        name: Kvalifikačné stretnutia o UEFA Európsku Konferenčnú ligu
+        format: knockout
+        rounds: ["Conference League Play-offs*", "Europa Conference League Play-offs*"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Semi-finals 4th v 7th and 5th v 6th of the final table, then a final; home team of the final by the final table (Rozpis art. 12(b), (e); SP art. 17(4))"
+        note: "Played only if the Slovak Cup winner finishes 1st-3rd of the championship group; not played in 2025/26 (the cup winner finished 4th). Label expected, not yet used by the provider."
+      - key: baraz
+        name: Barážový dvojzápas o účasť v Niké lige
+        format: knockout
+        rounds: ["Relegation Play-offs*", "Promotion Play-offs*"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "2nd (or 3rd) of the Monacobet liga at home first, return at the 11th of the Niké liga; away goals do not count (Rozpis art. 12(f), (k))"
+        note: "Rozpis art. 12(f): dates set by the league. In 2025/26 the provider filed this tie under league 506 with the label 'Final' (19 and 23 May 2026), not here. Label expected, not yet used by the provider in this league."
+gaps:
+  - topic: tiebreak
+    reason: "SP art. 18(2)(f)-(g) (more draws, more away draws) have no criterion in the schema; they are folded into the terminal official_decision. The head-to-head is not said to be re-applied to a subset, nor whether in a group it counts the regular-phase matches too: read as every league match between the clubs, as the points are (art. 18(1))."
+  - topic: continental
+    reason: "The number of UEFA places is set by UEFA (Rozpis art. 18(b)); the champion, the cup winner and the Conference League play-off (arts. 12(b)-(d)) give them. Not coded beyond the conditional play-off places."
+  - topic: relegation
+    reason: "Whether the baráž is played depends on the licensing commitments of the second-tier clubs and on licence decisions (Rozpis art. 12(g)-(j)); never certified from the table."

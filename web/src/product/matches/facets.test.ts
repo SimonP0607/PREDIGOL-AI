@@ -62,6 +62,34 @@ describe("country, category and team (REVIEW points 3 and 11)", () => {
     ]);
   });
 
+  test("a country is one option, with its code stored or not, in the reader's language (UX-351)", () => {
+    // production, 21-dic: «England (1)» beside «Inglaterra (1)», «Saudi-Arabia (3)» beside «Arabia Saudí (2)», «India» twice
+    const bare = { competition: comp({ id: 277, country: "England", country_code: null }) };
+    const opts = countryOptions(
+      [
+        bare,
+        { competition: comp({ country: "England", country_code: "GB-ENG" }) },
+        { competition: comp({ country: "Saudi-Arabia", country_code: "SA" }) },
+        { competition: comp({ country: "Saudi-Arabia", country_code: null }) },
+        { competition: comp({ country: "India", country_code: null }) },
+        { competition: comp({ country: "India", country_code: "IN" }) },
+        { competition: comp({ country: "Nowhereland", country_code: null }) },
+      ],
+      "es",
+      "Internacional",
+    );
+    expect(opts.map((o) => [o.key, o.label, o.count])).toEqual([
+      ["SA", "Arabia Saudí", 2],
+      ["IN", "India", 2],
+      ["GB-ENG", "Inglaterra", 2],
+      ["nowhereland", "Nowhereland", 1],
+    ]);
+    const m = { ...bare, home: { name: "Redditch United" }, away: { name: "Worcester City" } };
+    const f = { country: "GB-ENG", category: null, competition: null, query: "" };
+    expect(inFacets(m as never, f)).toBe(true);
+    expect(inFacets(m as never, { ...f, country: null, query: "inglaterra" })).toBe(true);
+  });
+
   test("the team search reads team names only, without accents", () => {
     const m = { home: { name: "Atlético Nacional" }, away: { name: "Millonarios" } } as never;
     expect(matchesTeam(m, "atletico nac")).toBe(true);

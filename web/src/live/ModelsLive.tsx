@@ -4,7 +4,7 @@
  * betting performance are separate panels, and the betting one is labelled
  * hypothetical because it is a backtest simulation, not a record of bets.
  */
-import { t } from "@/lib/i18n";
+import { t } from "./texts/research";
 import { useMemo, useState } from "react";
 import {
   CartesianGrid,
@@ -827,7 +827,7 @@ function ProtocolView({
   const uncovered = Object.entries(bt.coverage?.uncovered ?? {});
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <div>
+      <div className="min-w-0">
         <div className="mb-1 text-label text-subtle-foreground">
           {t("research.models.protocol.lineage")}
         </div>
@@ -857,7 +857,7 @@ function ProtocolView({
           value={`${localFixed(Number(bt.accuracy_pct), 1)}%`}
         />
       </div>
-      <div>
+      <div className="min-w-0">
         <div className="mb-1 text-label text-subtle-foreground">
           {t("research.models.protocol.coverage")}
         </div>

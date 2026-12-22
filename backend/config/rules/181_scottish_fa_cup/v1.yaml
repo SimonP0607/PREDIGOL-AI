@@ -1,0 +1,128 @@
+# Scottish Cup (provider league 181, named "FA Cup" there), season 2026/27: the Scottish Gas Men's Scottish Cup. Scottish FA, Rules of the
+# Scottish Football Association Challenge Cup Competition 2026-27 and Format & Composition 2026-27, both linked from its page "Format,
+# Rules & Dates" on 21-12-2026. Parameters only; the text is not reproduced.
+# Every tie is one match: extra time, then penalties, in every round; a drawn match is never replayed (rule 21).
+# The provider's labels (21-12-2026): "1st Round" = Round One, "Round of 128" = Round Two (40 clubs), "Round of 64" = Round Three (40
+# clubs), "Round of 32" = Round Four. Its 90 teams match the clubs in by Round Three (60 + 10 + 20). The labels of the later rounds are the
+# ones expected.
+# The rules give no points per result: the schema's default is not used by any phase.
+schema: competition-rules/1
+league_id: 181
+competition: FA Cup
+country: Scotland
+version: 1
+seasons: [2026]
+sources:
+  - publisher: The Scottish Football Association Ltd
+    title: Rules of the Scottish Football Association Challenge Cup Competition (Men's Scottish Cup Rules 2026-27)
+    url: https://assets.ctfassets.net/qu0slcxvbwp6/4TZlz8yWaTibtBRSUk8Ai0/48f87db2a4679b5ad04a0039fe8683a5/Men-s_Scottish_Cup_Rules_2026-27.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: rules 2.1, 6, 8, 9, 10, 16, 19.4-19.5, 20, 21
+    sha256: 339c4b4742aac930deebf7225a6f675ab89cd687fbce6ffaae1453712fdc03ea
+  - publisher: The Scottish Football Association Ltd
+    title: Scottish Cup Competition 2026-27, Format & Composition
+    url: https://assets.ctfassets.net/qu0slcxvbwp6/1BfTz9IMRE7ckhocCF5TOj/6e33387a50a820f4f86c4c1eecb10659/2026-27_Scottish_Cup_Format___Composition.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (clubs and date of each round)
+    sha256: 990f21dfd836147a74bb3c2fc1f0f780ee67a97aa5c6fde5b5ae2d7a71286113
+tournaments:
+  - key: cup
+    name: Scottish Cup 2026/27
+    note: "The club drawn first is at home (rules 2.1, 10.1), except in the semi-finals and the final, whose venues the Scottish FA Board sets (10.2). The matches 'replayed' in rule 20 are postponed or abandoned ones."
+    phases:
+      - key: round_one
+        name: Round One
+        format: knockout
+        rounds: ["1st Round"]
+        teams: 60
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 10 winners of the preliminary rounds, 18 Highland League clubs and 32 Lowland League clubs (16 East, 16 West); open draw (rules 8.2, 9.2)"
+        note: "Rule 21.1: two periods of 15 minutes, then penalties. 30 ties, 3 October 2026."
+      - key: round_two
+        name: Round Two
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 40
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 30 winners and the 10 League Two clubs; open draw (rules 8.3, 9.3)"
+        note: "Rule 21.1. The provider's label says 128; the round has 40 clubs. 24 October 2026."
+      - key: round_three
+        name: Round Three
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 40
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 20 winners, the 10 League One clubs and the 10 Championship clubs; open draw (rules 8.4, 9.4)"
+        note: "Rule 21.1. The provider's label says 64; the round has 40 clubs. 28 November 2026."
+      - key: round_four
+        name: Round Four
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 20 winners and the 12 Premiership clubs; open draw (rule 9.5)"
+        note: "Rule 21.1. 16 January 2027."
+      - key: round_five
+        name: Round Five
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "open draw (rule 9.5)"
+        note: "Rule 21.1. Label expected, not yet used by the provider. 6 February 2027."
+      - key: quarter_finals
+        name: Quarter-Finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "open draw (rule 9.5)"
+        note: "Rule 21.1. Label expected, not yet used by the provider. 6 March 2027."
+      - key: semi_finals
+        name: Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "open draw (rule 9.5); venues set by the Scottish FA Board (10.2)"
+        note: "Rule 21.2. Label expected, not yet used by the provider. 17-18 April 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the winner of the semi-final drawn first is the home club (19.5); venue set by the Scottish FA Board (10.2)"
+        note: "Rule 21.3. Label expected, not yet used by the provider. 22 May 2027."
+gaps:
+  - topic: format
+    reason: "The three preliminary rounds (45, 40 and 20 clubs, August and September 2026; rules 8.1, 9.1) are not coded: the provider's season starts with Round One."
+  - topic: seeding
+    reason: "Each round is an open draw after the previous one (rule 9): there is no bracket, so no pairing is known before its draw."
+  - topic: continental
+    reason: "The rules read do not state the UEFA place of the winner; not coded."

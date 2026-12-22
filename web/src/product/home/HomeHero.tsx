@@ -7,6 +7,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { t } from "@/lib/i18n";
+import { formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import type { DailyBoard } from "@/lib/api/v1/types_records";
@@ -82,7 +83,16 @@ export function heroFigures(f: HeroFacts): HeroFigure[] {
   return out;
 }
 
-export function HomeHero({ facts, className }: { facts: HeroFacts; className?: string }) {
+export function HomeHero({
+  facts,
+  updatedAt,
+  className,
+}: {
+  facts: HeroFacts;
+  /** When the day was read (lámina I01: «Actualizado 17:18» at the card's corner; plan UX, A9). */
+  updatedAt?: number | undefined;
+  className?: string;
+}) {
   const line = heroLine(facts);
   const figures = heroFigures(facts);
   const none = facts.picks === 0;
@@ -108,6 +118,14 @@ export function HomeHero({ facts, className }: { facts: HeroFacts; className?: s
           <p className="flex flex-wrap items-center gap-2 text-overline text-primary">
             {t("home.hero.overline")}
             {facts.evaluation ? <ShadowBadge compact /> : null}
+            {updatedAt ? (
+              <span
+                className="ml-auto text-caption normal-case tracking-normal text-muted-foreground"
+                data-testid="home-hero-updated"
+              >
+                {t("home.hero.updated", { time: formatTime(updatedAt) })}
+              </span>
+            ) : null}
           </p>
           <p className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]">
             {none ? (

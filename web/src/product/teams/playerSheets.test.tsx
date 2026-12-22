@@ -1,0 +1,717 @@
+/**
+ * Módulo de Jugadores, fase 2 with the sheets of fase 0 (UX-335; láminas J02 a J04 aprobadas por el dueño el 18-dic):
+ * the model of `player-matches-v1` (BE-126) and the blocks drawn from it - Partidos with the sheet that opens, Estadísticas
+ * in total, per match and per 90 with its families and splits, and the shots of «Temporada».
+ */
+import { describe, expect, test } from "bun:test";
+import type {
+  MatchFigures,
+  PlayerMatchesOut,
+  SheetMatch,
+  SheetSplit,
+  SplitFigure,
+  SplitKey,
+} from "@/lib/api/v1/types_playermatches";
+import type { PlayerDetail } from "@/lib/api/v1/types_center";
+import { setLocale } from "@/lib/i18n";
+import { renderPage } from "@/product/match/phaseFixtures";
+import {
+  detailLines,
+  divisionRows,
+  familiesFor,
+  familyCells,
+  scoreLine,
+  sheetSum,
+  splitOf,
+  startsIn,
+  venueMatches,
+} from "./playerSheet";
+import { PlayerPage } from "./PlayerPage";
+import { SheetMatches, SheetStats } from "./SheetBlocks";
+
+setLocale("es");
+
+const figs = (o: Partial<MatchFigures> = {}): MatchFigures => ({
+  goals: 0,
+  assists: 0,
+  shots_total: 0,
+  shots_on_target: 0,
+  passes_total: 20,
+  passes_key: 0,
+  passes_accurate: 15,
+  tackles: 0,
+  blocks: 0,
+  interceptions: 0,
+  duels_total: 5,
+  duels_won: 2,
+  dribbles_attempts: 1,
+  dribbles_success: 0,
+  dribbled_past: 0,
+  fouls_drawn: 0,
+  fouls_committed: 0,
+  yellow_cards: 0,
+  red_cards: 0,
+  offsides: null,
+  saves: null,
+  goals_conceded: null,
+  penalties_scored: 0,
+  penalties_missed: 0,
+  penalties_won: 0,
+  penalties_committed: 0,
+  penalties_saved: null,
+  ...o,
+});
+
+const NONE: MatchFigures = Object.fromEntries(
+  Object.keys(figs()).map((k) => [k, null]),
+) as unknown as MatchFigures;
+
+function match(
+  id: number,
+  day: string,
+  venue: "home" | "away",
+  gf: number,
+  ga: number,
+  started: boolean,
+  minutes: number,
+  rating: number | null,
+  f: MatchFigures,
+  detailed = true,
+): SheetMatch {
+  return {
+    fixture_id: id,
+    kickoff_at: `2026-${day}T15:00:00Z`,
+    team: { id: 50, name: "Manchester City", provider_team_id: 50 },
+    opponent: { id: 100 + id, name: `Rival ${id}`, provider_team_id: 100 + id },
+    venue,
+    goals_for: gf,
+    goals_against: ga,
+    result: gf > ga ? "W" : gf === ga ? "D" : "L",
+    started,
+    minutes,
+    captain: false,
+    rating,
+    detailed,
+    figures: f,
+  };
+}
+
+const THREE: SheetMatch[] = [
+  match(
+    3,
+    "12-14",
+    "away",
+    2,
+    0,
+    true,
+    90,
+    6.9,
+    figs({
+      goals: 1,
+      shots_total: 3,
+      shots_on_target: 1,
+      passes_total: 21,
+      passes_accurate: 16,
+      dribbles_attempts: 3,
+      dribbles_success: 2,
+      duels_total: 15,
+      duels_won: 7,
+    }),
+  ),
+  match(2, "12-07", "home", 1, 1, false, 24, 6.4, figs({ assists: 1, shots_total: 1 })),
+  match(1, "11-30", "home", 0, 1, true, 136 - 90, null, NONE, false),
+];
+
+function fig(key: string, total: number | null, per90: number | null, short = false): SplitFigure {
+  return {
+    key,
+    total,
+    matches_with_data: 19,
+    minutes_with_data: 1512,
+    per_match: total === null ? null : Math.round((total / 19) * 1000) / 1000,
+    per90,
+    short_sample: short,
+  };
+}
+
+const SEASON_FIGURES: SplitFigure[] = [
+  fig("goals", 9, 0.54),
+  fig("shots_total", 52, 3.1),
+  fig("shots_on_target", 24, 1.43),
+  fig("assists", 4, 0.24),
+  fig("passes_key", 17, 1.01),
+  fig("passes_total", 412, 24.5),
+  fig("dribbles_success", 14, 0.83),
+  fig("duels_won", 82, 4.9),
+  fig("fouls_drawn", 29, 1.73),
+  fig("tackles", 9, 0.54),
+  fig("interceptions", 4, 0.24),
+  fig("blocks", 3, 0.18),
+  fig("fouls_committed", 21, 1.25),
+  fig("offsides", null, null),
+  fig("yellow_cards", 3, 0.18),
+  fig("red_cards", 0, 0),
+  fig("penalties_scored", 2, 0.12),
+  fig("penalties_missed", 0, 0),
+  fig("penalties_won", 1, 0.06),
+  fig("saves", null, null),
+  fig("goals_conceded", null, null),
+  fig("penalties_saved", null, null),
+];
+
+function split(key: SplitKey, matches: number, minutes: number, short: boolean): SheetSplit {
+  if (key === "season")
+    return {
+      key,
+      matches,
+      minutes,
+      figures: SEASON_FIGURES,
+      ratios: [
+        {
+          key: "shots_on_target_pct",
+          value: 46.2,
+          numerator: 24,
+          denominator: 52,
+          matches_with_data: 19,
+        },
+        {
+          key: "conversion_pct",
+          value: 17.3,
+          numerator: 9,
+          denominator: 52,
+          matches_with_data: 19,
+        },
+        {
+          key: "pass_accuracy_pct",
+          value: 74,
+          numerator: 305,
+          denominator: 412,
+          matches_with_data: 19,
+        },
+        {
+          key: "duels_won_pct",
+          value: 41.8,
+          numerator: 82,
+          denominator: 196,
+          matches_with_data: 19,
+        },
+        {
+          key: "dribbles_success_pct",
+          value: 45.2,
+          numerator: 14,
+          denominator: 31,
+          matches_with_data: 19,
+        },
+        { key: "save_pct", value: null, numerator: 0, denominator: 0, matches_with_data: 0 },
+      ],
+    };
+  return {
+    key,
+    matches,
+    minutes,
+    figures: [
+      fig("shots_total", 30, 3.33, short),
+      fig("shots_on_target", 15, 1.66, short),
+      fig("goals", 6, 0.67, short),
+    ],
+    ratios: [],
+  };
+}
+
+function sheet(matches: SheetMatch[], over: Partial<PlayerMatchesOut> = {}): PlayerMatchesOut {
+  return {
+    version: "player-matches-v1",
+    player_id: 4168,
+    player_name: "E. Haaland",
+    competition: { id: 39, name: "Premier League", country: "England" },
+    season: 2026,
+    choices: [
+      {
+        competition: { id: 39, name: "Premier League", country: "England" },
+        season: 2026,
+        matches: 19,
+        minutes: 1512,
+      },
+      {
+        competition: { id: 2, name: "UEFA Champions League", country: "World" },
+        season: 2026,
+        matches: 6,
+        minutes: 520,
+      },
+    ],
+    matches,
+    splits: [
+      split("season", 19, 1512, false),
+      split("last5", 5, 363, true),
+      split("last10", 10, 790, false),
+      split("home", 10, 812, false),
+      split("away", 9, 700, false),
+      split("starter", 16, 1427, false),
+      split("bench", 3, 85, true),
+    ],
+    min_minutes: 450,
+    rule: "Una cifra que el proveedor deja vacía en un partido con estadísticas por jugador cuenta como 0.",
+    rating_label: "Valoración del proveedor, de 1 a 10.",
+    source: "Datos del proveedor.",
+    ...over,
+  };
+}
+
+/**
+ * The answers in the cache: one competition season (the API's default) and `scope=all` (BE-133). Without `all`, the second
+ * answers like an API before BE-133, which ignores `scope` and gives the same competition season.
+ */
+const seed =
+  (out: PlayerMatchesOut | null, all?: PlayerMatchesOut) =>
+  (c: import("@tanstack/react-query").QueryClient) => {
+    c.setQueryData(["auth", "me"], { id: 1, role: "USER", profiles: true });
+    if (out) {
+      c.setQueryData(["v1", "player-matches", "4168", null, null], { status: "ok", data: out });
+      c.setQueryData(["v1", "player-matches-all", "4168", 20], { status: "ok", data: all ?? out });
+    }
+  };
+
+/** BE-133's answer: his latest matches of every competition, each naming its own. */
+function everyCompetition(): PlayerMatchesOut {
+  const cl = { id: 2, name: "UEFA Champions League", country: "World" };
+  const pl = { id: 39, name: "Premier League", country: "England" };
+  return sheet(
+    THREE.map((m, i) => ({ ...m, competition: i === 1 ? cl : pl, season: 2026 })),
+    {
+      scope: "all",
+      competition: null,
+      season: null,
+      splits: [split("last5", 3, 160, true), split("last10", 3, 160, true)],
+    },
+  );
+}
+
+describe("UX-335 · the sheets' model", () => {
+  test("venue, sums that never turn an unmeasured figure into 0, the score as the fixture reads, starts by window", () => {
+    expect(venueMatches(THREE, "home").map((m) => m.fixture_id)).toEqual([2, 1]);
+    expect(sheetSum(THREE)).toEqual({
+      matches: 3,
+      minutes: 160,
+      goals: 1,
+      assists: 1,
+      shots: 4,
+      onTarget: 1,
+      saves: null,
+      conceded: null,
+      cleanSheets: 0,
+    });
+    expect(sheetSum([THREE[2]!]).shots).toBeNull();
+    expect(scoreLine(THREE[0]!)).toEqual({
+      home: "Rival 3",
+      away: "Manchester City",
+      score: "0 – 2",
+    });
+    expect(startsIn(sheet(THREE), "last5")).toBe(2);
+  });
+
+  test("a family keeps only what the split measures; cards and penalties stay in total; a goalkeeper sees his own", () => {
+    const s = splitOf(sheet(THREE), "season")!;
+    const [attack, , , , discipline, penalties] = familiesFor("Attacker");
+    const a = familyCells(s, attack!, "p90");
+    expect(a.map((c) => c.cell.key)).toEqual([
+      "goals",
+      "shots_total",
+      "shots_on_target",
+      "shots_on_target_pct",
+      "conversion_pct",
+    ]);
+    expect(a[0]).toMatchObject({ value: 0.54, total: 9, short: false });
+    expect(a[3]).toMatchObject({ value: 46.2, of: { numerator: 24, denominator: 52 } });
+    const d = familyCells(s, discipline!, "p90");
+    expect(d.map((c) => c.cell.key)).toEqual(["fouls_committed", "yellow_cards", "red_cards"]);
+    expect(d[1]).toMatchObject({ value: 3, total: null });
+    expect(familyCells(s, penalties!, "match")[0]).toMatchObject({
+      value: 2,
+      of: { numerator: 2, denominator: 2 },
+    });
+    expect(familiesFor("Goalkeeper").map((f) => f.key)).toEqual([
+      "goalkeeping",
+      "creation",
+      "discipline",
+    ]);
+    expect(divisionRows(sheet(THREE)).map((r) => r.key)).toEqual([
+      "home",
+      "away",
+      "starter",
+      "bench",
+      "last5",
+      "last10",
+    ]);
+  });
+
+  test("the sheet that opens: passes with their accuracy, dribbles and duels as «a of b», only what was measured", () => {
+    const lines = detailLines(THREE[0]!);
+    expect(lines.find((l) => l.key === "passes_total")).toEqual({
+      key: "passes_total",
+      value: 21,
+      accuracy: 76,
+    });
+    expect(lines.find((l) => l.key === "dribbles_success")).toEqual({
+      key: "dribbles_success",
+      value: 2,
+      of: 3,
+    });
+    expect(lines.some((l) => l.key === "offsides")).toBe(false);
+    expect(detailLines(THREE[2]!)).toEqual([]);
+  });
+
+  test("a player's goalkeeping figures read 0 since BE-125 (seen in Haaland on 19-dic): left out, a goalkeeper keeps them", () => {
+    const m = {
+      ...THREE[0]!,
+      figures: { ...THREE[0]!.figures, saves: 0, goals_conceded: 0, penalties_saved: 0 },
+    };
+    const keys = (position: Parameters<typeof detailLines>[1]) =>
+      detailLines(m, position).map((l) => l.key);
+    for (const k of ["saves", "goals_conceded", "penalties_saved"] as const) {
+      expect(keys("Attacker")).not.toContain(k);
+      expect(keys(null)).not.toContain(k);
+      expect(keys("Goalkeeper")).toContain(k);
+    }
+    // a player who did keep goal: his saves show
+    const keeping = { ...m, figures: { ...m.figures, saves: 2 } };
+    expect(detailLines(keeping, "Defender").map((l) => l.key)).toContain("saves");
+  });
+});
+
+describe("UX-335 · lámina J03, Partidos", () => {
+  test("the list and the table: result, the score as played, minutes, goals and shots, the rating; nothing open", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={<p>LISTA ANTERIOR</p>} />,
+      seed(sheet(THREE)),
+    );
+    expect(html).not.toContain("LISTA ANTERIOR");
+    expect(html).toContain('data-testid="sheet-pick"');
+    expect(html).toContain("UEFA Champions League · 2026");
+    expect(html).toContain('data-testid="sheet-venue"');
+    expect(html).toContain("3 partidos · 160 minutos · 1 gol · 1 asistencia · 4 tiros, 1 a puerta");
+    expect(html).toContain("Rival 3 0 – 2 Manchester City");
+    expect(html).toContain("90′ · 1 gol · 3 tiros, 1 a puerta");
+    expect(html).toContain("24′ desde el banquillo · 1 asistencia · 1 tiro, 0 a puerta");
+    expect(html).toContain("Victoria");
+    expect(html).toContain("Derrota");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('data-testid="sheet-detail"');
+    for (const head of ["Tiros", "A puerta", "Pases clave", "Regates", "Faltas rec.", "Tarj."])
+      expect(html).toContain(head);
+    expect(html).not.toContain("Paradas");
+    expect(html).not.toContain('data-testid="sheet-more"');
+  });
+
+  test("the selector: a name that two competitions share carries its country, two seasons of one do not", async () => {
+    const pl = { id: 39, name: "Premier League", country: "England" };
+    const seasons = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+      seed(
+        sheet(THREE, {
+          choices: [
+            { competition: pl, season: 2026, matches: 19, minutes: 1512 },
+            { competition: pl, season: 2025, matches: 31, minutes: 2600 },
+          ],
+        }),
+      ),
+    );
+    expect(seasons).toContain("Premier League · 2025");
+    expect(seasons).not.toContain("(Inglaterra)");
+    const two = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+      seed(
+        sheet(THREE, {
+          choices: [
+            { competition: pl, season: 2026, matches: 19, minutes: 1512 },
+            {
+              competition: { id: 999, name: "Premier League", country: "Canada" },
+              season: 2026,
+              matches: 3,
+              minutes: 200,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(two).toContain("Premier League (Inglaterra) · 2026");
+    expect(two).toContain("Premier League (Canadá) · 2026");
+  });
+
+  test("an open match: every measured figure, how he played and the link; a match without player figures says so", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} initialOpen={[3, 1]} />,
+      seed(sheet(THREE)),
+    );
+    expect(html).toContain('data-testid="sheet-detail"');
+    expect(html).toContain("21 · 76");
+    expect(html).toContain("2 de 3");
+    expect(html).toContain("7 de 15");
+    expect(html).toContain("Duelos ganados");
+    expect(html).not.toContain("Fueras de juego");
+    expect(html).toContain('href="/matches/3"');
+    expect(html).toContain("Ver el partido");
+    expect(html).toContain("Titular · Cifras del proveedor al terminar el partido.");
+    expect(html).toContain(">Minutos<");
+    expect(html).toContain(
+      "El proveedor no dio cifras por jugador de este partido: solo los minutos.",
+    );
+  });
+
+  test("by venue, ten at first with a button for the rest, a goalkeeper's columns, the old list without sheets", async () => {
+    const home = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} initialVenue="home" />,
+      seed(sheet(THREE)),
+    );
+    expect(home).toContain("2 partidos · 70 minutos");
+    expect(home).not.toContain("Rival 3 0 – 2");
+    const twelve = Array.from({ length: 12 }, (_, i) =>
+      match(20 + i, `10-${String(10 + i).padStart(2, "0")}`, "home", 1, 0, true, 90, 7, figs()),
+    );
+    const many = await renderPage(
+      <SheetMatches playerId="4168" position="Goalkeeper" fallback={null} />,
+      seed(sheet(twelve)),
+    );
+    expect(many).toContain("Ver 2 partidos más");
+    expect(many).toContain("Paradas");
+    expect(many).toContain("Encajados");
+    expect(many).not.toContain("Pases clave");
+    expect((many.match(/data-testid="sheet-list"/g) ?? []).length).toBe(1);
+    const none = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={<p>LISTA ANTERIOR</p>} />,
+      seed(sheet([])),
+    );
+    expect(none).toContain("LISTA ANTERIOR");
+  });
+});
+
+describe("UX-335 · lámina J04, Estadísticas", () => {
+  test("per 90 by default: the families of a forward, the total under each rate, percentages with their terms", async () => {
+    const html = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" />,
+      seed(sheet(THREE)),
+    );
+    expect(html).toContain('data-testid="sheet-mode"');
+    expect(html).toContain('data-testid="sheet-window"');
+    expect(html).toContain("19 partidos · 1512 minutos · 2 de titular");
+    for (const family of [
+      "Ataque",
+      "Creación",
+      "Regate y duelos",
+      "Defensa",
+      "Disciplina",
+      "Penaltis",
+    ])
+      expect(html).toContain(family);
+    expect(html).not.toContain("Portería");
+    expect(html).toContain("0,54");
+    expect(html).toContain("9 en total");
+    expect(html).toContain("46\u00a0%");
+    expect(html).toContain("24 de 52");
+    expect(html).toContain("0,17");
+    expect(html).toContain("9 de 52");
+    expect(html).toContain("14 de 31");
+    expect(html).toContain("3 en total");
+    expect(html).not.toContain("Fueras de juego");
+    expect(html).toContain("Cifra grande: por 90 minutos");
+    expect(html).toContain("Una cifra que el proveedor deja vacía");
+  });
+
+  test("the splits: their order, minutes and per 90, the short samples in grey", async () => {
+    const html = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" />,
+      seed(sheet(THREE)),
+    );
+    const at = (s: string) => html.indexOf(s, html.indexOf('data-testid="sheet-divisions"'));
+    expect(at("Local")).toBeLessThan(at("Visitante"));
+    expect(at("Visitante")).toBeLessThan(at("Titular"));
+    expect(at("Titular")).toBeLessThan(at("Desde el banquillo"));
+    expect(at("Desde el banquillo")).toBeLessThan(at("Últimos 10"));
+    expect(html).toContain("3 partidos · muestra corta");
+    expect(html).toContain('data-short="1"');
+    expect(html).toContain("3,33");
+    expect(html).toContain("Con menos de 450 minutos");
+  });
+
+  test("in total, for the last 5; a goalkeeper; a league without player figures", async () => {
+    const total = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" initialMode="total" initialWindow="last5" />,
+      seed(sheet(THREE)),
+    );
+    expect(total).toContain("5 partidos · 363 minutos · 2 de titular");
+    expect(total).toContain("Cada cifra es la suma de los partidos elegidos.");
+    const keeper = await renderPage(
+      <SheetStats playerId="4168" position="Goalkeeper" />,
+      seed(sheet(THREE)),
+    );
+    expect(keeper).not.toContain("Ataque");
+    expect(keeper).toContain("Creación");
+    const empty = sheet(THREE);
+    empty.splits = empty.splits.map((s) => ({
+      ...s,
+      figures: s.figures.map((f) => ({ ...f, total: null, per_match: null, per90: null })),
+      ratios: s.ratios.map((r) => ({ ...r, value: null })),
+    }));
+    const none = await renderPage(<SheetStats playerId="4168" position="Attacker" />, seed(empty));
+    expect(none).toContain("El proveedor no da cifras por jugador en esta competición");
+  });
+
+  test("English", async () => {
+    setLocale("en");
+    try {
+      const html = await renderPage(
+        <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+        seed(sheet(THREE)),
+      );
+      expect(html).toContain("90′ · 1 goal · 3 shots, 1 on target");
+      const stats = await renderPage(
+        <SheetStats playerId="4168" position="Attacker" />,
+        seed(sheet(THREE)),
+      );
+      expect(stats).toContain("Per 90");
+      expect(stats).toContain("Dribbles and duels");
+    } finally {
+      setLocale("es");
+    }
+  });
+});
+
+describe("UX-335 · lámina J02, «Temporada» with his shots", () => {
+  const detail = {
+    player: {
+      id: 4168,
+      name: "E. Haaland",
+      position: "F",
+      nationality: "Norway",
+      birth_date: "2000-07-21",
+      team: "Manchester City",
+      team_id: 50,
+      team_logo: null,
+      national_team: null,
+    },
+    height_cm: 195,
+    seasons: {
+      status: "ok",
+      data: [
+        {
+          competition: "Premier League",
+          season: 2026,
+          team: "Manchester City",
+          apps: 15,
+          starts: 15,
+          minutes: 1340,
+          goals: 13,
+          assists: 0,
+          yellow_cards: 1,
+          red_cards: 0,
+          avg_rating: "7.5",
+        },
+      ],
+      reason: null,
+    },
+    matches: { status: "ok", data: [], reason: null },
+    club_history: { status: "ok", data: [], reason: null },
+    transfers: { status: "ok", data: [], reason: null },
+    trophies: { status: "ok", data: [], reason: null },
+    national_caps: { status: "ok", data: [], reason: null },
+  } as unknown as PlayerDetail;
+
+  test("eight figures when that season has its sheets, six when it has none", async () => {
+    const withSheet = await renderPage(<PlayerPage playerId="4168" />, (c) => {
+      seed(sheet(THREE))(c);
+      c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
+    });
+    expect(withSheet).toContain('data-testid="player-season-figures"');
+    expect(withSheet).toContain("tiros");
+    expect(withSheet).toContain("a puerta");
+    expect(withSheet).toContain(">52<");
+    expect(withSheet).toContain("grid-cols-4");
+    const without = await renderPage(<PlayerPage playerId="4168" />, (c) => {
+      seed(
+        sheet(THREE, { competition: { id: 2, name: "UEFA Champions League", country: "World" } }),
+      )(c);
+      c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
+    });
+    expect(without).toContain('data-testid="player-season-figures"');
+    expect(without).not.toContain(">tiros<");
+  });
+});
+
+describe("UX-335 · BE-133, every competition", () => {
+  test("Partidos opens on «Todas las competiciones»: each match names its competition", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+      seed(sheet(THREE), everyCompetition()),
+    );
+    expect(html).toContain("Todas las competiciones · últimos 20");
+    expect(html).toMatch(/<option value="all" selected="">/);
+    expect(html).toContain("UEFA Champions League · Local");
+    expect(html).toContain("Premier League · Visitante");
+    expect(html).toContain("3 partidos · 160 minutos");
+  });
+
+  test("an API before BE-133 answers one competition season: the list shows it as such", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+      seed(sheet(THREE)),
+    );
+    expect(html).not.toMatch(/<option value="all" selected="">/);
+    expect(html).toMatch(/<option value="39:2026" selected="">/);
+    expect(html).not.toContain("Premier League · Visitante");
+  });
+
+  test("the form of the Resumen with his shots across competitions; without BE-133, the form it had", async () => {
+    const detail = {
+      player: {
+        id: 4168,
+        name: "E. Haaland",
+        position: "F",
+        nationality: "Norway",
+        birth_date: "2000-07-21",
+        team: "Manchester City",
+        team_id: 50,
+        team_logo: null,
+        national_team: null,
+      },
+      height_cm: 195,
+      seasons: { status: "ok", data: [], reason: null },
+      matches: {
+        status: "ok",
+        reason: null,
+        data: [
+          {
+            fixture_id: 3,
+            kickoff_at: "2026-12-14T15:00:00Z",
+            competition: "Premier League",
+            team: "Manchester City",
+            opponent: "Rival 3",
+            minutes: 90,
+            rating: "6.9",
+            goals: 1,
+            assists: 0,
+            substitute: false,
+          },
+        ],
+      },
+      club_history: { status: "ok", data: [], reason: null },
+      transfers: { status: "ok", data: [], reason: null },
+      trophies: { status: "ok", data: [], reason: null },
+      national_caps: { status: "ok", data: [], reason: null },
+    } as unknown as PlayerDetail;
+    const withShots = await renderPage(<PlayerPage playerId="4168" />, (c) => {
+      seed(sheet(THREE), everyCompetition())(c);
+      c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
+    });
+    expect(withShots).toContain('data-testid="player-form-shots"');
+    expect(withShots).not.toContain('data-testid="player-form-chart"');
+    expect(withShots).toContain(
+      "Todas las competiciones · 160 minutos · titular en 2 de 3 · 1 gol · 4 tiros, 1 a puerta",
+    );
+    expect(withShots).toContain("A puerta");
+    const before = await renderPage(<PlayerPage playerId="4168" />, (c) => {
+      seed(sheet(THREE))(c);
+      c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
+    });
+    expect(before).toContain('data-testid="player-form-chart"');
+    expect(before).not.toContain('data-testid="player-form-shots"');
+  });
+});

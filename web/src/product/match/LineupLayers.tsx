@@ -26,7 +26,7 @@ import {
   type LayerFigures,
 } from "./layers";
 import { fmtDecimal } from "./model";
-import { Pitch } from "./Pitch";
+import { Pitch, type CardOf } from "./Pitch";
 import { t } from "./stats/matchvizText";
 
 function cardsText(f: LayerFigures): string {
@@ -43,6 +43,7 @@ export function LineupLayers({
   players,
   events,
   ratings,
+  cardOf,
 }: {
   home: TeamLineup;
   away: TeamLineup;
@@ -50,6 +51,8 @@ export function LineupLayers({
   players: readonly PlayerLine[];
   events: readonly MatchEvent[] | null;
   ratings: Map<number, number>;
+  /** Each marker opens his card (UX-345). */
+  cardOf?: CardOf | undefined;
 }) {
   const [layer, setLayer] = useState<Layer>("rating");
   const [side, setSide] = useState<Side>("home");
@@ -97,6 +100,7 @@ export function LineupLayers({
             teams={teams}
             ratings={ratings}
             badgeOf={(p, s) => layerBadge(layer, figures.get(p.provider_player_id), best[s], words)}
+            cardOf={cardOf}
           />
         </div>
         {layer === "rating" ? (

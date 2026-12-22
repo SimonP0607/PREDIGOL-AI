@@ -104,8 +104,9 @@ export function TrendMatrix({
 /** One frequency with its Wilson interval: the light span is the interval, the dot the observed share. */
 export function WilsonRow({ label, row }: { label: string; row: TrendRow }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto] items-center gap-2 text-small">
-      <span className="truncate text-foreground-soft">{label}</span>
+    // the same columns in every row, so the bars line up; the name whole, on two lines if it needs them
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)_7.25rem] items-center gap-2 text-small sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)_7.25rem]">
+      <span className="leading-snug text-foreground-soft">{label}</span>
       <span className="relative h-3 rounded-full bg-elevated" aria-hidden>
         <span
           className="absolute inset-y-0 rounded-full bg-primary-soft"
@@ -119,7 +120,7 @@ export function WilsonRow({ label, row }: { label: string; row: TrendRow }) {
           style={{ left: `${row.pct}%` }}
         />
       </span>
-      <span className="numeric text-muted-foreground">
+      <span className="numeric text-right text-muted-foreground">
         {t("stats.wilson", {
           hits: row.hits,
           n: row.n,

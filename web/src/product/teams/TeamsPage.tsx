@@ -5,15 +5,17 @@
  * click of this page leads to Partidos). No maqueta of its own: it is the door to the profiles (maquetas 11-13). Shown only
  * while FBI_PROFILES is on.
  */
-import { useEffect, useMemo, useState } from "react";
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ChevronRight, Globe, Search, Star } from "lucide-react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { ChevronRight, Globe, Search } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
+import { Segmented } from "@/components/ui/segmented";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import type { CompetitionSummary, TeamSummary } from "@/lib/api/v1/types";
-import { useAuth, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
+import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { intlTag, t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
 import { cn } from "@/lib/utils";
@@ -23,6 +25,9 @@ import { REGIONS, regionOf, type Region } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
 import { LeagueRow } from "./CompetitionTeams";
 import { countryName, isNation, teamLabel } from "./model";
+import { parseTeamsSearch } from "./teamsSearch";
+import { PlayersHub } from "@/product/players/PlayersHub";
+import { t as th } from "@/product/players/hubText";
 
 export interface CountryGroup {
   country: string;
@@ -119,7 +124,55 @@ function useDebounced(value: string, ms = 300): string {
 
 const ROW = "flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-elevated";
 
+/**
+ * «Equipos» and, with FBI_PLAYERS_HUB on, «Jugadores» beside it (lámina J01; decision of the owner of 18-dic: a tab in the same
+ * section, the bar does not grow). Off, the page is exactly the one it was.
+ */
 export function TeamsPage() {
+  const { playersHub } = useUxFixSwitches();
+  const open = useAuth().user?.profiles === true;
+  // read here, not in the route: the route tree sits in the first visit's JS (UX-139)
+  const search = parseTeamsSearch(useSearch({ strict: false }) as Record<string, unknown>);
+  const navigate = useNavigate();
+  if (!playersHub || !open) return <TeamsDirectory />;
+  const tab = search.tab === "players" ? "players" : "teams";
+  const header = (
+    <>
+      <PageTitle quiet title={th("playershub.title")} />
+      <Segmented<"teams" | "players">
+        full
+        value={tab}
+        onChange={(v) =>
+          void navigate({
+            to: ".",
+            search: (v === "players" ? { tab: "players" } : {}) as never,
+            replace: true,
+          })
+        }
+        label={th("playershub.tabs.label")}
+        testId="teams-tabs"
+        options={[
+          { value: "teams", label: th("playershub.tabs.teams") },
+          { value: "players", label: th("playershub.tabs.players") },
+        ]}
+      />
+    </>
+  );
+  if (tab === "teams") return <TeamsDirectory header={header} />;
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
+      {header}
+      <PlayersHub
+        search={search}
+        onSearch={(next) =>
+          void navigate({ to: ".", search: { tab: "players", ...next } as never, replace: true })
+        }
+      />
+    </div>
+  );
+}
+
+function TeamsDirectory({ header }: { header?: ReactNode }) {
   const auth = useAuth();
   const open = auth.user?.profiles === true;
   const reader = auth.user?.role === "USER";
@@ -161,7 +214,13 @@ export function TeamsPage() {
   const mine = favorites.data && !favorites.data.suggested ? favorites.data.teams : [];
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
-      <PageTitle title={t("profiles.teams.title")} subtitle={t("profiles.teams.subtitle")} />
+      {header ?? (
+        <PageTitle
+          quiet
+          title={t("profiles.teams.title")}
+          subtitle={t("profiles.teams.subtitle")}
+        />
+      )}
       <label className="relative block">
         <span className="sr-only">{t("profiles.teams.search")}</span>
         <Search
@@ -216,8 +275,8 @@ export function TeamsPage() {
       ) : null}
       <section aria-labelledby="teams-mine" className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="teams-mine" className="flex items-center gap-2 text-title">
-            <Star aria-hidden className="h-4 w-4 text-gold" />
+          {/* lámina E01: «Tus equipos» a quiet line like every section's title, no star */}
+          <h2 id="teams-mine" className={SECTION_TITLE}>
             {t("profiles.teams.mine")}
           </h2>
           {mine.length > 0 ? (
@@ -279,7 +338,7 @@ export function TeamsPage() {
         )}
       </section>
       <section aria-labelledby="teams-nations" className="space-y-2" data-testid="teams-nations">
-        <h2 id="teams-nations" className="text-title">
+        <h2 id="teams-nations" className={SECTION_TITLE}>
           {t("profiles.teams.nations")}
         </h2>
         <ul className="grid grid-cols-3 gap-2" data-testid="teams-nations-grid">
@@ -298,7 +357,7 @@ export function TeamsPage() {
                     data-testid="teams-nation"
                     className={card}
                   >
-                    <TeamLogo src={team.logo_url} name={label} size={36} />
+                    <TeamLogo src={team.logo_url} name={label} size={44} />
                     <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
                       {label}
                     </span>
@@ -310,7 +369,7 @@ export function TeamsPage() {
                     data-testid="teams-nation"
                     className={cn(card, "w-full")}
                   >
-                    <TeamLogo src={null} name={label} size={36} />
+                    <TeamLogo src={null} name={label} size={44} />
                     <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
                       {label}
                     </span>
@@ -333,10 +392,9 @@ export function TeamsPage() {
             className={cn("h-3.5 w-3.5 transition-transform", allNations && "-rotate-90")}
           />
         </button>
-        <p className="text-caption text-muted-foreground">{t("profiles.teams.nationsHelp")}</p>
       </section>
       <section aria-labelledby="teams-comps" className="space-y-2">
-        <h2 id="teams-comps" className="text-title">
+        <h2 id="teams-comps" className={SECTION_TITLE}>
           {t("profiles.teams.competitions")}
         </h2>
         {comps.isPending ? (

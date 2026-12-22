@@ -9,7 +9,9 @@
  * memory is in Aprendizaje > Memoria.
  */
 import { useState, type ReactNode } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { AI_TEXTS } from "./texts/ai";
+import { INTEL_TEXTS } from "./texts/intel";
 import { formatOdds, fmtPct, fmtSignedPct, localFixed, localInt } from "@/lib/i18n/format";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, Panel } from "@/components/primitives/Panel";
@@ -43,6 +45,8 @@ import { Markdown } from "./Markdown";
 import { MarketMatrixPanel } from "./MarketMatrixPanel";
 import { PriceClockPanel } from "./PriceClockPanel";
 import { durationMs } from "./format";
+
+const { t, translateOr } = textsOf({ ...AI_TEXTS, ...INTEL_TEXTS });
 
 const STATES: IntelState[] = [
   "RECHAZADO",

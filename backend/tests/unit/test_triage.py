@@ -107,3 +107,32 @@ def test_the_fingerprint_follows_the_proposal_and_the_plain_text_has_no_accents_
 def test_the_five_rules_of_the_plan_are_the_rules_of_the_code() -> None:
     assert tr.RULES == ("duplicada", "ya_respondida", "no_comprobable", "sin_muestra", "fuera_de_alcance")
     assert tr.UNTRIAGED_LIMIT == 20
+
+
+@pytest.mark.parametrize(("title", "text", "group"), [
+    ("Sobreconfianza del modelo en selecciones contrarias al mercado (cuotas largas, AH y Under)",
+     "El rechazo fue correcto en la mayoría de los casos", "p_model_lines_under_ah"),
+    ("Encoger p_model en cuotas largas (visitante/local ≥3.5) hacia el mercado",
+     "Varios rechazos de cuotas largas fueron MODEL_ERROR", "p_model_high_odds"),
+    ("Líneas Over/Under en Primeira Liga: p_model muy por encima del cierre con movimiento de precio adverso",
+     "probar en backtesting un filtro o una penalización del edge según el price_move", "p_model_lines_under_ah"),
+    ("Usar el movimiento de precio contra el modelo como feature de contexto",
+     "una feature que combine esa señal con las ausencias del lado elegido; también hay ausencias no reportadas de titulares", "price_move_against"),
+    ("Revisor LLM: los DOWNGRADE por rumores o rotación aciertan menos de lo que sugiere su señal",
+     "Los DOWNGRADE sin señales también fallan", "reviewer_too_strict"),
+])
+def test_the_title_is_read_before_the_text_ia373(title: str, text: str, group: str) -> None:
+    """IA-373 (the triage of 13-dic-2026): a rule that met a word of the TEXT beat the rule the TITLE is about - 5 of 26 «duplicadas»
+    were merged into a hypothesis of the opposite sense («relajar el revisor», for the word «rechazo») or of another variable."""
+    assert tr.classify(item(1, title, text=text))[0] == group
+
+
+def test_a_rejection_filter_by_a_signal_is_the_signal_as_a_filter_ia373() -> None:
+    assert tr.classify(item(1, "Evaluar un filtro de rechazo por market_against_strong con control de correlación entre líneas",
+                            text="el rechazo por esas señales")) == ("signal:market_against_strong", "exigir_como_filtro")
+
+
+def test_what_the_title_does_not_say_is_still_read_in_the_text() -> None:
+    assert tr.classify(item(1, "Encoger p_model hacia el mercado en 1X2 de selecciones/amistosos (Nations League, Amistosos)",
+                            text="en cuotas largas de selecciones")) == ("p_model_high_odds", "encoger_hacia_el_mercado")
+    assert tr.classify(item(2, "Una hipótesis sin palabras de ninguna regla", text="ninguna tampoco")) == (tr.UNCLASSIFIED, "?")

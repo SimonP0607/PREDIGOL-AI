@@ -193,11 +193,30 @@ DAY_HIGHLIGHTS: Final = "FBI_DAY_HIGHLIGHTS"
 MY_BOOKS: Final = "FBI_MY_BOOKS"
 """«Mis casas»: the bookmakers the reader plays at, in Perfil, Mercados and Cuotas (plan de correcciones UX, AP-P10, decision D5): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, after the lawyer's answer."""
 
+REFEREE_BLOCK: Final = "FBI_REFEREE_BLOCK"
+"""The block «Árbitro designado» in a match's Resumen (plan PM, PM-08-02; BE-080 and BE-122): OFF while the line is absent - ``GET
+/matches/{id}/referee`` answers 404 - and ``=1`` serves it (the API recreated). DM-08 signed by the lawyer and the owner on 17-dic-2026; the
+owner turns it on in a window of the kit. The same word as ``fbi.people.referee_block.SWITCH`` (a test keeps them equal)."""
+
+SCHEDULE_DIFFICULTY: Final = "FBI_SCHEDULE_DIFFICULTY"
+"""The difficulty of a team's coming matches, with its formula and its uncertainty (plan PM, PM-08-05; BE-079 and BE-123): OFF while the
+line is absent - ``GET /teams/{id}/schedule-difficulty`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner
+on 17-dic-2026; he turns it on in a window of the kit. The same word as ``fbi.competitions.schedule_difficulty.SWITCH`` (a test keeps them
+equal)."""
+
+EXPECTED_TABLE: Final = "FBI_EXPECTED_TABLE"
+"""The expected table with the provider's xG on a competition's page (plan PM, PM-09-06; BE-083 and BE-124): OFF while the line is absent -
+``GET /competitions/{id}/expected-table`` answers 404 - and ``=1`` serves it (the API recreated). DM-14 signed by the owner on 17-dic-2026;
+he turns it on in a window of the kit. The same word as ``fbi.competitions.expected_table.SWITCH`` (a test keeps them equal)."""
+
 STAKES: Final = "FBI_STAKES"
 """Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, when contract C-17 is active with calibrated models."""
 
 TREND_BUILDER: Final = "FBI_TREND_BUILDER"
 """The parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7): OFF while the line is absent, ``=1`` turns it on (the API recreated). Only the owner turns it on, after Intelligence validates contract C-18."""
+
+PLAYERS_HUB: Final = "FBI_PLAYERS_HUB"
+"""The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026): OFF while the line is absent, ``=1`` turns it on (the API recreated). PM turns it on in an announced window, once UX's screen is deployed; the UX session verifies it as a reader."""
 
 CALENDAR_FEED: Final = "FBI_CALENDAR_FEED"
 """A reader's subscribable calendar of the teams they follow (plan PM, PM-14-06; BE-084): OFF while the line is absent - every route of
@@ -406,6 +425,24 @@ def my_books_on() -> bool:
     return user_switch(MY_BOOKS, default=False)
 
 
+def referee_block_on() -> bool:
+    """Whether a match's block «Árbitro designado» is served (``FBI_REFEREE_BLOCK``, off by default): ``GET /matches/{id}/referee``
+    answers 404 while it is off."""
+    return user_switch(REFEREE_BLOCK, default=False)
+
+
+def schedule_difficulty_on() -> bool:
+    """Whether a team's schedule difficulty is served (``FBI_SCHEDULE_DIFFICULTY``, off by default): ``GET /teams/{id}/schedule-difficulty``
+    answers 404 while it is off."""
+    return user_switch(SCHEDULE_DIFFICULTY, default=False)
+
+
+def expected_table_on() -> bool:
+    """Whether a competition's expected table is served (``FBI_EXPECTED_TABLE``, off by default): ``GET /competitions/{id}/expected-table``
+    answers 404 while it is off."""
+    return user_switch(EXPECTED_TABLE, default=False)
+
+
 def stakes_on() -> bool:
     """Whether variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3) is on (``FBI_STAKES``, off by default)."""
     return user_switch(STAKES, default=False)
@@ -414,6 +451,11 @@ def stakes_on() -> bool:
 def trend_builder_on() -> bool:
     """Whether the parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7) is on (``FBI_TREND_BUILDER``, off by default)."""
     return user_switch(TREND_BUILDER, default=False)
+
+
+def players_hub_on() -> bool:
+    """Whether the section «Jugadores» beside «Equipos» (módulo Jugadores, fase 3; lámina J01) is on (``FBI_PLAYERS_HUB``, off by default)."""
+    return user_switch(PLAYERS_HUB, default=False)
 
 def calendar_feed_on() -> bool:
     """Whether readers get the subscribable calendar (``FBI_CALENDAR_FEED``, off by default)."""

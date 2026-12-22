@@ -17,7 +17,7 @@ import type {
   RefereePair,
   RefereeSummary,
 } from "@/lib/api/v1/types_referees";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/referees";
 import { localInt } from "@/lib/i18n/format";
 import { formatDateTime } from "@/lib/time";
 import { EmptyState } from "@/product/shared/States";

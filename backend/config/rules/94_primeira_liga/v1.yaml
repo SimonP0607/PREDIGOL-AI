@@ -1,0 +1,58 @@
+# Liga Portugal Betclic, Liga Portugal 1 (provider league 94), season 2026/27. Regulamento das Competições organizadas pela
+# Liga Portugal (amendments to 30 June 2026), arts. 17, 18, 21, 22 and 31.
+schema: competition-rules/1
+league_id: 94
+competition: Primeira Liga
+country: Portugal
+version: 1
+state: retired
+retired_reason: "Superseded by v2 (IA-492, 22-dic-2026): art. 18.3 makes only the head-to-head goal difference wait for both matches, and the schema of v1 could not say it. The rest is v1's."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Liga Portuguesa de Futebol Profissional (Liga Portugal)
+    title: Regulamento das Competições organizadas pela Liga Portugal 2026/27 (with the amendments approved on 30 June 2026)
+    url: https://www.ligaportugal.pt/backoffice/assets/20260701_RC_2026_27_f53785bcd4.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 17, 18, 21, 22, 30, 31
+    sha256: 6ff749baf9a3da7698983e097d25cb573f4c029ce65e7fca1e52c02be3e8a550
+tournaments:
+  - key: season
+    name: Liga Portugal 1
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 18.1 a), the matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 18.1 b)"}
+            - goal_difference
+            - wins
+            - goals_for
+            - {criterion: playoff, when: complete, note: "art. 18.2: two clubs, a match on neutral ground (extra time, penalties); more than two, a single round-robin on neutral ground"}
+          in_progress:
+            - h2h_points
+            - {criterion: h2h_goal_difference, note: "art. 18.3: not applied while the two matches between the tied clubs are not both played"}
+            - goal_difference
+            - wins
+            - goals_for
+          in_progress_fallback: shared
+          h2h: {mode: once}
+          note: "art. 18.3-18.4: on each matchday the criteria of 18.1 apply; clubs still level share the place. The regulation does not say whether head-to-head is computed again among a subset still level; it is computed once among all tied clubs."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: relegation_playoff, from: 16, to: 16, target: two-legged Playoff against the best placed Liga Portugal 2 club after the promotion places (B teams excluded), note: "art. 22.4, 31.1: aggregate, then extra time and penalties"}
+          - {kind: relegation, from: 17, to: 18, target: Liga Portugal 2, note: "art. 22.3"}
+gaps:
+  - topic: continental
+    reason: "UEFA places depend on the access list given to the FPF and on the Taça de Portugal; not in this regulation. Art. 30.5 gives the Fair Play prize winner direct Europa League access only if that right is given to the FPF; not coded."
+  - topic: tiebreak
+    reason: "Art. 18.3 drops h2h goal difference in-season only while the two matches between the tied clubs are not both played, and keeps h2h points; the file cannot hold that per-criterion condition, so an in-season tie decided by h2h goal difference after one meeting must not be certified."
+  - topic: playoff
+    reason: "The provider's round labels for the Liga Portugal 1 / Liga Portugal 2 Playoff are not known; the Playoff is not coded as a phase."

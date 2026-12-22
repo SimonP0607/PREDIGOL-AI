@@ -91,7 +91,7 @@ export interface AiFlags {
   flags: AiFlagRow[];
 }
 
-/** PROPOSED -> (INVESTIGATING) -> ACCEPTED -> RUNNING -> SHADOW -> DONE -> PROMOTED, or REJECTED. */
+/** PROPOSED -> (INVESTIGATING) -> ACCEPTED -> RUNNING -> SHADOW -> DONE -> PROMOTED, or REJECTED; ARCHIVED is put away, not deleted. */
 export type HypothesisStatus =
   | "PROPOSED"
   | "INVESTIGATING"
@@ -100,7 +100,8 @@ export type HypothesisStatus =
   | "RUNNING"
   | "SHADOW"
   | "DONE"
-  | "PROMOTED";
+  | "PROMOTED"
+  | "ARCHIVED";
 
 export type HypothesisTarget =
   | "models"

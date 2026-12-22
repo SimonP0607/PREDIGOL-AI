@@ -50,8 +50,36 @@ def confederation(country: str | None) -> Confederation | None:
     return None
 
 
-EUROPEAN: Final = re.compile(r"\beurop\w*|\buefa\b|\bchampions league\b|\bconference league\b|\bliga de campeones\b|\bliga europa\b")
-"""Europe and its club competitions, on folded text (no accents, lower case), in Spanish or English."""
+Continent = Literal["Europa", "América del Sur", "América del Norte", "América Central y el Caribe", "Asia", "África", "Oceanía", "Mundial"]
+_CONTINENT_OF: Final[dict[str, Continent]] = {
+    "UEFA": "Europa", "CONMEBOL": "América del Sur", "CONCACAF": "América Central y el Caribe", "AFC": "Asia", "CAF": "África",
+    "OFC": "Oceanía", "FIFA": "Mundial"}
+_ELSEWHERE: Final[dict[str, Continent]] = {
+    # countries whose confederation is not their continent's, or that are in another part of the Americas than most of its members
+    "Australia": "Oceanía", "Israel": "Asia", "Kazakhstan": "Asia", "Armenia": "Asia", "Azerbaijan": "Asia", "Georgia": "Asia",
+    "Canada": "América del Norte", "Mexico": "América del Norte", "USA": "América del Norte"}
+
+
+def continent(country: str | None, conf: str | None = None) -> Continent | None:
+    """IA-494 (the owner's first axis, 4.1: «País, continente y confederación»): the continent of a competition, in Spanish - of its country,
+    which is not always its confederation's (Australia plays in Asia's, Israel in Europe's; Turkey is counted in Europe, where it plays) and,
+    for an international competition («World»), of the confederation that runs it: FIFA's are of the whole world. None when neither is known."""
+    if country in _ELSEWHERE:
+        return _ELSEWHERE[str(country)]
+    own = confederation(country)
+    if own is not None:
+        return _CONTINENT_OF[own]
+    if country in (None, "World") and conf is not None:
+        return "América del Norte" if conf == "CONCACAF" else _CONTINENT_OF.get(conf)
+    return None
+
+
+EUROPEAN: Final = re.compile(r"\beurop\w*|\buefa\b|(?<!afc )(?<!caf )(?<!ofc )(?<!concacaf )\bchampions league\b|\bconference league\b"
+                             r"|\bliga de campeones\b(?! de la (?:afc|caf|concacaf|ofc)\b)|\bliga europa\b")
+"""Europe and its club competitions, on folded text (no accents, lower case), in Spanish or English. IA-318: a confederation's own Champions
+League is not Europe's - «AFC Champions League Elite / Two», «CAF Champions League», «Liga de Campeones de la AFC». The reading hid 18 of
+the 77 readers' chronicles of Asian leagues of 7 days (6-dic-2026) for a result told «en la AFC Champions League Two»: the guard took
+out only the match's own competition, not the one of a past result."""
 
 
 def fold(text: str) -> str:
@@ -71,4 +99,4 @@ def names_europe_wrongly(text: str, country: str | None, *, names: tuple[str, ..
     return None if m is None else m.group(0)
 
 
-__all__ = ["EUROPEAN", "Confederation", "confederation", "fold", "names_europe_wrongly"]
+__all__ = ["EUROPEAN", "Confederation", "Continent", "confederation", "continent", "fold", "names_europe_wrongly"]

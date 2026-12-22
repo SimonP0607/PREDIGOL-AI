@@ -18,6 +18,7 @@ from decimal import Decimal
 from typing import Any
 
 import psycopg
+import pytest
 
 from fbi.ai import budget_v3
 from fbi.ai.collectors import collect_web
@@ -102,11 +103,13 @@ def test_a_busy_day_gets_more_than_the_average_but_never_more_than_twice_it(db: 
     assert busy.load == 2.0 and busy.daily == D("12.3400"), "twice the average would be 12.35: the soft target's ceiling holds it"
 
 
-def test_a_quiet_day_keeps_half_the_average(db: psycopg.Connection[Any]) -> None:
+def test_a_quiet_day_weighs_half_the_average_and_is_not_given_less_than_the_owners_figure_ia480(db: psycopg.Connection[Any]) -> None:
     month(db, unit="0.50", today_matches=1)
     quiet = budget(db, at=NOW, settings=settings())
-    # 1 x 17 / (1 + 160) = 0.106, held at half
-    assert quiet.load == 0.5 and quiet.daily == D("3.0882"), "a quiet day keeps half the average"
+    # 1 x 17 / (1 + 160) = 0.106, held at half: 3.0882 by its load. IA-480: the month projects well inside the envelope, so the day is
+    # given the owner's daily figure or the average of what is left, whichever is less - an allocation, not a spend
+    assert quiet.load == 0.5 and quiet.daily == min(settings().daily_budget, D("6.1765")).quantize(D("0.0001")), quiet.daily
+    assert quiet.daily > D("3.0882") and quiet.state == "NORMAL"
 
 
 def test_a_day_between_the_two_gets_its_share_of_what_is_left(db: psycopg.Connection[Any]) -> None:
@@ -293,6 +296,36 @@ def test_exa_has_its_own_envelope_and_a_share_of_it_each_day(db: psycopg.Connect
     spend(db, NOW - timedelta(days=1), "13.30", search=True)
     assert budget_v3.exa_budget(db, at=NOW, settings=settings()).reason == "month_spent"
     assert budget_v3.exa_budget(db, at=NOW, settings=settings(exa_monthly_budget=D(0))).reason == "no_envelope"
+
+
+def test_ia402_exas_share_follows_the_matches_each_day_is_expected_to_have(db: psycopg.Connection[Any]) -> None:
+    month(db, unit="0.50", today_matches=30)
+    spend(db, NOW - timedelta(days=5), "20.00", search=True)
+    busy = budget_v3.exa_budget(db, at=NOW, settings=settings())
+    # today 30 matches against 10 on each of the 16 days after it: 30 x 17 / 190 = 2.68 times the average share of the 15 left
+    weight = 30 * 17 / 190
+    assert round(busy.weight, 4) == round(weight, 4) and busy.allowed
+    assert round(busy.daily, 6) == round(D(15) / 17 * D(str(round(weight, 4))), 6) and busy.cap == min(D(15), busy.daily * 2)
+
+
+@pytest.mark.parametrize(("today_matches", "weight"), [(2, 0.5), (200, 3.0)])
+def test_ia402_a_quiet_day_keeps_half_the_average_share_and_a_huge_one_three_times_at_most(db: psycopg.Connection[Any], today_matches: int,
+                                                                                           weight: float) -> None:
+    month(db, unit="0.50", today_matches=today_matches)
+    spend(db, NOW - timedelta(days=5), "20.00", search=True)
+    exa = budget_v3.exa_budget(db, at=NOW, settings=settings())
+    assert exa.weight == weight and round(exa.daily, 6) == round(D(15) / 17 * D(str(weight)), 6)
+    assert exa.cap == min(D(15), exa.daily * 2), "twice the day's share, never more than what the month has left"
+
+
+def test_ia402_a_search_outside_the_priority_competitions_leaves_the_reserve(db: psycopg.Connection[Any]) -> None:
+    month(db, unit="0.50")
+    spend(db, NOW - timedelta(days=5), "20.00", search=True)
+    spend(db, NOW - timedelta(hours=1), "1.30", search=True)  # the day's cap is 30/17 = 1.76; 70 % of it is 1.24
+    assert budget_v3.exa_budget(db, at=NOW, settings=settings()).reason == "ok", "a priority match still has the reserve"
+    kept = budget_v3.exa_budget(db, at=NOW, settings=settings(), keep=budget_v3.EXA_RESERVE)
+    assert not kept.allowed and kept.reason == "day_reserve" and kept.keep == budget_v3.EXA_RESERVE
+    assert kept.as_json()["reason"] == "day_reserve" and kept.as_json()["keep"] == "0.3"
 
 
 def test_a_web_search_is_not_made_when_exas_envelope_is_spent(db: psycopg.Connection[Any], seed: Seed) -> None:

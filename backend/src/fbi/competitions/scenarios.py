@@ -55,7 +55,7 @@ from __future__ import annotations
 import itertools
 import zlib
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final, Literal
 
@@ -63,7 +63,19 @@ import numpy as np
 from numpy.typing import NDArray
 
 from fbi.competitions import ranking as rk
-from fbi.competitions.rules import Answer, Coded, CompetitionRules, Points, Ranking, Zone
+from fbi.competitions.rules import (
+    Answer,
+    Coded,
+    CompetitionRules,
+    Halved,
+    Phase,
+    Points,
+    Ranking,
+    Table,
+    Tournament,
+    Zone,
+)
+from fbi.competitions.season_tables import groups_of
 
 VERSION: Final = "scenarios-v2"
 FACT_NO_OBJECTIVE: Final = "SIN_OBJETIVO_DEMOSTRADO"
@@ -122,6 +134,10 @@ class ProviderRow:
 # ── the tables of a competition season ───────────────────────────────────────────────────────────────────────────────────────────────
 
 
+def _result(f: Fixture) -> rk.Result:
+    return rk.Result(f.home, f.away, int(f.home_goals or 0), int(f.away_goals or 0))
+
+
 @dataclass(frozen=True, slots=True)
 class TableSpec:
     key: str
@@ -138,10 +154,52 @@ class TableSpec:
     provider: tuple[tuple[ProviderRow, ...], ...] = ()
     """The provider's tables of exactly these teams (two when an Apertura and a Clausura have the same clubs): the one that agrees
     with the results is the one compared."""
+    carried: frozenset[int] = frozenset()
+    """IA-492: the matches, among ``fixtures``, of the phases carried into this table (a championship group counts the regular season)."""
+    phases: tuple[str, ...] = ()
+    """The phases it adds up (``tournament.phase``): whose sanctions count in it."""
+    halved: Halved | None = None
+    """IA-500: its clubs start with half the points of ``before``, the phases of ``before_phases``."""
+    before: tuple[Fixture, ...] = ()
+    before_phases: tuple[str, ...] = ()
+    start: Mapping[int, int] = field(default_factory=dict)
+    """What the half adds to (or takes from) each member's points, the sanctions of ``before_phases`` counted (``_started``)."""
+    exact: Mapping[int, float] = field(default_factory=dict)
+    """What ``exact_points`` compares (``fbi.competitions.ranking.halved``)."""
+    brought: Mapping[int, int] = field(default_factory=dict)
+    """The sanctions of the phases before its own (``_started``): «the points of the regular season» are those of its table."""
 
     @property
     def size(self) -> int:
         return len(self.members)
+
+    @property
+    def ranked(self) -> list[int] | None:
+        """The teams to rank when the matches counted include some of teams outside the table (a conference, a group after the split)."""
+        return list(self.members) if self.group is not None or self.carried else None
+
+    @property
+    def by_part(self) -> bool:
+        """Whether a criterion is computed on the matches carried alone, or on the others alone."""
+        chains = (self.ranking.tiebreakers, self.ranking.tiebreakers_if_two or (), self.ranking.in_progress or ())
+        return bool(self.carried) and any(t.matches != "all" for chain in chains for t in chain)
+
+    @property
+    def external(self) -> dict[str, Mapping[int, float]] | None:
+        return {"exact_points": self.exact} if self.exact else None
+
+    @property
+    def scope_adjustments(self) -> dict[str, Mapping[int, int]] | None:
+        return {"earlier": self.brought} if self.brought else None
+
+    def scopes(self, counted: Sequence[Fixture], results: Sequence[rk.Result]) -> dict[str, list[rk.Result]] | None:
+        """The results of the phases carried and of the table's own (``counted``: the matches they are of, in the same order)."""
+        if self.halved is not None and not self.halved.matches:  # the matches before the split are none of the table's
+            return {"earlier": [_result(f) for f in self.before if f.played], "own": list(results)}
+        if not self.by_part:
+            return None
+        return {"earlier": [r for f, r in zip(counted, results, strict=True) if f.id in self.carried],
+                "own": [r for f, r in zip(counted, results, strict=True) if f.id not in self.carried]}
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,16 +216,10 @@ class Skipped:
         return {"key": self.key, "name": self.name, "reason": self.reason, "detail": self.detail, "blocking": self.blocking}
 
 
-def _phase_groups(members: set[int], hint: Mapping[str, Sequence[ProviderRow]], groups: int, size: int
-                  ) -> dict[str, tuple[int, ...]] | None:
-    """The provider tables that are exactly the groups of a phase: ``groups`` disjoint tables of ``size`` teams covering every member."""
-    fits = {label: tuple(sorted(r.team for r in rows)) for label, rows in hint.items()
-            if len(rows) == size and {r.team for r in rows} <= members}
-    for combo in itertools.combinations(sorted(fits), groups):
-        teams = [t for label in combo for t in fits[label]]
-        if len(teams) == len(set(teams)) == len(members):
-            return {label: fits[label] for label in combo}
-    return None
+def _phase_groups(phase: Phase, mine: Sequence[Fixture], hint: Mapping[str, Sequence[ProviderRow]]) -> dict[str, tuple[int, ...]]:
+    """Who is in each group of a phase: the provider's tables of the size the rules say that hold every club of the phase, else the clubs
+    joined by the calendar (IA-492: ``fbi.competitions.season_tables.groups_of``). Empty when neither tells: nothing is guessed."""
+    return groups_of(phase, mine, {label: [r.team for r in rows] for label, rows in hint.items()})
 
 
 def _provider_rows(hint: Mapping[str, Sequence[ProviderRow]], members: Iterable[int], label: str | None
@@ -176,6 +228,15 @@ def _provider_rows(hint: Mapping[str, Sequence[ProviderRow]], members: Iterable[
     if label is not None:
         return (tuple(r for r in hint.get(label, ()) if r.team in wanted),)
     return tuple(tuple(rows) for _, rows in sorted(hint.items()) if {r.team for r in rows} == wanted)
+
+
+def _carried(tournament: Tournament, phase: Phase, fixtures: Sequence[Fixture]) -> tuple[tuple[Fixture, ...], int | None, int | None]:
+    """The matches of the earlier phases a table counts too (``Phase.carries``), and with them the matches per team and per pair."""
+    before = tournament.carried(phase)
+    past = tuple(f for f in fixtures if any(p.covers(f.round) for p in before))
+    each, legs = [p.matches_per_team for p in (*before, phase)], [p.legs_between_pair for p in (*before, phase)]
+    return (past, None if any(n is None for n in each) else sum(n for n in each if n is not None),
+            None if any(n is None for n in legs) else sum(n for n in legs if n is not None))
 
 
 def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
@@ -194,23 +255,40 @@ def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
             continue
         members = {t for f in mine for t in (f.home, f.away)}
         name = f"{tournament.name} · {phase.name}"
+        if rules.points.shootout:
+            skipped.append(Skipped(ref, name, "punto_de_penaltis_no_soportado",
+                                   "The winner of the penalties after a level match takes one more point: not computed in scenarios-v2.",
+                                   tuple(sorted(members))))
+            continue
+        past, per_team, legs = _carried(tournament, phase, fixtures)
+        carried, refs = frozenset(f.id for f in past), (*(f"{tournament.key}.{p.key}" for p in tournament.carried(phase)), ref)
+        half: dict[str, Any] = {}
+        if phase.halved is not None:  # IA-500
+            if any(not f.played for f in past):
+                skipped.append(Skipped(ref, name, "puntos_de_partida_abiertos",
+                                       "Its clubs start with half the points of a phase that still has matches to play: not computed until "
+                                       "they are played.", tuple(sorted(members))))
+                continue
+            half = {"halved": phase.halved, "before": past, "before_phases": refs[:-1]}
+            refs = refs[-1:]
+            if not phase.halved.matches:
+                past, carried, per_team, legs = (), frozenset(), phase.matches_per_team, phase.legs_between_pair
         if phase.format == "groups":
-            assert phase.groups is not None and phase.group_size is not None
             if any(not z.per_group for z in phase.zones):
                 skipped.append(Skipped(ref, name, "zona_entre_grupos_no_soportada",
                                        "A zone ranks teams of different groups together (best thirds): not computed in scenarios-v2.",
                                        tuple(sorted(members))))
                 continue
-            groups = _phase_groups(members, hint, phase.groups, phase.group_size)
-            if groups is None:
+            groups = _phase_groups(phase, mine, hint)
+            if not groups:
                 skipped.append(Skipped(ref, name, "grupos_no_identificados",
-                                       f"No {phase.groups} provider tables of {phase.group_size} teams cover the {len(members)} teams "
-                                       "of the phase: the groups are not known, nothing is asserted.", tuple(sorted(members))))
+                                       f"Neither the provider's tables nor the calendar give {phase.groups} groups of {phase.group_size} "
+                                       f"of the {len(members)} teams of the phase: nothing is asserted.", tuple(sorted(members))))
                 continue
             for label, teams in sorted(groups.items()):
                 specs.append(TableSpec(f"{ref}:{label}", f"{name} · {label}", "phase", label, teams, tuple(
-                    f for f in mine if f.home in teams or f.away in teams), phase.ranking, phase.zones,
-                    phase.legs_between_pair, phase.matches_per_team, _provider_rows(hint, teams, label)))
+                    f for f in (*past, *mine) if f.home in teams or f.away in teams), phase.ranking, phase.zones, legs, per_team,
+                    _provider_rows(hint, teams, label if label in hint else None), carried, refs, **half))
             continue
         if phase.teams is not None and len(members) != phase.teams:
             skipped.append(Skipped(ref, name, "equipos_distintos",
@@ -218,16 +296,17 @@ def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
                                    tuple(sorted(members))))
             continue
         teams = tuple(sorted(members))
-        specs.append(TableSpec(ref, name, "phase", None, teams, tuple(mine), phase.ranking, phase.zones, phase.legs_between_pair,
-                               phase.matches_per_team, _provider_rows(hint, teams, None)))
+        counted = tuple(mine) if not past else tuple(f for f in (*past, *mine) if f.home in members or f.away in members)
+        specs.append(TableSpec(ref, name, "phase", None, teams, counted, phase.ranking, phase.zones, legs, per_team,
+                               _provider_rows(hint, teams, None), carried, refs, **half))
     for table in rules.tables:
         if not table.zones:
             continue
-        refs: list[str] = []
-        for ref in table.counts:
-            tk, _, pk = ref.partition(".")
-            refs.extend(r for r in phase_fixtures if r.startswith(f"{tk}.") and (pk == "*" or r == ref))
-        counted = [f for r in refs for f in phase_fixtures[r]]
+        refs_of: list[str] = []
+        for want in table.counts:
+            tk, _, pk = want.partition(".")
+            refs_of.extend(r for r in phase_fixtures if r.startswith(f"{tk}.") and (pk == "*" or r == want))
+        counted = tuple(f for r in refs_of for f in phase_fixtures[r])
         members = {t for f in counted for t in (f.home, f.away)}
         key = f"table.{table.key}"
         if table.kind == "average":
@@ -235,7 +314,7 @@ def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
                                    f"An average over {table.seasons} seasons ({table.metric}) is not computed in scenarios-v2.",
                                    tuple(sorted(members))))
             continue
-        formats = {rules.phase(r)[1].format for r in refs}
+        formats = {rules.phase(r)[1].format for r in refs_of}
         if "knockout" in formats:
             skipped.append(Skipped(key, table.name, "tabla_con_eliminatorias",
                                    "The table adds the points of knock-out rounds, whose matches are not known in advance: not computed.",
@@ -243,12 +322,61 @@ def tables_of(rules: CompetitionRules, fixtures: Sequence[Fixture], *,
             continue
         if not counted:
             continue
-        per_team = [rules.phase(r)[1].matches_per_team for r in refs]
-        total = None if any(n is None for n in per_team) else sum(n for n in per_team if n is not None)
-        teams = tuple(sorted(members))
-        specs.append(TableSpec(key, table.name, table.kind, None, teams, tuple(counted), table.ranking, table.zones, None, total,
-                               _provider_rows(hint, teams, None)))
+        total, teams = _matches_each(rules, table, refs_of), tuple(sorted(members))
+        first = frozenset(f.id for f in phase_fixtures[refs_of[0]])
+        whole = TableSpec(key, table.name, table.kind, None, teams, counted, table.ranking, table.zones, None, total,
+                          _provider_rows(hint, teams, None), first, tuple(refs_of))
+        specs.extend(_by_group(rules, table, whole, phase_fixtures, hint) or [whole])
     return specs, skipped
+
+
+def _matches_each(rules: CompetitionRules, table: Table, refs: Sequence[str]) -> int | None:
+    """How many matches each club of an aggregate table plays: a club plays in one of the groups of ``within``, so these count once - and
+    only when they are as many in each."""
+    held = [rules.phase(r)[1].matches_per_team for r in refs if r in table.within]
+    rest = [rules.phase(r)[1].matches_per_team for r in refs if r not in table.within]
+    if any(n is None for n in (*held, *rest)) or len(set(held)) > 1:
+        return None
+    return sum(n for n in (*rest, *held[:1]) if n is not None)
+
+
+def _by_group(rules: CompetitionRules, table: Table, whole: TableSpec, phase_fixtures: Mapping[str, Sequence[Fixture]],
+              hint: Mapping[str, Sequence[ProviderRow]]) -> list[TableSpec]:
+    """IA-492: the final table of a league that has split, one table per group with the places the group holds (``Table.within``): a club of
+    the second group cannot end above one of the first, whatever their points. Empty while the groups are not known."""
+    groups: list[tuple[str, tuple[int, ...], int | None]] = []
+    for ref in table.within:
+        _tournament, phase = rules.phase(ref)
+        mine = phase_fixtures.get(ref, ())
+        found = (_phase_groups(phase, mine, hint) if phase.format == "groups" else
+                 {phase.name: tuple(sorted({t for f in mine for t in (f.home, f.away)}))} if mine else {})
+        if not found or (phase.format != "groups" and phase.teams is not None and len(next(iter(found.values()))) != phase.teams):
+            return []
+        before = [rules.phase(r)[1].matches_per_team for r in whole.phases if r not in table.within]
+        each = [*before, phase.matches_per_team]
+        total = None if any(n is None for n in each) else sum(n for n in each if n is not None)
+        groups.extend((label, teams, total) for label, teams in found.items())
+    if len(groups) < 2:
+        return []
+    first = rules.phase(whole.phases[0])[1]
+    regular = [_result(f) for f in phase_fixtures[whole.phases[0]] if f.played]
+    assert first.ranking is not None
+    order = {t: i for i, t in enumerate(rk.rank(regular, first.ranking, points=rules.points, teams=whole.members, complete=True).order())}
+    inside = {t for _label, teams, _n in groups for t in teams}
+    rest = tuple(t for t in whole.members if t not in inside)
+    blocks = sorted([*((label, teams, n) for label, teams, n in groups), *([("", rest, None)] if rest else [])],
+                    key=lambda b: min(order[t] for t in b[1]))
+    out: list[TableSpec] = []
+    ahead = 0
+    for label, teams, n in blocks:
+        zones = [z.model_copy(update={"from_": min(at) - ahead, "to": max(at) - ahead, "last": None}) for z in table.zones
+                 if (at := [p for p in z.positions(whole.size) if ahead < p <= ahead + len(teams)])]
+        if label and zones:
+            out.append(TableSpec(f"{whole.key}:{label}", f"{whole.name} · {label}", whole.kind, label, teams,
+                                 tuple(f for f in whole.fixtures if f.home in teams or f.away in teams), whole.ranking, tuple(zones), None, n,
+                                 _provider_rows(hint, teams, None), whole.carried, whole.phases))
+        ahead += len(teams)
+    return out
 
 
 # ── certification: points only, ties against the claim ───────────────────────────────────────────────────────────────────────────────
@@ -492,6 +620,8 @@ class Objective:
 
 
 def objectives_of(spec: TableSpec) -> list[Objective]:
+    """What there is to get or to avoid in a table. A zone nobody can miss is no objective (IA-496): in Bulgaria places 9 to 14 of 14 go on to
+    the last group, and «finish within the first 14» was read as secured by every club of the league from the first day."""
     out: list[Objective] = []
     for z in spec.zones:
         pos = z.positions(spec.size)
@@ -499,6 +629,8 @@ def objectives_of(spec: TableSpec) -> list[Objective]:
             continue
         favourable = z.kind in FAVOURABLE
         within = pos.stop - 1 if favourable else pos.start - 1
+        if not 0 < within < spec.size:
+            continue
         out.append(Objective(z.kind, "lograr" if favourable else "evitar", within, (pos.start, pos.stop - 1), z.target,
                              z.conditional, z.note))
     return out
@@ -507,7 +639,7 @@ def objectives_of(spec: TableSpec) -> list[Objective]:
 def board_of(spec: TableSpec, points: Points, *, adjustments: Mapping[int, int] | None = None) -> tuple[Board, list[str]]:
     """The certification's board of a table, and what is wrong with its calendar (a team with more matches than its phase allows)."""
     members = set(spec.members)
-    rows = rk.rows_of([rk.Result(f.home, f.away, int(f.home_goals or 0), int(f.away_goals or 0)) for f in spec.fixtures if f.played],
+    rows = rk.rows_of([_result(f) for f in spec.fixtures if f.played],
                       points, teams=spec.members, adjustments={t: d for t, d in (adjustments or {}).items() if t in members})
     pending = tuple((f.home, f.away) for f in spec.fixtures if not f.played)
     flags: list[str] = []
@@ -604,7 +736,7 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
         return Simulation("sin_modelo", missing=missing)
     s = table_seed(seed, spec.key)
     rng = np.random.default_rng(s)
-    played = [rk.Result(f.home, f.away, int(f.home_goals or 0), int(f.away_goals or 0)) for f in spec.fixtures if f.played]
+    played = [_result(f) for f in spec.fixtures if f.played]
     goals: list[tuple[NDArray[np.int64], NDArray[np.int64]]] = []
     outcomes: dict[int, NDArray[np.int8]] = {}
     for f in pending:
@@ -615,13 +747,15 @@ def simulate(spec: TableSpec, points: Points, board: Board, scores: Mapping[int,
         goals.append((gh.astype(np.int64), ga.astype(np.int64)))
         outcomes[f.id] = np.where(gh > ga, 0, np.where(gh == ga, 1, 2)).astype(np.int8)
     positions = {t: np.zeros(sims, dtype=np.int64) for t in spec.members}
-    members = list(spec.members) if spec.group is not None else None
+    members = spec.ranked
+    counted = [*(f for f in spec.fixtures if f.played), *pending]
     open_ties = 0
     adj = {t: d for t, d in (adjustments or {}).items() if t in set(spec.members)}
     for i in range(sims):
         results = played + [rk.Result(f.home, f.away, int(g[0][i]), int(g[1][i])) for f, g in zip(pending, goals, strict=True)]
         table = rk.rank(results, spec.ranking, points=points, teams=spec.members, complete=True, legs=spec.legs, zones=spec.zones,
-                        size=spec.size, adjustments=adj, members=members)
+                        size=spec.size, adjustments=adj, members=members, external=spec.external,
+                        scopes=spec.scopes(counted, results), scope_adjustments=spec.scope_adjustments)
         order = table.order()
         if table.open_ties:
             open_ties += 1
@@ -667,11 +801,12 @@ def _now_places(spec: TableSpec, points: Points, adjustments: Mapping[int, int] 
                 ) -> tuple[dict[int, int], dict[int, tuple[int, int]] | None]:
     """Each member's place now and, when every match of the table is played, the span of places it ends in (its own place, or the
     places of a tie the regulation's criteria leave open: lots, a play-off, fair play not given)."""
-    played = [rk.Result(f.home, f.away, int(f.home_goals or 0), int(f.away_goals or 0)) for f in spec.fixtures if f.played]
+    played = [_result(f) for f in spec.fixtures if f.played]
     complete = all(f.played for f in spec.fixtures)
     table = rk.rank(played, spec.ranking, points=points, teams=spec.members, complete=complete, legs=spec.legs, zones=spec.zones,
-                    size=spec.size, adjustments={t: d for t, d in (adjustments or {}).items() if t in set(spec.members)},
-                    members=list(spec.members) if spec.group is not None else None)
+                    size=spec.size, adjustments={t: d for t, d in (adjustments or {}).items() if t in set(spec.members)}, members=spec.ranked,
+                    external=spec.external, scopes=spec.scopes([f for f in spec.fixtures if f.played], played),
+                    scope_adjustments=spec.scope_adjustments)
     places = {p.team: p.position for p in table.places}
     if not complete:
         return places, None
@@ -791,11 +926,12 @@ def no_objective(rules: CompetitionRules, tables: Sequence[Mapping[str, Any]], s
 
 def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, scores: Mapping[int, NDArray[np.float64]] | None = None,
              provider: Mapping[str, Sequence[ProviderRow]] | None = None, adjustments: Mapping[int, int] | None = None,
-             sims: int = DEFAULT_SIMS, seed: int = DEFAULT_SEED, focus: Iterable[int] = (), include_closed: bool = False
-             ) -> dict[str, Any]:
+             sims: int = DEFAULT_SIMS, seed: int = DEFAULT_SEED, focus: Iterable[int] = (), include_closed: bool = False,
+             sanctions: Mapping[str, Mapping[int, int]] | None = None) -> dict[str, Any]:
     """The reading of a competition season at ``at``: every table that decides something, each team's objectives, the fact
     ``SIN_OBJETIVO_DEMOSTRADO`` where it is proved, and, for each match of ``focus``, what each result does. ``fixtures`` must be the
-    season as known at ``at`` (results recorded by then; the calendar as it stood)."""
+    season as known at ``at`` (results recorded by then; the calendar as it stood). ``adjustments``: points added or taken in every table;
+    ``sanctions`` (IA-492): by phase (``tournament.phase``), counted in the tables that add that phase up."""
     base: dict[str, Any] = {"version": VERSION, "at": at.isoformat(), "league_id": answer.league_id, "season": answer.season}
     if not isinstance(answer, Coded):
         return {**base, "status": NOT_CODED, "rules": answer.as_json(), "tables": [], "skipped": [], "teams": {}}
@@ -807,12 +943,54 @@ def evaluate(answer: Answer, fixtures: Sequence[Fixture], *, at: datetime, score
         specs = live
         skipped = [k for k in skipped if not k.teams or set(k.teams) & {t for s in live for t in s.members}]
     focus_ids = list(focus)
-    tables = [read_table(s, rules.points, scores=scores, adjustments=adjustments, sims=sims, seed=seed, focus=focus_ids)
-              for s in specs]
+    specs = [_started(s, rules.points, sanctions) for s in specs]
+    tables = [read_table(s, rules.points, scores=scores, adjustments=_adjusted(s, adjustments, sanctions), sims=sims, seed=seed,
+                         focus=focus_ids) for s in specs]
     teams = sorted({t for s in specs for t in s.members} | {t for s in skipped for t in s.teams})
     return {**base, "status": "ok", "rules": answer.as_json(), "tables": tables, "skipped": [s.as_json() for s in skipped],
             "closed": closed if live and not include_closed else [], "teams": {str(t): no_objective(rules, tables, skipped, t) for t in teams},
             "contradicciones": sum(len(t["contradicciones"]) for t in tables)}
+
+
+def to_simulate(answer: Answer, fixtures: Sequence[Fixture], provider: Mapping[str, Sequence[ProviderRow]] | None = None) -> set[int]:
+    """The matches left whose score distribution a table needs (IA-492): the ones of a table still being played whose whole calendar is
+    known. A cup has none, and a model fitted on the hundreds of clubs of an FA Cup to rank nothing took minutes."""
+    if not isinstance(answer, Coded):
+        return set()
+    out: set[int] = set()
+    for spec in tables_of(answer.rules, fixtures, provider=provider)[0]:
+        left = {f.id for f in spec.fixtures if not f.played}
+        if left and not any(board_of(spec, answer.rules.points)[0].phantom.values()):
+            out |= left
+    return out
+
+
+def _started(spec: TableSpec, points: Points, sanctions: Mapping[str, Mapping[int, int]] | None) -> TableSpec:
+    """IA-500: the sanctions of the phases before a table's own, which count in «the points of the regular season» that break a tie; and,
+    where its clubs start with half their points, that start worked out."""
+    brought: dict[int, int] = {}
+    for ref in spec.before_phases or (spec.phases[:-1] if spec.kind == "phase" else spec.phases[:1]):
+        for team, n in (sanctions or {}).get(ref, {}).items():
+            if team in spec.members:
+                brought[team] = brought.get(team, 0) + n
+    if spec.halved is None:
+        return replace(spec, brought=brought) if brought else spec
+    before = [_result(f) for f in spec.before if f.played]
+    start, exact = rk.halved(before, points, spec.members, odd=spec.halved.odd, adjustments=brought)
+    if spec.halved.matches:
+        raw = rk.rows_of(before, points, teams=spec.members)
+        start = {team: n - raw[team].points for team, n in start.items()}
+    return replace(spec, start=start, exact=exact, brought=brought)
+
+
+def _adjusted(spec: TableSpec, adjustments: Mapping[int, int] | None, sanctions: Mapping[str, Mapping[int, int]] | None) -> dict[int, int]:
+    out = dict(adjustments or {})
+    for team, n in spec.start.items():
+        out[team] = out.get(team, 0) + n
+    for ref in spec.phases:
+        for team, n in (sanctions or {}).get(ref, {}).items():
+            out[team] = out.get(team, 0) + n
+    return out
 
 
 def _closed(spec: TableSpec, points: Points) -> bool:

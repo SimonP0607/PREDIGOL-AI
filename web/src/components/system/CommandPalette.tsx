@@ -8,7 +8,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { adminHome, adminNav } from "@/components/layout/nav";
+import { adminHome, adminNav } from "@/components/layout/adminNav";
 import { t } from "@/lib/i18n";
 import { DATA_MODE } from "@/lib/api/mode";
 import { useSearchHits } from "@/components/system/search/useSearchHits";

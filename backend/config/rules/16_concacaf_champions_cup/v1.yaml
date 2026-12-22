@@ -1,0 +1,99 @@
+# Concacaf Champions Cup 2027 (provider league 16, named "CONCACAF Champions League" there). The 2027 edition is the provider's
+# season 2027, not yet created on 21-12-2026 (its newest is 2026); the official draw is on 21-12-2026.
+# 2027 Concacaf Champions Cup Regulations, approved by the Concacaf Council on 04-11-2026 (art. 35). Parameters only.
+# Article 12 (format, tie-breakers, hosting) is the same as in the 2026 Regulations, read for comparison.
+# IA-492 (22-dec-2026): active before the season starts. The 26 ties of the closed 2026 edition, under the same article 12, have the
+# rounds and the legs written here.
+schema: competition-rules/1
+league_id: 16
+competition: Concacaf Champions Cup
+country: World
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: 2027 Concacaf Champions Cup Regulations (English)
+    url: https://images.concacaf.com/image/private/fl_attachment/prd/olne9zhjy9zpo1viklif.pdf
+    checked_at: 2026-12-21
+    applies_to: Concacaf Champions Cup 2027
+    articles: arts. 1.7, 2, 5, 12.1-12.11, 35
+    sha256: 6f68bdf2cd666eba2529d91214e3de538a0a2f27243d9d75d3ee39e1386ef954
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: Key Dates and Draw Procedures for 2027 Concacaf Champions Cup Confirmed
+    url: https://www.concacaf.com/competitions/champions-cup/news/key-dates-and-draw-procedures-for-2027-concacaf-champions-cup-confirmed
+    published: 2026-12-01
+    checked_at: 2026-12-21
+    applies_to: Concacaf Champions Cup 2027 (dates, bracket positions of the draw)
+  - publisher: Confederation of North, Central America and Caribbean Association Football (Concacaf)
+    title: 2026 Concacaf Champions Cup Regulations (English)
+    url: https://www.concacaf.com/media/jgvd55qf/2026-concacaf-champions-cup-regulations-english.pdf
+    checked_at: 2026-12-21
+    applies_to: Concacaf Champions Cup 2026 (read only to compare with 2027)
+    articles: arts. 5, 12
+    sha256: 652a03cc888d5e91caee93e3c66f52c5d3dcdd24607b7197a94f42b0effda2e3
+tournaments:
+  - key: season
+    name: Concacaf Champions Cup 2027
+    note: "27 clubs: 22 start in Round One and 5 enter in the round of 16 (arts. 5, 12.5-12.6). Every round is home and away except the final, one match (12.4). Points 3-1-0 (12.10.1), from regulation-time results only (12.10.2)."
+    phases:
+      - key: round_one
+        name: Round One
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 22
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, extra_time, penalties]
+          seeding: "11 matchups drawn (R1-1 to R1-11); the 11 best placed in Concacaf's Club Rankings before the draw host the second leg (12.5)"
+        note: "12.10.3: aggregate, then away goals scored in regulation time, then two periods of 15 minutes (away goals count no more), then penalties. The provider labelled Round One 'Round of 32' in 2026 and has no 2027 season yet: all labels of this file are the ones expected from its 2026 season. 2-25 February 2027 (art. 2)."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, extra_time, penalties]
+          seeding: "the 5 clubs with a bye and the winners of the 3 Round One matchups of the top 3 seeds host the second leg; the other Round One winners host the first (12.6)"
+        note: "9-18 March 2027 (art. 2). Label expected."
+      - key: quarter_finals
+        name: Quarterfinals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, extra_time, penalties]
+          seeding: "the best four by the ranking of art. 12.11 over the round of 16 (Round One not counted) host the second leg (12.7)"
+        note: "6-15 April 2027 (art. 2). Label expected."
+      - key: semi_finals
+        name: Semifinals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, away_goals, extra_time, penalties]
+          seeding: "the best two by the ranking of art. 12.11 over the round of 16 and the quarterfinals host the second leg (12.8)"
+        note: "27 April to 6 May 2027 (art. 2). Label expected."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "hosted by the better club by the ranking of art. 12.11 over the round of 16, quarterfinals and semifinals; Concacaf may choose a neutral venue (12.9)"
+        note: "12.10.4: no away goals; two periods of 15 minutes, then penalties. Saturday 5 June 2027 (art. 2). Label expected."
+gaps:
+  - topic: seeding
+    reason: "The hosting ranking of art. 12.11 (points from regulation-time results, 12.10.2; then goal difference, goals scored, away goals, wins, away wins, card points 1/3/4/5, Concacaf Club Ranking, lots) is not coded as a table; 12.7.1-12.9.1 cite it as section 12.10. The bracket path comes from the draw of 21-12-2026, not from the regulations."
+  - topic: continental
+    reason: "Art. 1.7 makes the competition the qualifying tournament for the FIFA Club World Cup and/or the FIFA Intercontinental Cup without fixing the places; not coded."

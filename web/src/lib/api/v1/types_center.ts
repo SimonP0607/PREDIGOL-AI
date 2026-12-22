@@ -107,6 +107,13 @@ export interface PlayerLine {
   penalties_won?: number | null;
   penalties_committed?: number | null;
   penalties_saved?: number | null;
+  /** UX-345 (lámina J05): his duels, dribbles, fouls drawn and, for who kept goal, the goals conceded. */
+  duels_total?: number | null;
+  duels_won?: number | null;
+  dribbles_attempts?: number | null;
+  dribbles_success?: number | null;
+  fouls_drawn?: number | null;
+  goals_conceded?: number | null;
 }
 
 /** What the fixture's payloads say beyond the score: referee, winner flags, half starts. */
@@ -446,7 +453,9 @@ export interface PlayerSummary {
   /** Whoever he last played for (club or national side). */
   last_team_id?: number | null;
   last_team?: string | null;
-  /** Matches PLAYED (minutes > 0); an unused substitute is not an appearance. */
+  /** His number in the club's squad; only in a team's list (UX-350). */
+  shirt_number?: number | null;
+  /** Matches PLAYED (minutes > 0); an unused substitute is not an appearance. In a club's list: for that club, this season. */
   apps: number;
   minutes: number | null;
   goals: number | null;
@@ -774,7 +783,14 @@ export interface TableRow {
   zone_status?: string | null;
   home?: TableSplit | null;
   away?: TableSplit | null;
+  /** IA-391: the row's zone as the reading tells it of that side, only in a table whose `zones_reviewed` is true. */
+  zone?: RowZone | null;
+  /** IA-391: the row's concrete place (stakes-v6), only with FBI_CONTEXT_PLACES on. */
+  place?: string | null;
 }
+
+/** IA-391: the kinds of zone a reviewed table's row can carry (the reading's own). */
+export type RowZone = "title" | "europe" | "promotion" | "playoff" | "relegation";
 
 /** One stage of the season, from the fixtures' round labels ("Clausura - 12" -> Clausura). */
 export interface SeasonStage {
@@ -791,6 +807,16 @@ export interface SeasonStage {
   is_current: boolean;
 }
 
+/**
+ * BE-121 (plan PM, PM-05-08): where a one-stage table stands in its stage. `current_round` is the provider's current round of the
+ * stage; `stage_finished`, every match of the stage decided (then `current` equals `total`).
+ */
+export interface StageMatchday {
+  current: number;
+  total: number;
+  basis: "current_round" | "stage_finished";
+}
+
 /** One table of the provider's answer, kept apart from the season's other tables. */
 export interface StandingsTable {
   key: string;
@@ -804,6 +830,12 @@ export interface StandingsTable {
   note: string;
   is_current: boolean;
   rows: TableRow[];
+  /** IA-391: its rows' zone and place were read with the season's rules; then the provider's description is not a zone to
+   * paint, and a row with zone null is in no zone. Absent from an API older than IA-391: false. */
+  zones_reviewed?: boolean;
+  /** BE-121: its matchday, only on a one-stage table (`full` or `group`) whose stage's whole calendar is known; null on a
+   * one-match table, in a knockout or with the calendar not yet whole. Absent from an API older than BE-121. */
+  matchday?: StageMatchday | null;
 }
 
 export interface CompetitionTable {

@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 
 from fbi.api import cache, warm
+from fbi.api.services import analytics, explorer, ops
+from fbi.competitions import rules
 
 
 class FakeConn:
@@ -40,10 +42,16 @@ def test_off_unless_the_api_cache_is_on(monkeypatch: pytest.MonkeyPatch) -> None
         assert warm.enabled() is False
 
 
-def test_the_jobs_are_the_three_heavy_reads_and_renew_before_they_expire() -> None:
-    assert {j.name for j in warm.JOBS} == {"analytics.competitions", "analytics.coverage", "performance"}
+def test_the_jobs_are_the_heavy_reads_and_renew_before_they_expire() -> None:
+    kept = {
+        "overview.history": ops.HISTORY_SECONDS, "picks.totals": analytics.TOTALS_SECONDS, "models.consensus": analytics.TOTALS_SECONDS,
+        "analytics.competitions": explorer.CACHE_SECONDS, "analytics.coverage": explorer.CACHE_SECONDS,
+        "performance": analytics.PERFORMANCE_CACHE_SECONDS,
+    }
+    assert {j.name for j in warm.JOBS} == set(kept)
     for job in warm.JOBS:
-        assert 0 < job.every_s < 6 * 3600
+        assert 0 < job.every_s < kept[job.name]
+        assert hasattr(job.read, "recompute"), "an answer the API keeps"
 
 
 def test_run_one_computes_on_its_own_connection_and_leaves_the_answer_kept(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -69,6 +77,7 @@ def test_run_one_computes_on_its_own_connection_and_leaves_the_answer_kept(monke
 def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(warm, "read_rules", lambda: None)
     monkeypatch.setattr(warm, "START_DELAY_S", 0.0)
     monkeypatch.setattr(warm, "POLL_S", 0.01)
     monkeypatch.setattr(warm, "RETRY_S", 0.03)
@@ -96,9 +105,24 @@ def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising
 
 
 def test_the_loop_stops_at_once_when_asked_before_its_first_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    called: list[int] = []
-    monkeypatch.setattr(warm, "run_one", lambda job: called.append(1))
+    called: list[str] = []
+    monkeypatch.setattr(warm, "read_rules", lambda: called.append("rules"))
+    monkeypatch.setattr(warm, "run_one", lambda job: called.append(job.name))
     stop = threading.Event()
     stop.set()
     warm._loop(stop, warm.JOBS)
-    assert called == []
+    assert called == ["rules"], "the rules are read before the minute of grace (UX-361); no answer is"
+
+
+def test_the_rules_stay_read_and_a_wrong_file_stops_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-361: the files are parsed once per process, before the first reader of a table; a file that does not hold is the request's to
+    tell, not the keeper's."""
+    rules.library.cache_clear()
+    warm.read_rules()
+    assert rules.library.cache_info().currsize == 1 and rules.library().files
+
+    def wrong() -> None:
+        raise rules.RulesError("39_premier_league/v1.yaml: no")
+
+    monkeypatch.setattr(rules, "library", wrong)
+    warm.read_rules()

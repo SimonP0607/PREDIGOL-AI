@@ -1,0 +1,137 @@
+# J.League Cup, the J.League YBC Levain Cup (provider league 101 «J-League Cup»), season 2026/27 (provider season key 2026). J.League,
+# 2026/27 Levain Cup match regulations (試合実施要項, file of 14-07-2026), arts. 2, 6, 7 and 8. Parameters only; the text is not reproduced.
+# A 1st Round of four rounds, one match each (extra time, then penalties), and a Prime Round of eight clubs: quarter-finals and semi-finals
+# home and away, final in one match. Over two legs the club with more wins goes through; with the same number, goal difference of the two
+# matches, extra time after the second, penalties. No away-goals rule.
+# The provider's labels were matched by date and number of ties: "Round of 128" is the 1回戦 (22 ties, 44 clubs), "Round of 64" the 2回戦
+# (16), "Round of 32" the 3回戦 (8) and "Round of 16" the 4回戦 (6 ties, 12 clubs). Its 60 teams are the 20 clubs of each division.
+schema: competition-rules/1
+league_id: 101
+competition: J-League Cup
+country: Japan
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Japan Professional Football League (J.League)
+    title: 2026/27 J.League YBC Levain Cup match regulations (2026/27Ｊリーグ ヤマザキビスケット ルヴァンカップ試合実施要項)
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/ybc_levain_cup_regulations.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 1, 2, 6, 7, 8, 15
+    edition: 2026/27 (file of 14-07-2026)
+    sha256: 31d5510b1c807cae637d500a24fc8b6b2cc8c2715fe3479156c81b489b3744a8
+  - publisher: Japan Professional Football League (J.League)
+    title: Levain Cup competition overview 2026/27 (大会概要)
+    url: https://www.jleague.jp/outline/leaguecup/
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (format, dates, home side and tie rules, official web page)
+  - publisher: Japan Professional Football League (J.League)
+    title: 2026/27 J.League YBC Levain Cup match schedule (マッチスケジュール 日程一覧), 22 June 2026
+    url: https://www.jleague.jp/img/pdf/20260622_1.pdf
+    published: 2026-06-22
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (ties of each round of the 1st Round)
+    sha256: eb78ce6e4ddc473a9768b9b89cfda50f5d74ec4bb1eed44ada3b45aa3039ad43
+  - publisher: Japan Professional Football League (J.League)
+    title: Prime Round draw (プライムラウンド組み合わせ決定), 29 October 2026
+    url: https://www.jleague.jp/news/article/35239/
+    published: 2026-10-29
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (draw of the quarter-finals, semi-finals and final; order of the legs)
+  - publisher: Japan Professional Football League (J.League)
+    title: Prime Round semi-finals decided (プライムラウンド準決勝 組み合わせ決定), 15 November 2026
+    url: https://www.jleague.jp/news/article/35363/
+    published: 2026-11-15
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (pairings and legs of the semi-finals, date and ground of the final)
+tournaments:
+  - key: cup
+    name: J.League YBC Levain Cup 2026/27
+    note: "All the clubs of J1, J2 and J3 (art. 2 (1)). 58 play the 1st Round in six groups of a fixed bracket; its six winners and the two best placed of the clubs in AFC competitions, Kashima and Kobe, play the Prime Round (art. 2 (3)-(4))."
+    phases:
+      - key: first_round_1
+        name: 1st Round, round 1 (1回戦)
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 44
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 40 clubs of J2 and J3 and the J1 clubs placed 17th to 20th, in groups 3 to 6 of a bracket fixed by the places of 2025; at the club of the lower division, or the lower placed of 2025 within one (art. 2 (3))."
+        note: "22 ties, 2 and 9 September 2026: the provider's label says 128. Art. 6 (1): two periods of 15 minutes, then penalties."
+      - key: first_round_2
+        name: 1st Round, round 2 (2回戦)
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 22 winners and the 10 J1 clubs placed 7th to 16th, by the same bracket and with the same home rule (art. 2 (3))."
+        note: "16 ties, 29 September 2026: the provider's label says 64. Art. 6 (1)."
+      - key: first_round_3
+        name: 1st Round, round 3 (3回戦)
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 16 winners, by the same bracket and with the same home rule (art. 2 (3))."
+        note: "8 ties, 14 October 2026: the provider's label says 32. Art. 6 (1)."
+      - key: first_round_4
+        name: 1st Round, round 4 (4回戦)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 12
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The 8 winners by the bracket, and the 3rd to 6th of the clubs in AFC competitions, who enter here and meet each other, 3rd v 6th and 4th v 5th, at the better placed one (art. 2 (3))."
+        note: "6 ties, one per group, 3 and 28 October 2026: the provider's label says 16. Art. 6 (1). The six winners go to the Prime Round."
+      - key: quarter_finals
+        name: Prime Round, quarter-finals (準々決勝)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "Bracket drawn on 29 October 2026, once the 1st Round was over (art. 2 (4)); first leg at the club on the right of the bracket."
+        note: "11 and 15 November 2026. Art. 7 (1)-(2): the club with more wins over the two matches (the points of the two legs say the same), then goal difference, 30 minutes of extra time after the second match, penalties. Lots end the list: they serve when the second match is only deemed played (J.League Rules art. 64)."
+      - key: semi_finals
+        name: Prime Round, semi-finals (準決勝)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "By the bracket of 29 October 2026: Urawa v Machida and Kashiwa v Kashima, the first named at home in the first leg."
+        note: "24 and 28 March 2027. Art. 7 (1)-(2), as in the quarter-finals."
+      - key: final
+        name: Prime Round, final (決勝)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Neutral ground (art. 2 (4)): MUFG Stadium; the club on the left of the bracket counts as the home side."
+        note: "8 May 2027. Art. 7 (3): two periods of 15 minutes, then penalties. Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "The bracket of the 1st Round comes from the final places of 2025, its promotion play-offs and the J3-JFL play-off (art. 2 (3)), and the rank of the clubs in AFC competitions from two tables added together: neither is held by the schema, so nothing is computed. The home side also changes when a club cannot secure its stadium 30 days before."
+  - topic: format
+    reason: "Art. 7 (2) ends in lots, which the schema has no knock-out criterion for. If the final is only deemed played for a cause beyond both clubs, both are champions (art. 8 (2)): not coded. 'Final' is the label expected, not seen in the provider's season yet."
+  - topic: continental
+    reason: "The regulation gives the winner no place in an AFC competition; none is coded."
+notes:
+  - "Art. 1: the 2026/27 J1, J2 and J3 league match regulations apply to whatever this one does not settle."

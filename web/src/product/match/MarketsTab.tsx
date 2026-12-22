@@ -8,7 +8,15 @@
  * 60-second poll; one fold per market, the first one open. The five settled markets are chosen the Cuotas way (REVIEW
  * PREDIGOL, point 6: a tap in or out of "Mi parlay", the bookmark saves it); the catalogue's other markets are shown only.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -68,6 +76,11 @@ import {
 } from "./marketCatalog";
 import { MarketFold } from "./MarketFold";
 import { MarketFoldV3 } from "./MarketFoldV3";
+import { MyBooksContext, pricedByMine } from "./myBooks";
+import { t as tb } from "@/product/favorites/myBooksText";
+import { Switch } from "@/components/ui/switch";
+import { getLocale } from "@/lib/i18n";
+import type { BookmakerBadge } from "@/lib/api/v1/types_favorites";
 import { familyViews } from "./marketFamilies";
 import {
   catalogChooser,
@@ -531,10 +544,19 @@ function FoldList({
   /** FBI_MARKETS_V3: the markets as a bookmaker lays them out (no «Seguir» on the row); the match's id reads PrediGol's line. */
   v3?: { fixtureId: string; cp?: CatalogParlay } | undefined;
 }) {
-  const named = target !== undefined && views.some((v) => v.key === target);
+  // «Solo mis casas» (BE-132, P16): the markets one of the reader's houses prices; the prices shown stay the best of all
+  const books = useContext(MyBooksContext);
+  const shown = books?.only ? views.filter((v) => pricedByMine(v.rows, books.mine)) : views;
+  if (books?.only && shown.length === 0 && views.length > 0)
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="my-books-none">
+        {tb("mybooks.onlyEmpty")}
+      </p>
+    );
+  const named = target !== undefined && shown.some((v) => v.key === target);
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2" data-testid={testId}>
-      {views.map((v, i) => (
+      {shown.map((v, i) => (
         <div
           key={v.id}
           className={cn(
@@ -572,6 +594,50 @@ function FoldList({
           {named && v.key === target ? <ScrollIntoView /> : null}
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * «Solo mis casas» (BE-132, lámina P16): the reader's houses by name, «Cambiar» to the profile, and a switch that keeps only
+ * the markets one of them prices. It never hides a price: the best of all stays on every row.
+ */
+function MyBooksBar({
+  books,
+  only,
+  onOnly,
+}: {
+  books: readonly BookmakerBadge[];
+  only: boolean;
+  onOnly: (next: boolean) => void;
+}) {
+  const names = new Intl.ListFormat(getLocale() === "en" ? "en" : "es", {
+    type: "conjunction",
+  }).format(books.map((b) => b.name));
+  return (
+    <div
+      className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      data-testid="my-books-bar"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">{tb("mybooks.only")}</p>
+        <p className="break-words text-caption text-muted-foreground">
+          {names} ·{" "}
+          <Link
+            to="/profile/$section"
+            params={{ section: "football" }}
+            className="font-semibold text-primary hover:underline"
+          >
+            {tb("mybooks.change")}
+          </Link>
+        </p>
+      </div>
+      <Switch
+        checked={only}
+        onCheckedChange={onOnly}
+        aria-label={tb("mybooks.onlyLabel")}
+        data-testid="my-books-only"
+      />
     </div>
   );
 }
@@ -691,8 +757,19 @@ export function PrematchMarkets({
 }) {
   const { markets, phase, match: m } = ctx;
   const { probs } = useStatsSwitches();
-  const { marketsV3: v3 } = useUxFixSwitches();
+  const { marketsV3: v3, myBooks } = useUxFixSwitches();
   const sides = { home: m.home.name, away: m.away.name };
+  // «Mis casas» (BE-132, P16), with Mercados as a bookmaker lays them out (V3) and FBI_MY_BOOKS on
+  const favorites = useQuery({ ...queries.favorites, enabled: v3 && myBooks });
+  const myList = v3 && myBooks ? (favorites.data?.bookmakers ?? null) : null;
+  const [onlyMine, setOnlyMine] = useState(false);
+  const booksCtx = useMemo(
+    () =>
+      myList && myList.length > 0
+        ? { mine: new Set(myList.map((b) => b.id)) as ReadonlySet<number>, only: onlyMine }
+        : null,
+    [myList, onlyMine],
+  );
   const quotes = markets.status === "ok" ? markets.data : [];
   const before = phase === "scheduled";
   const choose = priceChooser(ctx);
@@ -729,121 +806,132 @@ export function PrematchMarkets({
   const view = views.includes(wanted) ? wanted : (views[0] ?? "featured");
 
   return (
-    <section aria-labelledby="markets-pre">
-      <GroupHeader
-        id="markets-pre"
-        title={before ? t("match.markets.prematch") : t("match.markets.prematchPlayed")}
-        right={
-          views.length > 0 ? (
-            <span
-              className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground"
-              data-testid="markets-header"
-            >
-              {books > 0 ? <Books count={books} /> : null}
-              {updated ? (
-                before ? (
-                  <FreshnessLabel at={updated} level={ageLevel(updated, 60, 360)} />
-                ) : (
-                  <span>{t("match.markets.lastCapture", { when: formatDateTime(updated) })}</span>
-                )
-              ) : null}
-            </span>
-          ) : null
-        }
-      />
-      {views.length > 0 ? (
-        <>
-          <p className="-mt-1.5 mb-3 text-xs text-muted-foreground">
-            {v3 ? (
-              t3("marketsv3.help")
-            ) : (
+    <MyBooksContext.Provider value={booksCtx}>
+      <section aria-labelledby="markets-pre">
+        <GroupHeader
+          id="markets-pre"
+          title={before ? t("match.markets.prematch") : t("match.markets.prematchPlayed")}
+          right={
+            views.length > 0 ? (
+              <span
+                className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground"
+                data-testid="markets-header"
+              >
+                {books > 0 ? <Books count={books} /> : null}
+                {updated ? (
+                  before ? (
+                    <FreshnessLabel at={updated} level={ageLevel(updated, 60, 360)} />
+                  ) : (
+                    <span>{t("match.markets.lastCapture", { when: formatDateTime(updated) })}</span>
+                  )
+                ) : null}
+              </span>
+            ) : null
+          }
+        />
+        {views.length > 0 ? (
+          <>
+            <p className="-mt-1.5 mb-3 text-xs text-muted-foreground">
+              {v3 ? (
+                t3("marketsv3.help")
+              ) : (
+                <>
+                  {t("match.markets.bestHelp")} <GlossaryLink term="bestOdds" />{" "}
+                  {before ? t("match.markets.chooseHelp") : null}
+                </>
+              )}
+            </p>
+            {booksCtx && myList ? (
+              <MyBooksBar books={myList} only={onlyMine} onOnly={setOnlyMine} />
+            ) : null}
+            <ChipGroup<MarketsView>
+              label={v3 ? t3("marketsv3.familiesLabel") : t("match.catalog.categories")}
+              value={view}
+              onChange={setPicked}
+              testId="markets-categories"
+              // lámina P06 a 390: the families in one row that slides, not two rows of chips
+              className="mb-4 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+              options={views.map((v) => ({
+                value: v,
+                label: v3
+                  ? t3(`marketsv3.family.${v}`)
+                  : v === "featured"
+                    ? t("match.catalog.featured")
+                    : t(`match.catalog.category.${v}`),
+              }))}
+            />
+            {before && probs && !v3 ? (
+              <ProbabilitiesPanel fixtureId={ctx.fixtureId} category={view} sides={sides} />
+            ) : null}
+            {view === "featured" ? (
               <>
-                {t("match.markets.bestHelp")} <GlossaryLink term="bestOdds" />{" "}
-                {before ? t("match.markets.chooseHelp") : null}
-              </>
-            )}
-          </p>
-          <ChipGroup<MarketsView>
-            label={v3 ? t3("marketsv3.familiesLabel") : t("match.catalog.categories")}
-            value={view}
-            onChange={setPicked}
-            testId="markets-categories"
-            className="mb-4"
-            options={views.map((v) => ({
-              value: v,
-              label: v3
-                ? t3(`marketsv3.family.${v}`)
-                : v === "featured"
-                  ? t("match.catalog.featured")
-                  : t(`match.catalog.category.${v}`),
-            }))}
-          />
-          {before && probs && !v3 ? (
-            <ProbabilitiesPanel fixtureId={ctx.fixtureId} category={view} sides={sides} />
-          ) : null}
-          {view === "featured" ? (
-            <>
-              {/* Plan UX, A9: every bookmaker's prices failing to load is said, with its reference and a retry - the
+                {/* Plan UX, A9: every bookmaker's prices failing to load is said, with its reference and a retry - the
                     best prices come from the match itself and stay. */}
-              {allQ.isError ? (
-                <div
-                  className="mb-3 rounded-xl border border-border bg-card"
-                  data-testid="markets-all-error"
-                >
-                  <p className="px-4 pt-3 text-xs text-muted-foreground">
-                    {t("match.markets.allError")}
-                  </p>
-                  <ErrorState
-                    error={allQ.error}
-                    onRetry={() => void allQ.refetch()}
-                    className="py-3"
-                  />
-                </div>
-              ) : null}
-              {order ? <MarketOrderNote order={order} /> : null}
-              <FoldList
-                views={featured}
+                {allQ.isError ? (
+                  <div
+                    className="mb-3 rounded-xl border border-border bg-card"
+                    data-testid="markets-all-error"
+                  >
+                    <p className="px-4 pt-3 text-xs text-muted-foreground">
+                      {t("match.markets.allError")}
+                    </p>
+                    <ErrorState
+                      error={allQ.error}
+                      onRetry={() => void allQ.refetch()}
+                      className="py-3"
+                    />
+                  </div>
+                ) : null}
+                {order ? <MarketOrderNote order={order} /> : null}
+                <FoldList
+                  views={featured}
+                  choose={choose}
+                  onConsult={consult}
+                  follow={follow}
+                  testId="markets-grid"
+                  v3={v3 ? { fixtureId: ctx.fixtureId } : undefined}
+                />
+              </>
+            ) : (
+              <CategoryPanel
+                key={view}
+                ctx={ctx}
+                category={view}
+                sides={sides}
                 choose={choose}
                 onConsult={consult}
                 follow={follow}
-                testId="markets-grid"
-                v3={v3 ? { fixtureId: ctx.fixtureId } : undefined}
+                followed={followed}
+                v3={v3}
+                target={picked === null && linked?.category === view ? linked.key : undefined}
               />
-            </>
-          ) : (
-            <CategoryPanel
-              key={view}
-              ctx={ctx}
-              category={view}
-              sides={sides}
-              choose={choose}
-              onConsult={consult}
-              follow={follow}
-              followed={followed}
-              v3={v3}
-              target={picked === null && linked?.category === view ? linked.key : undefined}
-            />
-          )}
-          {v3 ? (
-            <Link
-              to="/profile/$section"
-              params={{ section: "football" }}
-              data-testid="markets-personalize"
-              className="tap-y relative mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              <SlidersHorizontal aria-hidden className="h-4 w-4" />
-              {t3("marketsv3.personalize")}
-            </Link>
-          ) : null}
-        </>
-      ) : catalogQ.isPending ? (
-        <SkeletonBlock className="h-24" />
-      ) : (
-        <SectionNote status={markets.status === "ok" ? "empty" : markets.status}>
-          {t("match.markets.none")}
-        </SectionNote>
-      )}
-    </section>
+            )}
+            {v3 ? (
+              <Link
+                to="/profile/$section"
+                params={{ section: "football" }}
+                data-testid="markets-personalize"
+                className="tap-y relative mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <SlidersHorizontal aria-hidden className="h-4 w-4" />
+                {t3("marketsv3.personalize")}
+              </Link>
+            ) : null}
+            {booksCtx ? (
+              <p className="mt-3 text-caption text-muted-foreground" data-testid="my-books-note">
+                {tb("mybooks.note")}
+              </p>
+            ) : null}
+          </>
+        ) : catalogQ.isPending ? (
+          <SkeletonBlock className="h-24" />
+        ) : (
+          <SectionNote status={markets.status === "ok" ? "empty" : markets.status}>
+            {t("match.markets.none")}
+          </SectionNote>
+        )}
+      </section>
+    </MyBooksContext.Provider>
   );
 }
 

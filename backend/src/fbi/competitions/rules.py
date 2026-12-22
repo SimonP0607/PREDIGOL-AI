@@ -60,24 +60,39 @@ Criterion = Literal[
     # (an average whose ties are broken on the points of a stated scope)
     "points", "goal_difference", "goals_for", "goals_against_fewer", "wins", "away_goals_for", "away_goals_against_fewer",
     "away_goal_difference", "away_wins", "home_goal_difference", "home_goals_for",
+    # IA-492: the points a club has dropped so far (the Netherlands rank level clubs on it while the season is being played: of two
+    # clubs on the same points, the one with fewer matches played goes first)
+    "points_lost_fewer",
+    # IA-500: the points before the half of an odd number was rounded, where a group starts with half the points of the phase before it
+    # (``Phase.halved``): of two clubs level, the one that was not rounded up, or the one that was rounded down, goes first
+    "exact_points",
     # computed from the matches between the tied teams only
-    "h2h_points", "h2h_goal_difference", "h2h_goals_for", "h2h_away_goals_for",
+    "h2h_points", "h2h_goal_difference", "h2h_goals_for", "h2h_away_goals_for", "h2h_wins",
     # computed from the results of each team's opponents (UEFA league phase)
     "opponents_points", "opponents_goal_difference", "opponents_goals_for",
     # not in the results: given by the caller, or the tie stays open
     "fair_play", "disciplinary_points", "red_cards_fewer", "yellow_cards_fewer", "club_coefficient", "coefficient_table",
     "prior_phase_rank", "seed_priority", "lots", "playoff", "official_decision",
 ]
-H2H_CRITERIA: Final = frozenset({"h2h_points", "h2h_goal_difference", "h2h_goals_for", "h2h_away_goals_for"})
+H2H_CRITERIA: Final = frozenset({"h2h_points", "h2h_goal_difference", "h2h_goals_for", "h2h_away_goals_for", "h2h_wins"})
 EXTERNAL_CRITERIA: Final = frozenset({"fair_play", "disciplinary_points", "red_cards_fewer", "yellow_cards_fewer",
                                       "club_coefficient", "coefficient_table", "prior_phase_rank", "seed_priority",
-                                      "lots", "playoff", "official_decision"})
+                                      "exact_points", "lots", "playoff", "official_decision"})
 TERMINAL_CRITERIA: Final = frozenset({"lots", "playoff", "official_decision"})
 """Criteria that end the list: nothing the code can compute decides them, and nothing may follow them."""
 
 ZoneKind = Literal["champion", "next_phase", "playoff_place", "continental", "relegation", "relegation_playoff",
                    "promotion", "eliminated", "title_playoff"]
 GapTopic = Literal["format", "tiebreak", "relegation", "promotion", "continental", "table", "playoff", "seeding"]
+PlaceTold = Literal["title", "promotion", "promotion_playoff", "next_phase", "relegation_playoff", "relegation", "champions_league",
+                    "europa_league", "conference_league", "libertadores", "sudamericana", "concacaf_champions_cup", "afc_champions_league",
+                    "caf_champions_league", "caf_confederation_cup"]
+"""IA-497: what a place of a provider's table gives, as the reading tells it (``fbi.competitions.zone_words``)."""
+BACKED_BY: Final[dict[str, frozenset[str]]] = {
+    "title": frozenset({"champion"}), "promotion": frozenset({"promotion"}), "promotion_playoff": frozenset({"playoff_place"}),
+    "next_phase": frozenset({"next_phase", "playoff_place"}), "relegation_playoff": frozenset({"relegation_playoff"}),
+    "relegation": frozenset({"relegation"})}
+"""IA-497: the zones of this file a told place stands on; any other place told is ``continental``."""
 
 
 class _Model(BaseModel):
@@ -102,13 +117,23 @@ class Points(_Model):
     win: int = Field(default=3, ge=0, le=5)
     draw: int = Field(default=1, ge=0, le=5)
     loss: int = Field(default=0, ge=0, le=5)
+    shootout: int = Field(default=0, ge=0, le=2)
+    """IA-492: what the winner of the penalties that follow a level match of a league or a group takes on top of ``draw`` (EFL Trophy, the
+    Scottish League Cup: 1). 0 where a level match ends level."""
 
 
 class Tiebreak(_Model):
     criterion: Criterion
-    when: Literal["always", "complete", "decisive"] = "always"
+    when: Literal["always", "complete", "decisive", "h2h_complete"] = "always"
     """``complete``: only once every match of the phase is played. ``decisive``: only once complete AND for a tie that decides
-    something (the tied teams straddle a zone boundary or the title) - e.g. the Premier League's head-to-head (rule C.17)."""
+    something (the tied teams straddle a zone boundary or the title) - e.g. the Premier League's head-to-head (rule C.17).
+    ``h2h_complete`` (IA-492): only when every match between the tied teams has been played, for a regulation that makes ONE
+    head-to-head criterion wait and not the others (Liga Portugal: the goal difference between them waits for both matches, the
+    points between them do not); ``HeadToHead.requires_all_played`` makes all of them wait."""
+    matches: Literal["all", "earlier", "own"] = "all"
+    """IA-492, in a phase that carries another (``Phase.carries``): ``earlier`` - only the matches of the phases carried (the Czech league looks
+    first at the points won before the split, Bulgaria breaks every tie of places 9 to 14 there); ``own`` - only those of the phase itself
+    (Ecuador's head-to-head in the relegation group). In an aggregate table ``earlier`` is the first phase it counts."""
     note: str | None = Field(default=None, max_length=400)
 
     @model_validator(mode="before")
@@ -118,11 +143,15 @@ class Tiebreak(_Model):
 
 
 class HeadToHead(_Model):
-    mode: Literal["once", "reapply"] = "once"
-    """``once``: the head-to-head criteria are computed among the teams tied on points (LaLiga). ``reapply``: when they separate
-    some of them, they are computed again among those still level (UEFA, Argentina)."""
+    mode: Literal["once", "reapply", "restart"] = "once"
+    """``once``: the head-to-head criteria are computed among the teams tied on points (LaLiga). ``reapply``: once all of them have been
+    applied to those teams, they are computed again, from the first, among the ones still level (UEFA, AFC, Argentina). ``restart``
+    (IA-492): they are computed again as soon as one of them tells some team apart (the UAE FA's First Division, by its own table)."""
     requires_all_played: bool = False
     """Applied only when every match between the tied teams has been played (Ligue 1, Bundesliga)."""
+    requires_equal_played: bool = False
+    """IA-492: applied only when every pair of the tied teams has played as many matches as the others (Russia: the current table leaves
+    the head-to-head out while they have not)."""
     max_teams: int | None = Field(default=None, ge=2)
     """Skipped when more teams than this are tied (Brazil: head-to-head only between two)."""
 
@@ -143,7 +172,7 @@ class Ranking(_Model):
                             ("in_progress", self.in_progress)):
             if chain is None:
                 continue
-            names = [t.criterion for t in chain]
+            names = [(t.criterion, t.matches) for t in chain]
             if len(set(names)) != len(names):
                 raise ValueError(f"{name}: a criterion is listed twice")
             for i, t in enumerate(chain[:-1]):
@@ -191,6 +220,17 @@ class Knockout(_Model):
     seeding: str | None = Field(default=None, max_length=400)
 
 
+class Halved(_Model):
+    """IA-500: the clubs of a group start with half the points they won in the phases it carries (``Phase.carries``): Romania, Austria until
+    2025/26."""
+
+    odd: Literal["up", "down"]
+    """An odd number of points: its half is rounded up (Romania) or down (Austria)."""
+    matches: bool
+    """Whether the matches and the goals of those phases count in the group's table too (Austria: 32 matches a club at the end) or only the
+    halved points do (Romania: ten)."""
+
+
 class Phase(_Model):
     key: str = Field(pattern=r"^[a-z0-9_]{2,40}$")
     name: str = Field(min_length=2, max_length=120)
@@ -202,6 +242,14 @@ class Phase(_Model):
     group_size: int | None = Field(default=None, ge=2, le=40)
     schedule: Literal["single_round_robin", "double_round_robin", "swiss", "ties", "other"]
     matches_per_team: int | None = Field(default=None, ge=1, le=60)
+    carries: tuple[str, ...] = ()
+    """IA-492: earlier phases of the same tournament (their keys) whose matches this phase's table counts too, points and goals in full: the
+    group of a league that splits is ranked on the whole season (Scotland, Austria, Bulgaria...). The clubs ranked are the phase's own."""
+    halved: Halved | None = None
+    """IA-500: only half of the points carried count."""
+    withdrawn: int = Field(default=0, ge=0, le=8)
+    """IA-492: clubs of a group phase that withdrew and were not replaced: their groups have that many clubs fewer than ``group_size`` and
+    their matches do not exist (AFC Challenge League 2026/27: a group of three)."""
     ranking: Ranking | None = None
     knockout: Knockout | None = None
     zones: tuple[Zone, ...] = ()
@@ -216,6 +264,17 @@ class Phase(_Model):
             raise ValueError(f"{self.key}: a {self.format} phase needs its ranking")
         if self.format == "groups" and (self.groups is None or self.group_size is None):
             raise ValueError(f"{self.key}: a group phase says how many groups and of what size")
+        if self.withdrawn and (self.format != "groups" or self.legs_between_pair is None):
+            raise ValueError(f"{self.key}: withdrawn clubs are of a group phase in which every pair meets")
+        if self.carries and self.format == "knockout":
+            raise ValueError(f"{self.key}: a knockout phase has no table to carry points into")
+        chains = () if self.ranking is None else (self.ranking.tiebreakers, self.ranking.tiebreakers_if_two or (), self.ranking.in_progress or ())
+        if not self.carries and any(t.matches != "all" for chain in chains for t in chain):
+            raise ValueError(f"{self.key}: a criterion on part of the matches needs the phases it carries")
+        if self.halved is not None and not self.carries:
+            raise ValueError(f"{self.key}: half the points of no phase: the phases carried are named")
+        if self.halved is None and any(t.criterion == "exact_points" for chain in chains for t in chain):
+            raise ValueError(f"{self.key}: exact_points is told only where the points carried are halved")
         size = self.table_size
         for z in self.zones:
             if size is not None and z.from_ is not None and z.to is not None and z.to > size:
@@ -239,6 +298,9 @@ class Tournament(_Model):
     key: str = Field(pattern=r"^[a-z0-9_]{2,40}$")
     name: str = Field(min_length=2, max_length=120)
     phases: tuple[Phase, ...] = Field(min_length=1)
+    title: str | None = Field(default=None, pattern=r"^[a-z0-9_]{2,40}$")
+    """IA-492: the table of the file, or the ranked phase of this tournament, whose first place is the champion. Unset: the phase that has a
+    ``champion`` zone, whatever play-offs come after it (relegation in Germany, promotion in England); without one, the last phase."""
     note: str | None = Field(default=None, max_length=600)
 
     @model_validator(mode="after")
@@ -246,7 +308,20 @@ class Tournament(_Model):
         keys = [p.key for p in self.phases]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.key}: phase keys repeat")
+        for i, p in enumerate(self.phases):
+            before = {x.key for x in self.phases[:i] if x.ranking is not None}
+            if set(p.carries) - before:
+                raise ValueError(f"{self.key}: {p.key} carries {sorted(set(p.carries) - before)}, not a ranked phase before it")
         return self
+
+    @property
+    def titled_by(self) -> str | None:
+        """The key of the phase or table whose first place is the champion; None when the winner of the last phase is."""
+        return self.title or next((p.key for p in self.phases if any(z.kind == "champion" for z in p.zones)), None)
+
+    def carried(self, phase: Phase) -> tuple[Phase, ...]:
+        """The earlier phases whose matches count in this one's table (IA-492)."""
+        return tuple(p for p in self.phases if p.key in phase.carries)
 
 
 class PastSeason(_Model):
@@ -318,10 +393,15 @@ class Table(_Model):
     average's ties on the Fase I of 2026 only). Empty: the table's own matches."""
     places: tuple[Places, ...] = ()
     """BE-075: the places this table gives, in the order they are allocated."""
+    within: tuple[str, ...] = ()
+    """IA-492: the phases (``tournament.phase``) whose groups hold the places once their clubs are known: a club of the championship group
+    keeps places 1 to 6 whatever its points, one of the other group 7 to 12. The groups go in the order of the first phase the table counts."""
     note: str | None = Field(default=None, max_length=600)
 
     @model_validator(mode="after")
     def _past(self) -> Table:
+        if self.within and self.kind == "average":
+            raise ValueError(f"table {self.key}: an average is not split into groups")
         if self.past and (self.kind != "average" or len(self.past) != self.seasons - 1):
             raise ValueError(f"table {self.key}: 'past' lists the {self.seasons - 1} earlier seasons of an average")
         if len({p.season for p in self.past}) != len(self.past):
@@ -334,6 +414,74 @@ class Table(_Model):
 class Gap(_Model):
     topic: GapTopic
     reason: str = Field(min_length=10, max_length=600)
+
+
+class ProviderOrder(_Model):
+    """IA-495: the provider's table puts clubs level on points in another order than the OFFICIAL one, and a person read the official
+    table and found it in the order of this file. While a version says so, readers get the places these rules give
+    (``fbi.competitions.standing_order``) and the daily watch does not report the difference again (``fbi.competitions.table_check``)."""
+
+    checked_at: date
+    """The day the official table was read."""
+    url: str = Field(pattern=r"^https://[^\s]+$", max_length=600)
+    """The official table (or, when it prints none, the official document that settles the order while the season is played)."""
+    note: str = Field(min_length=20, max_length=400)
+
+
+class ToldTable(_Model):
+    """IA-497: one table of the provider and what each of its places gives by this regulation."""
+
+    labels: tuple[str, ...] = Field(min_length=1)
+    """The provider's name of the table (``core.standings.group_key``), as shell patterns."""
+    teams: int = Field(ge=2, le=80)
+    """How many rows it has: a table of another size is another table."""
+    places: dict[str, PlaceTold]
+    """Place, or run of places («2-7»), counted from the first row of the table -> what it gives. A place not here gives nothing that is
+    told. None at all: a table read against the regulation in which nothing is to be told (the middle group of a league that splits)."""
+
+    @field_validator("places", mode="before")
+    @classmethod
+    def _keys(cls, value: Any) -> Any:
+        return {str(k): v for k, v in value.items()} if isinstance(value, Mapping) else value
+
+    @model_validator(mode="after")
+    def _places(self) -> ToldTable:
+        seen: set[int] = set()
+        for run in self.places:
+            lo, hi = self.run(run)
+            if not 1 <= lo <= hi <= self.teams:
+                raise ValueError(f"places {run!r} are not places of a table of {self.teams}")
+            if seen & set(range(lo, hi + 1)):
+                raise ValueError(f"places {run!r} are given twice")
+            seen |= set(range(lo, hi + 1))
+        return self
+
+    @staticmethod
+    def run(places: str) -> tuple[int, int]:
+        lo, _, hi = places.partition("-")
+        if not lo.strip().isdigit() or (hi and not hi.strip().isdigit()):
+            raise ValueError(f"places are «3» or «3-6», not {places!r}")
+        return int(lo), int(hi or lo)
+
+    def by_place(self) -> dict[int, PlaceTold]:
+        return {n: told for run, told in self.places.items() for n in range(self.run(run)[0], self.run(run)[1] + 1)}
+
+    def covers(self, label: str | None, teams: int) -> bool:
+        return teams == self.teams and label is not None and any(fnmatch.fnmatchcase(str(label), p) for p in self.labels)
+
+
+class ProviderZones(_Model):
+    """IA-497: the provider's words on a table are not the places of this regulation - it writes none, not all of them or other ones, or it
+    writes the halves a league splits into - and a person read both. While a version says so, readers get the places of this file
+    (``fbi.competitions.zone_words``), whatever the provider writes."""
+
+    checked_at: date
+    why: Literal["none", "partial", "wrong", "halves"]
+    """``none``: the provider writes no words on the table. ``partial``: it leaves places of the regulation with no words (the champion's).
+    ``wrong``: it writes places the regulation does not give, or that nobody can read. ``halves``: it writes which group each side would
+    play in after the split, not what the places give."""
+    note: str = Field(min_length=20, max_length=600)
+    tables: tuple[ToldTable, ...] = Field(min_length=1)
 
 
 class CompetitionRules(_Model):
@@ -352,6 +500,10 @@ class CompetitionRules(_Model):
     valid_from: date | None = None
     valid_to: date | None = None
     points: Points = Points()
+    provider_order: ProviderOrder | None = None
+    """IA-495: said only when the provider's order of level clubs is not the official one."""
+    provider_zones: ProviderZones | None = None
+    """IA-497: said only when the provider's words on a table are not the places of this regulation."""
     sources: tuple[Source, ...] = Field(min_length=1)
     tournaments: tuple[Tournament, ...] = Field(min_length=1)
     tables: tuple[Table, ...] = ()
@@ -379,21 +531,45 @@ class CompetitionRules(_Model):
         if len(set(keys)) != len(keys):
             raise ValueError("tournament keys repeat")
         phases = {(t.key, p.key) for t in self.tournaments for p in t.phases}
+        halved = {(t.key, p.key) for t in self.tournaments for p in t.phases if p.halved is not None}
+        for t in self.tournaments:
+            if t.title is not None and t.title not in {p.key for p in t.phases if p.ranking is not None} | {x.key for x in self.tables}:
+                raise ValueError(f"{t.key}: the title is decided by {t.title!r}, neither a ranked phase of it nor a table of the file")
         for table in self.tables:
             for ref in table.counts:
                 tk, _, pk = ref.partition(".")
                 if tk not in keys or (pk != "*" and (tk, pk) not in phases):
                     raise ValueError(f"table {table.key} counts {ref!r}, which is not a phase of this file")
+                if any(a == tk and pk in ("*", b) for a, b in halved):
+                    raise ValueError(f"table {table.key} adds up {ref!r}, whose clubs start with half their points: it would count them twice")
             for ref in table.ties_on:
                 if tuple(ref.partition(".")[::2]) not in phases:
                     raise ValueError(f"table {table.key} breaks ties on {ref!r}, which is not a phase of this file")
+            for ref in table.within:
+                if ref not in table.counts or tuple(ref.partition(".")[::2]) not in phases:
+                    raise ValueError(f"table {table.key}: {ref!r} is not a phase the table counts, it cannot hold its places")
             if any(p.season >= min(self.seasons) for p in table.past):
                 raise ValueError(f"table {table.key}: a past season is not earlier than the seasons of this file")
             for places in table.places:
                 for s in places.slots:
                     if s.source == "champion" and s.of not in keys:
                         raise ValueError(f"table {table.key}: slot {s.slot} is the champion of {s.of!r}, not a tournament here")
+        self._told_places_stand()
         return self
+
+    def _told_places_stand(self) -> None:
+        """IA-497: every place told of a provider's table stands on a zone of this file at that place - of a table as big, or of a part of
+        it counted from its end (the 6th of the relegation group of a league of twelve is its 12th, and the other way round)."""
+        if self.provider_zones is None:
+            return
+        whole = max(t.teams for t in self.provider_zones.tables)
+        ranked = [(p.table_size or whole, p.zones) for _t, p in self.phases() if p.ranking is not None] + [(whole, t.zones) for t in self.tables]
+        for told in self.provider_zones.tables:
+            for place, what in told.by_place().items():
+                kinds = BACKED_BY.get(what, frozenset({"continental"}))
+                if not any(z.kind in kinds and place - shift in z.positions(size) for size, zones in ranked for z in zones
+                           for shift in {0, told.teams - size}):
+                    raise ValueError(f"provider_zones: no zone of this file makes the place {place} of {told.labels} «{what}»")
 
     def phases(self) -> Iterable[tuple[Tournament, Phase]]:
         for t in self.tournaments:

@@ -1,0 +1,68 @@
+# Serie A Women (provider league 139, Italy), season 2026/27. FIGC Comunicato Ufficiale 243/A of 27-05-2026 (Allegato A, part A),
+# which sends ties to NOIF art. 51 c. 9, and the FIGC's format page. Parameters only; the text is not reproduced.
+# 12 clubs, home and away; the first is the champion and the last one goes down; no play-off.
+schema: competition-rules/1
+league_id: 139
+competition: Serie A Women
+country: Italy
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Comunicato Ufficiale N. 243/A - Disposizioni competizioni Serie A Femminile Professionistica e Serie B Femminile s.s. 2026/2027
+    url: https://files.figc.it/version/c:YjJjZGUyZjMtN2Y3NS00:MDU4YzEyMDItMjcwMC00/243%20-%20Disposizioni%20competizioni%20Serie%20A%20Femminile%20Prof%20e%20Serie%20B%20Femminile%202026-2027.pdf
+    published: 2026-05-27
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "Allegato A, part A (Serie A), points 1 and 3"
+    sha256: 42ee0401a231313e2768eb2dd6ef8a7db621b87f3e52202292e189bf603ab4f1
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Norme Organizzative Interne della FIGC, Titolo III (aggiornato al C.U. 209/A del 06-05-2026), art. 51
+    url: https://files.figc.it/view/acePublic/alias/contentid/1qzg5l96u12qfpnd689/0/tit3_noif_art_da47a70_------------aggiornato-al_CU209A_del_06-05-2026.pdf
+    checked_at: 2026-12-21
+    applies_to: tie-breakers of the women's championships (the text the FIGC lists as current on the day read)
+    articles: art. 51 c. 9
+    sha256: a3e228d4e07a4f6e1b09cd716d03aa5265d22e48f242ac3c4274875b792a0c6d
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Serie A Women - Format
+    url: https://www.figc.it/it/serie-a-women/format
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (UEFA places and relegation)
+  - publisher: Federazione Italiana Giuoco Calcio
+    title: Classifica - Serie A Women Athora
+    url: https://www.figc.it/it/serie-a-women/regular-season/classifica
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, order shown during the season (after 9 rounds)
+tournaments:
+  - key: season
+    name: Serie A Women 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 51 c. 9, 1st: a ranking among all the clubs level on points"}
+            - {criterion: h2h_goal_difference, note: "2nd, and named again as 3rd: coded once (see gaps)"}
+            - {criterion: goal_difference, note: "4th"}
+            - {criterion: goals_for, note: "5th"}
+            - {criterion: goals_against_fewer, note: "6th"}
+            - {criterion: wins, note: "7th"}
+            - {criterion: away_wins, note: "9th; the 8th, fewest defeats, cannot separate clubs level on points, wins and matches unless points were deducted"}
+            - {criterion: official_decision, note: "10th, fewest home defeats, is not a criterion of the schema; the 11th and last is a drawing of lots. The tie is left open here"}
+          h2h: {mode: once, requires_all_played: true}
+          note: "During the season the FIGC's own table waits for all the matches between the level clubs (see gaps). C.U. 243/A sends every tie on points at the end of the championship to art. 51 c. 9, whose list ends in a drawing of lots: it provides no deciding match."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "C.U. 243/A, A.3"}
+          - {kind: continental, from: 1, to: 3, conditional: true, target: UEFA Women's Champions League 2027/28, note: "FIGC format page; the round each place enters is UEFA's access list"}
+          - {kind: relegation, from: 12, to: 12, target: Serie B (women), note: "C.U. 243/A, A.3"}
+gaps:
+  - topic: tiebreak
+    reason: "C.U. 243/A orders the table at the end of the championship only. During it the FIGC's own table does not put head-to-head first: on 21-12-2026 Parma (goal difference -3) stood above Ternana (-10), both on 9 points, though Ternana won their only match so far (2-1, 3-10-2026). Also not held by the schema: c. 9 names the head-to-head goal difference twice (perhaps a recount among the clubs still level), and its 8th and 10th criteria (fewest defeats, fewest home defeats)."
+  - topic: continental
+    reason: "Neither C.U. 243/A nor NOIF art. 51 fixes the number of UEFA places; the FIGC format page gives the first three the Women's Champions League 2027/28 without the entry round, so the zone is conditional."

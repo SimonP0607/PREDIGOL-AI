@@ -3,7 +3,6 @@
   "after_one": "Tras {count} partido",
   "after_other": "Tras {count} partidos",
   "unresolved": "El proveedor publica juntos los grupos de esta fase y todavía no podemos separar el de {team}. Preferimos no mostrar una tabla que no es la suya.",
-  "zone": "Clasifica o asciende según el reglamento",
   "won": "G",
   "drawn": "E",
   "lost": "P",
@@ -11,7 +10,7 @@
   "excerpt": "Posiciones alrededor de {team}",
   "standing": "{competition} · {rank}.º en {stage}",
   "standingGroup": "{competition} · {rank}.º de su grupo en {stage}",
-  "matchday": "fecha {n}",
+  "matchday": "jornada {n}",
   "follow": "Seguir",
   "following": "Siguiendo",
   "club": "Club",
@@ -24,5 +23,57 @@
   "inTime": "Faltan {time}",
   "tableTitle": "Clasificación",
   "tableOf": "Clasificación · {phase}",
-  "atStadium": "Estadio {name}"
+  "atStadium": "Estadio {name}",
+  "coach": "Entrenador",
+  "founded": "Fundación",
+  "squad": {
+    "player": "Jugador",
+    "apps": "PJ",
+    "minutes": "Min",
+    "goals": "G",
+    "assists": "A",
+    "rating": "Val.",
+    "long": {
+      "apps": "partidos jugados",
+      "minutes": "minutos",
+      "goals": "goles",
+      "assists": "asistencias",
+      "rating": "valoración"
+    },
+    "sortBy": "Ordenar por {col}",
+    "count": "{n} jugadores",
+    "shirt": "Dorsal {n}",
+    "none": "El proveedor no da la plantilla de este equipo.",
+    "note": "Plantilla actual según el proveedor. Las cifras son de esta temporada con el equipo, sin amistosos. La valoración es la media del proveedor, de 1 a 10.",
+    "noteNames": "Plantilla actual según el proveedor, que no da cifras por jugador de esta competición.",
+    "notePlayed": "Quienes han jugado con el equipo en los últimos 400 días, con sus cifras en esos partidos. La valoración es la media del proveedor, de 1 a 10.",
+    "wide": {
+      "apps": "Partidos",
+      "minutes": "Minutos",
+      "goals": "Goles",
+      "assists": "Asistencias",
+      "rating": "Valoración"
+    }
+  },
+  "absences": {
+    "title": "Bajas y sancionados",
+    "none": "Nadie figura en el parte de bajas para el próximo partido.",
+    "source": "Parte de bajas del proveedor para el próximo partido, revisado {when}.",
+    "hint": "Toca un jugador para ver el motivo en su perfil."
+  },
+  "state": {
+    "baja": "Baja",
+    "duda": "Duda",
+    "sancionado": "Sancionado"
+  },
+  "basis": {
+    "oficial": "Oficial",
+    "dos_origenes": "Dos orígenes",
+    "un_medio": "Un medio"
+  },
+  "honours": {
+    "title": "Ligas ganadas",
+    "since": "desde {year}",
+    "note": "Terminó primero en la tabla final de esas temporadas. Cada temporada lleva el año en que empezó."
+  }
 }

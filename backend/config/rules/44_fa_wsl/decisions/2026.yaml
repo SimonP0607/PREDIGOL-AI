@@ -1,0 +1,13 @@
+# Points taken off by WSL Football in the Women's Super League 2026/27 (IA-492). Facts and links only.
+schema: competition-decisions/1
+league_id: 44
+season: 2026
+adjustments:
+  - team: 15409
+    points: -3
+    phase: season.league
+    source: https://www.wslfootball.com/news/wsl-football-statement-crystal-palace
+    decided_on: 2026-11-23
+    evidence: >-
+      Crystal Palace Women: three points off with immediate effect by the independent tribunal of 23-nov-2026; the club did not appeal
+      (WSL Football statement). The provider's table of 21-dic-2026 gives the club 8 points, its results 11.

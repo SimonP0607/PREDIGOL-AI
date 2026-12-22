@@ -74,7 +74,9 @@
   },
   "source": {
     "shadowPreview": "Evaluation mode: models that have not yet beaten the market. Not a recommendation.",
-    "shadowPreviewShort": "EVALUATION MODE"
+    "shadowPreviewShort": "EVALUATION MODE",
+    "shadowToggle": "Evaluation mode (admin only)",
+    "shadowToggleHelp": "Shows the evaluation records, built from picks of models that have not beaten the market. Never what a USER sees."
   },
   "minute": "{minute}'",
   "minutesShort": "{count} min",
@@ -150,5 +152,12 @@
     "reset": "Clear filters",
     "show": "Show results"
   },
-  "whyNoStatistics": "Not enough data to explain this selection."
+  "whyNoStatistics": "Not enough data to explain this selection.",
+  "position": {
+    "goalkeeper": "Goalkeeper",
+    "defender": "Defender",
+    "midfielder": "Midfielder",
+    "attacker": "Attacker"
+  },
+  "breadcrumb": "Breadcrumb"
 }

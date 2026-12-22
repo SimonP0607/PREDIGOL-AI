@@ -51,7 +51,9 @@ describe("the five states", () => {
     expect(text(html)).toContain("Suele publicarse 1 h antes: hacia las 17:30.");
     expect(html).toContain("Avisarme cuando salgan");
     const price = text(renderToStaticMarkup(<PendingData subject="Córners" step="cuota" />));
-    expect(price).toContain("al menos 3 casas");
+    // a price shows and goes to Mi parlay from the first house (the owner's rule of 21-dic; BE-134, BE-135)
+    expect(price).toContain("Todavía no hay precio de ninguna casa.");
+    expect(price).not.toContain("3 casas");
   });
 
   test("3 · thin sample: the count and the distance to the minimum, never a rate", () => {
@@ -163,6 +165,50 @@ describe("one note per screen", () => {
     expect(
       renderToStaticMarkup(<UnavailableNotes entries={[{ subject: "goles", state: null }]} />),
     ).toBe("");
+  });
+
+  test("the pending line agrees with how many it lists (UX-323)", () => {
+    setLocale("es");
+    const pending = { kind: "pendiente", step: "reglas", reason: "market_not_priced" } as const;
+    const one = text(
+      renderToStaticMarkup(
+        <UnavailableNotes entries={[{ subject: "tarjetas", state: pending }]} />,
+      ),
+    );
+    expect(one).toBe("Aún no disponible: tarjetas. Llegará cuando se publique.");
+    const three = text(
+      renderToStaticMarkup(
+        <UnavailableNotes
+          entries={[
+            { subject: "tarjetas", state: pending },
+            { subject: "córners", state: pending },
+            { subject: "mitades", state: pending },
+          ]}
+        />,
+      ),
+    );
+    expect(three).toBe(
+      "Aún no disponibles: tarjetas, córners y mitades. Llegarán cuando se publiquen.",
+    );
+    setLocale("en");
+    const en = text(
+      renderToStaticMarkup(<UnavailableNotes entries={[{ subject: "cards", state: pending }]} />),
+    );
+    expect(en).toBe("Not available yet: cards. It will come when published.");
+    setLocale("es");
+  });
+
+  test("Cuotas: no market is «no vigente» for its number of houses; one without a price is still to come (BE-134, 21-dic)", () => {
+    setLocale("es");
+    const noPrice = { kind: "pendiente", step: "cuota", reason: "ok" } as const;
+    const out = text(
+      renderToStaticMarkup(
+        <UnavailableNotes entries={[{ subject: "tiros: 1X2", state: noPrice }]} />,
+      ),
+    );
+    expect(out).toBe("Aún no disponible: tiros: 1X2. Llegará cuando se publique.");
+    expect(out).not.toContain("casas");
+    expect(out).not.toContain("vigente");
   });
 });
 

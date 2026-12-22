@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/analytics";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, MetricCard, Panel, WarningBanner } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";

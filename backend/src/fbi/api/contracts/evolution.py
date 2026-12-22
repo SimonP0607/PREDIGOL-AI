@@ -10,9 +10,10 @@ from pydantic import Field
 from fbi.api.contracts.common import Contract
 
 HypothesisStatus = Literal["PROPOSED", "INVESTIGATING", "ACCEPTED", "REJECTED", "RUNNING", "SHADOW", "DONE",
-                           "PROMOTED"]
-"""PROPOSED -> (INVESTIGATING) -> ACCEPTED -> RUNNING (backtest) -> SHADOW -> DONE -> PROMOTED, or REJECTED.
-Only the owner moves a hypothesis out of PROPOSED/INVESTIGATING and into PROMOTED."""
+                           "PROMOTED", "ARCHIVED"]
+"""PROPOSED -> (INVESTIGATING) -> ACCEPTED -> RUNNING (backtest) -> SHADOW -> DONE -> PROMOTED, or REJECTED; ARCHIVED is put away, not deleted.
+Only the owner moves a hypothesis out of PROPOSED/INVESTIGATING and into PROMOTED. The states are ``fbi.research.cycle_state.STATES``: one missing
+here made the whole page answer 500 as soon as a hypothesis had it (UX-368), so a test compares the two."""
 Target = Literal["models", "backtesting", "analytics", "features", "rankings", "pick_engine", "decision_rules", "data",
                  "ai", "other"]
 

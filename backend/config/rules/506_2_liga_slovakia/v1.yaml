@@ -1,0 +1,93 @@
+# MONACObet liga (provider league 506 «2. liga», Slovakia), season 2026/27 (provider season 2026).
+# SFZ/ÚLK Rozpis republikových súťaží 2026/27 («RS»: SFZ part arts. 14, 15, 19 A, 30 and Annex 1; ÚLK part arts. 12 (f)-(k), 18)
+# and the SFZ Súťažný poriadok («SP», version of 01-07-2026) arts. 10, 13-18. Parameters only; the text is not reproduced.
+# 16 clubs, home and away (30 rounds), no split. The first goes up, the second plays a two-legged baráž v the 11th of the Niké
+# liga, which the provider filed under this league in 2025/26 ("Final"). Only the last place is fixed as relegation: how many more go
+# down depends on the leagues above and below (SP art. 14).
+schema: competition-rules/1
+league_id: 506
+competition: 2. liga (MONACObet liga)
+country: Slovakia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_order:
+  checked_at: 2026-12-22
+  url: https://sportnet.sme.sk/futbalnet/z/sfz/s/monacobet-liga/tabulky/
+  note: "The provider orders level clubs by goal difference; the federation's table has Galanta above Pohronie and Žilina B above Slovan B, by the match between them."
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in this table: every description is empty. How many go down besides the last depends on other divisions (SP art. 14(3)), so nothing of relegation is told."
+  tables:
+    - {labels: ["*"], teams: 16, places: {"1": promotion, "2": promotion_playoff}}
+sources:
+  - publisher: Slovenský futbalový zväz / Únia ligových klubov
+    title: Rozpis republikových súťaží riadených SFZ a ÚLK na súťažný ročník 2026/2027
+    url: https://mediamanager.ws/media/pages/f/futbalsfz.sk/2026/07/rozpis-republikovych-sutazi-riadenych-sfz-a-ulk-2026-27.pdf
+    checked_at: 2026-12-22
+    applies_to: MONACObet liga (II. L) 2026/27
+    articles: "SFZ part: arts. 1, 14, 15, 19 A1-A6, 30, Annex 1; ÚLK part: arts. 12 (f)-(k), 18 (b)"
+    sha256: 5d74389a49ca5a0331b004bf934efbe076719ea038d4d002885a39a625361501
+  - publisher: Slovenský futbalový zväz
+    title: Súťažný poriadok futbalu SFZ (znenie 01-07-2026)
+    url: https://mediamanager.ws/media/pages/f/futbalsfz.sk/2026/07/sutazny-poriadok-sfz-20260701.pdf
+    checked_at: 2026-12-22
+    applies_to: SFZ and ÚLK competitions from 2026/27
+    articles: arts. 10, 12, 13, 14, 15, 16, 17, 18
+    sha256: ec8d830e2fae62df4ce3726ed602063951b3394c732b101a2fe23636ce215fa6
+  - publisher: Slovenský futbalový zväz
+    title: Jesenná časť už pozná svojho majstra. Kto bude zimovať v pásme zostupu? (MONACObet liga, 17th round)
+    url: https://futbalsfz.sk/jesenna-cast-uz-pozna-svojho-majstra-kto-bude-zimovat-v-pasme-zostupu/
+    published: 2026-11-15
+    checked_at: 2026-12-21
+    applies_to: "season 2026/27: the federation names the last three (14th-16th) as the relegation zone"
+tournaments:
+  - key: season
+    name: MONACObet liga 2026/27
+    phases:
+      - key: league
+        name: II. liga
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "SP art. 17(1)(a) / 18(2)(a): points in the matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "SP art. 17(1)(b)"}
+            - goal_difference
+            - goals_for
+            - wins
+            - away_wins
+            - {criterion: official_decision, note: "SP art. 18(2)(f)-(g): more draws, then more away draws (no criterion in the schema); for the winner, a promotion or relegation place still level, a deciding match set by the governing body (art. 17(3)-(4): extra time, penalties)"}
+          h2h: {mode: once}
+          note: "SP art. 18(2): the same order during and after the competition; the head-to-head counts from the first match between the clubs."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: víťaz II. ligy, note: "RS art. 30"}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: Niké liga, note: "RS art. 19 A1, once the entry and licence conditions are met; if the winner refuses or fails them the 2nd may go up directly (SP art. 13(2)); a B team never joins its first team, the next club takes the place (SP art. 15(1)(b))"}
+          - {kind: playoff_place, from: 2, to: 2, conditional: true, target: two-legged baráž v the 11th of the Niké liga, note: "RS art. 19 A2; the 3rd instead when a B team finishes 1st or 2nd; not played if the clubs do not commit to the licence conditions (ÚLK part art. 12 (g)-(j))"}
+          - {kind: relegation, from: 14, to: 15, conditional: true, target: III. liga, note: "SP art. 14(3): how many go down besides the last depends on the clubs relegated from the Niké liga and promoted from the III. liga, whose three group winners go up (RS art. 19 A5-A6); the federation reads the last three as the relegation zone (15 Nov 2026)"}
+          - {kind: relegation, last: 1, target: III. liga, note: "SP art. 14(1): the last always goes down"}
+        note: "RS art. 14 (every club against each other, home and away) and Annex 1 (16 clubs)."
+      - key: baraz
+        name: Barážový dvojzápas o účasť v Niké lige
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "2nd (or 3rd) of the MONACObet liga at home first, return at the 11th of the Niké liga; away goals do not count (RS art. 19 A2, ÚLK part art. 12 (f), (k))"
+        note: "Two extra periods of 15 minutes in the return leg. The ÚLK sets the dates (ÚLK part art. 12 (f)). Label as the provider used it in 2025/26, under this league (2 matches, 19 and 23 May 2026)."
+gaps:
+  - topic: relegation
+    reason: "The RS sets no number of relegated clubs and refers to SP art. 14 (RS art. 19 A6): the last goes down, the rest depends on the leagues above and below. Three is what the exchange gives if the three III. liga winners are admitted and the league keeps 16 clubs; it is not written in the regulation, so places 14-15 are conditional. A B team whose first team drops from the Niké liga goes down as well (SP art. 15(1)(a))."
+  - topic: promotion
+    reason: "The winner must meet the entry and licence conditions (RS art. 19 A1, SP arts. 13 and 16) and cannot be a B team of a Niké liga club (SP art. 15); two B teams play this season (Slovan Bratislava B, Žilina B). Never certified from the table."
+  - topic: playoff
+    reason: "Whether the baráž is played, and by the 2nd or the 3rd, depends on B teams, on licence commitments and on licence decisions of Niké liga clubs (ÚLK part art. 12 (g)-(j)); never certified from the table."
+  - topic: tiebreak
+    reason: "SP art. 18(2)(f)-(g) (more draws, more away draws) have no criterion in the schema; they are folded into the terminal official_decision. The head-to-head is not said to be re-applied to a subset."

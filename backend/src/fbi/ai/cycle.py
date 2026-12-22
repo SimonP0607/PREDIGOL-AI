@@ -17,7 +17,8 @@ PAID, only for TODAY's matches (Bogotá) that HAVE A MARKET, at their passes (``
     web          first pass: the candidates' matches - the daily set's own order first (``web_rank``) - and the most
                  important ones (FBI_AI_MAX_WEB_FIRST); pre pass: the escalated ones (FBI_AI_MAX_WEB_PRE) - only when
                  the cached answer is stale. The matches of the owner's priority competitions (groups 1-3 of
-                 ``fbi.intel.day_priority``) at both passes, outside those caps (``web_choice``, FBI_AI_NEWS_PRIORITY)
+                 ``fbi.intel.day_priority``) at both passes, outside those caps (``web_choice``, FBI_AI_NEWS_PRIORITY);
+                 with the research order on, the Primera A of Colombia too (IA-388)
     L2  review   the candidates of the day (intermediate model), again only after a material change (the price
                  moved more than 3 %, new evidence, the line-ups); an escalated match without a candidate gets at
                  most one review of its nearest-to-value selection (a watch, FBI_AI_MAX_WATCH_PER_DAY)
@@ -48,15 +49,15 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import coverage_registry, entity_research, gates, research, research_order
+from fbi.ai import coverage_registry, entity_research, exa_list, gates, research, research_order
 from fbi.ai import review_retirement as retire
 from fbi.ai.analysis import ValueOption, build_cards, store_analysis
 from fbi.ai.batch import CYCLE_LOCK, BatchClient, BatchQueue, abandon_unsent, open_counts
 from fbi.ai.brief import Brief, make_brief
 from fbi.ai.calendar import day_bounds, day_start, local_day
-from fbi.ai.collectors import SearchFn, collect_provider, collect_web
+from fbi.ai.collectors import SearchFn, collect_provider, collect_web, plan_kind
 from fbi.ai.config import AiSettings, Tier
-from fbi.ai.day import Due, due_passes, open_day, universe
+from fbi.ai.day import DayFixture, Due, due_passes, open_day, universe
 from fbi.ai.evidence import seed_sources
 from fbi.ai.packet import CORE_KEYS, Packet, PacketBuilder, last_built, store_packet
 from fbi.ai.prompts import REVIEW_VERSION
@@ -99,6 +100,34 @@ NEWEST_PACKETS_SQL = """
 SELECT DISTINCT ON (fixture_id) fixture_id, as_of FROM ai.match_packets
  WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, as_of DESC, id DESC
 """
+
+TABLES_SQL = """
+WITH np AS (
+  SELECT DISTINCT ON (fixture_id) id, fixture_id FROM ai.match_packets
+   WHERE fixture_id = ANY(%(fixtures)s) ORDER BY fixture_id, as_of DESC, id DESC
+), fx AS (
+  SELECT f.id AS fixture_id, f.competition_season_id AS season FROM core.fixtures f WHERE f.id = ANY(%(fixtures)s)
+), newest AS (
+  SELECT st.competition_season_id AS season, max(st.snapshot_at) AS at FROM core.standings st
+   WHERE st.competition_season_id IN (SELECT season FROM fx) AND st.snapshot_at <= %(at)s GROUP BY 1
+)
+SELECT np.fixture_id,
+       (SELECT (x->>'as_of')::timestamptz FROM ai.match_packets m
+               CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(m.sources) = 'array' THEN m.sources
+                                                            ELSE '[]'::jsonb END) x
+         WHERE m.id = np.id AND x->>'block' = 'standings' AND x->>'as_of' IS NOT NULL LIMIT 1) AS used,
+       newest.at AS newest
+  FROM np JOIN fx ON fx.fixture_id = np.fixture_id LEFT JOIN newest ON newest.season = fx.season
+"""
+"""IA-371: for the matches of the cycle, the table their newest packet was built with (the ``as_of`` its ``standings`` source names:
+the snapshot ``fbi.competitions.tables.match_tables`` chose) and the newest stored table of their season by the cycle's moment."""
+
+_table_seen: dict[int, datetime] = {}
+"""IA-371: fixture -> the newest table of its season when this process last built its packet because of it. A packet built again
+on a new table whose rows for the match did not change is the stored one (``FBI_PACKET_STORE_STABLE``), which still names the table
+before; this keeps that table from asking for the same build at every cycle."""
+TABLE_MEMORY = timedelta(days=2)
+"""How long ``_table_seen`` remembers a table: longer than any cadence of the cycle (3 hours), so pruning never moves one."""
 
 FIXTURES_SQL = """
 SELECT f.id, f.kickoff_at FROM core.fixtures f
@@ -427,10 +456,13 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
         report.counts["day_opened"] = 1
     check_alerts(conn, at=at, settings=settings)
     conn.commit()
-    today = [f for f in universe(conn, day=local_day(at), at=at) if f.has_market]
+    # IA-400: with the research order on, a match of level A is in the day's universe with or without a market (the research of a priority
+    # match does not wait for a price); with it off, the universe is the matches with a market, as it always was
+    level_a = _level_a if settings.research_order else None
+    today = [f for f in universe(conn, day=local_day(at), at=at) if f.has_market or (level_a is not None and level_a(f))]
     universe_ids = {f.fixture_id for f in today}
     report.counts["universe"] = len(universe_ids)
-    dues: dict[int, Due] = {d.fixture.fixture_id: d for d in due_passes(conn, at=at, only=set(only) if only else None)}
+    dues: dict[int, Due] = {d.fixture.fixture_id: d for d in due_passes(conn, at=at, only=set(only) if only else None, also=level_a)}
     if request and only:
         for f in today:
             if f.fixture_id in set(only):
@@ -461,6 +493,7 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
     with conn.cursor(row_factory=tuple_row) as tcur:
         tcur.execute(NEWEST_PACKETS_SQL, {"fixtures": [f[0] for f in fixtures]})
         newest = {int(r[0]): r[1] for r in tcur.fetchall()}
+    tables = tables_read(conn, [f[0] for f in fixtures], at=at)
     # with the news coverage on, a match of the day with neither a candidate nor a priority competition comes after the others: what Exa's
     # envelope has left goes to the covered ones first (IA-016); without it, the order is the one it always was
     order = sorted(fixtures, key=lambda f: (f[0] not in dues,
@@ -478,7 +511,8 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
                           web=fid in web, llm_ready=llm_ready, health=health, asks=asked.get(fid, []), queue=queue,
                           held=held, research_mode=research_mode, covered=fid in covered)
                 else:
-                    _free(conn, settings, report, fid, kickoff, by_fixture.get(fid, []), builder, newest, at=at)
+                    _free(conn, settings, report, fid, kickoff, by_fixture.get(fid, []), builder, newest, at=at,
+                          table=tables.get(fid))
                 conn.commit()
             except Exception as exc:
                 conn.rollback()
@@ -546,11 +580,28 @@ COVERAGE_VERSION = "news-coverage-v1"
 """The version of the coverage rule (``web_choice`` and the press search of ``fbi.ai.collectors``): a pass it covered says so (``web_priority``)."""
 
 
+PROTECTED_LEVELS: Final = frozenset({"A", "B"})
+"""IA-480: the levels of the research order whose search the day's share never cuts (``_pass``)."""
+
+
 def news_covered(d: Due, settings: AiSettings) -> bool:
     """Whether a due pass is searched for news whatever the caps say (pure): ``FBI_AI_NEWS_PRIORITY`` on, a pass that reads the web (first, pre,
-    the owner's «run now») and a competition of groups 1-3."""
-    return (settings.news_priority and d.pass_kind in ("first", "pre", "request")
-            and group_of(d.fixture.provider_league_id) in NEWS_GROUPS)
+    the owner's «run now») and a competition of groups 1-3 - or, with the research order on (``FBI_AI_RESEARCH_ORDER``, the owner's D1), a
+    competition the owner added to level A (``research_order.EXTRA_A``: the Primera A of Colombia, D2).
+
+    IA-388: the Primera A of Colombia was level A only in the order, and the order only ranks the matches the caps leave: with the order off
+    (as it always was) no match of it was ever searched - 0 of 22 from 24-nov to 16-dic, the two legs of the final included -, and with it on
+    a match would still lose its pre pass to the candidates. Covered, it is searched at both passes like the owner's groups 1-3."""
+    if not (settings.news_priority and d.pass_kind in ("first", "pre", "request")):
+        return False
+    league = d.fixture.provider_league_id
+    return (group_of(league) in NEWS_GROUPS or (settings.research_order and league in research_order.EXTRA_A)
+            or d.fixture.club_level == "A")  # IA-480: a club of a priority league, in whatever competition it plays
+
+
+def _level_a(fixture: DayFixture) -> bool:
+    """IA-400: a match of the research order's level A (groups 1-3 and the owner's additions): its passes are due with or without a market."""
+    return research_order.level_of(fixture) == "A"
 
 
 def web_choice(dues: Iterable[Due], by_fixture: dict[int, list[Ranked]], *, escalated: set[int], asked: set[int], allow: Allowance,
@@ -610,15 +661,66 @@ def _carried(last: dict[str, Any] | None, *, at: datetime) -> Any:
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class TableRead:
+    """IA-371: the table a match's newest packet was built with, and the newest stored table of its season."""
+
+    used: datetime | None
+    newest: datetime | None
+
+
+def tables_read(conn: psycopg.Connection[Any], fixtures: Sequence[int], *, at: datetime) -> dict[int, TableRead]:
+    """IA-371: ``TABLES_SQL`` for the matches of the cycle. It never stops the cycle: a failure is written down and every match
+    keeps its cadence, as before."""
+    if not fixtures:
+        return {}
+    try:
+        with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:  # a savepoint: a failure undoes nothing of the cycle's
+            cur.execute(TABLES_SQL, {"fixtures": list(fixtures), "at": at})
+            rows = cur.fetchall()
+    except psycopg.Error as exc:
+        log.warning("ai.cycle.tables_failed", error=f"{type(exc).__name__}: {exc}"[:200])
+        return {}
+    return {int(r[0]): TableRead(used=r[1], newest=r[2]) for r in rows}
+
+
+def table_moved(fid: int, table: TableRead | None) -> bool:
+    """IA-371: whether the match's table moved after its packet was built - a newer table of its season is stored than the one
+    the packet was built with, and this process did not already build the packet on it (``_table_seen``). A packet built without a
+    table (none fits the match) is left to its cadence: a new table of its season is not its table."""
+    if table is None or table.used is None or table.newest is None or table.newest <= table.used:
+        return False
+    seen = _table_seen.get(fid)
+    return seen is None or table.newest > seen
+
+
 def _free(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleReport, fid: int, kickoff: datetime,
-          options: list[Ranked], builder: PacketBuilder, newest: dict[int, datetime], *, at: datetime) -> None:
+          options: list[Ranked], builder: PacketBuilder, newest: dict[int, datetime], *, at: datetime,
+          table: TableRead | None = None) -> None:
     """A match outside its passes: the packet on its cadence, the rules (and a model review still in force), the
-    cards. No model call, no search."""
+    cards. No model call, no search.
+
+    IA-371: the packet is also built again when the table of its season moved after it was built (``table_moved``): another match
+    of the league ended. Measured in production on 13-dic-2026 (the 24 hours before, tables with new matches): a match's packet
+    took 49 minutes on average to take the new table (90 % within 109 minutes, the longest 184), so for that long the reading and
+    the chronicle's sentence of the table gave the place and the distances from before those results (that evening, 8 of 312 sides
+    with a packet had a place from before the day's results). With the cycle every 15 minutes, a new table reaches the packet at
+    the next cycle. It costs builds only, no model and no search: at most 326 a day against the 2,703 packets stored in that day,
+    and a build whose rows for the match did not change is the stored packet. A chronicle whose story changed only in its table is
+    kept without a model at the next turn of its job, ten minutes at most (IA-353)."""
     last_packet = last_built(fid, newest.get(fid))  # PM-13-03: a reused packet counts as built (off: the stored as_of)
     every = FAR_REFRESH if kickoff - at > timedelta(hours=24) else NEAR_REFRESH
-    if not options and last_packet is not None and timedelta(0) <= at - last_packet < every:
+    moved = table_moved(fid, table)
+    if not options and last_packet is not None and timedelta(0) <= at - last_packet < every and not moved:
         report.counts["packets_not_due"] += 1
         return
+    if moved and table is not None and table.newest is not None:
+        _table_seen[fid] = table.newest
+        if len(_table_seen) > 5000:
+            for old in [f for f, seen in _table_seen.items() if at - seen > TABLE_MEMORY]:
+                del _table_seen[old]
+        if not options and last_packet is not None and timedelta(0) <= at - last_packet < every:
+            report.counts["packets_table_moved"] += 1
     extra = [(x.leg.candidate.market_key, x.leg.candidate.selection, x.leg.candidate.line) for x in options]
     packet = builder.build(fid, at=at, extra_keys=extra)
     if packet is None:
@@ -769,14 +871,22 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
 
     # the web (first and pre passes; the most important matches; only a stale cached answer is asked again)
     barrier: str | None = None  # why a match that asked for research was not read
+    # IA-480 (the owner's order of 18-dec-2026): a match of levels A or B of the research order - the competitions and the teams most
+    # readers look for - does not lose its search to the day's share or to the pass's: only the day's hard stops (the bulk tier only, or
+    # nothing left) and Exa's own envelope keep it from the web. On 17-dec-2026 Real Madrid, Everton, Athletic and four matches of the
+    # Conference League lost their search before kick-off to the pass's share with the month two fifths spent.
+    protected = (research_order.level_of(due.fixture) in PROTECTED_LEVELS
+                 and budget_of(conn, at=at, settings=settings).state not in ("CHEAP_ONLY", "EXHAUSTED"))
+    if protected and kind in ("first", "pre"):
+        counts["web_protected"] = 1
     skipped: str | None = None  # RP-5.3: why the web, once chosen, was not asked (``Collected.skipped``); kept only with the register on
     if kind not in ("first", "pre", "request"):
         barrier = "no_search_pass"
     elif not web:
         barrier = "no_allowance"
-    elif not deep:
+    elif not deep and not protected:
         barrier = "near_budget"
-    elif not budget_of(conn, at=at, settings=settings).pass_allows(kind):
+    elif not protected and not budget_of(conn, at=at, settings=settings).pass_allows(kind):
         barrier = "pass_budget"
     else:
         # the tiered search (sources-v2): up to three levels for a match with candidates, the levels of the topics asked for
@@ -786,7 +896,10 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
             counts["web_priority"] = 1
         if research_mode != "on":  # v1 decides what the packet knows (research v2 off, or beside it in shadow)
             got = collect_web(conn, settings, fid, at=at, ledger=ledger, search=search, provider=provider,
-                              transport=transport, levels=levels, priority=covered)
+                              transport=transport, levels=levels, priority=covered,
+                              plan=plan_kind(research_order.level_of(due.fixture), kind))
+            if got.plan:
+                counts[f"web_plan_{got.plan.replace('-', '_')}"] = 1
             counts["web_searches"] += got.searches
             counts["web_items"] += got.extracted
             counts["web_new"] += got.created
@@ -807,6 +920,14 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
                 report.counts[f"web_skipped_{got.skipped}"] += 1
             skipped = got.skipped
             conn.commit()
+        if kind == "pre" and exa_list.mode() == "shadow" and research_order.level_of(due.fixture) == "A":
+            # IA-486: the list Exa writes itself, kept in shadow for the measure - nothing reads it, and it never stops the pass
+            try:
+                counts[f"exa_list_{exa_list.shadow(conn, settings, fid, at=at, ledger=ledger, transport=transport)}"] = 1
+                conn.commit()
+            except Exception as exc:
+                conn.rollback()
+                counts[f"exa_list_error_{type(exc).__name__}"[:60]] = 1
         if research_mode != "off":
             spent, ran = _research_v2(conn, settings, report, counts, fid, at=at, ledger=ledger, search=search, provider=provider,
                                       transport=transport, levels=levels, replaces=research_mode == "on")

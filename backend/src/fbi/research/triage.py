@@ -84,11 +84,17 @@ class Decision:
 # ── the variable and the direction ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 _SIGNAL = re.compile(r"la senal '([a-z_]+)' anticipa perdidas")
+_FILTER = re.compile(r"filtro de rechazo por ([a-z_]+)")
+"""IA-373: «Evaluar un filtro de rechazo por market_against_strong …» asks for a signal as a filter, as ``_SIGNAL`` does - not to relax the
+reviewer, which is what its word «rechazo» read as."""
 _BLEND = re.compile(r"^([a-z_0-9]+) adds information to the close in ([a-z_]+): test a blend")
-_SHRINK: Final = r"sobre|infla|calibr|encog|contrac|sesgo|extrem|limit"
+_SHRINK: Final = r"sobre|infla|calibr|encog|contrac|sesgo|extrem|limit|por encima"
 
 _RULES: Final[tuple[tuple[str, str, str], ...]] = (
     ("kickoff_changed", "usar_como_senal", r"kickoff_changed|cambios? de hora(rio)?|cambio de hora del partido"),
+    ("price_move_against", "usar_como_feature",
+     r"movimiento (del? )?precio.*(feature|senal|caracteristica)|(feature|senal|caracteristica).*movimiento (del? )?precio"
+     r"|(price|line) movement.*(feature|signal)"),
     ("unreported_absences", "usar_como_feature", r"ausencias? no reportadas?|alertas? de ausencia no reportada"),
     ("correlated_lines", "tratar_como_una_sola", r"lineas? (ah|ah/dc) correlacionadas|ah/dc correlacionadas"),
     ("reviewer_too_lenient", "endurecer_el_revisor", r"revisor.*(aprueb|approve|sobreconfiad|falla)|(aprueba|approve) .*sin senales"),
@@ -104,16 +110,24 @@ _OUT_OF_SCOPE: Final = re.compile(r"(bajar|rebajar|relajar|reducir) (el )?umbral
 
 
 def classify(item: Item) -> tuple[str, str]:
-    """The variable and the direction a hypothesis is about, or (``sin_clasificar``, ``?``) when no rule reads it."""
+    """The variable and the direction a hypothesis is about, or (``sin_clasificar``, ``?``) when no rule reads it.
+
+    IA-373: the TITLE is read first, by every rule, and the text only when no rule reads the title. Until 13-dic-2026 each rule read the
+    title or the text in turn, so a rule early in the list that met a word in the text beat the rule the title is about: of the 26
+    «duplicadas» of the triage of that day, 5 were merged into a hypothesis that says the opposite or speaks of another variable -
+    «Sobreconfianza del modelo en selecciones contrarias al mercado (cuotas largas, AH y Under)» and «Encoger p_model en cuotas largas … hacia
+    el mercado» into «relajar el revisor» (their texts say «penalización», «rechazo»), «Usar el movimiento de precio contra el modelo como
+    feature» into the unreported absences."""
     words = item.words()
     title = plain(item.title)
-    if m := _SIGNAL.search(title):
+    if m := _SIGNAL.search(title) or _FILTER.search(title):
         return f"signal:{m.group(1)}", "exigir_como_filtro"
     if m := _BLEND.search(title):
         return f"blend:{m.group(1)}:{m.group(2)}", "mezclar_con_el_cierre"
-    for key, direction, pattern in _RULES:
-        if re.search(pattern, title) or re.search(pattern, words):
-            return key, direction
+    for text in (title, words):
+        for key, direction, pattern in _RULES:
+            if re.search(pattern, text):
+                return key, direction
     return UNCLASSIFIED, "?"
 
 

@@ -22,7 +22,7 @@ import { SeverityBadge } from "@/components/system/Timelines";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { EvidenceEntry, EvidenceFault, EvidenceStatus } from "@/lib/api/v1/types_truth";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "@/live/texts/truth";
 import { localInt } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { EmptyState, ErrorState } from "@/product/shared/States";

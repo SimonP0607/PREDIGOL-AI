@@ -379,6 +379,20 @@ export const live = {
     queryFn: () => v1.players(q),
   }),
   player: (id: string) => ({ queryKey: ["v1", "player", id], queryFn: () => v1.player(id) }),
+  /** BE-126: one competition season of his sheets (the latest he played without a choice). A 404 is not retried. */
+  playerMatches: (id: string, competitionId?: number, season?: number) => ({
+    queryKey: ["v1", "player-matches", id, competitionId ?? null, season ?? null],
+    queryFn: () => v1.playerMatches(id, competitionId, season),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
+  /** BE-133: his latest matches of every competition. */
+  playerMatchesAll: (id: string, limit: number) => ({
+    queryKey: ["v1", "player-matches-all", id, limit],
+    queryFn: () => v1.playerMatchesAll(id, limit),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
   /** Referees as people (plan F3). Every decision invalidates the `["v1", "referees"]` prefix. */
   referees: (q: { q?: string | undefined; offset?: number } = {}) => ({
     queryKey: ["v1", "referees", "list", q.q ?? "", q.offset ?? 0],
@@ -455,6 +469,27 @@ export const live = {
     queryKey: ["v1", "match-period-stats", id],
     queryFn: () => v1.matchPeriodStats(id),
     staleTime: MINUTE,
+  }),
+  /** The API keeps it 60 s per match. A 404 (switch off) is not retried. */
+  matchReferee: (id: string) => ({
+    queryKey: ["v1", "match-referee", id],
+    queryFn: () => v1.matchReferee(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
+  /** The API keeps it 5 minutes per competition and season (its matches change only when a result lands). A 404 is not retried. */
+  competitionExpectedTable: (id: string, season?: number) => ({
+    queryKey: ["v1", "competition-expected-table", id, season ?? null],
+    queryFn: () => v1.competitionExpectedTable(id, season),
+    staleTime: 5 * MINUTE,
+    retry: false,
+  }),
+  /** The API keeps it 60 s per team. A 404 (switch off) is not retried. */
+  teamScheduleDifficulty: (id: string) => ({
+    queryKey: ["v1", "team-schedule-difficulty", id],
+    queryFn: () => v1.teamScheduleDifficulty(id),
+    staleTime: MINUTE,
+    retry: false,
   }),
   /** Recomputed once a night (08:00 UTC): ten minutes is as fresh as it gets. */
   adminAvailability: {

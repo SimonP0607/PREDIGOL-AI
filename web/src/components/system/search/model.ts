@@ -6,8 +6,10 @@
  * accents, words and typos understood) and falls back to `GET /search` (the same three groups as before) if v2 does not
  * answer. Coaches, referees and stadiums are in the contract, but no page of the reader's opens one: they are not drawn.
  */
+import { t } from "@/lib/i18n";
 import type { SearchHit } from "@/lib/api/v1/types";
 import type { SearchV2 } from "@/lib/api/v1/types_search";
+import { countryFromEnglish, nationName, tournamentName } from "@/product/matches/country";
 
 export type SearchGroup = SearchHit["type"] | "national_team" | "player";
 
@@ -110,6 +112,29 @@ export function suggestionsOfV2(answer: SearchV2 | undefined): string[] {
 export function hitKickoff(sublabel: string): string | null {
   const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC$/.exec(sublabel.trim());
   return m ? `${m[1]}T${m[2]}:00Z` : null;
+}
+
+/**
+ * A hit's name as the row says it (UX-354): a match with the dash of the whole web («Arsenal – Chelsea»), a national side and a
+ * tournament in the reader's language, also in the recent searches the device keeps from before.
+ */
+export function hitTitle(hit: Pick<Entry, "type" | "label">): string {
+  if (hit.type === "fixture") return hit.label.replace(" v ", " – ");
+  if (hit.type === "national_team") return nationName(hit.label) ?? hit.label;
+  return (hit.type === "competition" && tournamentName(hit.label)) || hit.label;
+}
+
+/**
+ * What goes under it: a player's team, and the country of a club or a competition in the reader's language, «Internacional» for the
+ * world's. Nothing when it repeats the name («Noruega»).
+ */
+export function hitPlace(hit: Pick<Entry, "type" | "label" | "sublabel">): string {
+  if (hit.type === "player") return hit.sublabel;
+  const place =
+    hit.sublabel === "World"
+      ? t("live.filters.world")
+      : (countryFromEnglish(hit.sublabel) ?? hit.sublabel);
+  return place === hitTitle(hit) ? "" : place;
 }
 
 /**

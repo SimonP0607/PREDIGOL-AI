@@ -90,7 +90,41 @@
     "GB-ENG": "England",
     "GB-SCT": "Scotland",
     "GB-WLS": "Wales",
-    "GB-NIR": "Northern Ireland"
+    "GB-NIR": "Northern Ireland",
+    "CI": "Ivory Coast",
+    "CD": "DR Congo",
+    "HK": "Hong Kong",
+    "MO": "Macao",
+    "PS": "Palestine"
+  },
+  "national": {
+    "women": "Women",
+    "under": "U{n}"
+  },
+  "tournament": {
+    "world_cup": "World Cup",
+    "world_cup_qualification_south_america": "World Cup qualifying · South America",
+    "world_cup_qualification_europe": "World Cup qualifying · Europe",
+    "world_cup_qualification_africa": "World Cup qualifying · Africa",
+    "world_cup_qualification_asia": "World Cup qualifying · Asia",
+    "world_cup_qualification_concacaf": "World Cup qualifying · Concacaf",
+    "world_cup_qualification_oceania": "World Cup qualifying · Oceania",
+    "world_cup_qualification_intercontinental_play_offs": "World Cup intercontinental play-offs",
+    "euro_championship": "European Championship",
+    "uefa_u21_championship": "European Under-21 Championship",
+    "uefa_nations_league": "UEFA Nations League",
+    "concacaf_nations_league": "Concacaf Nations League",
+    "copa_america": "Copa América",
+    "concacaf_gold_cup": "Gold Cup",
+    "africa_cup_of_nations": "Africa Cup of Nations",
+    "africa_cup_of_nations_qualification": "Africa Cup of Nations qualifying",
+    "asian_cup": "Asian Cup",
+    "friendlies": "International friendlies",
+    "friendlies_clubs": "Club friendlies",
+    "fifa_club_world_cup": "Club World Cup",
+    "fifa_intercontinental_cup": "Intercontinental Cup",
+    "uefa_super_cup": "UEFA Super Cup",
+    "conmebol_recopa": "Recopa Sudamericana"
   },
   "category": {
     "league": "Leagues",

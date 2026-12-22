@@ -5,6 +5,7 @@
  * article's words, title or picture - a news item has no picture of a third party; where a picture would go, there is the
  * monogram of its teams or a graphic of PrediGol.
  */
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Search, X } from "lucide-react";
@@ -71,12 +72,19 @@ export function sideLogo(match: TodayNewsMatch, side: "home" | "away"): string |
 /** «Home – Away» with a small crest before each name, for the lines that only mention a match. */
 export function MatchLine({ match, size = 16 }: { match: TodayNewsMatch; size?: number }) {
   return (
-    <span data-testid="news-match-line" className="inline-flex min-w-0 items-center gap-1">
-      <Crest name={match.home} logo={sideLogo(match, "home")} size={size} />
-      <span className="truncate">{match.home}</span>
+    <span
+      data-testid="news-match-line"
+      className="inline-flex min-w-0 flex-wrap items-center gap-x-1"
+    >
+      <span className="inline-flex min-w-0 items-center gap-1">
+        <Crest name={match.home} logo={sideLogo(match, "home")} size={size} />
+        <span className="min-w-0 break-words">{match.home}</span>
+      </span>
       <span aria-hidden>–</span>
-      <Crest name={match.away} logo={sideLogo(match, "away")} size={size} />
-      <span className="truncate">{match.away}</span>
+      <span className="inline-flex min-w-0 items-center gap-1">
+        <Crest name={match.away} logo={sideLogo(match, "away")} size={size} />
+        <span className="min-w-0 break-words">{match.away}</span>
+      </span>
     </span>
   );
 }
@@ -328,7 +336,7 @@ export function Block({
   return (
     <section aria-label={title} data-testid={testId} className="space-y-2">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 className="text-subheading">{title}</h2>
+        <h2 className={SECTION_TITLE}>{title}</h2>
         {action}
       </div>
       <div className="card-surface rounded-card p-4">{children}</div>
@@ -366,7 +374,7 @@ export function TimelineRow({ entry, now }: { entry: Entry; now: number }) {
           <span className="block text-sm font-semibold leading-snug">{headline(entry.item)}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={entry.item.status} bare />
-            <span className="flex min-w-0 items-center gap-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1">
               {outlet ? <span className="shrink-0">{outlet} ·</span> : null}
               <MatchLine match={entry.match} />
             </span>

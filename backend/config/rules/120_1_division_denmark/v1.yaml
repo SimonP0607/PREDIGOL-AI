@@ -1,0 +1,86 @@
+# 1. division (provider league 120, «Betinia LIGA»), season 2026/27. Divisionsforeningen, Turneringsregler for Herre-DM
+# 2026-2027, §§ 5.2, 5.4, 6.1, 8.1-8.4, 9.3, 10.1-11.1: a Grundspil of 22 rounds, then an Oprykningsspil (1-6) and a pool of
+# 7-12 of 10 rounds each, points and goals carried in full. The first two go up and the last two go down directly: the rules
+# have no promotion or relegation play-off. Parameters only.
+schema: competition-rules/1
+league_id: 120
+competition: 1. Division
+country: Denmark
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider words the 1st to the 6th «Promotion Play-offs» and the 7th to the 12th «Relegation Playoffs», the pools they would play in: the first two of the season go up and the last two go down. The top six go to the Oprykningsspil, told as the next phase."
+  tables:
+    - {labels: ["1. Division"], teams: 12, places: {"1-6": next_phase, "11-12": relegation}}
+    - {labels: ["*Promotion Group", "*Promotion Round"], teams: 6, places: {"1-2": promotion}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 6, places: {"5-6": relegation}}
+sources:
+  - publisher: Divisionsforeningen
+    title: Turneringsregler for Herre-DM 2026-2027
+    url: https://cms.divisionsforeningen.dk/assets/9594e52f-ba79-4e16-bb11-44e7f89e2344
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (linked from divisionsforeningen.dk/love-og-regler)
+    articles: §§ 5.2, 5.4, 5.7, 5.8, 6.1, 8.1, 8.2, 8.3, 8.4, 9.3, 10.1-10.7, 11.1
+    sha256: fd134321e8d92842a62ab78201cfcf43f1d92d261a70545c4e4b6cb07147a4e2
+tournaments:
+  - key: season
+    name: 1. division
+    title: final
+    phases:
+      - key: grundspil
+        name: Grundspil
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-2]"]
+        teams: 12
+        schedule: double_round_robin
+        matches_per_team: 22
+        ranking: &dk
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "§ 8.4 (1), the matches between the tied teams"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - {criterion: playoff, when: decisive, note: "§ 8.4: replay(s) on neutral ground when the place matters for promotion or relegation; other places by lots drawn by the administrator"}
+          h2h: {mode: once}
+          note: "§§ 8.2-8.4 rank each pool; the rules do not separate the order during the season from the final one, nor say how the head-to-head works for three or more teams (computed among the tied teams)."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Oprykningsspil, note: "§ 5.4"}
+          - {kind: next_phase, from: 7, to: 12, target: pool playing to stay in the 1. division, note: "§ 5.4"}
+      - key: slutspil
+        name: Slutspil (Oprykningsspil and the pool of places 7-12)
+        format: groups
+        rounds: ["Regular Season - 2[3-9]", "Regular Season - 3[0-2]", "Promotion Round - *", "Promotion Group - *", "Championship Round - *", "Relegation Round - *", "Relegation Group - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [grundspil]
+        ranking: *dk
+        note: "§ 5.4: each pool plays home and away (10 rounds); the six teams carry all points and goals from the 22 Grundspil matches (no halving), so the table of each pool counts both phases; the places are in table 'final'. 'Promotion Group - *' and 'Relegation Group - *' (23 to 32) are the labels the provider used in 2025/26; the other patterns are kept in case it changes them."
+tables:
+  - key: final
+    name: 1. division final table
+    kind: aggregate
+    counts: ["season.grundspil", "season.slutspil"]
+    within: ["season.slutspil"]
+    ranking: *dk
+    zones:
+      - {kind: champion, from: 1, to: 1, target: winner of the 1. division, note: "§ 9.3: the winner of the Oprykningsspil"}
+      - {kind: promotion, from: 1, to: 2, target: Superliga, note: "§ 5.4, § 6.1 (b): directly"}
+      - {kind: relegation, from: 11, to: 12, target: 2. division, note: "§ 5.4, § 6.1 (c): the 5th and 6th of the 7-12 pool, directly"}
+    note: "§ 5.4: the Oprykningsspil teams hold places 1-6 and the other pool 7-12 (its 5th-6th are 'nos. 11 and 12'); points and goals count all 32 rounds."
+gaps:
+  - topic: tiebreak
+    reason: "Not stated: whether the head-to-head of § 8.4 in the Slutspil counts the Grundspil matches too (the tables of the pools and the final table count both phases), and whether a tie over the 6th place of the Grundspil is replayed as one that matters for promotion or drawn by lots."
+  - topic: promotion
+    reason: "Going up also needs a club licence, which these rules do not deal with (licence manuals on the same page; the newest edition published is that of licence season 2026/27, not the one that will decide the exchange after this season). Never certified from the table."
+  - topic: relegation
+    reason: "A bankruptcy, a merger or a refused licence suspends the relegation of the best placed of the two clubs going down (§§ 10.1, 10.2, 10.6, 11.1 and the 1. division licence manual). Not coded."
+notes:
+  - "No play-off for the 3rd or the 10th in 2026/27: §§ 5.4 and 6.1 give direct promotion (1st-2nd) and direct relegation (11th-12th) only."

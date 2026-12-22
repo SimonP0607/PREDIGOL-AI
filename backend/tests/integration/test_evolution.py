@@ -150,6 +150,21 @@ def test_the_owner_proposes_and_decides_over_http(owner_api: tuple[TestClient, i
     assert user_client.get("/api/v1/admin/evolution").status_code == 403
 
 
+def test_an_archived_hypothesis_is_listed_with_the_rest(owner_api: tuple[TestClient, int], migrated_database: str) -> None:
+    """RP-8.2 puts hypotheses away as ARCHIVED: the page lists them and still opens (UX-368)."""
+    c, user = owner_api
+    made = c.post("/api/v1/admin/evolution/hypotheses",
+                  json={"title": "API test: put away", "hypothesis": "something", "rationale": "because"})
+    hid = made.json()["data"]["id"]
+    with psycopg.connect(migrated_database, autocommit=True) as conn:
+        conn.execute("UPDATE analytics.research_hypotheses SET status = 'ARCHIVED', decided_at = %s, decided_by = %s, decision_note = 'duplicate' "
+                     "WHERE id = %s", (AT, user, hid))
+    page = c.get("/api/v1/admin/evolution")
+    assert page.status_code == 200, page.text
+    listed = {h["id"]: h for h in page.json()["data"]["hypotheses"]}
+    assert listed[hid]["status"] == "ARCHIVED" and listed[hid]["decision_note"] == "duplicate"
+
+
 def test_the_code_of_the_models_is_the_owners_to_read_and_the_server_runs_the_code_the_ledger_has_in_force(
         owner_api: tuple[TestClient, int]) -> None:
     """Plan F12 in the Admin Console: only the owner reads which fingerprints of the model code forecast and what covers them, and the page

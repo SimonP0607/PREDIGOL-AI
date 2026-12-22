@@ -2,9 +2,9 @@
 
 * the prices are the ones ``/matches/{id}/markets/catalog`` shows (``read_in_force`` + ``unify``), grouped by the same key;
 * the catalogue's state of each market is IA-070's (``load_catalogue``);
-* the model: ``forecast-v1`` (``models.match_forecasts``) for the reader, ONLY on an ``evaluable`` market and while
-  ``FBI_FORECAST_USERS`` lets readers see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or ``forecast-v1`` on a
-  market still in calibration;
+* the model: ``forecast-v1`` (``models.match_forecasts``) for the reader, ONLY on an ``evaluable`` market, ONLY a calibrated figure
+  (IA-394) and while ``FBI_FORECAST_USERS`` lets readers see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or
+  ``forecast-v1`` on a market still in calibration, or a figure not calibrated;
 * the implied probability: per house, its prices of one line normalised to their total (2 for a double chance, 1 otherwise), then
   the mean over the houses that price the whole line;
 * the history: the selection settled by its rule (``settle_numbers``) on the last ``HISTORY`` matches of the home side at home and of
@@ -36,7 +36,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services.forecast import FAMILY_VERSION, VERSION, users_may_see
+from fbi.api.services.forecast import CALIBRATED, FAMILY_VERSION, VERSION, users_may_see
 from fbi.api.services.market_status import MarketCatalogue, load_catalogue
 from fbi.api.switches import market_probs_on, parlay_markets_v2_on
 from fbi.core.clock import now
@@ -309,7 +309,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
             shadow_base: str | None = None  # and the one in ``model_shadow``
             if published is not None:
                 origin = VERSION
-                if evaluable and readers_see_forecast:
+                if evaluable and readers_see_forecast and published.get("calibration") == CALIBRATED:  # IA-394: never uncalibrated
                     model, base = _probability(published, VERSION), published.get("figure_label")
                 else:
                     shadow_p, shadow_base = _probability(published, VERSION), published.get("figure_label")
@@ -363,9 +363,30 @@ def parlay_policy() -> MarketPolicy:
     return MarketPolicy(enabled=parlay_markets_v2_on(), state_of=lambda bet_id: cat.for_bet(bet_id).state)
 
 
+def without_interval(p: Probability) -> Probability:
+    """The same figure with no interval (IA-482). The interval of a stored figure is the model's own, passed through the champion
+    calibrator with the price held still (``fbi.api.services.forecast.INTERVAL_FOR_READERS``, IA-476): narrower than the uncertainty of
+    the number a reader reads - «56-56 %» beside a 56 - so a reader gets none, here as in the forecast. The owner's projection keeps it."""
+    if isinstance(p.interval_pct, Missing):
+        return p
+    return p.model_copy(update={"interval_pct": _missing("sin_datos")})
+
+
+def for_reader(answer: MarketProbs) -> MarketProbs:
+    """The public C-14 as a reader gets it: every ``model`` figure without its interval. Nothing else changes."""
+    if not answer.markets.items:
+        return answer
+    markets = [m.model_copy(update={"selections": [
+        s.model_copy(update={"model": without_interval(s.model)}) if isinstance(s.model, Probability) else s for s in m.selections]})
+        for m in answer.markets.items]
+    return answer.model_copy(update={"markets": answer.markets.model_copy(update={"items": markets})})
+
+
 @shared(CACHE_SECONDS)
 def _public_cached(conn: Conn, fixture_id: int) -> Envelope[MarketProbs]:
-    return ok(to_public(build(conn, fixture_id), MarketProbs))
+    projected = to_public(build(conn, fixture_id), MarketProbs)
+    assert isinstance(projected, MarketProbs)
+    return ok(for_reader(projected))
 
 
 def public(conn: Conn, fixture_id: int) -> Envelope[MarketProbs]:

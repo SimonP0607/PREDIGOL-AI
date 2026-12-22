@@ -4,7 +4,7 @@
  * the agents on it (none until phase 3). Reading only.
  */
 import type { ReactNode } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

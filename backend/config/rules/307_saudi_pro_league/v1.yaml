@@ -1,0 +1,64 @@
+# Saudi Pro League / Roshn Saudi League (provider league 307), season 2026/27. SPL Handbook 2026-27, Articles 7.6, 8.5, 8.6 and 9.
+# IA-492 (22-dec-2026): active - its table has the provider's points, goals and order on every match both count.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 307
+competition: Pro League
+country: Saudi-Arabia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the 1st to the 4th, the 5th and the 6th as AFC places and the 7th «Gulf Club Champions League». By the federation's decision the first five have the Champions League Elite; the 6th has a place only through the cup, and nothing is published of the Gulf places of 2027/28."
+  tables:
+    - {labels: ["*"], teams: 18, places: {"1": title, "2-5": afc_champions_league, "16-18": relegation}}
+sources:
+  - publisher: Saudi Pro League
+    title: SPL Handbook 2026-27 (League Rules, Competition System; Appendix 2)
+    url: https://images.spl.com.sa/image/private/fl_attachment/prd/yn2olap5ftvbexvoarxu.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: 7.6.1-7.6.4, 8.5, 8.6, 9.1, 9.2, 133.1, Appendix 2
+    sha256: bb2d305ea4a6a3d53a216fb62fc61d4b6536ac1fa0c04870929f89cb0077e7ec
+  - publisher: Saudi Arabian Football Federation
+    title: "Decision of the board on the clubs of the AFC competitions, in force from season 2026-27"
+    url: https://www.saff.com.sa/news.php?id=4184
+    published: 2026-04-29
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "1st-3rd and 4th-5th: AFC Champions League Elite; King's Cup winner, or the 6th: AFC Champions League Two"
+tournaments:
+  - key: season
+    name: Roshn Saudi League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "9.1.1"}
+            - {criterion: h2h_goal_difference, note: "9.1.2, no away goals rule"}
+            - {criterion: h2h_goals_for, note: "9.1.3, no away goals rule; 9.1.4 reapplies 9.1.1-9.1.3 to the teams still level"}
+            - {criterion: goal_difference, note: "9.1.5"}
+            - {criterion: goals_for, note: "9.1.6"}
+            - {criterion: disciplinary_points, note: "9.1.8 and Appendix 2: yellow 1, red after two yellows 3, straight red 3, yellow then straight red 4; fewest ranks higher. 9.1.7 (two level clubs meeting in the final match: extra time, then penalties) comes before it and is not coded"}
+            - {criterion: playoff, note: "9.1.9: more than two clubs, or two not meeting on the field: single-elimination play-off(s) set by the SPL"}
+          in_progress:
+            - {criterion: goal_difference, note: "9.2.1"}
+            - {criterion: goals_for, note: "9.2.2"}
+            - {criterion: prior_phase_rank, note: "9.2.3: the higher-ranked team in the competition of the previous season"}
+          h2h: {mode: reapply}
+          note: "9.1 gives the final ranking; 9.2 the order while the competition is played, until the end of the penultimate round. The Arabic version prevails over the English one (133.1)."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "8.6.1"}
+          - {kind: continental, from: 1, to: 5, conditional: true, target: AFC Champions League Elite, note: "1st-3rd to the league stage, 4th and 5th to the preliminary stage; the King's Cup winner has the ACL Two place, and the 6th takes it when he is one of the five"}
+          - {kind: relegation, from: 16, to: 18, target: Saudi First Division League, note: "8.6.2 (the final three positions)"}
+gaps:
+  - topic: tiebreak
+    reason: "9.1.7 (two level clubs meeting each other in the final match: extra time and penalties in that match) is not a criterion the code can compute. 9.2.3 does not say how clubs promoted from the First Division compare on the previous season's ranking."

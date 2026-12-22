@@ -4,7 +4,7 @@
  * per agent and version, the post-mortems with what each agent did and the reviewer's narrative, and the hypotheses the Learning Analyst proposed per
  * version with the ids of the attributions they cite. Reading only: it changes no pick, rule, model or hypothesis, and it never says a gate passed.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt, localPct } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

@@ -1,0 +1,56 @@
+{
+  "title": "Equipos y jugadores",
+  "tabs": {
+    "label": "Equipos o jugadores",
+    "teams": "Equipos",
+    "players": "Jugadores"
+  },
+  "filters": {
+    "competition": "Competición",
+    "team": "Equipo",
+    "teamAll": "Todos los equipos",
+    "position": "Posición",
+    "positionAll": "Todas",
+    "nationality": "Nacionalidad",
+    "nationalityAll": "Todas"
+  },
+  "search": "Busca un jugador",
+  "results": "Jugadores encontrados",
+  "none": "Sin jugadores para «{q}».",
+  "noneFiltered": "Ningún jugador con esos filtros.",
+  "leaders": {
+    "title": "Líderes",
+    "season": "Temporada {season}",
+    "matches": "{n} partidos con estadísticas por jugador",
+    "choose": "Elegir la lista",
+    "mode": "Total o por 90 minutos",
+    "total": "Total",
+    "per90": "Por 90 minutos",
+    "more": "Ver los {n}",
+    "fewer": "Ver menos",
+    "minutes": "{n} min",
+    "kind": {
+      "goals": "Goles",
+      "shots_on_target": "Tiros a puerta",
+      "assists": "Asistencias",
+      "shots_total": "Tiros",
+      "passes_key": "Pases clave",
+      "dribbles_success": "Regates",
+      "rating": "Valoración",
+      "cards": "Amarillas"
+    },
+    "ties": "A igualdad, comparten puesto.",
+    "per90Rule": "En «Por 90 minutos» y en la valoración solo entran quienes suman {n} minutos o más.",
+    "providerOnly": "Goles, asistencias y amarillas son las listas del proveedor: solo en total.",
+    "none": "Esta competición no publica estadísticas por jugador en esta temporada.",
+    "noneMore": "Se muestran los goles, las asistencias y las amarillas que da el proveedor; lo que no llega no se pinta como 0.",
+    "empty": "Todavía no hay líderes en esta competición."
+  },
+  "squad": {
+    "title": "Plantilla de {team}",
+    "count": "{n} jugadores",
+    "none": "Este equipo todavía no tiene jugadores cargados."
+  },
+  "hint": "Elige un equipo para ver su plantilla, o busca un jugador por su nombre.",
+  "updated": "Cifras actualizadas al terminar cada partido."
+}

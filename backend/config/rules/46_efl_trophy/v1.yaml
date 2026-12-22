@@ -1,0 +1,132 @@
+# EFL Trophy (provider league 46), season 2026/27: the Jersey Mike's Trophy. EFL Trophy Rules 2026/27 (master version linked from
+# efl.com/documents/efl-trophy-rules, server date 09-07-2026), rule 5.1. Parameters only; the text is not reproduced.
+# Sixteen groups of four (one match against each), two of each go to the round of 32. Every tie is one match: penalties straight after 90
+# minutes up to and including the semi-finals; extra time only in the final (rules 5.1.2-5.1.6).
+# A level group match is followed by penalties and their winner takes one more point (rule 5.1.1(ix)): `points.shootout`.
+# The provider's labels: "Group North - N" and "Group South - N", N the number of the group (1-8) in its section, not a matchday.
+schema: competition-rules/1
+league_id: 46
+competition: EFL Trophy
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0, shootout: 1}
+sources:
+  - publisher: The English Football League
+    title: EFL Trophy Rules, season 2026/27 (master version)
+    url: https://images.gc.eflservices.co.uk/EFL+Trophy+Rules+26.27+MASTER+VERSION.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: rules 1, 3.1, 3.2, 4.1, 4.2, 5.1.1-5.1.6, 6.4, 6.5, 20.3-20.8
+    sha256: bb21acc83559295d8ebc4f793de34149e503a7302fec186f723f1263f1dc3b15
+  - publisher: The English Football League
+    title: EFL Trophy Group Stage draw confirmed
+    url: https://www.efl.com/news/2026/june/25/efl-trophy-group-stage-draw-confirmed/
+    published: 2026-06-25
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (16 groups of four, 48 EFL clubs and 16 invited, dates of the rounds)
+  - publisher: The English Football League
+    title: "Jersey Mike's Trophy: Round of 32 ball numbers"
+    url: https://www.efl.com/news/2026/november/19/jersey-mike-s-trophy--round-of-32-draw/
+    published: 2026-11-19
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (group winners and runners-up, no extra time up to the semi-finals)
+  - publisher: The English Football League
+    title: "Jersey Mikes Trophy: Round of 16 draw confirmed"
+    url: https://www.efl.com/news/2026/december/12/jersey-mikes-trophy--round-of-16-draw/
+    published: 2026-12-12
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (ties of the round of 32 still to be played, date of the round of 16)
+tournaments:
+  - key: trophy
+    name: EFL Trophy 2026/27
+    note: "64 clubs (rules 4.1, 4.2): the 48 of League One and League Two and 16 invited clubs with a Category One academy, which field under-21 sides. Regional (North and South) up to and including the quarter-finals."
+    phases:
+      - key: group_stage
+        name: Group Stage
+        format: groups
+        rounds: ["Group North - *", "Group South - *"]
+        teams: 64
+        groups: 16
+        group_size: 4
+        schedule: single_round_robin
+        matches_per_team: 3
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "5.1.1(x)(A)"}
+            - {criterion: goals_for, note: "5.1.1(x)(B)"}
+            - {criterion: wins, note: "5.1.1(x)(C): wins in normal time only; a shoot-out won is not a win"}
+            - {criterion: h2h_points, note: "5.1.1(x)(D): the match between them, points gained"}
+            - {criterion: h2h_goal_difference, note: "5.1.1(x)(D)"}
+            - {criterion: h2h_goals_for, note: "5.1.1(x)(D)"}
+            - {criterion: lots, note: "5.1.1(x)(E)"}
+          h2h: {mode: once}
+          note: "5.1.1(x): applied on completion of the group matches; the rules give no order for a group still being played."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, target: Round of 32, note: "5.1.2(i)-(ii): the winner is at home there"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true, note: "5.1.2(i)"}
+        note: "Rule 5.1.1: eight northern and eight southern groups, each with three EFL clubs and one invited club, which plays its three matches away; 90 minutes, no extra time. Three points for a win, one for a level match, and one more for the winner of the penalties that follow it."
+      - key: round_of_32
+        name: Round of 32
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Rule 5.1.2(ii): draw in each section; every group winner at home to the runner-up of another group of its section"
+        note: "Rule 5.1.2(iv): no extra time. From the week of 7 December 2026; the last tie is on 5 January 2027."
+      - key: round_of_16
+        name: Round of 16
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Rule 5.1.3: unseeded draw in each of the two sections, the EFL placing the clubs in them; the club drawn first is at home"
+        note: "Rule 5.1.3(iv): no extra time. Week of 11 January 2027."
+      - key: quarter_finals
+        name: Quarter-Finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Rule 5.1.4: unseeded draw in each of the two sections; the club drawn first is at home"
+        note: "Rule 5.1.4(iv): no extra time. Label expected, not yet used by the provider (week of 15 February 2027)."
+      - key: semi_finals
+        name: Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Rule 5.1.5: unseeded draw of the four, no longer by section; the club drawn first is at home"
+        note: "Rule 5.1.5(iv): one leg, no extra time. Label expected, not yet used by the provider (week of 8 March 2027)."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a neutral ground set by the EFL (rules 5.1.6, 6.5)"
+        note: "Rule 5.1.6(iii): 30 minutes of extra time, then penalties. Label expected, not yet used by the provider (11 April 2027)."
+gaps:
+  - topic: tiebreak
+    reason: "Rule 5.1.1(x)(D) ranks level clubs on the points gained in the match between them and does not say whether the additional shoot-out point is one of them: here it is. The rule does not say how the record among three or more level clubs is taken; computed among the tied clubs."
+  - topic: seeding
+    reason: "Every round is a new draw made after the one before (rules 5.1.2-5.1.5), and the EFL decides which clubs go in each section: there is no bracket to code."
+  - topic: format
+    reason: "Rule 3.2 lets the EFL Board alter these rules at any time, and 5.1.1(ii) the size of a group if fewer than 64 clubs take part (64 do). The labels from the quarter-finals to the final are expected, not seen."
+notes:
+  - "Rules 20.3, 20.4.1 and 20.8.1: a club that cannot fulfil a group match can be made to forfeit it 1-0, with 3 points for the opponent; if neither can, both forfeit it with no points. In a knock-out round the opponent gets a bye (20.4.2). The text still carries dates of November 2024."

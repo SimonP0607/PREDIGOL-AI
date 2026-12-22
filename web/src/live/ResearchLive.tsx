@@ -4,7 +4,9 @@
  * only); the results live in Models. Settings shows the configuration the
  * running system actually uses - changed on the host, never from the browser.
  */
-import { t } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { RESEARCH_TEXTS } from "./texts/research";
+import { CATALOG_TEXTS } from "./texts/catalog";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, Panel, WarningBanner } from "@/components/primitives/Panel";
@@ -31,6 +33,8 @@ import { CompetitionLogo, CountryFlag } from "@/components/football/Logos";
 import { countryLabel } from "@/product/matches/country";
 import type { CompetitionSummary } from "@/lib/api/v1/types";
 import { localFixed } from "@/lib/i18n/format";
+
+const { t } = textsOf({ ...RESEARCH_TEXTS, ...CATALOG_TEXTS });
 
 const MODEL_LABEL: Record<string, string> = {
   poisson: "Poisson (Maher)",

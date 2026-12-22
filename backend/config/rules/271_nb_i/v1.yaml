@@ -1,0 +1,81 @@
+# NB I (provider league 271), season 2026/27: 12 clubs, 3 x 11 rounds (33 matchdays), 12th relegated, 11th in a one-match osztályozó.
+# MLSZ NB I férfi felnőtt versenykiírás 2026/27, versions 1/2026 and 2/2026 (sections 5 to 10 identical), points 5-10, 12, 14.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 271
+competition: NB I
+country: Hungary
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_order:
+  checked_at: 2026-12-21
+  url: https://adatbank.mlsz.hu/league/67/0/33586/18.html
+  note: "The provider orders level clubs by goal difference; the MLSZ's own table puts the one with more wins first, as point 8 D) says (Paks 4th, MTK 10th)."
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the 11th and the 12th «Relegation - NB II»: the 11th plays the osztályozó against the runner-up of NB II (points 9 and 10). It words the 1st to the 3rd «Play-offs», which the league does not have: they are the places of the Champions and the Conference League."
+  tables:
+    - {labels: ["*"], teams: 12, places: {"1": title, "2-3": conference_league, "11": relegation_playoff, "12": relegation}}
+sources:
+  - publisher: Magyar Labdarúgó Szövetség (MLSZ)
+    title: NB I. Férfi Felnőtt nagypályás labdarúgó bajnokság versenykiírása 2026/27 (ELN-29/2026)
+    url: https://dokumentumtar.mlsz.hu/file/dokumentumtar/4750/file/2026-2027--evi-nb-i--ferfi-felnott-nagypalyas-versenykiiras-2026-04-14.pdf
+    published: 2026-04-14
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, in force 29.05.2026 to 31.12.2026
+    articles: points 5, 6, 7, 8, 9, 10, 12, 14
+    edition: Verziószám 1/2026
+  - publisher: Magyar Labdarúgó Szövetség (MLSZ)
+    title: NB I. Férfi Felnőtt nagypályás labdarúgó bajnokság versenykiírása 2026/27 (ELN-65/2026)
+    url: https://dokumentumtar.mlsz.hu/file/dokumentumtar/4830/file/2026-2027--evi-nb-i--ferfi-felnott-nagypalyas-versenykiiras-tervezet-2026-12-02.pdf
+    published: 2026-12-02
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, in force 01.01.2027 to 30.06.2027
+    articles: points 5, 6, 7, 8, 9, 10, 12, 14
+    edition: Verziószám 2/2026
+  - publisher: Magyar Labdarúgó Szövetség (MLSZ)
+    title: NB I. 2026/27, the official table after round 18 (adatbank)
+    url: https://adatbank.mlsz.hu/league/67/0/33586/18.html
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the order while the season is played
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 22, Hungary: CH; CW; N2 N3"
+tournaments:
+  - key: season
+    name: NB I
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 12
+        schedule: other
+        matches_per_team: 33
+        ranking:
+          tiebreakers:
+            - {criterion: wins, note: "point 8 D) 1"}
+            - {criterion: goal_difference, note: "point 8 D) 2"}
+            - {criterion: goals_for, note: "point 8 D) 3"}
+            - {criterion: h2h_points, note: "point 8 D) 4, matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "point 8 D) 5"}
+            - {criterion: fair_play, note: "point 8 D) 6: better place in the championship's Fair Play ranking (annex 1)"}
+            - {criterion: lots, note: "point 8 D) 7"}
+          h2h: {mode: once}
+          note: "Point 8 D) gives one list, without separate in-season criteria. It does not say how head-to-head works for three or more clubs; it is computed here once among the tied clubs. The official table read on 21-dic-2026 follows it (wins first); the provider's orders level clubs by goal difference (IA-492)."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League, note: "UEFA list, 22 Hungary: CH"}
+          - {kind: continental, from: 2, to: 3, conditional: true, target: UEFA Conference League, note: "UEFA list, 22 Hungary: N2 N3; the cup winner has the Europa League place; if it is one of these, the places pass down one"}
+          - {kind: relegation_playoff, from: 11, to: 11, target: osztályozó v the 2nd of NB II, note: "points 9-10: one match on neutral ground (NB II club at home); goals, then 2 x 15 min extra time, then penalties; the winner plays NB I in 2027/28"}
+          - {kind: relegation, from: 12, to: 12, target: NB II, note: "point 9; the NB II winner is promoted"}
+        note: "Point 6 B): round-robin in 3 x 11 rounds, each pair meets three times; no seeding for rounds 1-33 (6 C)."
+gaps:
+  - topic: playoff
+    reason: "The provider's round label for the osztályozó (29.05.2027) is not known; it is not coded as a phase (its rule is in the zone note)."

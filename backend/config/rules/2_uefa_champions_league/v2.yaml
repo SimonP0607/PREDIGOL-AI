@@ -1,0 +1,91 @@
+# UEFA Champions League (provider league 2), season 2026/27. Regulations 2024-27 cycle, 2026/27 season, Chapter II.
+# v2 (IA-492, 22-dic-2026): the qualifying phase, the play-offs, the knock-out phase and the final too; the league phase is v1's.
+schema: competition-rules/1
+league_id: 2
+competition: UEFA Champions League
+country: World
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Champions League 2026/27, Article 18 (Equality of points - league phase)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-18-Equality-of-points-league-phase-Online
+    checked_at: 2026-11-16
+    applies_to: season 2026/27
+    articles: 17.01, 17.03, 17.04, 18.01
+  - publisher: Union des Associations Européennes de Football
+    title: "Champions League league phase standings: How teams level on points are separated"
+    url: https://uefa.com/uefachampionsleague/news/0291-1bd88ae04870-e1e038c319e3-1000--champions-league-league-phase-standings-how-teams-level-on-
+    published: 2026-11-04
+    checked_at: 2026-11-16
+    applies_to: season 2026/27, order during matchdays 1-7
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Champions League 2026/27, Article 15 (Match system - qualifying phase and play-offs)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-15-Match-system-qualifying-phase-and-play-offs-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: 13.02, 14.01, 14.03, 15.01-15.03
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Champions League 2026/27, Article 19 (Draw system - knockout phase)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-19-Draw-system-knockout-phase-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: 19.01-19.05, 20.01, 20.03
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Champions League 2026/27, Article 21 (Knockout system, extra time and penalty shoot-outs)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-21-Knockout-system-extra-time-and-penalty-shoot-outs-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: 21.01-21.03, 22.01
+tournaments:
+  - key: season
+    name: UEFA Champions League
+    phases:
+      - key: qualifying
+        name: Qualifying phase and play-offs
+        format: knockout
+        rounds: ["1st Qualifying Round", "2nd Qualifying Round", "3rd Qualifying Round", "Play-offs"]
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "drawn seeded v unseeded on club coefficients (14.01); champions path QR1-QR3, league path QR2-QR3, then play-offs on both paths (13.02)"}
+        note: "Articles 15.01 and 21.01-21.03: no away-goals rule. The provider's 'Play-offs' are the qualifying play-offs before the league phase. The clubs beaten go on in the Europa League or the Conference League (15.03)."
+      - key: league_phase
+        name: League phase
+        format: league_phase
+        rounds: ["League Stage - *"]
+        teams: 36
+        schedule: swiss
+        matches_per_team: 8
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - wins
+            - away_wins
+            - opponents_points
+            - opponents_goal_difference
+            - opponents_goals_for
+            - {criterion: disciplinary_points, note: "red card 3, yellow card 1, expulsion for two yellow cards in one match 3"}
+            - {criterion: club_coefficient, note: "Annex D"}
+          in_progress: [goal_difference, goals_for, away_goals_for, wins, away_wins]
+          in_progress_fallback: alphabetical
+          note: "Matchdays 1 to 7: criteria a) to e) only, then alphabetical order of the abbreviated name."
+        zones:
+          - {kind: next_phase, from: 1, to: 8, target: round of 16}
+          - {kind: playoff_place, from: 9, to: 24, target: knockout phase play-offs}
+          - {kind: eliminated, from: 25, to: 36}
+      - key: knockout
+        name: Knockout phase (play-offs to semi-finals)
+        format: knockout
+        rounds: ["Knockout Round Play-offs", "Round of 32", "Round of 16", "Quarter-finals", "Semi-finals"]
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "play-offs 9/10 v 23/24, 11/12 v 21/22, 13/14 v 19/20, 15/16 v 17/18, places 9-16 at home in the return leg (19.02); round of 16: places 1-8 in pairs, at home in the return leg (19.03); quarter-finals: places 1-4, semi-finals: places 1-2 at home in the return leg, a place passing to the club that beats its holder (19.04)"}
+        note: "Articles 20.01, 20.03, 21.01-21.03. Labels expected, not yet used by the provider for season 2026."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        schedule: ties
+        knockout: {legs: 1, level: [extra_time, penalties], seeding: "single match at a neutral, predetermined stadium"}
+        note: "Article 22.01. Label expected, not yet used by the provider for season 2026."

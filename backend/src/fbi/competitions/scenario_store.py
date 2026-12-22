@@ -15,7 +15,7 @@ know (no result in the window) leaves the table without a simulation, said so - 
 row is written to ``models``.
 
 IN SHADOW. ``FBI_SCENARIOS`` is ``off`` by default (and anything unknown means off): the worker's job does nothing. With ``shadow``
-it writes, every few hours, one reading per live coded competition season (skipped when nothing changed since the newest one). No
+it writes, every few hours, one reading per live coded competition season (not computed when nothing changed since the newest one). No
 reader of the product reads the table; the private view and AD-F01 will, behind their own switches.
 """
 
@@ -37,6 +37,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.competitions import rules as rl
 from fbi.competitions import scenarios as sc
+from fbi.competitions.season_tables import load_decisions
 from fbi.core.env import environment
 from fbi.models.goals import GoalModel, GoalObs, InvalidCorrectionError, fit_goal_model
 
@@ -52,6 +53,8 @@ FALLBACK: Final = "poisson"
 TABLE: Final = "intel.scenario_readings"
 LIVE_WINDOW: Final = timedelta(days=45)
 """A season is live when it has a match left and a match within this window of the moment (either side)."""
+LEFT_BEHIND_AFTER: Final = timedelta(days=2)
+"""A match with no result this long after its kick-off can be one the provider wrote again (``left_behind``)."""
 
 
 def mode() -> str:
@@ -104,12 +107,16 @@ def _fit(train: Sequence[Played], kind: str, spec: GoalSpec, at: datetime) -> Go
     return model if model.converged else None
 
 
+def known_results(history: Iterable[Played], *, at: datetime, spec: GoalSpec) -> list[Played]:
+    """The results the model trains on at ``at``: known three hours after kick-off, inside the spec's window."""
+    return [m for m in history if m.kickoff_at + RESULT_AVAILABLE_AFTER < at and m.kickoff_at >= at - timedelta(days=spec.history_days)]
+
+
 def fit_scores(history: Iterable[Played], targets: Sequence[Target], *, at: datetime, spec: GoalSpec
                ) -> tuple[dict[int, NDArray[np.float64]], dict[str, Any]]:
     """The score distribution of each target from our goal model fitted at ``at`` on ``history`` (results known three hours after
     kick-off, inside the spec's window), and what was done: model, training size, fallbacks, targets not covered and why."""
-    train = [m for m in history if m.kickoff_at + RESULT_AVAILABLE_AFTER < at
-             and m.kickoff_at >= at - timedelta(days=spec.history_days)]
+    train = known_results(history, at=at, spec=spec)
     info: dict[str, Any] = {"model": MODEL, "fallback": FALLBACK, "spec": spec.tag, "n_train": len(train), "fallbacks": 0,
                             "uncovered": {}}
     if len(train) < MIN_TRAIN:
@@ -154,6 +161,12 @@ SELECT f.id, f.round, f.home_team_id, f.away_team_id, f.kickoff_at,
  ORDER BY f.kickoff_at, f.id
 """
 """The season as known at ``at``: the fixtures that existed, each with the result recorded by then (none otherwise)."""
+
+TEAMS_SQL: Final = """
+SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t ON t.id IN (f.home_team_id, f.away_team_id)
+ WHERE f.competition_season_id = %(cs)s AND t.provider_team_id = ANY(%(teams)s)
+"""
+"""The clubs of the season's sanctions, which the decisions files name by the provider's id (IA-492)."""
 
 PROVIDER_SQL: Final = """
 WITH last AS (SELECT group_key, max(snapshot_at) AS s FROM core.standings
@@ -220,6 +233,18 @@ class SeasonInputs:
     provider: dict[str, list[sc.ProviderRow]]
 
 
+def left_behind(fixtures: Sequence[sc.Fixture], kickoffs: Mapping[int, datetime], at: datetime) -> set[int]:
+    """IA-492: the matches the provider wrote again under another number and left on its calendar: their day went by with no result, and the
+    same clubs have the same round at the same ground on a later day (Rangers - Aberdeen of 31-oct-2026, played on 24-nov). Counted twice,
+    they gave each club one match too many and no table of its league could say what is already decided."""
+    newest: dict[tuple[str | None, int, int], datetime] = {}
+    for f in fixtures:
+        key = (f.round, f.home, f.away)
+        newest[key] = max(newest.get(key, kickoffs[f.id]), kickoffs[f.id])
+    return {f.id for f in fixtures if not f.played and kickoffs[f.id] + LEFT_BEHIND_AFTER < at
+            and newest[(f.round, f.home, f.away)] > kickoffs[f.id]}
+
+
 def season_inputs(conn: psycopg.Connection[Any], league_id: int, season: int, at: datetime) -> SeasonInputs | None:
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(SEASON_SQL, {"league": league_id, "season": season})
@@ -234,6 +259,8 @@ def season_inputs(conn: psycopg.Connection[Any], league_id: int, season: int, at
             fixtures.append(sc.Fixture(int(fid), None if rd is None else str(rd), int(h), int(a),
                                        None if gh is None or ga is None else int(gh), None if gh is None or ga is None else int(ga)))
             kickoffs[int(fid)] = ko
+        gone = left_behind(fixtures, kickoffs, at)
+        fixtures = [f for f in fixtures if f.id not in gone]
         cur.execute(PROVIDER_SQL, {"cs": cs, "at": at})
         provider: dict[str, list[sc.ProviderRow]] = {}
         for g, team, pts, played in cur.fetchall():
@@ -248,54 +275,124 @@ def history(conn: psycopg.Connection[Any], competition_id: int, at: datetime, sp
         return [Played(ko, int(h), int(a), int(gh), int(ga), bool(n)) for ko, h, a, gh, ga, n in cur.fetchall()]
 
 
+def sanctions(conn: psycopg.Connection[Any], league_id: int, season: int, competition_season_id: int, at: datetime) -> dict[str, dict[int, int]]:
+    """IA-492: the points a disciplinary body had added or taken by ``at`` (``decisions/<season>.yaml``), by phase and by our team id. The
+    provider's table already has them; without them every table of a sanctioned club said its data disagreed."""
+    found = load_decisions(league_id).get(season)
+    known = [] if found is None else [a for a in found.adjustments if a.decided_on <= at.date()]
+    if not known:
+        return {}
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(TEAMS_SQL, {"cs": competition_season_id, "teams": sorted({a.team for a in known})})
+        ours = {int(p): int(t) for p, t in cur.fetchall()}
+    out: dict[str, dict[int, int]] = {}
+    for a in known:
+        if a.team in ours:
+            row = out.setdefault(a.phase, {})
+            row[ours[a.team]] = row.get(ours[a.team], 0) + a.points
+    return out
+
+
 def input_hash(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapping[str, Sequence[sc.ProviderRow]],
-               model: Mapping[str, Any], *, sims: int, seed: int, focus: Sequence[int]) -> str:
+               model: Mapping[str, Any], *, sims: int, seed: int, focus: Sequence[int],
+               docked: Mapping[str, Mapping[int, int]] | None = None) -> str:
     """What a reading was computed from: a reading with the same inputs is the same reading (and is not written again)."""
     doc = {"engine": sc.VERSION, "rules": answer.as_json(), "sims": sims, "seed": seed, "focus": sorted(focus),
            "fixtures": [(f.id, f.round, f.home, f.away, f.home_goals, f.away_goals) for f in sorted(fixtures, key=lambda x: x.id)],
            "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
            "model": {k: v for k, v in model.items() if k in ("model", "spec", "n_train", "train_hash")}}
+    if docked:
+        doc["sanctions"] = {k: sorted(v.items()) for k, v in sorted(docked.items())}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def read_season(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime, sims: int = sc.DEFAULT_SIMS,
-                seed: int = sc.DEFAULT_SEED, simulate: bool = True, focus: Sequence[int] | None = None) -> dict[str, Any] | None:
-    """The reading of a competition season at ``at`` (read-only). None when the season is not in the database."""
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """IA-501: everything a reading is computed from, read from the database, and the hash of it - known before the model is fitted or
+    anything is proved. The hash is the reading's own (``input_hash``): what the fit adds to it (the model, its spec, how many results it
+    trains on and which) is already decided by the spec and the results."""
+
+    league_id: int
+    season: int
+    at: datetime
+    answer: rl.Answer
+    inputs: SeasonInputs
+    focus: tuple[int, ...]
+    wanted: frozenset[int]
+    """The matches whose scores are simulated; none when no table still being played needs them."""
+    spec: GoalSpec | None
+    train: tuple[Played, ...]
+    train_hash: str | None
+    docked: Mapping[str, Mapping[int, int]]
+    sims: int
+    seed: int
+    hash: str
+
+
+def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime, sims: int = sc.DEFAULT_SIMS,
+            seed: int = sc.DEFAULT_SEED, simulate: bool = True, focus: Sequence[int] | None = None) -> Prepared | None:
+    """What the reading of a competition season at ``at`` is made of (read-only). None when the season is not in the database."""
     answer = rl.rules_for(league_id, season, on=at.date())
     inputs = season_inputs(conn, league_id, season, at)
     if inputs is None:
         return None
     if focus is None:
         focus = [f.id for f in inputs.fixtures if not f.played and at < inputs.kickoffs[f.id] <= at + FOCUS_AHEAD]
+    wanted = frozenset(sc.to_simulate(answer, inputs.fixtures, inputs.provider) if simulate else ())
+    spec = promoted_spec(conn) if wanted else None
+    train: tuple[Played, ...] = ()
+    train_hash: str | None = None
+    model: dict[str, Any] = {"model": None}
+    if spec is not None:
+        train = tuple(history(conn, inputs.competition_id, at, spec))
+        train_hash = hashlib.sha256(json.dumps(sorted(
+            (m.kickoff_at.isoformat(), m.home, m.away, m.home_goals, m.away_goals) for m in train)).encode()).hexdigest()[:16]
+        model = {"model": MODEL, "spec": spec.tag, "n_train": len(known_results(train, at=at, spec=spec)), "train_hash": train_hash}
+    docked = sanctions(conn, league_id, season, inputs.competition_season_id, at)
+    return Prepared(league_id, season, at, answer, inputs, tuple(focus), wanted, spec, train, train_hash, docked, sims, seed,
+                    input_hash(answer, inputs.fixtures, inputs.provider, model, sims=sims, seed=seed, focus=focus, docked=docked))
+
+
+def compute(p: Prepared) -> dict[str, Any]:
+    """The reading of what ``prepare`` read: the model fitted, the scores of the matches left and what is decided. Pure."""
     scores: dict[int, NDArray[np.float64]] | None = None
     model: dict[str, Any] = {"model": None}
-    if simulate and isinstance(answer, rl.Coded):
-        spec = promoted_spec(conn)
-        if spec is None:
-            model = {"model": None, "error": "no promoted forecast spec"}
-        else:
-            train = history(conn, inputs.competition_id, at, spec)
-            targets = [Target(f.id, f.home, f.away) for f in inputs.fixtures if not f.played]
-            scores, model = fit_scores(train, targets, at=at, spec=spec)
-            model["train_hash"] = hashlib.sha256(json.dumps(sorted(
-                (m.kickoff_at.isoformat(), m.home, m.away, m.home_goals, m.away_goals) for m in train)).encode()).hexdigest()[:16]
-    reading = sc.evaluate(answer, inputs.fixtures, at=at, scores=scores, provider=inputs.provider, sims=sims if scores else 0,
-                          seed=seed, focus=focus)
-    reading["competition_season_id"] = inputs.competition_season_id
-    reading["seed"] = seed
+    if p.wanted and p.spec is None:
+        model = {"model": None, "error": "no promoted forecast spec"}
+    elif p.wanted and p.spec is not None:
+        targets = [Target(f.id, f.home, f.away) for f in p.inputs.fixtures if f.id in p.wanted]
+        scores, model = fit_scores(p.train, targets, at=p.at, spec=p.spec)
+        model["train_hash"] = p.train_hash
+    reading = sc.evaluate(p.answer, p.inputs.fixtures, at=p.at, scores=scores, provider=p.inputs.provider, sims=p.sims if scores else 0,
+                          seed=p.seed, focus=p.focus, sanctions=p.docked)
+    reading["competition_season_id"] = p.inputs.competition_season_id
+    reading["seed"] = p.seed
     reading["model"] = model
-    reading["input_hash"] = input_hash(answer, inputs.fixtures, inputs.provider, model, sims=sims, seed=seed, focus=focus)
+    reading["input_hash"] = p.hash
     return reading
+
+
+def read_season(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime, sims: int = sc.DEFAULT_SIMS,
+                seed: int = sc.DEFAULT_SEED, simulate: bool = True, focus: Sequence[int] | None = None) -> dict[str, Any] | None:
+    """The reading of a competition season at ``at`` (read-only). None when the season is not in the database."""
+    prepared = prepare(conn, league_id, season, at=at, sims=sims, seed=seed, simulate=simulate, focus=focus)
+    return None if prepared is None else compute(prepared)
+
+
+def newest_hash(conn: psycopg.Connection[Any], competition_season_id: int) -> str | None:
+    """The inputs of the newest reading kept of a season."""
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(NEWEST_SQL, {"cs": competition_season_id})
+        row = cur.fetchone()
+    return None if row is None else str(row[0])
 
 
 def write(conn: psycopg.Connection[Any], reading: Mapping[str, Any], *, code_version: str | None = None) -> int | None:
     """Append the reading unless the newest one of its season had the same inputs. The caller commits."""
     cs = int(reading["competition_season_id"])
+    if newest_hash(conn, cs) == reading["input_hash"]:
+        return None
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(NEWEST_SQL, {"cs": cs})
-        row = cur.fetchone()
-        if row is not None and row[0] == reading["input_hash"]:
-            return None
         rules = reading.get("rules") or {}
         model = reading.get("model") or {}
         cur.execute(INSERT_SQL, {
@@ -325,7 +422,8 @@ def live_seasons(conn: psycopg.Connection[Any], lib: rl.Library, at: datetime) -
 def run_shadow(conn: psycopg.Connection[Any], *, at: datetime, code_version: str | None = None,
                sims: int = sc.DEFAULT_SIMS) -> dict[str, Any]:
     """The worker's step: nothing unless ``FBI_SCENARIOS=shadow``; then one reading per live coded season, each committed on its own
-    (a season that fails does not stop the others)."""
+    (a season that fails does not stop the others). IA-501: a season whose inputs are those of its newest reading is not computed again.
+    On 22-dec-2026, with 109 seasons, 86 were: the step took 6 minutes of the worker, and 19 beside a restore test, to write 23."""
     if mode() != "shadow":
         return {"skipped": "switch_off"}
     report: dict[str, Any] = {"at": at.isoformat(), "seasons": 0, "written": 0, "unchanged": 0, "errors": []}
@@ -333,13 +431,14 @@ def run_shadow(conn: psycopg.Connection[Any], *, at: datetime, code_version: str
         report["seasons"] += 1
         try:
             with conn.transaction():
-                reading = read_season(conn, league, season, at=at, sims=sims)
-                if reading is None:
+                prepared = prepare(conn, league, season, at=at, sims=sims)
+                if prepared is None:
                     continue
-                if write(conn, reading, code_version=code_version) is None:
+                if newest_hash(conn, prepared.inputs.competition_season_id) == prepared.hash:
                     report["unchanged"] += 1
-                else:
-                    report["written"] += 1
+                    continue
+                write(conn, compute(prepared), code_version=code_version)
+                report["written"] += 1
         except (psycopg.Error, ValueError, KeyError) as exc:
             report["errors"].append(f"{league}/{season}: {type(exc).__name__}: {exc}"[:300])
     return report

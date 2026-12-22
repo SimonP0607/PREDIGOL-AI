@@ -1,0 +1,230 @@
+# FA Cup (provider league 45), season 2026/27 (provider season key 2026). Rules of the FA Challenge Cup Competition, season 2026-27
+# (56 pages; the file the FA's cup page links, server date 15-07-2026): rules 41-47, 71-74, 86 and 87. Parameters only; the text is
+# not reproduced.
+# Drawn matches are replayed only in the Qualifying Competition (rule 86: up to and including the Fourth Round Qualifying); from the
+# First Round Proper on, a level match goes to extra time and then penalties the same day (rule 87).
+# The provider's labels were matched by date and number of ties: "1/128-finals" is the First Round Proper (7 November 2026),
+# "Round of 128" the Second Round Proper (5 December), "Round of 64" the Third Round Proper (9 January 2027).
+schema: competition-rules/1
+league_id: 45
+competition: FA Cup
+country: England
+version: 1
+seasons: [2026]
+sources:
+  - publisher: The Football Association
+    title: Rules of the FA Challenge Cup Competition, season 2026-27
+    url: https://www.thefa.com/-/media/thefacom-new/files/competitions/2026-27/rules/rules-of-the-fa-challenge-cup-2026-27.ashx
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: rules 1 (Home Club, Away Club, Replay), 12, 41-47, 48.2, 51, 59-67, 71-74, 83, 86, 87, 303
+    sha256: 1f730eaeb9bbb01263747c4a47be1d34f49a14cbf055e7b334eee92a9d04d315
+  - publisher: The Football Association
+    title: The Emirates FA Cup season 2026-27, Prize Fund Payments
+    url: https://www.thefa.com/-/media/thefacom-new/files/competitions/2026-27/accepted-exemptions-and-prize-fund/the-emirates-fa-cup---prize-fund.ashx
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (number of winners and losers of each round)
+    sha256: 5de733d4c8cb17f9d44a089eb3c49ee96ab7857713f695f08a3668d8f60e752a
+  - publisher: The Football Association
+    title: The Emirates FA Cup season 2026-27, List of Exemptions
+    url: https://www.thefa.com/-/media/thefacom-new/files/competitions/2026-27/accepted-exemptions-and-prize-fund/the-emirates-fa-cup---list-of-exemptions.ashx
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (round at which each club enters, rule 46)
+    sha256: 2cf79db8832268b3994daf3b1ebe2e4fbd497a9b3a27836d2c9167b62d76d4e3
+  - publisher: The Football Association
+    title: The Emirates FA Cup round dates for the 2026-27 season
+    url: https://www.thefa.com/competitions/thefacup/round-dates
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (dates of the rounds)
+  - publisher: The Football Association
+    title: Berkhamsted and AFC Rushden & Diamonds make FA Cup history (report of the Fourth Round Qualifying)
+    url: https://www.thefa.com/news/2026/oct/17/20261017-fac4qr-wrap
+    published: 2026-10-17
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (a drawn Fourth Round Qualifying tie going to a replay)
+tournaments:
+  - key: cup
+    name: FA Cup 2026/27
+    note: "Rules 41-45: a Qualifying Competition of six rounds and a Competition Proper of eight, 92 exempt clubs and 32 qualifiers. Every tie is one match; the club drawn first is at home (rules 1, 71.1)."
+    phases:
+      - key: first_round_qualifying
+        name: First Round Qualifying
+        format: knockout
+        rounds: ["1st Round Qualifying"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [replay]
+          seeding: "Geographical draw (rules 42.2, 47): the 136 Preliminary Round winners and the 88 clubs exempt to this round; club drawn first at home."
+        note: "112 ties, 224 clubs. Rule 86: a draw is replayed, with no extra time in the first match."
+      - key: first_round_qualifying_replays
+        name: First Round Qualifying, replays
+        format: knockout
+        rounds: ["1st Round Qualifying Replays"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The drawn ties of the round, at the ground of the club drawn second (rule 71.2)."
+        note: "Rule 87: when the score of the replay is level at full time, 30 minutes of extra time, then penalties."
+      - key: second_round_qualifying
+        name: Second Round Qualifying
+        format: knockout
+        rounds: ["2nd Round Qualifying"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [replay]
+          seeding: "Geographical draw (rules 42.2, 47): the 112 winners of the round before and the 48 clubs exempt to this round; club drawn first at home."
+        note: "80 ties, 160 clubs. Rule 86: a draw is replayed, with no extra time in the first match."
+      - key: second_round_qualifying_replays
+        name: Second Round Qualifying, replays
+        format: knockout
+        rounds: ["2nd Round Qualifying Replays"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The drawn ties of the round, at the ground of the club drawn second (rule 71.2)."
+        note: "Rule 87: extra time, then penalties."
+      - key: third_round_qualifying
+        name: Third Round Qualifying
+        format: knockout
+        rounds: ["3rd Round Qualifying"]
+        teams: 80
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [replay]
+          seeding: "Geographical draw (rules 42.2, 47) of the 80 winners of the round before; club drawn first at home."
+        note: "40 ties. Rule 86: a draw is replayed, with no extra time in the first match."
+      - key: third_round_qualifying_replays
+        name: Third Round Qualifying, replays
+        format: knockout
+        rounds: ["3rd Round Qualifying Replays"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The drawn ties of the round, at the ground of the club drawn second (rule 71.2)."
+        note: "Rule 87: extra time, then penalties."
+      - key: fourth_round_qualifying
+        name: Fourth Round Qualifying
+        format: knockout
+        rounds: ["4th Round Qualifying"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [replay]
+          seeding: "Geographical draw (rules 42.2, 47): the 40 winners of the round before and the 24 clubs exempt to this round; club drawn first at home."
+        note: "32 ties, the last round with replays (rule 86). Its 32 winners go to the Competition Proper (rule 44.2)."
+      - key: fourth_round_qualifying_replays
+        name: Fourth Round Qualifying, replays
+        format: knockout
+        rounds: ["4th Round Qualifying Replays"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The drawn ties of the round, at the ground of the club drawn second (rule 71.2)."
+        note: "Rule 87: extra time, then penalties. Label expected from the other qualifying rounds: the provider does not list it in this season (see gaps)."
+      - key: first_round_proper
+        name: First Round Proper
+        format: knockout
+        rounds: ["1/128-finals"]
+        teams: 80
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw (rule 47): the 32 qualifiers and the 48 exempt clubs of League One and League Two; club drawn first at home."
+        note: "40 ties. Rules 86-87: no replays from this round on."
+      - key: second_round_proper
+        name: Second Round Proper
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 40
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of the 40 winners (rule 47); club drawn first at home."
+        note: "20 ties: the provider's label says 128, the round has 40 clubs."
+      - key: third_round_proper
+        name: Third Round Proper
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw (rule 47): the 20 winners and the 44 exempt clubs of the Premier League and the Championship; club drawn first at home."
+        note: "32 ties."
+      - key: fourth_round_proper
+        name: Fourth Round Proper
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of the 32 winners (rule 47); club drawn first at home."
+        note: "Label expected, not yet used by the provider (13 February 2027)."
+      - key: fifth_round_proper
+        name: Fifth Round Proper
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of the 16 winners (rule 47); club drawn first at home."
+        note: "Label expected, not yet used by the provider (6 March 2027)."
+      - key: quarter_finals
+        name: Quarter-Finals
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw of the 8 winners (rule 47); club drawn first at home."
+        note: "Label expected, not yet used by the provider (3 April 2027)."
+      - key: semi_finals
+        name: Semi-Finals
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Draw (rule 47); venues selected by the FA (rule 72)."
+        note: "Label expected, not yet used by the provider (24 April 2027)."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners; venue selected by the FA (rule 72)."
+        note: "Label expected, not yet used by the provider (22 May 2027)."
+gaps:
+  - topic: format
+    reason: "The provider lists no label for the Fourth Round Qualifying replays, although rule 86 orders them and the FA reported one on 17-10-2026: the label coded is the expected one, and those replays may sit under '4th Round Qualifying'. The labels from the Fourth Round Proper to the final are expected, not seen. The schema's team limit (80) leaves out the size of the first two qualifying rounds (224 and 160 clubs); it is in their notes."
+  - topic: seeding
+    reason: "Rules 46-47: the Professional Game Board decides the exemptions and each round is a draw run as the FA sees fit; no bracket or seeding is fixed. Rules 71-74 let a match, replay or not, move to another ground. Not computed."
+  - topic: continental
+    reason: "The rules read do not say which UEFA competition the winner enters; not coded."
+notes:
+  - "The Extra Preliminary Round (219 ties, 8 August 2026) and the Preliminary Round (136 ties, 22 August 2026) follow the same rules 86-87, replays included. The provider's season starts at the First Round Qualifying, so they are not coded as phases."
+  - "Rules 12.4 and 303: the Professional Game Board can vary these rules during the season."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

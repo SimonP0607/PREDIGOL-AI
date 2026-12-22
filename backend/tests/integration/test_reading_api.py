@@ -17,7 +17,7 @@ from fbi.api.deps import get_db
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as service
 from tests.integration.signed_in import SAME_SITE, signed_in
-from tests.integration.test_match_forecast import AT, World, world  # noqa: F401  (the fixture and the data)
+from tests.integration.test_match_forecast import AT, SHEET, World, world  # noqa: F401  (the fixture and the data)
 
 pytestmark = pytest.mark.integration
 
@@ -44,12 +44,13 @@ CONTENT: dict[str, Any] = {
                  "calendar": {"complete": True}, "flags": ["home_short_rest", "home_rest_disadvantage"]},
     "h2h": {"n": 8, "n_effective": 2.4, "relevance": "baja",
             "record": {"n": 8, "home_side_wins": 2, "draws": 3, "away_side_wins": 3}},
+    "stats": {"home": {"n": 9, "n_xg": 9, "xg": 1.71, "xg_against": 1.02}, "away": {"n": 0, "n_xg": 0}},  # IA-416: xg's matches
     "dossier": {"teams": {"home": {"home": {"n": 4, "wins": 3, "draws": 1, "losses": 0},
                                    "all": {"xg_for": 1.71, "xg_against": 1.02, "n_stats": 9},
                                    "streaks": {"unbeaten": 5}},
                           "away": {"away": {"n": 4, "wins": 2, "draws": 1, "losses": 1}, "all": {}, "streaks": {}}},
-                "players": {"home": [{"name": "Bruno Fernandes", "goals": 4, "minutes": 810, "assists": 2}],
-                            "away": [{"name": "Mohamed Salah", "goals": 7, "minutes": 900, "assists": 3}]},
+                "players": {"home": [{"name": "Bruno Fernandes", "goals": 4, "minutes": 810, "assists": 2, "apps": 9}],
+                            "away": [{"name": "Mohamed Salah", "goals": 7, "minutes": 900, "assists": 3, "apps": 10}]},
                 "context": {"derby": False}},
     "absences": {"home": {"players": [{"name": "Lisandro Martínez", "key": True, "type": "Missing Fixture"},
                                       {"name": "Tom Heaton", "key": False, "type": "Missing Fixture"}]},
@@ -87,10 +88,17 @@ def url(fid: int, preview: bool = False) -> str:
     return f"/api/v1/matches/{fid}/reading" + ("?preview=shadow" if preview else "")
 
 
-def match_with_forecast(world: World) -> int:  # noqa: F811
+def match_with_forecast(world: World, *, calibrated: bool = True) -> int:  # noqa: F811
+    """A match with the three core markets forecast. Calibrated by default - IA-394: a reader is shown a calibrated forecast only - by a
+    champion that weighs the model and the market alike, with the market's price equal to the model's, so the figures stay the sheet's;
+    ``calibrated=False`` leaves the model's own numbers, which only the Admin Console's preview shows."""
     fid = world.fixture()
     for model in ("poisson", "dixon_coles"):
         world.predict_all(fid, model)
+    if calibrated:
+        for (market, line), probs in SHEET.items():
+            world.champion(market, "dixon_coles", "logit2", {"a": 0.0, "b": 0.5, "c": 0.5})
+            world.consensus(fid, market, line, probs, as_of=AT - timedelta(minutes=40))
     world.write(fid)
     return fid
 
@@ -130,13 +138,14 @@ def test_a_reader_gets_six_sections_of_facts_each_with_its_reference_and_nothing
 
     assert codes(got["summary"]) == ["match_intro", "expected_result"]
     expected = got["summary"][1]["params"]
-    assert expected == {"outcome": "home", "team": "Manchester United", "probability": 0.5, "calibrated": False}
+    assert expected == {"outcome": "home", "team": "Manchester United", "probability": 0.5, "calibrated": True}
     assert {"stakes_zone", "stakes_pressure", "table_after", "rest_days", "next_match"} <= set(codes(got["context"]))
     assert len([f for f in got["context"] if f["code"] == "table_after"]) == 3, "one line per result"
     rest = next(f for f in got["context"] if f["code"] == "rest_days" and f["params"]["side"] == "home")["params"]
     assert rest["days"] == 3.0 and rest["matches_14d"] == 4 and rest["at_most"] is False, "a whole calendar: the real rest"
     data_codes = codes(got["data"])
     assert data_codes.count("form") == 2 and "h2h" in data_codes and "xg" in data_codes and "streak_unbeaten" in data_codes
+    assert next(f for f in got["data"] if f["code"] == "xg")["params"]["n"] == 9, "IA-416: the matches with expected goals"
     absences = next(f for f in got["data"] if f["code"] == "key_absences")["params"]
     assert absences == {"side": "home", "team": "Manchester United", "count": 1, "players": ["Lisandro Martínez"]}
     favourite = next(f for f in got["market"] if f["code"] == "market_favourite")["params"]
@@ -145,8 +154,9 @@ def test_a_reader_gets_six_sections_of_facts_each_with_its_reference_and_nothing
     assert (moved["outcome"], moved["opening"], moved["now"]) == ("home", 0.352, 0.318), "the biggest move since the opening"
     risk_codes = codes(got["risks"])
     for code in ("lineups_unconfirmed", "short_rest", "rest_disadvantage", "contradictory_news", "rumours", "h2h_weak",
-                 "not_checked", "uncalibrated"):
+                 "not_checked"):
         assert code in risk_codes, code
+    assert "uncalibrated" not in risk_codes, "IA-394: a reader is shown no uncalibrated market, so none is a risk of the reading"
     assert next(f for f in got["risks"] if f["code"] == "rumours")["params"] == {"count": 1}, "how many, never what"
     assert next(f for f in got["risks"] if f["code"] == "not_checked")["params"] == {"blocks": ["stats"]}
     likely = {f["params"]["market"]: f["params"] for f in got["conclusion"] if f["code"] == "likely"}
@@ -170,6 +180,57 @@ def test_a_match_without_a_packet_has_a_shorter_reading_that_says_so(
     assert codes(got["summary"]) == ["match_intro", "expected_result"], "the names a reader knows, even without a packet"
     assert codes(got["risks"])[0] == "no_context_yet"
     assert [f["params"]["market"] for f in got["conclusion"] if f["code"] == "likely"] == ["1X2", "OU", "BTTS"]
+
+
+def test_a_forecast_not_calibrated_is_no_forecast_for_the_reading_ia394(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-394 (the owner, 15-dec-2026: «NO PUBLICAR PROBABILIDADES SIN CALIBRAR»): the model's own numbers never reach the reading - not as
+    the expected result, not as a likely outcome, not as a risk labelled uncalibrated. The reading says there is no forecast to show."""
+    fid = match_with_forecast(world, calibrated=False)
+    store_packet(db, fid, CONTENT, ["stats"])
+    body = client(db, "USER", monkeypatch).get(url(fid)).json()
+    got = sections(body)
+    assert codes(got["summary"]) == ["match_intro", "forecast_missing"]
+    assert got["summary"][1]["params"] == {"reason": "not_calibrated"}
+    assert [f["params"] for f in got["conclusion"] if f["code"] == "no_forecast"] == [{"reason": "not_calibrated"}]
+    assert "likely" not in codes(got["conclusion"]) and "uncalibrated" not in codes(got["risks"])
+    assert body["data"]["forecast_at"] is None
+    assert "probability" not in str([f["params"] for fs in got.values() for f in fs if f["ref"].startswith("forecast")])
+
+
+def test_a_side_that_has_not_played_has_no_fact_of_its_table_and_the_position_is_the_storys_ia352(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-352: nothing of the table of a side with no match and no point in it - before its first match the order comes from no result;
+    the reading reads the side's own row of the packet's ``standings`` for it (``PACKET_BLOCKS``). And the position of a side in no zone
+    is a fact of the chronicle's story (``story.rank_facts``); of the reading's facts, since IA-390 (asked by UX for «Cifras clave»), only
+    a parameter of its distances (``rank``), as of ``stakes_zone``."""
+    from fbi.api.services import story
+
+    fid = match_with_forecast(world)
+    content = {**CONTENT, "stakes": {
+        "home": {"rank": 9, "zone": None, "gap_up": 4, "zone_above": "europe", "gap_down": 5, "zone_below": "relegation",
+                 "pressure": "europe"},
+        "away": {"rank": 1, "zone": "title", "gap_up": None, "gap_down": 2, "zone_below": "europe", "pressure": "title"}},
+        "standings": {"home": {"rank": 9, "points": 12, "played": 9}, "away": {"rank": 1, "points": 22, "played": 9}}}
+    store_packet(db, fid, content, [])
+    got = sections(client(db, "USER", monkeypatch).get(url(fid)).json())
+    table = [f for f in got["context"] if f["code"].startswith("stakes_")]
+    assert [(f["code"], f["params"]["side"], f["params"].get("rank")) for f in table] == [
+        ("stakes_gap_up", "home", 9), ("stakes_gap_down", "home", 9), ("stakes_pressure", "home", None),
+        ("stakes_zone", "away", 1), ("stakes_pressure", "away", None)], \
+        "IA-365: the leader is told no margin over the international zone below it - the title leads abroad too"
+    assert story.RANK_CODE not in {f["code"] for sec in got.values() for f in sec}, "no fact of the reading: the web is shown what it was"
+    basis = service.reading_basis(db, fid, at=AT)
+    assert [(f.section, f.params["rank"]) for f in story.rank_facts(basis.content)] == [("home", 9), ("away", 1)], \
+        "the story reads both blocks from what the API loads of the packet"
+    # the first matchday: the provider's table lists the sides before any has played
+    other = world.fixture()
+    first_day = {**content, "standings": {"home": {"rank": 9, "points": 0, "played": 0}, "away": {"rank": 1, "points": 0, "played": 0}}}
+    store_packet(db, other, first_day, [])
+    got = sections(client(db, "USER", monkeypatch).get(url(other)).json())
+    assert [f["code"] for f in got["context"] if f["code"].startswith("stakes_")] == []
+    assert "stakes_pressure" not in codes(got["key_points"]), "nor among the key points"
+    assert story.rank_facts(service.reading_basis(db, other, at=AT).content) == []
 
 
 def test_risks_are_never_empty_and_a_match_without_a_forecast_says_why(

@@ -1,0 +1,50 @@
+# Ukrainian Premier League (provider league 333), season 2026/27. UPL Regulations of the Ukrainian Championship 2026/27, with the
+# amendments of 27.07/27.08.2026: arts. 5.3, 5.10, 9.2 and 22. One table of 16, home and away, no split.
+schema: competition-rules/1
+league_id: 333
+competition: Premier League
+country: Ukraine
+version: 1
+state: retired
+retired_reason: "It left the relegation play-offs («Final», two ties of two legs) out: version 2."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Ukrainian Premier League / Ukrainian Association of Football
+    title: Regulations of the Football Championship of Ukraine among the clubs of the Ukrainian Premier League, season 2026/27
+    url: https://www.upl.ua/uploads/2609/bmqI8z4WgKZqrm2af_TDKVSgStY_DepR.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: "art. 5.3, 5.10.1-5.10.2, art. 9.1-9.2.1.3, art. 22.1-22.7"
+    edition: "approved 29.06/30.06.2026, amended 27.07/27.08.2026"
+    sha256: 2abc1c79da1669081b562298fd8df57bed48b16c642fed304e5a22d72af59b44
+tournaments:
+  - key: season
+    name: Premier League
+    phases:
+      - key: league
+        name: Championship
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 22.3.1, matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 22.3.2"}
+            - {criterion: h2h_goals_for, note: "art. 22.3.3"}
+            - {criterion: goal_difference, note: "art. 22.3.4, all matches"}
+            - {criterion: goals_for, note: "art. 22.3.5"}
+            - {criterion: lots, note: "art. 22.4: drawn by the UPL Directorate; only for the title between exactly two clubs a 'Golden match' is played instead (extra time, penalties; 22.5-22.7)"}
+          h2h: {mode: once}
+          note: "art. 22.2-22.3: the same criteria for two or more clubs; the regulation does not say whether the head-to-head criteria are re-applied to a subset, nor anything different while the season is played."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 23.3"}
+          - {kind: relegation_playoff, from: 13, to: 14, target: two-legged play-off v the 4th (for the 13th) and the 3rd (for the 14th) of the PFL First League, note: "art. 5.10.1, 9.2.1: hosts by draw; aggregate, then extra time and penalties"}
+          - {kind: relegation, from: 15, to: 16, target: PFL First League, note: "art. 5.10.1"}
+gaps:
+  - topic: continental
+    reason: "The regulation does not allocate the UEFA places; they depend on the UEFA access list and the Ukrainian Cup; not coded."
+  - topic: playoff
+    reason: "The provider's labels for the UPL / First League play-off are not known; it is not coded as a phase (its rule is in the zone note)."

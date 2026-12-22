@@ -128,11 +128,28 @@ describe("the view", () => {
     expect(page).toContain("Ordenar");
   });
 
+  test("lámina C01: «Filtros» beside the title and the state of the prices on its own line under 1024 px", async () => {
+    const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
+    expect(page).toContain('data-testid="by-match-filters-open"');
+    expect(page).toContain('data-testid="by-match-status-row"');
+    // the competitions sit in the desk's row only from 1024 px; on a phone they are in the sheet
+    expect(page).toMatch(/hidden min-w-0 lg:block[\s\S]*?by-match-competition/);
+  });
+
   test("nothing priced: an honest empty state, never invented rows", async () => {
     const page = await html(
       <ByMatchView data={fakeExplorerData({ boardError: "empty" })} guide={false} now={FAKE_NOW} />,
     );
     expect(page).not.toContain('data-testid="by-match-row"');
+    // the subtitle never counts «0 casas»
+    expect(page).not.toContain("entre 0 casas");
+    expect(page).toContain("La mejor cuota de cada selección y su casa.");
+  });
+
+  test("with prices the subtitle counts the bookmakers and the order sits at the right of the count", async () => {
+    const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
+    expect(page).toMatch(/La mejor cuota de cada selección, (entre \d+ casas|en 1 casa)\./);
+    expect(page).toContain('class="ml-auto lg:hidden"');
   });
 
   test("loading: skeletons, not an empty state", async () => {

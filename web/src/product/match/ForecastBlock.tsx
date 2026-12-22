@@ -41,6 +41,8 @@ import {
 } from "@/product/explain/ProbabilityIcons";
 import { ShadowBadge } from "@/product/shared/Bits";
 import { ExplainSteps } from "@/product/shared/ExplainLayers";
+import { FamilyReaderBlock } from "./FamilyReaderBlock";
+import { readerGroups } from "./familyReaderModel";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import {
@@ -410,7 +412,7 @@ function FamilyMarketView({ market, sides }: { market: FamilyMarket; sides: Side
         ))}
       </ul>
       <p className="text-caption leading-snug text-subtle-foreground">
-        <span>{t("match.forecast.model", { model: modelLabel(market.model) })}</span>
+        <span>{t("match.forecast.model", { model: modelLabel(market.model ?? "") })}</span>
         <span> · {t("match.forecast.updated", { when: formatRelative(market.known_at) })}</span>
       </p>
     </li>
@@ -492,6 +494,9 @@ export function ForecastView({
   if (screen.kind === "nothing") return null;
   const sides: Sides = { home, away };
   const data = screen.kind === "forecast" || screen.kind === "none" ? screen.data : null;
+  // IA-479 (UX-334): a reader's calibrated corners, cards and halves; the console's preview keeps its research block below
+  const families =
+    !preview && data?.families?.status === "ok" ? readerGroups(data.families.data) : [];
   return (
     <section
       id={FORECAST_ID}
@@ -523,9 +528,16 @@ export function ForecastView({
           <ErrorState error={screen.error} onRetry={screen.retry} className="py-5" />
         ) : null}
         {screen.kind === "none" ? (
-          <p className="text-sm text-muted-foreground" data-empty-state data-testid="forecast-none">
-            {noForecastText(screen.code)}
-          </p>
+          <>
+            <p
+              className="text-sm text-muted-foreground"
+              data-empty-state
+              data-testid="forecast-none"
+            >
+              {noForecastText(screen.code)}
+            </p>
+            <FamilyReaderBlock groups={families} sides={sides} />
+          </>
         ) : null}
         {screen.kind === "forecast" ? (
           <>
@@ -548,6 +560,7 @@ export function ForecastView({
                 />
               ))}
             </div>
+            <FamilyReaderBlock groups={families} sides={sides} />
             {/* forecast ≠ value ≠ pick (plan UX, A3): the three answers told apart, as three numbered tiles (plan
                 maestro UX/UI 2026, sheets P03 and P11); each word opens its definition */}
             <ExplainSteps className="mt-1" />

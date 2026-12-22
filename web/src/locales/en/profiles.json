@@ -40,9 +40,6 @@
   "recentNone": "No matches played stored yet.",
   "squad": "Squad",
   "callUp": "Recent players",
-  "squadNone": "No squad stored in the last 30 days.",
-  "squadNote": "Players of the last 30 days, with the season's matches and goals. Absences, with their source and date, will come with the full profile.",
-  "appsGoals": "{apps} apps · {goals} goals",
   "positions": {
     "Goalkeeper": "Goalkeepers",
     "Defender": "Defenders",
@@ -50,17 +47,11 @@
     "Attacker": "Forwards",
     "Other": "Others"
   },
-  "capacity": "{n} seats",
   "newsSoon": "The team's news will come here",
   "newsSoonBody": "When news is linked to each team you will see it in this tab, with its confirmation level.",
   "toNews": "Go to News",
-  "coming": "Coming to this profile: what is at stake in its competition, news, absences and suspensions (state, source and date only) and its history.",
   "player": {
     "none": "No data yet.",
-    "apps": "Apps",
-    "minutes": "Min",
-    "goals": "Goals",
-    "assists": "Ast.",
     "against": "vs {team}",
     "min": "{n}'",
     "goalsN_one": "{count} goal",
@@ -70,14 +61,11 @@
     "missing": "This player does not exist or has no data.",
     "age": "{n} years",
     "season": "Season",
-    "last": "Latest matches",
-    "club": "See his club: {team}",
     "career": "Career",
     "caps": "Caps",
     "capsN_one": "{count} match for {team} in the stored data",
     "capsN_other": "{count} matches for {team} in the stored data",
-    "capsNone": "No matches for his national team in the stored data.",
-    "coming": "Coming to this profile: availability (state, source and date only), form and per-90 rates with their sample."
+    "capsNone": "No matches for his national team in the stored data."
   },
   "teams": {
     "title": "Teams",
@@ -95,7 +83,6 @@
     "next": "{when} · vs {rival}",
     "nextNone": "No match in sight",
     "nations": "National teams",
-    "nationsHelp": "Tap a national team to search for it; you can also type its name above.",
     "world": "International",
     "countries": "{n} countries",
     "editFavorites": "Edit favourites",

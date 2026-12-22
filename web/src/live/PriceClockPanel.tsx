@@ -4,7 +4,7 @@
  * wrong. Reading only - it asks the provider nothing and changes no decision. Counts the server could not make in the
  * time it allows itself arrive as null and are shown as such, never as zero.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/intel";
 import { localFixed, localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";

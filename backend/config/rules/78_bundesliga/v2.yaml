@@ -1,0 +1,73 @@
+# Bundesliga (provider league 78). DFL Spielordnung (SpOL), Stand 06.03.2026, §§ 2 and 3.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table. Version 1 is of 2025/26.
+schema: competition-rules/1
+league_id: 78
+competition: Bundesliga
+country: Germany
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: partial
+  note: "The provider's words name no competition for the 6th: «Qualifying». UEFA's list for 2027/28 does, and the rest of its words agree with it."
+  tables:
+    - {labels: ["*"], teams: 18, places: {"1": title, "2-4": champions_league, "5": europa_league, "6": conference_league, "16": relegation_playoff, "17-18": relegation}}
+sources:
+  - publisher: DFL Deutsche Fußball Liga e.V.
+    title: Spielordnung (SpOL), Stand 06.03.2026
+    url: https://media.dfl.de/sites/2/2026/03/Spielordnung-SpOL-2026-03-06-Stand.pdf
+    checked_at: 2026-11-16
+    applies_to: seasons 2025/26 (from 06.03.2026) and 2026/27
+    articles: § 2 Nr. 3 a)-c), § 3 Nr. 2
+  - publisher: UEFA, Circular 54/2026 (reprinted by the Croatian federation, Službeno glasilo 39/2026)
+    title: "Provisional access list 2027/28, UEFA men's club competitions"
+    url: https://hns.family/files/documents/33398/Glasnik_39-2026.pdf
+    published: 2026-09-09
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 4 Germany: CH N2 N3 N4; CW N5; N6"
+tournaments:
+  - key: season
+    name: Bundesliga
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_goal_difference, note: "the aggregate result of the two matches between them (Gesamtergebnis im direkten Vergleich)"}
+            - h2h_away_goals_for
+            - away_goals_for
+            - {criterion: playoff, when: complete, note: "decider on neutral ground; never applied during the season"}
+          in_progress:
+            - goal_difference
+            - goals_for
+            - h2h_goal_difference
+            - h2h_away_goals_for
+            - away_goals_for
+          h2h: {mode: once, requires_all_played: true}
+          note: "During the season, while the two matches between level teams are not both played, only the first two criteria apply and the teams share the place. The SpOL does not say how the direct comparison works for three or more teams; it is computed here among the tied teams."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 4, conditional: true, target: UEFA Champions League, note: "UEFA list, 4 Germany: CH N2 N3 N4"}
+          - {kind: continental, from: 5, to: 5, conditional: true, target: UEFA Europa League, note: "UEFA list, 4 Germany: N5; the cup winner has the other Europa League place"}
+          - {kind: continental, from: 6, to: 6, conditional: true, target: UEFA Conference League, note: "UEFA list, 4 Germany: N6; when the cup winner is in the first six the places pass down one"}
+          - {kind: relegation_playoff, from: 16, to: 16, target: two-legged Relegation against the 3rd of the 2. Bundesliga}
+          - {kind: relegation, from: 17, to: 18, target: 2. Bundesliga}
+      - key: relegation_playoff
+        name: Relegation
+        format: knockout
+        rounds: ["Final"]
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "16th of the Bundesliga v 3rd of the 2. Bundesliga, played under the UEFA club competition rules for knockout ties (§ 3 Nr. 2)"
+        note: "The provider labels these two matches 'Final'. The UEFA knockout rules are referred to, not reproduced: aggregate, then extra time and penalties as in the current UEFA rules."

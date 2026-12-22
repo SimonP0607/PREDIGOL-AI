@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from fbi.competitions import rules as rl
+from fbi.competitions import sheet as sh
 
 MINIMAL = {
     "schema": "competition-rules/1", "league_id": 999, "competition": "Test League", "country": "Nowhere", "version": 1,
@@ -47,17 +48,25 @@ def test_the_repository_rules_and_coverage_validate() -> None:
     assert rl.validate() == []
 
 
-def test_the_coverage_lists_the_84_tracked_leagues_each_coded_or_with_a_reason() -> None:
+def test_the_coverage_lists_every_competition_followed_each_coded_or_with_a_reason() -> None:
+    """IA-494: the list of ``coverage.yaml`` had stopped at the 142 competitions of 20-nov-2026; it is the 200 the sheets have."""
     lib = rl.Library.read()
-    leagues = [c for c in lib.coverage.competitions if c.type == "league"]
-    assert len(leagues) == 84  # 81 on 16-nov-2026, plus Venezuela (299) and Colombia's Primera B (240) on 19-nov (PM-00-02),
-    # plus Uruguay (268) on 20-nov (batch 4, OPS-014; IA-149)
+    assert {c.league_id for c in lib.coverage.competitions} == {e.league_id for e in sh.loaded().sheets.competitions}
     assert all(c.status == "coded" or (c.reason and c.detail) for c in lib.coverage.competitions)
     coded = {c.league_id for c in lib.coverage.competitions if c.status == "coded"}
-    # the five big European leagues, Colombia, Brazil, Argentina, MLS, Liga MX - and the Champions League among the cups
-    assert coded == {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2}
-    libertadores = lib.coverage.entry(13)
-    assert libertadores is not None and libertadores.status == "not_coded" and libertadores.reason == "source_unreachable"
+    assert coded == {f.rules.league_id for f in lib.files if f.rules.state == "coded"}
+    # the five big European leagues, Colombia, Brazil, Argentina, MLS, Liga MX - and the Champions League among the cups; since IA-395
+    # (the owner's cotejo, 15-dec-2026) Colombia's Primera B (240) and its Copa (241) too
+    assert coded >= {39, 140, 135, 78, 61, 239, 71, 128, 253, 262, 2, 240, 241,
+                     # IA-489 (21-dic-2026): the first wave of the Plan Maestro's first axis whose computed table matches the provider's
+                     62, 94, 179, 88, 79, 188,
+                     40, 136, 144,  # IA-490: with their points deductions
+                     218, 207, 119, 345, 210, 172, 333, 106,  # IA-491: the second wave
+                     180, 183, 41, 42, 43, 80, 145, 332, 98, 99, 100, 296,  # IA-491: the third wave
+                     141, 203, 307, 271, 286, 318, 383, 235, 95, 204, 89, 44, 3, 848}  # IA-492: the fourteen that waited in shadow
+    assert coded >= {13, 11, 16, 73, 475, 242}, "IA-493: the 2027 editions whose regulation was already published"
+    assert coded >= {50, 51, 58, 59, 60, 931, 64, 82, 120, 139, 219, 263, 288, 301, 303, 305, 308, 506}, "IA-493: leagues being played"
+    assert coded >= {45, 48, 66, 81, 90, 96, 137, 143, 181, 206}, "IA-493: cups being played"
 
 
 def test_every_coded_file_links_an_official_https_source_checked_on_a_day() -> None:
@@ -77,25 +86,25 @@ def test_no_regulation_text_is_kept_only_parameters_and_notes() -> None:
 
 
 def test_a_competition_without_a_file_is_reglamento_no_codificado_with_the_coverage_reason() -> None:
-    answer = rl.rules_for(13, 2026)
+    answer = rl.rules_for(197, 2026)  # Greece: no regulation published
     assert isinstance(answer, rl.NotCoded)
-    assert answer.status == "reglamento_no_codificado" and answer.reason == "source_unreachable" and "403" in answer.detail
+    assert answer.status == "reglamento_no_codificado" and answer.reason == "no_official_source_read" and "Greece" in answer.detail
     unknown = rl.rules_for(424242, 2026)
     assert isinstance(unknown, rl.NotCoded) and unknown.reason == "not_yet_coded"
     assert unknown.as_json()["status"] == "reglamento_no_codificado"
 
 
 def test_a_season_the_file_does_not_cover_is_not_coded_never_borrowed_from_another_season() -> None:
-    answer = rl.rules_for(61, 2026)  # Ligue 1: only the 2025/26 regulation was read
+    answer = rl.rules_for(61, 2027)  # Ligue 1: the 2025/26 (v1) and 2026/27 (v2, IA-489) regulations were read
     assert isinstance(answer, rl.NotCoded) and answer.reason == "season_not_covered"
-    assert isinstance(rl.rules_for(61, 2025), rl.Coded)
+    assert isinstance(rl.rules_for(61, 2025), rl.Coded) and isinstance(rl.rules_for(61, 2026), rl.Coded)
     assert isinstance(rl.rules_for(239, 2025), rl.NotCoded)  # Colombia: only 2026
 
 
 def test_serie_a_and_liga_mx_answer_a_version_per_season() -> None:
     a25, a26 = rl.rules_for(135, 2025), rl.rules_for(135, 2026)
     assert isinstance(a25, rl.Coded) and isinstance(a26, rl.Coded)
-    assert (a25.rules.version, a26.rules.version) == (1, 2)
+    assert (a25.rules.version, a26.rules.version) == (1, 3)  # IA-492: v3 waits for both matches between level clubs, v2 did not
     assert "244/A" in a26.rules.sources[0].title and "331/A" in a25.rules.sources[0].title
 
 
@@ -218,5 +227,8 @@ def test_two_versions_cannot_answer_for_the_same_season_on_the_same_days(tmp_pat
 def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -> None:
     lib = rl.Library.read()
     s = rl.summary(lib, {39: "Premier League", 777777: "Not listed"})
-    assert s["leagues"] == 84 and s["leagues_coded"] == 10 and s["tracked_missing_from_coverage"] == [777777]
-    assert s["not_coded_by_reason"]["source_unreachable"] == 1
+    listed = [c for c in lib.coverage.competitions if c.type == "league"]
+    assert s["leagues"] == len(listed) and s["leagues_coded"] == sum(c.status == "coded" for c in listed) >= 72  # IA-493; 40 since IA-491
+    assert s["tracked_missing_from_coverage"] == [777777]
+    # Greece, India's second division and the OFC Champions League of 2027: nothing published. IA-499: Romania and the ISL have their league's page
+    assert s["not_coded_by_reason"]["no_official_source_read"] == 3

@@ -89,8 +89,8 @@ def test_a_reader_gets_only_what_is_published_and_the_owner_gets_the_shadow(
     for word in ("RECHAZADO", "CAUTELA", "raw_probability", "CORNERS", "decision-v1", "decision-fam-v1"):
         assert word not in public.text, word
     seals = {(f["market"], f["outcome"]): f["probability"]["calibration"] for f in data["probabilities"]["items"]}
-    assert seals[("OU", "over")] == "calibrada" and seals[("1X2", "home")] == "sin_calibrar"
-    assert len(seals) == 7
+    assert seals == {("OU", "over"): "calibrada", ("OU", "under"): "calibrada"}, (
+        "IA-394: the result and both teams to score are uncalibrated - the owner's, never a reader's")
     assert data["selections"] == {"items": [], "missing_reason": "sin_publicados"}, "nothing was ever published"
     [home] = data["context"]["items"]
     assert (home["zone"], home["above"], home["below"]) == ("europe", {"zone": "title", "points": 3},
@@ -113,6 +113,8 @@ def test_a_reader_gets_only_what_is_published_and_the_owner_gets_the_shadow(
     assert all(s["public_state"] is None and not s["published"] for s in owner["selections"]["items"])
     home_figure = next(f for f in owner["probabilities"]["items"] if (f["market"], f["outcome"]) == ("1X2", "home"))
     assert home_figure["raw_probability"]["calibration"] == "sin_calibrar"
+    assert (home_figure["probability"]["calibration"], home_figure["readers_see"]) == ("sin_calibrar", False), "kept from readers"
+    assert len(owner["probabilities"]["items"]) == 7
     assert owner["evidence"]["items"][0]["status"] == "CONFIRMED"
     assert owner["packet"]["version"] == "packet-v9"
     # the private one carries everything the public one does, unchanged

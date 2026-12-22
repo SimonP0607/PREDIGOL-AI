@@ -16,8 +16,13 @@ PINNED = {
     "INT-A08": "a37fdb4265f407c892e11f793ce86a083667ec491f0251fdd4d1f1d3603a1c43",
     "INT-C02": "f954582c9594c509dfc93f4abd9a847292a023d74dc5495daf0eead00bd0cc63",
     "AD-A03": "205e671347e7c9ab21a4fb0ab03d1b6c66a2c4d9e44494f937e3e23707653bae",
-    "AD-B03": "989b82a53fe35ae6712f39ce71d75588a1f868e38b9a2832ba2e393162364bd5",
+    "AD-B03": "26021ed3ba8aed9d0f2d48ea9c4b87bb0d7a93f70de4b228bb35cd0bd6c12fc1",
     "AD-B07": "aac10f7f5cc48dfbf136283f0c76d1c6043556536b137e7df2bd4cbe05299128",
+    "AD-B10": "0a63a09e50643bd1c18d2fb568649fa482d677aba15a6840258ac0816eeae216",
+    "AD-B11": "fca7e4ccf7ebf7c4878ac9f2fb770238b932f6186af27b32942c0b083fd699af",
+    "AD-B12": "6e992e8ec015836de3a5ee3bed12045ecb4dc52e3abab941a1e56eb6addb56db",
+    "AD-B13": "2669661e73a7d8e4007dc097eb5798deafb0dca43e1c41bcf60386eb49dd4e97",
+    "AD-B14": "be60d616ab0d744ed9a31ad81c7ceb20772b15dbcf67643f7b6d1386253bba63",
     "AD-K02": "6eff7d3066cbeed274d457c2694f478e339fc8232610be74f4c56f54e570def1",
     "AD-C08": "7ae65569c4f330956c9437c99a1224f36448d94fdba90d371d7ec6eb144943a4",
     "AD-C09": "f0bd0d90c7747bcab6e48dde47676c64b784d2d18fe9e78635c21efbc2106ed8",
@@ -50,14 +55,20 @@ def test_a_protocol_fixes_everything_before_the_data() -> None:
             value = getattr(p, f.name)
             assert value not in ("", (), None), (p.key, f.name)
         assert p.key.startswith(("INT-", "AD-", "PM-")) and p.version.startswith("proto-")
-        assert p.version.endswith("-v1")
+        assert p.version.endswith("-v1") or (p.key, p.version) == ("AD-B03", "proto-ad-b03-v2")
         # the protocols of the Intelligence plan were registered on 11-nov; those of the plan of the definitive architecture (AD-...) from
-        # its approval on 16-nov (AD-B07, 17-nov, the day it was written: before its LAB run); the LAB lines of the plan PM (IA-154) on
-        # 21-nov, before the lab-export-v2 export they read was taken
+        # its approval on 16-nov (AD-B07, 17-nov, the day it was written: before its LAB run; AD-B03 v2 and AD-B10 to AD-B14, 16-dec,
+        # IA-403, IA-406, IA-407 and IA-410, before their first measurement); the LAB lines of the plan PM (IA-154) on 21-nov, before their
+        # export
         if p.key.startswith("INT-"):
             assert p.registered_on == "2026-11-11"
         elif p.key.startswith("AD-"):
-            assert p.registered_on in ("2026-11-16", "2026-11-17")
+            assert p.registered_on in ("2026-11-16", "2026-11-17") or (p.key, p.registered_on) in (("AD-B03", "2026-12-16"),
+                                                                                                    ("AD-B10", "2026-12-16"),
+                                                                                                    ("AD-B11", "2026-12-16"),
+                                                                                                    ("AD-B12", "2026-12-16"),
+                                                                                                    ("AD-B13", "2026-12-16"),
+                                                                                                    ("AD-B14", "2026-12-16"))
         else:
             assert p.registered_on == "2026-11-21" and p.seed == 20261121
 
@@ -136,11 +147,22 @@ def test_battery_v4_is_registered_before_its_first_run() -> None:
     assert proto.stamp("AD-A03")["fingerprint"] == PINNED["AD-A03"]
 
 
+B03_V1 = "989b82a53fe35ae6712f39ce71d75588a1f868e38b9a2832ba2e393162364bd5"
+"""AD-B03 v1 as it was registered (IA-073): kept, unchanged, beside the v2 that replaced it in the catalogue (IA-403)."""
+
+
 def test_the_stable_seal_is_registered_before_its_first_reading() -> None:
     """AD-B03 (IA-073): the shadow version forecast-v1-seal starts writing with its deploy; the protocol that will judge it is older."""
+    assert proto.B03.version == "proto-ad-b03-v1" and proto.B03.seed == 20261116 and proto.fingerprint(proto.B03) == B03_V1
+
+
+def test_the_stable_seal_v2_judges_what_the_reader_sees_before_the_match_and_replaces_v1() -> None:
+    """AD-B03 v2 (IA-403): registered on 16-dec-2026 before its first measurement; the catalogue offers v2 for the owner's signature."""
     p = proto.require("AD-B03")
-    assert p.version == "proto-ad-b03-v1" and p.seed == 20261116
-    assert proto.stamp("AD-B03")["fingerprint"] == PINNED["AD-B03"]
+    assert p is proto.B03_V2 and p.version == "proto-ad-b03-v2" and p.seed == 20261216 and p.registered_on == "2026-12-16"
+    assert "12, 24 y 48 horas" in p.unit and "más de 6 horas" in p.unit and "1.500 partidos" in p.min_sample
+    assert "límite superior" in p.pass_rule and "ECE" in p.pass_rule and "0,002" in p.pass_rule
+    assert proto.stamp("AD-B03")["fingerprint"] == PINNED["AD-B03"] != B03_V1
 
 
 def test_the_count_calibrator_is_registered_before_its_lab_run() -> None:
@@ -221,12 +243,13 @@ PINNED_SA = {
     "SA-IA270-GUARD": "758ccb9a843506c85949d6443c50ae0f26ec8ad26728cb908fa8ba4c6aed4c05",
     "SA-IA279-ELIG": "54ac5727c993c8e4cecd678a60c4cc27d439f77badb06845e884e209e14de204",
 }
+PINNED_IA477 = {"SA-IA477-PICKS": "b2b93754895cee244db675979c6428107ed863e34bbb42f597196bca07f29c2d"}
 
 
 def test_the_activation_gates_that_change_a_selection_rule_are_registered_before_their_data_ia288() -> None:
     """IA-288 (5-dic-2026): FBI_PICK_DISPLAY_PROB=on and FBI_SHARED_ELIGIBILITY=on change what the value gate lets through, so each has a
     protocol registered before any selection it reads exists (created from 5-dic 05:00 UTC), evaluated once."""
-    assert set(proto.SA_GATES) == set(PINNED_SA)
+    assert set(proto.SA_GATES) == set(PINNED_SA) | set(PINNED_IA477)
     assert not set(proto.SA_GATES) & set(proto.PROTOCOLS) and not set(proto.SA_GATES) & set(proto.PM_LAB)
     for key, fp in PINNED_SA.items():
         p = proto.require(key)
@@ -236,3 +259,60 @@ def test_the_activation_gates_that_change_a_selection_rule_are_registered_before
     guard = proto.require("SA-IA270-GUARD")
     assert "0,20" in guard.unit and "nunca toca una probabilidad" in guard.pass_rule and "2.000" in guard.min_sample
     assert "no inferioridad" in proto.require("SA-IA279-ELIG").alternative
+
+
+def test_the_rule_of_the_pick_of_the_day_by_its_argument_is_registered_before_its_first_pick_ia477() -> None:
+    """IA-477 (17-dic-2026): ``daily-set-v8`` chooses the owner's evaluation set, so its protocol is registered before any pick it chose
+    exists (chosen from 18-dic 05:00 UTC), measured first against the near-close price, evaluated once, and passing publishes nothing."""
+    from fbi.picks import argued
+
+    (key, fp), = PINNED_IA477.items()
+    p = proto.require(key)
+    assert proto.fingerprint(p) == fp and proto.stamp(key)["fingerprint"] == fp
+    assert p.registered_on == "2026-12-17" and "05:00 UTC" in p.data and "Prospectivo" in p.split and "Una sola evaluación" in p.stopping
+    assert argued.RULE_VERSION in p.data and argued.RULE_VERSION in p.unit and "valor al cierre" in p.primary_metric
+    assert "no publica nada" in p.pass_rule and "FBI_PICKS_SOURCE" in p.pass_rule and "200 picks" in p.min_sample
+    assert any("noticia a favor" in s for s in p.secondary), "the owner's hypothesis - the edge comes from the news - is measured apart"
+    assert key in argued.__doc__
+
+
+def test_the_no_price_calibrator_is_registered_before_its_measurement() -> None:
+    """AD-B10 (IA-406): platt for the figures with no price at all, registered on 16-dec before the measurement reads any outcome."""
+    p = proto.require("AD-B10")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b10-v1", "2026-12-16", 20261217)
+    assert "1.500" in p.min_sample and "0,03" in p.pass_rule and "no aplica" in p.pass_rule
+    assert proto.stamp("AD-B10")["fingerprint"] == PINNED["AD-B10"]
+
+
+def test_the_outcome_calibrator_is_registered_before_its_measurement() -> None:
+    """AD-B11 (IA-407): a calibrator fitted on every outcome, for the figures with no price and the goals by half; registered on 16-dec."""
+    p = proto.require("AD-B11")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b11-v1", "2026-12-16", 20261218)
+    assert "28 días" in p.split and "0,03" in p.pass_rule and "HTFT" in p.unit and "DC_1H" in p.unit
+    assert proto.stamp("AD-B11")["fingerprint"] == PINNED["AD-B11"]
+
+
+def test_the_raw_figure_is_judged_only_on_matches_after_its_registration() -> None:
+    """AD-B12 (IA-407): the raw figure, calibrated on its own, judged from 16-dec (05:00 UTC) on; registered on 16-dec."""
+    p = proto.require("AD-B12")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b12-v1", "2026-12-16", 20261219)
+    assert "16-dic-2026 a las 05:00 UTC" in p.data and "una sola vez" in p.stopping and "sin mirar" in p.stopping
+    assert proto.stamp("AD-B12")["fingerprint"] == PINNED["AD-B12"]
+
+
+def test_both_teams_to_score_with_an_old_price_is_judged_only_on_matches_after_its_registration() -> None:
+    """AD-B13 (IA-407): a logit2 fitted on every outcome for both teams to score with a price older than six hours; registered on 16-dec."""
+    p = proto.require("AD-B13")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b13-v1", "2026-12-16", 20261220)
+    assert "16-dic-2026 a las 05:00 UTC" in p.data and "+0,002" in p.pass_rule and "sin mirar" in p.stopping
+    assert proto.stamp("AD-B13")["fingerprint"] == PINNED["AD-B13"]
+
+
+def test_the_corners_and_yellow_cards_with_no_calibrator_are_registered_before_their_measurement() -> None:
+    """AD-B14 (IA-410): the count markets of family-v1 that AD-B07 left without a calibrator, outcome-cal-v1 first and the raw figure only
+    where it does not pass; registered on 16-dec before the measurement reads any outcome."""
+    p = proto.require("AD-B14")
+    assert (p.version, p.registered_on, p.seed) == ("proto-ad-b14-v1", "2026-12-16", 20261221)
+    assert "YELLOW_1X2" in p.unit and "CORNERS_DC" in p.unit and "AD-B07" in p.unit and "Orden fijo" in p.pass_rule
+    assert "1.500" in p.min_sample and "28 días" in p.split and "6 horas" in p.data
+    assert proto.stamp("AD-B14")["fingerprint"] == PINNED["AD-B14"]

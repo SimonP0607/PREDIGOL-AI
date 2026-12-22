@@ -7,7 +7,7 @@
  *
  * Nothing here moves a number: the weights, the statuses and the counts are shown as the server states them.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/intel";
 import { fmtPct, localFixed, localInt } from "@/lib/i18n/format";
 import type {
   IntelBrief,

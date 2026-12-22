@@ -18,6 +18,11 @@ from fbi.api.envelope import Section
 Side = Literal["home", "away"]
 TableKind = Literal["full", "group", "ranking", "aggregate", "other"]
 TableSelection = Literal["fixture_stage", "phase_league_stage", "previous_stage"]
+RowZone = Literal["title", "europe", "promotion", "playoff", "relegation"]
+"""IA-391: the kinds of zone of ``fbi.ai.context.ZONE_KINDS`` (a test keeps them equal)."""
+RowPlace = Literal["title", "ucl", "uel", "uecl", "libertadores", "sudamericana", "concacaf_cl", "leagues_cup", "afc_cl", "caf_cl",
+                   "continental", "promotion", "playoff", "relegation", "relegation_playoff"]
+"""IA-391: the concrete places of stakes-v6 (``fbi.ai.context.PLACE_CODES``; a test keeps them equal)."""
 
 
 class TeamStatLine(Contract):
@@ -96,6 +101,9 @@ class TeamLineup(Contract):
 
 
 class PlayerLine(Contract):
+    """What a player did in the match, from the provider's player statistics. A counter it left empty on a sheet with player
+    statistics is the 0 it is (``fbi.api.services.player_lines``, the rule of BE-125); null is «not measured»."""
+
     provider_player_id: int
     player_id: int | None
     side: Side
@@ -121,6 +129,12 @@ class PlayerLine(Contract):
     penalties_won: int | None = None
     penalties_committed: int | None = None
     penalties_saved: int | None = None
+    duels_total: int | None = None
+    duels_won: int | None = None
+    dribbles_attempts: int | None = None
+    dribbles_success: int | None = None
+    fouls_drawn: int | None = None
+    goals_conceded: int | None = None
 
 
 class MatchFacts(Contract):
@@ -450,7 +464,9 @@ class PlayerSummary(Contract):
     #: Whoever he last played for (a club or a national side) - kept apart from the club.
     last_team_id: int | None = None
     last_team: str | None = None
-    #: Matches he played (minutes > 0) - an unused substitute is not an appearance.
+    #: His number in the club's squad; only in a team's list (UX-350).
+    shirt_number: int | None = None
+    #: Matches he played (minutes > 0) - an unused substitute is not an appearance. In a club's list, for that club and this season.
     apps: int
     minutes: int | None
     goals: int | None
@@ -703,6 +719,14 @@ class TableRow(Contract):
     zone_status: str | None = Field(default=None, description="The provider's move since the last round: same, up, down.")
     home: TableSplit | None = None
     away: TableSplit | None = None
+    zone: RowZone | None = Field(default=None, description=(
+        "IA-391: the row's zone as the reading tells it of that side (fbi.ai.context.row_zones): title, europe, promotion, playoff "
+        "or relegation. Only in a season whose zones were read against its rules (IA-375) and while the provider words the table as "
+        "at that review (IA-379); null in any other, and for a row in no zone or a side with no match and no point yet. The "
+        "provider's own words stay in description."))
+    place: RowPlace | None = Field(default=None, description=(
+        "IA-391: the row's concrete place (stakes-v6), only with FBI_CONTEXT_PLACES on, as the reading gives it: ucl, uecl, "
+        "promotion, playoff, relegation_playoff..."))
 
 
 class SeasonStage(Contract):
@@ -718,6 +742,19 @@ class SeasonStage(Contract):
     last_finished: datetime | None = Field(default=None, description="Kick-off of its last finished match.")
     tables: int = Field(description="Tables of the shown snapshot that rank this stage.")
     is_current: bool = Field(description="The league stage being played now (the last one started).")
+
+
+class StageMatchday(Contract):
+    """PM-05-08 (BE-121): «Jornada X de Y» of the league stage a table ranks. Given only when the provider holds the WHOLE calendar of
+    the stage - as many rounds, for its number of sides, as the same stage had the season before (``fbi.ai.context.whole_calendar``,
+    IA-347). A calendar loaded in parts would make Y a lie (on 11-dic-2026 the provider had 16 of the 30 rounds of the UAE's Division 1)."""
+
+    current: int = Field(ge=1, description="X: the match day of the stage being played - the provider's current round of the stage - "
+                                           "or its last one once every match of the stage is decided.")
+    total: int = Field(ge=1, description="Y: the match days of the stage in its whole calendar.")
+    basis: Literal["current_round", "stage_finished"] = Field(
+        description="Where X comes from: the provider's current round of this stage, or the stage's last match day when every one of "
+                    "its matches is decided.")
 
 
 class StandingsTable(Contract):
@@ -736,6 +773,15 @@ class StandingsTable(Contract):
     note: str = ""
     is_current: bool
     rows: list[TableRow]
+    zones_reviewed: bool = Field(default=False, description=(
+        "IA-391: whether the rows' zone and place were read with the season's rules (a league stage's table of a season reviewed "
+        "against them, worded as at that review). True: a row with zone null is in no zone, and the provider's description is not a "
+        "zone to paint. False: no row carries a zone; the provider's words are all there is."))
+    matchday: StageMatchday | None = Field(default=None, description=(
+        "PM-05-08 (BE-121): «Jornada X de Y» of the stage this table ranks, for its header. Null for a table that ranks no single league "
+        "stage, when the stage's calendar is not known to be whole or its current match day is not known, and while "
+        "FBI_MATCH_IMPORTANCE_FACTS is off. Only in the competition's tables (GET /competitions/{id}/standings); a match's "
+        "tables leave it null."))
 
 
 class CompetitionTable(Contract):

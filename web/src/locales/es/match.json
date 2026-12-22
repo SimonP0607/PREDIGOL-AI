@@ -48,17 +48,33 @@
       "league_stage": "Fase liga",
       "knockout_round_play_offs": "Play-offs de eliminatoria",
       "quadrangular": "Cuadrangular",
-      "quadrangulars": "Cuadrangulares"
-    }
+      "quadrangulars": "Cuadrangulares",
+      "championship_group": "Grupo por el título",
+      "relegation_group": "Grupo por la permanencia",
+      "promotion_group": "Grupo por el ascenso",
+      "placement_group": "Grupo intermedio",
+      "league_phase": "Fase liga",
+      "group_north": "Grupo Norte",
+      "group_south": "Grupo Sur",
+      "group_east": "Grupo Este",
+      "group_west": "Grupo Oeste",
+      "2nd_phase": "Segunda fase",
+      "super_final": "Superfinal",
+      "club_friendly": "Amistoso de clubes",
+      "playoff_round": "Ronda de play-offs",
+      "8th_finals": "Octavos de final",
+      "16th_finals": "Dieciseisavos de final"
+    },
+    "replay": "Ronda previa {n} · desempate"
   },
   "header": {
     "noScore": "Sin marcador",
     "scoreAria": "Marcador: {home} {homeGoals}, {away} {awayGoals}",
     "timeTbd": "Hora por confirmar",
     "startsIn": "Empieza {when}",
-    "afterPenalties": "Final · penales",
+    "afterPenalties": "Final · penaltis",
     "afterExtraTime": "Final · tiempo extra",
-    "penalties": "Penales {score}",
+    "penalties": "Penaltis {score}",
     "halfTime": "Descanso {score}",
     "scorers": "Goles de {team}",
     "referee": "Árbitro: {name}",
@@ -80,7 +96,7 @@
     "advances": "Pasa {team}",
     "by": {
       "extraTime": "tras tiempo extra",
-      "penalties": "en penales",
+      "penalties": "en penaltis",
       "aggregate": "por el global",
       "awayGoals": "por gol de visitante",
       "tiebreak": "por desempate",
@@ -274,9 +290,9 @@
     "newestFirst": "Lo más reciente arriba",
     "goal": "Gol",
     "assist": "Asistencia: {name}",
-    "penalty": "Gol de penal",
+    "penalty": "Gol de penalti",
     "ownGoal": "Autogol",
-    "missedPenalty": "Penal fallado",
+    "missedPenalty": "Penalti fallado",
     "yellow": "Tarjeta amarilla",
     "red": "Tarjeta roja",
     "secondYellow": "Doble amarilla",
@@ -319,8 +335,8 @@
       "goal_disallowed_handball": "Gol anulado por mano",
       "goal_disallowed_foul": "Gol anulado por falta",
       "goal_confirmed": "Gol confirmado",
-      "penalty_confirmed": "Penal confirmado",
-      "penalty_cancelled": "Penal anulado",
+      "penalty_confirmed": "Penalti confirmado",
+      "penalty_cancelled": "Penalti anulado",
       "card_upgrade": "Tarjeta cambiada",
       "red_card_cancelled": "Roja anulada"
     },
@@ -330,9 +346,9 @@
       "finished": "Partido terminado",
       "kickoff": "Empieza el partido",
       "goal": "Gol de {name}",
-      "penalty": "Gol de penal de {name}",
+      "penalty": "Gol de penalti de {name}",
       "ownGoal": "Autogol de {name}",
-      "missedPenalty": "Penal fallado por {name}",
+      "missedPenalty": "Penalti fallado por {name}",
       "yellow": "Amarilla a {name}",
       "red": "Roja a {name}",
       "secondYellow": "Doble amarilla a {name}",
@@ -357,18 +373,18 @@
     "label": {
       "possession": "Posesión",
       "xg": "Goles esperados (xG)",
-      "shots": "Remates totales",
-      "shotsOnTarget": "Remates al arco",
-      "shotsOffTarget": "Remates desviados",
-      "shotsBlocked": "Remates bloqueados",
-      "shotsInsideBox": "Remates dentro del área",
-      "shotsOutsideBox": "Remates fuera del área",
-      "corners": "Tiros de esquina",
+      "shots": "Tiros totales",
+      "shotsOnTarget": "Tiros a puerta",
+      "shotsOffTarget": "Tiros desviados",
+      "shotsBlocked": "Tiros bloqueados",
+      "shotsInsideBox": "Tiros dentro del área",
+      "shotsOutsideBox": "Tiros fuera del área",
+      "corners": "Córners",
       "fouls": "Faltas",
       "offsides": "Fueras de lugar",
       "yellowCards": "Tarjetas amarillas",
       "redCards": "Tarjetas rojas",
-      "saves": "Atajadas",
+      "saves": "Paradas",
       "passes": "Pases",
       "passesAccurate": "Pases acertados",
       "passAccuracy": "Precisión de pase",
@@ -390,8 +406,8 @@
     "goals_other": "{count} goles",
     "assists_one": "{count} asistencia",
     "assists_other": "{count} asistencias",
-    "saves_one": "{count} atajada",
-    "saves_other": "{count} atajadas",
+    "saves_one": "{count} parada",
+    "saves_other": "{count} paradas",
     "keyPasses_one": "{count} pase clave",
     "keyPasses_other": "{count} pases clave",
     "none": "Todavía no hay valoraciones de jugadores.",
@@ -766,6 +782,7 @@
       "data_not_fit": "PrediGol no pronostica esta competición: sus datos todavía no sirven para un modelo.",
       "quarantined": "PrediGol no hizo pronóstico: los datos de este partido están en revisión.",
       "no_forecast_yet": "PrediGol todavía no tiene pronóstico para este partido.",
+      "not_calibrated": "PrediGol todavía no publica pronóstico de este partido: su cifra no ha pasado la calibración.",
       "no_evaluation": "La capa de decisión no evaluó ningún precio de este partido: sin precio no hay valor.",
       "no_pick": "No se congeló ningún pick para este partido: un pronóstico, por seguro que sea, no lo es.",
       "no_family_forecast": "Las familias no han pronosticado nada de este partido: pronostican los partidos por jugarse de las competiciones con datos aptos para un modelo."
@@ -833,7 +850,7 @@
     },
     "tag": {
       "extraTime": "Se resolvió en tiempo extra",
-      "penalties": "Se resolvió en penales",
+      "penalties": "Se resolvió en penaltis",
       "comeback": "Remontada de {team}",
       "levelled": "{team} rescató el empate",
       "neutral": "Campo neutral",
@@ -903,7 +920,7 @@
       "events_do_not_give_the_score": "Los goles de la lista de eventos del proveedor no suman el resultado.",
       "events_ht_differ": "Los goles del primer tiempo según los eventos no coinciden con el marcador del descanso.",
       "events_et_differ": "Los goles del tiempo extra según los eventos no coinciden con el resultado.",
-      "events_pen_differ": "Los penales de la tanda según los eventos no coinciden con el resultado.",
+      "events_pen_differ": "Los penaltis de la tanda según los eventos no coinciden con el resultado.",
       "cards_differ_from_the_statistics": "Las tarjetas de los eventos no coinciden con las de las estadísticas.",
       "sheets_crossed": "El proveedor cruzó las alineaciones de los dos equipos, así que no mostramos las formaciones.",
       "event_words_not_met": "Algún evento trae una descripción que no reconocemos y se cuenta sin interpretar.",
@@ -961,7 +978,7 @@
       "win_or_draw": "Empató o ganó",
       "btts": "Ambos equipos marcaron",
       "over_2_5": "Más de 2,5 goles",
-      "clean_sheets": "Valla invicta",
+      "clean_sheets": "Portería a cero",
       "failed_to_score": "No marcó",
       "ht_lead": "Ganaba al descanso",
       "scored_first": "Marcó primero",
@@ -970,15 +987,15 @@
       "goals_against": "Goles recibidos",
       "xg_for": "Goles esperados (xG)",
       "xg_against": "xG recibido",
-      "shots": "Remates",
-      "shots_on_target": "Remates al arco",
-      "shots_against": "Remates recibidos",
-      "corners": "Tiros de esquina",
-      "corners_against": "Tiros de esquina en contra",
+      "shots": "Tiros",
+      "shots_on_target": "Tiros a puerta",
+      "shots_against": "Tiros recibidos",
+      "corners": "Córners",
+      "corners_against": "Córners en contra",
       "cards": "Tarjetas",
       "fouls": "Faltas",
       "possession": "Posesión",
-      "penalties": "Penales convertidos / ejecutados"
+      "penalties": "Penaltis convertidos / ejecutados"
     }
   },
   "captures": {
@@ -1012,7 +1029,6 @@
     "none": "El proveedor no tiene estadísticas de temporada de este jugador en esta competición.",
     "thisMatch": "En este partido",
     "open": "Ver resumen de {name}",
-    "rating": "Valoración del proveedor: {value}",
     "fullPage": "Ver ficha completa",
     "profile": "Ver su perfil"
   },
@@ -1022,10 +1038,14 @@
     "dataAt": "Con datos de las {time}",
     "dataAtDay": "Con datos del {date}",
     "incomplete": "Lectura parcial: todavía no reunimos el contexto de este partido.",
+    "insufficient": "Todavía no hay datos suficientes para contar este partido.",
+    "insufficientPlayed": "No hay datos suficientes para contar este partido.",
     "caveat": "Es una probabilidad, no una recomendación: un pick de PrediGol es otra cosa, y se publica aparte.",
     "marketNote": "La probabilidad implícita es la cuota sin el margen de las casas.",
     "unavailable": "La lectura de este partido no está disponible.",
     "seeAll": "Ver la crónica completa",
+    "seeAllBasic": "Ver el resumen completo",
+    "seeAllAnalysis": "Ver el análisis completo",
     "sections": {
       "summary": "Resumen",
       "context": "Contexto",
@@ -1036,6 +1056,7 @@
     },
     "narrative": {
       "label": "Redactado con IA y validado contra los datos de PrediGol",
+      "basicLabel": "Resumen de datos de PrediGol, sin redacción de IA",
       "writtenAt": "Escrito con datos de las {time}",
       "writtenAtDay": "Escrito con datos del {date}",
       "home": "Local",
@@ -1043,7 +1064,8 @@
       "h2h": "Historial directo",
       "risks": "Qué puede salir mal",
       "sources": "Fuentes: {names}.",
-      "apart": "La crónica cuenta el contexto del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos."
+      "apart": "La crónica cuenta el contexto del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
+      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos."
     }
   },
   "understand": {
@@ -1089,22 +1111,93 @@
       "title": "título",
       "europe": "plazas internacionales",
       "relegation": "descenso",
-      "promotion": "ascenso"
+      "promotion": "ascenso",
+      "playoff": "clasificación a la siguiente fase"
+    },
+    "place": {
+      "promotion": {
+        "bare": "puestos de ascenso directo",
+        "the": "los puestos de ascenso directo"
+      },
+      "playoff_promotion": {
+        "bare": "puestos de playoff de ascenso",
+        "the": "los puestos de playoff de ascenso"
+      },
+      "playoff_europe": {
+        "bare": "puestos de playoff por una plaza internacional",
+        "the": "los puestos de playoff por una plaza internacional"
+      },
+      "relegation": {
+        "bare": "puestos de descenso directo",
+        "the": "los puestos de descenso directo"
+      },
+      "relegation_playoff": {
+        "bare": "puestos de playoff de permanencia",
+        "the": "los puestos de playoff de permanencia"
+      },
+      "ucl": {
+        "bare": "puestos de Champions League",
+        "the": "los puestos de Champions League"
+      },
+      "uel": {
+        "bare": "puestos de Europa League",
+        "the": "los puestos de Europa League"
+      },
+      "uecl": {
+        "bare": "puestos de Conference League",
+        "the": "los puestos de Conference League"
+      },
+      "libertadores": {
+        "bare": "puestos de Copa Libertadores",
+        "the": "los puestos de Copa Libertadores"
+      },
+      "sudamericana": {
+        "bare": "puestos de Copa Sudamericana",
+        "the": "los puestos de Copa Sudamericana"
+      },
+      "concacaf_cl": {
+        "bare": "puestos de Copa de Campeones de la Concacaf",
+        "the": "los puestos de Copa de Campeones de la Concacaf"
+      },
+      "leagues_cup": {
+        "bare": "puestos de Leagues Cup",
+        "the": "los puestos de Leagues Cup"
+      },
+      "afc_cl": {
+        "bare": "puestos de Liga de Campeones de la AFC",
+        "the": "los puestos de Liga de Campeones de la AFC"
+      },
+      "caf_cl": {
+        "bare": "puestos de Liga de Campeones de la CAF",
+        "the": "los puestos de Liga de Campeones de la CAF"
+      },
+      "continental": {
+        "bare": "plazas internacionales",
+        "the": "las plazas internacionales"
+      }
     },
     "rank": " ({rank}.º)",
     "stakes_zone": "{team}{rank} está en la zona de {zone}.",
+    "stakes_place": "{team}{rank} está en {place}.",
     "stakes_gap_up_one": "{team} está a {count} punto de la zona de {zone}.",
     "stakes_gap_up_other": "{team} está a {count} puntos de la zona de {zone}.",
+    "stakes_gap_up_place_one": "{team} está a {count} punto de {place}.",
+    "stakes_gap_up_place_other": "{team} está a {count} puntos de {place}.",
     "stakes_gap_down_one": "{team} le saca {count} punto a la zona de {zone}.",
     "stakes_gap_down_other": "{team} le saca {count} puntos a la zona de {zone}.",
+    "stakes_gap_down_place_one": "{team} le saca {count} punto a {place}.",
+    "stakes_gap_down_place_other": "{team} le saca {count} puntos a {place}.",
+    "stakes_gap_tied": "{team} está igualado a puntos con la zona de {zone}.",
+    "stakes_gap_tied_place": "{team} está igualado a puntos con {place}.",
     "pressure": {
       "title": "{team} pelea el título.",
       "europe": "{team} pelea plazas internacionales.",
       "relegation": "{team} pelea por no descender.",
       "promotion": "{team} pelea el ascenso.",
       "settled": "{team} ya no se juega nada en la tabla.",
-      "playoff": "{team} pelea el playoff."
+      "playoff": "{team} pelea por clasificar a la siguiente fase."
     },
+    "pressure_place": "{team} pelea por {place}.",
     "first_leg": "La ida terminó {home_goals}-{away_goals} (primero, los goles del local de hoy).",
     "tie_outlook": "En el global, tras los 90 minutos {home} va por delante si {ahead}; queda igualado si {level}. Si queda igualado, deciden las reglas de la competición.",
     "tie": {
@@ -1138,6 +1231,8 @@
     "count": {
       "matches_one": "{count} partido",
       "matches_other": "{count} partidos",
+      "recent_matches_one": "{count} partido reciente",
+      "recent_matches_other": "{count} partidos recientes",
       "meetings_one": "{count} partido",
       "meetings_other": "{count} partidos",
       "wins_one": "{count} victoria",
@@ -1178,8 +1273,9 @@
     "streak_unbeaten_atLeast": "{team} suma al menos {matches} sin perder.",
     "streak_winless_atLeast": "{team} lleva al menos {matches} sin ganar.",
     "h2h": "Cara a cara (90 minutos): {meetings}, {home_wins} de {home}, {draws} y {away_wins} de {away}.",
-    "top_scorer": "{team}: {player} lleva {goals}.",
-    "top_scorer_minutes": "{team}: {player} lleva {goals} en {minutes}.",
+    "top_scorer": "{team}: {player} lleva {goals} en los últimos partidos.",
+    "top_scorer_minutes": "{team}: {player} lleva {goals} en {minutes} de los últimos partidos.",
+    "top_scorer_recent": "{team}: {player} lleva {goals} en {matches}.",
     "key_absences": "Bajas importantes de {team}: {players}.",
     "key_absences_more": "Bajas importantes de {team}: {players} y {more} más.",
     "market_unpriced": "Todavía no hay cuotas para este partido.",
@@ -1617,6 +1713,27 @@
     "gap": "Puntos a la zona",
     "gapUp": "{count} a {zone}",
     "gapDown": "{count} de {zone}",
+    "gapTied": "Igualado con {zone}",
+    "zones": {
+      "playoff": "la siguiente fase"
+    },
+    "places": {
+      "promotion": "ascenso directo",
+      "playoff_promotion": "playoff de ascenso",
+      "playoff_europe": "playoff internacional",
+      "relegation": "descenso directo",
+      "relegation_playoff": "playoff de permanencia",
+      "ucl": "Champions League",
+      "uel": "Europa League",
+      "uecl": "Conference League",
+      "libertadores": "Copa Libertadores",
+      "sudamericana": "Copa Sudamericana",
+      "concacaf_cl": "Copa de Campeones de la Concacaf",
+      "leagues_cup": "Leagues Cup",
+      "afc_cl": "Liga de Campeones de la AFC",
+      "caf_cl": "Liga de Campeones de la CAF",
+      "continental": "plazas internacionales"
+    },
     "form": "Forma",
     "formLast": "Últimos {count}",
     "xg": "xG a favor / en contra",
@@ -1668,7 +1785,13 @@
     "afterIntro": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico y los picks no se reescriben con el resultado.",
     "pickWhyTitle": "Cada pick y por qué terminó así",
     "pickWhyNone": "PrediGol no publicó picks antes del inicio de este partido.",
-    "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian."
+    "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian.",
+    "notPlayed": {
+      "postponed": "Partido aplazado: este análisis se escribió antes del aplazamiento y puede no reflejar la nueva fecha.",
+      "abandoned": "Partido abandonado: este análisis se escribió antes del pitido.",
+      "cancelled": "Partido cancelado: no se jugará, así que su análisis previo ya no se muestra.",
+      "not_played": "Este partido no se jugará: su análisis previo ya no se muestra."
+    }
   },
   "picksBand": {
     "title": "Picks de PrediGol para este partido",

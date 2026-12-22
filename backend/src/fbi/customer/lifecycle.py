@@ -242,7 +242,7 @@ class PurgeReport:
 
 
 def purge(conn: psycopg.Connection[Any], *, at: datetime, mode: PurgeMode) -> PurgeReport:
-    """Snapshots older than 24 months: counted (``dry``) or deleted (``on``) under the maintenance switch - the same
+    """Snapshots older than 24 months: counted (``dry``) or deleted (``on``) by the owner's function - the same
     FBI_EVENTS_PURGE as the analytics' retention (the owner's decision). The caller commits."""
     before = events.bogota_day(at - RETENTION)
     if mode == "off":
@@ -250,15 +250,16 @@ def purge(conn: psycopg.Connection[Any], *, at: datetime, mode: PurgeMode) -> Pu
     if mode == "dry":
         row = conn.execute("SELECT count(*) FROM customer.lifecycle_snapshots WHERE day < %s", (before,)).fetchone()
         return PurgeReport("dry", int(row[0]) if row else 0)
-    conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
-    n = conn.execute("DELETE FROM customer.lifecycle_snapshots WHERE day < %s", (before,)).rowcount
-    return PurgeReport("on", max(n, 0))
+    # SEG-008: the owner's function (migration 0193) - the API may not use the maintenance switch itself
+    row = conn.execute("SELECT customer.purge_lifecycle(%s)", (before,)).fetchone()
+    return PurgeReport("on", int(row[0]) if row else 0)
 
 
 def forget(conn: psycopg.Connection[Any], user_id: int) -> int:
     """The account's anonymisation (A7): its snapshots go with it. Runs in the anonymisation's transaction."""
-    conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
-    return max(conn.execute("DELETE FROM customer.lifecycle_snapshots WHERE user_id = %s", (user_id,)).rowcount, 0)
+    # SEG-008: the owner's function (migration 0193) - the API may not use the maintenance switch itself
+    row = conn.execute("SELECT customer.forget_lifecycle(%s)", (user_id,)).fetchone()
+    return int(row[0]) if row else 0
 
 
 # ── the owner's metrics (the product page) ────────────────────────────────────────────

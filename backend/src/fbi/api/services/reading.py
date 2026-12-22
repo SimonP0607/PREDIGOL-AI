@@ -31,6 +31,7 @@ first) | ``on``.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 from collections.abc import Mapping, Sequence
@@ -75,11 +76,23 @@ the chronicle - the lead, a paragraph for each side, the head-to-head and the ri
 (``fbi.api.services.story``), not to the newest packet."""
 NARRATIVE_SWITCH: Final = "FBI_USER_NARRATIVE"
 NarrativeMode = Literal["off", "shadow", "on"]
+BASIC_NARRATIVE_VERSION: Final = "user-narrative-v0"
+"""IA-343: the version the BASIC chronicle is stored under - written by the code from the story's facts, no model
+(``fbi.narrative.basic``). A reader is shown it only when the match has no chronicle of ``NARRATIVE_VERSION`` to show and
+``BASIC_SWITCH`` is ``on``; its ``level`` says ``basic``."""
+BASIC_SWITCH: Final = "FBI_USER_NARRATIVE_BASIC"
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
 SIDES: Final = ("home", "away")
-ZONES: Final = frozenset({"title", "europe", "relegation", "promotion"})
+ZONES: Final = frozenset({"title", "europe", "relegation", "promotion", "playoff"})
+"""The zones a fact of the table may name. IA-368 (accepted by UX in UX-321, 13-dic-2026): ``playoff`` - the places of the
+competition's own next phase (a league phase's knockout places, a finals series, a liguilla, the cuadrangulares), which the web words
+«la zona de clasificación a la siguiente fase». The chronicle tells it too since IA-374 (``CHRONICLE_ZONES``)."""
+CHRONICLE_ZONES: Final = ZONES
+"""The zones the chronicle's sentences of the table and of what the match changes in it tell (``fbi.narrative.job.side_table``,
+``fbi.api.services.story.move_facts``): IA-368 left out the next phase until the chronicle had its own words for it; IA-374 gives them
+(«zona de clasificación a la siguiente fase», the web's own), so the reading and the chronicle tell the same zones."""
 PRESSURES: Final = frozenset({"title", "europe", "relegation", "promotion", "settled", "playoff"})
 NOT_FIT: Final = frozenset({"PRODUCT_ONLY", "INSUFFICIENT"})
 """The competition data classes PrediGol does not model: a reading of them is description only."""
@@ -90,6 +103,14 @@ OUTCOMES: Final = {("1X2", "Home"): "home", ("1X2", "Draw"): "draw", ("1X2", "Aw
 MOVE_MIN: Final = 0.02
 """A market's move worth telling: two percentage points of implied probability or more since the opening."""
 STREAK_MIN: Final = 4
+XG_MIN_MATCHES: Final = 3
+"""IA-416: the fewest matches WITH EXPECTED GOALS a side's ``xg`` may be told from - C-13's own minimum for a figure of a team
+(``fbi.stats.team.MIN_MATCHES``, a test holds them equal). The dossier averages the expected goals of the matches that have them among
+the side's last ten, and the fact said its ``n`` were the matches with any statistic: Inter Kashi's 2,18 for and 0,63 against «in 10
+matches» was one match of May (the v4 sample of 16-dic-2026; of the 140 sides with the fact in the next 48 hours, 89 told an ``n`` that
+was not theirs, 11 from one or two matches; in 14 days of readers' chronicles, 94 sentences told expected goals of one or two matches).
+Now ``n`` is the packet's ``stats.<side>.n_xg``, the same ten matches counted, and the fact is told only when those are at least this many
+and at least half of the side's matches with statistics: an average of the few old ones that have them is not the side's now."""
 NEXT_MATCH_DAYS: Final = 7.0
 MAX_PLAYERS: Final = 3
 
@@ -134,6 +155,34 @@ def _int(x: Any) -> int | None:
         return int(x)
     except (TypeError, ValueError):
         return None
+
+
+def spelled(name: Any) -> str:
+    """IA-350: a person's name as it is written. The provider sends an apostrophe as «&apos;» - «A. N&apos;Diaye», «G. O&apos;Donkor»,
+    «E. Eto&apos;o Pineda»: 392 players of ``core.players`` on 11-dic-2026, 62 of them in the matches of sixty days - and the name went
+    as it came into the facts a reader sees and into the chronicle's checks, where «N'Diaye» in a sentence was nobody's name."""
+    return html.unescape(str(name)).strip()
+
+
+SCORER_GOALS: Final = 2
+"""IA-349: a player's goals in his side's latest matches are a fact worth telling from two on. With one, a laboratory of 11-dic-2026
+read «Paola Fadda marcó el único gol de su equipo en su partido reciente» (1 goal in 1 match: nothing says it was her side's only one)
+and «Lee Joo-hyuk marcó 1 gol en su único partido reciente»."""
+
+
+def recent_scorer(listed: Any) -> Mapping[str, Any] | None:
+    """IA-349: the player a ``top_scorer`` fact tells - of the dossier's list (``fbi.intel.dossier.players_profile``: the six who
+    weighed most in the side's last ten matches, by minutes above all), the one with the MOST goals in those matches; level on goals,
+    the one the list has first (the one who played most: a goal in his only match is not preferred to a regular's). ``goals``,
+    ``minutes`` and ``matches`` are his in those matches and nothing else: not a season's, and a player outside the list may have
+    more - the fact names a scorer of the latest matches, never «the top scorer». Nobody with fewer than ``SCORER_GOALS``.
+
+    Until 11-dic-2026 it was the FIRST of the list with a goal - the one with most minutes - and the chronicle was told «the team's top
+    scorer»: 938 sentences of seven days of readers' chronicles (498 of 620 matches) called a player «máximo goleador», 301 of them a
+    player with fewer goals than another of the same list («Yamal es el máximo goleador del equipo con 6 goles» beside Raphinha's 11;
+    Brentford's K. Ajer with 2 beside Igor Thiago's 3) and all of them the goals of ten matches as if they were a season's."""
+    scorers = [p for p in listed or [] if isinstance(p, Mapping) and p.get("name") and (_int(p.get("goals")) or 0) >= SCORER_GOALS]
+    return max(scorers, key=lambda p: _int(p.get("goals")) or 0, default=None)
 
 
 def _team(content: Mapping[str, Any], side: str) -> str | None:
@@ -224,26 +273,124 @@ def _same_zone(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
     return not (place in PLACE_CODES and other_place in PLACE_CODES and place != other_place)
 
 
+NAMED_ABROAD: Final = frozenset({"ucl", "uel", "uecl", "libertadores", "sudamericana", "concacaf_cl", "leagues_cup", "afc_cl", "caf_cl"})
+"""IA-365: the international places of stakes-v6 whose competition the provider names (``fbi.narrative.job.TABLE_COMPETITIONS``);
+``continental`` is one it does not name («Qualifying», «Play-offs»)."""
+
+
+def _abroad_apart(zone: Any, other: Any, place: Any, other_place: Any) -> bool:
+    """IA-365: a distance between two international places of stakes-v6 that the chronicle never tells (``fbi.narrative.job.side_table``,
+    ``other_place``), so neither does the reading. Between a place the provider does not name (``continental``) and one it names, either
+    way: the unnamed one may lead to the same competition - Ligue 1's 4th («Qualifying») goes to the Champions League qualifiers in
+    2027/28, and with the places on, the reading of 13-dic-2026 gave «Lyon está a 1 punto de los puestos de Champions League» of the 4th.
+    And to the unnamed places from a side that holds an international place itself, not a play-off for one: «Monaco le saca 1 punto a
+    las plazas internacionales» of the 5th, in the Europa League places. Nor, in either mode, from the title zone to an international
+    one, below it: the title leads abroad too, and the chronicle tells the leader's lead over the second, never that margin - «Union St.
+    Gilloise le saca 4 puntos a los puestos de Champions League» of the leader of Belgium, who goes to its league phase."""
+    if zone == "title" and other == "europe":
+        return True
+    if zone != "europe" or other != "europe":
+        return False
+    if place == "continental" and other_place in NAMED_ABROAD:
+        return True
+    return place in PLACE_CODES and place != "playoff" and other_place == "continental"
+
+
+MAX_GAP: Final = 9
+"""IA-370: the farthest distance to a zone the reading gives - the chronicle's own (``fbi.narrative.job.MAX_GAP``; a test keeps them
+equal)."""
+NEAR_MARGIN: Final = 6
+"""IA-370: the widest margin over the relegation zone given of a side in no zone (``fbi.narrative.job.NEAR_MARGIN``)."""
+UP_FROM_NO_ZONE: Final = frozenset({"promotion", "europe", "playoff"})
+"""IA-370: the zones a side in none is told its distance to - the way up of its table, and the next phase of its own competition
+(IA-368)."""
+
+
+def _untold_distance(*, up: bool, zone: Any, other: Any, gap: int, rank: int | None, leader_gap: int | None) -> bool:
+    """IA-370 (UX, 13-dic-2026, with the places on): «Gaziantep FK (17.º) está en puestos de descenso directo» and «Gaziantep FK está a
+    21 puntos de los puestos de Conference League» - true, and in the key figures its only «puntos a la zona» was «21 a Conference
+    League», as if a side in the relegation places were after an international one. The reading gives the distances the chronicle
+    tells (``fbi.narrative.job.side_table``), with the same rules: up to ``MAX_GAP`` points; never across the table (a side in a zone
+    only the distance to a zone of its own kind, two places of it; a side in no zone, up to its table's way up or next phase, and down
+    only to the relegation zone within ``NEAR_MARGIN``); to the title zone only the leader's distance for certain (the side is 2nd, or
+    stakes-v6 gives the same ``leader_gap``); nothing below the title zone. Only facts go: the zone, the position and the fight stay."""
+    if gap > MAX_GAP:
+        return True
+    if up:
+        if other == "title":
+            return not (rank == 2 or (leader_gap is not None and leader_gap == gap))
+        return other not in UP_FROM_NO_ZONE if zone is None else bool(other != zone)
+    if zone == "title":
+        return True
+    if zone is None:
+        return not (other == "relegation" and gap <= NEAR_MARGIN)
+    return bool(other != zone)
+
+
+def not_started(content: Mapping[str, Any], side: str) -> bool:
+    """IA-352: the side has no match and no point in its table yet - its row of the packet's ``standings`` says so. A phase that starts
+    with the points of the one before it (a championship group's) has a table from its first day; a packet that does not say how many
+    matches is read as before."""
+    row = _obj(_obj(content.get("standings")).get(side))
+    return _int(row.get("played")) == 0 and not _int(row.get("points"))
+
+
+part_ranked_anew = ctx.part_ranked_anew
+"""IA-352: whether a side's table is a lower part of a split league whose positions may be the part's own (``fbi.ai.context``)."""
+
+
 def context(r: Reading, content: Mapping[str, Any]) -> None:
+    """What the match is worth to each side, the tie it belongs to, what each result does to the table and the calendar.
+
+    IA-352 (11-dic-2026): a side with no match and no point in its table yet has no fact of it (``not_started``): before the first
+    match a table's order comes from no result, and «es 1.º, en plazas internacionales» was a position nobody had won. And in a lower
+    part of a split league whose positions may be the part's own, a zone is told without its position (``part_ranked_anew``) and the
+    places each result of the match would leave the sides in (``table_after``) are not told: «queda entre el 1.º y el 2.º» would be
+    read of the 7th and the 8th of a league.
+
+    IA-365 (13-dic-2026): the distances are the ones the chronicle can tell (``fbi.narrative.job.side_table``). None of a side for which
+    nothing can change any more (``pressure: settled``): «Tromso está a 4 puntos de los puestos de Conference League» beside «Tromso ya
+    no se juega nada en la tabla», with one round to play and three points to win. And none between two places the chronicle does not
+    tell apart (``_abroad_apart``): with the places on, an international place the provider does not name and one it names, or the
+    unnamed ones from an international place; in either mode, the title zone and an international one below it.
+
+    IA-370 (13-dic-2026): and with the chronicle's other rules too (``_untold_distance``): up to nine points, never across the table, the
+    margin over relegation of a side in no zone up to six, the title only the leader's distance. «Gaziantep FK está a 21 puntos de los
+    puestos de Conference League», of a side in the relegation places, is not given.
+
+    IA-390 (UX, 15-dic-2026): a distance carries the side's position too (``rank``, as ``stakes_zone`` does, and None where the position
+    is not told, IA-352): the web's «Cifras clave» read the position only from ``stakes_zone``, so a side in no zone - Colchester, 22nd,
+    «con 0 puntos de margen sobre el descenso directo» - showed «—»."""
     stakes = _obj(content.get("stakes"))
     v6 = ctx.places_mode() == "on"  # IA-267: with FBI_CONTEXT_PLACES=on the facts carry the concrete places of stakes-v6
     for side in SIDES:
         s = _obj(stakes.get(side))
         team, ref = _team(content, side), f"packet:stakes.{side}"
         rank = _int(s.get("rank"))
+        if not_started(content, side):
+            continue  # IA-352: a side with no match and no point in its table yet has no place in it to tell
+        if rank is not None and part_ranked_anew(_obj(_obj(content.get("standings")).get(side)), rank):
+            rank = None  # IA-352: the 5th of a relegation group counted from 1 is not the 5th of its league
         p = _obj(s.get("places")) if v6 else {}
         extra = ({"place": p.get("place")} if p.get("place") in PLACE_CODES else {})
         if s.get("zone") in ZONES:
             r.add("context", "stakes_zone", ref, side=side, team=team, rank=rank, zone=str(s["zone"]), **extra)
-        if (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
-                and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")):
-            above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_up", ref, side=side, team=team, gap=gap, zone=str(s["zone_above"]), **above)
-        if (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
-                and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")):
-            below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
-            r.add("context", "stakes_gap_down", ref, side=side, team=team, gap=gap, zone=str(s["zone_below"]), **below)
         pressure = p.get("pressure") if p.get("pressure") in PRESSURES else s.get("pressure")
+        moves = pressure != "settled"  # IA-365: a side for which nothing can change has no distance to tell
+        own = s.get("zone") if s.get("zone") in ZONES else None
+        told = {"zone": own, "rank": _int(s.get("rank")), "leader_gap": _int(p.get("leader_gap"))}  # IA-370
+        if moves and (gap := _int(s.get("gap_up"))) is not None and s.get("zone_above") in ZONES \
+                and not _same_zone(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")) \
+                and not _abroad_apart(s.get("zone"), s.get("zone_above"), p.get("place"), p.get("place_above")) \
+                and not _untold_distance(up=True, other=s.get("zone_above"), gap=gap, **told):
+            above = {"place": p["place_above"]} if p.get("place_above") in PLACE_CODES else {}
+            r.add("context", "stakes_gap_up", ref, side=side, team=team, rank=rank, gap=gap, zone=str(s["zone_above"]), **above)
+        if moves and (gap := _int(s.get("gap_down"))) is not None and s.get("zone_below") in ZONES \
+                and not _same_zone(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
+                and not _abroad_apart(s.get("zone"), s.get("zone_below"), p.get("place"), p.get("place_below")) \
+                and not _untold_distance(up=False, other=s.get("zone_below"), gap=gap, **told):
+            below = {"place": p["place_below"]} if p.get("place_below") in PLACE_CODES else {}
+            r.add("context", "stakes_gap_down", ref, side=side, team=team, rank=rank, gap=gap, zone=str(s["zone_below"]), **below)
         if pressure in PRESSURES:
             more: dict[str, Any] = {}
             if p:
@@ -266,7 +413,9 @@ def context(r: Reading, content: Mapping[str, Any]) -> None:
               home=_team(content, "home"), away=_team(content, "away"))
     table = _obj(_obj(content.get("scenarios")).get("table"))
     after = _obj(table.get("after"))
-    if after and not table.get("unavailable"):
+    anew = any(part_ranked_anew(_obj(_obj(content.get("standings")).get(side)), rank) for side in SIDES
+               if (rank := _int(_obj(stakes.get(side)).get("rank"))) is not None)  # IA-352: places of a part counted from 1
+    if after and not table.get("unavailable") and not anew:
         for result in ("home_win", "draw", "away_win"):
             entry = _obj(after.get(result))
             h, a = _obj(entry.get("home")), _obj(entry.get("away"))
@@ -317,7 +466,7 @@ def _marked(listed: Sequence[Mapping[str, Any]], marks: Mapping[int, Sequence[st
         pid = _int(p.get("player_id"))
         m = [x for x in MARK_ORDER if pid is not None and x in (marks.get(pid) or ())]
         if m and p.get("name"):
-            found.append((min(MARK_ORDER.index(x) for x in m), i, str(p["name"]), m))
+            found.append((min(MARK_ORDER.index(x) for x in m), i, spelled(p["name"]), m))
     return [(name, m) for _, _, name, m in sorted(found)]
 
 
@@ -340,9 +489,12 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
                   losses=_int(venue.get("losses")) or 0)
         everything = _obj(d.get("all"))
         xg_for, xg_against = _num(everything.get("xg_for")), _num(everything.get("xg_against"))
-        if xg_for is not None and xg_against is not None:
+        counted = _obj(_obj(content.get("stats")).get(side))  # IA-416: the matches the averages are of, among those with statistics
+        with_xg, with_stats = _int(counted.get("n_xg")), _int(counted.get("n"))
+        if xg_for is not None and xg_against is not None and with_xg is not None and with_stats is not None \
+                and with_xg >= XG_MIN_MATCHES and 2 * with_xg >= with_stats:
             r.add("data", "xg", f"packet:dossier.teams.{side}", side=side, team=team, xg_for=xg_for,
-                  xg_against=xg_against, n=_int(everything.get("n_stats")))
+                  xg_against=xg_against, n=with_xg)
         streaks = _obj(d.get("streaks"))
         if (unbeaten := _int(streaks.get("unbeaten")) or 0) >= STREAK_MIN:
             r.add("data", "streak_unbeaten", f"packet:dossier.teams.{side}", side=side, team=team, n=unbeaten)
@@ -360,11 +512,10 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
     absences = _obj(content.get("absences"))
     for side in SIDES:
         team = _team(content, side)
-        top = next((p for p in players.get(side) or [] if isinstance(p, Mapping) and (_int(p.get("goals")) or 0) > 0),
-                   None)
-        if top is not None and top.get("name"):
-            r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=str(top["name"]),
-                  goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")))
+        top = recent_scorer(players.get(side))
+        if top is not None:
+            r.add("data", "top_scorer", f"packet:dossier.players.{side}", side=side, team=team, player=spelled(top["name"]),
+                  goals=_int(top.get("goals")) or 0, minutes=_int(top.get("minutes")), matches=_int(top.get("apps")))
         listed = [p for p in _obj(absences.get(side)).get("players") or [] if isinstance(p, Mapping)]
         if marks is not None:
             marked = _marked(listed, marks.get(side) or {})
@@ -372,7 +523,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
                 r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(marked),
                       players=[n for n, _ in marked][:MAX_PLAYERS], marks=[m[0] for _, m in marked][:MAX_PLAYERS])
             continue
-        key = [str(p["name"]) for p in listed if p.get("key") and p.get("name")]
+        key = [spelled(p["name"]) for p in listed if p.get("key") and p.get("name")]
         if key:
             r.add("data", "key_absences", f"packet:absences.{side}", side=side, team=team, count=len(key),
                   players=key[:MAX_PLAYERS])
@@ -525,14 +676,21 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
  WHERE f.id = %(f)s
 """
 
-PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "scenarios", "form", "schedule", "h2h", "absences", "lineups", "market",
-                        "quality")
+PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "form",
+                        "schedule", "h2h", "absences", "lineups", "market", "quality")
+"""The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
+its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
+(``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
+(``fbi.api.services.story.secured_facts``), and IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
     + """,
        jsonb_build_object('teams', p.content->'dossier'->'teams', 'players', p.content->'dossier'->'players',
                           'context', p.content->'dossier'->'context') AS dossier,
+       jsonb_build_object('home', jsonb_build_object('n', p.content->'stats'->'home'->'n', 'n_xg', p.content->'stats'->'home'->'n_xg'),
+                          'away', jsonb_build_object('n', p.content->'stats'->'away'->'n', 'n_xg', p.content->'stats'->'away'->'n_xg'))
+         AS stats,
        CASE WHEN jsonb_typeof(p.content->'evidence') = 'array'
             THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('status', e->'status', 'id', e->'id', 'kind', e->'kind',
                                                                'side', e->'side', 'origin', e->'origin',
@@ -545,7 +703,8 @@ PACKET_SQL = (
 """)
 """The newest packet of the match, only the blocks a reading uses: of the outside evidence, its status, its id, its kind, its
 side, its origin and the md5 of its claim (what tells one item from another) and nothing else - no claim, no source, no link
-reaches this process."""
+reaches this process. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
+(``n_xg``)."""
 
 
 def users_may_see() -> bool:
@@ -753,7 +912,7 @@ def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
     content: dict[str, Any] = {}
     missing: list[str] = []
     if row is not None:
-        content = {b: row[b] for b in (*PACKET_BLOCKS, "dossier", "evidence") if row.get(b) is not None}
+        content = {b: row[b] for b in (*PACKET_BLOCKS, "dossier", "stats", "evidence") if row.get(b) is not None}
         missing = [str(m) for m in row.get("missing") or []]
     # the names a reader knows, even without a packet
     fx = dict(_obj(content.get("fixture")))
@@ -774,6 +933,16 @@ def narrative_mode() -> NarrativeMode:
     """``FBI_USER_NARRATIVE``: ``on`` (or 1, true, yes) - readers see the narrative; ``shadow`` - the job writes it and only the
     Admin Console's preview shows it; anything else, the line absent included - off."""
     raw = (environment().get(NARRATIVE_SWITCH) or "").strip().lower()
+    if raw == "shadow":
+        return "shadow"
+    return "on" if raw in ON else "off"
+
+
+def basic_mode() -> NarrativeMode:
+    """``FBI_USER_NARRATIVE_BASIC`` (IA-343): ``shadow`` - the readers' job also writes the basic chronicle of each match and only the
+    Admin Console's preview shows it; ``on`` - a reader whose match has no chronicle is shown its basic one; anything else, the line
+    absent included - off: nothing is written. It only counts while ``FBI_USER_NARRATIVE`` lets the job run."""
+    raw = (environment().get(BASIC_SWITCH) or "").strip().lower()
     if raw == "shadow":
         return "shadow"
     return "on" if raw in ON else "off"
@@ -823,13 +992,18 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     if basis.packet_id is None or not (preview or narrative_mode() == "on"):
         return None
     told = story_hash(conn, basis)
-    row = None if told is None else fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION,
-                                                                    "hash": told})
-    kept = False
-    if row is None and started(basis.fixture):
-        row = fetch_one(conn, KEPT_SQL, {"f": int(basis.fixture["id"]), "version": NARRATIVE_VERSION,
-                                         "kickoff": basis.fixture["kickoff_at"]})
-        kept = row is not None
+    row, kept = None, False
+    basic = preview or basic_mode() == "on"  # IA-343: the chronicle the code writes, when there is none of the model's to show
+    for version in (NARRATIVE_VERSION, BASIC_NARRATIVE_VERSION) if basic else (NARRATIVE_VERSION,):
+        if told is not None:
+            row = fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": version, "hash": told})
+        if row is None and started(basis.fixture):
+            row = fetch_one(conn, KEPT_SQL, {"f": int(basis.fixture["id"]), "version": version,
+                                             "kickoff": basis.fixture["kickoff_at"]})
+            kept = row is not None
+        if row is not None and not (isinstance(row["content"], Mapping) and row["content"].get("withdrawn")):
+            break
+        row, kept = None, False  # nothing of this version, or a chronicle the checks took back (IA-340): the next level
     if row is None:
         return None
     content = row["content"] if isinstance(row["content"], Mapping) else {}
@@ -838,10 +1012,13 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
             es=[NarrativeSection.model_validate(x) for x in content.get("es") or []],
             en=[NarrativeSection.model_validate(x) for x in content.get("en") or []],
-            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept)
+            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept,
+            level="basic" if row["version"] == BASIC_NARRATIVE_VERSION else "full")
     except ValidationError as exc:
         log.error("reading.narrative_unreadable", narrative_id=row["id"], errors=len(exc.errors()))
         return None
+    if not shown.es and not shown.en:
+        return None  # IA-340: a chronicle the checks took back (``fbi.narrative.job.recheck``): the reader keeps the facts
     fx = _obj(basis.content.get("fixture"))
     text = " ".join(s.text for lang in (shown.es, shown.en) for sec in lang for s in sec.sentences)
     wrong = names_europe_wrongly(text, str(fx.get("competition_country") or "") or None,
@@ -895,6 +1072,28 @@ def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict
     return out
 
 
+NarrativeState = Literal["written", "pending", "insufficient"]
+
+
+def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None, *, preview: bool) -> NarrativeState | None:
+    """IA-366: whether the match's chronicle can be shown (``MatchReading.narrative_state``). ``written`` with ``narrative``;
+    ``insufficient`` when the match has no story to tell - a side lacks its last results (``story.Story.thin``), so neither the
+    model's chronicle nor the code's (IA-343) is written; ``pending`` for any other match with a packet. None while the readers'
+    chronicle is off, and for a match with no packet yet: PrediGol has not gathered its context, which says nothing of its data.
+    The story is read again only for a match with no chronicle to show."""
+    if not (preview or narrative_mode() == "on"):
+        return None
+    if narrative is not None:
+        return "written"
+    if basis.packet_id is None or basis.data_at is None:
+        return None
+    from fbi.api.services import story
+
+    told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
+                          away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"], data_at=basis.data_at)
+    return "insufficient" if told.thin else "pending"
+
+
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None
                   ) -> Envelope[MatchReading | None]:
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
@@ -903,8 +1102,9 @@ def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | 
     if not preview and not users_may_see():
         return unavailable(None, "The structured reading is not shown to users yet.")
     basis = reading_basis(conn, fixture_id, at=at, fixture=fixture)
+    narrative = narrative_for(conn, basis, preview=preview)
     body = MatchReading(fixture_id=int(basis.fixture["id"]), version=VERSION, complete=basis.packet_id is not None,
                         data_at=basis.data_at, forecast_at=basis.forecast_at, sections=basis.sections,
-                        narrative=narrative_for(conn, basis, preview=preview))
+                        narrative=narrative, narrative_state=narrative_state(conn, basis, narrative, preview=preview))
     newest = max((t for t in (basis.data_at, basis.forecast_at) if t is not None), default=None)
     return ok(body, data_as_of=newest)

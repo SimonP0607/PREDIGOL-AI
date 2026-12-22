@@ -8,9 +8,13 @@ import { Panel } from "@/components/primitives/Panel";
 import { TableShell, TableSkeleton, TD, TH, THead, TRow } from "@/components/primitives/DataTable";
 import { live } from "@/lib/api/v1/queries";
 import { DATASET_STATES, type DatasetState } from "@/lib/api/v1/types_truth";
-import { t, translateOr } from "@/lib/i18n";
+import { textsOf } from "@/lib/i18n/texts";
+import { TRUTH_TEXTS } from "./texts/truth";
+import { SYSTEM_TEXTS } from "./texts/system";
 import { localInt } from "@/lib/i18n/format";
 import { EmptyState, ErrorState } from "@/product/shared/States";
+
+const { t, translateOr } = textsOf({ ...TRUTH_TEXTS, ...SYSTEM_TEXTS });
 
 /** How a non-zero count reads: green for valid, red for ours to fix, amber for gaps, muted for the provider's. */
 const TONE: Record<DatasetState, string> = {

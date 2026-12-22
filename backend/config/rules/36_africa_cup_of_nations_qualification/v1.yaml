@@ -1,0 +1,110 @@
+# Africa Cup of Nations 2027, qualifying phase (provider league 36, "Africa Cup of Nations - Qualification", season key 2027).
+# CAF's documents page lists no regulation of this edition alone (22-12-2026): the AFCON one there is the standing "Regulations of the
+# Africa Cup of Nations", adopted on 18-11-2023, which names no edition. Its articles 13-15 set the points, the tie-breakers and the
+# two-legged rule; articles 11-12 leave the format and the number of places to the Organising Committee, so those come from CAF's own
+# notices of the two draws (12-01-2026 and 19-05-2026). Parameters only; the text is not reproduced.
+# Checked against CAF: a level preliminary tie went to penalties straight after normal time (Somalia v Mauritius, 31-03-2026); run on the
+# 96 results of matchdays 1 to 4 (scores from Wikipedia), these rules give the order of CAF's own table in the twelve groups, five of
+# them with teams level on points.
+schema: competition-rules/1
+league_id: 36
+competition: Africa Cup of Nations 2027 - Qualification
+country: World
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Regulations of the Africa Cup of Nations (English; the edition on CAF's Competitions regulations page)
+    url: https://www.cafonline.com/media/2c0jm3gj/afcon-regulations.pdf
+    checked_at: 2026-12-22
+    applies_to: no edition named; in force since 18-11-2023, qualifying and final phases
+    articles: "arts. 3, 10.3, 11-15, 17-18, 60-63, 118, 120-121"
+    edition: adopted on 18 November 2023
+    sha256: 64ceaf6de71d602d7f41819eb7e2fef0fa87599d438cc8d4844e1a2c7393194a
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Competitions regulations (official documents page)
+    url: https://www.cafonline.com/inside-caf/about-us/official-documents/competitions-regulations/
+    checked_at: 2026-12-22
+    applies_to: which AFCON regulation is current (no document of the 2027 edition or its qualifiers)
+  - publisher: Confédération Africaine de Football (CAF)
+    title: "The Road to East Africa mapped out: The Qualifier Draw for the TotalEnergies CAF Africa Cup of Nations PAMOJA 2027 concluded"
+    url: https://www.cafonline.com/afcon/news/the-road-to-east-africa-mapped-out-the-qualifier-draw-for-the-totalenergies-caf-africa-cup-of-nations-pamoja-2027-concluded/
+    published: 2026-05-19
+    checked_at: 2026-12-22
+    applies_to: AFCON 2027 qualifiers, group stage (qualifying rules and format, groups, dates)
+  - publisher: Confédération Africaine de Football (CAF)
+    title: CAF outlines draw procedures for TotalEnergies CAF AFCON 2027 Preliminary Round Qualifiers Draw on Tuesday
+    url: https://www.cafonline.com/news/caf-outlines-draw-procedures-for-totalenergies-caf-afcon-2027-preliminary-round-qualifiers-draw-on-tuesday/
+    published: 2026-01-12
+    checked_at: 2026-12-22
+    applies_to: AFCON 2027 qualifiers, preliminary round
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Somalia edge Mauritius on penalties to reach AFCON 2027 next round
+    url: https://www.cafonline.com/afcon/news/somalia-edge-mauritius-on-penalties-to-reach-afcon-2027-next-round/
+    published: 2026-03-31
+    checked_at: 2026-12-22
+    applies_to: AFCON 2027 qualifiers, preliminary round (how a level tie was settled)
+  - publisher: Confédération Africaine de Football (CAF)
+    title: AFCON match centre, standings of the qualifying groups
+    url: https://www.cafonline.com/afcon/schedule-results/
+    checked_at: 2026-12-22
+    applies_to: AFCON 2027 qualifiers after matchday 4 (order of level teams during the group stage)
+  - publisher: Confédération Africaine de Football (CAF)
+    title: Media Statement (changes to the CAF Statutes and Regulations)
+    url: https://www.cafonline.com/news/media-statement/
+    published: 2026-03-29
+    checked_at: 2026-12-22
+    applies_to: changes announced without details (used in gaps only)
+tournaments:
+  - key: qualifying
+    name: Africa Cup of Nations 2027, qualifying phase
+    note: "54 teams, the co-hosts Kenya, Tanzania and Uganda among them: these are already in the final tournament and play the groups all the same, so 21 places are at stake. Final tournament 19 June to 17 July 2027 (CAF)."
+    phases:
+      - key: preliminary_round
+        name: Preliminary round
+        format: knockout
+        rounds: ["Preliminary Round"]
+        teams: 12
+        schedule: ties
+        knockout: {legs: 2, level: [aggregate, away_goals, penalties], seeding: "the 12 lowest teams of the FIFA ranking: pot 1 (the six best of them) drawn against pot 2, the lower-ranked team at home in the first leg (CAF, 12-01-2026)"}
+        note: "Art. 15: aggregate, then away goals, then penalties; no extra time. The six winners join the 42 best-ranked teams in the groups. March 2026."
+      - key: group_stage
+        name: Group stage
+        format: groups
+        rounds: ["Group Stage - *"]
+        teams: 48
+        groups: 12
+        group_size: 4
+        schedule: double_round_robin
+        matches_per_team: 6
+        ranking:
+          tiebreakers:
+            - h2h_points
+            - h2h_goal_difference
+            - h2h_goals_for
+            - h2h_away_goals_for
+            - goal_difference
+            - goals_for
+            - away_goals_for
+            - {criterion: lots, note: "drawn by the Organising Committee"}
+          tiebreakers_if_two:
+            - h2h_points
+            - h2h_goal_difference
+            - {criterion: h2h_away_goals_for, note: "14.1.3: away goals of the matches between the two teams"}
+            - goal_difference
+            - goals_for
+            - {criterion: lots, note: "drawn by the Organising Committee"}
+          h2h: {mode: reapply}
+          note: "14.2 (more than two teams level; its head-to-head criteria again between two that stay level) and 14.1 (two teams level). Both are written for the end of the group matches; CAF's own table already orders level teams by them after four matchdays (Niger over Lesotho, Sudan over Ethiopia, Liberia over Cabo Verde, Tanzania over Madagascar), so no other order is coded for the groups in progress."
+        zones:
+          - {kind: next_phase, from: 1, to: 2, per_group: true, conditional: true, target: Africa Cup of Nations 2027 (final tournament), note: "in Groups D, H and L only the best-placed team other than the co-host (Kenya, Uganda, Tanzania) qualifies; the co-hosts are in whatever their place"}
+          - {kind: eliminated, from: 3, to: 4, per_group: true, conditional: true, note: "except a co-host, qualified whatever its place"}
+        note: "Home and away. Matchdays 1-2 from 21 September to 6 October 2026, 3-4 from 9 to 17 November 2026, 5-6 from 22 to 30 March 2027 (CAF, 19-05-2026)."
+gaps:
+  - topic: table
+    reason: "The twelve groups do not give the same places: Groups D, H and L hold a co-host already qualified and give one place, the others two. The zones of a phase are the same for all its groups, so they are conditional: who has qualified is not to be read from the place alone."
+  - topic: format
+    reason: "Arts. 11-12 leave format, calendar and places to CAF's Organising Committee, and art. 120 lets CAF change the rules at any time by circular. No circular on these qualifiers was found: the format is that of CAF's notices of the draws. On 29-03-2026 CAF announced changes to its regulations without details; the AFCON text on its page was still the one of 2023 on 22-12-2026."
+notes:
+  - "Arts. 60-61: when a team withdraws, its opponent in a two-legged tie goes through; in a group its results are annulled if it leaves before playing half of its matches, otherwise the matches left are lost 3-0."

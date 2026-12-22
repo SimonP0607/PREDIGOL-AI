@@ -66,8 +66,10 @@ las tablas, zonas y cupos con su estado: `definitivo`, `provisional`, `condicion
 ## 5. Lo que queda (pendiente del dueño)
 
 1. Firmar el acta del cotejo (`DOC_008_COTEJO_REGLAMENTO_DIMAYOR_2026.md`, §5) con las dos preguntas del §3 de esta guía.
-2. Confirmar las cuatro decisiones con la resolución de la DIMAYOR (o decir cuál no) y cambiar `verified` a `true` por PR.
-3. DM-14: firmar la publicación. Solo entonces se crea la ruta que la lee (PM-09-04) y se enciende `FBI_COMPETITION_TABLES` con
+2. ~~Confirmar las cuatro decisiones con la resolución de la DIMAYOR (o decir cuál no) y cambiar `verified` a `true` por PR.~~
+   Hecho el 18-dic-2026: el dueño confirmó las cuatro en el chat de PM («SI LOS CONFIRMO»), y BE-129 las marca `verified: true` con
+   sus palabras al lado.
+3. DM-14 (firmada por el dueño el 17-dic-2026, «FIRMO TODO»): firmar la publicación. Solo entonces se crea la ruta que la lee (PM-09-04) y se enciende `FBI_COMPETITION_TABLES` con
    kit auditado (PM-15-03). Hasta entonces el interruptor está apagado y ninguna tabla llega a un lector.
 4. Opcional: registrar la versión 2 en `core.competition_rules` con `python -m scripts.ia_rules load` (único paso que escribe, en
    la tabla de solo añadir); el cálculo no lo necesita.

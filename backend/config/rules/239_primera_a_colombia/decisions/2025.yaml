@@ -14,7 +14,8 @@ decisions:
       Awarded (status AWD), no score stored. The Win Sports relegation table of 20-nov-2026 counts Once Caldas 181 points in 116
       matches: the results without this match give 178 in 115. The 0-3 is the usual score of an awarded match; its goals do not
       enter any 2026 table (art. 33 breaks ties on 2026 only). No provider table of the Apertura 2025 is stored.
-    verified: false
+    # Confirmado por el dueño el 18-dic-2026 en el chat de PM («SI LOS CONFIRMO»), a la petición del 17-dic con esta evidencia.
+    verified: true
   - fixture: 1392451
     round: Clausura - 11
     home: 1137
@@ -25,4 +26,5 @@ decisions:
       Awarded (status AWD), no score stored. The provider's table «Primera A, Clausura 2025» gives Bucaramanga 20 played, 37 points,
       31-20 and Atlético Nacional 20 played, 37 points, 38-24: the results give 19 played, 34 (28-20) and 19, 37 (38-21), exactly this
       match counted 0-3. Win Sports counts Bucaramanga 190 and Nacional 208 in 116.
-    verified: false
+    # Confirmado por el dueño el 18-dic-2026 en el chat de PM («SI LOS CONFIRMO»), a la petición del 17-dic con esta evidencia.
+    verified: true

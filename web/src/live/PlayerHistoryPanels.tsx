@@ -4,7 +4,7 @@ import { Panel } from "@/components/primitives/Panel";
 import { TableShell, TD, TH, THead, TRow } from "@/components/primitives/DataTable";
 import { SectionView } from "@/components/system/LiveState";
 import type { PlayerDetail } from "@/lib/api/v1/types_center";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/catalog";
 import { localInt } from "@/lib/i18n/format";
 import { utcDate } from "./format";
 import { capRecord, capRole, capScore, isCurrent } from "./playerHistory";

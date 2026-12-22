@@ -5,7 +5,7 @@
  * calls it took with what they cost. Codes and numbers only: never a model's free text, never an address. Reading only.
  */
 import { useState } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

@@ -1,0 +1,80 @@
+# Liga Portugal Betclic, Liga Portugal 1 (provider league 94), season 2026/27. Regulamento das Competições organizadas pela
+# Liga Portugal (amendments to 30 June 2026), arts. 17, 18, 21, 22 and 31.
+schema: competition-rules/1
+league_id: 94
+competition: Primeira Liga
+country: Portugal
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_order:
+  checked_at: 2026-12-21
+  url: https://www.ligaportugal.pt/backoffice/assets/20260701_RC_2026_27_f53785bcd4.pdf
+  note: "The provider orders level clubs by goal difference (Benfica above Porto on 40 points); art. 18.3 applies the points between them on every matchday, as the league's own table of Liga Portugal 2 shows."
+sources:
+  - publisher: Liga Portuguesa de Futebol Profissional (Liga Portugal)
+    title: Regulamento das Competições organizadas pela Liga Portugal 2026/27 (with the amendments approved on 30 June 2026)
+    url: https://www.ligaportugal.pt/backoffice/assets/20260701_RC_2026_27_f53785bcd4.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 17, 18, 21, 22, 30, 31
+    sha256: 6ff749baf9a3da7698983e097d25cb573f4c029ce65e7fca1e52c02be3e8a550
+  - publisher: Liga Portuguesa de Futebol Profissional (Liga Portugal)
+    title: Definido o emparelhamento dos Playoffs 2026/27
+    url: https://www.ligaportugal.pt/news/28154/definido-o-emparelhamento-dos-playoffs-202627
+    published: 2026-07-02
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the order of the legs (draw)
+  - publisher: Liga Portuguesa de Futebol Profissional (Liga Portugal)
+    title: Comunicado Oficial n.º 357, Calendários das Competições Profissionais 2026-27
+    url: https://www.ligaportugal.pt/backoffice/assets/Comunicado_Oficial_n_357_Calendarios_das_Competicoes_Profissionais_2026_27_3b82c06381.pdf
+    published: 2026-06-15
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the dates of the playoffs
+    sha256: da6655abf98bcd3a990b247b73462d8a096c162f74757f1313f0afe49efd5bf4
+tournaments:
+  - key: season
+    name: Liga Portugal 1
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 18.1 a), the matches between the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 18.1 b)"}
+            - goal_difference
+            - wins
+            - goals_for
+            - {criterion: playoff, when: complete, note: "art. 18.2: two clubs, a match on neutral ground (extra time, penalties); more than two, a single round-robin on neutral ground"}
+          in_progress:
+            - h2h_points
+            - {criterion: h2h_goal_difference, when: h2h_complete, note: "art. 18.3: not applied while the two matches between the tied clubs are not both played"}
+            - goal_difference
+            - wins
+            - goals_for
+          in_progress_fallback: shared
+          h2h: {mode: once}
+          note: "art. 18.3-18.4: on each matchday the criteria of 18.1 apply; clubs still level share the place. The regulation does not say whether head-to-head is computed again among a subset still level; it is computed once among all tied clubs."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: relegation_playoff, from: 16, to: 16, target: two-legged Playoff against the best placed Liga Portugal 2 club after the promotion places (B teams excluded), note: "art. 22.4, 31.1: aggregate, then extra time and penalties"}
+          - {kind: relegation, from: 17, to: 18, target: Liga Portugal 2, note: "art. 22.3"}
+      - key: playoff
+        name: Playoff Liga Portugal 1 / Liga Portugal 2
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "16th of Liga Portugal 1 v the best placed non-B club of Liga Portugal 2 after the promotion places; first leg at the Liga Portugal 2 club, return at the Liga Portugal 1 club (art. 31.1, draw of 2 July 2026)"
+        note: "Art. 31.1: extra time is 30 minutes in the return leg. Label as the provider used it in 2025/26. 29 May and 6 June 2027, other dates if a club is in the Taça de Portugal final (C.O. 357). If the winner cannot play in Liga Portugal 1 the loser takes the place (art. 31.4)."
+gaps:
+  - topic: continental
+    reason: "UEFA places depend on the access list given to the FPF and on the Taça de Portugal; not in this regulation. Art. 30.5 gives the Fair Play prize winner direct Europa League access only if that right is given to the FPF; not coded."

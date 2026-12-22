@@ -18,10 +18,13 @@ import type {
   TeamLineup,
   TeamStatLine,
 } from "@/lib/api/v1/types_center";
-import { intlTag, t, translateOr } from "@/lib/i18n";
+import { intlTag, t } from "@/lib/i18n";
 import { fmtPct, toNumber } from "@/lib/i18n/format";
 import { MARKETS, selectionLabel } from "@/product/shared/markets";
 import { countryFromEnglish } from "@/product/matches/country";
+import { plainName } from "@/lib/plainName";
+
+export { roundLabel } from "@/product/shared/rounds";
 
 // ── Phase ───────────────────────────────────────────────────────────────────
 
@@ -596,7 +599,7 @@ export function scorers(
     if (!isScoring(kind) || !to) continue;
     out[to].push({
       seq: e.seq,
-      name: e.player ?? t("match.events.unknownPlayer"),
+      name: plainName(e.player) ?? t("match.events.unknownPlayer"),
       minute: minuteText(e.minute, e.extra_minute),
       kind,
     });
@@ -905,9 +908,15 @@ export function pitchSpots(lineup: TeamLineup, half: "bottom" | "top"): PitchSpo
 }
 
 /** "M. Spenkelink" -> "Spenkelink" for the small pitch labels. */
-export function pitchName(name: string | null): string {
+export function pitchName(raw: string | null): string {
+  // IA-350: a name stored with an entity («A. N&apos;Diaye») is read as plain text first
+  const name = plainName(raw);
   if (!name) return "";
-  return name.replace(/^(?:\p{Lu}\.\s*)+/u, "").trim() || name;
+  // Lámina P07 names each player «J. Viáfara»: a full name («David Larrubia») becomes its initial and the rest - at 390 px
+  // the full name was cut to «David Larr…» -; an abbreviated one, or a single name, stays as it is.
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2 || /^\p{Lu}\.$/u.test(words[0]!)) return name.trim();
+  return `${words[0]!.charAt(0).toLocaleUpperCase()}. ${words.slice(1).join(" ")}`;
 }
 
 // ── Absences ────────────────────────────────────────────────────────────────
@@ -936,57 +945,6 @@ export function absenceReason(reason: string | null): AbsenceReason {
 }
 
 // ── Labels ──────────────────────────────────────────────────────────────────
-
-function slug(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-}
-
-function stageLabel(s: string): string {
-  const known = translateOr(`match.round.stage.${slug(s)}`, "");
-  if (known) return known;
-  // «Clausura - Quadrangular»: a tournament and its phase, each said in the reader's words and joined (UX-309)
-  if (/\s-\s/.test(s))
-    return s
-      .split(/\s+-\s+/)
-      .map((part) => stageLabel(part))
-      .join(" · ");
-  // «Round of 128» is the round with 128 teams left: «1/64 de final» in Spanish, as «Round of 16» is «Octavos de final».
-  const roundOf = /^Round\s+of\s+(\d+)$/i.exec(s);
-  if (roundOf?.[1]) {
-    const teams = Number(roundOf[1]);
-    if (teams >= 2 && teams % 2 === 0)
-      return t("match.round.roundOf", { n: teams, half: teams / 2 });
-  }
-  const patterns: Array<[RegExp, string, string]> = [
-    [/^Group\s+(.+)$/i, "match.round.group", "name"],
-    [/^League\s+([A-Z])$/i, "match.round.league", "name"],
-    [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying$/i, "match.round.qualifying", "n"],
-    [/^(\d+)(?:st|nd|rd|th)\s+Preliminary\s+Round$/i, "match.round.preliminary", "n"],
-    [/^(\d+)(?:st|nd|rd|th)\s+Round$/i, "match.round.round", "n"],
-    [/^1\/(\d+)-finals?$/i, "match.round.fraction", "n"],
-  ];
-  for (const [re, key, name] of patterns) {
-    const m = re.exec(s);
-    if (m) return t(key, { [name]: m[1] });
-  }
-  return s;
-}
-
-/** "Regular Season - 31" -> "Jornada 31"; "Clausura - 11" -> "Clausura · Jornada 11". */
-export function roundLabel(round: string | null): string | null {
-  if (!round) return null;
-  const r = round.trim();
-  const season = /^Regular Season\s*-\s*(\d+)$/i.exec(r);
-  if (season) return t("match.round.matchday", { n: season[1] });
-  const staged = /^(.+?)\s*-\s*(\d+)$/.exec(r);
-  if (staged && staged[1]) {
-    return `${stageLabel(staged[1])} · ${t("match.round.matchday", { n: staged[2] })}`;
-  }
-  return stageLabel(r);
-}
 
 /**
  * «Árbitro: J. Hernández Maeso (España)»: the referee's country in the reader's language (plan Partidos y Match Center,

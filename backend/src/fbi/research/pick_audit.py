@@ -33,11 +33,18 @@ an approximation of their spread, not of their returns.
 final price (the report gives how long before kick-off it was, as a median).
 
 Read only. No threshold is changed here: this is a diagnosis of the inputs, not a fix.
+
+IA-367 (13-dic-2026): MEMORY. The daily monitor read every settled pick at once (568.495 on 13-dic-2026) and each group kept one
+entry per pick and per measure - about 2,2 GiB a run, the worker's daily peak against its 3 GiB limit. The rows are now read in
+batches through a server-side cursor, and each group keeps running sums per match (``Clustered``, ``PerMatch``): its memory grows
+with the matches, not with the picks. The figures are the same: the clustered error is the same sum of each match's deviations
+(its sum minus its count times the mean), up to rounding in the last digits.
 """
 
 from __future__ import annotations
 
 import math
+from array import array
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -130,49 +137,104 @@ def null_se(sds: list[tuple[int, float]]) -> float | None:
 
 
 @dataclass
-class Group:
+class Clustered:
+    """IA-367: what ``mean_se`` needs, kept as running sums - the number of observations, their sum and, per cluster (match), the
+    sum and the count of its observations. A cluster's summed deviation from the mean is its sum minus its count times the mean."""
+
     n: int = 0
-    profits: Obs = field(default_factory=list)
-    odds: list[float] = field(default_factory=list)
-    claimed: Obs = field(default_factory=list)
-    ev_pick: Obs = field(default_factory=list)
-    ev_close: Obs = field(default_factory=list)
-    movement: Obs = field(default_factory=list)
-    luck: Obs = field(default_factory=list)
-    sd_close: Obs = field(default_factory=list)
-    clv: Obs = field(default_factory=list)
+    total: float = 0.0
+    by: dict[int, list[float]] = field(default_factory=dict)
+
+    def add(self, cluster: int, value: float) -> None:
+        self.n += 1
+        self.total += value
+        c = self.by.get(cluster)
+        if c is None:
+            self.by[cluster] = [value, 1.0]
+        else:
+            c[0] += value
+            c[1] += 1.0
+
+    def __len__(self) -> int:
+        return self.n
+
+    def mean_se(self) -> tuple[float | None, float | None]:
+        """``mean_se`` of the same observations."""
+        if not self.n:
+            return None, None
+        mean = self.total / self.n
+        k = len(self.by)
+        if k < 2:
+            return mean, None
+        var = sum((s - m * mean) ** 2 for s, m in self.by.values()) / (self.n * self.n) * k / (k - 1)
+        return mean, math.sqrt(var)
+
+
+@dataclass
+class PerMatch:
+    """IA-367: what ``null_se`` needs - the number of observations and, per match, the sum of its picks' standard deviations."""
+
+    n: int = 0
+    by: dict[int, float] = field(default_factory=lambda: defaultdict(float))
+
+    def add(self, cluster: int, sd: float) -> None:
+        self.n += 1
+        self.by[cluster] += sd
+
+    def null_se(self) -> float | None:
+        """``null_se`` of the same observations."""
+        if not self.n:
+            return None
+        return math.sqrt(sum(v * v for v in self.by.values())) / self.n
+
+
+@dataclass
+class Group:
+    """One group of the audit (all picks, an odds band, a market, a segment, a model). IA-367: running sums per match, not one
+    entry per pick (see the module's docstring)."""
+
+    n: int = 0
+    profits: Clustered = field(default_factory=Clustered)
+    odds_total: float = 0.0
+    claimed: Clustered = field(default_factory=Clustered)
+    ev_pick: Clustered = field(default_factory=Clustered)
+    ev_close: Clustered = field(default_factory=Clustered)
+    movement: Clustered = field(default_factory=Clustered)
+    luck: Clustered = field(default_factory=Clustered)
+    sd_close: PerMatch = field(default_factory=PerMatch)
+    clv: Clustered = field(default_factory=Clustered)
     fixtures: set[int] = field(default_factory=set)
 
     def add(self, p: AuditedPick) -> None:
         self.n += 1
         self.fixtures.add(p.fixture_id)
-        self.profits.append((p.fixture_id, p.profit))
-        self.odds.append(p.odds)
-        self.claimed.append((p.fixture_id, p.claimed_ev))
+        self.profits.add(p.fixture_id, p.profit)
+        self.odds_total += p.odds
+        self.claimed.add(p.fixture_id, p.claimed_ev)
         if p.ev_pick is not None:
-            self.ev_pick.append((p.fixture_id, p.ev_pick))
+            self.ev_pick.add(p.fixture_id, p.ev_pick)
         if p.ev_close is not None:
-            self.ev_close.append((p.fixture_id, p.ev_close))
-            self.luck.append((p.fixture_id, p.profit - p.ev_close))
+            self.ev_close.add(p.fixture_id, p.ev_close)
+            self.luck.add(p.fixture_id, p.profit - p.ev_close)
             if p.ev_pick is not None:
-                self.movement.append((p.fixture_id, p.ev_close - p.ev_pick))
+                self.movement.add(p.fixture_id, p.ev_close - p.ev_pick)
         if p.var_close is not None:
-            self.sd_close.append((p.fixture_id, math.sqrt(max(p.var_close, 0.0))))
+            self.sd_close.add(p.fixture_id, math.sqrt(max(p.var_close, 0.0)))
         if p.clv is not None:
-            self.clv.append((p.fixture_id, p.clv))
+            self.clv.add(p.fixture_id, p.clv)
 
     def summary(self) -> dict[str, Any]:
-        roi, roi_se = mean_se(self.profits)
-        evp, evp_se = mean_se(self.ev_pick)
-        evc, evc_se = mean_se(self.ev_close)
-        mov, mov_se = mean_se(self.movement)
-        luck, luck_se = mean_se(self.luck)
-        luck_null = null_se(self.sd_close)
-        clv, clv_se = mean_se(self.clv)
-        claimed, _ = mean_se(self.claimed)
+        roi, roi_se = self.profits.mean_se()
+        evp, evp_se = self.ev_pick.mean_se()
+        evc, evc_se = self.ev_close.mean_se()
+        mov, mov_se = self.movement.mean_se()
+        luck, luck_se = self.luck.mean_se()
+        luck_null = self.sd_close.null_se()
+        clv, clv_se = self.clv.mean_se()
+        claimed, _ = self.claimed.mean_se()
         return {"n": self.n, "fixtures": len(self.fixtures),
-                "mean_odds": None if not self.odds else round(sum(self.odds) / len(self.odds), 3),
-                "profit_units": round(sum(v for _, v in self.profits), 2), "roi": roi, "roi_se": roi_se,
+                "mean_odds": None if not self.n else round(self.odds_total / self.n, 3),
+                "profit_units": round(self.profits.total, 2), "roi": roi, "roi_se": roi_se,
                 "claimed_ev": claimed, "n_with_pick_price": len(self.ev_pick), "ev_at_pick": evp,
                 "ev_at_pick_se": evp_se, "n_with_close": len(self.ev_close), "ev_at_close": evc,
                 "ev_at_close_se": evc_se, "movement": mov, "movement_se": mov_se, "luck": luck, "luck_se": luck_se,
@@ -213,6 +275,7 @@ def audited(rows: list[dict[str, Any]]) -> list[AuditedPick]:
 class AuditResult:
     at: datetime
     picks: list[AuditedPick]
+    """IA-367: empty from the daily audit (``audit_picks``), which no longer keeps the picks; the figures below are what it gives."""
     overall: dict[str, Any]
     by_odds: dict[str, dict[str, Any]]
     by_market: dict[str, dict[str, Any]]
@@ -231,24 +294,33 @@ class AuditResult:
                           "(picks on one match perfectly correlated, an upper bound)"}
 
 
+BATCH: int = 5_000
+"""IA-367: the settled picks read at a time (a server-side cursor): what one batch costs in memory, not the whole table."""
+
+
 def audit_picks(conn: psycopg.Connection[Any], *, at: datetime) -> AuditResult:
-    with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(AUDIT_SQL)
-        rows = list(cur.fetchall())
-    picks = audited(rows)
+    """The audit of every settled shadow pick (see the module's docstring). IA-367: read in batches and summed per match."""
     overall = Group()
     groups: dict[str, dict[str, Group]] = {k: defaultdict(Group) for k in ("odds", "market", "segment", "model")}
-    for p in picks:
-        overall.add(p)
-        groups["odds"][bucket_of(p.odds)].add(p)
-        groups["market"][p.market_key].add(p)
-        groups["segment"][p.segment].add(p)
-        groups["model"][p.model].add(p)
-    minutes = sorted(p.minutes_before for p in picks if p.minutes_before is not None)
-    median = minutes[len(minutes) // 2] if minutes else None
+    minutes = array("d")
+    # a server-side cursor lives in a transaction: a block of its own (a savepoint inside the caller's), whatever the connection's mode
+    with conn.transaction(), conn.cursor(name="pick_audit", row_factory=dict_row) as cur:
+        cur.itersize = BATCH
+        cur.execute(AUDIT_SQL)
+        while rows := cur.fetchmany(BATCH):
+            for p in audited(rows):
+                overall.add(p)
+                groups["odds"][bucket_of(p.odds)].add(p)
+                groups["market"][p.market_key].add(p)
+                groups["segment"][p.segment].add(p)
+                groups["model"][p.model].add(p)
+                if p.minutes_before is not None:
+                    minutes.append(p.minutes_before)
+    ordered = sorted(minutes)
+    median = ordered[len(ordered) // 2] if ordered else None
     order = [bucket_of((lo + min(hi, lo + 1)) / 2) for lo, hi in ODDS_BUCKETS]
     return AuditResult(
-        at, picks, overall.summary(),
+        at, [], overall.summary(),
         {k: groups["odds"][k].summary() for k in order if k in groups["odds"]},
         {k: g.summary() for k, g in sorted(groups["market"].items())},
         {k: g.summary() for k, g in sorted(groups["segment"].items())},

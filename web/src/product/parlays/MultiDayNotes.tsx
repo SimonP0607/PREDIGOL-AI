@@ -1,4 +1,5 @@
 /** «Qué mirar en un multi-día» (sheet L02): three plain facts about a parlay that spans days. */
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { Clock, Shirt, TriangleAlert } from "lucide-react";
 import { Card } from "@/product/shared/States";
 import { t } from "./moreText";
@@ -12,7 +13,7 @@ const FACTS = [
 export function MultiDayNotes() {
   return (
     <section aria-labelledby="multiday-notes" className="space-y-3" data-testid="multiday-notes">
-      <h2 id="multiday-notes" className="font-display text-lg font-semibold">
+      <h2 id="multiday-notes" className={SECTION_TITLE}>
         {t("parlaysmore.notes.title")}
       </h2>
       <Card className="space-y-3 px-4 py-4 sm:px-5">

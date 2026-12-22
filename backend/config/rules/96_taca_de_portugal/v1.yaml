@@ -1,0 +1,136 @@
+# Taça de Portugal (provider league 96), season 2026/27: the Taça de Portugal Generali Tranquilidade. FPF, Regulamento da Taça de Portugal
+# 2026-2027 (amendments approved 27-04-2026) and Comunicado Oficial n.º 72 of 01-08-2026, which holds the format (art. 9 makes it part of
+# the regulation). Parameters only; the text is not reproduced.
+# Every tie is one match, the semi-finals included: extra time, then penalties (art. 13).
+# The provider's labels (21-12-2026): "1/128-finals" = 1.ª eliminatória (94 clubs), "Round of 128" = 2.ª (80 clubs), "Round of 64" = 3.ª
+# (54 clubs), "Round of 32" = 4.ª, "Round of 16" = 5.ª. Its 141 teams match the 146 of the format less the 5 in UEFA competitions, who
+# enter in the 4.ª. The labels of the later rounds are the ones expected.
+# No SHA-256: the FPF site refuses a direct download (403), so both documents were read as text through web readers. The two files its
+# page of 21-12-2026 links (CO 72 and the regulation, under other file names) could not be opened: to be compared by hand.
+schema: competition-rules/1
+league_id: 96
+competition: Taça de Portugal
+country: Portugal
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Federação Portuguesa de Futebol (FPF)
+    title: Regulamento da Taça de Portugal, 2026-2027
+    url: https://www.fpf.pt/DownloadDocument.ashx?id=33205
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 8, 9, 11, 13, 15, 67, 95
+    edition: amendments approved 27-04-2026
+  - publisher: Federação Portuguesa de Futebol (FPF)
+    title: Comunicado Oficial n.º 72, Taça de Portugal Generali Tranquilidade 2026/2027 - Formato
+    url: https://www.fpf.pt/DownloadDocument.ashx?id=33821
+    published: 2026-08-01
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: points 1-13
+  - publisher: Federação Portuguesa de Futebol (FPF)
+    title: Caminho até à Final conhecido (draw of the quarter-finals, semi-finals and final)
+    url: https://www.fpf.pt/pt/News/Todas-as-not%C3%ADcias/Not%C3%ADcia/news/59297
+    published: 2026-12-21
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, quarter-finals to final
+tournaments:
+  - key: cup
+    name: Taça de Portugal 2026/27
+    note: "146 clubs, seven eliminatórias and a final (CO 72, points 1-2). The rules of art. 13 for ties over two matches (13.4-13.6) and for groups (13.7-13.11) have no phase in this season's format."
+    phases:
+      - key: eliminatoria_1
+        name: 1.ª eliminatória
+        format: knockout
+        rounds: ["1/128-finals"]
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "113 clubs enter: 42 of the district and regional associations, 52 of the Campeonato de Portugal, 19 of the Liga 3; 19 of the 113 get a bye by lot (art. 15.2); ten geographical series, the club drawn first at home (CO 72, points 3-5)"
+        note: "94 clubs, 47 ties (the schema's team count stops at 80). Art. 13.2-13.3: two periods of 15 minutes, then penalties."
+      - key: eliminatoria_2
+        name: 2.ª eliminatória
+        format: knockout
+        rounds: ["Round of 128"]
+        teams: 80
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 47 winners, the 19 clubs with a bye and the 14 II Liga clubs not in UEFA competitions, who all play away (CO 72, points 6-7; art. 15.3)"
+        note: "Art. 13.2-13.3. The provider's label says 128; the round has 80 clubs."
+      - key: eliminatoria_3
+        name: 3.ª eliminatória
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 54
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 40 winners and the 14 I Liga clubs not in UEFA competitions, who all play away (CO 72, points 8-9; art. 15.4)"
+        note: "Art. 13.2-13.3. The provider's label says 64; the round has 54 clubs."
+      - key: eliminatoria_4
+        name: 4.ª eliminatória
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 27 winners and the 5 clubs in UEFA competitions (4 of the I Liga, 1 of the II Liga); the I Liga ones cannot meet (CO 72, points 10-11; art. 15.5)"
+        note: "Art. 13.2-13.3."
+      - key: eliminatoria_5
+        name: 5.ª eliminatória (oitavos de final)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 16 winners, drawn (CO 72, point 12)"
+        note: "Art. 13.2-13.3."
+      - key: eliminatoria_6
+        name: 6.ª eliminatória (quartos de final)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 8 winners; ties 1 to 4 drawn on 21-12-2026"
+        note: "Art. 13.2-13.3. Label expected, not yet used by the provider. 2-4 February 2027."
+      - key: eliminatoria_7
+        name: 7.ª eliminatória (meias-finais)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "neutral ground; drawn on 21-12-2026: winner of quarter-final 3 v winner of 1, winner of 2 v winner of 4"
+        note: "One match: CO 72 counts 2 games for the 4 clubs, and the FPF page of 21-12-2026 says single match on neutral ground. Art. 13.2-13.3. Label expected, not yet used by the provider. 22-23 May 2027."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "winner of semi-final 2 v winner of semi-final 1 (draw of 21-12-2026)"
+        note: "Art. 67 applies the general rules, so art. 13.2-13.3. Label expected, not yet used by the provider. 30 May 2027."
+gaps:
+  - topic: seeding
+    reason: "Apart from the away rule for the II Liga clubs in the 2.ª and the I Liga clubs in the 3.ª eliminatória, the documents read do not say which club is at home from the 2.ª eliminatória to the quarter-finals. The neutral ground of the semi-finals was not named on 21-12-2026."
+  - topic: format
+    reason: "CO 72 (point 13) and art. 95 let the FPF change the format during the season; its page of 21-12-2026 still gives CO 72 as the format."
+  - topic: continental
+    reason: "The articles read do not state the UEFA place of the winner; not coded."

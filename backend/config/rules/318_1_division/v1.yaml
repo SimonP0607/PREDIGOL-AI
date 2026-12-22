@@ -1,0 +1,83 @@
+# Cyprus League by Stoiximan, 1st Division (provider league 318), season 2026/27. CFA Prokiryxi 2026/2027, section III:
+# 26 matches, then group A (1-6, two rounds) and group B (7-14, one round) with the first-phase points kept.
+# IA-492 (22-dec-2026): active - its table has the provider's points, goals and order on every match both count.
+schema: competition-rules/1
+league_id: 318
+competition: 1. Division
+country: Cyprus
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_order:
+  checked_at: 2026-12-22
+  url: https://www.cfa.com.cy/images/DownloadsGr/2026-2027----%CE%A0%CF%81%CE%BF%CE%BA%CE%AE%CF%81%CF%85%CE%BE%CE%B7%20Cyprus%20League%20by%20Stoiximan-%CE%9D%CE%95%CE%9F.pdf
+  note: "The provider orders level clubs by goal difference (Olympiakos above Krasava, 11 points each); III.9 puts first the points between them, on every matchday, as the table the Cypriot press prints does (kerkida.net, after 15 rounds: Krasava 11th, Olympiakos 12th)."
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["1-division"], teams: 14, places: {"1": title, "12-14": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 8, places: {"6-8": relegation}}
+sources:
+  - publisher: Cyprus Football Association (CFA / KOP)
+    title: Prokiryxi (competition rules) of the Cyprus League by Stoiximan 2026/2027
+    url: https://www.cfa.com.cy/images/DownloadsGr/2026-2027----%CE%A0%CF%81%CE%BF%CE%BA%CE%AE%CF%81%CF%85%CE%BE%CE%B7%20Cyprus%20League%20by%20Stoiximan-%CE%9D%CE%95%CE%9F.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "II.3; III.1-17 (format, relegation, ranking criteria, points, table)"
+    edition: "approved 09.07.2026"
+    sha256: ed6aab7a119e57f7a461280a6aba152ca1701f4fd04548c4d8ee063ce96e09c2
+tournaments:
+  - key: season
+    name: Cyprus League
+    phases:
+      - key: regular
+        name: First phase
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-6]"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking: &cfa
+          tiebreakers:
+            - {criterion: h2h_points, note: "III.9.1: points in the matches between the tied clubs, over all matches of the championship"}
+            - {criterion: h2h_goal_difference, note: "III.9.2"}
+            - {criterion: h2h_away_goals_for, note: "III.9.3: away goals in the matches between them"}
+            - {criterion: goal_difference, note: "III.9.4, all matches of the championship"}
+            - {criterion: goals_for, note: "III.9.5"}
+            - {criterion: playoff, when: complete, note: "III.11: a deciding match on neutral ground (extra time, penalties) at the end of the first phase and at the end of the championship in each group; the Executive Committee may arrange otherwise"}
+          in_progress: [h2h_points, h2h_goal_difference, h2h_away_goals_for, goal_difference, goals_for]
+          h2h: {mode: once}
+          note: "III.9 applies to two or more clubs and says the criteria are in strict order; it does not say whether the head-to-head criteria are re-applied to a subset. The play-off of III.11 is stated only for the end of each phase."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Group A (places 1-6), note: "III.4"}
+          - {kind: next_phase, from: 7, to: 14, target: Group B (places 7-14), note: "III.4"}
+      - key: group_a
+        name: Second phase - Group A
+        format: league
+        rounds: ["Championship Round - *", "Championship Group - *"]
+        teams: 6
+        schedule: double_round_robin
+        matches_per_team: 10
+        carries: [regular]
+        ranking: *cfa
+        note: "III.5: two rounds, 10 matchdays, fixed order by first-phase position; every club keeps its first-phase points. III.10: ranked with the same criteria within the group; the head-to-head and overall criteria count all matches of the championship (III.9). Label 'Championship Group - N' as the provider used it in 2025/26."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "III.6: most points at the end of the second phase among the group A clubs"}
+      - key: group_b
+        name: Second phase - Group B
+        format: league
+        rounds: ["Relegation Round - *", "Relegation Group - *"]
+        teams: 8
+        schedule: single_round_robin
+        matches_per_team: 7
+        carries: [regular]
+        ranking: *cfa
+        note: "III.5: one round, 7 matchdays (7th-10th of the first phase four at home, 11th-14th three), for places 7-14; first-phase points kept in full; ranked within the group (III.10). Label 'Relegation Group - N' as the provider used it in 2025/26."
+        zones:
+          - {kind: relegation, last: 3, target: Second Division (B Katigoria), note: "III.7: the last three of group B's final table (places 12-14); fewer if not all entitled clubs take part"}
+gaps:
+  - topic: continental
+    reason: "The Prokiryxi does not allocate the UEFA places; they depend on the UEFA access list and the Cyprus Cup; not coded."

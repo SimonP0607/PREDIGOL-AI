@@ -1,7 +1,13 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { askAgainWhenAway } from "@/lib/api/comeBack";
 import { LiveApiError } from "@/lib/api/v1/client";
+import { addSpanish } from "@/lib/i18n/spanish";
+
+// The words, before anything is drawn (UX-366). Called by its name because the package says it has no side effects, and the build leaves
+// out a module imported only for what it does.
+addSpanish();
 
 /**
  * A 4xx from the API is an answer, not a glitch: a missing fixture stays
@@ -39,6 +45,7 @@ export const getRouter = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry, staleTime: 15_000, refetchOnWindowFocus: false } },
   });
+  if (typeof window !== "undefined") askAgainWhenAway(queryClient);
 
   const router = createRouter({
     routeTree,

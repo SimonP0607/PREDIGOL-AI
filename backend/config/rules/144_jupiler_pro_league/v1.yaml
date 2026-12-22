@@ -1,0 +1,53 @@
+# Jupiler Pro League, profvoetbal 1A (provider league 144), season 2026/27: one table, home and away, no play-offs.
+# KBVB Bondsreglement, Boek P (v. 12/10/2026) arts. P1.1, P7.88-P7.89, and Boek B Titel 7 arts. B7.22, B7.42, B7.45.
+schema: competition-rules/1
+league_id: 144
+competition: Jupiler Pro League
+country: Belgium
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement, Boek P (Pro League), v. 12/10/2026
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_P_proleague.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (version in force)
+    articles: arts. P1.1, P7.88, P7.89
+    sha256: 2c5dbb0f84bd1e1d1c930508009cbd97e64b016334ef8979eb720089b4868a7f
+  - publisher: Koninklijke Belgische Voetbalbond (KBVB / RBFA)
+    title: Bondsreglement, Boek B, Titel 7 - Competities
+    url: https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_B_Titel_7_Competities.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (version in force; applies to professional football per art. P1.1)
+    articles: arts. B7.2, B7.22, B7.42, B7.45
+    sha256: 3c59053f17f4b66587871c6e15c85da2f3b2790c3b9f5286d9b8204d7c5db3b6
+tournaments:
+  - key: season
+    name: Profvoetbal 1A
+    phases:
+      - key: league
+        name: Kampioenschap
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - {criterion: wins, note: "art. B7.42 1°"}
+            - goal_difference
+            - goals_for
+            - away_wins
+            - away_goal_difference
+            - away_goals_for
+            - {criterion: playoff, when: complete, note: "art. B7.42 7°: a test match, with extra time and penalties if needed; modalities set by the organiser (B7.45)"}
+          note: "art. B7.42: the same criteria rank the table over the matches played and make the final classification. Art. P7.88: a single series of 14 to 18 clubs; 18 in this season, 34 matchdays (P7.89 info)."
+        zones:
+          - {kind: champion, from: 1, to: 1, target: Kampioen van België, note: "art. P7.89"}
+          - {kind: relegation, from: 17, to: 18, target: Profvoetbal 1B (Challenger Pro League), note: "art. P7.89: the last two; not replaced by a club refused its licence"}
+gaps:
+  - topic: continental
+    reason: "Art. P7.89 orders the European tickets (champion first, the Belgian Cup winner keeps the best Europa League ticket, the rest down from 2nd), but how many tickets Belgium has is UEFA's access list; not coded."
+  - topic: tiebreak
+    reason: "Art. B7.42 does not say how clubs level on all six computed criteria are shown before a test match is played; the test match is applied here only once the season is complete."

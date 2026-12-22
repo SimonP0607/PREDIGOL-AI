@@ -306,7 +306,7 @@ ROWS_SQL: Final[dict[str, str]] = {
     CHRONICLE: "SELECT fixture_id, created_at, status, cost_usd, content, plan, abstention, version FROM ai.chronicles "
                "WHERE fixture_id = ANY(%(ids)s) AND (custom_id IS NULL OR custom_id NOT LIKE 'lineup-update:%%')",
     "user-narrative-v3": "SELECT fixture_id, created_at, status, cost_usd, content FROM ai.user_narratives "
-                         "WHERE fixture_id = ANY(%(ids)s) AND version = 'user-narrative-v3'",
+                         "WHERE fixture_id = ANY(%(ids)s) AND version = 'user-narrative-v3' AND model IS DISTINCT FROM 'recheck'",
     "brief-v8": "SELECT fixture_id, created_at, status, engine, cost_usd, content->'narrative' AS narrative FROM ai.match_briefs "
                 "WHERE fixture_id = ANY(%(ids)s) AND version = 'brief-v8'",
     "match-analysis-v1": "SELECT fixture_id, built_at AS created_at, 0 AS cost_usd FROM ai.match_analyses WHERE fixture_id = ANY(%(ids)s)",

@@ -5,33 +5,17 @@
  * day. No streaks (section 30: «rachas que inviten a apostar», never); the breakdown by kind of bet, league and odds
  * range is the server's, under the filter of «Picks guardados» (PicksSummary). Figures count up and charts draw in;
  * nothing moves with reduced motion. One unit per record, at the profit each was settled at: PrediGol handles no money.
+ * The two charts are in RecapCharts.tsx: they come only when there are enough records to draw them (UX-364).
  */
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { intlTag, t } from "@/lib/i18n";
-import { DASH, fmtInt, formatOdds, fmtPct, localFixed } from "@/lib/i18n/format";
-import { getTimeZone, zonedInstant } from "@/lib/time";
+import { t } from "@/lib/i18n";
+import { DASH, fmtInt, formatOdds, fmtPct } from "@/lib/i18n/format";
 import { live } from "@/lib/api/v1/queries";
+import { onDemand } from "@/lib/onDemand";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
-import { EvidenceChart } from "@/components/analytics/EvidenceChart";
-import type { TextReading } from "@/components/analytics/evidence";
-import { READER_REVIEW } from "@/components/analytics/readerReview";
-import { t as rt } from "@/components/analytics/stats/readText";
 import { Card, ErrorState, SectionHeader, SkeletonBlock } from "@/product/shared/States";
 import { useReducedMotion } from "@/product/shared/motion";
 import { ChipGroup } from "@/product/picks/Controls";
@@ -39,98 +23,27 @@ import { fromParlays, fromPicks, recap, within, type Recap as RecapData } from "
 import { fmtUnits } from "./units";
 import { MIN_SAMPLE, enough, marginOf, sampleLine } from "./sample";
 
-type Scope = "picks" | "parlays";
-const PERIODS: readonly number[] = [30, 90, 0];
-const POSITIVE = "var(--color-positive)";
-const NEGATIVE = "var(--color-negative)";
-const GRID = "var(--color-border)";
-const TICK = { fill: "var(--color-subtle-foreground)", fontSize: 12 };
-const TOOLTIP = {
-  contentStyle: {
-    background: "var(--color-card)",
-    border: "1px solid var(--color-border-strong)",
-    borderRadius: 8,
-    fontSize: 12,
-  },
-  labelStyle: { color: "var(--color-muted-foreground)" },
-  itemStyle: { color: "var(--color-foreground)" },
-  cursor: { fill: "var(--color-elevated)", opacity: 0.4 },
-};
-const DRAW_MS = 900;
-
-const DAY_FMT = new Map<string, Intl.DateTimeFormat>();
-/** "3 oct": a day of the axis, in the reader's zone and language. */
-function shortDay(day: string): string {
-  const key = `${intlTag()}|${getTimeZone()}`;
-  let f = DAY_FMT.get(key);
-  if (!f) {
-    f = new Intl.DateTimeFormat(intlTag(), {
-      timeZone: getTimeZone(),
-      day: "numeric",
-      month: "short",
-    });
-    DAY_FMT.set(key, f);
-  }
-  return f.format(new Date(zonedInstant(day, 12)));
+/** The charts' place while they come (UX-364): the outline this block already draws while it reads the records. */
+function ChartsOutline() {
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <SkeletonBlock className="h-64" />
+      <SkeletonBlock className="h-64" />
+    </div>
+  );
 }
 
-/** The reading sentence of a recap chart: its sample is the settled records (the page shows charts from `MIN_SAMPLE`). */
-const sentence = (text: string, settled: number): TextReading => ({
-  kind: "text",
-  sentence: text,
-  n: settled,
-  minSample: MIN_SAMPLE,
-});
+const RecapCharts = onDemand(
+  () => import("./RecapCharts").then((m) => m.RecapCharts),
+  <ChartsOutline />,
+);
 
+type Scope = "picks" | "parlays";
+const PERIODS: readonly number[] = [30, 90, 0];
 const units = (n: number) => fmtUnits(Math.round(n * 100) / 100);
 
 function Counted({ value, format }: { value: number | null; format: (n: number) => string }) {
   return <>{value === null ? DASH : format(value)}</>;
-}
-
-/** A chart of the recap: the evidence card with its reading sentence, its axes in words and a table for a screen reader. */
-function RecapChart({
-  title,
-  axes,
-  reading,
-  caption,
-  rows,
-  children,
-  testId,
-}: {
-  title: string;
-  axes: string;
-  reading: TextReading;
-  caption: string;
-  rows: ReadonlyArray<{ day: string; value: string }>;
-  children: ReactNode;
-  testId: string;
-}) {
-  return (
-    <EvidenceChart
-      evidence="E1"
-      review={READER_REVIEW}
-      title={title}
-      axes={axes}
-      reading={reading}
-      terms={["units"]}
-    >
-      <div className="h-52" data-testid={testId}>
-        {children}
-      </div>
-      <table className="sr-only">
-        <caption>{caption}</caption>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.day}>
-              <th scope="row">{shortDay(x.day)}</th>
-              <td>{x.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </EvidenceChart>
-  );
 }
 
 function tone(n: number | null): string | undefined {
@@ -192,13 +105,16 @@ function Kpis({ r }: { r: RecapData }) {
           <b className={cn("numeric", shown ? tone(r.roi) : undefined)} data-testid="recap-kpi-roi">
             <Counted value={shown ? r.roi : null} format={(n) => fmtPct(n, 1)} />
           </b>
+          {/* The sample on a line of its own: in parentheses beside the ROI, a long sentence broke on a phone into «(», the
+              sentence and «)» on three lines (Mis picks at 390, 6-dic). */}
           {r.staked > 0 ? (
-            <span data-testid="recap-roi-sample" className="text-subtle-foreground">
-              (
+            <span
+              data-testid="recap-roi-sample"
+              className="w-full text-subtle-foreground [&_button]:text-left"
+            >
               <GlossaryTerm term="sample">
                 {sampleLine({ n: r.staked, margin: shown ? marginOf(r.staked) : null })}
               </GlossaryTerm>
-              )
             </span>
           ) : null}
         </span>
@@ -209,124 +125,39 @@ function Kpis({ r }: { r: RecapData }) {
           </b>
         </span>
       </div>
+      {shown ? null : <SampleProgress staked={r.staked} />}
     </div>
   );
 }
 
-function Cumulative({ r, animate }: { r: RecapData; animate: boolean }) {
-  const id = useId().replace(/:/g, "");
-  const last = r.days[r.days.length - 1]?.total ?? 0;
-  const color = last >= 0 ? POSITIVE : NEGATIVE;
-  const data = r.days.map((d) => ({ ...d, label: shortDay(d.day) }));
+/**
+ * Lámina K06: under the figures, how far the sample is from the charts - «Las gráficas aparecen con 25 liquidados · 16 de
+ * 25», a bar and why (plan UX, B5: with fewer, only the counts).
+ */
+function SampleProgress({ staked }: { staked: number }) {
+  const share = Math.max(0, Math.min(1, staked / MIN_SAMPLE));
   return (
-    <RecapChart
-      title={rt("readchart.recap.cumulative.title")}
-      axes={rt("readchart.recap.cumulative.axis")}
-      reading={sentence(
-        rt("readchart.recap.cumulative.read", {
-          total: units(last),
-          n: fmtInt(r.settled),
-          days: fmtInt(r.days.length),
-        }),
-        r.settled,
-      )}
-      caption={t("records.recap.cumulative.title")}
-      rows={r.days.map((d) => ({ day: d.day, value: units(d.total) }))}
-      testId="recap-cumulative"
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id={`cum-${id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={color} stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={false} minTickGap={16} />
-          <YAxis
-            tick={TICK}
-            tickLine={false}
-            axisLine={false}
-            width={38}
-            tickFormatter={(v: number) => localFixed(v, 1)}
-          />
-          <ReferenceLine y={0} stroke="var(--color-border-strong)" />
-          <Tooltip
-            {...TOOLTIP}
-            formatter={(v) => [units(Number(v)), t("records.recap.cumulative.total")]}
-          />
-          <Area
-            type="monotone"
-            dataKey="total"
-            stroke={color}
-            strokeWidth={2}
-            fill={`url(#cum-${id})`}
-            isAnimationActive={animate}
-            animationDuration={DRAW_MS}
-            animationEasing="ease-out"
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-    </RecapChart>
-  );
-}
-
-function PerDay({ r, animate }: { r: RecapData; animate: boolean }) {
-  const data = r.days.map((d) => ({ ...d, label: shortDay(d.day) }));
-  return (
-    <RecapChart
-      title={rt("readchart.recap.daily.title")}
-      axes={rt("readchart.recap.daily.axis")}
-      reading={sentence(
-        r.bestDay && r.worstDay
-          ? rt("readchart.recap.daily.read", {
-              best: shortDay(r.bestDay.day),
-              bestProfit: units(r.bestDay.profit),
-              worst: shortDay(r.worstDay.day),
-              worstProfit: units(r.worstDay.profit),
-              days: fmtInt(r.days.length),
-            })
-          : rt("readchart.recap.daily.one", { days: fmtInt(r.days.length) }),
-        r.settled,
-      )}
-      caption={t("records.recap.daily.title")}
-      rows={r.days.map((d) => ({ day: d.day, value: units(d.profit) }))}
-      testId="recap-daily"
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={false} minTickGap={16} />
-          <YAxis
-            tick={TICK}
-            tickLine={false}
-            axisLine={false}
-            width={38}
-            tickFormatter={(v: number) => localFixed(v, 1)}
-          />
-          <ReferenceLine y={0} stroke="var(--color-border-strong)" />
-          <Tooltip
-            {...TOOLTIP}
-            formatter={(v, _n, item) => [
-              `${units(Number(v))} · ${t("records.recap.daily.count", { count: item.payload?.count ?? 0 })}`,
-              t("records.recap.daily.profit"),
-            ]}
-          />
-          <Bar
-            dataKey="profit"
-            radius={[3, 3, 0, 0]}
-            isAnimationActive={animate}
-            animationDuration={DRAW_MS}
-            animationEasing="ease-out"
-          >
-            {data.map((d) => (
-              <Cell key={d.day} fill={d.profit >= 0 ? POSITIVE : NEGATIVE} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </RecapChart>
+    <div className="mt-4 border-t border-border pt-3" data-testid="recap-sample-note">
+      <p className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+        <span className="font-semibold">
+          {t("records.recap.chartsFrom", { min: fmtInt(MIN_SAMPLE) })}
+        </span>
+        <span className="numeric shrink-0 text-muted-foreground">
+          {t("records.recap.ofMin", { n: fmtInt(staked), min: fmtInt(MIN_SAMPLE) })}
+        </span>
+      </p>
+      <div
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={MIN_SAMPLE}
+        aria-valuenow={Math.min(staked, MIN_SAMPLE)}
+        aria-label={t("records.recap.chartsFrom", { min: fmtInt(MIN_SAMPLE) })}
+      >
+        <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
+      </div>
+      <p className="mt-2 text-caption text-muted-foreground">{t("records.recap.whySample")}</p>
+    </div>
   );
 }
 
@@ -368,12 +199,7 @@ export function Recap() {
 
   let body: ReactNode;
   if (query.isPending) {
-    body = (
-      <div className="grid gap-3 lg:grid-cols-2">
-        <SkeletonBlock className="h-64" />
-        <SkeletonBlock className="h-64" />
-      </div>
-    );
+    body = <ChartsOutline />;
   } else if (query.isError) {
     body = (
       <Card>
@@ -386,10 +212,7 @@ export function Recap() {
         <p className="numeric text-caption text-muted-foreground" role="status">
           {t("records.recap.loading", { loaded: fmtInt(loaded), total: fmtInt(total) })}
         </p>
-        <div className="grid gap-3 lg:grid-cols-2">
-          <SkeletonBlock className="h-64" />
-          <SkeletonBlock className="h-64" />
-        </div>
+        <ChartsOutline />
       </div>
     );
   } else if (r.settled === 0) {
@@ -407,23 +230,7 @@ export function Recap() {
     body = (
       <div key={key} className="space-y-3">
         <Kpis r={r} />
-        {enough(r.staked) ? (
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Cumulative r={r} animate={animate} />
-            <PerDay r={r} animate={animate} />
-          </div>
-        ) : (
-          <p
-            className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
-            data-testid="recap-sample-note"
-          >
-            {t("records.recap.sampleNote", {
-              count: r.staked,
-              n: fmtInt(r.staked),
-              min: fmtInt(MIN_SAMPLE),
-            })}
-          </p>
-        )}
+        {enough(r.staked) ? <RecapCharts r={r} animate={animate} /> : null}
         <p className="text-caption text-subtle-foreground">
           {t("records.recap.note")}{" "}
           <GlossaryTerm term="units">{t("records.unitsLink")}</GlossaryTerm>

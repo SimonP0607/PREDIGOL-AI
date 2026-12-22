@@ -78,7 +78,7 @@
         "elo": "Elo",
         "pi": "pi-rating (según localía)",
         "shotShare10": "Proporción de tiros, últimos 10",
-        "sotShare10": "Proporción de tiros al arco, últimos 10",
+        "sotShare10": "Proporción de tiros a puerta, últimos 10",
         "eloResid10": "Forma no explicada por el Elo, últimos 10",
         "ppg5": "Puntos por partido, últimos 5",
         "restDays": "Días de descanso",
@@ -90,7 +90,7 @@
       "subtitle": "Estadísticas de equipo tal como se registraron; si existen ambas, se prefiere API-Football a Football-Data",
       "match": "Partido",
       "shots": "Tiros",
-      "onTarget": "Al arco",
+      "onTarget": "A puerta",
       "source": "Fuente",
       "none": "Ningún partido de este equipo tiene todavía estadísticas de equipo."
     }

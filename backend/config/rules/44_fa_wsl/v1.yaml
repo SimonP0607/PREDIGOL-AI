@@ -1,0 +1,89 @@
+# Barclays Women's Super League (provider league 44 «FA WSL», England; Tier 1), season 2026/27 (provider season 2026).
+# WSL Football Handbook 2026/27, Section C Competition Rules 8.2.7, 8.8, 12, and the definitions of the Play-Off Matches;
+# The FA Rules 2026-27, Section 22 Women's Football Pyramid Regulations, reg. 5.7. Parameters only; the text is not reproduced.
+# 14 clubs from 2026/27, home and away: 26 matches. The bottom club is relegated; the 13th plays a single Play-Off Match
+# against the winner of the WSL2 2nd-v-3rd play-off.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 44
+competition: Women's Super League
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: partial
+  note: "The provider words only the 13th and the 14th, as the regulation: the champion's place and the two others of the Champions League have no words, and those sides read as any other."
+  tables:
+    - {labels: ["*"], teams: 14, places: {"1": title, "2-3": champions_league, "13": relegation_playoff, "14": relegation}}
+sources:
+  - publisher: Women's Super League Football Limited (WSL Football)
+    title: WSL Football Handbook 2026/27, Section C Competition Rules
+    url: https://images.wslfootball.com/image/private/fl_attachment/prd/doplpjdgwvlpe5xxhzym.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: "Section A definitions (Play-Off Match 1 and 2); Competition Rules 8.2.7, 8.8, 12.1-12.6"
+    sha256: d419a98a5ec6f6ce51702ec54dcdcdb20cc871ea514248468bf36c23ce6762a6
+  - publisher: The Football Association
+    title: Rules of The Association 2026-27, Section 22 Women's Football Pyramid Regulations
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-22-womens-football-pyramid-regulations.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: reg. 5.7 (Tier 1 and Tier 2)
+    sha256: e9c5407be98cfd1750494a87db856932a87c378cf32afa49743cf3d17dbc3be7
+  - publisher: Women's Super League Football Limited (WSL Football)
+    title: The 2026-27 Fixtures Are Out
+    url: https://www.wslfootball.com/news/the-2026-27-fixtures-are-out
+    published: 2026-07-30
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the date of the play-off
+  - publisher: Women's Super League Football Limited (WSL Football)
+    title: "About WSL Football"
+    url: https://www.wslfootball.com/about
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "the top three teams of the season qualify for the UEFA Women's Champions League"
+  - publisher: UEFA, Circular 66/2026 (reprinted by the Croatian federation, Službeno glasilo 45/2026)
+    title: "Provisional access list 2027/28, UEFA women's club competitions"
+    url: https://hns.family/files/documents/33605/Glasnik_45-2026.pdf
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "row 1, England: CH RU N3"
+tournaments:
+  - key: season
+    name: Women's Super League 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - {criterion: official_decision, note: "12.3.4: the better 'playing record' in the head-to-head league matches of two clubs (not defined further); then 12.3.5: deciding match or matches at a neutral venue when a position must be settled"}
+          note: "Rule 12.3 ranks the end-of-season table; it says nothing different for the table during the season."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 3, conditional: true, target: UEFA Women's Champions League, note: "the first three qualify (wslfootball.com/about); UEFA women's list, 1 England: CH RU N3"}
+          - {kind: relegation_playoff, from: 13, to: 13, conditional: true, target: Tier 1 Play-Off Match v the winner of the WSL2 play-off (2nd v 3rd), note: "Pyramid reg. 5.7: no play-off (13th stays) if the WSL2 clubs eligible do not seek or meet the Tier 1 promotion requirements"}
+          - {kind: relegation, last: 1, conditional: true, target: WSL2 (Tier 2), note: "Pyramid reg. 5.7: reprieved if none of the WSL2 1st-3rd seeks or meets the Tier 1 promotion requirements"}
+      - key: relegation_playoff
+        name: Tier 1 Play-Off Match
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "13th of the WSL v winner of Play-Off Match 1 (WSL2 2nd v 3rd); venue set each year by the Executive Operational Committee (Rule 8.8)"
+        note: "Rule 8.8.1. Label as the provider used it in 2025/26. Weekend of 29-30 May 2027. The winner plays in Tier 1 in 2027/28. No match if two or more of the WSL2 1st-3rd do not seek or meet the Tier 1 requirements (Pyramid reg. 5.7)."
+gaps:
+  - topic: tiebreak
+    reason: "Rule 12.3.4 ranks two clubs by their 'better playing record' in head-to-head league matches without saying how (points, goal difference); it and the deciding match of 12.3.5 are left to the terminal official_decision."

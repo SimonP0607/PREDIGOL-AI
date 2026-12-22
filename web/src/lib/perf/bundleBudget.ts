@@ -11,6 +11,11 @@ export interface Budget {
    * manifest. New screens arrive as their own chunks and must not grow it.
    */
   maxInitialJsGzip?: number;
+  /**
+   * In how many files it comes (UX-366): the pieces of chunkGroups.ts. More of them means that something of the first visit is cut
+   * apart again, and that a deploy renames files that did not change.
+   */
+  maxInitialFiles?: number;
 }
 
 export interface Asset {
@@ -26,6 +31,7 @@ export interface Verdict {
   totalCss: number;
   /** The root route's preloads (0 when the manifest was not given). */
   initialJs: number;
+  initialFiles: number;
 }
 
 const kb = (n: number) => `${Math.round(n / 1024)} KB`;
@@ -49,7 +55,8 @@ export function checkBudget(
     problems.push(`todo el JS pesa ${kb(totalJs)} y el tope es ${kb(budget.maxTotalJsGzip)}`);
   if (totalCss > budget.maxTotalCssGzip)
     problems.push(`todo el CSS pesa ${kb(totalCss)} y el tope es ${kb(budget.maxTotalCssGzip)}`);
-  const initialJs = js.filter((a) => initial.includes(a.name)).reduce((n, a) => n + a.gzip, 0);
+  const start = js.filter((a) => initial.includes(a.name));
+  const initialJs = start.reduce((n, a) => n + a.gzip, 0);
   if (
     budget.maxInitialJsGzip !== undefined &&
     initial.length > 0 &&
@@ -58,6 +65,18 @@ export function checkBudget(
     problems.push(
       `el JS del arranque pesa ${kb(initialJs)} y el tope es ${kb(budget.maxInitialJsGzip)}`,
     );
+  if (budget.maxInitialFiles !== undefined && start.length > budget.maxInitialFiles)
+    problems.push(
+      `el arranque llega en ${start.length} ficheros y el tope es ${budget.maxInitialFiles}`,
+    );
   if (js.length === 0) problems.push("no hay JS en la compilación: ¿se ejecutó `bun run build`?");
-  return { ok: problems.length === 0, problems, largest, totalJs, totalCss, initialJs };
+  return {
+    ok: problems.length === 0,
+    problems,
+    largest,
+    totalJs,
+    totalCss,
+    initialJs,
+    initialFiles: start.length,
+  };
 }

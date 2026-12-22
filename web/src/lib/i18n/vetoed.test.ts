@@ -53,6 +53,8 @@ const VETOED: ReadonlyArray<readonly [RegExp, string]> = [
 const OWNER_ONLY: Readonly<Record<string, string>> = {
   "common.source.shadowPreview": "the banner of the owner's evaluation preview (preview=shadow)",
   "common.source.shadowPreviewShort": "the badge of the owner's evaluation preview",
+  "common.source.shadowToggle": "the owner's switch to that preview",
+  "common.source.shadowToggleHelp": "what the owner's switch to that preview does",
   "match.picks.noneShadow": "the owner's evaluation preview of a match without picks",
   "match.knowledge.admin.": "the layers of a match's knowledge only the owner sees",
   "parlays.builder.result.shadow": "the owner's preview of the builder with evaluation picks",

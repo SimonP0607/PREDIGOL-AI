@@ -37,5 +37,21 @@
   <p class="en">You are offline. PrediGol needs a connection to show up-to-date matches, odds and picks.</p>
   <a class="button" href="">Reintentar · Retry</a>
 </main>
+<script>
+  // Back by itself when this page can be had again (UX-365), as the rest of the app does (UX-362); without a script, the button.
+  function back() {
+    if (document.visibilityState !== "visible") return;
+    fetch(location.href, { cache: "no-store" }).then(
+      function (answer) { if (answer.ok) location.reload(); },
+      function () {}
+    );
+  }
+  addEventListener("online", back);
+  document.addEventListener("visibilitychange", back);
+  var asked = 0;
+  (function again() {
+    setTimeout(function () { back(); again(); }, ++asked > 12 ? 30000 : 5000);
+  })();
+</script>
 </body>
 </html>

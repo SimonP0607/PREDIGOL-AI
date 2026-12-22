@@ -8,7 +8,8 @@
  * never at module load, because the language changes at runtime.
  */
 import type { BadgeTone } from "@/components/primitives/StatusBadge";
-import { hasKey, intlTag, t, translateOr } from "@/lib/i18n";
+import { intlTag } from "@/lib/i18n";
+import { hasKey, t, translateOr } from "./texts/ai";
 import { localFixed, localInt, localPct } from "@/lib/i18n/format";
 import { formatDate, formatDateLong, formatDateTime, formatTime } from "@/lib/time";
 import { marketShort, selectionLabel } from "@/product/shared/markets";
@@ -120,6 +121,7 @@ export const HYPOTHESIS_TONE: Record<HypothesisStatus, BadgeTone> = {
   SHADOW: "brand",
   DONE: "positive",
   PROMOTED: "positive",
+  ARCHIVED: "neutral",
 };
 
 /**

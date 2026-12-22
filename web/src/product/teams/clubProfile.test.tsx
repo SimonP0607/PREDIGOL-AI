@@ -7,7 +7,13 @@ import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { MatchSummary, TeamDetail } from "@/lib/api/v1/types";
 import { renderPage } from "@/product/match/phaseFixtures";
-import { TeamPage } from "./TeamPage";
+import type {
+  CompetitionTable,
+  RowZone,
+  StandingsTable,
+  TableRow,
+} from "@/lib/api/v1/types_center";
+import { TableExcerpt, TeamPage } from "./TeamPage";
 
 setLocale("es");
 
@@ -50,10 +56,159 @@ describe("lámina 11 · perfil de club (UX-307)", () => {
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain("surface-pitch");
     expect(html).toContain("Cuadrangular");
-    expect(html).toContain("fecha 7");
+    expect(html).toContain("jornada 7");
     expect(html).toContain("Estadio Alfonso López");
     const form = html.indexOf('data-testid="profile-form-block"');
     expect(form).toBeGreaterThan(-1);
     expect(html.indexOf('data-testid="profile-form"', form)).toBeGreaterThan(form);
+  });
+});
+
+describe("the phase table's marks (UX-325)", () => {
+  const row = (rank: number, description: string | null): TableRow => ({
+    rank,
+    team_id: 100 + rank,
+    team: `Equipo ${rank}`,
+    played: 20,
+    wins: 5,
+    draws: 5,
+    losses: 10,
+    goals_for: 20,
+    goals_against: 30,
+    points: 60 - rank * 2,
+    form: null,
+    group: null,
+    description,
+  });
+  // League Two as production had it on 15-dic: the two last rows «Relegation - National League», under a green mark
+  const rows = Array.from({ length: 24 }, (_, i) => {
+    const rank = i + 1;
+    if (rank <= 3) return row(rank, "Promotion - League One");
+    if (rank <= 7) return row(rank, "Promotion - League One (Play Offs: Semi-finals)");
+    if (rank === 22) return row(rank, "Relegation Play-offs");
+    if (rank >= 23) return row(rank, "Relegation - National League");
+    return row(rank, null);
+  });
+  const table: CompetitionTable = {
+    competition_id: 104,
+    season: 2026,
+    snapshot_at: new Date().toISOString(),
+    rows,
+    tables: [
+      {
+        key: "regular",
+        label: "League Two",
+        stage: null,
+        stages: [],
+        phase: null,
+        kind: "full",
+        method: "single",
+        agreement: "",
+        note: "",
+        is_current: true,
+        rows,
+      } as StandingsTable,
+    ],
+  };
+
+  test("a row that goes down is red, a play-off blue, the legend names them and says whose marks they are", async () => {
+    const html = await renderPage(
+      <TableExcerpt competitionId={104} teamId={123} teamName="Equipo 23" matches={[]} />,
+      (c) => c.setQueryData(["v1", "standings", "104", "newest"], { status: "ok", data: table }),
+    );
+    expect(html).toContain('data-mark="down"');
+    expect(html).toContain('aria-label="Desciende"');
+    expect(html).toContain('title="Relegation - National League"');
+    expect(html).toContain("bg-negative");
+    expect(html).toContain('data-mark="playoff"');
+    expect(html).toContain("Promoción o playoff de permanencia");
+    expect(html).toContain("Según el proveedor de datos");
+    expect(html).not.toContain("según el reglamento");
+  });
+
+  test("won, drawn and lost go by the card's own width, and no team's name is cut (UX-346)", async () => {
+    const html = await renderPage(
+      <TableExcerpt competitionId={104} teamId={123} teamName="Equipo 23" matches={[]} />,
+      (c) => c.setQueryData(["v1", "standings", "104", "newest"], { status: "ok", data: table }),
+    );
+    // in the header and in every row
+    const cells = html.match(/hidden @\[22rem\]:table-cell/g)?.length ?? 0;
+    expect(cells).toBe(3 * (html.match(/<tr/g)?.length ?? 0));
+    expect(html).toContain("@container");
+    expect(html).not.toContain("sm:table-cell");
+    expect(html).not.toContain("truncate");
+  });
+
+  // UX-326 (IA-391): a table whose zones were read with the season's rules paints them, never the provider's words
+  const reviewedRow = (
+    rank: number,
+    zone: RowZone | null,
+    place: string | null,
+    description: string | null,
+  ): TableRow => ({
+    ...row(rank, description),
+    zone,
+    place,
+  });
+  const premier = Array.from({ length: 20 }, (_, i) => {
+    const rank = i + 1;
+    if (rank === 1)
+      return reviewedRow(rank, "title", "title", "Promotion - Champions League (League phase: )");
+    if (rank <= 4)
+      return reviewedRow(rank, "europe", "ucl", "Promotion - Champions League (League phase: )");
+    if (rank === 5)
+      return reviewedRow(rank, "europe", "uel", "Promotion - Europa League (League phase: )");
+    if (rank === 16) return reviewedRow(rank, "relegation", "relegation_playoff", null);
+    // the provider's words still say relegation, but the season's rules do not: no mark
+    if (rank === 17) return reviewedRow(rank, null, null, "Relegation - Championship");
+    if (rank >= 18)
+      return reviewedRow(rank, "relegation", "relegation", "Relegation - Championship");
+    return reviewedRow(rank, null, null, null);
+  });
+  const reviewed = (rows: TableRow[]): CompetitionTable => ({
+    ...table,
+    competition_id: 39,
+    rows,
+    tables: [
+      {
+        ...(table.tables?.[0] as StandingsTable),
+        label: "Premier League",
+        rows,
+        zones_reviewed: true,
+      },
+    ],
+  });
+
+  test("by the season's rules: the place on hover and for a screen reader, the legend says so (UX-326)", async () => {
+    const bottom = await renderPage(
+      <TableExcerpt competitionId={39} teamId={118} teamName="Equipo 18" matches={[]} />,
+      (c) =>
+        c.setQueryData(["v1", "standings", "39", "newest"], {
+          status: "ok",
+          data: reviewed(premier),
+        }),
+    );
+    expect(bottom).toContain('data-reviewed="true"');
+    expect(bottom).toContain("Según el reglamento de la temporada");
+    expect(bottom).not.toContain("Según el proveedor de datos");
+    expect(bottom.match(/data-mark="down"/g)?.length).toBe(3);
+    expect(bottom.match(/data-mark="playoff"/g)?.length).toBe(1);
+    expect(bottom).toContain('aria-label="Desciende: Descenso directo"');
+    expect(bottom).toContain(
+      'aria-label="Promoción o playoff de permanencia: Playoff de permanencia"',
+    );
+    expect(bottom).not.toContain('title="Relegation - Championship"');
+    const top = await renderPage(
+      <TableExcerpt competitionId={39} teamId={103} teamName="Equipo 3" matches={[]} />,
+      (c) =>
+        c.setQueryData(["v1", "standings", "39", "newest"], {
+          status: "ok",
+          data: reviewed(premier),
+        }),
+    );
+    expect(top).toContain('aria-label="Clasifica o asciende: Champions League"');
+    expect(top).toContain('aria-label="Clasifica o asciende: Título"');
+    expect(top).toContain('title="Europa League"');
+    expect(top).not.toContain('data-mark="down"');
   });
 });

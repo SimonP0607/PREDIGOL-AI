@@ -1,0 +1,91 @@
+# 2. Bundesliga (provider league 79), season 2026/27. Spielordnung (SpOL) of the league association, §§ 2 and 3:
+# edition Stand 06.03.2026 (DFL e.V.) until 03.12.2026, edition Stand 04.12.2026 (Bundesliga e.V., in force 04.12.2026) after;
+# §§ 2 Nr. 3 and 3 are the same in substance in both. Parameters only; the text is not reproduced.
+# Version 2 (22-dec-2026): the Relegation against the 3rd of the 3. Liga as a phase, under the label the provider used in 2025/26
+# ('Final'), with the UEFA rules § 3 Nr. 5 refers to.
+schema: competition-rules/1
+league_id: 79
+competition: 2. Bundesliga
+country: Germany
+version: 2
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: DFL Deutsche Fußball Liga e.V.
+    title: Spielordnung (SpOL), Stand 06.03.2026
+    url: https://media.dfl.de/sites/2/2026/03/Spielordnung-SpOL-2026-03-06-Stand.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 until 03.12.2026
+    articles: § 2 Nr. 3 a)-c), § 3 Nr. 1-6
+    edition: Stand 06.03.2026
+    sha256: e30e4807073e03c1221cc6a1c2a41f3abe62ccbe1b55772d389be968f2ec22fa
+  - publisher: Bundesliga e.V.
+    title: Spielordnung (SpOL), Stand 04.12.2026
+    url: https://media.bundesliga-gruppe.de/sites/2/2026/12/Spielordnung-SpOL-2026-12-04-Stand.pdf
+    published: 2026-12-04
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 from 04.12.2026 (§ 18)
+    articles: § 2 Nr. 3 a)-c), § 3 Nr. 1-6, § 18
+    edition: Stand 04.12.2026
+    sha256: af99890ab33cd94039bbd2eddcf6f2be7397c8af24256b81ad2d421a091f27b3
+  - publisher: Union des Associations Européennes de Football
+    title: Regulations of the UEFA Champions League 2026/27, Article 21 (Knockout system, extra time and penalty shoot-outs)
+    url: https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-21-Knockout-system-extra-time-and-penalty-shoot-outs-Online
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the knock-out rules § 3 Nr. 5 of the SpOL refers to
+    articles: 20.01, 20.03, 21.01-21.03
+  - publisher: Bundesliga-Gruppe GmbH
+    title: "Rahmenterminkalender für die Saison 2026/27: Bundesliga-Auftakt am 28. August – 2. Bundesliga startet am 7. August"
+    url: https://www.bundesliga-gruppe.de/aktuelles/rahmenterminkalender-fuer-die-saison-2026-27-bundesliga-auftakt-am-28-august-2-bundesliga-startet-am-7-august/
+    published: 2025-11-06
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, the dates of the Relegation
+tournaments:
+  - key: season
+    name: 2. Bundesliga
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 18
+        schedule: double_round_robin
+        matches_per_team: 34
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_goal_difference, note: "aggregate result of the two matches between them (§ 2 Nr. 3 c) 3)"}
+            - h2h_away_goals_for
+            - away_goals_for
+            - {criterion: playoff, when: complete, note: "decider on neutral ground; never applied during the season"}
+          in_progress:
+            - goal_difference
+            - goals_for
+            - h2h_goal_difference
+            - h2h_away_goals_for
+            - away_goals_for
+          h2h: {mode: once, requires_all_played: true}
+          note: "During the season, while the two matches between level teams are not both played, only the first two criteria apply and the teams share the place. The SpOL does not say how the direct comparison works for three or more teams; it is computed here among the tied teams."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 2, target: Bundesliga, note: "§ 3 Nr. 3: champion and runner-up"}
+          - {kind: playoff_place, from: 3, to: 3, target: two-legged Relegation against the 16th of the Bundesliga, note: "§ 3 Nr. 2"}
+          - {kind: relegation_playoff, from: 16, to: 16, target: two-legged Relegation against the 3rd of the 3. Liga, note: "§ 3 Nr. 5"}
+          - {kind: relegation, from: 17, to: 18, target: 3. Liga, note: "§ 3 Nr. 5"}
+        note: "The SpOL fixes the double round robin (§ 2 Nr. 3) but not the size of the division; 18 teams and 34 matches are the provider's season."
+      - key: relegation_playoff
+        name: Relegation 2. Bundesliga / 3. Liga
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [aggregate, extra_time, penalties]
+          seeding: "16th of the 2. Bundesliga v 3rd of the 3. Liga; the return leg at the club with fewer match-free days before the first leg by the calendar of the season just played, lots if equal (§ 3 Nr. 5)"
+        note: "§ 3 Nr. 5 refers to the UEFA club competitions' rules for knock-out ties, read in the Champions League's of 2026/27 (arts. 20-21): total goals, extra time in the return leg, penalties; no away goals. Label as the provider used it in 2025/26. First leg on 27 or 28 May, return on 31 May or 1 June 2027."
+notes:
+  - "The Relegation of the 3rd against the 16th of the Bundesliga (§ 3 Nr. 2) is filed by the provider under the Bundesliga (league 78, 'Final') and coded there."
+  - "§ 3 Nr. 4: a licence withdrawn or refused can change who is relegated or promoted; never certified from the table."
+  - "Relegation from and promotion to the 2. Bundesliga are otherwise governed by §§ 46, 54 and 55 of the DFB-Spielordnung (§ 3, last paragraph), not read."

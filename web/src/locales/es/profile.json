@@ -279,6 +279,15 @@
       "whatsapp": "Escribir por WhatsApp",
       "whatsappText": "Hola, tengo una duda con el pago de mi membresía de PrediGol.",
       "requestTitle": "Solicitar acceso"
+    },
+    "methods": {
+      "transfer": "Transferencia",
+      "nequi": "Nequi",
+      "daviplata": "Daviplata",
+      "cash": "Efectivo",
+      "card": "Tarjeta (fuera de PrediGol)",
+      "paypal": "PayPal",
+      "other": "Otro"
     }
   },
   "centre": {

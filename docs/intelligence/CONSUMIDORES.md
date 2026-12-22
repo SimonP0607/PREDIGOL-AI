@@ -6,25 +6,25 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 
 | Candidato | Destino | Archivos | Sin pruebas | Escriben | Rutas | Trabajos | Web | Scripts |
 |---|---|---|---|---|---|---|---|---|
-| decision-v1 (referencia estable) (`decision_v1`) | conservar | 127 | 71 | 0 | 10 | 3 | 1 | 9 |
-| decision-v2 en sombra (`decision_v2`) | consolidar | 104 | 57 | 1 | 8 | 6 | 0 | 2 |
+| decision-v1 (referencia estable) (`decision_v1`) | conservar | 131 | 71 | 0 | 10 | 3 | 1 | 9 |
+| decision-v2 en sombra (`decision_v2`) | consolidar | 109 | 60 | 1 | 8 | 6 | 0 | 2 |
 | decisiones de familias (decision-fam-v1) (`decision_families`) | consolidar | 69 | 36 | 2 | 7 | 1 | 5 | 1 |
 | ciclo de evaluación E1 a E4 (`eval_cycle`) | consolidar | 21 | 14 | 1 | 4 | 2 | 0 | 0 |
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
-| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 70 | 35 | 1 | 10 | 0 | 0 | 7 |
-| forecast-v2 (cifra única) (`forecast_v2`) | conservar | 46 | 26 | 0 | 5 | 1 | 0 | 4 |
+| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 89 | 42 | 1 | 10 | 0 | 0 | 7 |
+| forecast-v2 (cifra única) (`forecast_v2`) | conservar | 47 | 27 | 0 | 6 | 1 | 0 | 4 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 35 | 22 | 2 | 3 | 1 | 1 | 2 |
-| almacén de evidencia: ai.evidence (`evidence`) | conservar | 203 | 118 | 2 | 19 | 4 | 1 | 5 |
-| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 28 | 15 | 0 | 4 | 1 | 3 | 0 |
+| almacén de evidencia: ai.evidence (`evidence`) | conservar | 211 | 121 | 2 | 19 | 4 | 1 | 6 |
+| texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 29 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
-| crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 37 | 26 | 1 | 4 | 3 | 0 | 3 |
+| crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 23 | 14 | 0 | 0 | 0 | 0 | 1 |
 | investigación v2 (extract-v3) (`extract_v3`) | consolidar | 37 | 20 | 0 | 1 | 0 | 0 | 1 |
-| extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 23 | 13 | 0 | 0 | 0 | 0 | 1 |
+| extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 24 | 13 | 0 | 0 | 0 | 0 | 1 |
 | investigación unificada (`unified_research`) | consolidar | 14 | 10 | 0 | 0 | 0 | 0 | 0 |
 | brazo de comparación multiagente ma-v1-h (`haiku_arm`) | retirar | 86 | 47 | 0 | 6 | 1 | 8 | 3 |
 | informe diario ai.shadow_reports (filas not_configured) (`shadow_reports`) | retirar | 10 | 6 | 1 | 2 | 0 | 0 | 0 |
-| revisiones del modelo de lenguaje sobre candidatos (`pick_reviews`) | retirar | 106 | 57 | 2 | 11 | 0 | 2 | 3 |
+| revisiones del modelo de lenguaje sobre candidatos (`pick_reviews`) | retirar | 111 | 60 | 2 | 11 | 0 | 2 | 3 |
 | modelos experimentales hgb y hgb_market (`hgb`) | retirar | 7 | 4 | 0 | 1 | 0 | 0 | 0 |
 
 ## decision-v1 (referencia estable) (`decision_v1`) — conservar
@@ -35,7 +35,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## decision-v2 en sombra (`decision_v2`) — consolidar
 
-Paquetes: `ai` (3), `api` (8), `apps` (1), `chronicle` (1), `decision` (10), `evalcycle` (5), `evalpass` (1), `evaluation` (1), `forecasting` (3), `intel` (2), `lifecycle` (3), `ops` (1), `plugins` (5), `protosign` (1), `research` (1), `scripts` (2), `shadowjobs` (5), `tracking` (2), `valuation` (2).
+Paquetes: `ai` (4), `api` (8), `apps` (1), `chronicle` (1), `decision` (10), `evalcycle` (5), `evalpass` (1), `evaluation` (1), `forecasting` (3), `intel` (2), `lifecycle` (3), `ops` (1), `plugins` (5), `protosign` (1), `research` (3), `scripts` (2), `shadowjobs` (5), `tracking` (2), `valuation` (2).
 
 Escriben: `backend/src/fbi/decision/shadow.py`.
 
@@ -59,13 +59,13 @@ Escriben: `backend/src/fbi/lifecycle/store.py`.
 
 ## forecast-v1 (cifra por modelo) (`forecast_v1`) — consolidar
 
-Paquetes: `ai` (2), `api` (10), `coverage` (3), `decision` (2), `families` (2), `familydecisions` (1), `forecasting` (5), `intel` (1), `research` (2), `scripts` (7).
+Paquetes: `ai` (2), `api` (10), `coverage` (3), `decision` (2), `families` (2), `familydecisions` (1), `forecasting` (5), `intel` (1), `outcomecal` (1), `research` (8), `scripts` (7).
 
 Escriben: `backend/src/fbi/forecasting/match_forecast.py`.
 
 ## forecast-v2 (cifra única) (`forecast_v2`) — conservar
 
-Paquetes: `api` (5), `chronicle` (7), `decision` (3), `forecasting` (5), `scripts` (4), `shadowjobs` (1), `valuation` (1).
+Paquetes: `api` (6), `chronicle` (7), `decision` (3), `forecasting` (5), `scripts` (4), `shadowjobs` (1), `valuation` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 
@@ -77,7 +77,7 @@ Escriben: `backend/src/fbi/news/store.py`, `backend/src/fbi/newsroom/moderation.
 
 ## almacén de evidencia: ai.evidence (`evidence`) — conservar
 
-Paquetes: `ai` (50), `api` (19), `apps` (1), `chronicle` (4), `decision` (1), `evalcycle` (3), `evalpass` (1), `evaluation` (2), `evidence` (4), `factlinks` (3), `ingestion` (1), `intel` (6), `narrative` (1), `news` (7), `observability` (1), `people` (2), `picks` (1), `players` (1), `proposals` (1), `research` (1), `scripts` (5), `shadowjobs` (2), `web` (1).
+Paquetes: `ai` (51), `api` (19), `apps` (1), `chronicle` (4), `decision` (1), `evalcycle` (3), `evalpass` (1), `evaluation` (2), `evidence` (4), `factlinks` (3), `ingestion` (1), `intel` (6), `narrative` (1), `news` (7), `observability` (1), `people` (2), `picks` (2), `players` (1), `proposals` (1), `research` (1), `scripts` (6), `shadowjobs` (2), `web` (1).
 
 Escriben: `backend/src/fbi/ai/evidence.py`, `backend/src/fbi/people/identity/store.py`.
 
@@ -95,7 +95,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## crónica única (chronicle-v4) (`chronicle_v4`) — conservar
 
-Paquetes: `ai` (3), `api` (4), `apps` (1), `chronicle` (13), `intel` (1), `protosign` (1), `scripts` (3).
+Paquetes: `ai` (4), `api` (4), `apps` (1), `chronicle` (13), `intel` (1), `protosign` (1), `scripts` (3).
 
 Escriben: `backend/src/fbi/chronicle/v4_job.py`.
 
@@ -137,7 +137,7 @@ Escriben: `backend/src/fbi/ai/shadow.py`.
 
 ## revisiones del modelo de lenguaje sobre candidatos (`pick_reviews`) — retirar
 
-Paquetes: `ai` (24), `api` (11), `budgeting` (1), `chronicle` (1), `council` (1), `evalpass` (1), `intel` (6), `lifecycle` (3), `observability` (1), `picks` (1), `protosign` (1), `research` (1), `scripts` (3), `web` (2).
+Paquetes: `ai` (25), `api` (11), `budgeting` (1), `chronicle` (1), `council` (1), `evalpass` (1), `intel` (6), `lifecycle` (3), `observability` (1), `picks` (1), `protosign` (1), `research` (3), `scripts` (3), `web` (2).
 
 Escriben: `backend/src/fbi/ai/orchestrator_store.py`, `backend/src/fbi/ai/review.py`.
 

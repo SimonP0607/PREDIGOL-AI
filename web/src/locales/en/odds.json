@@ -121,7 +121,9 @@
     "byBookNote": "Bookmakers do not publish their own time: the time is PrediGol's latest reading of those matches."
   },
   "byMatch": {
-    "subtitle": "The best price of each selection, across {count} bookmakers.",
+    "subtitle_one": "The best price of each selection, at {count} bookmaker.",
+    "subtitle_other": "The best price of each selection, across {count} bookmakers.",
+    "subtitleNone": "The best price of each selection and its bookmaker.",
     "mode": {
       "label": "View the odds",
       "byMatch": "By match",
@@ -157,7 +159,7 @@
     "all": "Every match",
     "summary": "{count} of {total} matches with prices",
     "emptyTitle": "No prices in this window yet",
-    "emptyBody": "Try 48 or 72 hours, or come back later: the book updates itself.",
+    "emptyBody": "Try another day, or come back later: the odds update by themselves.",
     "noneTitle": "No match meets these filters",
     "noneBody": "Remove «Value only» or the chosen competition.",
     "more": "More matches",

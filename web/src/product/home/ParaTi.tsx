@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { MeToday, PlayerState, RelatedPick, WatchedPlayer } from "@/lib/api/v1/types_me_today";
 import type { DailyBoard, DailyItem } from "@/lib/api/v1/types_records";
-import { positionLabel } from "@/live/labels";
+import { positionLabel } from "@/product/shared/position";
 import { marketName } from "@/product/shared/markets";
 import { useFold } from "./fold";
 import { stateText } from "./playerState";

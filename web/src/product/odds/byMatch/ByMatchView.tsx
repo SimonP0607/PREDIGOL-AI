@@ -18,6 +18,7 @@ import { CompetitionTag } from "@/components/football/Logos";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { Segmented } from "@/components/ui/segmented";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
+import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
 import { SlipCard } from "@/product/records/SlipCard";
 import { ParlayToggle } from "../ParlayPrice";
 import { useParlayLeg } from "../useParlayLeg";
@@ -132,103 +133,152 @@ export function ByMatchView({
   const priced = board.lines.length;
   const valued = board.lines.filter((l) => l.edge !== null && l.edge > 0).length;
 
+  const competitionButtons = chips.slice(0, 6).map((c) => (
+    <button
+      key={c.id}
+      type="button"
+      aria-pressed={competition === c.id}
+      onClick={() => setCompetition(competition === c.id ? null : c.id)}
+      data-testid="by-match-competition"
+      className={cn(
+        "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        competition === c.id
+          ? "border-primary/50 bg-primary-soft text-primary"
+          : "border-border text-foreground hover:border-border-strong",
+      )}
+    >
+      <span className="numeric text-xs text-muted-foreground">{c.count}</span>
+      {c.name}
+    </button>
+  ));
+  const valueOnlyBox = (
+    // The box is drawn; the native checkbox lies invisibly over the whole label, so a finger finds 44 px.
+    <label className="tap-y relative inline-flex h-9 cursor-pointer items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={valueOnly}
+        onChange={(e) => setValueOnly(e.target.checked)}
+        data-testid="by-match-value-only"
+        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+      />
+      <span
+        aria-hidden
+        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong text-primary-foreground peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+      >
+        {valueOnly ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+      </span>
+      {t("odds.byMatch.valueOnly", { count: valued })}
+    </label>
+  );
+  const sortSwitch = (
+    <div className="ml-auto flex items-center gap-2">
+      {/* sheet C06 writes «Ordenar» before the switch; the switch itself already carries it as its label */}
+      <span aria-hidden className="hidden text-caption text-muted-foreground sm:inline">
+        {t("odds.byMatch.sort")}
+      </span>
+      <Segmented
+        label={t("odds.byMatch.sort")}
+        value={sort}
+        onChange={(v) => setSort(v as ByMatchSort)}
+        options={[
+          { value: "time", label: t("odds.byMatch.byTime") },
+          { value: "value", label: t("odds.byMatch.byValue") },
+        ]}
+      />
+    </div>
+  );
+
   return (
     <div className="space-y-4" data-testid="odds-by-match">
+      {/* Lámina C01 (390 y tableta): «Cuotas» with «Filtros» beside it - the competitions and «Solo con valor» in its sheet -,
+          the state of the prices on a line of its own, then the market, the day, and the count with the order. At a desk
+          (C06) the competitions, «Solo con valor» and the order stay in their row. */}
       <PageTitle
         {...(guide ? { guide: "odds" as const } : {})}
         title={t("nav.odds")}
-        subtitle={t("odds.byMatch.subtitle", { count: board.bookmakers.size })}
+        subtitle={
+          // a day with no prices yet read «entre 0 casas»: the count only when there is one
+          board.bookmakers.size > 0
+            ? t("odds.byMatch.subtitle", { count: board.bookmakers.size })
+            : t("odds.byMatch.subtitleNone")
+        }
         right={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {statusChip}
-            <StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />
-          </div>
+          <>
+            <FilterSheet
+              testId="by-match-filters"
+              active={(competition !== null ? 1 : 0) + (valueOnly ? 1 : 0)}
+              onReset={() => {
+                setCompetition(null);
+                setValueOnly(false);
+              }}
+              showLabel={priced > 0 ? t("odds.filters.show", { count: lines.length }) : undefined}
+            >
+              {chips.length > 0 ? (
+                <SheetField label={t("odds.filters.competition")}>
+                  <div className="flex flex-wrap gap-2">{competitionButtons}</div>
+                </SheetField>
+              ) : null}
+              <div>{valueOnlyBox}</div>
+            </FilterSheet>
+            <div className="hidden flex-wrap items-center justify-end gap-2 lg:flex">
+              {statusChip}
+              <StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />
+            </div>
+          </>
         }
       />
+      <div className="flex items-center gap-2 lg:hidden" data-testid="by-match-status-row">
+        <div className="min-w-0 flex-1">{statusChip}</div>
+        <StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />
+      </div>
       {modeSwitch}
 
-      {/* The day, the competitions, «Solo con valor» and the order (C06's row of controls). */}
-      <div className="flex flex-wrap items-center gap-2" data-testid="by-match-controls">
-        <DayTabs value={day} days={families.data?.days} onChange={setDay} testId="by-match-day" />
-        <ScrollStrip wrapperClassName="max-w-full" className="flex gap-2 py-1">
-          {chips.slice(0, 6).map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={competition === c.id}
-              onClick={() => setCompetition(competition === c.id ? null : c.id)}
-              data-testid="by-match-competition"
-              className={cn(
-                "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                competition === c.id
-                  ? "border-primary/50 bg-primary-soft text-primary"
-                  : "border-border text-foreground hover:border-border-strong",
-              )}
-            >
-              <span className="numeric text-xs text-muted-foreground">{c.count}</span>
-              {c.name}
-            </button>
-          ))}
-        </ScrollStrip>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {/* The box is drawn; the native checkbox lies invisibly over the whole label, so a finger finds 44 px. */}
-          <label className="tap-y relative inline-flex h-9 cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={valueOnly}
-              onChange={(e) => setValueOnly(e.target.checked)}
-              data-testid="by-match-value-only"
-              className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
-            />
-            <span
-              aria-hidden
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong text-primary-foreground peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
-            >
-              {valueOnly ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
-            </span>
-            {t("odds.byMatch.valueOnly", { count: valued })}
-          </label>
-          {/* sheet C06 writes «Ordenar» before the switch; the switch itself already carries it as its label */}
-          <span aria-hidden className="hidden text-caption text-muted-foreground sm:inline">
-            {t("odds.byMatch.sort")}
-          </span>
-          <Segmented
-            label={t("odds.byMatch.sort")}
-            value={sort}
-            onChange={(v) => setSort(v as ByMatchSort)}
-            options={[
-              { value: "time", label: t("odds.byMatch.byTime") },
-              { value: "value", label: t("odds.byMatch.byValue") },
-            ]}
-          />
+      <div className="flex flex-col gap-4">
+        {/* The day, the competitions, «Solo con valor» and the order (C06's row of controls); on a phone and a tablet only
+            the day here - the rest in «Filtros», the order beside the count. */}
+        <div className="flex flex-wrap items-center gap-2" data-testid="by-match-controls">
+          <DayTabs value={day} days={families.data?.days} onChange={setDay} testId="by-match-day" />
+          <div className="hidden min-w-0 lg:block">
+            <ScrollStrip wrapperClassName="max-w-full" className="flex gap-2 py-1">
+              {competitionButtons}
+            </ScrollStrip>
+          </div>
+          <div className="ml-auto hidden flex-wrap items-center gap-2 lg:flex">
+            {valueOnlyBox}
+            {sortSwitch}
+          </div>
+        </div>
+
+        {/* A phone and a tablet show one market per card: chosen here (C01), before the day. */}
+        <div className="order-first @container lg:order-none" data-testid="by-match-market-chips">
+          <ScrollStrip wrapperClassName="@[46rem]:hidden" className="flex gap-2 py-1">
+            {BY_MATCH_MARKETS.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                aria-pressed={market === m.key}
+                onClick={() => setMarket(m.key)}
+                className={cn(
+                  "tap-y relative inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  market === m.key
+                    ? "border-primary/50 bg-primary-soft text-primary"
+                    : "border-border text-foreground hover:border-border-strong",
+                )}
+              >
+                {t(`odds.byMatch.markets.${m.key.replace(".", "_")}`)}
+              </button>
+            ))}
+          </ScrollStrip>
         </div>
       </div>
 
-      {/* A phone and a tablet show one market per card: chosen here (C01). */}
-      <div className="@container" data-testid="by-match-market-chips">
-        <ScrollStrip wrapperClassName="@[46rem]:hidden" className="flex gap-2 py-1">
-          {BY_MATCH_MARKETS.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              aria-pressed={market === m.key}
-              onClick={() => setMarket(m.key)}
-              className={cn(
-                "tap-y relative inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                market === m.key
-                  ? "border-primary/50 bg-primary-soft text-primary"
-                  : "border-border text-foreground hover:border-border-strong",
-              )}
-            >
-              {t(`odds.byMatch.markets.${m.key.replace(".", "_")}`)}
-            </button>
-          ))}
-        </ScrollStrip>
+      <div className="flex items-center gap-2">
+        <p className="text-caption text-muted-foreground" data-testid="by-match-summary">
+          {priced > 0 ? t("odds.byMatch.summary", { count: lines.length, total: priced }) : null}
+        </p>
+        {/* C01 keeps the order at the right of the count, even before there is a count */}
+        <div className="ml-auto lg:hidden">{sortSwitch}</div>
       </div>
-
-      <p className="text-caption text-muted-foreground" data-testid="by-match-summary">
-        {priced > 0 ? t("odds.byMatch.summary", { count: lines.length, total: priced }) : null}
-      </p>
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-6">
         <div className="min-w-0 space-y-4">
@@ -346,7 +396,7 @@ function Board({
       <Card as="div" className="hidden overflow-hidden @[46rem]:block" data-testid="by-match-table">
         <div
           role="row"
-          className="grid grid-cols-[3.5rem_minmax(7.5rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
+          className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
           <span role="columnheader">{t("odds.byMatch.time")}</span>
           <span role="columnheader">{t("odds.byMatch.match")}</span>
@@ -455,7 +505,7 @@ function TableRow({
     <li
       data-testid="by-match-row"
       data-fixture={line.fixture_id}
-      className="grid grid-cols-[3.5rem_minmax(7.5rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 px-4 py-3"
+      className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 px-4 py-3"
     >
       <span className="numeric text-sm font-semibold">
         {withDay ? formatKickoff(line.kickoff_at) : formatTime(line.kickoff_at)}

@@ -18,6 +18,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { PAGE_TITLE } from "@/product/shared/pageTitle";
 import { EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 
 /** 1440 -> «24 h», 90 -> «90 min»: the distances of the rule, as a reader says them. */
@@ -274,7 +275,7 @@ export function OddsStatusPage() {
           <ChevronLeft aria-hidden className="h-4 w-4" />
           {t("odds.status.back")}
         </Link>
-        <h1 className="mt-2 text-display text-balance">{t("odds.status.title")}</h1>
+        <h1 className={cn("mt-2", PAGE_TITLE)}>{t("odds.status.title")}</h1>
         <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{t("odds.status.subtitle")}</p>
       </div>
       {!open ? (

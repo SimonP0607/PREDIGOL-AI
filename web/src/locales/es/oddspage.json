@@ -11,5 +11,10 @@
   "bestHint": "Cuanto menor es el margen, más cerca está el precio de la probabilidad real. Comparar casas es la forma más simple de pagar menos.",
   "noMarket": "Este partido no tiene cuotas de este mercado en este momento.",
   "open": "Abrir",
-  "openPage": "Comparar casas y movimiento"
+  "openPage": "Comparar casas y movimiento",
+  "market": {
+    "result": "1X2",
+    "goals": "Goles 2,5",
+    "btts": "Ambos marcan"
+  }
 }

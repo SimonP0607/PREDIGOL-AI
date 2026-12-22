@@ -1,0 +1,100 @@
+# TFF 1. Lig (provider league 204), season 2026/27. TFF, 2026-2027 Sezonu TFF 1. Lig Müsabakaları Statüsü (art. 3) and the
+# Futbol Müsabaka Talimatı (art. 9, tie-breakers; art. 24, expelled clubs). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 204
+competition: 1. Lig
+country: Turkey
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Türkiye Futbol Federasyonu
+    title: 2026-2027 Sezonu TFF 1. Lig Müsabakaları Statüsü
+    url: https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-1-lig-musabakalari-statusu.pdf
+    published: 2026-05-21
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 1, 3, 11, 14
+    edition: TFF Board 14.05.2026, no. 72
+    sha256: 228d4dda4d88c552f0863f6b54ab543849b9a42880a5b0b1d3cc3bc646ba534d
+  - publisher: Türkiye Futbol Federasyonu
+    title: Futbol Müsabaka Talimatı
+    url: https://www.tff.org/Resources/TFF/Documents/TALIMATLAR/Futbol-Musabaka-Talimati.pdf
+    checked_at: 2026-12-21
+    applies_to: all TFF competitions unless the statute says otherwise (in force for 2026/27)
+    articles: arts. 9, 10, 24
+    edition: last amended 18.08.2025
+    sha256: 2310086111a22d289f944ffc0df97a57bc1d03392bd54334fac709903c6c223c
+  - publisher: Türkiye Futbol Federasyonu
+    title: TFF 1. Lig puan durumu, the note under the official table and its box of clubs with points deducted
+    url: https://www.tff.org/default.aspx?pageID=142
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the order while the season is played
+tournaments:
+  - key: season
+    name: TFF 1. Lig
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "FMT art. 9.2 b), three or more clubs: a table of the matches between them, not recomputed for a subset"}
+            - {criterion: h2h_goal_difference, note: "away goals do not count extra"}
+            - h2h_goals_for
+            - goal_difference
+            - goals_for
+            - {criterion: official_decision, note: "b) VII: the club with no forfeit defeat (hükmen yenilgi) ranks higher, not computed here; b) VIII: deciding match(es) set by the TFF"}
+          tiebreakers_if_two:
+            - {criterion: h2h_points, note: "FMT art. 9.2 a), two clubs"}
+            - {criterion: h2h_goal_difference, note: "away goals do not count extra"}
+            - goal_difference
+            - goals_for
+            - {criterion: official_decision, note: "a) V: the club with no forfeit defeat ranks higher, not computed here; a) VI: a single deciding match"}
+          h2h: {mode: once, requires_all_played: true}
+          note: "While the season is played: head-to-head only once all the matches between the level clubs are played (note under the TFF's official table, IA-492). FMT art. 9.3: the TFF may decide not to apply goal difference or to apply it otherwise."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "statute art. 11"}
+          - {kind: promotion, from: 1, to: 2, target: Süper Lig, note: "statute art. 3.3"}
+          - {kind: playoff_place, from: 3, to: 7, target: play-off for the third promotion place, note: "statute art. 3.4: the 3rd goes straight to the final; 4th v 7th and 5th v 6th"}
+          - {kind: relegation, from: 17, to: 20, target: TFF 2. Lig, note: "statute art. 3.2; clubs expelled during the season under FMT art. 24 count towards the four"}
+      - key: playoff_quarter
+        name: Play-Off first round
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "4th v 7th and 5th v 6th, at the ground of the 4th and the 5th (statute art. 3.4 b-c)"
+        note: "Statute art. 3.4 c. Label as the provider used it in 2025/26 (2 matches, 7 May 2026)."
+      - key: playoff_semi
+        name: Play-Off second round
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 2
+          level: [points_over_legs, aggregate, extra_time, penalties]
+          seeding: "the two first-round winners; first leg at the club that finished lower (statute art. 3.4 d)"
+        note: "Level on wins and draws, the aggregate decides, then extra time after the 2nd leg and penalties (statute art. 3.4 d). Label as the provider used it in 2025/26 (2 matches, 11-15 May 2026)."
+      - key: playoff_final
+        name: Play-Off final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "3rd v the second-round winner, on a neutral ground set by the TFF; the winner is the third club promoted (statute art. 3.5)"
+        note: "Statute art. 3.5. Label as the provider used it in 2025/26 (1 match, 24 May 2026)."
+gaps:
+  - topic: tiebreak
+    reason: "FMT art. 9 ranks clubs level on points without saying whether the head-to-head applies while the matches between them are not all played; the in-season order written here is the one stated under the TFF's official table, not an article."

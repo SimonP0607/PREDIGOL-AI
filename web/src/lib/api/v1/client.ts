@@ -1,5 +1,6 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
 import type { KeptExplanation } from "./types_kept_explanation";
 import type { MatchMarkets, MatchProfile } from "./types_profile";
@@ -96,9 +97,13 @@ import type {
   IntelState,
 } from "./types_intel";
 import type { IntelFamilies } from "./types_families";
+import type { ScheduleDifficultyOut } from "./types_difficulty";
+import type { ExpectedTableOut } from "./types_expected";
+import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
   PairStatus,
   RefereeActionResult,
+  RefereeBlockOut,
   RefereeDetail,
   RefereeList,
   RefereeMergeBody,
@@ -329,6 +334,7 @@ import type {
   UserParlay,
   UserPick,
 } from "./types_records";
+import { nationsInWords } from "./nations";
 import type { ResearchOverview } from "./types_research";
 import type {
   LabCalibration,
@@ -538,7 +544,7 @@ async function request<T>(
       details,
     );
   }
-  return parsed as T;
+  return nationsInWords(parsed as T);
 }
 
 /** Exported for the screens that keep their own fetchers in their lazy chunk (plan PM, UX-178: the first visit's JS cannot grow). */
@@ -821,11 +827,23 @@ export const v1 = {
   health: () => getJson<SystemHealth>("/health"),
   matches: (q: MatchQuery = {}) => getJson<Envelope<MatchSummary[]>>("/matches", q as Params),
   matchView: (id: number | string) => getJson<Envelope<MatchView>>(`/matches/${id}`),
-  competitions: (tracked?: boolean) =>
-    getJson<Envelope<CompetitionSummary[]>>("/competitions", {
-      tracked: tracked === undefined ? undefined : String(tracked),
-      limit: 200,
-    }),
+  /** The API gives 200 at a time, the followed ones first: the next page while there may be more of those (UX-351). */
+  competitions: async (tracked?: boolean) => {
+    const page = (offset: number) =>
+      getJson<Envelope<CompetitionSummary[]>>("/competitions", {
+        tracked: tracked === undefined ? undefined : String(tracked),
+        limit: 200,
+        offset: offset || undefined,
+      });
+    const first = await page(0);
+    const data = [...first.data];
+    while (data.length < (first.meta.total ?? 0) && data.at(-1)?.is_tracked) {
+      const next = (await page(data.length)).data;
+      if (next.length === 0) break;
+      data.push(...next);
+    }
+    return { ...first, data };
+  },
   competition: (id: number | string) => getJson<Envelope<CompetitionDetail>>(`/competitions/${id}`),
   teams: (competitionId?: number, q?: string) =>
     getJson<Envelope<TeamSummary[]>>("/teams", { competition_id: competitionId, q, limit: 200 }),
@@ -836,11 +854,11 @@ export const v1 = {
     q: { season?: number; scope?: StatsScope; context?: StatsContext } = {},
   ) => getJson<Envelope<StatsProfile>>(`/teams/${id}/stats`, q),
   playerStats: (id: number | string, season?: number) =>
-    getJson<Envelope<StatsProfile>>(`/players/${id}/stats`, { season }),
+    getJson<Envelope<StatsProfile>>(`/players/${id}/stats`, { season }).then(keeperFiguresHeld),
   compareTeams: (a: number, b: number, q: { scope?: StatsScope; context?: StatsContext } = {}) =>
     getJson<Envelope<StatsProfile>>("/stats/compare/teams", { a, b, ...q }),
   comparePlayers: (a: number, b: number) =>
-    getJson<Envelope<StatsProfile>>("/stats/compare/players", { a, b }),
+    getJson<Envelope<StatsProfile>>("/stats/compare/players", { a, b }).then(keeperFiguresHeld),
   matchStatsPreview: (id: number | string, scope?: StatsScope) =>
     getJson<Envelope<StatsProfile>>(`/matches/${id}/stats-preview`, { scope }),
   /** C-14: the three marks of every price in force; the owner reads the private projection (models in calibration). */
@@ -854,6 +872,17 @@ export const v1 = {
   /** PM-10-03: the statistics of a match by half. 404 while FBI_MATCH_HALVES is off. */
   matchPeriodStats: (id: number | string) =>
     getJson<Envelope<MatchPeriodStats>>(`/matches/${id}/period-stats`),
+  /** BE-122 (PM-08-02): the block «Árbitro designado». 404 while FBI_REFEREE_BLOCK is off; `not_available` when nothing may be drawn. */
+  matchReferee: (id: number | string) =>
+    getJson<Envelope<RefereeBlockOut>>(`/matches/${id}/referee`),
+  /** BE-123 (PM-08-05): the difficulty of a team's coming matches. 404 while FBI_SCHEDULE_DIFFICULTY is off; `not_available` without a rated rival. */
+  teamScheduleDifficulty: (id: number | string) =>
+    getJson<Envelope<ScheduleDifficultyOut>>(`/teams/${id}/schedule-difficulty`),
+  /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */
+  competitionExpectedTable: (id: number | string, season?: number) =>
+    getJson<Envelope<ExpectedTableOut>>(
+      `/competitions/${id}/expected-table${season === undefined ? "" : `?season=${season}`}`,
+    ),
   /** C-16, private: the matrix of every graded competition and the last week of changes and shadow discrepancies. */
   adminAvailabilityMatrix: () =>
     getJson<Envelope<AvailabilityPrivate>>("/admin/availability/matrix"),
@@ -972,6 +1001,15 @@ export const v1 = {
       limit: q.limit ?? 100,
     }),
   player: (id: number | string) => getJson<Envelope<PlayerDetail | null>>(`/players/${id}`),
+  /** BE-126: his matches of one competition season, sheet by sheet, and their sums. 404 while FBI_PROFILES is off. */
+  playerMatches: (id: number | string, competitionId?: number, season?: number) =>
+    getJson<Envelope<PlayerMatchesOut>>(`/players/${id}/matches`, {
+      competition_id: competitionId,
+      season,
+    }),
+  /** BE-133: his latest `limit` matches of every competition (1 to 20). Before BE-133 the API ignores `scope`. */
+  playerMatchesAll: (id: number | string, limit: number) =>
+    getJson<Envelope<PlayerMatchesOut>>(`/players/${id}/matches`, { scope: "all", limit }),
   /** Referees as people (plan F3): the list, the queue of doubts, one person and the decisions on them. */
   referees: (q: { q?: string | undefined; limit?: number; offset?: number } = {}) =>
     getJson<Envelope<RefereeList>>("/admin/referees", {

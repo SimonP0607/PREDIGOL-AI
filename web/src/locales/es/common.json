@@ -74,7 +74,9 @@
   },
   "source": {
     "shadowPreview": "Modo de evaluación: modelos que todavía no han superado al mercado. No es una recomendación.",
-    "shadowPreviewShort": "MODO EVALUACIÓN"
+    "shadowPreviewShort": "MODO EVALUACIÓN",
+    "shadowToggle": "Modo de evaluación (solo admin)",
+    "shadowToggleHelp": "Muestra los registros de evaluación, armados con picks de modelos que no han superado al mercado. Nunca es lo que ve un USER."
   },
   "minute": "{minute}'",
   "minutesShort": "{count} min",
@@ -150,5 +152,12 @@
     "reset": "Borrar filtros",
     "show": "Ver resultados"
   },
-  "whyNoStatistics": "Datos insuficientes para explicar esta selección."
+  "whyNoStatistics": "Datos insuficientes para explicar esta selección.",
+  "position": {
+    "goalkeeper": "Portero",
+    "defender": "Defensa",
+    "midfielder": "Centrocampista",
+    "attacker": "Delantero"
+  },
+  "breadcrumb": "Ruta de navegación"
 }

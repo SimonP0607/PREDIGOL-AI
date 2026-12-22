@@ -19,6 +19,7 @@ describe("what a Spanish reader types", () => {
     ["Países Bajos", "Netherlands"],
     ["Escocia", "Scotland"],
     ["Irlanda del Norte", "Northern Ireland"],
+    ["Costa de Marfil", "Ivory Coast"],
   ];
   for (const [typed, english] of cases)
     test(`«${typed}» also searches «${english}»`, () => {

@@ -1,6 +1,7 @@
-"""IA-149 (plan PM, PM-03-09): the regulations of the Torneo (Primera B, 240) and the Copa (241) 2026 coded IN SHADOW - the files
-validate and carry the PDF's SHA-256, ``rules_for`` keeps answering «reglamento no codificado» (``pending_review``) to every
-reader, and only the read-only shadow tools see them."""
+"""IA-149 (plan PM, PM-03-09): the regulations of the Torneo (Primera B, 240) and the Copa (241) 2026, coded in shadow on 20-nov-2026 - the
+files validate and carry the PDF's SHA-256. IA-395: the owner signed their cotejo on 15-dec-2026 («Colombia B y Copa Colombia: FIRMO el cotejo
+de sus reglamentos», backend/docs/owner/IA_149_COTEJO_REGLAMENTOS_COPA_TORNEO_2026.md, §5): both files are CODED, ``rules_for`` answers them to
+every reader, the scenarios and the profiles read them, and ``ia_rules load`` records them. The schema's shadow state stays, for the next one."""
 
 from __future__ import annotations
 
@@ -18,27 +19,30 @@ TORNEO, COPA = 240, 241
 
 # The provider's round labels of season 2026 in production (core.fixtures, read-only, 20-nov-2026 21:09 UTC).
 LABELS_240 = ["Apertura - 1", "Apertura - 15", "Apertura Quadrangular - 1", "Apertura Quadrangular - 6", "Apertura - Final",
-              "Clausura - 1", "Clausura - 15", "Clausura - Quadrangular - 1", "Clausura - Quadrangular - 6"]
+              "Clausura - 1", "Clausura - 15", "Clausura - Quadrangular - 1", "Clausura - Quadrangular - 6",
+              "Final", "Clausura - Final"]  # IA-492: the final of tournament II and the Repechaje, as the provider files them
 LABELS_241 = ["Group Stage - 1", "Group Stage - 5", "Play-offs", "Round of 16", "Quarter-finals", "Semi-finals"]
 
 
-def _shadow(league: int) -> rl.Coded:
-    answer = rl.rules_for(league, 2026, include_shadow=True)
+def _coded(league: int) -> rl.Coded:
+    answer = rl.rules_for(league, 2026)
     assert isinstance(answer, rl.Coded)
     return answer
 
 
-# ── what a reader gets: nothing new ─────────────────────────────────────────
+# ── what a reader gets since the owner's cotejo (IA-395) ────────────────────
 
 
 @pytest.mark.parametrize("league", [TORNEO, COPA])
-def test_a_reader_still_gets_reglamento_no_codificado_pending_the_cotejo(league: int) -> None:
-    answer = rl.rules_for(league, 2026)
-    assert isinstance(answer, rl.NotCoded)
-    assert answer.status == "reglamento_no_codificado" and answer.reason == "pending_review"
-    assert "cotejo" in answer.detail.lower() and "IA_149_COTEJO" in answer.detail
+def test_a_reader_gets_the_coded_regulation_since_the_owners_cotejo(league: int) -> None:
+    answer = _coded(league)
+    assert answer.rules.state == "coded" and answer.rules.pending is None
+    assert answer.as_json()["status"] == "coded"
     entry = rl.library().coverage.entry(league)
-    assert entry is not None and entry.status == "not_coded" and entry.reason == "pending_review"
+    assert entry is not None and entry.status == "coded" and entry.reason is None
+    assert entry.detail is not None and "15-dec-2026" in entry.detail and "IA-395" in entry.detail
+    assert rl.rules_for(league, 2025) != answer, "only the season the regulation covers"
+    assert isinstance(rl.rules_for(league, 2027), rl.NotCoded), "2027 has no regulation read yet"
 
 
 def test_a_coded_answer_of_another_competition_is_unchanged() -> None:
@@ -47,39 +51,41 @@ def test_a_coded_answer_of_another_competition_is_unchanged() -> None:
     assert set(answer.as_json()) == {"status", "league_id", "season", "version", "file", "sha256", "gaps", "reader"}
 
 
-def test_nothing_the_scenarios_or_the_profiles_read_is_coded_for_them() -> None:
+IN_SHADOW = {714, 887}
+"""IA-489 (21-dic-2026): rules coded in shadow until their computed table matches the official one (a sanction not read, a tie-break order
+during the season not written, a table not compared). IA-492 made the fourteen of that day active; what is left is Egypt's second division,
+whose regulation was read in a scanned copy."""
+
+
+def test_the_scenarios_and_the_profiles_read_them_and_the_shadow_versions_are_known() -> None:
     lib = rl.library()
     coded = {f.rules.league_id for f in lib.files if f.rules.state == "coded"}  # scenario_store.live_seasons
-    assert TORNEO not in coded and COPA not in coded
-    assert rl.summary(lib)["shadow_versions"] == ["240 v1", "241 v1"]
-
-
-# ── what the shadow tools get ───────────────────────────────────────────────
+    assert TORNEO in coded and COPA in coded
+    shadow = {int(str(v).split()[0]) for v in rl.summary(lib)["shadow_versions"]}  # «136 v1»
+    assert TORNEO not in shadow and COPA not in shadow
+    assert shadow == IN_SHADOW
 
 
 @pytest.mark.parametrize(("league", "sha", "edition"), [
     (TORNEO, "abe959c6811bcc989b8ba97f09a3281864a50b8c19a864162c557b993c32d319", "V0 - 21/01/26"),
     (COPA, "ebfcac5d1de5f61a317304ac76a2fa78523b5ddce5a744ddcd740db2bf25b413", "V1 - 25/08/26"),
 ])
-def test_the_shadow_version_answers_with_the_pdf_fingerprint(league: int, sha: str, edition: str) -> None:
-    answer = _shadow(league)
-    out = answer.as_json()
-    assert out["status"] == "coded" and out["state"] == "shadow" and "cotejo" in out["pending"].lower()
-    source = answer.rules.sources[0]
+def test_the_coded_version_carries_the_pdf_fingerprint_the_owner_compared(league: int, sha: str, edition: str) -> None:
+    source = _coded(league).rules.sources[0]
     assert source.sha256 == sha and source.edition == edition
     assert source.url.startswith("https://dimayor.com.co/wp-content/uploads/2026/")
 
 
 def test_every_label_of_2026_falls_in_exactly_one_phase() -> None:
     for league, labels in ((TORNEO, LABELS_240), (COPA, LABELS_241)):
-        rules = _shadow(league).rules
+        rules = _coded(league).rules
         for label in labels:
             owners = [(t.key, p.key) for t, p in rules.phases() if p.covers(label)]
             assert len(owners) == 1, (league, label, owners)
 
 
 def test_torneo_has_the_two_spellings_of_the_cuadrangulares_and_its_tables() -> None:
-    rules = _shadow(TORNEO).rules
+    rules = _coded(TORNEO).rules
     first = rules.phase_of_round("Apertura Quadrangular - 3")
     second = rules.phase_of_round("Clausura - Quadrangular - 3")
     assert first is not None and second is not None
@@ -93,7 +99,7 @@ def test_torneo_has_the_two_spellings_of_the_cuadrangulares_and_its_tables() -> 
 
 
 def test_copa_v1_plays_the_round_of_16_and_the_quarter_finals_in_one_match() -> None:
-    rules = _shadow(COPA).rules
+    rules = _coded(COPA).rules
     legs = {p.key: (p.knockout.legs, p.knockout.level) for _t, p in rules.phases() if p.knockout is not None}
     assert legs == {
         "fase_1b": (2, ("points_over_legs", "aggregate", "penalties")),
@@ -108,8 +114,8 @@ def test_copa_v1_plays_the_round_of_16_and_the_quarter_finals_in_one_match() -> 
     assert rules.gap("continental") is not None  # art. 18 stays the 239 file's cup_winner slot
 
 
-def test_the_season_tables_compute_from_the_shadow_file() -> None:
-    rules = _shadow(TORNEO).rules
+def test_the_season_tables_compute_from_the_coded_file() -> None:
+    rules = _coded(TORNEO).rules
     final = [st.Match(2026, 1, "Apertura - Final", "FT", 10, 20, 2, 3),
              st.Match(2026, 2, "Apertura - Final", "FT", 20, 10, 1, 1)]
     reading = st.compute(rules, 2026, final)
@@ -181,19 +187,16 @@ def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, dict[str,
     return code, json.loads(capsys.readouterr().out)
 
 
-def test_show_needs_shadow_to_answer_the_shadow_version(capsys: pytest.CaptureFixture[str]) -> None:
+def test_show_answers_the_coded_version_to_anyone(capsys: pytest.CaptureFixture[str]) -> None:
     code, out = _run(capsys, "show", "--league", "241", "--season", "2026")
-    assert code == 0 and out["status"] == "reglamento_no_codificado" and out["reason"] == "pending_review"
-    code, out = _run(capsys, "show", "--league", "241", "--season", "2026", "--shadow")
-    assert code == 0 and out["status"] == "coded" and out["state"] == "shadow"
+    assert code == 0 and out["status"] == "coded"
     assert out["rules"]["sources"][0]["sha256"].startswith("ebfcac5d")  # type: ignore[index]
 
 
-def test_load_never_records_a_shadow_version(capsys: pytest.CaptureFixture[str]) -> None:
+def test_load_records_both_versions_and_has_no_shadow_left(capsys: pytest.CaptureFixture[str]) -> None:
     code, out = _run(capsys, "load", "--dry-run")
     assert code == 0
     planned = out["planned"]
-    assert isinstance(planned, list) and {p["league_id"] for p in planned}.isdisjoint({TORNEO, COPA})
-    assert out["shadow_not_recorded"] == [
-        {"league_id": 240, "version": 1, "file": "240_primera_b_colombia/v1.yaml"},
-        {"league_id": 241, "version": 1, "file": "241_copa_colombia/v1.yaml"}]
+    assert isinstance(planned, list) and {TORNEO, COPA} <= {p["league_id"] for p in planned}
+    shadow = out["shadow_not_recorded"]
+    assert isinstance(shadow, list) and {int(str(x["league_id"] if isinstance(x, dict) else str(x).split()[0])) for x in shadow} == IN_SHADOW

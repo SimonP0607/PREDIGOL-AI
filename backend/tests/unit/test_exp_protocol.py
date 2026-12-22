@@ -21,6 +21,9 @@ PINNED = {
     "EXP-E6": "8662b15c2797d0bf52e612147d961acd321e1b3eedfe7c10de5318fbe5f38eb4",
     "EXP-E7": "50641854352c0d59003fedd195724d838a7518b1dccaa0dc322acf5ee5035529",
     "EXP-E8": "f4943f75138ed58868c44db9bd990e7ffe61a12f36003a3a378ff33c89af8fac",
+    "EXP-E9": "4f8a99238578453479aab5a3ca361f0686ef1baa0e4e9d7f301500a306c31f3e",
+    "EXP-E10": "b09958df427276f42559c2050a4d799a6e0b47d2ee36d98dab128dced3ba7a66",
+    "EXP-E11": "ad8797dcff408a5924c8017000bb9fb0763eeac05b56bf46cc10bf05489fb252",
 }
 """Frozen: changing a registered protocol is a new version with its own PR, never an edit of these lines to make a test pass."""
 
@@ -36,7 +39,7 @@ def _series(n_days: int, per_day: int, mean: float, spread: float, seed: int) ->
     return values, days
 
 
-def test_the_eight_are_registered_with_their_pinned_fingerprints() -> None:
+def test_the_protocols_are_registered_with_their_pinned_fingerprints() -> None:
     assert set(ep.EXPERIMENTS) == set(PINNED)
     for key, expected in PINNED.items():
         assert proto.fingerprint(ep.EXPERIMENTS[key]) == expected, f"{key} changed: it is a new version, not an edit"
@@ -44,7 +47,8 @@ def test_the_eight_are_registered_with_their_pinned_fingerprints() -> None:
 
 def test_every_protocol_is_complete_dated_and_findable() -> None:
     for key, p in ep.EXPERIMENTS.items():
-        assert p.key == key and p.registered_on == ep.SIGNATURE and p.version.endswith("-v1")
+        signed = ep.SIGNATURE_TRIAGE if key in ep.TESTS else ep.SIGNATURE
+        assert p.key == key and p.registered_on == signed and p.version.endswith("-v1")
         for f in dataclasses.fields(p):
             value = getattr(p, f.name)
             if f.name == "secondary":  # a protocol may fix no secondary reading
@@ -56,9 +60,9 @@ def test_every_protocol_is_complete_dated_and_findable() -> None:
 
 def test_an_experiment_without_protocol_is_refused() -> None:
     with pytest.raises(LookupError):
-        proto.require("EXP-E9")
+        proto.require("EXP-E12")
     with pytest.raises(ep.ProtocolRefusedError):
-        ep.admit("EXP-E9", claimed_fingerprint="x", computed_at=datetime(2026, 12, 1, tzinfo=UTC))
+        ep.admit("EXP-E12", claimed_fingerprint="x", computed_at=datetime(2026, 12, 1, tzinfo=UTC))
 
 
 def test_a_verdict_must_carry_the_fingerprint_and_come_after_the_signature() -> None:
@@ -175,3 +179,61 @@ def test_the_module_touches_no_database_clock_or_model() -> None:
     src = inspect.getsource(ep)
     for forbidden in ("psycopg", "sqlalchemy", "datetime.now", "utcnow", "import numpy"):
         assert forbidden not in src
+
+
+# ── IA-399: the three protocols of the owner's triage of 15-dec-2026 ─────────────────────────────────────────────────────────────────────────
+
+AI_TITLES = {
+    "ai:f57ad5f5a74e69699ca3a6ad": "Las señales de rumor/mercado en contra sobrepenalizan picks del modelo con CLV positivo",
+    "ai:485bcb5f89c0c1013829f3b2": "Las ausencias no reportadas de titulares como feature de alineación",
+    "ai:442fea6041495ecbffadd429": "Calibrar a la baja las probabilidades Under/BTTS No del modelo cuando divergen mucho del cierre",
+}
+"""The three hypotheses the AI proposed that the triage sent to experiment, by the key ``evolution.propose`` gives them (sha256 of the folded title)."""
+
+
+def test_the_triage_protocols_are_signed_after_the_eight_and_name_what_they_answer() -> None:
+    import hashlib
+
+    assert ep.SIGNATURE_TRIAGE > ep.SIGNATURE
+    assert set(ep.TESTS) == {"EXP-E9", "EXP-E10", "EXP-E11"} and set(ep.TESTS) <= set(ep.EXPERIMENTS)
+    keys = [k for ks in ep.TESTS.values() for k in ks]
+    assert len(keys) == len(set(keys)) == 9, "each accepted hypothesis is answered by one protocol"
+    for key, title in AI_TITLES.items():
+        assert key == "ai:" + hashlib.sha256(" ".join(title.lower().split()).encode()).hexdigest()[:24]
+        assert key in keys
+    signals = [k.removeprefix("pattern:signal:") for k in ep.TESTS["EXP-E9"] if k.startswith("pattern:signal:")]
+    assert len(signals) == len(ep.E9.segments) == 6 <= ep.MAX_SEGMENTS
+    assert all(code in segment for code, segment in zip(signals, ep.E9.segments, strict=True)), "the segments are the signals, in order"
+    assert ep.protocol_for("pattern:signal:rumour_against") == "EXP-E9" and ep.protocol_for("ai:485bcb5f89c0c1013829f3b2") == "EXP-E10"
+    assert ep.protocol_for("pattern:signal:kickoff_changed") is None and ep.protocol_for(None) is None
+
+
+def test_the_cycle_monitor_queues_exactly_the_hypotheses_the_protocols_answer() -> None:
+    from fbi.ops import freshness
+
+    assert {k for ks in ep.TESTS.values() for k in ks} == freshness.QUEUED
+
+
+def test_the_triage_thresholds_are_the_ones_their_protocols_write() -> None:
+    assert ep.THRESHOLDS["EXP-E9"] == {"success_below": 0.0, "abandon_at_or_above": -0.005, "n_required": 200}
+    assert ep.THRESHOLDS["EXP-E10"] == {"success_below": -0.002, "abandon_at_or_above": 0.0, "n_required": 300}
+    assert ep.THRESHOLDS["EXP-E11"] == {"success_below": -0.005, "abandon_at_or_above": 0.0, "n_required": 150}
+    assert "200 selecciones" in ep.E9.pass_rule and "por debajo de 0" in ep.E9.pass_rule and "-0,005" in ep.E9.reject_rule
+    assert "300" in ep.E10.pass_rule and "-0,002" in ep.E10.pass_rule and "en 0 o por encima" in ep.E10.reject_rule
+    assert "150" in ep.E11.pass_rule and "-0,005" in ep.E11.pass_rule and "en 0 o por encima" in ep.E11.reject_rule
+    assert "56 días" in ep.E9.min_sample and "1.500" in ep.E10.min_sample and "150" in ep.E11.min_sample
+
+
+def test_a_triage_verdict_before_its_own_signature_is_refused() -> None:
+    with pytest.raises(ep.ProtocolRefusedError, match="anterior a la firma"):
+        ep.admit("EXP-E9", claimed_fingerprint=PINNED["EXP-E9"], computed_at=datetime(2026, 12, 15, 23, tzinfo=UTC))
+    assert ep.admit("EXP-E9", claimed_fingerprint=PINNED["EXP-E9"], computed_at=datetime(2026, 12, 16, tzinfo=UTC)).key == "EXP-E9"
+
+
+def test_the_e9_verdict_reads_a_small_worsening_as_abandonment_and_a_clear_one_as_success() -> None:
+    small, days = _series(56, 5, -0.001, 0.01, seed=1)
+    assert ep.difference_verdict(small, days, **ep.THRESHOLDS["EXP-E9"], seed=7).verdict == "abandono"
+    clear, days = _series(56, 5, -0.03, 0.01, seed=2)
+    assert ep.difference_verdict(clear, days, **ep.THRESHOLDS["EXP-E9"], seed=7, adjusted_p=0.001).verdict == "exito"
+    few, days = _series(10, 5, -0.03, 0.01, seed=3)
+    assert ep.difference_verdict(few, days, **ep.THRESHOLDS["EXP-E9"], seed=7).verdict == "insuficiente"

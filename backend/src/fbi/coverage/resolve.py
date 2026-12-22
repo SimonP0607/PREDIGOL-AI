@@ -10,7 +10,7 @@ own. Nothing is decided here that a module does not already decide: every state 
  1    ``exists``                the match's facts (``analytics.coverage_fixture_facts``) or the season's cell: the datum or price arrived
  2    ``coverage_ok``           the season's cell (``analytics.coverage_cells`` / ``analytics.market_availability``) is B or more
  3    ``price_in_force``        the prices in force (``fbi.market.in_force.book``, the Mercados tab's and Mi parlay's reading): at
-                                least ``MIN_BOOKS`` houses price one selection now
+                                least ``PARLAY_MIN_BOOKS`` houses (one, since 21-dic-2026) price one selection now
  4    ``prob_computed``         a forecast of the model is stored for the match and market (``models.predictions``,
                                 ``models.match_forecasts``)
  5    ``prob_authorised``       the catalogue holds the market ``evaluable`` (a validated calibrator) and readers may see the forecast
@@ -23,7 +23,8 @@ own. Nothing is decided here that a module does not already decide: every state 
                                 (``fbi.market.settle_coverage``, Mi parlay's own test)
  7    ``modules``               Mi parlay: the verdict of every selection exactly as ``fbi.userdata.records.validate_parlay`` gives
                                 it for one leg (``fbi.market.eligibility.verdict`` is CALLED, never rewritten); Picks: only an
-                                ``evaluable`` market with a forecast; Cuotas: a price in force
+                                ``evaluable`` market with a forecast; Cuotas: a price of one house or more
+                                (the owner, 21-dic-2026: the houses compare, they never decide what is shown)
 ====  ========================  ==============================================================================================
 
 The states of a match are never stored: ``load`` reads what they rest on (one read of each table per match) and ``resolve`` is pure. The
@@ -50,7 +51,7 @@ from psycopg.rows import dict_row
 
 from fbi.coverage import levels
 from fbi.coverage.job import PHASE_ALL, cup_phases
-from fbi.market.eligibility import MIN_BOOKS, spec_for_key, verdict
+from fbi.market.eligibility import PARLAY_MIN_BOOKS, spec_for_key, verdict
 from fbi.market.in_force import book, implied, key_of, unify
 from fbi.market.rules import Rule, rule_for
 from fbi.market.settle_coverage import SCORE_FAMILIES, SeasonCoverage
@@ -331,7 +332,7 @@ def _market(inputs: MatchInputs, key: str, quotes: Sequence[CurrentQuote], selec
     for q in quotes:
         books_of[(q.selection, q.line)].add(q.bookmaker_id)
     most = max((len(b) for b in books_of.values()), default=0)
-    in_force = most >= MIN_BOOKS
+    in_force = most >= PARLAY_MIN_BOOKS
     state = inputs.state_of(spec.bet_id) if (spec is not None and inputs.state_of) else None
     rule = rule_for(spec) if spec is not None else None
     settleable = rule is not None and _covered(inputs, rule)
@@ -351,7 +352,10 @@ def _market(inputs: MatchInputs, key: str, quotes: Sequence[CurrentQuote], selec
         False, refusals.most_common(1)[0][0] if refusals else "market_not_priced")
     picks = (ModuleVerdict(True) if state == "evaluable" and computed
              else ModuleVerdict(False, "MERCADO_NO_EVALUABLE" if state != "evaluable" else "SIN_PROBABILIDAD"))
-    cuotas = ModuleVerdict(True) if in_force else ModuleVerdict(False, "menos_de_3_casas" if quotes else "sin_precio")
+    # Decisión del dueño del 21-dic-2026 (BE-134): Cuotas shows a price from the first house that publishes it, in every market and
+    # always; the other houses are for comparing which one pays best, never a condition to show it. Mi parlay too since BE-135
+    # (one house, ``fbi.market.eligibility.PARLAY_MIN_BOOKS``); the fair price keeps its own 3 houses (IA-232).
+    cuotas = ModuleVerdict(True) if quotes else ModuleVerdict(False, "sin_precio")
     exists = bool(quotes) or bool(cell and cell.k > 0)
     reason = None
     if rule is None:

@@ -6,7 +6,7 @@
  * users.
  */
 import type { ReactNode } from "react";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/intel";
 import { Panel, WarningBanner } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { TD, TH, THead, TRow, TableShell } from "@/components/primitives/DataTable";

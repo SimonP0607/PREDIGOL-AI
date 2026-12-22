@@ -17,6 +17,7 @@ import {
   cellUnavailable,
   firstFailingStep,
   groupUnavailable,
+  inSentence,
   marketSteps,
   marketUnavailable,
   moduleKind,
@@ -210,5 +211,27 @@ describe("one note per screen", () => {
       ["en_revision", ["córners"]],
     ]);
     expect(groupUnavailable([{ subject: "goles", state: null }])).toEqual([]);
+  });
+});
+
+describe("a label inside a sentence (UX-323)", () => {
+  test("a capitalised word goes to lower case, as lámina I12 writes it", () => {
+    expect(inSentence("Árbitro")).toBe("árbitro");
+    expect(inSentence("Tarjetas")).toBe("tarjetas");
+    expect(inSentence("Goles evitados")).toBe("goles evitados");
+    expect(inSentence("Estadísticas de jugador")).toBe("estadísticas de jugador");
+    expect(inSentence("Line-ups")).toBe("line-ups");
+    // o23 (19-dic): a title with a slash is one label, «más/menos», not «más/Menos»
+    expect(inSentence("Más/Menos goles · Visitante")).toBe("más/menos goles · Visitante");
+    expect(inSentence("Tarjetas: más/menos")).toBe("tarjetas: más/menos");
+  });
+
+  test("an acronym, a figure or an initial keeps its case", () => {
+    expect(inSentence("xG del proveedor")).toBe("xG del proveedor");
+    expect(inSentence("BTTS")).toBe("BTTS");
+    expect(inSentence("1X2")).toBe("1X2");
+    expect(inSentence("D. Carvajal")).toBe("D. Carvajal");
+    expect(inSentence("")).toBe("");
+    expect(inSentence("A")).toBe("A");
   });
 });

@@ -5,12 +5,13 @@ one append-only table and nothing else. The database side is exercised in ``test
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import math
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -19,6 +20,7 @@ from fbi.competitions import rules as rl
 from fbi.competitions import scenario_compare as cmp
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
+from fbi.competitions.season_tables import load_decisions
 
 ROOT = Path(__file__).resolve().parents[2]
 AT = datetime(2026, 11, 16, 12, tzinfo=UTC)
@@ -94,6 +96,63 @@ def test_the_input_hash_changes_with_any_input() -> None:
     assert base not in changed and len(set(changed)) == len(changed)
 
 
+def _season(monkeypatch: pytest.MonkeyPatch, *, spec: store.GoalSpec | None) -> None:
+    """Croatia's league 2026/27, ten clubs four times against each other, with its last round to play, read from no database."""
+    fixtures: list[sc.Fixture] = []
+    for rnd in range(36):
+        order = [1, *(2 + (k + rnd) % 9 for k in range(9))]
+        for i in range(5):
+            h, a = order[i], order[9 - i]
+            h, a = (h, a) if (rnd // 9 + i) % 2 == 0 else (a, h)
+            n = len(fixtures) + 1
+            fixtures.append(sc.Fixture(n, f"Regular Season - {rnd + 1}", h, a, *((n * 7 % 4, n * 5 % 3) if rnd < 35 else ())))
+    kickoffs = {f.id: AT + timedelta(days=-7 if f.played else 3) for f in fixtures}
+    monkeypatch.setattr(store, "season_inputs", lambda *_: store.SeasonInputs(77, 5, fixtures, kickoffs, {}))
+    monkeypatch.setattr(store, "promoted_spec", lambda _: spec)
+    monkeypatch.setattr(store, "history", lambda *_: [*_history(), store.Played(AT - timedelta(hours=1), 1, 2, 9, 0)])
+    monkeypatch.setattr(store, "sanctions", lambda *_: {"season.league": {3: -4}})
+
+
+@pytest.mark.parametrize(("spec", "simulate"), [(SPEC, True), (None, True), (SPEC, False)])
+def test_the_hash_is_known_before_anything_is_computed(monkeypatch: pytest.MonkeyPatch, spec: store.GoalSpec | None, simulate: bool) -> None:
+    """IA-501: the hash of what is read is the one the reading had when it was taken after the fit."""
+    _season(monkeypatch, spec=spec)
+    prepared = store.prepare(None, 210, 2026, at=AT, sims=20, simulate=simulate)  # type: ignore[arg-type]
+    assert prepared is not None and len(prepared.focus) == 5
+    reading = store.compute(prepared)
+    assert (reading["model"]["model"], reading["competition_season_id"]) == ("dixon_coles" if spec and simulate else None, 77)
+    assert reading["input_hash"] == prepared.hash == store.input_hash(
+        prepared.answer, prepared.inputs.fixtures, {}, reading["model"], sims=20, seed=sc.DEFAULT_SEED, focus=prepared.focus,
+        docked=prepared.docked)
+    assert reading["input_hash"] == store.read_season(None, 210, 2026, at=AT, sims=20, simulate=simulate)["input_hash"]  # type: ignore[arg-type, index]
+
+
+class _Conn:
+    """A connection that only opens the transaction of a season."""
+
+    def transaction(self) -> contextlib.AbstractContextManager[None]:
+        return contextlib.nullcontext()
+
+
+def test_a_season_whose_inputs_did_not_change_is_not_computed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-501: 86 of the 109 seasons of 22-dec-2026 were proved again to find that nothing had changed."""
+    _season(monkeypatch, spec=None)
+    monkeypatch.setenv(store.SWITCH, "shadow")
+    monkeypatch.setattr(store, "live_seasons", lambda *_: [(210, 2026)])
+    kept: list[str] = []
+    monkeypatch.setattr(store, "newest_hash", lambda *_: kept[-1] if kept else None)
+    monkeypatch.setattr(store, "write", lambda _, reading, **__: kept.append(reading["input_hash"]))
+    first = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
+    assert (first["seasons"], first["written"], first["unchanged"], first["errors"]) == (1, 1, 0, [])
+
+    def never(_: store.Prepared) -> dict[str, Any]:
+        raise AssertionError("computed again")
+
+    monkeypatch.setattr(store, "compute", never)
+    again = store.run_shadow(_Conn(), at=AT, sims=20)  # type: ignore[arg-type]
+    assert (again["seasons"], again["written"], again["unchanged"], again["errors"], len(kept)) == (1, 0, 1, [], 1)
+
+
 # ── against stakes-v5 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -103,6 +162,50 @@ def _reading(objectives: list[dict[str, Any]], *, fact: bool = False, gaps: tupl
             for o in objectives]
     return {"status": "ok", "rules": {"gaps": [{"topic": g} for g in gaps]}, "tables": [{"key": "t", "teams": [{"team": 7, "objetivos": rows}]}],
             "teams": {"7": {"demostrado": fact, "motivos": [] if fact else ["hueco_reglamento:continental"]}}}
+
+
+def test_the_sanctions_read_in_the_decisions_reach_the_tables_by_our_team_id() -> None:
+    """IA-492: Crystal Palace women, three points off since 23 November 2026 (decisions/2026.yaml of league 44)."""
+
+    class Cursor:
+        def __enter__(self) -> Cursor:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def execute(self, _sql: str, params: dict[str, object]) -> None:
+            assert params == {"cs": 9, "teams": [15409]}
+
+        def fetchall(self) -> list[tuple[int, int]]:
+            return [(15409, 77)]
+
+    class Connection:
+        def cursor(self, **_: object) -> Cursor:
+            return Cursor()
+
+    conn = cast(Any, Connection())
+    decided = min(a.decided_on for a in load_decisions(44)[2026].adjustments)
+    after = datetime(decided.year, decided.month, decided.day, 12, tzinfo=UTC)
+    assert store.sanctions(conn, 44, 2026, 9, after) == {"season.league": {77: -3}}
+    assert store.sanctions(conn, 44, 2026, 9, after - timedelta(days=1)) == {}, "not known yet on the eve"
+    assert store.sanctions(conn, 39, 2026, 9, after) == {}
+    answer = rl.rules_for(44, 2026)
+    plain = store.input_hash(answer, [], {}, {}, sims=1, seed=1, focus=())
+    assert plain == store.input_hash(answer, [], {}, {}, sims=1, seed=1, focus=(), docked={})
+    assert plain != store.input_hash(answer, [], {}, {}, sims=1, seed=1, focus=(), docked={"season.league": {77: -3}})
+
+
+def test_only_a_table_still_being_played_needs_the_goal_model() -> None:
+    """IA-492: a cup has no table to simulate, and fitting the model on the clubs of an FA Cup took minutes."""
+    cup = [sc.Fixture(1, "1st Round Qualifying", 1, 2, 1, 0), sc.Fixture(2, "2nd Round Qualifying", 1, 3)]
+    assert sc.to_simulate(rl.rules_for(45, 2026), cup) == set()
+    clubs = range(1, 21)
+    pairs = [(h, a) for h in clubs for a in clubs if h != a]
+    league = [sc.Fixture(i, "Regular Season - 1", h, a, *((1, 0) if i < 370 else ())) for i, (h, a) in enumerate(pairs, start=1)]
+    assert sc.to_simulate(rl.rules_for(39, 2026), league) == set(range(370, 381))
+    assert sc.to_simulate(rl.rules_for(39, 2026), league[:-1]) == set(), "a match missing from the calendar: nothing to simulate yet"
+    assert sc.to_simulate(rl.rules_for(281, 2026), league) == set()
 
 
 def test_settled_against_an_open_objective_is_a_contradiction() -> None:

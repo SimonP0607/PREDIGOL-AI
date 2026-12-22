@@ -1,0 +1,59 @@
+# Thai League 1 (provider league 296), season 2026/27 (provider key 2026). FA Thailand, Thai League 1 competition
+# regulations B.E. 2569/70, arts. 11-15, 17 and Appendix 1. Parameters only; the text is not reproduced.
+# IA-499 (22-dec-2026): what each place gives, in `provider_zones`.
+schema: competition-rules/1
+league_id: 296
+competition: Thai League 1
+country: Thailand
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: wrong
+  note: "The provider words the AFC places of the season before. For 2027/28 Thailand has three Elite places, one of them the FA Cup winner's (FA Thailand, 24-aug-2026), and one in the Champions League Two; how the federation shares the places of 2027/28 is not published (read 22-dec-2026): only the title and the relegation are told."
+  tables:
+    - {labels: ["*"], teams: 16, places: {"1": title, "14-16": relegation}}
+sources:
+  - publisher: Football Association of Thailand
+    title: Thai League 1 competition regulations B.E. 2569/70 (ระเบียบข้อบังคับว่าด้วยการจัดการแข่งขันกีฬาฟุตบอลลีกอาชีพรายการ ไทยลีก 1)
+    url: https://fathailand.org/uploads/download/36f8382579f05aecd4723bd7f0787fc2.pdf
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (labelled B.E. 2569/70 on fathailand.org/download; the PDF states no season)
+    articles: arts. 11, 12, 13, 14, 15, 17; Appendix 1
+    sha256: 5515e9ee290247360cc5db56bf24b3423633b984c9b7cf211160048b121d6256
+tournaments:
+  - key: season
+    name: Thai League 1
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "art. 13.2.3: mini-league among the tied clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 13.2.4: away goals do not count double"}
+            - h2h_goals_for
+            - {criterion: disciplinary_points, note: "art. 14: yellow 1, second yellow 3, direct red 3, yellow then direct red 4; fewest ranks higher"}
+          in_progress:
+            - goal_difference
+            - goals_for
+            - wins
+          h2h: {mode: once}
+          note: "Art. 13.2 applies at the end of the season, art. 13.3 to the table shown during it. Art. 13.2.7: once a criterion separates the clubs the following ones are not used. No criterion is given after disciplinary points."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: relegation, from: 14, to: 16, target: Thai League 2, note: "Art. 15.1. Art. 17.2.2: fewer go down if Thai League 2 cannot supply its promoted clubs; other cases are for FA Thailand."}
+gaps:
+  - topic: continental
+    reason: "AFC places are not fixed in the regulation. For 2027/28 the FA Cup winner has one of the three Elite places (FA Thailand, 24-aug-2026); which league places take the others is not published."
+  - topic: tiebreak
+    reason: "Neither art. 13.2 nor 13.3 says what happens when clubs are still level after the last criterion listed."
+  - topic: relegation
+    reason: "Arts. 15.3 and 17.2 let the number relegated change with the number of clubs or licences, decided by FA Thailand; such changes are not coded."

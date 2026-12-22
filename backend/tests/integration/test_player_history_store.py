@@ -841,6 +841,42 @@ def test_a_direct_call_for_caps_reads_the_crossed_sheets_of_its_own_matches_unle
     assert ph.wanted_caps(world.db, [], senior) == []
 
 
+# ── spells-v2: a match against the club he is at (BE-131) ─────────────────────────────────────────────────────────────────
+
+
+def test_a_match_against_his_own_club_on_the_wrong_side_opens_no_streak_there(world: World) -> None:
+    """Haaland's «Newcastle» (4-feb-2026): his squad sheet says City's bench, the statistics put him in Newcastle's block, and spells-v1
+    opened four days at Newcastle. With spells-v2 the match is City's; a man of the same match on his right side changes nothing."""
+    city, newcastle, villa = world.team("Manchester City", False), world.team("Newcastle", False), world.team("Aston Villa", False)
+    man, other = world.player(), world.player()
+    for n, (home, away) in enumerate(((city, villa), (villa, city)), start=1):
+        fid = world.fixture(home, away, n * 3)
+        world.lineup(fid, "home" if home == city else "away", [(man, True)])
+    wrong = world.fixture(city, newcastle, 10)
+    world.lineup(wrong, "home", [(man, False), (other, True)])
+    world.stats(wrong, "away", [(man, 0, True)])      # the statistics: in Newcastle's block
+    world.stats(wrong, "home", [(other, 90, False)])
+    after = world.fixture(villa, city, 14)
+    world.lineup(after, "away", [(man, True)])
+    ph.build(world.db, apply=True, sweep=True, now=T0 + timedelta(days=20))
+    rows = world.spells(man)
+    assert [(r[1], r[3], r[4], r[5], r[6]) for r in rows] == [(world.provider(city), d(3), None, "lineup", 4)]
+    assert world.one("SELECT version FROM core.player_spells WHERE provider_player_id = %s", man) == sp.VERSION
+
+
+def test_a_new_version_does_not_rewrite_the_streaks_it_does_not_change(world: World) -> None:
+    a, b = world.team("Alpha FC", False), world.team("Beta FC", False)
+    man = world.player()
+    world.lineup(world.fixture(a, b, 2), "home", [(man, True)])
+    world.db.execute("INSERT INTO core.player_spells (provider_player_id, ordinal, provider_team_id, team_name, valid_from, valid_to, source, "
+                     "matches, last_evidence, version, built_at) VALUES (%s, 0, %s, 'Alpha FC', %s, NULL, 'lineup', 1, %s, 'spells-v1', %s)",
+                     (man, world.provider(a), d(2), d(2), T0))
+    report = ph.build(world.db, apply=True, sweep=True, now=T0 + timedelta(days=10))
+    assert world.one("SELECT version FROM core.player_spells WHERE provider_player_id = %s", man) == "spells-v1"
+    assert world.one("SELECT built_at FROM core.player_spells WHERE provider_player_id = %s", man) == T0, "not re-dated"
+    assert report.players_changed == 0 or world.one("SELECT count(*) FROM core.player_spells WHERE provider_player_id = %s", man) == 1
+
+
 # ── the figures of the audit about the sides ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -968,9 +1004,10 @@ def test_a_squad_list_read_again_is_news_for_the_audit(world: World) -> None:
     assert stale["pass_would_write_news"] == NO_NEWS
 
 
-def test_the_audit_counts_the_sheets_that_look_crossed_by_the_history_month_by_month(world: World) -> None:
+def test_the_sheets_that_looked_crossed_by_the_history_are_now_their_clubs_and_the_figure_finds_none(world: World) -> None:
     """Plan F8.11 (decision 9): five men of one sheet whose only match for the club they are listed at was this one, against the club they
-    come back to, is the signature of a sheet filed under the wrong side - a figure, never a correction."""
+    come back to, was the signature of a sheet filed under the wrong side - a figure, until the owner decided (18-dic-2026, spells-v2) that
+    a match against the club a man is at is that club's. The stints are no longer written: one streak at A each, and the figure is 0."""
     a, b, c = world.team("Alpha FC", False), world.team("Beta FC", False), world.team("Gamma FC", False)
     five, four = [world.player() for _ in range(5)], [world.player() for _ in range(4)]
     for men in (five, four):
@@ -982,10 +1019,9 @@ def test_the_audit_counts_the_sheets_that_look_crossed_by_the_history_month_by_m
         world.lineup(world.fixture(a, c, 30), "home", [(m, True) for m in men])
     now = T0 + timedelta(days=40)
     ph.build(world.db, apply=True, sweep=True, now=now)
+    for man in (*five, *four):
+        assert [(r[1], r[3], r[4], r[6]) for r in world.spells(man)] == [(world.provider(a), d(20), None, 3)], "the match against A is A's"
     figure = ph.sheets_that_look_crossed(world.db, now=now)
-    month = (T0 + timedelta(days=25)).strftime("%Y-%m")
-    assert figure["min_men"] == 5 and figure["sheets"] == 1 and figure["matches"] == 1
-    assert figure["by_month"] == {month: {"sheets": 1, "matches": 1, "men": 5}}
-    assert ph.audit(world.db, now=now)["sheets_look_crossed"]["sheets"] == 1, "the audit carries the figure"
-    assert ph.broken_invariants(ph.audit(world.db, now=now)) == [], "and a figure is news, not a broken invariant"
-    assert ph.sheets_that_look_crossed(world.db, now=T0 + timedelta(days=300), days=30)["sheets"] == 0, "only the last days are looked at"
+    assert figure["min_men"] == 5 and figure["sheets"] == 0 and figure["matches"] == 0 and figure["by_month"] == {}
+    assert ph.audit(world.db, now=now)["sheets_look_crossed"]["sheets"] == 0, "the audit carries the figure"
+    assert ph.broken_invariants(ph.audit(world.db, now=now)) == []

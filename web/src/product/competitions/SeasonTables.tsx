@@ -21,6 +21,7 @@ import type {
   ZoneState,
 } from "@/lib/api/v1/types_season_tables";
 import { cn } from "@/lib/utils";
+import { averageText, noZoneWord, ZONE_WORD } from "./seasonZones";
 import { t } from "./text";
 
 const ZONE_TONE: Record<ZoneState, BadgeTone> = {
@@ -89,9 +90,8 @@ export function TeamCell({ team }: { team: SeasonTeam }) {
 function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
   const zone = zoneOf(table, row);
   if (!zone)
-    return (
-      <span className="text-caption text-subtle-foreground">{t("competitions.tables.noZone")}</span>
-    );
+    return <span className="text-caption text-subtle-foreground">{noZoneWord(table)}</span>;
+  const word = ZONE_WORD[zone.kind];
   return (
     <span title={zone.note ?? undefined}>
       {/* the cell is narrow on a phone: the badge wraps inside it instead of spilling out of the card (PM-14-11) */}
@@ -100,7 +100,7 @@ function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
         dot={false}
         className="h-auto min-h-6 max-w-full whitespace-normal rounded-lg py-0.5 leading-tight"
       >
-        {t(`competitions.tables.zone.${zone.kind === "relegation" ? "relegation" : "continental"}`)}
+        {word ? t(`competitions.tables.zone.${word}`) : (zone.target ?? zone.kind)}
         <span className="sr-only"> · {t(`competitions.tables.zoneState.${zone.state}`)}</span>
       </StatusBadge>
     </span>
@@ -115,8 +115,13 @@ function Rows({
   highlight?: ReadonlySet<number> | undefined;
 }) {
   const average = table.kind === "average";
-  return (
-    <table className="w-full table-fixed text-sm" data-testid={`season-table-${table.key}`}>
+  // with the average there are six columns: on a phone the table slides inside its box (at 390 the team kept 45 px and its
+  // name broke letter by letter, o24 on 19-dic)
+  const grid = (
+    <table
+      className={cn("w-full table-fixed text-sm", average && "min-w-[26rem]")}
+      data-testid={`season-table-${table.key}`}
+    >
       <caption className="sr-only">{table.name}</caption>
       <thead>
         <tr className="text-left text-caption text-subtle-foreground">
@@ -165,7 +170,9 @@ function Rows({
             </td>
             <td className="numeric py-2 text-right text-muted-foreground">{r.played}</td>
             <td className="numeric py-2 text-right font-semibold">{r.points}</td>
-            {average ? <td className="numeric py-2 text-right">{r.average_3_cut ?? "—"}</td> : null}
+            {average ? (
+              <td className="numeric py-2 text-right">{averageText(r.average_3_cut)}</td>
+            ) : null}
             <td className="py-2 pl-2">
               <ZoneTag table={table} row={r} />
             </td>
@@ -173,6 +180,13 @@ function Rows({
         ))}
       </tbody>
     </table>
+  );
+  return average ? (
+    <div className="-mx-1 overflow-x-auto px-1" data-testid="season-table-scroll">
+      {grid}
+    </div>
+  ) : (
+    grid
   );
 }
 

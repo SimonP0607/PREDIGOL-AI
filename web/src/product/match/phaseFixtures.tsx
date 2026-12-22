@@ -256,6 +256,8 @@ export function phaseCtx(phase: Phase, opts: FixtureOptions = {}): MatchCtx {
 export async function renderPage(
   node: ReactNode,
   seed?: (client: QueryClient) => void,
+  /** The address the page is at: its tab lives in the search. */
+  at = "/",
 ): Promise<string> {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, staleTime: Infinity } },
@@ -273,7 +275,7 @@ export async function renderPage(
         </QueryClientProvider>
       ),
     }),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    history: createMemoryHistory({ initialEntries: [at] }),
   });
   try {
     await router.load();

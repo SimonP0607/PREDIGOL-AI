@@ -49,10 +49,11 @@
     "when": "Suele publicarse {when}.",
     "existe": "El dato llegará cuando el proveedor lo publique.",
     "cobertura": "Esta competición aún no está medida; se mide cada noche.",
-    "cuota": "Todavía no hay una cuota vigente con al menos 3 casas. Aparecerá en Cuotas y en Mi parlay cuando la haya.",
+    "cuota": "Todavía no hay precio de ninguna casa. Aparecerá en Cuotas y en Mi parlay cuando lo haya.",
     "probabilidad": "PrediGol aún no calculó esta probabilidad. La cuota del mercado sigue valiendo.",
     "reglas": "Todavía no hay un precio que este módulo pueda usar. Lo demás del partido sigue valiendo.",
-    "group": "Aún no disponible: {subjects}. Llegará cuando se publique."
+    "group_one": "Aún no disponible: {subjects}. Llegará cuando se publique.",
+    "group_other": "Aún no disponibles: {subjects}. Llegarán cuando se publiquen."
   },
   "review": {
     "title": "Estamos revisando {subject}.",
@@ -77,8 +78,8 @@
     "lineups": "Alineaciones",
     "corners": "Córners",
     "yellow_cards": "Tarjetas amarillas",
-    "shots": "Remates",
-    "shots_on_target": "Remates a puerta",
+    "shots": "Tiros",
+    "shots_on_target": "Tiros a puerta",
     "fouls": "Faltas",
     "xg": "xG del proveedor",
     "player_stats": "Estadísticas de jugador",
@@ -92,7 +93,7 @@
     "goals_half": "Goles por mitad",
     "corners": "Córners",
     "cards": "Tarjetas",
-    "shots": "Remates",
+    "shots": "Tiros",
     "players": "Mercados de jugador"
   },
   "reason": {

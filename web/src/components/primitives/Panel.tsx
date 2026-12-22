@@ -20,14 +20,17 @@ export function Panel({
   return (
     <section className={cn("surface-panel flex flex-col overflow-hidden", className)}>
       {title ? (
-        <header className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3.5">
-          <div className="min-w-0">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 px-4 py-3.5">
+          {/* the title keeps its room: what does not fit beside it goes under it (a phone, a long label) */}
+          <div className="min-w-0 grow basis-44">
             <h2 className="text-title">{title}</h2>
             {subtitle ? (
               <p className="mt-0.5 text-caption text-muted-foreground">{subtitle}</p>
             ) : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+          {actions ? (
+            <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
         </header>
       ) : null}
       <div className={cn("min-w-0 flex-1", bodyClassName ?? "p-4")}>{children}</div>

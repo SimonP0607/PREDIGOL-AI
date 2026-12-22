@@ -11,7 +11,14 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { CalendarDays, ChevronRight, ListOrdered, ShieldCheck, Trophy } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  LineChart,
+  ListOrdered,
+  ShieldCheck,
+  Trophy,
+} from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { TeamName } from "@/components/football/Logos";
 import { LiveApiError } from "@/lib/api/v1/client";
@@ -23,7 +30,7 @@ import type {
   LeaderListName,
 } from "@/lib/api/v1/types_center";
 import type { MatchSummary } from "@/lib/api/v1/types";
-import { useAuth, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
+import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
 import { FullTable } from "@/product/shared/StandingsTable";
 import { countryLabel } from "@/product/matches/country";
@@ -31,7 +38,14 @@ import { CoverageChip, LevelBadge } from "@/product/shared/CoverageLevel";
 import { EntityHeader } from "@/product/shared/intelligence/Pieces";
 import { NotOffered } from "@/product/shared/Unavailable";
 import { leaderFigure } from "@/product/shared/reference";
-import { defaultSection, tableSections } from "@/product/shared/standings";
+import {
+  defaultSection,
+  hasCompleteSplits,
+  tableSections,
+  type Split,
+} from "@/product/shared/standings";
+import { roundLabel, stageLabel } from "@/product/shared/rounds";
+import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
   chosenTab,
@@ -41,11 +55,21 @@ import {
   type CompetitionTab,
 } from "./model";
 import { competitionApi } from "./api";
+import { ExpectedTableView } from "./ExpectedTableBlock";
+import { expectedToShow } from "./expectedModel";
+import { matchdayText } from "./matchday";
 import { SeasonTablesBlock } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
 import { t } from "./text";
 
 const NO_TEAMS: ReadonlySet<number> = new Set();
+
+const SPLITS: readonly Split[] = ["all", "home", "away"];
+
+/** A table's name for assistive technology, with the side it counts when it is not the whole table («Premier League · Local»). */
+function withSide(label: string, side: string | null): string {
+  return side ? `${label} · ${side}` : label;
+}
 
 function Block({
   title,
@@ -59,7 +83,7 @@ function Block({
   testId?: string;
 }) {
   return (
-    <Card className="space-y-3 p-4 sm:p-5" data-testid={testId}>
+    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
       <h2 className="flex items-center gap-2 text-subheading">
         {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
         {title}
@@ -71,13 +95,28 @@ function Block({
 
 // ── the tables ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function ProviderTables({ table }: { table: CompetitionTable }) {
+export function ProviderTables({
+  table,
+  matches = [],
+  initialSplit = "all",
+}: {
+  table: CompetitionTable;
+  /** The competition's latest matches, asked only when a table puts two groups together (IA-348): they tell the groups apart. */
+  matches?: readonly MatchSummary[];
+  /** The games shown first (the tests draw each choice); the reader then chooses. */
+  initialSplit?: Split;
+}) {
   const sections = tableSections(table);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [split, setSplit] = useState<Split>(initialSplit);
   const id = chosen ?? defaultSection(sections);
   const section = sections.find((s) => s.id === id) ?? sections[0];
   if (!section)
     return <p className="text-sm text-muted-foreground">{t("competitions.table.none")}</p>;
+  // UX-331 (PM-05-08, lámina I07 «Tablas»): «General · Local · Visitante», only when every row of the stage brings both sides
+  const sides = section.tables.every((tb) => hasCompleteSplits(tb.rows));
+  const shown: Split = sides ? split : "all";
+  const sideWord = shown === "all" ? null : t(`competitions.table.venue.${shown}`);
   return (
     <div className="space-y-3" data-testid="provider-tables">
       {sections.length > 1 ? (
@@ -91,27 +130,101 @@ export function ProviderTables({ table }: { table: CompetitionTable }) {
             testId="table-stages"
             options={sections.map((s) => ({
               value: s.id,
-              label: s.stage ?? s.tables[0]?.label ?? t("competitions.table.other"),
+              label: stageLabel(s.stage ?? s.tables[0]?.label ?? t("competitions.table.other")),
             }))}
           />
         </div>
       ) : null}
-      {section.tables.map((tb) => (
-        <div key={tb.key} className="space-y-1">
-          {section.tables.length > 1 ? (
-            <p className="text-caption font-medium text-muted-foreground">{tb.label}</p>
-          ) : null}
-          <FullTable rows={tb.rows} mine={NO_TEAMS} label={tb.label} />
-        </div>
-      ))}
+      {sides ? (
+        <Segmented<Split>
+          full
+          value={shown}
+          onChange={setSplit}
+          label={t("competitions.table.venue.label")}
+          testId="table-venue"
+          options={SPLITS.map((v) => ({ value: v, label: t(`competitions.table.venue.${v}`) }))}
+        />
+      ) : null}
+      {section.tables.map((tb) => {
+        // IA-348: the two cuadrangulares come as one table (ranks 1 to 4 twice); the stage's matches split it into its groups
+        const groups = splitGroups(tb.rows, tb.stage, matches);
+        // BE-121 (UX-330): «Jornada 17 de 38» in the table's head, only when the API sends it (the stage's whole calendar)
+        const matchday = matchdayText(tb.matchday);
+        const label = stageLabel(tb.label);
+        const head = section.tables.length > 1 ? label : null;
+        // UX-363: what each place gives, as a club's page and a match already mark it - by the season's rules when they were read
+        const reviewed = tb.zones_reviewed === true;
+        return (
+          <div key={tb.key} className="space-y-1">
+            {head || matchday ? (
+              <p className="text-caption font-medium text-muted-foreground">
+                {head}
+                {head && matchday ? " · " : null}
+                {matchday ? <span data-testid="table-matchday">{matchday}</span> : null}
+              </p>
+            ) : null}
+            {groups ? (
+              <div className="space-y-4" data-testid="table-groups">
+                <p className="text-caption text-muted-foreground">
+                  {t("competitions.table.groups", { count: groups.length })}
+                </p>
+                {groups.map((rows, i) => (
+                  <FullTable
+                    key={rows[0]?.team_id ?? i}
+                    rows={rows}
+                    split={shown}
+                    mine={NO_TEAMS}
+                    marks
+                    reviewed={reviewed}
+                    label={withSide(
+                      t("competitions.table.groupLabel", {
+                        table: label,
+                        n: i + 1,
+                        count: groups.length,
+                      }),
+                      sideWord,
+                    )}
+                  />
+                ))}
+              </div>
+            ) : (
+              <FullTable
+                rows={tb.rows}
+                split={shown}
+                mine={NO_TEAMS}
+                marks
+                reviewed={reviewed}
+                label={withSide(label, sideWord)}
+              />
+            )}
+          </div>
+        );
+      })}
+      {shown !== "all" ? (
+        <p className="text-caption text-muted-foreground" data-testid="table-venue-note">
+          {t(`competitions.table.venue.note.${shown}`)}
+        </p>
+      ) : null}
       <p className="text-caption text-subtle-foreground">{t("competitions.table.source")}</p>
     </div>
   );
 }
 
 function TableTab({ id, season }: { id: string; season: number | undefined }) {
-  const { competitionTables, whatIf } = usePmReaderSwitches();
+  const { competitionTables, whatIf, expectedTable } = usePmReaderSwitches();
   const standings = useQuery(live.standings(id));
+  // PM-09-06 (UX-333): the expected table of the season the provider's table shows, while FBI_EXPECTED_TABLE is on
+  const expected = useQuery({
+    ...live.competitionExpectedTable(id, standings.data?.data?.season),
+    enabled: expectedTable && !standings.isPending,
+  });
+  const xt = expectedTable ? expectedToShow(expected.data) : null;
+  // IA-348: only a table that puts two groups together needs the matches that tell them apart (the latest 100 of the competition)
+  const mixed = (standings.data?.data?.tables ?? []).some((tb) => mixedGroups(tb.rows));
+  const stageMatches = useQuery({
+    ...live.matches({ competition_id: Number(id), order: "desc", limit: 100 }),
+    enabled: mixed && Number.isFinite(Number(id)),
+  });
   const tables = useQuery({
     ...competitionApi.seasonTables(id, season),
     enabled: competitionTables,
@@ -139,13 +252,18 @@ function TableTab({ id, season }: { id: string; season: number | undefined }) {
         {standings.isPending ? (
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (
-          <ProviderTables table={standings.data.data} />
+          <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
         ) : (
           <p className="text-sm text-muted-foreground">
             {standings.data?.reason ?? t("competitions.table.none")}
           </p>
         )}
       </Block>
+      {xt ? (
+        <Block title={t("competitions.expected.title")} icon={<LineChart className="h-4 w-4" />}>
+          <ExpectedTableView data={xt} />
+        </Block>
+      ) : null}
     </div>
   );
 }
@@ -162,7 +280,9 @@ export function MatchItem({ m }: { m: MatchSummary }) {
     >
       <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
         {formatKickoff(m.kickoff_at)}
-        {m.round ? <span className="block truncate text-subtle-foreground">{m.round}</span> : null}
+        {m.round ? (
+          <span className="block text-subtle-foreground">{roundLabel(m.round)}</span>
+        ) : null}
       </span>
       <span className="min-w-0 flex-1 space-y-0.5 text-sm">
         <TeamName name={m.home.name} logo={m.home.logo_url} size={18} wrap />
@@ -216,7 +336,9 @@ function CalendarTab({ id, reference }: { id: number; reference: CompetitionRefe
       >
         {current.length > 0 ? (
           <p className="text-caption text-muted-foreground">
-            {t("competitions.calendar.current", { rounds: current.join(" · ") })}
+            {t("competitions.calendar.current", {
+              rounds: current.map((round) => roundLabel(round)).join(" · "),
+            })}
           </p>
         ) : null}
         <MatchList query={upcoming} empty={t("competitions.calendar.upcomingNone")} />
@@ -238,6 +360,8 @@ const LEADER_KINDS: readonly LeaderListName[] = [
 ];
 
 export function LeadersTab({ reference }: { reference: CompetitionReference }) {
+  // «Jugadores» (UX-339), with the shots, key passes, dribbles and rating PrediGol computes: one tap away while it is on
+  const { playersHub } = useUxFixSwitches();
   const lists = reference.leaders.status === "ok" ? reference.leaders.data : [];
   const kinds = LEADER_KINDS.filter((k) => lists.some((l) => l.kind === k && l.rows.length > 0));
   const [kind, setKind] = useState<LeaderListName | null>(null);
@@ -304,6 +428,17 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
         })}
       </ol>
       <p className="text-caption text-subtle-foreground">{t("competitions.leaders.source")}</p>
+      {playersHub ? (
+        <Link
+          to="/teams"
+          search={{ tab: "players", c: reference.competition_id } as never}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          data-testid="competition-leaders-hub"
+        >
+          {t("competitions.leaders.allPlayers")}
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </Link>
+      ) : null}
     </Block>
   );
 }

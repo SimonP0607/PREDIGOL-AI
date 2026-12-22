@@ -24,12 +24,19 @@ import "@/components/analytics/stats/readText";
 import "@/product/competitions/text";
 import "@/product/match/stats/matchvizText";
 import "@/product/teams/stats/playerText";
+import "@/product/teams/profileText";
+import "@/product/match/refereeBlockText";
+import "@/product/match/familyReaderText";
+import "@/product/teams/difficultyText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
 import "@/product/news/storyText";
 import "@/product/news/frontText";
 import "@/product/news/itemText";
 import "@/product/match/marketsV3Text";
+import "@/product/favorites/myBooksText";
+import "@/product/shared/matchSheetsText";
+import "@/product/players/hubText";
 
 /** Namespaces a reader's pages read: the first veto's list plus the ones it did not watch (AP-Q02). */
 const READER = [
@@ -61,6 +68,10 @@ const READER = [
   "readchart",
   "competitions",
   "players",
+  "playerprofile",
+  "refereeblock",
+  "familyreader",
+  "difficulty",
   "matchviz",
   "probicons",
   "families",
@@ -69,6 +80,9 @@ const READER = [
   "stories",
   "marketsv3",
   "transparencyindex",
+  "mybooks",
+  "matchsheets",
+  "playershub",
 ] as const;
 
 type Term = readonly [RegExp, string, Locale[]];

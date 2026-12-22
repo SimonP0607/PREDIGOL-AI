@@ -1,0 +1,117 @@
+# Southern League Premier Division South (provider league 60 «Non League Premier - Southern South», England), season 2026/27,
+# Step 3 of the National League System. The FA Handbook 2026-27, Section 27 (Standardised Rules, mandatory at Steps 1-6: rules
+# 8.4 and 12) and Section 21 (National League System Regulations, «NLS»: regs. 1, 3.1, 5.2-5.4, 5.7-5.9, 9). Both sections are the
+# same word for word in the Handbook's December update (21 December 2026). Six clubs in the play-offs, new in 2026/27. The
+# league publishes no 2026/27 rulebook of its own on its site: its regulations page links the FA Handbook. Same rules as the
+# Premier Division Central (provider league 931). Parameters only; the text is not reproduced.
+schema: competition-rules/1
+league_id: 60
+competition: Southern League Premier Division South
+country: England
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in this table: every description is empty. One table all season, so whatever the provider calls it."
+  tables:
+    - {labels: ["*"], teams: 22, places: {"1": promotion, "2-7": promotion_playoff, "19-22": relegation}}
+sources:
+  - publisher: The Football Association
+    title: The FA Handbook 2026-27, Section 27 - Standardised Rules
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-27---standardised-rules.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, Steps 1-6 of the National League System
+    articles: rules 8.4, 8.20, 12.1-12.7, 13.B.1-13.B.2
+    sha256: 4d80c5b36d85a8c56e5ad61735ca895f41d3d4af236f52fbe81185589b62c525
+  - publisher: The Football Association
+    title: The FA Handbook 2026-27, Section 21 - National League System Regulations
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-21---national-league-system-regulations.ashx
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: regs. 1 (Play Off Matches, Tiebreaker), 3.1, 5.2 (Step 2 and Step 3; Step 3 and Step 4), 5.3, 5.4, 5.7-5.9, 9, 12
+    sha256: 2b9d7074a1acdeb08d61a76253f9decff5c0fa49d238195840211ace249e08b6
+  - publisher: The Football Association
+    title: The FA Handbook 2026/2027, December update (full Handbook)
+    url: https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/the-fa-handbook-2026-27---december-update.ashx
+    published: 2026-12-21
+    checked_at: 2026-12-21
+    applies_to: season 2026/27, the edition in force on the day of the check
+    articles: Sections 21 and 27, compared with the two files above (no change)
+    sha256: 8aa14e56a416ffadb3f35af65badf457a34f4c3c55ac2972082ff15dc269a251
+  - publisher: The Southern Football League
+    title: The 2026/27 fixtures for the Southern Football League have arrived! (official league site)
+    url: https://www.southern-football-league.co.uk/articles/the-202627-fixtures-for-the-southern-football-league-have-arrived
+    published: 2026-07-17
+    checked_at: 2026-12-22
+    applies_to: season 2026/27, Premier Division Central and South
+    articles: 22 clubs in each Premier Division, start and end of the season
+tournaments:
+  - key: season
+    name: Southern League Premier Division South
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 22
+        schedule: double_round_robin
+        matches_per_team: 42
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - wins
+            - {criterion: h2h_points, note: "rule 12.2.4: the better playing record of the two clubs in their head-to-head matches; 'better playing record' is not defined further"}
+            - {criterion: playoff, when: decisive, note: "rule 12.2.5: deciding match(es) on neutral ground when it is necessary to separate the clubs"}
+          h2h: {mode: once, max_teams: 2}
+          note: "Rule 12.2 orders the table at the end of the playing season; points deductions count. The head-to-head step is worded for two clubs only; with more clubs still level after wins, rule 12.2.5 follows."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: promotion, from: 1, to: 1, conditional: true, target: "Step 2 (National League North or South, by geography)", note: "NLS reg. 5.2: the 1st goes up; if it does not meet the criteria of Step 2 the 2nd does, and if neither does nobody goes up without the play-offs"}
+          - {kind: playoff_place, from: 2, to: 7, target: promotion play-offs (one place at Step 2), note: "NLS reg. 5.2: 2nd and 3rd enter in the semi-finals, 4th to 7th in the qualifying round; a club not eligible for Step 2 does not take part and is not replaced"}
+          - {kind: relegation, from: 19, to: 22, target: "Step 4, by geography", note: "NLS reg. 5.2: the bottom four of each Step 3 division; the last is never reprieved (reg. 5.3), the other three can be (see the gap)"}
+        note: "Rule 8.4: matches are played home and away; with 22 clubs, 42 matches each (the provider's 42 rounds). NLS reg. 3.1: at most 88 clubs at Step 3, four divisions."
+      - key: playoff_qualifying
+        name: Play-offs, qualifying round
+        format: knockout
+        rounds: ["Southern South Play-offs - Qualifying Round", "Southern South Play-offs - Quarter-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "4th v 7th and 5th v 6th, at the ground of the higher placed club (NLS reg. 5.2)"
+        note: "NLS reg. 5.2; a round new in 2026/27. Label expected, not yet used by the provider: it files this round as 'Qualifying Round' in the National League North and South and as 'Quarter-finals' in the National League. How a level match is decided is not in the documents read."
+      - key: playoff_semi_finals
+        name: Play-offs, semi-finals
+        format: knockout
+        rounds: ["Southern South Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "2nd v the winner of 5th v 6th, 3rd v the winner of 4th v 7th, at the ground of the higher placed club (NLS reg. 5.2)"
+        note: "NLS reg. 5.2. Label as the provider used it in 2025/26 (2 matches, 29 April 2026). How a level match is decided is not in the documents read."
+      - key: playoff_final
+        name: Play-offs, final
+        format: knockout
+        rounds: ["Southern South Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+          seeding: "the two semi-final winners, at the ground of the higher placed club; the winner goes up to Step 2 (NLS reg. 5.2)"
+        note: "NLS reg. 5.2. Label as the provider used it in 2025/26 (1 match, 4 May 2026). How a level match is decided is not in the documents read."
+gaps:
+  - topic: playoff
+    reason: "How a level play-off match is decided is not stated: NLS reg. 5.2 fixes places, pairings, the single leg and the home club, reg. 1 leaves the rest of the format to each league, and no 2026/27 document of the Southern League settles it. In 2025/26 the league's level ties went to extra time (its own reports): not taken as this season's rule. With ineligible clubs the draw is adjusted by the league with the FA's approval."
+  - topic: promotion
+    reason: "Promotion and the play-offs depend on eligibility for Step 2: ground grade by 31 March, tenure, ground share, solvency (NLS regs. 5.2, 5.8, 5.9, 9; rule 13.B.2). A club refusing promotion or a play-off match is relegated instead (reg. 5.4). North or South is decided by the FA. Never certified from the table."
+  - topic: relegation
+    reason: "19th to 21st can be reprieved: if neither the 1st nor the 2nd of a Step 4 division may go up, or on a vacancy, the best of the highest relegated clubs of the four Step 3 divisions stays up, by points per game and the NLS tiebreaker (regs. 1, 5.2, 5.7); that ranking across divisions is not held here. A club can also go down for its ground grade or an insolvency (reg. 5.9; rule 13.B.1)."
+  - topic: tiebreak
+    reason: "Rule 12.2.4 does not define 'better playing record' (coded as head-to-head points) and covers two clubs only; no in-season order is given."

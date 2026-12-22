@@ -9,7 +9,7 @@
  *
  * It also says what a decision did not know (the request for research of plan F11.10): the needs, the factors and the cost in searches.
  */
-import { hasKey, t, translateOr } from "@/lib/i18n";
+import { hasKey, t, translateOr } from "./texts/families";
 import { fmtLine, localFixed, localInt, toNumber } from "@/lib/i18n/format";
 import type { FamiliesResearch, FamiliesRule } from "@/lib/api/v1/types_families";
 import type { BadgeTone } from "@/components/primitives/StatusBadge";
@@ -260,20 +260,12 @@ export function resultName(result: string): string {
   return translateOr(`families.result.${result}`, result);
 }
 
-export function verdictName(verdict: string): string {
-  return translateOr(`intel.codes.verdict.${verdict}`, verdict);
-}
-
 export function verdictHint(verdict: string): string {
   return translateOr(`families.verdictHint.${verdict}`, "");
 }
 
 export function qualityName(quality: string): string {
   return translateOr(`families.quality.${quality}`, quality);
-}
-
-export function stateName(state: string): string {
-  return translateOr(`intel.state.${state}`, state);
 }
 
 export function reasonName(reason: string): string {

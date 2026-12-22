@@ -1,0 +1,121 @@
+# KNVB Beker (provider league 90), season 2026/27: the Eurojackpot KNVB Beker. KNVB, Reglement voor het toernooi om de Eurojackpot KNVB
+# Beker seizoen 2026/'27 (dated 01-08-2026). Parameters only; the text is not reproduced.
+# Every tie is one match, from the 1e kwalificatieronde to the final: extra time, then penalties (arts. 3 and 9).
+# The provider's labels (21-12-2026): "1st Preliminary Round" and "2nd Preliminary Round" = 1e and 2e kwalificatieronde, "Round of 64" =
+# 1e ronde (52 clubs, not 64), "Round of 32" = 2e ronde, "Round of 16" = achtste finales. Its 104 teams match the clubs in by the 1e ronde
+# (64 + 8 + 4 + 28). The labels of the later rounds are the ones expected.
+# The regulation gives no points per result: the schema's default is not used by any phase.
+schema: competition-rules/1
+league_id: 90
+competition: KNVB Beker
+country: Netherlands
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Koninklijke Nederlandse Voetbalbond (KNVB)
+    title: Reglement voor het toernooi om de Eurojackpot KNVB Beker seizoen 2026/'27
+    url: https://www.knvb.nl/downloads/bestand/30192/reglement-eurojackpot-knvb-beker-2026-27
+    published: 2026-08-01
+    checked_at: 2026-12-21
+    applies_to: season 2026/27
+    articles: arts. 1-7, 9, 14, 15, 48-52; annex I (match dates)
+    edition: 01/08/2026
+    sha256: e8582de896384556e69fb0ab02c726580a6dd9865300f412436c7563ac7b46cb
+tournaments:
+  - key: cup
+    name: Eurojackpot KNVB Beker 2026/27
+    note: "At most 110 clubs, 34 professional and 76 amateur (art. 2); two qualifying rounds and six rounds, all knockout (art. 3). The club numbers of the first three rounds are maxima. Except in the 1e ronde and the final, the draw alone sets the home side (art. 3)."
+    phases:
+      - key: qualifying_1
+        name: 1e kwalificatieronde
+        format: knockout
+        rounds: ["1st Preliminary Round"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "amateur clubs only: 4 of the Tweede Divisie (by lot), 36 of the Derde Divisie and 24 from the district cups; free draw (art. 4A)"
+        note: "Art. 9: two periods of 15 minutes, then penalties. 1-2 September 2026."
+      - key: qualifying_2
+        name: 2e kwalificatieronde
+        format: knockout
+        rounds: ["2nd Preliminary Round"]
+        teams: 40
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 32 winners and the 8 Tweede Divisie clubs with a bye; free draw (art. 4B)"
+        note: "Art. 9. 22-23 September 2026."
+      - key: round_1
+        name: 1e ronde
+        format: knockout
+        rounds: ["Round of 64"]
+        teams: 52
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the 20 winners, the champion and the 3 period champions of the Tweede Divisie 2025/26 and the 28 professional clubs not in UEFA competitions; drawn, an amateur club always at home to a professional one (art. 5A)"
+        note: "Art. 9. The provider's label says 64; the round has at most 52 clubs. 27-29 October 2026."
+      - key: round_2
+        name: 2e ronde
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "the winners and the professional clubs in UEFA competitions, exempt from the 1e ronde (arts. 5A-5B); free draw (art. 3)"
+        note: "Art. 9. 1-3 and 15-17 December 2026."
+      - key: round_of_16
+        name: Achtste finales
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "free draw (arts. 3, 5B)"
+        note: "Art. 9. 12-14 January 2027."
+      - key: quarter_finals
+        name: Kwartfinales
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "free draw (arts. 3, 5B)"
+        note: "Art. 9. Label expected, not yet used by the provider. 2-4 or 6-7 February 2027 (annex I)."
+      - key: semi_finals
+        name: Halve finales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "free draw (arts. 3, 5B)"
+        note: "Art. 9; one match, 2-4 March 2027 (annex I). Label expected, not yet used by the provider."
+      - key: final
+        name: Finale
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [extra_time, penalties]
+          seeding: "Stadion Feijenoord, Rotterdam; the winner of the semi-final drawn first is the home side (art. 6)"
+        note: "Art. 9. 18 April 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: seeding
+    reason: "Art. 3 draws each round after the previous one, for the time being ('vooralsnog'): there is no bracket, so no pairing is known before its draw."
+  - topic: continental
+    reason: "Art. 7: the KNVB enters the winner in the UEFA competitions of 2027/28 under UEFA's rules; if it is already in the Champions League, the Europa League ticket passes to the best placed Eredivisie club that is not. The round of entry depends on the UEFA access list: not coded."

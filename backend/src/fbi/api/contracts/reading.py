@@ -61,6 +61,10 @@ class ReadingNarrative(Contract):
         "True once the match has started and the last pre-match data told a slightly different story than this chronicle: it is "
         "the newest chronicle written before kick-off, kept as it was («Análisis previo al partido, escrito a las …»). Nothing "
         "that happened after kick-off is in it (IA-261)."))
+    level: Literal["full", "basic"] = Field(default="full", description=(
+        "IA-343. full: the chronicle PrediGol's AI wrote and every check let through. basic: the match has none, and this is what "
+        "its facts say, sentence by sentence, written by the code with no model - no news, no context beyond the table and the "
+        "results; same sections, same checks (its version is user-narrative-v0). Only with FBI_USER_NARRATIVE_BASIC on."))
 
 
 class MatchReading(Contract):
@@ -80,3 +84,9 @@ class MatchReading(Contract):
         "match's verified news, and shown only once every sentence passed the server's checks. Null while there is none for "
         "THIS reading (written from another packet or other facts), while the owner keeps it off (FBI_USER_NARRATIVE) or "
         "when it failed its checks - the web then shows the facts above."))
+    narrative_state: Literal["written", "pending", "insufficient"] | None = Field(default=None, description=(
+        "IA-366 (proposed by Intelligence, accepted by UX on 13-dic-2026): whether this match's chronicle can be shown. written: "
+        "``narrative`` carries it. pending: the match has a story to tell and its chronicle is not shown (not written yet, being "
+        "written again, or it failed its checks) - nothing more is said. insufficient: the match has no story to tell, because a "
+        "side lacks its last results, so no chronicle is written for it; it is never shown as one. Null while the readers' "
+        "chronicle is off (FBI_USER_NARRATIVE) and for a match with no packet yet (``complete`` false)."))

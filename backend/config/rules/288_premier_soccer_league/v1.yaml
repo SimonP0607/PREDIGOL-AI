@@ -1,0 +1,105 @@
+# Premier Soccer League / Betway Premiership (provider league 288), season 2026/27. NSL Handbook as adopted and approved on
+# 2 December 2025 (the edition psl.co.za links on 21-12-2026), Rules 4, 6, 7 and 8. Parameters only; the text is not reproduced.
+# The Promotion Play-Off is coded from Rule 7.3 and the League's own notices of May 2026: its competition rules are not published.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 288
+competition: Premier Soccer League
+country: South-Africa
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: none
+  note: "The provider writes no zone in this table: every description is empty. The places of CAF are its regulations', not the league's."
+  tables:
+    - {labels: ["*"], teams: 16, places: {"1": title, "2": caf_champions_league, "3": caf_confederation_cup, "15": relegation_playoff, "16": relegation}}
+sources:
+  - publisher: National Soccer League (Premier Soccer League)
+    title: NSL Handbook (Constitution and Rules), as adopted and approved on 2 December 2025
+    url: https://images.supersport.com/content/NSL-Handbook_as_Adopted_and_Approved_on_2-December-2025.pdf
+    published: 2025-12-02
+    checked_at: 2026-12-22
+    applies_to: NSL leagues until amended; the edition linked by psl.co.za during season 2026/27
+    articles: Constitution 1.61, 11, 36.5, 38.2; Rules 4.1, 6.1, 7.1, 7.3, 8.1, 8.2
+    edition: 2 December 2025
+    sha256: 365fb92f7753672f137c2511b8ec50d3a446a5496082902565a2400486bf44c1
+  - publisher: Premier Soccer League
+    title: PSL confirms the 2026/27 season calendar
+    url: https://psl.co.za/news/article/5615294-psl-confirms-the-202627-season-calend
+    published: 2026-07-28
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates of the league and of the Promotion Play-offs)
+  - publisher: Premier Soccer League
+    title: Promotion Play-Off draw on Thursday
+    url: https://www.psl.co.za/news/article/5614854-promotion-play-off-draw-on-thursday
+    published: 2026-05-12
+    checked_at: 2026-12-22
+    applies_to: Promotion Play-Off of 2025/26 (draw and fixtures as per the Promotion Play-Off Rules)
+  - publisher: Premier Soccer League
+    title: Promotion Play-offs, results and log (official site)
+    url: https://www.psl.co.za/tournament/promotion-playoffs
+    checked_at: 2026-12-22
+    applies_to: Promotion Play-Off of 2025/26 (six matches, points)
+  - publisher: Confédération Africaine de Football
+    title: "Regulations of the CAF Confederation Cup"
+    url: https://www.cafonline.com/media/0cajd3ti/caf-cc-regulations.pdf
+    published: 2026-10-02
+    checked_at: 2026-12-22
+    applies_to: "CAF club competitions, edition in force on the day read"
+    articles: "entries: the winner of the domestic cup and the club classified third in the league"
+  - publisher: Confédération Africaine de Football
+    title: "Regulations of the CAF Champions League"
+    url: https://www.cafonline.com/media/5lcnnvja/caf-cl-regulations.pdf
+    published: 2026-10-02
+    checked_at: 2026-12-22
+    applies_to: "CAF club competitions, edition in force on the day read"
+    articles: "entries: two clubs of each of the twelve best countries"
+tournaments:
+  - key: season
+    name: Premiership 2026/27
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 16
+        schedule: double_round_robin
+        matches_per_team: 30
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "Rule 8.2.2"}
+            - {criterion: goals_for, note: "Rule 8.2.3"}
+            - {criterion: h2h_points, note: "Rule 8.2.4: only the results between the tied clubs, by points, goal difference and goals scored in that order"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: playoff, note: "Rule 8.2.6: play-off between the two clubs at a neutral venue set by the League"}
+          h2h: {mode: reapply}
+          note: "Rule 8.2.5: the head-to-head is applied again to the clubs still tied, repeatedly. The Rules give one order for the log, with no separate in-season order."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "Rule 6.1"}
+          - {kind: continental, from: 1, to: 2, conditional: true, target: CAF Champions League, note: "CAF regulations: two clubs of each of the twelve best countries"}
+          - {kind: continental, from: 3, to: 3, conditional: true, target: CAF Confederation Cup, note: "CAF Confederation Cup regulations: the club classified third, beside the winner of the domestic cup"}
+          - {kind: relegation_playoff, from: 15, to: 15, target: Promotion Play-Off with the 2nd and 3rd of the National First Division, note: "Rule 7.3; the winner plays in the Premier Division next season"}
+          - {kind: relegation, last: 1, target: National First Division, note: "Rule 7.1 (the bottom position)"}
+      - key: promotion_playoff
+        name: Promotion Play-Off
+        format: league
+        rounds: ["Relegation Round"]
+        teams: 3
+        schedule: double_round_robin
+        matches_per_team: 4
+        ranking:
+          tiebreakers:
+            - {criterion: official_decision, note: "what separates clubs level on points is in the play-off's own competition rules (Rule 7.3.3), not published: the tie is left open"}
+          note: "Points as in the league: 3-1-0 in the PSL's own log of the play-offs of 2025/26. Rule 8.2 orders the tables of the two divisions, not this one."
+        zones:
+          - {kind: promotion, from: 1, to: 1, target: Premier Division next season, note: "Rule 7.3.2; if it is the 15th, it stays up"}
+          - {kind: eliminated, from: 2, to: 3, target: National First Division next season, note: "Rule 7.3.2; if one is the 15th, it goes down"}
+        note: "Rule 7.3.1: the 15th of the Premier Division and the 2nd and 3rd of the National First Division, all against all at home and away on six dates, one club resting on each (PSL notice of 12 May 2026). Between 23 May and 9 June 2027. Label as the provider used it in 2025/26 (6 matches, 26 May-13 June 2026)."
+gaps:
+  - topic: playoff
+    reason: "Rule 7.3.3 leaves the rules of the Promotion Play-Off to separate competition rules, not found published. The format coded is the one the League announced for May-June 2026; those rules stay in force until amended (Constitution 38.2), and for 2026/27 only the dates are announced. How clubs level on points are ranked is not known, so a tie is left open: in 2014/15 the League gave the place on goal difference (its statement of 4 June 2015, in News24), which is not taken as the rule."
+  - topic: tiebreak
+    reason: "Rule 8.2.6 provides a play-off between two clubs; what happens when three or more are still level is not said."

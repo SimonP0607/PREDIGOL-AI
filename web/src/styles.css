@@ -7,10 +7,11 @@
  * script for every weight, as Google served them: nine static weights were twice the fonts to decode per page);
  * IBM Plex Mono has no variable cut, so its three weights in use, Latin and Latin Extended. A browser fetches a file
  * only when a character in its range appears (unicode-range).
- * Archivo («Noche de partido», plan maestro UX/UI 2026, wave 1) draws the titles and the figures; its file carries
- * the width axis too (62 to 125): a screen's title is set wide and a long team name narrow, from the one file.
+ * Archivo («Noche de partido», plan maestro UX/UI 2026, wave 1) draws the titles and the figures: one file with every
+ * weight at its normal width, and a small one for each width a screen sets - its title wide, a team's name narrow (UX-370).
  */
-@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/archivo/wght.css";
+@import "./assets/fonts/archivo-cuts.css";
 @import "@fontsource-variable/ibm-plex-sans/wght.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-ext-400.css";
@@ -179,8 +180,13 @@
 
   --positive: oklch(0.76 0.15 155);
   --positive-soft: oklch(0.76 0.15 155 / 14%);
-  --negative: oklch(0.66 0.19 22);
-  --negative-soft: oklch(0.66 0.19 22 / 14%);
+  /*
+   * #F96F70, not #F0555B (0.66 0.19): a red word on its own tint - level D, «Baja», a lost pick - read at 4.04:1 on an
+   * elevated surface (a focused or highlighted row), under WCAG AA for its 12 px. Now 5.8:1 on the background, 5.3:1 on a
+   * card and 4.75:1 on an elevated surface; alone, 6.9 / 6.5 / 5.8:1 (UX-324). The charts' red (--chart-4) stays as it was.
+   */
+  --negative: oklch(0.71 0.17 22);
+  --negative-soft: oklch(0.71 0.17 22 / 14%);
   /* Amber-orange, kept apart from the brand gold so a warning never reads as "premium". */
   --warning: oklch(0.78 0.16 62);
   --warning-soft: oklch(0.78 0.16 62 / 14%);

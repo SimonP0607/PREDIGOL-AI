@@ -5,18 +5,15 @@
  * before kick-off  every qualified pick of the match, the best value first, in a horizontal carousel (UX-275) - only when there is one
  *                  (inside PrediGol Intelligence, plan Partidos y Match Center, R2-R3);
  * after kick-off   the picks PrediGol made before it, as they were taken, with what the match is doing and,
- *                  at the end, their result (En juego / Ganado / Perdido) - never re-priced;
- * finished         and, for the admin, the AI's post-mortem of each one.
+ *                  at the end, their result (En juego / Ganado / Perdido) - never re-priced.
  */
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { History, ShieldCheck } from "lucide-react";
+import { History } from "lucide-react";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
-import { PostmortemCard } from "@/live/PostmortemsPanel";
-import { ApiErrorNotice } from "@/components/system/LiveState";
 import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";
@@ -225,34 +222,6 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
   );
 }
 
-/** The admin's view of why each pick of the match won or lost (ai.pick_postmortems). */
-export function Postmortems({ ctx }: { ctx: MatchCtx }) {
-  const q = useQuery(live.aiPostmortems({ fixture_id: Number(ctx.fixtureId) }));
-  const rows = q.data?.data ?? [];
-  return (
-    <Block
-      title={t("match.picksTab.postmortems")}
-      icon={<ShieldCheck />}
-      right={<span className="text-caption text-info">{t("match.picksTab.postmortemsAdmin")}</span>}
-      className="border-info/30"
-    >
-      {q.isPending ? (
-        <SkeletonBlock className="h-24" />
-      ) : q.isError ? (
-        <ApiErrorNotice error={q.error} />
-      ) : rows.length === 0 ? (
-        <SectionNote>{t("match.picksTab.postmortemsNone")}</SectionNote>
-      ) : (
-        <ul className="space-y-2" data-testid="match-postmortems">
-          {rows.map((pm) => (
-            <PostmortemCard key={pm.id} pm={pm} />
-          ))}
-        </ul>
-      )}
-    </Block>
-  );
-}
-
 /**
  * ``why``: in the Postpartido, what each pick taken before kick-off gets under its card - how it ended and the facts of the match
  * behind it (plan UX, B4).
@@ -260,12 +229,9 @@ export function Postmortems({ ctx }: { ctx: MatchCtx }) {
 export function PicksTab({
   ctx,
   why,
-  postmortems = true,
 }: {
   ctx: MatchCtx;
   why?: ((pickId: number) => ReactNode) | undefined;
-  /** The owner's post-mortems under the picks of a finished match; false where the Análisis tells them (UX-275). */
-  postmortems?: boolean;
 }) {
   // «solo fútbol» or a pause (PM-14-07): the picks of the match are not shown (and not asked for: their route answers 403)
   if (useNoPrices()) return null;
@@ -273,7 +239,6 @@ export function PicksTab({
   return (
     <div className="space-y-4">
       <Taken ctx={ctx} why={why} />
-      {postmortems && ctx.showAdmin && ctx.phase === "finished" ? <Postmortems ctx={ctx} /> : null}
     </div>
   );
 }

@@ -40,7 +40,7 @@ export function StatusBar({
         onClick={() => onPause(!paused)}
         data-testid="explorer-pause"
         className={cn(
-          "tap-y relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "tap-y relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors max-sm:w-8 max-sm:justify-center max-sm:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           paused
             ? "border-warning/40 bg-warning-soft text-warning"
             : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -51,7 +51,10 @@ export function StatusBar({
         ) : (
           <Pause aria-hidden className="h-3.5 w-3.5" />
         )}
-        {paused ? t("explorer.status.resume") : t("explorer.status.pause")}
+        {/* on a phone the button is its icon (lámina C01 has no room for the words); its name stays for a screen reader */}
+        <span className="max-sm:sr-only">
+          {paused ? t("explorer.status.resume") : t("explorer.status.pause")}
+        </span>
       </button>
     </div>
   );

@@ -109,8 +109,9 @@ export function EmailPreview() {
         <p className="text-sm text-muted-foreground">{t("emailpreview.intro")}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-xs text-muted-foreground">
           {t("emailpreview.template")}
+          {/* the longest names («Recordatorio de activación…») made it 405 px wide and pushed a 390 px screen sideways */}
           <select
             value={template}
             onChange={(e) => {
@@ -118,7 +119,7 @@ export function EmailPreview() {
               test.reset();
             }}
             data-testid="email-template"
-            className="min-h-11 rounded-md border border-border-strong bg-background px-2 text-sm text-foreground"
+            className="min-h-11 w-full max-w-full rounded-md border border-border-strong bg-background px-2 text-sm text-foreground"
           >
             {PREVIEW_TEMPLATES.map((name) => (
               <option key={name} value={name}>

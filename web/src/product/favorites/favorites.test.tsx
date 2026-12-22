@@ -39,6 +39,7 @@ import {
   hasPlayer,
   leagueMatches,
   limitsOf,
+  playerDetail,
   playerSearchable,
   searchable,
   toggleCatalog,
@@ -76,6 +77,13 @@ const player = (id: number, name: string): PlayerBadge => ({
 const EMPTY: Choice = { leagues: [], teams: [], players: [], markets: [], catalog: [] };
 
 describe("the picker's rules", () => {
+  test("who a player is, beside his name: the position in the reader's language and his team", () => {
+    setLocale("es");
+    expect(playerDetail(player(1, "A"))).toBe("Centrocampista · Millonarios");
+    expect(playerDetail({ ...player(1, "A"), position: "G", team: null })).toBe("Portero");
+    expect(playerDetail({ ...player(1, "A"), position: null })).toBe("Millonarios");
+  });
+
   test("added at the end (the reader's order), taken away with a tap, nothing added at a limit", () => {
     let c: Choice = EMPTY;
     c = toggleLeague(c, league(2, "B"), LIMITS);

@@ -11,5 +11,10 @@
   "bestHint": "The lower the margin, the closer the price is to the real probability. Comparing bookmakers is the simplest way to pay less.",
   "noMarket": "This match has no prices for this market right now.",
   "open": "Open",
-  "openPage": "Compare bookmakers and movement"
+  "openPage": "Compare bookmakers and movement",
+  "market": {
+    "result": "1X2",
+    "goals": "Goals 2.5",
+    "btts": "Both score"
+  }
 }

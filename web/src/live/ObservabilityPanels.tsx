@@ -10,7 +10,7 @@ import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { RunSummary } from "@/lib/api/v1/types";
-import { t } from "@/lib/i18n";
+import { t } from "./texts/system";
 import { int } from "@/lib/format";
 import { reportTestError } from "@/lib/observability";
 import { utcDateTime } from "./format";

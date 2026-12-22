@@ -230,7 +230,8 @@ def test_a_reset_written_without_an_address_before_a1_still_ends_the_streak(db: 
     with psycopg.connect(db) as conn:
         conn.execute("SET enable_seqscan = off")
         plan = "\n".join(r[0] for r in conn.execute("EXPLAIN " + store.ADDRESS_STREAK_SQL,
-                                                     {"a": KNOWN, "h": 30}).fetchall())
-    assert plan.count("Index Scan using audit_events_signin_idx") == 2, plan
+                                                     {"a": KNOWN, "h": 30, "ip": "testclient", "k": 90}).fetchall())
+    # the third: whether the address signed in from the asking IP lately (SEG-009, H-AUT-02), by the address too
+    assert plan.count("Index Scan using audit_events_signin_idx") == 3, plan
     assert "email IS NULL" in plan, "the second half: the rows without an address, by the index"
     assert "audit_events_target_idx" not in plan, "never the index of every action of the account"

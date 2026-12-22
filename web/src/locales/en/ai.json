@@ -15,7 +15,8 @@
       "DONE": "Done",
       "INVESTIGATING": "Investigating",
       "SHADOW": "In shadow",
-      "PROMOTED": "Promoted"
+      "PROMOTED": "Promoted",
+      "ARCHIVED": "Archived"
     },
     "by": {
       "ai": "AI",

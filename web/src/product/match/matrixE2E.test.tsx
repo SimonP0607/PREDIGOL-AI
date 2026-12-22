@@ -279,6 +279,31 @@ describe("the tabs (lámina I04)", () => {
   });
 });
 
+describe("Alineaciones by the match's own line-up (PM-14-02, PM's test of 13-dic-2026)", () => {
+  const avail = (level: "A" | "D", exists: boolean) =>
+    ({
+      blocks: [{ key: "lineups", exists, level, n: 30, provisional: false, reason: "medido" }],
+      markets: [],
+    }) as unknown as MatchAvailability;
+  const has = (a: MatchAvailability, played: boolean) =>
+    tabsForCoverage(a, { pricesShown: true, played }).includes("lineups");
+
+  test("a line-up C-16 says the match has keeps the tab, even in a competition graded D (Coupe de France, Taça)", () => {
+    expect(has(avail("D", true), true)).toBe(true);
+    expect(has(avail("D", true), false)).toBe(true);
+  });
+
+  test("a played match without a line-up loses the tab, whatever its competition grades", () => {
+    expect(has(avail("D", false), true)).toBe(false);
+    expect(has(avail("A", false), true)).toBe(false);
+  });
+
+  test("before kick-off the competition's level decides, as before", () => {
+    expect(has(avail("A", false), false)).toBe(true);
+    expect(has(avail("D", false), false)).toBe(false);
+  });
+});
+
 describe("Estadísticas drawn, with every figure on the page", () => {
   test("A and B: the card of figures and the shot funnel; no note of what is missing", () => {
     for (const l of ["A", "B"] as const) {

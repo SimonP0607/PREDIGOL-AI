@@ -18,24 +18,30 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import unicodedata
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 import psycopg
+import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai import context as ctx
 from fbi.ai.absences import absences_as_of, checked_at_as_of
+from fbi.ai.calendar import local_day
 from fbi.ai.evidence import STALE_AFTER
 from fbi.ai.pricing import approx_tokens
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import context as phase_context
+from fbi.competitions import standing_order
 from fbi.competitions import team_calendar as tc
 from fbi.competitions.confederation import confederation
-from fbi.competitions.stages import stage_of
+from fbi.competitions.stages import match_day_of, stage_of
 from fbi.competitions.tables import match_tables
 from fbi.core.env import environment
 from fbi.intel import factors, scenarios
@@ -152,21 +158,111 @@ SELECT observed_at, before_kickoff, after_kickoff FROM core.fixture_kickoff_chan
 STANDINGS_SQL = """
 SELECT st.team_id, st.group_key, st.rank, st.points, st.played, st.goals_diff, st.form, st.description,
        st.snapshot_at, st.home_played, st.home_wins, st.home_draws, st.home_losses, st.away_played, st.away_wins,
-       st.away_draws, st.away_losses
-  FROM core.standings st
+       st.away_draws, st.away_losses, t.name AS team_name
+  FROM core.standings st LEFT JOIN core.teams t ON t.id = st.team_id
  WHERE st.competition_season_id = %(season)s AND st.snapshot_at = %(snapshot)s AND st.group_key = ANY(%(keys)s)
 """
 """The rows of the tables ``fbi.competitions.tables.match_tables`` chose for the match, in the one snapshot it chose (taken by the
 packet's moment). Never "each team's newest row": a season with a regular season and a championship round, or an Apertura and a
 Clausura, has several tables with the same teams."""
 
+TABLE_MOVES: Final = "table-moves-v1"
+"""IA-354: the packet's ``table_moves`` block - for each side and each of its results in this match, its place in the table of the
+match's own stage with the two sides on their new points and every other side on today's, read by the stakes themselves
+(``fbi.ai.context.after_match``). A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``): no model is given it - not the pick
+reviewer, whose view and whose hash are what they were without it; not the brief; not the agents, whose package names its blocks -
+and it is no fact of the structured reading. The chronicle's story reads it for a sentence the code writes
+(``fbi.api.services.story.move_facts``). The packet's version is what it was: a packet with no such block reads as before."""
+TABLE_SECURED: Final = "table-secured-v1"
+"""IA-376: the packet's ``table_secured`` block - for each side whose place in the competition's own next phase is proved one way or
+the other, whether it can no longer finish outside it (``fbi.ai.context.next_phase_secured``: every match left counted, ties against
+the claim). Present only when a side has secured it. A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``), like ``table_moves``:
+no model is given it and it is no fact of the structured reading; the chronicle's story reads it for a sentence the code writes
+(``fbi.api.services.story.secured_facts``). The packet's version is what it was: a packet with no such block reads as before."""
+TABLE_ENOUGH: Final = "table-enough-v1"
+"""IA-389: the packet's ``table_enough`` block - for each side playing its last match of the stage that has not already secured the
+places of the competition's own next phase, the least result of this match that would put it through whatever the other matches give:
+``draw`` (a win would too) or ``win`` (``fbi.ai.context.next_phase_with``: every match left counted, ties against the claim). Present only
+when a side has one. A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``), like ``table_secured``: no model is given it and it is no
+fact of the structured reading; the chronicle's story reads it for a sentence the code writes (``fbi.api.services.story.enough_facts``).
+The packet's version is what it was: a packet with no such block reads as before."""
+MAX_ODD_ROWS: Final = 2
+"""IA-354: the rows of a table whose points may differ from three a win and one a draw (a deduction) before the table is taken
+for one that counts points another way - and never more than one row in four."""
+
+
+log = structlog.get_logger(__name__)
+
+_UNREVIEWED_TOLD: dict[tuple[int, int], str] = {}
+"""IA-375: league season -> the Bogota day this process last wrote that its zones are not told (once a day per season, not per packet)."""
+
+
+def _unreviewed(league_season: tuple[int, int], f: Mapping[str, Any], at: datetime) -> None:
+    """IA-375: writes down, once a day per league season, that a table of a season nobody reviewed was read without its zones - the list
+    of seasons to read against their rules (``ctx.REVIEWED_ZONES``)."""
+    day = local_day(at).isoformat()
+    if _UNREVIEWED_TOLD.get(league_season) == day:
+        return
+    _UNREVIEWED_TOLD[league_season] = day
+    log.info("ai.packet.zones_unreviewed", league=league_season[0], season=league_season[1],
+             competition=f.get("competition"), country=f.get("competition_country"))
+
+
+_CHANGED_TOLD: dict[tuple[int, int, str, tuple[tuple[int, str], ...]], str] = {}
+"""IA-379: (league, season, table, its words now) -> the Bogota day this process last wrote that the table's words are no longer the reviewed
+ones (once a day per table and wording, not per packet)."""
+
+
+def _words_changed(league_season: tuple[int, int], group: str, rows: Sequence[ctx.TableRow], f: Mapping[str, Any],
+                   at: datetime) -> None:
+    """IA-379: writes down, once a day per table and wording, that a reviewed season's table no longer carries the words its review read
+    (``fbi.ai.reviewed_words``) and was read without its zones - with the words it carries now, for whoever reads it again."""
+    words = ctx.words_of(rows)
+    key = (league_season[0], league_season[1], group, words)
+    day = local_day(at).isoformat()
+    if _CHANGED_TOLD.get(key) == day:
+        return
+    _CHANGED_TOLD[key] = day
+    log.info("ai.packet.zones_words_changed", league=league_season[0], season=league_season[1], table=group,
+             competition=f.get("competition"), country=f.get("competition_country"),
+             words=[f"{rank}: {description}" for rank, description in words])
+
+
+def three_points_a_win(rows: Sequence[Mapping[str, Any]]) -> bool:
+    """IA-354: whether a table counts three points a win and one a draw, by its own rows (home and away wins and draws against
+    points). A row without those counts says nothing, and a table with none of them is not known to; a few odd rows are deductions
+    (``MAX_ODD_ROWS``, one row in four at most): points halved at a split, a point for a shoot-out or two a win leave most rows odd."""
+    odd = known = 0
+    for r in rows:
+        counts = [r.get(k) for k in ("home_wins", "home_draws", "away_wins", "away_draws", "points")]
+        if any(c is None for c in counts):
+            continue
+        hw, hd, aw, ad, points = (int(c) for c in counts if c is not None)
+        known += 1
+        odd += points != 3 * (hw + aw) + hd + ad
+    return known > 0 and odd <= min(MAX_ODD_ROWS, known // 4)
+
+
 REMAINING_SQL = """
 SELECT f.round FROM core.fixtures f
  WHERE f.competition_season_id = %(season)s AND (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
-   AND f.kickoff_at >= %(kickoff)s AND f.status_group IN ('scheduled', 'live')
+   AND ((f.kickoff_at >= %(kickoff)s AND f.status_group IN ('scheduled', 'live')) OR f.status_group = 'postponed')
 """
 """The rounds of the matches the team has left from this one on (this one included). What is still to play is what the TABLE's
-stage still has: the Clausura matches already scheduled are not points the Apertura table can still give."""
+stage still has: the Clausura matches already scheduled are not points the Apertura table can still give. IA-347: a postponed match
+is still to be played, whatever its first date was - 65 matches of the sixty days to 11-dic-2026 stood postponed, each of them three
+points the side could still gain and the count did not have (La Liga, the Eredivisie and League One read a match short)."""
+
+STAGE_SQL = """
+SELECT (cs.id = %(season)s) AS now, f.round, f.home_team_id, f.away_team_id, f.kickoff_at, f.status_group
+  FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+ WHERE f.status_group <> 'cancelled'
+   AND (cs.id = %(season)s OR cs.id = (
+        SELECT p.id FROM core.competition_seasons p JOIN core.competition_seasons mine ON mine.id = %(season)s
+         WHERE p.competition_id = mine.competition_id AND p.season < mine.season ORDER BY p.season DESC LIMIT 1))
+"""
+"""Every match of the season and of the season before it, by its round: the calendar a stage has (IA-347, ``_stage_size`` against
+``ctx.whole_calendar``) and who plays whom in it (IA-348, ``ctx.own_group``). A cancelled match is no part of a calendar."""
 
 PAST_SQL = """
 SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, r.reg_goals_home, r.reg_goals_away, c.name AS competition
@@ -331,6 +427,48 @@ SELECT e.id, e.kind, e.claim, e.team_id, e.provider_player_id, e.status, e.origi
 ``on``, ``fbi.ai.gates.typed_visible``) and only while it is not older than ``STALE_AFTER`` - by its own date, the page's, or the day it was read.
 What v1 wrote and the provider's reports have no ``subject_type``: they are read exactly as before."""
 
+OTHER_SIDE: Final = "IA-360"
+"""IA-360 (the v4 LAB of IA-355, 13-dic-2026): «Maxime Estève y Castello Lukeba aparecen como bajas de RB Leipzig W», in the readers'
+chronicle of Stuttgart W - RB Leipzig W, from a bundesliga.com article on the MEN's RB Leipzig that research had joined to the women's side.
+In 60 days of the tracked women's competitions, 13 claims joined to a women's side named a player of the squad of the club's men's side
+(the team of the same name without « W», in the same country) and none of hers: all 13 were about the men (Hoffenheim, RB Leipzig,
+Werder Bremen, Toulouse). Such a claim is left out of the packet - and so of every reader of it: the reading, the chronicles, the review.
+A surname both squads have (Lauren James and Reece James, Irene Paredes and Pau Cubarsí Paredes) with a player of the women's squad named
+keeps the claim: 22 of them in those days, all about the women. A side whose club has no men's team here, or no squad, is read as before."""
+OTHER_SIDE_SQL = """
+SELECT t.id AS team,
+       ARRAY(SELECT sm.player_name FROM core.squad_members sm WHERE sm.team_id = t.id) AS own,
+       ARRAY(SELECT sm.player_name FROM core.squad_members sm WHERE sm.team_id = m.id) AS theirs
+  FROM core.teams t
+  JOIN core.teams m ON m.name = regexp_replace(t.name, ' W$', '') AND m.id <> t.id AND m.country IS NOT DISTINCT FROM t.country
+ WHERE t.id = ANY(%(teams)s) AND t.name ~ ' W$'
+"""
+
+
+def _folded(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
+
+
+def surnames(names: Sequence[Any]) -> frozenset[str]:
+    """IA-360: the last word of each name of a squad (folded, at least four letters): «C. Lukeba» -> «lukeba»."""
+    out = set()
+    for name in names:
+        words = re.findall(r"[^\W\d_]+", _folded(str(name or "")))
+        if words and len(words[-1]) >= 4:
+            out.add(words[-1])
+    return frozenset(out)
+
+
+def of_the_other_side(claim: str, own: frozenset[str], theirs: frozenset[str]) -> bool:
+    """IA-360: a claim joined to a women's side that names a player of the club's men's squad and none of hers."""
+    text = _folded(claim)
+
+    def named(names: frozenset[str]) -> bool:
+        return any(re.search(rf"(?<![^\W_]){re.escape(n)}(?![^\W_])", text) for n in names)
+
+    return named(theirs - own) and not named(own)
+
+
 
 @dataclass
 class Packet:
@@ -361,6 +499,26 @@ def _default(o: Any) -> Any:
     if isinstance(o, Decimal):
         return str(o)
     return str(o)
+
+
+def _stage_size(matches: list[dict[str, Any]]) -> tuple[int | None, int]:
+    """IA-347: the rounds a stage's matches hold - the highest match day their labels number - and how many sides play them."""
+    days = [d for d in (match_day_of(x["round"]) for x in matches) if d is not None]
+    return (max(days) if days else None), len({int(t) for x in matches for t in (x["home_team_id"], x["away_team_id"])})
+
+
+def _stage_matches(matches: list[dict[str, Any]], at: datetime) -> tuple[dict[int, int], dict[int, int]]:
+    """IA-376: each side's matches of a stage on the calendar and, of those, the ones not played by ``at`` - a match is played when it
+    kicked off by ``at`` and is finished; a postponed, a scheduled or a live one is still to play."""
+    total: dict[int, int] = {}
+    unplayed: dict[int, int] = {}
+    for x in matches:
+        later = x.get("status_group") != "finished" or x.get("kickoff_at") is None or x["kickoff_at"] > at
+        for t in (int(x["home_team_id"]), int(x["away_team_id"])):
+            total[t] = total.get(t, 0) + 1
+            if later:
+                unplayed[t] = unplayed.get(t, 0) + 1
+    return total, unplayed
 
 
 def content_hash(value: Any) -> str:
@@ -454,7 +612,16 @@ class PacketBuilder:
                             "as_of": _ts(changes[-1]["observed_at"])})
 
         content["phase"], tie = self._phase(fixture_id, at, sources, missing)
-        content["standings"], content["stakes"], table_effect = self._standings(f, at, sources, missing)
+        content["standings"], content["stakes"], table_effect, moves, certain, enough = self._standings(f, at, sources, missing)
+        if moves is not None:  # IA-354: what each result of this match alone would make of each side's place in the table
+            content["table_moves"] = moves
+            sources.append({"block": "table_moves", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_MOVES})
+        if certain is not None:  # IA-376: a side that can no longer finish outside the places of the competition's next phase
+            content["table_secured"] = certain
+            sources.append({"block": "table_secured", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_SECURED})
+        if enough is not None:  # IA-389: the least result of its last match that puts a side through, whatever the others give
+            content["table_enough"] = enough
+            sources.append({"block": "table_enough", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_ENOUGH})
         block = scenarios.scenarios_block(table_effect, scenarios.tie_reading(tie), status=stands[factors.SCENARIOS].status)
         if block is not None:
             content["scenarios"] = block
@@ -595,13 +762,19 @@ class PacketBuilder:
         return phase.as_json(), phase.tie
 
     def _standings(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
-                   ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+                   ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,
+                              dict[str, Any] | None, dict[str, Any] | None]:
         """Each side's row in the table of the match's own stage, from the newest snapshot taken by ``at``
         (``fbi.competitions.tables``: the mapping the match page uses, cut at this moment). A match whose stage has no table
         says so: it is never described with another stage's table. What a position is worth (``stakes``) is computed only
         from the match's own stage; a knock-out round shows the table of the stage before it as context and no stakes. The
         third value is what the match alone does to that table (``fbi.intel.scenarios``): only for the match's own stage and
-        only when both sides are in the same group."""
+        only when both sides are in the same group. The fourth (IA-354): each side's place after each result of the match as the
+        stakes would read it (``ctx.after_match``), under the same conditions and only in a table of three points a win. The fifth
+        (IA-376): whether each side can no longer finish outside the places of the competition's own next phase
+        (``ctx.next_phase_secured``) - only from the match's own stage, a calendar known to be whole and a table of three points a
+        win. The sixth (IA-389): for a side playing its last match of the stage that has not secured them, the least result of this
+        match that would put it there whatever the others give (``ctx.next_phase_with``), under the same conditions."""
         home, away = int(f["home_team_id"]), int(f["away_team_id"])
         try:
             with self.conn.transaction():
@@ -611,48 +784,104 @@ class PacketBuilder:
             found = None
         if found is None or not found.choice.keys:
             missing.append("standings")
-            return None, None, None
+            return None, None, None, None, None, None
         keys = sorted(set(found.choice.keys.values()))
-        rows = _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys})
+        rows = standing_order.reorder(  # IA-495: the official order of level clubs where the provider's is known not to be it
+            self.conn, _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys}),
+            cs_id=int(f["season_id"]), at=found.snapshot_at, league=f["provider_league_id"], season=f["season"])
         mine = {(int(r["team_id"]), str(r["group_key"])): r for r in rows}
         own = found.choice.reason == "fixture_stage"
         places_on = ctx.places_mode() != "off"  # IA-267: stakes-v6 rides the packet in shadow and on
         out: dict[str, Any] = {}
         stakes: dict[str, Any] = {}
+        calendar = _rows(self.conn, STAGE_SQL, {"season": f["season_id"]}) if own else []
+        groups: dict[str, list[ctx.TableRow]] = {}
+        read: dict[str, dict[str, Any]] = {}
+        secured: dict[str, bool] = {}
+        enough: dict[str, str] = {}
         for side, team in (("home", home), ("away", away)):
             group = found.choice.keys.get(team)
             r = None if group is None else mine.get((team, group))
             if group is None or r is None:
                 continue
-            table = [ctx.TableRow(int(x["team_id"]), int(x["rank"]), int(x["points"] or 0), int(x["played"] or 0),
+            filed = [ctx.TableRow(int(x["team_id"]), int(x["rank"]), int(x["points"] or 0), int(x["played"] or 0),
                                   x["description"]) for x in rows if x["group_key"] == group]
             stage = found.maps[group].stage
+            of_stage = [x for x in calendar if stage_of(x["round"]) == stage]
+            # IA-348: several groups filed under one name are read as the side's own group, by who plays whom in the stage - or not read
+            table = ctx.own_group(filed, team, [(int(x["home_team_id"]), int(x["away_team_id"])) for x in of_stage if x["now"]])
+            # IA-358: a zone the provider words that the competition does not have this season is not read
+            league_season = (int(f["provider_league_id"] or 0), int(f["season"] or 0))
+            if not ctx.zones_reviewed(league_season):  # IA-375: a season nobody read against its rules tells no zone, only positions
+                table = ctx.without_zones(table, ctx.ZONE_KINDS)
+                _unreviewed(league_season, f, at)
+            elif not ctx.words_reviewed(league_season, group, filed):
+                # IA-379: nor does a reviewed season whose provider words this table otherwise than its review read
+                table = ctx.without_zones(table, ctx.ZONE_KINDS)
+                _words_changed(league_season, group, filed, f, at)
+            table = ctx.without_zones(table, ctx.WITHHELD_ZONES.get(league_season, frozenset()))
+            # IA-362: a zone the provider words on more places than the regulations give keeps only its own places
+            table = ctx.with_zone_places(table, ctx.ZONE_PLACES.get(league_season, {}))
+            groups[side] = table
             st = None
-            if own:
+            if own and table:
                 left = [x["round"] for x in _rows(self.conn, REMAINING_SQL, {
                     "season": f["season_id"], "team": team, "kickoff": f["kickoff_at"]})]
                 conf = confederation(f.get("competition_country"))
-                st = ctx.stakes(table, team, sum(1 for x in left if stage_of(x) == stage), with_places=places_on,
-                                uefa=conf == "UEFA", confederation=conf)
+                members = {x.team_id for x in table}
+                # IA-316: a reserve side of the table takes no promotion place; it goes to the next side that can go up
+                ineligible = frozenset(int(x["team_id"]) for x in rows if x["group_key"] == group and int(x["team_id"]) in members
+                                       and ctx.reserve_team(x.get("team_name")))
+                whole = ctx.whole_calendar(*_stage_size([x for x in of_stage if x["now"]]),
+                                           *_stage_size([x for x in of_stage if not x["now"]]))  # IA-347
+                still = sum(1 for x in left if stage_of(x) == stage)
+                st = ctx.stakes(table, team, still, with_places=places_on,
+                                uefa=conf == "UEFA", confederation=conf, ineligible=ineligible, whole=whole)
+                if st is not None and ctx.reserve_team(f.get(f"{side}_name")):
+                    st = ctx.without_promotion(st)  # IA-312: a reserve side cannot go up to its first team's league
+                if st is not None:
+                    read[side] = {"remaining": still, "confederation": conf, "ineligible": ineligible,
+                                  "reserve": ctx.reserve_team(f.get(f"{side}_name")),
+                                  "three": three_points_a_win([x for x in rows if x["group_key"] == group])}
+                    if whole and read[side]["three"]:  # IA-376: whether the side can still finish outside its next phase's places
+                        total, unplayed = _stage_matches([x for x in of_stage if x["now"]], at)
+                        done = ctx.next_phase_secured(table, team, total, unplayed)
+                        if done is not None:
+                            secured[side] = done
+                        if done is not True and still == 1:  # IA-389: what its last match of the stage must give, whatever the others do
+                            rival = away if side == "home" else home
+                            for word, gain in (("draw", ctx.DRAW), ("win", ctx.WIN)):
+                                if ctx.next_phase_with(table, team, rival, total, unplayed, gain=gain) is True:
+                                    enough[side] = word
+                                    break
             out[side] = {"rank": r["rank"], "points": r["points"], "played": r["played"], "goals_diff": r["goals_diff"],
-                         "form": r["form"], "description": r["description"], "group": group, "teams": len(table),
+                         "form": r["form"], "description": r["description"], "group": group, "teams": len(table) or len(filed),
                          "stage": stage, "selection": found.choice.reason,
                          "home_record": [r["home_wins"], r["home_draws"], r["home_losses"]],
                          "away_record": [r["away_wins"], r["away_draws"], r["away_losses"]]}
             stakes[side] = None if st is None else st.as_json()
         if not out:
             missing.append("standings")
-            return None, None, None
+            return None, None, None, None, None, None
         sources.append({"block": "standings", "table": "core.standings", "as_of": _ts(found.snapshot_at),
                         "tables": keys, "selection": found.choice.reason})
         effect = None
         shared = found.choice.keys.get(home)
-        if own and shared is not None and shared == found.choice.keys.get(away):
-            effect = scenarios.table_effect(
-                [ctx.TableRow(int(x["team_id"]), int(x["rank"]), int(x["points"] or 0), int(x["played"] or 0),
-                              x["description"]) for x in rows if x["group_key"] == shared],
-                home, away, snapshot_at=found.snapshot_at, group=shared)
-        return out, stakes, effect
+        if own and shared is not None and shared == found.choice.keys.get(away) and any(x.team_id == away for x in groups.get("home", ())):
+            effect = scenarios.table_effect(groups["home"], home, away, snapshot_at=found.snapshot_at, group=shared)
+        moves = None
+        if effect is not None and not effect.get("unavailable") and set(read) == {"home", "away"} and all(r["three"] for r in read.values()):
+            # IA-354: only where the arithmetic of the match is already offered (the own stage, both sides in one table whose
+            # ranks follow its points), both sides have their stakes and the table counts three points a win
+            sides = {side: ctx.after_match(groups[side], team, other, read[side]["remaining"], with_places=places_on,
+                                           uefa=read[side]["confederation"] == "UEFA", confederation=read[side]["confederation"],
+                                           ineligible=read[side]["ineligible"], reserve=read[side]["reserve"])
+                     for side, team, other in (("home", home, away), ("away", away, home))}
+            if all(sides.values()):
+                moves = {"version": TABLE_MOVES, "basis": "this_match_alone", "group": shared, **sides}
+        certain = {"version": TABLE_SECURED, "basis": "whole_calendar", **secured} if any(secured.values()) else None
+        least = {"version": TABLE_ENOUGH, "basis": "whole_calendar", **enough} if enough else None
+        return out, stakes, effect, moves, certain, least
 
     def _elo(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
              ) -> dict[str, Any] | None:
@@ -842,6 +1071,15 @@ class PacketBuilder:
                   ) -> list[dict[str, Any]]:
         rows = _rows(self.conn, EVIDENCE_SQL, {"fixture": fixture_id, "teams": [home, away], "at": at, "typed": self.typed_evidence,
                                                "stale": STALE_AFTER})
+        squads: dict[int, tuple[frozenset[str], frozenset[str]]] = {}
+        for x in _rows(self.conn, OTHER_SIDE_SQL, {"teams": [home, away]}):  # IA-360
+            own, theirs = squads.get(int(x["team"]), (frozenset(), frozenset()))
+            squads[int(x["team"])] = (own | surnames(x["own"] or []), theirs | surnames(x["theirs"] or []))
+        other = [int(r["id"]) for r in rows if r["team_id"] in squads and r["claim"]
+                 and of_the_other_side(str(r["claim"]), *squads[int(r["team_id"])])]
+        rows = [r for r in rows if int(r["id"]) not in other]
+        if other:
+            sources.append({"block": "evidence", "of_the_other_side": other})
         out = [{"id": int(r["id"]), "kind": r["kind"], "claim": r["claim"],
                 "side": "home" if r["team_id"] == home else "away" if r["team_id"] == away else None,
                 "player_id": r["provider_player_id"], "status": r["status"], "origin": r["origin"], "tier": r["source_tier"],

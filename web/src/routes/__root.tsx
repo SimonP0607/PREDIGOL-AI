@@ -1,5 +1,5 @@
 import { DEFAULT_DISPLAY, displayKey } from "@/lib/display";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -18,15 +18,17 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { reportError, startObservability } from "../lib/observability";
 import { startVitals } from "@/lib/perf/vitals";
 import { AuthProvider, useAuth } from "@/lib/auth/AuthProvider";
-import { I18nProvider, t, translate } from "@/lib/i18n";
+import { I18nProvider, t, translate, useI18n } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/catalogs";
+import { useLoadedLocale } from "@/lib/i18n/languages";
+import { bringAhead, onDemand } from "@/lib/onDemand";
 import { requestLocale } from "@/lib/i18n/requestLocale";
 import { TitleTap } from "@/components/system/TitleTap";
 import { setTimeZone } from "@/lib/time";
 import { UserShell } from "@/components/layout/UserShell";
 import { PublicShell } from "@/components/layout/PublicShell";
-import { AdminShell } from "@/components/layout/AdminShell";
 import { BrandMark } from "@/components/brand/Brand";
+import { Button } from "@/components/ui/button";
 import {
   applyUpdate,
   captureInstallPrompt,
@@ -35,14 +37,12 @@ import {
   registerServiceWorker,
   UPDATE_EVENT,
 } from "@/lib/pwa";
+import { FIRST_FILES_AGAIN } from "@/lib/firstFiles";
 import { isStaleModuleError, STALE_EVENT } from "@/lib/staleModule";
-import { SecurityStep } from "@/product/auth/SecurityStep";
-import { ConsentGate } from "@/product/legal/ConsentGate";
 import { isLegalPath } from "@/product/legal/links";
 import { isAccountPath } from "@/product/auth/accountPaths";
 import { isLimitedPath } from "@/product/membership/membership";
 import { isPriceAddress } from "@/components/layout/nav";
-import { LimitedAccess } from "@/product/membership/LimitedAccess";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
 import { eventCategory, withoutNoticeMark } from "@/lib/push";
 import { markTrouble } from "@/lib/feedback/session";
@@ -150,6 +150,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
         // The fonts are served from PrediGol, inside styles.css (plan UX, A4): no request to Google.
       ],
+      scripts: [{ children: FIRST_FILES_AGAIN }],
     };
   },
   shellComponent: RootShell,
@@ -274,16 +275,21 @@ function Localized({ children }: { children: ReactNode }) {
   const auth = useAuth();
   setTimeZone(auth.timeZone);
   const router = useRouter();
+  const locale = useLoadedLocale(auth.locale);
   useEffect(() => {
+    if (!locale) return;
     // The page speaks the reader's language from here on (plan UX, A1, F08): lang at once, and the heads again -
     // the root loader now reads the reader's language (remembered by the auth layer), so every title follows it.
-    document.documentElement.lang = auth.locale;
+    document.documentElement.lang = locale;
     void router.invalidate();
-  }, [auth.locale, router]);
-  return <I18nProvider locale={auth.locale}>{children}</I18nProvider>;
+  }, [locale, router]);
+  if (!locale) return <Splash />;
+  return <I18nProvider locale={locale}>{children}</I18nProvider>;
 }
 
 function ConnectionProblem({ onRetry }: { onRetry: () => void }) {
+  // asked for again by itself while it is on the screen (askAgainWhenAway, UX-362); the button is for who does not want to wait
+  const asking = useIsFetching({ queryKey: ["auth", "me"] }) > 0;
   return (
     <div
       data-testid="connection-problem"
@@ -292,13 +298,9 @@ function ConnectionProblem({ onRetry }: { onRetry: () => void }) {
       <BrandMark size={64} />
       <WifiOff aria-hidden className="h-5 w-5 text-warning" />
       <p className="max-w-sm text-sm text-muted-foreground">{t("errors.unreachable")}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-      >
+      <Button onClick={onRetry} loading={asking}>
         {t("common.retry")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -336,22 +338,47 @@ function Forbidden() {
   );
 }
 
-/**
- * Who sees what. The server decides access for every request; this decides only where
- * the reader is sent and which shell frames the page.
- */
 // The page of a reader who sees no prices is rare: its own fragment, not the start-up (bundle budget).
 const WellbeingPage = lazy(() =>
   import("@/product/wellbeing/WellbeingPage").then((m) => ({ default: m.WellbeingPage })),
 );
 
+// What most visits never show comes when it is its turn (UX-367): the console's frame, with its menu and its words, and what stands in
+// the way of a page once in a while - a step owed at sign-in, the consents, an account without a membership.
+const AdminShell = onDemand(
+  () => import("@/components/layout/AdminShell").then((m) => m.AdminShell),
+  <Splash />,
+);
+const SecurityStep = onDemand(
+  () => import("@/product/auth/SecurityStep").then((m) => m.SecurityStep),
+  <Splash />,
+);
+const ConsentGate = onDemand(
+  () => import("@/product/legal/ConsentGate").then((m) => m.ConsentGate),
+  <Splash />,
+);
+const LimitedAccess = onDemand(
+  () => import("@/product/membership/LimitedAccess").then((m) => m.LimitedAccess),
+  null,
+);
+
+const inConsole = (path: string): boolean => path === "/admin" || path.startsWith("/admin/");
+// a visit that begins in the console brings its frame at once, not after the session has answered
+if (typeof window !== "undefined" && inConsole(window.location.pathname)) bringAhead(AdminShell);
+
+/**
+ * Who sees what. The server decides access for every request; this decides only where
+ * the reader is sent and which shell frames the page.
+ */
 function Gate() {
   const auth = useAuth();
+  // the language drawn, which is the reader's once its words are in (UX-360)
+  const { locale } = useI18n();
   const navigate = useNavigate();
   const location = useRouterState({ select: (s) => s.location });
   const path = location.pathname;
   const onLogin = path === "/login";
-  const onAdmin = path === "/admin" || path.startsWith("/admin/");
+  const onAdmin = inConsole(path);
   // The legal texts are public (plan UX, A4): anyone reads the terms before having an account.
   const onLegal = isLegalPath(path);
   // Activating an invitation, recovering a password, unlocking (plan UX, A7), leaving the weekly summary (B8): public,
@@ -459,7 +486,7 @@ function Gate() {
   if (auth.status === "anonymous") {
     if (onLegal) {
       return (
-        <PublicShell key={auth.locale}>
+        <PublicShell key={locale}>
           <Outlet />
         </PublicShell>
       );
@@ -470,7 +497,7 @@ function Gate() {
 
   // A remount on a language or time-zone change re-renders every formatted string.
   // the pages are drawn again when the language, the zone or the way of writing prices and hours changes (decision 8)
-  const key = `${auth.locale}|${auth.timeZone}|${displayKey(auth.user?.display ? { ...DEFAULT_DISPLAY, ...auth.user.display } : DEFAULT_DISPLAY, auth.user?.wellbeing?.active === true)}`;
+  const key = `${locale}|${auth.timeZone}|${displayKey(auth.user?.display ? { ...DEFAULT_DISPLAY, ...auth.user.display } : DEFAULT_DISPLAY, auth.user?.wellbeing?.active === true)}`;
   // The current consents are owed (plan UX, A4; the server refuses the product with 403 consent_required): the
   // boxes, whatever the address - except the texts themselves and the profile, where the reader can still take a
   // copy of their data or ask for its deletion without accepting.

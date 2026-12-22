@@ -6,7 +6,8 @@ import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-r
 import { cn } from "@/lib/utils";
 import { getLocale, t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
-import { groupRows, mixedGroups, stageLabel } from "@/product/teams/phaseTable";
+import { stageLabel } from "@/product/shared/rounds";
+import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
 import { formatDateYear, formatRelative } from "@/lib/time";
 import type { TeamRef } from "@/lib/api/v1/types";
@@ -16,6 +17,7 @@ import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { sectionCodeText } from "@/components/system/sectionCode";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
+import { injuryLabel } from "@/product/shared/injury";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
 import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormChip } from "./model";
 import { captionLabels } from "./tableLabel";
@@ -206,7 +208,7 @@ export { FullTable };
 /** A provider label in the reader's words: «Primera Division: Clausura - Quadrangular» -> «Clausura · Cuadrangular». */
 function readableTable(label: string): string {
   const stage = label.includes(": ") ? label.slice(label.indexOf(": ") + 2) : label;
-  return stageLabel(stage, getLocale() === "es");
+  return stageLabel(stage);
 }
 
 /**
@@ -220,12 +222,15 @@ function GroupTable({
   stage,
   label,
   mine,
+  reviewed,
 }: {
   ctx: MatchCtx;
   rows: TableRow[];
   stage: string | null;
   label: string;
   mine: ReadonlySet<number>;
+  /** IA-391: the table's zones were read with the season's rules (UX-326 paints its marks from them). */
+  reviewed: boolean;
 }) {
   const home = ctx.match.home.id;
   const q = useQuery(live.team(String(home)));
@@ -234,7 +239,9 @@ function GroupTable({
     ? groupRows(rows, stage, home, [...detail.recent, ...detail.upcoming])
     : null;
   const shown = group ?? rows.filter((r) => mine.has(r.team_id));
-  return <FullTable rows={shown} mine={mine} label={readableTable(label)} />;
+  return (
+    <FullTable rows={shown} mine={mine} label={readableTable(label)} marks reviewed={reviewed} />
+  );
 }
 
 /** The whole table(s) the two rows come from, opened on demand; both teams highlighted. */
@@ -280,9 +287,16 @@ function FullTables({
                   stage={tb.stage}
                   label={tb.label}
                   mine={mine}
+                  reviewed={tb.zones_reviewed === true}
                 />
               ) : (
-                <FullTable rows={tb.rows} mine={mine} label={readableTable(tb.label)} />
+                <FullTable
+                  rows={tb.rows}
+                  mine={mine}
+                  label={readableTable(tb.label)}
+                  marks
+                  reviewed={tb.zones_reviewed === true}
+                />
               )}
             </div>
           ))
@@ -607,6 +621,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                           name={a.player}
                           photo={a.photo_url}
                           position={a.position}
+                          team={team?.name}
                           season={a.season}
                           competition={ctx.match.competition.name}
                           playerId={a.player_id}
@@ -623,12 +638,12 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                         <SeasonLine season={a.season} />
                       </span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      <span
-                        className="text-caption text-muted-foreground"
-                        title={a.reason ?? undefined}
-                      >
-                        {t(`match.absences.reason.${absenceReason(a.reason)}`)}
+                    {/* a long reason wraps in its own half: the name keeps the rest (UX-343) */}
+                    <span className="flex max-w-[55%] shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-right">
+                      <span className="text-caption text-muted-foreground">
+                        {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
+                        {injuryLabel(a.reason) ??
+                          t(`match.absences.reason.${absenceReason(a.reason)}`)}
                       </span>
                       <span
                         className={cn(

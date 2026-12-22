@@ -896,6 +896,7 @@ export function MyPicksPage() {
   return (
     <div className="space-y-9" data-testid="my-picks-page">
       <PageTitle
+        quiet
         guide="my_picks"
         title={t("records.mine.title")}
         subtitle={t("records.mine.subtitle")}

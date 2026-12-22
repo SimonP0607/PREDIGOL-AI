@@ -150,36 +150,38 @@ export function PulseChart({
           <span aria-hidden>┅</span> {t("stats.pulseLeague")}
         </span>
       </figcaption>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">min</th>
-            {series.map((s) => (
-              <th key={s.name} scope="col">
-                {s.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {series[0]?.pulse.bins.map((b, i) => (
-            <tr key={b.label}>
-              <th scope="row">{b.label}</th>
-              {series.map((s) => {
-                const v = s.pulse.bins[i];
-                return (
-                  <td key={s.name}>
-                    {v && !isMissing(v.index)
-                      ? `${num(v.index, 0)} (${num(v.low, 0)}–${num(v.high, 0)})`
-                      : "—"}
-                  </td>
-                );
-              })}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">min</th>
+              {series.map((s) => (
+                <th key={s.name} scope="col">
+                  {s.name}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {series[0]?.pulse.bins.map((b, i) => (
+              <tr key={b.label}>
+                <th scope="row">{b.label}</th>
+                {series.map((s) => {
+                  const v = s.pulse.bins[i];
+                  return (
+                    <td key={s.name}>
+                      {v && !isMissing(v.index)
+                        ? `${num(v.index, 0)} (${num(v.low, 0)}–${num(v.high, 0)})`
+                        : "—"}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

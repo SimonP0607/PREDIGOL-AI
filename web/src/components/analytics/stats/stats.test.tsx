@@ -12,6 +12,7 @@ import player from "./fixtures/c13_player.json";
 import probs from "./fixtures/c14_match.json";
 import probsPrivate from "./fixtures/c14_match_private.json";
 import { lineWindow } from "@/product/match/stats/lines";
+import { FigurePairs } from "./FigurePairs";
 import { PercentileBars } from "./PercentileBars";
 import { PulseChart } from "./PulseChart";
 import { MirrorBins } from "./MirrorBins";
@@ -55,6 +56,26 @@ describe("C-13 drawn", () => {
     const f = home.figures.find((x) => x.key === "goals_against")!;
     expect(goodness({ ...f, percentile: 20 })).toBe(80);
     expect(figValue({ ...f, value: 1.5 })).toBe("1,50");
+  });
+
+  test("two teams figure by figure: the figure's name is always there, and whose each value is (UX-351)", () => {
+    const away = profile.entities[1]!.team as TeamBody;
+    const html = renderToStaticMarkup(
+      <FigurePairs
+        keys={["goals_for", "xg_for", "not_a_figure"]}
+        sides={[
+          { name: "Local FC", color: "red", figures: home.figures },
+          { name: "Visita FC", color: "blue", figures: away.figures },
+        ]}
+      />,
+    );
+    expect(html.match(/<li/g)?.length).toBe(2);
+    expect(html).toContain("xG a favor");
+    // on a phone the name has the whole line: beside the two values it had no width at all
+    expect(html).toMatch(/col-span-2[^>]*>Goles a favor</);
+    expect(html).not.toContain("truncate");
+    expect(html.match(/Local FC: /g)?.length).toBe(2);
+    expect(html.match(/Visita FC: /g)?.length).toBe(2);
   });
 
   test("the pulse draws the band and keeps a table of its numbers", () => {

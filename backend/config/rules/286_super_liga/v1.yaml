@@ -1,0 +1,108 @@
+# Mozzart Bet Super liga Srbije (provider league 286), season 2026/27: 14 clubs, 26 rounds, then group A (1-6, 5 rounds) and
+# group B (7-14, 7 rounds); the last four relegated (the league goes to 12 clubs). FSS Propozicije 2026/2027, arts. 1, 20-29.
+schema: competition-rules/1
+league_id: 286
+competition: Super Liga
+country: Serbia
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: halves
+  note: "The provider writes on each place the group it would play in after the split, not what the place gives. The labels of the groups are the two styles the provider used in 2025/26, whether it ranks the lower group from 1 or from its place in the league."
+  tables:
+    - {labels: ["Super Liga"], teams: 14, places: {"1": title, "11-14": relegation}}
+    - {labels: ["*Championship Group", "*Championship Round"], teams: 6, places: {"1": title}}
+    - {labels: ["*Relegation Group", "*Relegation Round"], teams: 8, places: {"5-8": relegation}}
+sources:
+  - publisher: Fudbalski savez Srbije (FSS) / Zajednica fudbalskih klubova Super i Prve lige Srbije
+    title: Propozicije takmičenja za prvenstvo Super lige Srbije u fudbalu za takmičarsku sezonu 2026/2027 (Službeni list FSS "Fudbal" br. 12, 05.06.2026)
+    url: https://www.superliga.rs/wp-content/uploads/2026/06/Propozicije-SLS-26-27.pdf
+    published: 2026-06-05
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (adopted by the FSS Executive Board on 06.05.2026)
+    articles: arts. 1, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+    sha256: 1a7c85ba5a3ed9cb36e053b7bb0e73026bd024df58752929177a88928008d7a6
+  - publisher: Zajednica fudbalskih klubova Super i Prve lige Srbije
+    title: Mozzart Bet Super liga Srbije, season 2025/26 (archive, tables of the preliminary phase, the play-off and the play-out)
+    url: https://www.superliga.rs/en/arhiva/sezona-2025-26/
+    checked_at: 2026-12-22
+    applies_to: "season 2025/26: the final tables count both phases in full; clubs level on points in the order of the preliminary phase"
+tournaments:
+  - key: season
+    name: Super liga Srbije
+    title: final
+    phases:
+      - key: preliminary
+        name: Preliminary phase
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - 1[0-9]", "Regular Season - 2[0-6]"]
+        teams: 14
+        schedule: double_round_robin
+        matches_per_team: 26
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 22, more than two clubs: matches between those clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: goal_difference, note: "all matches of the preliminary phase"}
+            - goals_for
+            - {criterion: fair_play, note: "better place in the Fair Play table after the preliminary phase"}
+            - {criterion: lots, note: "drawn by the Competition Director"}
+          tiebreakers_if_two:
+            - {criterion: h2h_points, note: "art. 22, two clubs"}
+            - h2h_goal_difference
+            - goal_difference
+            - goals_for
+            - fair_play
+            - lots
+          in_progress:
+            - {criterion: goal_difference, note: "art. 21, the table after each round of the preliminary phase"}
+            - goals_for
+          in_progress_fallback: shared
+          h2h: {mode: once}
+          note: "Art. 22 applies at the end of the 26 rounds; art. 21 (goal difference, goals scored) while they are played. The regulation does not say what happens to clubs still level under art. 21; they share the place here."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: group A (Plej of), note: "art. 23"}
+          - {kind: next_phase, from: 7, to: 14, target: group B (Plej aut), note: "art. 23"}
+      - key: championship_group
+        name: Group A (Plej of)
+        format: league
+        rounds: ["Championship Round - *", "Championship Group - *"]
+        teams: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        carries: [preliminary]
+        ranking: &final
+          tiebreakers:
+            - {criterion: prior_phase_rank, note: "art. 26: better place in the final table of the preliminary phase after 26 rounds"}
+          note: "Art. 25: the final table is by points won; art. 26: a tie is decided by the place after the preliminary phase."
+        note: "Rounds 27-31, fixtures by preliminary place (art. 24). The regulation neither halves nor resets points: the standing counts all rounds of both phases (arts. 20, 25; table 'final'). Label 'Championship Group - N' as the provider used it in 2025/26."
+      - key: relegation_group
+        name: Group B (Plej aut)
+        format: league
+        rounds: ["Relegation Round - *", "Relegation Group - *"]
+        teams: 8
+        schedule: single_round_robin
+        matches_per_team: 7
+        carries: [preliminary]
+        ranking: *final
+        note: "Rounds 27-33, fixtures by preliminary place (art. 24). Points carried in full, as in group A. Label 'Relegation Group - N' as the provider used it in 2025/26."
+tables:
+  - key: final
+    name: Final table
+    kind: aggregate
+    counts: ["season.preliminary", "season.championship_group", "season.relegation_group"]
+    within: ["season.championship_group", "season.relegation_group"]
+    ranking: *final
+    zones:
+      - {kind: champion, from: 1, to: 1, target: Prvak Srbije, note: "art. 27"}
+      - {kind: continental, from: 1, to: 1, conditional: true, target: UEFA Champions League, note: "art. 27, per the UEFA access list"}
+      - {kind: continental, from: 2, to: 3, conditional: true, target: UEFA Europa League / UEFA Conference League, note: "art. 27, per the UEFA access list"}
+      - {kind: continental, from: 4, to: 4, conditional: true, target: UEFA competitions, note: "art. 27: only when the Serbian Cup winner finishes 1st to 3rd"}
+      - {kind: relegation, from: 11, to: 14, target: Prva liga Srbije, note: "art. 29: 11th to 14th; the last club is always relegated, licence refusals move places down"}
+    note: "Art. 25: the clubs of group A keep places 1-6 and those of group B places 7-14, whatever their points. Arts. 20, 25: points over all rounds (31 for group A, 33 for group B); no halving, as in the league's own tables of 2025/26."
+gaps:
+  - topic: continental
+    reason: "Art. 27 states the places subject to the UEFA access list and its changes (and art. 28 to the UEFA licence); the zones are conditional and never certified from the table."

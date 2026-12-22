@@ -7,6 +7,9 @@
   markets left out of the body stay as they were.
 * ``GET /me/favorites/options`` - every league PrediGol follows, and the teams and players whose name matches a search (a
   team with no match of those leagues comes after the rest and is named in ``idle_teams``, AP-B06).
+* «Mis casas» (BE-132; plan de correcciones UX, AP-P10; DM-08), behind FBI_MY_BOOKS: the three routes above also carry the houses
+  the reader plays at (``bookmakers``, up to 10, each with PrediGol's id and the provider's) and the ones they may choose (a
+  closing price in a match of the last 30 days, plus the ones they keep). Off, none is shown and a save leaves them as they are.
 * ``GET /me/onboarding`` / ``POST /me/onboarding`` - whether the welcome is owed and its steps; done (or skipped), once.
 * ``POST /me/hints`` - a first-visit hint dismissed: it never comes back.
 
@@ -22,7 +25,9 @@ from typing import Annotated, Any
 import psycopg
 from fastapi import APIRouter, Depends, Query
 
+from fbi.api.cache import shared
 from fbi.api.contracts.favorites import (
+    BookmakerBadge,
     FavoriteOptions,
     FavoritesIn,
     FavoritesView,
@@ -36,6 +41,7 @@ from fbi.api.deps import get_db
 from fbi.api.errors import ApiError
 from fbi.api.security import App, same_site_only
 from fbi.api.services.catalog_keys import catalog_key_ok
+from fbi.api.switches import my_books_on
 from fbi.auth.roles import Role
 from fbi.auth.service import Principal
 from fbi.core.clock import now
@@ -189,6 +195,26 @@ def _players(conn: psycopg.Connection[Any], ids: Sequence[int]) -> list[PlayerBa
     return [badges[i] for i in ids if i in badges]
 
 
+RECENT_BOOKS_SECONDS = 3600
+"""The houses with a recent price change slowly (one closing price a match): read once an hour, 0.3 to 1.9 s."""
+
+
+@shared(RECENT_BOOKS_SECONDS)
+def recent_books(conn: psycopg.Connection[Any]) -> tuple[favorites.Bookmaker, ...]:
+    """The houses a reader may choose (``fbi.customer.favorites.recent_bookmakers``), kept an hour."""
+    return favorites.recent_bookmakers(conn, now=now())
+
+
+def _bookmakers(conn: psycopg.Connection[Any], ids: Sequence[int]) -> list[BookmakerBadge]:
+    """The reader's houses, in the order kept, each marked recent or not (BE-132)."""
+    if not ids:
+        return []
+    known = favorites.bookmakers(conn, ids)
+    recent = {b.id for b in recent_books(conn)}
+    return [BookmakerBadge(id=b.id, provider_id=b.provider_id, name=b.name, recent=b.id in recent)
+            for b in (known[i] for i in ids if i in known)]
+
+
 def favorites_view(conn: psycopg.Connection[Any], user_id: int) -> FavoritesView:
     mine = favorites.chosen(conn, user_id)
     shown = mine or favorites.suggested(conn)
@@ -201,7 +227,9 @@ def favorites_view(conn: psycopg.Connection[Any], user_id: int) -> FavoritesView
                          suggested=mine is None, max_leagues=favorites.MAX_LEAGUES, max_teams=favorites.MAX_TEAMS,
                          max_players=favorites.MAX_PLAYERS, max_markets=favorites.MAX_MARKETS,
                          max_catalog_markets=favorites.MAX_CATALOG,
-                         personalization=favorites.personalization_on())
+                         personalization=favorites.personalization_on(),
+                         bookmakers=_bookmakers(conn, more.bookmakers) if my_books_on() else [],
+                         max_bookmakers=favorites.MAX_BOOKMAKERS)
 
 
 def onboarding_state(conn: psycopg.Connection[Any], principal: Principal) -> OnboardingState:
@@ -224,12 +252,16 @@ def get_favorites(conn: Db, principal: App) -> FavoritesView:
 @router.put("/favorites", response_model=FavoritesView)
 def put_favorites(body: FavoritesIn, conn: Db, principal: App) -> FavoritesView:
     """The reader's favourites become exactly these (idempotent): 422 ``too_many_leagues`` / ``too_many_teams`` /
-    ``too_many_players`` / ``too_many_markets`` / ``too_many_catalog_markets`` beyond the limits, ``unknown_league`` /
-    ``unknown_team`` / ``unknown_player`` / ``unknown_catalog_market`` for one PrediGol does not follow. Players, markets
-    and catalogue markets left out stay as they were."""
+    ``too_many_players`` / ``too_many_markets`` / ``too_many_catalog_markets`` / ``too_many_bookmakers`` beyond the limits,
+    ``unknown_league`` / ``unknown_team`` / ``unknown_player`` / ``unknown_catalog_market`` for one PrediGol does not follow and
+    ``unknown_bookmaker`` for a new house without a recent price. Players, markets, catalogue markets and houses left out stay
+    as they were; the houses also while FBI_MY_BOOKS is off."""
+    books = body.bookmakers if my_books_on() else None
+    valid = frozenset(b.id for b in recent_books(conn)) if books is not None else frozenset()
     try:
         favorites.replace(principal.user_id, body.leagues, body.teams, at=now(), players=body.players,
-                          markets=body.markets, catalog=body.catalog_markets, catalog_valid=catalog_key_ok)
+                          markets=body.markets, catalog=body.catalog_markets, catalog_valid=catalog_key_ok,
+                          bookmakers=books, bookmaker_valid=valid)
     except CustomerError as exc:
         raise _refused(exc) from exc
     conn.rollback()  # a fresh snapshot: written by another connection
@@ -257,10 +289,20 @@ def _player_rows(conn: psycopg.Connection[Any], raw: str, search: dict[str, Any]
     return conn.execute(PLAYER_SEARCH_SQL, search).fetchall()
 
 
+def _book_options(conn: psycopg.Connection[Any], user_id: int) -> list[BookmakerBadge]:
+    """The houses a reader may choose, by name: the recent ones and the ones they keep that no longer price (BE-132)."""
+    recent = recent_books(conn)
+    kept = favorites.extras(conn, user_id).bookmakers
+    stale = [b for b in favorites.bookmakers(conn, kept).values() if b.id not in {r.id for r in recent}]
+    return sorted([BookmakerBadge(id=b.id, provider_id=b.provider_id, name=b.name, recent=True) for b in recent]
+                  + [BookmakerBadge(id=b.id, provider_id=b.provider_id, name=b.name, recent=False) for b in stale],
+                  key=lambda b: (b.name.lower(), b.id))
+
+
 @router.get("/favorites/options", response_model=FavoriteOptions)
-def favorite_options(conn: Db, _: App, q: Search = None) -> FavoriteOptions:
+def favorite_options(conn: Db, principal: App, q: Search = None) -> FavoriteOptions:
     """What can be followed: every league PrediGol follows, the teams of those leagues whose name matches ``q`` (two letters
-    or more) and the players of their line-ups (three or more)."""
+    or more), the players of their line-ups (three or more) and, with FBI_MY_BOOKS, the houses (BE-132)."""
     folded = favorites.fold((q or "").strip())
     teams: list[TeamBadge] = []
     idle: list[int] = []
@@ -275,7 +317,8 @@ def favorite_options(conn: Db, _: App, q: Search = None) -> FavoriteOptions:
         if len(folded) >= favorites.PLAYER_SEARCH_MIN:
             players = [PlayerBadge(id=int(r[0]), name=r[1], position=r[2], team=r[3])
                        for r in _player_rows(conn, q or "", search)]
-    return FavoriteOptions(leagues=_leagues(conn, None), teams=teams, idle_teams=idle, players=players)
+    return FavoriteOptions(leagues=_leagues(conn, None), teams=teams, idle_teams=idle, players=players,
+                           bookmakers=_book_options(conn, principal.user_id) if my_books_on() else [])
 
 
 @router.get("/onboarding", response_model=OnboardingState)

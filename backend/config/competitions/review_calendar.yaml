@@ -1,0 +1,343 @@
+# The readings of the competitions that have a date (IA-494; the owner, 21-dic-2026: «dejar un aviso o programar una fecha para volver a
+# revisar las temporadas faltantes para el próximo año o cuando el proveedor abra las temporadas de 2027»). The daily watch says each one in
+# the owner's morning message from its `since` day, every day, until a commit writes `done` (the day) and `result` (what came of it).
+# Schema and reasons: fbi.competitions.review_calendar. The seasons the provider opens are found by the watch itself, with no date here.
+# `known`: what the sources said on 21-dic-2026; an official page first, the press said as press.
+schema: competition-review-calendar/1
+written_on: 2026-12-22
+reviews:
+  - id: copa-emperador-2026
+    since: 2026-12-24
+    before: 2026-12-27
+    leagues: [102]
+    title: "Copa del Emperador de Japón: semifinales y final"
+    read: "Las actas oficiales de los cuartos del 23 de diciembre (partidos 81 a 84): si dicen prórroga y penales, como las 80 anteriores, escribirlo en los cuartos del reglamento; y mirar si la JFA dice lo mismo de las semifinales (27 de diciembre) y de la final (1 de enero)."
+    known: "Las 80 actas de las cuatro primeras rondas dan 90 minutos, prórroga de 30 y penales; ningún documento dice qué decide un empate de los cuartos en adelante (JFA, leído el 22-dic-2026)."
+    where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/"]
+  - id: copas-enero-2027
+    since: 2026-12-29
+    before: 2027-01-04
+    leagues: [551, 824]
+    title: "Süper Kupa y Copa del Emir de enero"
+    read: "Si la TFF publicó un estatuto nuevo para la Süper Kupa (4, 5 y 9 de enero) y si la QFA publicó el reglamento de la Copa del Emir 2026-27 o el sorteo de sus octavos, para escribir las rondas que faltan."
+    known: "Süper Kupa: rige el estatuto de diciembre de 2025, con prórroga y penales (avisos de la TFF hasta el 7-dic-2026). Copa del Emir: ronda previa el 1 y el 2 de enero, penales tras el empate a los 90 minutos (QFA, 16-dic-2026); de octavos en adelante no hay nada publicado y el año pasado la regla del empate cambió de una ronda a otra."
+    where: ["https://www.tff.org/default.aspx?pageID=133", "https://www.qfa.qa/rules-and-regulations"]
+  - id: supercopas-enero-2027
+    since: 2027-01-05
+    before: 2027-01-19
+    leagues: [527, 713, 842, 632, 541]
+    title: "Supercopas de enero y Recopa 2027"
+    read: "Los reglamentos de la Supercopa de Chile (19 y 20 de enero), la Superliga de Colombia, la Supercopa Uruguaya y la Supercopa do Brasil (24 de enero) y la Recopa (18 y 25 de febrero): partidos por cruce y qué decide un empate; escribir sus archivos de reglas."
+    known: "Recopa: Boca de local el jueves 18 de febrero y Palmeiras el 25 (CONMEBOL, 17-dic-2026; el proveedor aún muestra 17 y 24); el reglamento de 2026 se aprobó en enero. Supercopa do Brasil: Flamengo - Palmeiras, partido único, 24 de enero (CBF). Supercopa Uruguaya: Peñarol - Wanderers, partido único, miércoles 20 de enero (la diaria, El Observador y ESPN; el proveedor aún muestra el 24). Supercopa de Chile: semifinales el 19 y el 20 y final el 24, todo a partido único; la sede de Coquimbo seguía en revisión el 21-dic (prensa)."
+    where: ["https://www.conmebol.com/reglamentos-de-competiciones/", "https://www.conmebol.com/noticias/agenda-definida-para-la-conmebol-recopa-2027/", "https://www.cbf.com.br/futebol-brasileiro/noticias/supercopa-masculino/a/supercopa-rei-2027-esta-definida-flamengo-x-palmeiras"]
+  - id: panama-clausura-2027
+    since: 2027-01-07
+    before: 2027-01-15
+    leagues: [304]
+    title: "Panamá, Clausura 2027"
+    read: "El reglamento de la LPF, los clubes, la fecha de inicio y con qué temporada archiva el proveedor el Clausura 2027 (la de 2026 tiene el Clausura y el Apertura de 2026); escribir el reglamento v1, la ficha y las zonas."
+    known: "El Clausura 2026 empezó el 17 de enero de 2026; del de 2027 no había fecha publicada el 22-dic-2026."
+    where: ["https://lpf.com.pa"]
+  - id: bolivia-2027
+    since: 2027-01-08
+    before: 2027-01-31
+    leagues: [344]
+    title: "Bolivia, Primera División 2027"
+    read: "El formato que apruebe el consejo de la División Profesional en la primera semana de enero y su convocatoria; escribir el reglamento v1, la ficha y las zonas."
+    known: "Fechas del 31 de enero al 12 de diciembre y dos torneos, uno de todos contra todos y otro por grupos (consejo del 26-oct-2026); el orden y los premios no están aprobados. 16 clubes: sube San Juan, baja GV San José."
+    where: ["https://fbf.com.bo/documentos/reglamentos/"]
+  - id: colombia-liga-2027
+    since: 2027-01-12
+    before: 2027-01-22
+    leagues: [239]
+    title: "Colombia, Liga BetPlay 2027"
+    read: "El reglamento de la Liga 2027 de la DIMAYOR; escribir la v3 (20 fechas con clásicos por torneo, cuadrangulares y final en los dos), la ficha, los promedios 2025-2027 y las zonas; mirar las rondas que use el proveedor para los cuadrangulares del primer torneo."
+    known: "20 clubes, con Quindío y Real Cartagena; calendario sorteado el 21-dic-2026, fechas por anunciar (DIMAYOR). Vuelve la fecha de clásicos, que hace 20 por torneo, y los dos torneos terminan en cuadrangulares y final de ida y vuelta (prensa sobre la asamblea del 11-dic-2026). El reglamento de 2026 se publicó el día antes de empezar."
+    where: ["https://dimayor.com.co/wp-json/wp/v2/media?search=reglamento", "https://dimayor.com.co/2026/12/21/asi-quedo-la-primera-fecha-del-fixture-de-la-liga-y-torneo-betplay-dimayor-i-2027/", "https://www.deportesrcn.com/futbol/liga-betplay/cuadrangulares-o-playoffs-definido-el-formato-de-la-liga-betplay-2027-160603"]
+  - id: venezuela-2027
+    since: 2027-01-14
+    before: 2027-01-21
+    leagues: [299]
+    title: "Venezuela, Liga FUTVE 2027"
+    read: "Las normas reguladoras de 2027: desempates, qué decide una llave igualada y cuántos descienden; escribir el reglamento v1, la ficha y las zonas."
+    known: "Apertura y Clausura de 13 fechas; los ocho mejores, llaves de ida y vuelta; final anual si los campeones son distintos (Liga FUTVE, asamblea del 17-nov-2026). Desaparecen los dos cuadrangulares."
+    where: ["https://ligafutve.org/clubes-aprueban-el-formato-de-competicion-de-la-temporada-2027-de-la-liga-futve/"]
+  - id: uruguay-2027
+    since: 2027-01-15
+    before: 2027-01-22
+    leagues: [268, 269]
+    title: "Uruguay, Liga AUF 2027"
+    read: "El manual de la competición 2027: el torneo inicial de dos series de ocho, Apertura, Clausura, tabla anual y si siguen los promedios; escribir el reglamento v1, la ficha y las zonas."
+    known: "Sin Intermedio: lo reemplaza la Copa de la Liga AUF (la ronda «Inicial» del proveedor), dos series de 8 con final única el 14 de marzo y puntos para la tabla anual; Apertura del 20 de marzo al 4 de julio, Clausura del 7 de agosto al 14 de noviembre; el inicio pasó del 29 al 22 de enero (prensa, 12-nov a 21-dic-2026). El manual de 2024 se aprobó el 2 de febrero."
+    where: ["https://www.auf.org.uy/documentos/"]
+  - id: argentina-lpf-2027
+    since: 2027-01-15
+    before: 2027-01-24
+    leagues: [128]
+    title: "Argentina, Liga Profesional 2027"
+    read: "El reglamento de la LPF 2027 (boletín de la AFA); escribir la v2: una sola tabla de 30 clubes, Apertura en las fechas 1 a 15 y Clausura en las 16 a 30, octavos con los 16 primeros; la ficha, los promedios y las zonas."
+    known: "Se acaban las dos zonas: 30 fechas seguidas, partidos únicos desde octavos (1.º - 16.º), Apertura desde el fin de semana del 24 de enero hasta el 6 de junio y Clausura del 4 de julio al 12 de diciembre (comunicados de la LPF del 29-oct y del 10-dic-2026). El de 2026 salió el día antes de empezar."
+    where: ["https://www.ligaprofesional.ar/reglamentos/", "https://www.ligaprofesional.ar/notas/institucional/2026/10/29/alternativa-superadora-anual/", "https://www.ligaprofesional.ar/notas/institucional/2026/12/10/reunion-de-comite-ejecutivo-3/"]
+  - id: paraguay-2027
+    since: 2027-01-15
+    before: 2027-01-29
+    leagues: [250, 252]
+    title: "Paraguay, Copa de Primera 2027"
+    read: "La circular de la APF con el reglamento de 2027; escribir los reglamentos v1 del Apertura y del Clausura, la ficha y las zonas."
+    known: "12 clubes; Apertura del 29 de enero al 27 de junio y Clausura del 16 de julio al 5 de diciembre, 22 fechas cada uno (APF, 14-dic-2026). La circular de 2026 salió el 16 de enero."
+    where: ["https://www.apf.org.py/normativa", "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"]
+  - id: chile-2027
+    since: 2027-01-18
+    before: 2027-01-29
+    leagues: [265, 266, 267]
+    title: "Chile, Primera División, Primera B y Copa Chile 2027"
+    read: "Las bases 2027 de la ANFP; escribir los reglamentos v1, las fichas y las zonas."
+    known: "16 clubes (suben Cobreloa y San Luis), una tabla de 30 fechas y dos descensos; empieza entre el 29 y el 31 de enero (acuerdo de la ANFP y prensa). Hay un caso abierto en el Tribunal de Disciplina que puede cambiar los clubes."
+    where: ["https://www.anfp.cl/bases/"]
+  - id: peru-2027
+    since: 2027-01-18
+    before: 2027-02-05
+    leagues: [281]
+    title: "Perú, Liga 1 2027"
+    read: "El reglamento de la Liga 1 2027; escribir el reglamento v1, la ficha y las zonas. Mirar antes la fecha de inicio, que no estaba fijada."
+    known: "18 clubes, o 19 si Binacional recupera su licencia; la intención es seguir con Apertura, Clausura y play-offs (prensa, diciembre de 2026)."
+    where: ["https://liga1.pe/reglamentos/"]
+  - id: brasil-2027
+    since: 2027-01-20
+    before: 2027-01-27
+    leagues: [71, 72, 73, 475]
+    title: "Brasil 2027: Série A, Série B, Copa y Paulistão"
+    read: "Si la CBF corrigió el REC de la Série A 2027 (anunció una errata que no toca el formato), el REC de la Série B 2027, las rondas del proveedor para las fases 2 a 9 de la Copa do Brasil y el formato de la final del Paulistão, que quedó por acordar."
+    known: "Los REC de la Série A (14-dic-2026), de la Copa do Brasil (10-dic-2026) y del Paulistão (25-nov-2026) ya están escritos y activos."
+    where: ["https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-a/a/conselho-tecnico-cbf-apresenta-novidades-do-brasileirao-de-2027", "https://futebolpaulista.com.br/Noticias/Detalhe.aspx?Noticia=33619"]
+  - id: colombia-torneo-2027
+    since: 2027-01-20
+    before: 2027-01-29
+    leagues: [240]
+    title: "Colombia, Torneo BetPlay 2027"
+    read: "El reglamento del Torneo 2027 de la DIMAYOR; escribir la v3 y mirar con qué rondas archiva el proveedor cada final (en 2026 llamó «Final» a la del segundo torneo y «Clausura - Final» al repechaje)."
+    known: "16 clubes, calendario sorteado el 21-dic-2026 (DIMAYOR); del sistema de ascenso de 2027 no se ha dicho nada. El reglamento de 2026 se publicó el 22 de enero, el día antes de empezar."
+    where: ["https://dimayor.com.co/wp-json/wp/v2/media?search=reglamento"]
+  - id: irlanda-2027
+    since: 2027-01-25
+    before: 2027-02-04
+    leagues: [357]
+    title: "Irlanda, Premier Division 2027"
+    read: "El Participation Agreement o las reglas 2027 de la League of Ireland; escribir el reglamento v1 y las zonas (empieza el 4 de febrero)."
+    where: ["https://www.leagueofireland.ie/"]
+  - id: copas-sudamerica-2027
+    since: 2027-01-25
+    before: 2027-02-20
+    leagues: [130, 930, 810, 1178, 517, 712]
+    title: "Copas de Argentina y Uruguay y Liga Femenina de Colombia 2027"
+    read: "Los reglamentos de 2027 de la Copa Argentina, la Copa Uruguay y la Liga Femenina de Colombia, y qué supercopas argentinas se juegan en 2027; escribir los que se publiquen y poner al día sus fichas."
+  - id: sin-documento-2027
+    since: 2027-01-25
+    before: 2027-02-28
+    leagues: [197, 283, 323, 324, 887, 714]
+    title: "Grecia, Rumanía, India y copas de Egipto: buscar otra vez su reglamento"
+    read: "Volver a buscar el documento oficial de la temporada 2026/27 de la Super League griega y de la segunda división de la India: en diciembre no había ninguno publicado. El de Rumanía (sus desempates y la mitad de los puntos salen hoy de la prensa y de sus tablas de tres temporadas) y el de la ISL (qué decide un empate en los play-offs y si baja el último), para completar lo que su página no dice. Los de la segunda y la Copa de Egipto se leyeron en copias escaneadas de un medio y siguen en sombra (a la Copa le faltan cuartos y semifinales)."
+    known: "Rumanía y la ISL tienen reglamento v1 desde el 22-dic-2026, escrito con la página oficial de cada liga. Grecia: la asamblea del 15-jul-2026 aprobó su reglamento, que no está publicado; por la prensa, play-offs 1-4 y 5-8 (estos con los puntos a la mitad) y play-outs 9-14, y bajan dos."
+  - id: oceania-2027
+    since: 2027-01-27
+    before: 2027-02-05
+    leagues: [27]
+    title: "Champions de Oceanía 2027"
+    read: "El reglamento de la OFC Champions League 2027; escribir el archivo de reglas y comprobar las rondas del proveedor (empieza el 5 de febrero)."
+    known: "En diciembre la página de la OFC seguía enlazando el reglamento de 2026."
+    where: ["https://www.oceaniafootball.com/"]
+  - id: supercopa-espana-2027
+    since: 2027-01-29
+    before: 2027-02-02
+    leagues: [556]
+    title: "Supercopa de España 2027"
+    read: "Si la RFEF cambió las normas de la Supercopa después de julio (puede hacerlo hasta la víspera): penales tras el empate a los 90 minutos, sin prórroga; semifinales el 2 y el 3 de febrero y final el 6, en Estambul."
+    where: ["https://rfef.es/es/noticias/definida-la-hoja-de-ruta-de-la-supercopa-2027-que-se-celebrara-en-estambul"]
+  - id: argentina-nacional-2027
+    since: 2027-01-29
+    before: 2027-02-06
+    leagues: [129]
+    title: "Argentina, Primera Nacional 2027"
+    read: "El reglamento 2027 en el boletín de la AFA; escribir el reglamento v1 con las dos zonas, el reducido y la promoción que vuelve; la ficha y las zonas."
+    known: "36 clubes en dos zonas (AFA, boletín 6987, 4-dic-2026); vuelve la promoción para el 16.º de cada zona y empieza el 6 de febrero (prensa). El de 2026 fue el boletín 6823, del 30 de enero."
+    where: ["https://www.afa.com.ar/e/boletins/comite-ejecutivo?page=1&s=3"]
+  - id: libertadores-fase-1-2027
+    since: 2027-02-01
+    before: 2027-02-03
+    leagues: [13, 16]
+    title: "Libertadores y Concachampions 2027: primera ronda"
+    read: "Comprobar que el proveedor tiene los clubes, las rondas y los dos partidos de cada llave como el reglamento escrito (Libertadores desde el 3 de febrero, Concachampions desde el 2) y que las crónicas y los análisis los leen."
+    known: "Los dos reglamentos de 2027 están escritos y activos, comprobados con la edición de 2026. El proveedor abrió la Libertadores 2027; la Concachampions 2027, no a 22-dic-2026."
+  - id: mls-2027
+    since: 2027-02-01
+    before: 2027-02-19
+    leagues: [253]
+    title: "MLS 2027, la temporada corta"
+    read: "Las Competition Guidelines 2027: desempates, cruces de los play-offs y qué decide un empate; escribir la v2, la ficha y las zonas."
+    known: "30 clubes, 14 partidos contra los de su conferencia, del 19-21 de febrero al 8 de mayo; los ocho primeros de cada conferencia, eliminatorias a un partido en casa del mejor del Supporters' Shield, y MLS Cup el fin de semana de Memorial Day (MLS). Faltan los desempates y los cruces."
+    where: ["https://www.mlssoccer.com/about/competition-guidelines", "https://www.mlssoccer.com/2027mlssprintseason/faq", "https://www.mlssoccer.com/news/major-league-soccer-announces-2027-sprint-season-schedule"]
+  - id: ecuador-2027
+    since: 2027-02-01
+    before: 2027-02-19
+    leagues: [242]
+    title: "Ecuador, LigaPro 2027"
+    read: "Cuando el proveedor abra la temporada: las rondas de la fase regular, de los play-offs y del cuadrangular frente a las que espera el reglamento, si archiva aquí la Copa Intermedia y las zonas de la tabla."
+    known: "El reglamento de 2027 está escrito y activo (LigaPro, edición v. 2027): 30 fechas, play-offs del 1.º al 12.º y cuadrangular por la permanencia del 13.º al 16.º."
+    where: ["https://ligapro.ec/wp-content/uploads/2024/07/Reglamento-Competiciones-ed.-2027.pdf"]
+  - id: norteamerica-2027
+    since: 2027-02-05
+    before: 2027-02-12
+    leagues: [254, 255, 479]
+    title: "NWSL, USL Championship y Canadian Premier League 2027"
+    read: "Los reglamentos de 2027 de las tres ligas; escribir los que se publiquen, sus fichas y sus zonas (la NWSL empieza el 12 de febrero)."
+  - id: zonas-sudamerica-2027
+    since: 2027-02-10
+    before: 2027-02-20
+    leagues: [128, 129, 239, 240, 250, 265, 268, 281, 299, 344]
+    title: "Zonas de las tablas de Sudamérica 2027"
+    read: "Con la primera tabla del proveedor de cada liga: leer sus palabras contra el reglamento de 2027 (revisión de zonas) para que las crónicas y los análisis digan qué da cada puesto."
+  - id: asia-2027
+    since: 2027-02-15
+    before: 2027-02-27
+    leagues: [292, 293, 169]
+    title: "Corea y China 2027"
+    read: "Los reglamentos de 2027 de la K League 1 (14 clubes) y 2 y de la Superliga china; escribir los que se publiquen, sus fichas y sus zonas."
+  - id: sudamericana-2027
+    since: 2027-02-26
+    before: 2027-03-03
+    leagues: [11]
+    title: "Sudamericana 2027: primera fase"
+    read: "Comprobar los clubes, las rondas y los dos partidos de cada llave (en 2027 la primera fase es de ida y vuelta; en 2026 fue a un partido) frente al reglamento escrito."
+    known: "El reglamento de 2027 está escrito y activo, comprobado con la fase de grupos de 2026."
+    where: ["https://cdn.conmebol.com/wp-content/uploads/2026/12/CS-ES-Manual-de-Clubes-2027-Version-Digital.pdf"]
+  - id: selecciones-2027
+    since: 2027-03-01
+    before: 2027-03-25
+    leagues: [5, 36, 536, 38, 6, 7, 22]
+    title: "Selecciones en 2027"
+    read: "Lo que juegan las selecciones en 2027: cuartos y repechajes de la Nations League de la UEFA y clasificación africana (marzo), Copa Oro, Copa de África y Europeo sub-21 (junio) y Copa Asiática: formato, fechas y qué decide un empate; escribir los reglamentos que se publiquen y poner al día las fichas."
+  - id: nordicos-2027
+    since: 2027-03-08
+    before: 2027-03-27
+    leagues: [103, 113, 114, 549, 244]
+    title: "Noruega, Suecia y Finlandia 2027"
+    read: "Los reglamentos de 2027 de Eliteserien, Allsvenskan, Superettan, Damallsvenskan y Veikkausliiga; escribirlos con sus fichas y sus zonas."
+  - id: finales-de-liga-2027
+    since: 2027-03-15
+    before: 2027-04-02
+    leagues: [119, 120, 172, 179, 207, 218, 233, 283, 286, 318, 332, 345, 383]
+    title: "Ligas que se parten en grupos"
+    read: "Al partirse la tabla: que el proveedor tenga los grupos con las rondas esperadas («Championship Group», «Relegation Group»), que cada grupo cuente la fase regular y que su tabla coincida; y las plazas europeas de cada grupo por el título, que hoy no se cuentan."
+    known: "Los reglamentos ya cuentan los puntos de la fase regular y se probaron con 2025/26: Dinamarca, Escocia, Suiza, Chipre, Eslovaquia y Chequia salen como las del proveedor. Dinamarca, Austria y Eslovaquia se parten a principios de marzo; Rumanía, el 14, con la mitad de los puntos (probado con tres temporadas). Plazas de 2027/28 en la lista provisional de la UEFA (Circular 54/2026): en Chequia, Dinamarca y Chipre, 1.º y 2.º Champions, 3.º Europa League y 4.º Conference; en Suiza, Austria, Escocia, Israel, Serbia, Rumanía, Eslovaquia y Bulgaria, 1.º Champions, 2.º y 3.º Conference; el ganador de copa, Europa League. Mirar en cada una la repesca por la última plaza."
+  - id: us-open-cup-2027
+    since: 2027-03-22
+    before: 2027-04-13
+    leagues: [257]
+    title: "US Open Cup 2027"
+    read: "El reglamento de 2027 de U.S. Soccer (qué decide un empate) y las rondas del proveedor; escribir el archivo de reglas."
+    known: "96 equipos y todo a partido único; primera ronda el 13-14 y el 20-21 de abril con 32 profesionales contra 32 aficionados, 32avos del 8 al 11 de julio con los 27 clubes de la MLS, final el 15 de diciembre (U.S. Soccer, 2-sep-2026)."
+    where: ["https://ussoccer.com/stories/2026/09/usoc/format-finalized-2027-lamar-hunt-us-open-cup-all-27-us-based-mls-teams"]
+  - id: grupos-conmebol-2027
+    since: 2027-03-29
+    before: 2027-04-07
+    leagues: [13, 11]
+    title: "Libertadores y Sudamericana 2027: grupos"
+    read: "Tras el sorteo: que el proveedor tenga los ocho grupos de cuatro y sus rondas, y, tras la primera jornada, que cada tabla calculada coincida; leer las palabras que escriba en cada puesto."
+  - id: copa-colombia-2027
+    since: 2027-04-05
+    before: 2027-05-05
+    leagues: [241]
+    title: "Copa Colombia 2027"
+    read: "El reglamento de la Copa 2027 de la DIMAYOR; escribir la v2 con los grupos y las llaves de 2027."
+    known: "El de 2026 se publicó el 13 de abril y la Copa empezó el 7 de mayo."
+    where: ["https://dimayor.com.co/wp-json/wp/v2/media?search=reglamento"]
+  - id: zonas-norte-2027
+    since: 2027-04-12
+    before: 2027-04-20
+    leagues: [242, 253, 254, 255, 479, 292, 293, 169, 103, 113, 114, 549, 244, 357, 72]
+    title: "Zonas de las tablas que empiezan en primavera"
+    read: "Las palabras del proveedor en las tablas de las ligas que empezaron entre febrero y abril, contra sus reglamentos de 2027."
+  - id: play-offs-2027
+    since: 2027-04-19
+    before: 2027-04-28
+    leagues: [40, 41, 42, 43, 44, 50, 51, 58, 59, 60, 931, 61, 62, 78, 79, 80, 88, 89, 94, 95, 136, 141, 145, 180, 183, 188, 204, 219, 235, 288, 305, 306, 308, 333, 506]
+    title: "Play-offs de ascenso, permanencia y plazas europeas"
+    read: "Las rondas que use el proveedor para los play-offs de cada liga frente a las del reglamento, y lo que quedó sin publicar en diciembre: qué decide un empate en los play-offs de la National League y sus divisiones, los partidos de transición de Rusia y la liguilla de Sudáfrica."
+    known: "Cada reglamento tiene ya sus fases finales con la etiqueta que usó el proveedor en 2025/26."
+  - id: copa-corea-2027
+    since: 2027-05-03
+    before: 2027-05-19
+    leagues: [294]
+    title: "Copa de Corea: cuartos, semifinales y final"
+    read: "El sorteo y las rondas del proveedor desde los cuartos (19 y 26 de mayo y 5 de junio de 2027) frente al reglamento escrito."
+    where: ["https://www.kfa.or.kr/"]
+  - id: leagues-cup-2027
+    since: 2027-06-08
+    before: 2027-08-03
+    leagues: [772]
+    title: "Leagues Cup 2027"
+    read: "El reglamento de 2027; escribirlo con la fase por ligas (54 partidos), los cruces a un partido y los penales."
+    known: "36 clubes, del 3 de agosto al 5 de septiembre (leaguescup.com, 9-dic-2026). El reglamento de 2026 se publicó a principios de junio."
+    where: ["https://www.leaguescup.com/regulations/"]
+  - id: uefa-2027-28
+    since: 2027-06-14
+    before: 2027-07-06
+    leagues: [2, 3, 848, 525, 5]
+    title: "Competiciones de la UEFA 2027/28"
+    read: "Los reglamentos 2027/28 de la Champions, la Europa League, la Conference y la Champions femenina, y la lista de acceso; escribir las versiones nuevas."
+    where: ["https://documents.uefa.com/"]
+  - id: mls-2027-28
+    since: 2027-06-15
+    before: 2027-07-10
+    leagues: [253]
+    title: "MLS 2027/28, el calendario nuevo"
+    read: "Las reglas de la temporada que empieza en julio (cinco divisiones, una tabla única, play-offs de 16) y con qué clave de temporada la archiva el proveedor: puede chocar con la de la temporada corta."
+    where: ["https://www.mlssoccer.com/news/mls-announces-new-competition-format-for-the-2027-28-mls-season"]
+  - id: mexico-2027-28
+    since: 2027-06-21
+    before: 2027-07-02
+    leagues: [262, 263]
+    title: "México 2027/28"
+    read: "El reglamento de la Liga MX y de la Liga de Expansión para el Apertura 2027; escribir las versiones nuevas."
+  - id: europa-2027-28-a
+    since: 2027-07-05
+    before: 2027-07-30
+    leagues: [39, 40, 61, 62, 78, 79, 80, 88, 94, 106, 119, 120, 135, 136, 140, 141, 144, 145, 172, 179, 180, 183, 203, 204, 207, 210, 218, 219, 235, 271, 283, 286, 318, 332, 333, 345, 383, 506]
+    title: "Ligas europeas 2027/28"
+    read: "Los reglamentos de 2027/28 de las ligas europeas que empiezan entre julio y agosto: qué cambió frente a 2026/27; escribir la versión nueva de cada una, su ficha y sus zonas antes de su primera jornada."
+  - id: trofeos-2027
+    since: 2027-07-12
+    before: 2027-08-01
+    leagues: [526, 528, 529, 531, 533, 519, 539, 543, 545, 547, 550, 551, 556, 826, 857, 896, 1168]
+    title: "Supercopas 2027"
+    read: "Quién juega cada supercopa de 2027, a cuántos partidos, dónde y qué decide un empate; poner al día sus fichas."
+  - id: continentales-2027-28
+    since: 2027-07-12
+    before: 2027-08-10
+    leagues: [12, 17, 18, 20, 27, 1132]
+    title: "Continentales de África, Asia y Oceanía 2027/28"
+    read: "Los reglamentos 2027/28 de las competiciones de clubes de la CAF, la AFC y la OFC: qué cambió en su formato y en sus desempates."
+  - id: resto-2027-28
+    since: 2027-07-12
+    before: 2027-08-20
+    leagues: [41, 42, 43, 44, 50, 51, 58, 59, 60, 64, 82, 89, 95, 139, 931, 98, 99, 100, 188, 197, 288, 296, 301, 303, 305, 307, 308, 323, 324, 233, 887]
+    title: "Resto de ligas 2027/28"
+    read: "Los reglamentos de 2027/28 de las categorías inferiores, las ligas femeninas y las de Asia, África y Oceanía que empiezan entre agosto y octubre."
+  - id: copas-2027-28
+    since: 2027-07-19
+    before: 2027-08-14
+    leagues: [45, 48, 66, 81, 90, 96, 137, 143, 181, 206]
+    title: "Copas nacionales 2027/28"
+    read: "Los reglamentos de las copas de 2027/28: rondas, partidos por cruce y qué decide un empate."
+  - id: otras-copas-2027-28
+    since: 2027-07-26
+    before: 2027-08-20
+    leagues: [46, 47, 97, 101, 102, 121, 147, 182, 185, 220, 294, 302, 304, 306, 504, 560, 677, 714, 824, 825, 874, 895, 1202]
+    title: "Otras copas y ligas menores 2027/28"
+    read: "Los reglamentos de 2027/28 de las copas de liga, las copas menores y la segunda de Catar: rondas, partidos por cruce y qué decide un empate."
+  - id: ediciones-futuras
+    since: 2027-09-06
+    before: 2027-12-31
+    leagues: [1, 4, 9, 15, 29, 30, 31, 32, 33, 34, 37]
+    title: "Mundial 2030, Eurocopa 2028, Copa América 2028 y Mundial de Clubes 2029"
+    read: "Si la FIFA y las confederaciones ya publicaron el formato y las fechas de sus próximas ediciones y de sus clasificaciones; poner al día las fichas."

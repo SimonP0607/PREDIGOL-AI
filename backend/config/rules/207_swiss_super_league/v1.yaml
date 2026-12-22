@@ -1,0 +1,77 @@
+# Brack Super League (provider league 207), season 2026/27. SFL Reglement für den Spielbetrieb (Stand 18.11.2026), arts. 3, 5, 8:
+# 33 rounds (three meetings), then the table is split into a Championship Group and a Relegation Group of six for 5 more rounds.
+schema: competition-rules/1
+league_id: 207
+competition: Super League
+country: Switzerland
+version: 1
+state: retired
+retired_reason: "Its second phase counted only its own five rounds, expected labels the provider does not use («Championship Group - N», «Relegation Group - N») and left the Barrage out: version 2."
+seasons: [2026]
+sources:
+  - publisher: Swiss Football League
+    title: Reglement für den Spielbetrieb der SFL
+    url: https://origins-sportlab-payload-s3.origins-digital.com/sfl/images/SFL_Reglement_Spielbetrieb_18-11-2026_Season
+    checked_at: 2026-12-21
+    applies_to: season 2026/27 (version in force, linked from sfl.ch/de/reglemente)
+    articles: arts. 3 (1), 4 (1), 5 (1), 5 (2), 5 (4), 5 (6), 8 (1)-(3), 10
+    edition: Stand 18.11.2026
+    sha256: 3ff231367c8d05ca5c63b5a4d7200a1f1d3990afa875f12151d07bbd7722da2a
+tournaments:
+  - key: season
+    name: Super League
+    phases:
+      - key: phase_1
+        name: 1. Phase (rounds 1-33)
+        format: league
+        rounds: ["Regular Season - [1-9]", "Regular Season - [12][0-9]", "Regular Season - 3[0-3]"]
+        teams: 12
+        schedule: other
+        matches_per_team: 33
+        ranking: &sfl
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "art. 5: Direktbegegnungen"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: official_decision, note: "art. 5, 6th criterion: the greater number of away matches in the direct encounters (not a criterion computed here); then lots drawn by the SFL Committee"}
+          h2h: {mode: once}
+          note: "art. 5 (1) after 33 rounds and art. 5 (2) after 38: the same criteria. The SFL does not say how the direct encounters work for three or more clubs; they are computed among the tied clubs."
+        zones:
+          - {kind: next_phase, from: 1, to: 6, target: Championship Group (places 1-6 at the end), note: "art. 3 (1)"}
+          - {kind: next_phase, from: 7, to: 12, target: Relegation Group (places 7-12 at the end), note: "art. 3 (1)"}
+        note: "art. 3 (1): rounds 1-22 home and away, rounds 23-33 a third meeting (16 or 17 home matches)."
+      - key: phase_2
+        name: 2. Phase (Championship Group and Relegation Group)
+        format: groups
+        rounds: ["Regular Season - 3[4-8]", "Championship Round - *", "Relegation Round - *"]
+        teams: 12
+        groups: 2
+        group_size: 6
+        schedule: single_round_robin
+        matches_per_team: 5
+        ranking: *sfl
+        note: "art. 3 (1): split without halving the points ('ohne Punkteteilung'): all points are carried; the standing over 38 rounds is table 'final'. The provider does not use these labels yet; 'Regular Season - 34' to '38' or 'Championship Round - *' / 'Relegation Round - *' are the labels expected."
+tables:
+  - key: final
+    name: Schlussklassement
+    kind: aggregate
+    counts: ["season.phase_1", "season.phase_2"]
+    ranking: *sfl
+    zones:
+      - {kind: champion, from: 1, to: 1, target: Schweizer Fussballmeister, note: "art. 4 (1), 5 (4)"}
+      - {kind: relegation_playoff, from: 11, to: 11, target: two Entscheidungsspiele against the 2nd of the Challenge League, note: "art. 8 (1)-(2): more points over the two legs, then aggregate goals, extra time in the second leg, penalties; home order by lot; licence required (art. 8 (3))"}
+      - {kind: relegation, from: 12, to: 12, target: Challenge League, note: "art. 8 (1)"}
+    note: "art. 5 (2): the Championship Group clubs take places 1-6 and the Relegation Group clubs 7-12, even with more points; the table is ranked within each half over all 38 rounds."
+gaps:
+  - topic: continental
+    reason: "Art. 5 (4) makes the final table decide UEFA participation, but how many places and which ranks get them follow UEFA's access list and the Swiss Cup; not coded."
+  - topic: tiebreak
+    reason: "Art. 5 fixes the order after 33 and after 38 rounds only; the order of the table on other matchdays is not fixed there. Its 6th criterion (more away matches in the direct encounters) is not a schema criterion and is left to the caller with the lots."
+  - topic: table
+    reason: "Points per result are set by the SFV Wettspielreglement (art. 47), which was not read (football.ch refuses automated access); the file keeps the schema's default 3/1/0."
+  - topic: playoff
+    reason: "The Barrage (art. 8) is not coded as a phase: the provider's labels for it are not known; its rule is in the zone note."
+  - topic: format
+    reason: "The provider does not use labels for the 2. Phase yet; the patterns written are the expected ones."

@@ -62,7 +62,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai import cache, extract_v2, gates, research, source_policy
 from fbi.ai.absences import absences_as_of
-from fbi.ai.budget_v3 import exa_budget
+from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.collectors import (
     EARLY_TTL,
     EXTRACT_TTL,
@@ -179,10 +179,11 @@ def load_match(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) 
         if f is None:
             return None
         cur.execute(NEAREST_SQL, {"teams": [f["home_team_id"], f["away_team_id"]], "at": at})
-        nearest = {int(r["team_id"]): r["nearest"] for r in cur.fetchall()}
+        nearest: dict[int, datetime] = {int(r["team_id"]): r["nearest"] for r in cur.fetchall()}
+    ko: datetime = f["kickoff_at"]  # IA-422: typed, so mypy 2.5 does not read «nearest.get(…, kickoff)» as possibly None
 
     def team(side: str, team_id: int, name: str, provider_id: int | None) -> Team:
-        return Team(side, int(team_id), str(name), provider_id, min(nearest.get(int(team_id), f["kickoff_at"]), f["kickoff_at"]))
+        return Team(side, int(team_id), str(name), provider_id, min(nearest.get(int(team_id), ko), ko))
 
     return Match(int(f["id"]), f["kickoff_at"], int(f["competition_id"]), f["competition"], f["country"], f["season"], f["provider_league_id"],
                  team("home", f["home_team_id"], f["home_name"], f["home_provider_id"]),
@@ -414,7 +415,7 @@ def _research(conn: psycopg.Connection[Any], settings: AiSettings, match: Match,
             max_age = cache.ttl_for(topic, nearest_kickoff=min(e.nearest_kickoff for e in missing), at=at)
             payload = cache.get(conn, "search", key, at=at, max_age=max_age)
             if payload is None:
-                if exa_envelope and not exa_budget(conn, at=at, settings=settings).allowed:
+                if exa_envelope and not exa_budget(conn, at=at, settings=settings, keep=EXA_RESERVE).allowed:  # IA-402: behind the matches
                     out.skipped = "budget_exa"  # Exa's own envelope (budget v3): spent for the month, or for today
                     break
                 engine = settings.search or "exa"

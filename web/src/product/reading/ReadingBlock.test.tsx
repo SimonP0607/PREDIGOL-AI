@@ -299,6 +299,52 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).not.toContain("viene de ganar");
   });
 
+  test("IA-343: the data summary the code wrote is shown as such - its own label, no AI, no spark", () => {
+    const basic = {
+      ...NARRATIVE!,
+      version: "user-narrative-v0",
+      level: "basic" as const,
+      sources: [],
+    };
+    const html = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: basic })} teams={TEAMS} />,
+    );
+    expect(html).toContain('data-testid="reading-narrative"');
+    expect(html).toContain('data-level="basic"');
+    expect(html).toContain("Resumen de datos de PrediGol, sin redacción de IA");
+    expect(html).not.toContain("Redactado con IA");
+    expect(html).toContain("Escrito con datos de");
+    // its closing note speaks of a summary of the data, never of a chronicle
+    expect(html).toContain("El resumen cuenta lo que dicen los datos del partido.");
+    expect(html).not.toContain("La crónica cuenta el contexto");
+  });
+
+  test("a match without data enough for a story: said above the facts, never as a chronicle", () => {
+    const html = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: null, narrative_state: "insufficient" })} />,
+    );
+    expect(html).toContain('data-testid="reading-insufficient"');
+    expect(html).toContain("Todavía no hay datos suficientes para contar este partido.");
+    expect(html).not.toContain('data-testid="reading-narrative"');
+    expect(html).toContain("Lectura automática con los datos de PrediGol");
+    expect(html.indexOf('data-testid="reading-insufficient"')).toBeLessThan(
+      html.indexOf('data-testid="reading-fact"'),
+    );
+    const pending = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: null, narrative_state: "pending" })} />,
+    );
+    expect(pending).not.toContain('data-testid="reading-insufficient"');
+    // UX-325: once the match has started or been played there is nothing to wait for - no «Todavía»
+    const played = renderToStaticMarkup(
+      <ReadingView
+        load={ok({ ...READING, narrative: null, narrative_state: "insufficient" })}
+        played
+      />,
+    );
+    expect(played).toContain("No hay datos suficientes para contar este partido.");
+    expect(played).not.toContain("Todavía no hay datos suficientes");
+  });
+
   test("without a chronicle - or with null - the facts, as A9 shows them", () => {
     for (const reading of [{ ...READING, narrative: null }, READING]) {
       const html = renderToStaticMarkup(<ReadingView load={ok(reading)} />);

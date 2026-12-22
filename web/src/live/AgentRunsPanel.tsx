@@ -4,7 +4,7 @@
  * router sent it to Opus -, with filters, and the day's Opus calls against the cap. Reading only; the cap is the server's, never recomputed here.
  */
 import { useState } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

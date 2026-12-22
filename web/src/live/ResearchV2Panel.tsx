@@ -4,7 +4,7 @@
  * the shadow picks' returns decomposed, and the runs kept from before the rebuild.
  */
 import type { ReactNode } from "react";
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/research";
 import { localFixed, localPct } from "@/lib/i18n/format";
 import { KeyValue, Panel, WarningBanner } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";

@@ -2,7 +2,7 @@
  * What the views of the shadow share (plan IA, phase 3): the empty state when the shadow is off or has written nothing - it names the owner's three
  * words and says which of them is missing -, and the small pieces of a verdict side by side.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
 import type { ShadowSwitches } from "@/lib/api/v1/types_ai_shadow";
 import { Note } from "./AiBits";

@@ -283,6 +283,154 @@ describe("a new version never leaves anyone on a broken one (plan UX, A15)", () 
   });
 });
 
+describe("the worker's cache never gets in the reader's way (UX-365)", () => {
+  type Handler = (event: unknown) => void;
+  interface Options {
+    broken?: boolean;
+    offline?: boolean;
+    put?: () => Promise<void>;
+  }
+  /** public/sw.js over a cache that keeps its files in the order they came, as the browser's does. */
+  function worker(options: Options = {}) {
+    const files = new Map<string, Response>();
+    const listeners: Record<string, Handler> = {};
+    const asked: string[] = [];
+    let rounds = 0;
+    let preload = 0;
+    const path = (key: Request | URL | string) =>
+      new URL(typeof key === "string" ? key : "url" in key ? key.url : key.href, ORIGIN).pathname;
+    const cache = {
+      addAll: (all: Array<Request | string>) => {
+        for (const one of all) files.set(path(one), new Response(`install ${path(one)}`));
+        return Promise.resolve();
+      },
+      match: (request: Request) => Promise.resolve(files.get(path(request))?.clone()),
+      put: async (request: Request, response: Response) => {
+        await options.put?.();
+        files.set(path(request), response);
+      },
+      keys: () => {
+        rounds += 1;
+        return Promise.resolve([...files.keys()].map((key) => ({ url: `${ORIGIN}${key}` })));
+      },
+      delete: (key: Request) => Promise.resolve(files.delete(path(key))),
+    };
+    const caches = {
+      open: () =>
+        options.broken ? Promise.reject(new Error("no storage")) : Promise.resolve(cache),
+      keys: () => Promise.resolve([]),
+      match: (key: string) => Promise.resolve(files.get(path(key))?.clone()),
+    };
+    const self = {
+      location: new URL(ORIGIN),
+      addEventListener: (type: string, fn: Handler) => (listeners[type] = fn),
+      clients: { claim: () => Promise.resolve() },
+      registration: {
+        navigationPreload: {
+          enable: () => {
+            preload += 1;
+            return Promise.resolve();
+          },
+        },
+      },
+    };
+    const network = (request: Request) => {
+      asked.push(path(request));
+      if (options.offline) return Promise.reject(new TypeError("Failed to fetch"));
+      const response = new Response(`network ${path(request)}`);
+      Object.defineProperty(response, "type", { value: "basic" });
+      return Promise.resolve(response);
+    };
+    // the round of making room does not wait two seconds here
+    const soon = (fn: () => void) => setTimeout(fn, 0);
+    const source = readFileSync(join(import.meta.dir, "..", "..", "public", "sw.js"), "utf8");
+    new Function("self", "caches", "fetch", "setTimeout", source)(self, caches, network, soon);
+    const run = async (type: string, more: Record<string, unknown> = {}) => {
+      const behind: Array<Promise<unknown>> = [];
+      let answer: Promise<Response> | undefined;
+      listeners[type]?.({
+        ...more,
+        waitUntil: (p: Promise<unknown>) => void behind.push(p),
+        respondWith: (p: Promise<Response>) => (answer = p),
+      });
+      return { answer: await answer, behind: () => Promise.all(behind) };
+    };
+    const get = (url: string, mode = "cors", more: Record<string, unknown> = {}) =>
+      run("fetch", { request: { url: `${ORIGIN}${url}`, method: "GET", mode }, ...more });
+    return { files, asked, rounds: () => rounds, preload: () => preload, run, get };
+  }
+
+  test("the offline page stays however many files go through the cache", async () => {
+    const w = worker();
+    await (await w.run("install")).behind();
+    for (let i = 0; i < 1200; i++) await (await w.get(`/assets/old-${i}.js`)).behind();
+    expect([...w.files.keys()].slice(0, 3)).toEqual([
+      "/offline.html",
+      "/brand/predigol-mark-128.png",
+      "/manifest.webmanifest",
+    ]);
+  });
+
+  test("the oldest files leave first, and never one this visit is using", async () => {
+    const w = worker();
+    await (await w.run("install")).behind();
+    for (let i = 0; i < 700; i++) w.files.set(`/assets/before-${i}.js`, new Response("before"));
+    expect(await (await w.get("/assets/before-0.js")).answer?.text()).toBe("before");
+    await (await w.get("/assets/new.js")).behind();
+    expect(w.files.size).toBe(500);
+    expect(w.files.has("/assets/before-0.js")).toBe(true);
+    expect(w.files.has("/assets/before-1.js")).toBe(false);
+    expect(w.files.has("/assets/before-699.js")).toBe(true);
+    expect(w.files.has("/assets/new.js")).toBe(true);
+  });
+
+  test("the files of a screen make room once, not once each", async () => {
+    const w = worker();
+    const all = await Promise.all([1, 2, 3, 4, 5].map((i) => w.get(`/assets/screen-${i}.js`)));
+    await Promise.all(all.map((one) => one.behind()));
+    expect(w.rounds()).toBe(1);
+    await (await w.get("/assets/later.js")).behind();
+    expect(w.rounds()).toBe(2);
+  });
+
+  test("a file goes to the page before its copy is kept, and with a cache that is full or refused", async () => {
+    let keep: () => void = () => undefined;
+    const slow = worker({ put: () => new Promise<void>((done) => (keep = done)) });
+    const { answer, behind } = await slow.get("/assets/slow.js");
+    expect(await answer?.text()).toBe("network /assets/slow.js");
+    expect(slow.files.size).toBe(0);
+    keep();
+    await behind();
+    expect(slow.files.has("/assets/slow.js")).toBe(true);
+    const full = worker({ put: () => Promise.reject(new Error("QuotaExceededError")) });
+    const one = await full.get("/assets/full.js");
+    expect(await one.answer?.text()).toBe("network /assets/full.js");
+    await one.behind();
+    const refused = await worker({ broken: true }).get("/assets/refused.js");
+    expect(await refused.answer?.text()).toBe("network /assets/refused.js");
+  });
+
+  test("a page is asked for while the worker wakes up, once; without a connection, the offline page", async () => {
+    const w = worker();
+    await (await w.run("activate")).behind();
+    expect(w.preload()).toBe(1);
+    const early = await w.get("/home", "navigate", {
+      preloadResponse: Promise.resolve(new Response("early")),
+    });
+    expect(await early.answer?.text()).toBe("early");
+    expect(w.asked).toEqual([]);
+    // a browser without it: the worker asks
+    expect(await (await w.get("/picks", "navigate")).answer?.text()).toBe("network /picks");
+    expect(w.asked).toEqual(["/picks"]);
+    const cut = worker({ offline: true });
+    await (await cut.run("install")).behind();
+    const gone = Promise.reject(new TypeError("Failed to fetch"));
+    const offline = await cut.get("/home", "navigate", { preloadResponse: gone });
+    expect(await offline.answer?.text()).toBe("install /offline.html");
+    expect(await (await cut.get("/home", "navigate")).answer?.text()).toBe("install /offline.html");
+  });
+});
+
 describe("installing PrediGol (plan UX, A15)", () => {
   test("the installed app is told apart from a browser tab - Safari's own flag or the display mode", () => {
     expect(isStandalone({ navigator: { standalone: true } })).toBe(true);

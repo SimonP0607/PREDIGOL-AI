@@ -118,6 +118,11 @@ describe("the directory's model", () => {
     expect(regionOf("Australia", "AU")).toBe("asia");
     expect(regionOf("World", null)).toBe("internacional");
     expect(regionOf("Atlantis", "QQ")).toBe("otras");
+    // stored without its code (46 of the 200 followed ones on 21-dic, all under «Otras»): by its English name (UX-351)
+    expect(regionOf("Panama", null)).toBe("norte");
+    expect(regionOf("Scotland", null)).toBe("europa");
+    expect(regionOf("United-Arab-Emirates", "")).toBe("asia");
+    expect(regionOf("Atlantis", null)).toBe("otras");
   });
 
   test("featured is P0 or P1; a competition without priority is not", () => {
@@ -175,6 +180,9 @@ describe("the directory's page", () => {
     expect(out).toContain('aria-pressed="true"');
     expect(out).toContain("Nivel A: cobertura completa");
     expect(out).not.toContain("Las que sigo");
+    // a long name wraps instead of being cut: «AFC Champions League Elite» and «… Two» must not read the same (UX-323)
+    expect(out).not.toContain("truncate");
+    expect(out).toContain("break-words text-sm font-semibold");
   });
 
   test("with the competition's page closed a row leads to its matches", async () => {

@@ -1,0 +1,78 @@
+# Amir Cup, كأس الأمير (provider league 824 «Emir Cup»), season 2026/27 (provider season key 2027), 55th edition. Qatar Football Association
+# (QFA), its notice of 16 December 2026 on the preliminary round. Parameters only; the text is not reproduced.
+# The regulation text of this cup for 2026/27 is not published: the QFA's list of regulations, read on 22-12-2026, has none. This file rests
+# on the QFA's own notice, which settles the preliminary round and nothing after it: one match, level after 90 minutes, penalties at once.
+# The round of 16 and the rounds after it are NOT coded (see gaps): only last season's regulation can be read, and last season the rule for a
+# level match changed between the preliminary round and the round of 16.
+# The provider's label "Round of 32" was matched by date and number of ties: it is the preliminary round (4 ties, 1-2 January 2027).
+schema: competition-rules/1
+league_id: 824
+competition: Emir Cup
+country: Qatar
+version: 1
+seasons: [2027]
+sources:
+  - publisher: Qatar Football Association (QFA)
+    title: إعلان جدول مباريات الدور التمهيدي لكأس الأمير 2027 (schedule of the preliminary round of the Amir Cup 2027)
+    url: https://www.qfa.qa/ar/news/%D8%A5%D8%B9%D9%84%D8%A7%D9%86-%D8%AC%D8%AF%D9%88%D9%84-%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA-%D8%A7%D9%84%D8%AF%D9%88%D8%B1-%D8%A7%D9%84%D8%AA%D9%85%D9%87%D9%8A%D8%AF%D9%8A-%D9%84%D9%83%D8%A3%D8%B3-%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D8%B1-2027
+    published: 2026-12-16
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (preliminary round, pairings, level match, clubs through to the round of 16)
+  - publisher: Qatar Football Association (QFA)
+    title: Amir Cup Preliminary Round Fixtures Announced
+    url: https://www.qfa.qa/en/news/amir-cup-preliminary-round-fixtures-announced
+    published: 2026-12-16
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (the same notice in English, without the rule for a level match)
+  - publisher: Qatar Football Association (QFA)
+    title: اللوائح والقوانين (list of the QFA's rules and regulations)
+    url: https://www.qfa.qa/rules-and-regulations
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (no Amir Cup regulation is listed)
+  - publisher: Qatar Football Association (QFA)
+    title: لائحة مسابقة كأس الأمير 2025-2026 (Amir Cup Competition Regulation 2025-2026, Arabic text)
+    url: https://www.qfa.qa/storage/21742/697ef5d77660f_zDdRLX_amir_cup_regulation2026_compressed.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2025/26, the edition before (used in gaps only; no parameter comes from it)
+    articles: arts. 5-10, 104
+    sha256: 1e809e3153cb83421d0bc5613d99014dca2d6c6697e2f874e7a4594d4e19f6ec
+  - publisher: Qatar Football Association (QFA)
+    title: إعلان جدول مباريات المرحلة التمهيدية من مسابقة كأس الأمير 2026 (schedule of the preliminary stage of the Amir Cup 2026)
+    url: https://www.qfa.qa/ar/news/%D8%A5%D8%B9%D9%84%D8%A7%D9%86-%D8%AC%D8%AF%D9%88%D9%84-%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA-%D8%A7%D9%84%D9%85%D8%B1%D8%AD%D9%84%D8%A9-%D8%A7%D9%84%D8%AA%D9%85%D9%87%D9%8A%D8%AF%D9%8A%D8%A9-%D9%85%D9%86-%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D8%A9-%D9%83%D8%A3%D8%B3-%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D8%B1-2026
+    published: 2025-12-22
+    checked_at: 2026-12-22
+    applies_to: season 2025/26 (used in gaps only)
+  - publisher: Qatar Football Association (QFA)
+    title: Key Details Announced Following Amir Cup Draw
+    url: https://www.qfa.qa/en/news/key-details-announced-following-amir-cup-draw
+    published: 2026-01-20
+    checked_at: 2026-12-22
+    applies_to: season 2025/26 (used in gaps only)
+tournaments:
+  - key: cup
+    name: Amir Cup 2026/27
+    note: "Knock-out competition. The eight second-division clubs play the preliminary round; its four winners go into the draw of the round of 16 (notice of 16 December 2026)."
+    phases:
+      - key: preliminary_round
+        name: Preliminary round (الدور التمهيدي)
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Fixed by the final second-division table of 2025/26: 1st v 8th, 2nd v 7th, 3rd v 6th, 4th v 5th. Lusail v Al Bidda, Al Kharaitiyat v Al Waab, Al Markhiya v Al Khor, Muaither v Mesaimeer."
+        note: "4 ties, 1 and 2 January 2027: the provider's label says 32, the round has 8 clubs. Notice of 16 December 2026: level at the end of normal time, penalties straight away."
+gaps:
+  - topic: format
+    reason: "The notice names a round of 16 and its draw and says no more of the later rounds: from the round of 16 to the final nothing is coded. Last season's regulation (arts. 7-10) had two levels of eight in that draw, one match per tie there and penalties at once in any match. Its art. 104 keeps it in force until the QFA cancels or amends it, but nothing read says that it governs 2026/27."
+  - topic: playoff
+    reason: "The rule for a level match in the preliminary round must not be extended to the later rounds: in 2025/26 the QFA announced extra time and then penalties for the preliminary round (22 December 2025) and penalties at once after the draw of the round of 16 (20 January 2026)."
+  - topic: seeding
+    reason: "The notice does not say which club of each tie is at home: grounds and kick-off times were still to be announced."
+  - topic: continental
+    reason: "The notice gives the winner no place in an AFC competition; none is coded."
+notes:
+  - "To be read again when the QFA publishes the regulation of 2026/27 or the draw of the round of 16; last season the draw was on 20 January 2026 and the PDF of the regulation dates from 28 January."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

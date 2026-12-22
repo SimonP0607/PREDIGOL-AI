@@ -1,0 +1,75 @@
+# Meiji Yasuda J1 League (provider league 98), season 2026/27 (provider key 2027). J.League 2026/27 league match regulations
+# arts. 7, 18, 19 and J.League Rules (Jリーグ規約) art. 19. Parameters only; the text is not reproduced.
+# IA-499 (22-dec-2026): the places abroad, from the list and the decision named in `sources`; conditional, never certified from the table.
+schema: competition-rules/1
+league_id: 98
+competition: J1 League
+country: Japan
+version: 1
+seasons: [2027]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-22
+  why: partial
+  note: "The provider words the 1st to the 3rd «AFC Champions League (League phase)» and nothing after: the 4th and the 5th enter its preliminary stage (J.League, 20-aug-2026), so a distance from below would skip two places (IA-363)."
+  tables:
+    - {labels: ["*"], teams: 20, places: {"1": title, "2-5": afc_champions_league, "18-20": relegation}}
+sources:
+  - publisher: Japan Professional Football League (J.League)
+    title: 2026/27 Meiji Yasuda J1/J2/J3 League match regulations (リーグ戦試合実施要項)
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/meiji_yasuda_j1_j2_j3_league_match_regulations.pdf
+    checked_at: 2026-12-21
+    applies_to: J1, J2 and J3 league season 2026/27
+    articles: arts. 7, 18, 19
+    sha256: 881c368c4883db22047ff2ca57fe152a1b602855391c221a10a81170ae9a68c1
+  - publisher: Japan Professional Football League (J.League)
+    title: J.League Rules (Jリーグ規約)
+    url: https://aboutj.jleague.jp/corporate/assets/pdf/regulation/jleague/jleague_terms_and_conditions.pdf
+    checked_at: 2026-12-21
+    applies_to: in force for 2026/27 (promotion/relegation clauses name the 2026/27 play-offs)
+    articles: arts. 19, 40; supplementary provision (2)
+    edition: last amended 2026-11-24
+    sha256: 94d81938e668cacc25b83a1174709dffa92dc83e50e0c73e6b8a05b35fe9be7a
+  - publisher: Japan Professional Football League (J.League)
+    title: J1 competition overview 2026/27 (大会概要)
+    url: https://www.jleague.jp/outline/j1/
+    checked_at: 2026-12-21
+    applies_to: J1 season 2026/27 (2026-08-07 to 2027-06-06)
+    articles: format, points, final ranking, J1-J2 exchange
+  - publisher: J.League / Japan Football Association
+    title: "Places in the AFC Champions League Elite and Two from 2027/28"
+    url: https://aboutj.jleague.jp/corporate/pressrelease/article/16051
+    published: 2026-08-20
+    checked_at: 2026-12-22
+    applies_to: "places of 2027/28, given by season 2026/27"
+    articles: "top three: direct places; 4th and 5th: indirect places; Emperor's Cup winner: ACL Two"
+tournaments:
+  - key: season
+    name: J1 League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 20
+        schedule: double_round_robin
+        matches_per_team: 38
+        ranking:
+          tiebreakers:
+            - goal_difference
+            - goals_for
+            - {criterion: h2h_points, note: "art. 19(1)3: record between the tied clubs, points first"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: lots, when: decisive, note: "art. 19(2): only when the Chairman deems it necessary, e.g. for promotion/relegation"}
+          h2h: {mode: once}
+          note: "Art. 19 orders the final table only. Clubs still level otherwise share the place (art. 19(3) splits prize money). The regulation does not say whether head-to-head is reapplied to a subset; computed once among the tied clubs."
+        zones:
+          - {kind: champion, from: 1, to: 1}
+          - {kind: continental, from: 1, to: 5, conditional: true, target: AFC Champions League Elite, note: "1st-3rd to the league stage, 4th and 5th to the preliminary stage; the Emperor's Cup winner has the ACL Two place"}
+          - {kind: relegation, from: 18, to: 20, target: J2 League, note: "Rules art. 19(1). Fewer go down (2, 1 or none) if J2 clubs in the promotion places lack a J1 licence (art. 19(2)-(3))."}
+gaps:
+  - topic: tiebreak
+    reason: "The regulation gives the tie-breakers of the final table only; the in-season order is not fixed there."
+  - topic: relegation
+    reason: "The number relegated depends on the J1 licence decisions for the J2 clubs (Rules art. 19(2)-(3)); licence status is not coded, so relegation from 18th-19th is never certified from the table alone."

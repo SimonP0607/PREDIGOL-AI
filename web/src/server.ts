@@ -2,7 +2,14 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { addEnglish } from "./lib/i18n/english";
 import { localeFromAcceptLanguage } from "./lib/i18n/negotiate";
+import { addSpanish } from "./lib/i18n/spanish";
+
+// The server writes the head in the reader's language: it has both from the start (UX-360). Called by its name because the package
+// says it has no side effects, and the build leaves out a module imported only for what it does.
+addSpanish();
+addEnglish();
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;

@@ -11,8 +11,7 @@
  * The table comes from `Intl.DisplayNames` (the web already translates countries with it, product/matches/country.ts), plus
  * the home nations and the provider's own spellings that Intl does not give («USA», «Czech Republic», «Ivory Coast»).
  */
-import { intlTag, translateOr } from "@/lib/i18n";
-import { englishCodes, plain, SPELLINGS } from "@/product/matches/country";
+import { englishCodes, plain, regionName, SPELLINGS } from "@/product/matches/country";
 
 /** A name needs this many letters before it stands for a country: «es» is not Spain. */
 const MIN_LETTERS = 3;
@@ -70,27 +69,6 @@ function countries(): Country[] {
   return table;
 }
 
-const LOCAL = new Map<string, Intl.DisplayNames | null>();
-
-/** A country's name in the reader's language (the code Intl knows, or the home nation's catalog entry). */
-function localName(code: string): string | null {
-  if (code.startsWith("GB-")) return translateOr(`matches.country.${code}`, "") || null;
-  const tag = intlTag();
-  if (!LOCAL.has(tag)) {
-    try {
-      LOCAL.set(tag, new Intl.DisplayNames([tag], { type: "region" }));
-    } catch {
-      LOCAL.set(tag, null);
-    }
-  }
-  try {
-    const name = LOCAL.get(tag)?.of(code);
-    return name && name !== code ? name : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The provider's English names to search besides what the reader typed: for each country whose name in the reader's language
  * starts with the text (the exact name first), its English names that the provider's own search would not already find.
@@ -100,7 +78,7 @@ export function countryAliases(typed: string): string[] {
   if (key.replace(/ /g, "").length < MIN_LETTERS) return [];
   const found: Array<{ exact: boolean; names: string[] }> = [];
   for (const c of countries()) {
-    const local = localName(c.code);
+    const local = regionName(c.code);
     if (!local) continue;
     const name = plain(local);
     const exact = name === key;

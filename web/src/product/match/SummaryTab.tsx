@@ -31,6 +31,7 @@ import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
+import { RefereeBlock } from "./RefereeBlock";
 import { Block, CenterSection, MoreButton, StatBars, TeamsLegend } from "./ui";
 
 export { OrderedColumns, type OrderedBlock } from "./layouts";
@@ -166,6 +167,8 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
           { key: "forecast", node: <ForecastBlock ctx={ctx} />, order: 3 },
           { key: "calendar", node: <CalendarBlock ctx={ctx} />, order: 6 },
           { key: "absences", node: <AbsencesBlock ctx={ctx} />, order: 7 },
+          // lámina I03 (BE-122, UX-330): the appointed referee, after the absences; nothing while FBI_REFEREE_BLOCK is off
+          { key: "referee", node: <RefereeBlock ctx={ctx} />, order: 7 },
         ]}
         side={[
           { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 4 },
@@ -192,7 +195,7 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
           { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 2 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
           { key: "odds", node: <LiveOddsBlock ctx={ctx} />, order: 5 },
-          { key: "picks", node: <PicksTab ctx={ctx} postmortems={false} />, order: 1 },
+          { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
       />
       <PreMatchContext ctx={ctx} />
@@ -211,7 +214,7 @@ function AfterMatch({ ctx }: { ctx: MatchCtx }) {
           { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 2 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
           { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 5 },
-          { key: "picks", node: <PicksTab ctx={ctx} postmortems={false} />, order: 1 },
+          { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
       />
       <PreMatchContext ctx={ctx} />
@@ -233,7 +236,7 @@ function NotPlayed({ ctx }: { ctx: MatchCtx }) {
           body={t(`match.notPlayed.${key}Body`)}
         />
       </Card>
-      <PicksTab ctx={ctx} postmortems={false} />
+      <PicksTab ctx={ctx} />
       <PreMatchContext ctx={ctx} />
     </div>
   );

@@ -3,7 +3,6 @@
   "after_one": "After {count} match",
   "after_other": "After {count} matches",
   "unresolved": "The provider publishes this stage's groups together and we cannot yet separate {team}'s. We would rather not show a table that is not theirs.",
-  "zone": "Qualifies or goes up under the rules",
   "won": "W",
   "drawn": "D",
   "lost": "L",
@@ -24,5 +23,57 @@
   "inTime": "In {time}",
   "tableTitle": "Standings",
   "tableOf": "Standings · {phase}",
-  "atStadium": "{name} stadium"
+  "atStadium": "{name} stadium",
+  "coach": "Coach",
+  "founded": "Founded",
+  "squad": {
+    "player": "Player",
+    "apps": "Pld",
+    "minutes": "Min",
+    "goals": "G",
+    "assists": "A",
+    "rating": "Rat.",
+    "long": {
+      "apps": "matches played",
+      "minutes": "minutes",
+      "goals": "goals",
+      "assists": "assists",
+      "rating": "rating"
+    },
+    "sortBy": "Sort by {col}",
+    "count": "{n} players",
+    "shirt": "No. {n}",
+    "none": "The provider does not give this team's squad.",
+    "note": "The squad today, from the provider. The figures are of this season for the team, friendlies apart. The rating is the provider's mean, from 1 to 10.",
+    "noteNames": "The squad today, from the provider, which gives no figures per player in this competition.",
+    "notePlayed": "Who has played for the team in the last 400 days, with their figures in those matches. The rating is the provider's mean, from 1 to 10.",
+    "wide": {
+      "apps": "Matches",
+      "minutes": "Minutes",
+      "goals": "Goals",
+      "assists": "Assists",
+      "rating": "Rating"
+    }
+  },
+  "absences": {
+    "title": "Injured and suspended",
+    "none": "Nobody is on the report of absences for the next match.",
+    "source": "The provider's report of absences for the next match, checked {when}.",
+    "hint": "Tap a player to see why on his page."
+  },
+  "state": {
+    "baja": "Out",
+    "duda": "Doubtful",
+    "sancionado": "Suspended"
+  },
+  "basis": {
+    "oficial": "Official",
+    "dos_origenes": "Two sources",
+    "un_medio": "One outlet"
+  },
+  "honours": {
+    "title": "Leagues won",
+    "since": "since {year}",
+    "note": "First in the final table of those seasons. Each season carries the year it began."
+  }
 }

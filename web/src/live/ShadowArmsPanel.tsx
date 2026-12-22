@@ -5,7 +5,7 @@
  * 300 selections reviewed by both engines) as COUNTS. It never says an arm passed: reaching a threshold only says there is enough to look
  * ("nunca forzar PASS"). Reading only: the figures come from the server.
  */
-import { t, translateOr } from "@/lib/i18n";
+import { t, translateOr } from "./texts/ai";
 import { DASH, localInt, localPct } from "@/lib/i18n/format";
 import { Panel } from "@/components/primitives/Panel";
 import { StatusBadge } from "@/components/primitives/StatusBadge";

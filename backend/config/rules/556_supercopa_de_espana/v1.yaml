@@ -1,0 +1,76 @@
+# Supercopa de España (provider league 556, named "Super Cup" there), season 2026/27 (provider season key 2026), played in Istanbul in
+# February 2027. RFEF, Normas reguladoras y bases de competición de los Torneos Federación de fútbol masculino 2026-2027, Título III
+# (arts. 15-21) and anexo 2. Parameters only; the text is not reproduced.
+# Two semi-finals and a final, all one match: level after 90 minutes, penalties at once, with no extra time (art. 16.2). It is not the
+# Copa del Rey's rule, which has extra time (art. 8 of the same norms).
+# The file read is the edition on the RFEF site (server date 02-07-2026); Título III and anexo 2 are the same in the June edition and in
+# circular 88 of 30-06-2026, and circulars 1 to 22 of 2026/27 do not touch them.
+schema: competition-rules/1
+league_id: 556
+competition: Super Cup
+country: Spain
+version: 1
+seasons: [2026]
+sources:
+  - publisher: Real Federación Española de Fútbol
+    title: Normas reguladoras y bases de competición de los Torneos Federación de fútbol masculino, temporada 2026-2027
+    url: https://rfef.es/sites/default/files/2026-07/5._Torneos_Federacion.pdf
+    checked_at: 2026-12-22
+    applies_to: season 2026/27
+    articles: arts. 1, 2, 10.G, 15-21, 39.4, disposiciones finales segunda y tercera, anexo 2
+    sha256: 1d36a8cbd9baece14511ec89e61bb28bb5f3f85e00e6a0edfdc45f01f2669151
+  - publisher: Real Federación Española de Fútbol
+    title: "Circular n.º 88 (temporada 2025/2026): Normas reguladoras y bases de competición de los Torneos Federación de fútbol masculino 2026/2027"
+    url: https://rfef.es/sites/default/files/pdf/circulares/5._Circular_88_-_Torneos_Federacion___Anexo.pdf
+    published: 2026-06-30
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (publication of the norms; compared with the edition above)
+    articles: arts. 15-21, anexo 2
+    sha256: d76ae34326302bb6cfe95704e751387b5bd01fbd90eec8bd48263623731cfdcf
+  - publisher: Real Federación Española de Fútbol
+    title: Definida la hoja de ruta de la Supercopa 2027 que se celebrará en Estambul
+    url: https://rfef.es/es/noticias/definida-la-hoja-de-ruta-de-la-supercopa-2027-que-se-celebrara-en-estambul
+    published: 2026-09-17
+    checked_at: 2026-12-22
+    applies_to: season 2026/27 (dates, grounds and order of the matches)
+  - publisher: Real Federación Española de Fútbol
+    title: "Supercopa de España, oferta países Unión Europea y otros países, temporadas 2025/2026, 2026/2027 y 2027/2028"
+    url: https://rfef.es/sites/default/files/pdf/BASES_Y_ANEXOS_SUPERCOPA_EN_ESPANOL.pdf
+    checked_at: 2026-12-22
+    applies_to: tender for media rights, file of 28-11-2025 (used in notes only)
+    articles: point 3.1
+    sha256: e48f4a927f6e9fdf83d841a8d4467f4f927022bfd4a1e68f7810614dafec7e40
+tournaments:
+  - key: supercopa
+    name: Supercopa de España 2027
+    note: "Four clubs (art. 15): the two finalists of the Copa del Rey and the 1st and 2nd of LaLiga, all of 2025/26; when a Copa finalist is also 1st or 2nd, the league places go to the next in the table. Final Four on three match days (art. 16)."
+    phases:
+      - key: semifinales
+        name: Semifinales
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "Pairings fixed by art. 17, with no draw: Real Sociedad v Real Madrid and FC Barcelona v Atlético de Madrid"
+        note: "Art. 16.2: level after 90 minutes, penalties, no extra time. Istanbul (neutral): Barcelona v Atlético on 2 February and Real Sociedad v Real Madrid on 3 February 2027 (RFEF, 17 September 2026)."
+      - key: final
+        name: Final
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: [penalties]
+          seeding: "The two semi-final winners (art. 17)"
+        note: "Art. 16.2 is the same for the final: no extra time. Istanbul, 6 February 2027. Label expected, not yet used by the provider."
+gaps:
+  - topic: format
+    reason: "The RFEF can change these norms at any time, by agreement of the Comisión Delegada, with effect the day after publication (disposición final segunda): to be looked at again before 2 February 2027. The label 'Final' is expected, not seen."
+notes:
+  - "The RFEF's tender for media rights of 28-11-2025, for the seasons 2025/26 to 2027/28, still describes 30 minutes of extra time. The norms of 2026/27 are later and are the competition's rules (art. 1): coded from them."
+  - "Art. 20: a club that does not turn up loses the tie; if it happens in the final, the other finalist plays it against the club the offender had knocked out."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

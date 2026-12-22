@@ -272,7 +272,10 @@ describe("«Cómo le va a PrediGol»", () => {
     expect(shown).toContain("Sin picks publicados todavía.");
     expect(shown).toContain("Todavía no hay picks publicados con su referencia de cierre.");
     expect(shown).toContain("Definición clv-v1, vigente desde el 22 oct 2026.");
-    expect(shown).toContain("Estimación preliminar");
+    // UX-326 (IA-394): a market without its calibration is not published, and the page says so
+    expect(shown).toContain("No se publica todavía");
+    expect(shown).toContain("así que PrediGol no publica su cifra en los partidos");
+    expect(shown).not.toContain("Mostramos la cifra del modelo");
     expect(html).toContain('data-testid="transparency-bins-OU"');
     expect(html).not.toContain('data-testid="transparency-bins-1X2"');
     expect(shown).toContain(

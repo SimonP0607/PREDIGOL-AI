@@ -203,7 +203,7 @@ describe("one clock for every row (plan Inicio, 2.2)", () => {
     expect(page).not.toContain("Desc.");
     const pens = live({ status: "P", elapsed: 120 });
     expect(text(await html(<TodayBlock query={loaded(board([pens]))} now={NOW} />))).toContain(
-      "Penales",
+      "Penaltis",
     );
   });
 });

@@ -1,0 +1,22 @@
+# Points a body of the federation took from a club, SuperLiga of Romania 2026/27 (provider league 283, season 2026) - IA-499.
+schema: competition-decisions/1
+league_id: 283
+season: 2026
+adjustments:
+  - team: 2246
+    points: -11
+    phase: season.regular
+    source: https://www.news.ro/sport/update-gruparea-cfr-cluj-penalizata-de-frf-cu-11-puncte-in-clasamentul-superligii-clubul-anunta-ca-va-uza-de-toate-caile-legale-pentru-contestarea-deciziei-1922401909002026122123043207
+    decided_on: 2026-12-09
+    evidence: >-
+      CFR 1907 Cluj: eleven points by the club licensing commission of the FRF, for the financial monitoring criteria (arts. 80, 81 and 82
+      of its regulation). It can be appealed within the federation and at the CAS. The provider's table of 22-dic-2026 gives the club 13
+      points, its results 24.
+  - team: 2598
+    points: -8
+    phase: season.regular
+    source: https://www.bursa.ro/petrolul-ploiesti-penalizata-cu-8-puncte-in-clasamentul-superligii-62563163
+    decided_on: 2026-12-10
+    evidence: >-
+      Petrolul Ploiești: eight points by the club licensing commission of the FRF, for unpaid debts. It can be appealed. The provider's
+      table of 22-dic-2026 gives the club 25 points, its results 33.
