@@ -49,7 +49,7 @@
     "when": "Usually published {when}.",
     "existe": "The data will come when the provider publishes them.",
     "cobertura": "This competition is not measured yet; it is measured every night.",
-    "cuota": "There is no price in force from at least 3 bookmakers yet. It will appear in Odds and My parlay when there is.",
+    "cuota": "There is no price from any bookmaker yet. It will appear in Odds and My parlay when there is.",
     "probabilidad": "PrediGol has not computed this probability yet. The market's price still holds.",
     "reglas": "There is no price this module can use yet. The rest of the match still holds.",
     "group_one": "Not available yet: {subjects}. It will come when published.",

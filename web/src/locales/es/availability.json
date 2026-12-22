@@ -49,7 +49,7 @@
     "when": "Suele publicarse {when}.",
     "existe": "El dato llegará cuando el proveedor lo publique.",
     "cobertura": "Esta competición aún no está medida; se mide cada noche.",
-    "cuota": "Todavía no hay una cuota vigente con al menos 3 casas. Aparecerá en Cuotas y en Mi parlay cuando la haya.",
+    "cuota": "Todavía no hay precio de ninguna casa. Aparecerá en Cuotas y en Mi parlay cuando lo haya.",
     "probabilidad": "PrediGol aún no calculó esta probabilidad. La cuota del mercado sigue valiendo.",
     "reglas": "Todavía no hay un precio que este módulo pueda usar. Lo demás del partido sigue valiendo.",
     "group_one": "Aún no disponible: {subjects}. Llegará cuando se publique.",

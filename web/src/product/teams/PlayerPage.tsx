@@ -137,11 +137,15 @@ function Header({ d }: { d: PlayerDetail }) {
 }
 
 /**
- * «Baja» or «Duda» and why, with the match or the dates and the source (decision of the owner of 21-dic; UX-342). Nothing when the
- * provider says nothing: «Apto» is never claimed.
+ * «Baja» or «Duda» and why, with the match or the dates and the source (decision of the owner of 21-dic; UX-342). Only what the
+ * provider says of now (`currentAbsence`, UX-343); nothing when it says nothing: «Apto» is never claimed.
  */
-function Availability({ d }: { d: PlayerDetail }) {
-  const now = currentAbsence(d.absences?.data ?? [], d.sidelined?.data ?? []);
+export function Availability({ d }: { d: PlayerDetail }) {
+  const now = currentAbsence(
+    d.absences?.data ?? [],
+    d.sidelined?.data ?? [],
+    playedMatches(d.matches?.data ?? []).map((m) => m.kickoff_at),
+  );
   if (!now) return null;
   const reason = injuryLabel(now.reason);
   const when = [
@@ -177,7 +181,7 @@ function Availability({ d }: { d: PlayerDetail }) {
 }
 
 /** «Lesiones y bajas» of Trayectoria: the provider's list, newest first (UX-342). */
-function Injuries({ d }: { d: PlayerDetail }) {
+export function Injuries({ d }: { d: PlayerDetail }) {
   const [all, setAll] = useState(false);
   const rows = injuryHistory(d.sidelined?.data ?? []);
   if (rows.length === 0) return <None text={ts("matchsheets.availability.historyNone")} />;
@@ -195,7 +199,7 @@ function Injuries({ d }: { d: PlayerDetail }) {
                     to: formatDateYear(s.end, "UTC"),
                   })
                 : s.start
-                  ? ts("matchsheets.availability.from", { date: formatDateYear(s.start, "UTC") })
+                  ? ts("matchsheets.availability.noEnd", { date: formatDateYear(s.start, "UTC") })
                   : "—"}
             </span>
           </li>
@@ -211,7 +215,10 @@ function Injuries({ d }: { d: PlayerDetail }) {
           {ts("matchsheets.availability.more", { n: rows.length })}
         </button>
       ) : null}
-      <p className="text-caption text-subtle-foreground">{ts("matchsheets.availability.source")}</p>
+      <p className="text-caption text-subtle-foreground">
+        {ts("matchsheets.availability.source")}
+        {rows.some((r) => r.start && !r.end) ? ` ${ts("matchsheets.availability.openNote")}` : null}
+      </p>
     </>
   );
 }
