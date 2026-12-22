@@ -12,16 +12,25 @@ export function BrandMark({
   alt?: string;
 }) {
   return (
-    <img
-      src="/brand/predigol-mark-64.png"
-      srcSet="/brand/predigol-mark-64.png 1x, /brand/predigol-mark-128.png 2x"
-      width={size}
-      height={size}
-      alt={alt}
-      decoding="async"
-      className={cn("shrink-0 select-none object-contain", className)}
-      draggable={false}
-    />
+    // The crest is in the header of every page: 12 KB on a phone instead of 33 (UX-370); a browser that cannot read AVIF takes
+    // the PNG. `contents` leaves the image where it was in its row, and the hidden source takes no place (nor a gap) in it.
+    <picture className="contents">
+      <source
+        className="hidden"
+        srcSet="/brand/predigol-mark-64.avif 1x, /brand/predigol-mark-128.avif 2x"
+        type="image/avif"
+      />
+      <img
+        src="/brand/predigol-mark-64.png"
+        srcSet="/brand/predigol-mark-64.png 1x, /brand/predigol-mark-128.png 2x"
+        width={size}
+        height={size}
+        alt={alt}
+        decoding="async"
+        className={cn("shrink-0 select-none object-contain", className)}
+        draggable={false}
+      />
+    </picture>
   );
 }
 
@@ -76,6 +85,11 @@ export function BrandLogo({
 export function BrandCrest({ size = 168, className }: { size?: number; className?: string }) {
   return (
     <picture>
+      {/* one per kind of screen: 16, 34 or 50 KB instead of 74 for everybody (UX-370) */}
+      <source
+        srcSet="/brand/predigol-logo-192.avif 1x, /brand/predigol-logo-384.avif 2x, /brand/predigol-logo-512.avif 3x"
+        type="image/avif"
+      />
       <source srcSet="/brand/predigol-logo-512.webp" type="image/webp" />
       <img
         src="/brand/predigol-logo-256.png"

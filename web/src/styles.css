@@ -7,10 +7,11 @@
  * script for every weight, as Google served them: nine static weights were twice the fonts to decode per page);
  * IBM Plex Mono has no variable cut, so its three weights in use, Latin and Latin Extended. A browser fetches a file
  * only when a character in its range appears (unicode-range).
- * Archivo («Noche de partido», plan maestro UX/UI 2026, wave 1) draws the titles and the figures; its file carries
- * the width axis too (62 to 125): a screen's title is set wide and a long team name narrow, from the one file.
+ * Archivo («Noche de partido», plan maestro UX/UI 2026, wave 1) draws the titles and the figures: one file with every
+ * weight at its normal width, and a small one for each width a screen sets - its title wide, a team's name narrow (UX-370).
  */
-@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/archivo/wght.css";
+@import "./assets/fonts/archivo-cuts.css";
 @import "@fontsource-variable/ibm-plex-sans/wght.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-ext-400.css";
