@@ -9,7 +9,12 @@
 import { t } from "@/lib/i18n";
 import type { SearchHit } from "@/lib/api/v1/types";
 import type { SearchV2 } from "@/lib/api/v1/types_search";
-import { countryFromEnglish, nationName, tournamentName } from "@/product/matches/country";
+import {
+  countryFromEnglish,
+  domesticName,
+  nationName,
+  tournamentName,
+} from "@/product/matches/country";
 
 export type SearchGroup = SearchHit["type"] | "national_team" | "player";
 
@@ -118,10 +123,11 @@ export function hitKickoff(sublabel: string): string | null {
  * A hit's name as the row says it (UX-354): a match with the dash of the whole web («Arsenal – Chelsea»), a national side and a
  * tournament in the reader's language, also in the recent searches the device keeps from before.
  */
-export function hitTitle(hit: Pick<Entry, "type" | "label">): string {
+export function hitTitle(hit: Pick<Entry, "type" | "label"> & { sublabel?: string }): string {
   if (hit.type === "fixture") return hit.label.replace(" v ", " – ");
   if (hit.type === "national_team") return nationName(hit.label) ?? hit.label;
-  return (hit.type === "competition" && tournamentName(hit.label)) || hit.label;
+  if (hit.type !== "competition") return hit.label;
+  return domesticName(hit.label, hit.sublabel) ?? tournamentName(hit.label) ?? hit.label;
 }
 
 /**
