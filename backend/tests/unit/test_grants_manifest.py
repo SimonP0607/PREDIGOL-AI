@@ -75,10 +75,18 @@ def test_the_api_never_deletes_an_account_nor_a_line_of_the_security_trail() -> 
     assert "DO $audit_trail$" in block, "the column grant comes after the manifest, which revokes every UPDATE of the table"
 
 
-def test_the_api_deletes_a_readers_states_only_through_the_owners_functions() -> None:
-    assert manifest()["customer.lifecycle_snapshots"].api == "ar"
+def test_the_api_deletes_a_readers_states_only_through_the_owners_function() -> None:
+    assert manifest()["customer.lifecycle_snapshots"].api == "r"
     text = GRANTS.read_text(encoding="utf-8")
-    assert "GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) TO predigol_api;" in text
+    assert "GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint) TO predigol_api;" in text
+
+
+def test_what_only_the_messenger_writes_the_api_only_reads() -> None:
+    """SEG-023: until the messenger had its own user (SEG-020) the API held all of it."""
+    lines = manifest()
+    assert {name: lines[name].api for name in ("raw.ingestion_runs", "customer.activity_daily", "customer.lifecycle_snapshots")} == {
+        "raw.ingestion_runs": "r", "customer.activity_daily": "r", "customer.lifecycle_snapshots": "r"}
+    assert "d" not in lines["customer.product_events"].api + lines["auth.account_tokens"].api, "what is past its retention, the messenger deletes"
 
 
 def test_the_api_edits_nothing_of_a_favourite_but_the_bell_of_a_team() -> None:

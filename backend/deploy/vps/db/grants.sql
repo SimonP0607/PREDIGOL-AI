@@ -8,9 +8,9 @@
 --                    messages to readers and their choices - A5; product analytics - A6; the membership - A8), a
 --                    user's own records (picks.user_*) and the Admin Console's few tables (AI layer, research
 --                    decisions, the evidence-ledger verdicts, the AI decision layer's run requests). Never ai.*
---                    results: those are the worker's, append-only.
---                    Until SEG-020 the messenger ran with this role: what follows that only it needed is still
---                    here, so that going back a release works; it goes in the release after.
+--                    results: those are the worker's, append-only. Nor what only the messenger writes (SEG-023):
+--                    the job ledger, the analytics' daily aggregate, the readers' states of the day, what is
+--                    deleted past its retention.
 --   predigol_messenger  the messenger (plan UX, A5; SEG-020), LOGIN, created by bin/db-roles.sh: the queue of messages and of
 --                    notices on devices, the owner's notices, its own cycles in the job ledger, the retention of the
 --                    readers' data. Nothing by default: only the block at the end of this file, by column where a table
@@ -215,8 +215,8 @@ BEGIN
     -- deleted (the tables' own triggers refuse it too); a request's status changes
     'customer.consents:INSERT', 'customer.support_tickets:INSERT, UPDATE', 'customer.ticket_messages:INSERT',
     -- the messages to readers and their choices (fbi.messaging, plan UX, A5): a queued message's fate changes, it
-    -- is never deleted (the table's own triggers refuse it too); the owner's notices the messenger drafts (the
-    -- worker's notifier sends them) and the messenger's cycles in the job ledger
+    -- is never deleted (the table's own triggers refuse it too); the owner's notices of what a reader has just done
+    -- (the worker's notifier sends them)
     'customer.messages_outbox:INSERT, UPDATE',
     -- a reader's choices; deleted with the rest of what the reader keeps when their account is anonymised at their
     -- request, with the owner's confirmation (fbi.auth.anonymize, plan UX, A7)
@@ -224,13 +224,12 @@ BEGIN
     -- what a reader has seen of the welcome tour and the guides (fbi.customer.guides, UX-032): deleted with the rest of
     -- what the reader keeps when their account is anonymised
     'customer.guide_progress:INSERT, UPDATE, DELETE',
-    'audit.notifications:INSERT', 'raw.ingestion_runs:INSERT, UPDATE',
+    'audit.notifications:INSERT',
     -- the calls to endpoints on their way out, a count per day and kind of caller (fbi.api.services.deprecated, BE-033)
     'audit.deprecated_api_use:INSERT, UPDATE',
-    -- product analytics (fbi.customer.events, plan UX, A6): the API records a reader's events; the messenger
-    -- recomputes the daily aggregate and, once the owner switches the purge on, deletes what is past its retention
-    -- (raw events 90 days, aggregates 13 months)
-    'customer.product_events:INSERT, DELETE', 'customer.activity_daily:INSERT, UPDATE, DELETE',
+    -- product analytics (fbi.customer.events, plan UX, A6): the API records a reader's events. The daily aggregate and
+    -- what is deleted past its retention are the messenger's (its block, at the end)
+    'customer.product_events:INSERT',
     -- the membership (fbi.customer.membership, plan UX, A8): the owner's payments, periods and their events, and the
     -- messenger's notices of a period's end - recorded, never edited or deleted (the tables' own triggers refuse it)
     'customer.payments:INSERT', 'customer.membership_periods:INSERT', 'customer.membership_events:INSERT',
@@ -250,10 +249,6 @@ BEGIN
     -- (notices past 90 days, revoked browsers past 30)
     'customer.push_subscriptions:INSERT, UPDATE, DELETE', 'customer.match_alerts:INSERT, UPDATE, DELETE',
     'customer.push_notices:INSERT, UPDATE, DELETE',
-    -- each customer's state of the day (fbi.customer.lifecycle, plan UX, B11): written once a day by the messenger, never edited
-    -- (the table's own trigger refuses it); deleted only when the account is anonymised (A7) and, once the owner switches the
-    -- purge on, past its 24 months - both through the owner's functions (SEG-008, migration 0193), never by the API itself
-    'customer.lifecycle_snapshots:INSERT',
     -- the owner's communiqués (fbi.customer.announcements, plan UX, 4.3): written and published from the console, hidden again
     -- (never deleted: a trigger refuses it); what was done to each is a line of the record, append-only
     'customer.announcements:INSERT, UPDATE', 'customer.announcement_log:INSERT',
@@ -269,12 +264,10 @@ BEGIN
     -- API for every request that shows a price; deleted when the account is anonymised (A7). The worker never reads customer
     'customer.wellbeing:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)
-    'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, UPDATE, DELETE',
-    'picks.user_parlay_legs:INSERT, UPDATE, DELETE',
+    'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
-    'analytics.ai_runs:INSERT, UPDATE', 'analytics.ai_claims:INSERT, UPDATE', 'analytics.ai_reports:INSERT, UPDATE',
-    'analytics.ai_pick_flags:INSERT, UPDATE', 'analytics.research_hypotheses:INSERT, UPDATE',
-    'analytics.research_memory:INSERT, UPDATE',
+    'analytics.ai_runs:INSERT, UPDATE', 'analytics.ai_claims:INSERT', 'analytics.ai_reports:INSERT',
+    'analytics.ai_pick_flags:INSERT', 'analytics.research_hypotheses:INSERT, UPDATE',
     -- the owner's "run now" for the AI decision layer: a queued request the worker picks up (fbi.ai.cycle)
     'ai.run_requests:INSERT',
     -- the owner's verdict on an evidence-ledger entry (Admin Console, Data truth)
@@ -341,15 +334,15 @@ BEGIN
 END
 $learning$;
 
--- The two deletions of a reader's states of the day (SEG-008, migration 0193): the anonymisation and the 24 months' retention, as
--- functions of the owner. The API calls them (and the messenger the retention: its block, at the end); nobody else may.
+-- The deletion of a reader's states of the day when their account is anonymised (SEG-008, migration 0193), as a function of the owner. The API
+-- calls it and nobody else may. The other one, their 24 months' retention, is the messenger's (its block, at the end).
 DO $lifecycle_functions$
 BEGIN
   IF to_regprocedure('customer.forget_lifecycle(bigint)') IS NULL THEN
     RAISE NOTICE 'grants: customer.forget_lifecycle does not exist (yet) - skipped';
   ELSE
-    REVOKE ALL ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) FROM PUBLIC;
-    GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) TO predigol_api;
+    REVOKE ALL ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) FROM PUBLIC, predigol_api;
+    GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint) TO predigol_api;
   END IF;
 END
 $lifecycle_functions$;
@@ -440,9 +433,9 @@ DECLARE
     'ai.usage_scoped                       interno     r     r',
     'ai.user_narratives                    interno     arwd  r',
     'ai.user_usage                         interno     arwd  r',
-    'analytics.ai_claims                   interno     arwd  arw',
-    'analytics.ai_pick_flags               interno     arwd  arw',
-    'analytics.ai_reports                  interno     arwd  arw',
+    'analytics.ai_claims                   interno     arwd  ar',
+    'analytics.ai_pick_flags               interno     arwd  ar',
+    'analytics.ai_reports                  interno     arwd  ar',
     'analytics.ai_runs                     interno     arwd  arw',
     'analytics.availability_discrepancies  interno     ar    r',
     'analytics.backtest_comparisons        interno     arwd  r',
@@ -468,7 +461,7 @@ DECLARE
     'analytics.neutral_rule_runs           interno     arwd  r',
     'analytics.promoted_forecast_spec      interno     arwd  r',
     'analytics.research_hypotheses         interno     arwd  arw',
-    'analytics.research_memory             interno     arwd  arw',
+    'analytics.research_memory             interno     arwd  r',
     'analytics.stat_documents              interno     arwd  r',
     'analytics.stat_runs                   interno     arwd  r',
     'audit.data_quality_checks             auditoria   arwd  r',
@@ -489,7 +482,7 @@ DECLARE
     'audit.truth_findings                  auditoria   arwd  r',
     'audit.truth_runs                      auditoria   arwd  r',
     'audit.truth_v2_runs                   auditoria   arwd  r',
-    'auth.account_tokens                   credencial  -     arwd',
+    'auth.account_tokens                   credencial  -     arw',
     'auth.audit_events                     credencial  -     ar',
     'auth.recovery_codes                   credencial  -     arwd',
     'auth.roles                            credencial  -     r',
@@ -594,7 +587,7 @@ DECLARE
     'core.venue_review_open                futbol      r     r',
     'core.venue_review_queue               futbol      arwd  r',
     'core.venues                           futbol      arwd  r',
-    'customer.activity_daily               cliente     -     arwd',
+    'customer.activity_daily               cliente     -     r',
     'customer.announcement_log             cliente     -     ar',
     'customer.announcements                cliente     -     arw',
     'customer.calendar_feeds               cliente     -     arwd',
@@ -604,7 +597,7 @@ DECLARE
     'customer.favorites                    cliente     -     ard',
     'customer.feedback                     cliente     -     arwd',
     'customer.guide_progress               cliente     -     arwd',
-    'customer.lifecycle_snapshots          cliente     -     ar',
+    'customer.lifecycle_snapshots          cliente     -     r',
     'customer.live_membership_periods      cliente     -     r',
     'customer.match_alerts                 cliente     -     arwd',
     'customer.membership_events            cliente     -     ar',
@@ -613,7 +606,7 @@ DECLARE
     'customer.payment_requests             cliente     -     arw',
     'customer.payments                     cliente     -     ar',
     'customer.preferences                  cliente     -     arwd',
-    'customer.product_events               cliente     -     ard',
+    'customer.product_events               cliente     -     ar',
     'customer.push_notices                 cliente     -     arwd',
     'customer.push_subscriptions           cliente     -     arwd',
     'customer.support_tickets              cliente     -     arw',
@@ -724,14 +717,14 @@ DECLARE
     'picks.picks                           interno     arw   r',
     'picks.resettlements                   interno     arw   r',
     'picks.settlement_latency              interno     arw   r',
-    'picks.user_parlay_legs                usuario     arwd  arwd',
-    'picks.user_parlays                    usuario     arwd  arwd',
+    'picks.user_parlay_legs                usuario     arwd  ar',
+    'picks.user_parlays                    usuario     arwd  ard',
     'picks.user_picks                      usuario     arwd  arwd',
     'picks.v_pick_record                   interno     r     r',
     'public.alembic_version                sistema     r     r',
     'raw.backfill_tasks                    futbol      arwd  r',
     'raw.ingestion_payloads                futbol      arwd  r',
-    'raw.ingestion_runs                    futbol      arwd  arw',
+    'raw.ingestion_runs                    futbol      arwd  r',
     'raw.league_coverage                   futbol      arwd  r',
     'raw.migration_plans                   futbol      arwd  r',
     'raw.provider_endpoint_usage           futbol      arw   r',
@@ -789,14 +782,16 @@ BEGIN
           EXECUTE format('GRANT %s ON %s TO %I', array_to_string(granted, ', '), target, roles[i]);
         END IF;
       END LOOP;
-      IF strpos(f[2 + i], 'a') > 0 THEN
-        FOR seq IN
-          SELECT d.objid::regclass FROM pg_depend d JOIN pg_class c ON c.oid = d.objid
-          WHERE d.refobjid = rel AND c.relkind = 'S' AND d.deptype IN ('a', 'i')
-        LOOP
+      FOR seq IN
+        SELECT d.objid::regclass FROM pg_depend d JOIN pg_class c ON c.oid = d.objid
+        WHERE d.refobjid = rel AND c.relkind = 'S' AND d.deptype IN ('a', 'i')
+      LOOP
+        IF strpos(f[2 + i], 'a') > 0 THEN
           EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO %I', seq, roles[i]);
-        END LOOP;
-      END IF;
+        ELSIF roles[i] = 'predigol_api' THEN   -- it inserts nothing there: no numbers either (SEG-023)
+          EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM predigol_api', seq);
+        END IF;
+      END LOOP;
     END LOOP;
   END LOOP;
   FOR target IN
@@ -860,10 +855,9 @@ DECLARE
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',
     'customer.membership_events: SELECT, INSERT',
-    -- the owner's notices: how many tickets wait and since when. The text of a message (body) is here for one release only: the code no longer asks for it, but the
-    -- version before does, and `predigolctl rollback` starts that version with this user
+    -- the owner's notices: how many tickets wait and since when, never what they say
     'customer.support_tickets: SELECT',
-    'customer.ticket_messages: SELECT (id, ticket_id, author, body, at, channel)',
+    'customer.ticket_messages: SELECT (id, ticket_id, author, at, channel)',
     'audit.notifications: SELECT, INSERT',
     -- the product analytics' daily aggregate, each reader's state of the day, and what is deleted past its retention (FBI_EVENTS_PURGE)
     'customer.product_events: SELECT, INSERT, DELETE',
