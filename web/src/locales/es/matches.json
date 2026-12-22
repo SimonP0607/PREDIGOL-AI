@@ -90,7 +90,41 @@
     "GB-ENG": "Inglaterra",
     "GB-SCT": "Escocia",
     "GB-WLS": "Gales",
-    "GB-NIR": "Irlanda del Norte"
+    "GB-NIR": "Irlanda del Norte",
+    "CI": "Costa de Marfil",
+    "CD": "RD del Congo",
+    "HK": "Hong Kong",
+    "MO": "Macao",
+    "PS": "Palestina"
+  },
+  "national": {
+    "women": "Femenina",
+    "under": "Sub-{n}"
+  },
+  "tournament": {
+    "world_cup": "Mundial",
+    "world_cup_qualification_south_america": "Eliminatorias Sudamericanas",
+    "world_cup_qualification_europe": "Eliminatorias al Mundial · Europa",
+    "world_cup_qualification_africa": "Eliminatorias al Mundial · África",
+    "world_cup_qualification_asia": "Eliminatorias al Mundial · Asia",
+    "world_cup_qualification_concacaf": "Eliminatorias al Mundial · Concacaf",
+    "world_cup_qualification_oceania": "Eliminatorias al Mundial · Oceanía",
+    "world_cup_qualification_intercontinental_play_offs": "Repesca intercontinental del Mundial",
+    "euro_championship": "Eurocopa",
+    "uefa_u21_championship": "Eurocopa Sub-21",
+    "uefa_nations_league": "Liga de Naciones de la UEFA",
+    "concacaf_nations_league": "Liga de Naciones de la Concacaf",
+    "copa_america": "Copa América",
+    "concacaf_gold_cup": "Copa Oro",
+    "africa_cup_of_nations": "Copa Africana de Naciones",
+    "africa_cup_of_nations_qualification": "Clasificación a la Copa Africana",
+    "asian_cup": "Copa Asiática",
+    "friendlies": "Amistosos de selecciones",
+    "friendlies_clubs": "Amistosos de clubes",
+    "fifa_club_world_cup": "Mundial de Clubes",
+    "fifa_intercontinental_cup": "Copa Intercontinental",
+    "uefa_super_cup": "Supercopa de Europa",
+    "conmebol_recopa": "Recopa Sudamericana"
   },
   "category": {
     "league": "Ligas",

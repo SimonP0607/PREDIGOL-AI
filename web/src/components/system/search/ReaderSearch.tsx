@@ -36,6 +36,8 @@ import {
   leadOf,
   hitKickoff,
   hitLink,
+  hitPlace,
+  hitTitle,
   MIN_QUERY,
   pushRecent,
   readRecent,
@@ -58,12 +60,12 @@ const ITEM =
 const HEADING =
   "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-label [&_[cmdk-group-heading]]:text-subtle-foreground";
 
-function subline(hit: Pick<RecentHit, "type" | "sublabel">): string {
+function subline(hit: RecentHit): string {
   if (hit.type === "fixture") {
     const at = hitKickoff(hit.sublabel);
     return at ? formatKickoff(at) : "";
   }
-  return hit.sublabel;
+  return hitPlace(hit);
 }
 
 function HitRow({ hit, onPick }: { hit: RecentHit; onPick: (hit: RecentHit) => void }) {
@@ -81,7 +83,7 @@ function HitRow({ hit, onPick }: { hit: RecentHit; onPick: (hit: RecentHit) => v
         <Icon aria-hidden className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{hit.label}</span>
+        <span className="block truncate font-semibold">{hitTitle(hit)}</span>
         {sub ? (
           <span className="block truncate text-caption text-muted-foreground">{sub}</span>
         ) : null}

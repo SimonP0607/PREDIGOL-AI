@@ -78,8 +78,8 @@
     "lineups": "Alineaciones",
     "corners": "Córners",
     "yellow_cards": "Tarjetas amarillas",
-    "shots": "Remates",
-    "shots_on_target": "Remates a puerta",
+    "shots": "Tiros",
+    "shots_on_target": "Tiros a puerta",
     "fouls": "Faltas",
     "xg": "xG del proveedor",
     "player_stats": "Estadísticas de jugador",
@@ -93,7 +93,7 @@
     "goals_half": "Goles por mitad",
     "corners": "Córners",
     "cards": "Tarjetas",
-    "shots": "Remates",
+    "shots": "Tiros",
     "players": "Mercados de jugador"
   },
   "reason": {

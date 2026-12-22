@@ -48,8 +48,24 @@
       "league_stage": "League stage",
       "knockout_round_play_offs": "Knockout round play-offs",
       "quadrangular": "Quadrangular",
-      "quadrangulars": "Quadrangulars"
-    }
+      "quadrangulars": "Quadrangulars",
+      "championship_group": "Championship group",
+      "relegation_group": "Relegation group",
+      "promotion_group": "Promotion group",
+      "placement_group": "Placement group",
+      "league_phase": "League phase",
+      "group_north": "Group North",
+      "group_south": "Group South",
+      "group_east": "Group East",
+      "group_west": "Group West",
+      "2nd_phase": "Second phase",
+      "super_final": "Super final",
+      "club_friendly": "Club friendly",
+      "playoff_round": "Play-off round",
+      "8th_finals": "Round of 16",
+      "16th_finals": "Round of 32"
+    },
+    "replay": "Qualifying round {n} · replay"
   },
   "header": {
     "noScore": "No score yet",

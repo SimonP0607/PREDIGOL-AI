@@ -612,7 +612,7 @@ describe("the marks a result carries", () => {
     const out = plain(
       render(loaded(withMarks({ decided_by: "penalties", neutral: true, corrected: true })), false),
     );
-    expect(out).toContain("Se resolvió en penales");
+    expect(out).toContain("Se resolvió en penaltis");
     expect(out).toContain("Campo neutral");
     expect(out).toContain("Resultado corregido por el proveedor");
   });

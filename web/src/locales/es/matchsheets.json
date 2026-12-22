@@ -14,7 +14,7 @@
     },
     "at": {
       "goal": "Gol al {at}",
-      "penalty": "Gol de penal al {at}",
+      "penalty": "Gol de penalti al {at}",
       "ownGoal": "Autogol al {at}",
       "yellow": "Amarilla al {at}",
       "secondYellow": "Doble amarilla al {at}",
@@ -187,6 +187,7 @@
   "nextMatch": {
     "notListed": "No figura en el parte de bajas del proveedor",
     "listed": "Parte de bajas del proveedor",
+    "since": "desde {ago}",
     "starts": "Titular en {starts} de sus últimos {played} partidos.",
     "state": {
       "disponible": "Apto",

@@ -159,18 +159,18 @@ describe("the cards", () => {
     const html = renderToStaticMarkup(
       <ShotFunnelCard funnel={funnel} teams={TEAMS} source={SOURCE} />,
     );
-    expect(html).toContain("Embudo de remate");
+    expect(html).toContain("Embudo de tiro");
     expect(html).toContain('data-evidence="E1"');
     expect(html).toContain('data-review="completa"');
     expect(html).toContain("1 partido; estadísticas del partido");
     expect(html).toContain("Fuente: estadísticas del partido · 1 partido.");
-    for (const s of ["Remates", "A puerta", "Goles", "100 %", "38 %", "13 %", "33 %", "11 %"]) {
+    for (const s of ["Tiros", "A puerta", "Goles", "100 %", "38 %", "13 %", "33 %", "11 %"]) {
       expect(html).toContain(s);
     }
     expect(html).toContain("Ver como tabla");
     expect(html).toContain("<table");
     expect(html).toContain("6 (38 %)");
-    expect(html).toContain("Atlético Cordillera: 16 remates, 6 a puerta, 2 goles");
+    expect(html).toContain("Atlético Cordillera: 16 tiros, 6 a puerta, 2 goles");
     expect(html).not.toContain("shot-funnel-own-goals");
     expect(html).not.toContain("shot-funnel-from-score");
   });
@@ -179,14 +179,14 @@ describe("the cards", () => {
     const html = renderToStaticMarkup(
       <ShotZonesCard zones={zones} teams={TEAMS} source={SOURCE} shots={{ home: 16, away: 9 }} />,
     );
-    expect(html).toContain("Zona de remate · 2 zonas");
+    expect(html).toContain("Zona de tiro · 2 zonas");
     expect(html).toContain("No es un mapa de tiros");
     expect(html).toContain("xG según los datos del partido.");
     expect(html).toContain("dentro · 63\u00a0%");
     expect(html).toContain("fuera · 38\u00a0%");
     expect(html).toContain("dentro · 44\u00a0%");
     expect(html).toContain("fuera · 56\u00a0%");
-    expect(html).toContain("Remates bloqueados");
+    expect(html).toContain("Tiros bloqueados");
     expect(html).toContain("1,84");
     expect(html).toContain("0,12");
     expect(html).toContain("0,08");

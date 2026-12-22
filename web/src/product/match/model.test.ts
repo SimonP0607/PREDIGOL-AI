@@ -607,6 +607,31 @@ describe("labels", () => {
     expect(roundLabel(null)).toBeNull();
   });
 
+  test("the phases that were still in English, seen from August to December (UX-352)", () => {
+    setLocale("es");
+    const said = [
+      ["Championship Group - 10", "Grupo por el título · Jornada 10"],
+      ["Relegation Group - 9", "Grupo por la permanencia · Jornada 9"],
+      ["Promotion Group - 6", "Grupo por el ascenso · Jornada 6"],
+      ["Placement Group - 6", "Grupo intermedio · Jornada 6"],
+      ["League Phase - 6", "Fase liga · Jornada 6"],
+      ["Group North - 7", "Grupo Norte · Jornada 7"],
+      ["2nd Phase - 26", "Segunda fase · Jornada 26"],
+      ["Super Final", "Superfinal"],
+      ["Club Friendly", "Amistoso de clubes"],
+      ["Playoff round", "Ronda de play-offs"],
+      ["3rd Round Qualifying Replays", "Ronda previa 3 · desempate"],
+    ] as const;
+    for (const [round, words] of said) expect(roundLabel(round)).toBe(words);
+    // a competition that repeats its own name as the stage says it once
+    const repeated = "Caf Confederation Cup - 2";
+    expect(roundLabel(repeated, "CAF Confederation Cup")).toBe("Jornada 2");
+    // the competition's name is already the reader's (UX-354)
+    expect(roundLabel("World Cup - 2", "Mundial")).toBe("Jornada 2");
+    expect(roundLabel("National League North - 24", "National League - North")).toBe("Jornada 24");
+    expect(roundLabel(repeated)).toBe("Caf Confederation Cup · Jornada 2");
+  });
+
   test("cup rounds by the teams left, and the league stage of the continental cups", () => {
     setLocale("es");
     expect(roundLabel("Round of 128")).toBe("1/64 de final");

@@ -52,7 +52,7 @@ export function StandingsHead({ size }: { size: keyof typeof COLUMN_WIDTHS }) {
  * One table of the full view, named for assistive technology, with the two teams of the match highlighted. With `marks` (the
  * Match Center, as láminas int-02 and P11 draw it; UX-326), each row carries its zone mark and a legend follows: by the season's
  * rules when the table says its zones were reviewed (`reviewed`, IA-391), else by the provider's words. A competition's page
- * (lámina I07) draws none.
+ * marks them too since UX-363.
  */
 export function FullTable({
   rows,

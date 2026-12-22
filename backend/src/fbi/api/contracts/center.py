@@ -464,7 +464,9 @@ class PlayerSummary(Contract):
     #: Whoever he last played for (a club or a national side) - kept apart from the club.
     last_team_id: int | None = None
     last_team: str | None = None
-    #: Matches he played (minutes > 0) - an unused substitute is not an appearance.
+    #: His number in the club's squad; only in a team's list (UX-350).
+    shirt_number: int | None = None
+    #: Matches he played (minutes > 0) - an unused substitute is not an appearance. In a club's list, for that club and this season.
     apps: int
     minutes: int | None
     goals: int | None

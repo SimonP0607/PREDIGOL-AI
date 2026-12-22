@@ -76,7 +76,8 @@ def get_players(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Envelope[list[PlayerSummary]]:
-    """Search by name, list a team's players, or (no filter) the most productive of the last 30 days."""
+    """Search by name, list a team's players - a club's squad now, with each man's season for it - or (no filter) the most productive
+    of the last 30 days."""
     return center.players(conn, q=q, team_id=team_id, limit=limit, offset=offset)
 
 

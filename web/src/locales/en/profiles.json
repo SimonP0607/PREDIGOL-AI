@@ -40,9 +40,6 @@
   "recentNone": "No matches played stored yet.",
   "squad": "Squad",
   "callUp": "Recent players",
-  "squadNone": "No squad stored in the last 30 days.",
-  "squadNote": "Players of the last 30 days, with the season's matches and goals. Absences, with their source and date, will come with the full profile.",
-  "appsGoals": "{apps} apps · {goals} goals",
   "positions": {
     "Goalkeeper": "Goalkeepers",
     "Defender": "Defenders",
@@ -50,11 +47,9 @@
     "Attacker": "Forwards",
     "Other": "Others"
   },
-  "capacity": "{n} seats",
   "newsSoon": "The team's news will come here",
   "newsSoonBody": "When news is linked to each team you will see it in this tab, with its confirmation level.",
   "toNews": "Go to News",
-  "coming": "Coming to this profile: what is at stake in its competition, news, absences and suspensions (state, source and date only) and its history.",
   "player": {
     "none": "No data yet.",
     "against": "vs {team}",

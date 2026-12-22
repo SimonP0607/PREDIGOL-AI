@@ -14,6 +14,7 @@ import type {
   SheetMatch,
   SheetSplit,
 } from "@/lib/api/v1/types_playermatches";
+import { TeamLogo } from "@/components/football/Logos";
 import { CardIcon } from "@/components/icons/football";
 import { Hint } from "@/components/system/Hint";
 import { Segmented } from "@/components/ui/segmented";
@@ -24,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { RatingBadge } from "@/product/match/ui";
 import { countryLabel } from "@/product/matches/country";
 import { Card, SkeletonCards } from "@/product/shared/States";
+import { keeperText } from "./keeperText";
 import { t } from "./profileText";
 import {
   ALL_LIMIT,
@@ -48,6 +50,7 @@ import {
   type CellView,
   type ChoiceRef,
   type DetailLine,
+  type KeeperPoint,
   type Mode,
   type SheetWindow,
   type ShotPoint,
@@ -146,15 +149,17 @@ function shotsText(shots: number | null, onTarget: number | null): string | null
   return onTarget === null ? s : `${s}, ${t("playerprofile.sheet.onTargetN", { n: onTarget })}`;
 }
 
-/** «90′ · 1 gol · 3 tiros, 1 a puerta», or «24′ desde el banquillo · 1 tiro». */
-function matchLine(m: SheetMatch): string {
+/** «90′ · 1 gol · 3 tiros, 1 a puerta», «24′ desde el banquillo · 1 tiro» or, of a goalkeeper, «90′ · 3 paradas · 1 encajado». */
+function matchLine(m: SheetMatch, position: PositionKey | null): string {
   const f = m.figures;
   const minutes = t("playerprofile.sheet.minuteMark", { n: m.minutes });
   return [
     m.started ? minutes : `${minutes} ${t("playerprofile.fromBench")}`,
     f.goals ? t("profiles.player.goalsN", { count: f.goals }) : null,
     f.assists ? t("playerprofile.assistsN", { count: f.assists }) : null,
-    shotsText(f.shots_total, f.shots_on_target),
+    position === "Goalkeeper"
+      ? keeperText(f.saves, f.goals_conceded)
+      : shotsText(f.shots_total, f.shots_on_target),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -337,9 +342,13 @@ export function SheetMatches({
   const line = [
     t("playerprofile.matchesN", { count: sum.matches }),
     t("playerprofile.minutesN", { n: fmtInt(sum.minutes) }),
-    sum.goals !== null ? t("profiles.player.goalsN", { count: sum.goals }) : null,
-    sum.assists !== null ? t("playerprofile.assistsN", { count: sum.assists }) : null,
-    shotsText(sum.shots, sum.onTarget),
+    ...(position === "Goalkeeper"
+      ? [keeperText(sum.saves, sum.conceded, sum.cleanSheets)]
+      : [
+          sum.goals !== null ? t("profiles.player.goalsN", { count: sum.goals }) : null,
+          sum.assists !== null ? t("playerprofile.assistsN", { count: sum.assists }) : null,
+          shotsText(sum.shots, sum.onTarget),
+        ]),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -403,7 +412,7 @@ export function SheetMatches({
                         {s.score ? `${s.home} ${s.score} ${s.away}` : `${s.home} – ${s.away}`}
                       </span>
                       <span className="block text-caption text-muted-foreground">
-                        {matchLine(m)}
+                        {matchLine(m, position)}
                       </span>
                     </span>
                     {rating !== null ? <RatingBadge value={rating} /> : null}
@@ -776,10 +785,33 @@ export function SheetStats({
   );
 }
 
+/** Whose match each bar is, as lámina J02 says it under the strip of minutes: the rival's crest, at the step of the bars. */
+function Rivals({
+  points,
+}: {
+  points: ReadonlyArray<Pick<ShotPoint, "fixtureId" | "opponent" | "opponentLogo">>;
+}) {
+  return (
+    <div
+      aria-hidden
+      className="mt-1.5 grid"
+      style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+      data-testid="player-form-rivals"
+    >
+      {points.map((p) => (
+        <span key={p.fixtureId} title={p.opponent} className="flex justify-center">
+          <TeamLogo src={p.opponentLogo} name={p.opponent} size={18} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Lámina J02 «Forma» with his shots (BE-133, every competition): a bar of shots per match with the ones on target inside it
- * in green, a dot per goal above it, and his minutes in a strip below (darker: from the bench); the oldest on the left. A
- * match without player figures has no bar, only its minutes. Drawn at its box's width and always 160 px high (UX-329).
+ * in green, a dot per goal above it, his minutes in a strip below (darker: from the bench) and the rival's crest; the oldest
+ * on the left. A match without player figures has no bar, only its minutes. Drawn at its box's width and always 160 px high
+ * (UX-329).
  */
 export function ShotsFormChart({ points, label }: { points: readonly ShotPoint[]; label: string }) {
   const [box, W] = useBoxWidth<HTMLDivElement>(320);
@@ -866,6 +898,97 @@ export function ShotsFormChart({ points, label }: { points: readonly ShotPoint[]
           );
         })}
       </svg>
+      <Rivals points={points} />
+    </div>
+  );
+}
+
+/**
+ * A goalkeeper's form (UX-358), drawn as the one of the rest: a bar per match with what came to his goal - the saves in green and, above
+ * them, the goals in white, as his board says it («49 parados · 14 goles») - and his minutes in the strip below. A match that does not
+ * say what he saved has only its goals; one that says neither, only its minutes.
+ */
+export function KeeperFormChart({
+  points,
+  label,
+}: {
+  points: readonly KeeperPoint[];
+  label: string;
+}) {
+  const [box, W] = useBoxWidth<HTMLDivElement>(320);
+  const H = 160;
+  const slot = W / Math.max(points.length, 1);
+  const bar = Math.min(28, slot * 0.6);
+  const base = 118;
+  const tall = 104;
+  const most = Math.max(4, ...points.map((p) => (p.saves ?? 0) + (p.conceded ?? 0)));
+  const strip = 156;
+  const stripTall = 28;
+  const unit = tall / most;
+  return (
+    <div ref={box} className="w-full">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
+        className="block"
+        role="img"
+        aria-label={label}
+        data-testid="player-form-keeper"
+      >
+        <line x1="0" y1={base} x2={W} y2={base} className="stroke-border" strokeWidth="1" />
+        {points.map((p, i) => {
+          const x = i * slot + (slot - bar) / 2;
+          const saved = (p.saves ?? 0) * unit;
+          const goals = (p.conceded ?? 0) * unit;
+          const gap = saved > 0 && goals > 0 ? 2 : 0;
+          const minutes = Math.max(3, (Math.min(p.minutes, 90) / 90) * stripTall);
+          return (
+            <g key={p.fixtureId}>
+              <title>
+                {[
+                  t("profiles.player.against", { team: p.opponent }),
+                  p.competition,
+                  t("playerprofile.sheet.minuteMark", { n: p.minutes }),
+                  p.bench ? t("playerprofile.fromBench") : t("playerprofile.starter"),
+                  keeperText(p.saves, p.conceded),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </title>
+              {saved > 0 ? (
+                <rect
+                  x={x}
+                  y={base - saved}
+                  width={bar}
+                  height={saved}
+                  rx="4"
+                  className="fill-positive"
+                />
+              ) : null}
+              {goals > 0 ? (
+                <rect
+                  x={x}
+                  y={base - saved - goals}
+                  width={bar}
+                  height={goals - gap}
+                  rx="4"
+                  className="fill-foreground"
+                />
+              ) : null}
+              <rect
+                x={x}
+                y={strip - minutes}
+                width={bar}
+                height={minutes}
+                rx="3"
+                className={p.bench ? "fill-border" : "fill-muted-foreground/70"}
+              />
+            </g>
+          );
+        })}
+      </svg>
+      <Rivals points={points} />
     </div>
   );
 }

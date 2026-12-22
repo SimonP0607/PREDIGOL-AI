@@ -159,7 +159,7 @@
     "all": "Every match",
     "summary": "{count} of {total} matches with prices",
     "emptyTitle": "No prices in this window yet",
-    "emptyBody": "Try 48 or 72 hours, or come back later: the book updates itself.",
+    "emptyBody": "Try another day, or come back later: the odds update by themselves.",
     "noneTitle": "No match meets these filters",
     "noneBody": "Remove «Value only» or the chosen competition.",
     "more": "More matches",

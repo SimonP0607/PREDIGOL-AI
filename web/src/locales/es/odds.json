@@ -159,7 +159,7 @@
     "all": "Todos los partidos",
     "summary": "{count} de {total} partidos con precio",
     "emptyTitle": "Todavía no hay precios en esta ventana",
-    "emptyBody": "Prueba con 48 o 72 horas, o vuelve más tarde: el libro se actualiza solo.",
+    "emptyBody": "Prueba con otro día, o vuelve más tarde: las cuotas se actualizan solas.",
     "noneTitle": "Ningún partido cumple estos filtros",
     "noneBody": "Quita «Solo con valor» o la competición elegida.",
     "more": "Ver más partidos",

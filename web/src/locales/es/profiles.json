@@ -40,9 +40,6 @@
   "recentNone": "Todavía no hay partidos jugados guardados.",
   "squad": "Plantilla",
   "callUp": "Jugadores recientes",
-  "squadNone": "No hay una plantilla guardada en los últimos 30 días.",
-  "squadNote": "Jugadores de los últimos 30 días, con partidos y goles de la temporada. Las bajas, con su fuente y fecha, llegarán con el perfil completo.",
-  "appsGoals": "{apps} PJ · {goals} goles",
   "positions": {
     "Goalkeeper": "Porteros",
     "Defender": "Defensas",
@@ -50,11 +47,9 @@
     "Attacker": "Delanteros",
     "Other": "Otros"
   },
-  "capacity": "{n} espectadores",
   "newsSoon": "Las noticias del equipo llegarán aquí",
   "newsSoonBody": "Cuando las noticias se relacionen con cada equipo las verás en esta pestaña, con su nivel de confirmación.",
   "toNews": "Ir a Noticias",
-  "coming": "Llegarán a este perfil: qué se juega en su competición, novedades, bajas y sancionados (solo estado, fuente y fecha) y su historial.",
   "player": {
     "none": "Todavía no hay datos.",
     "against": "vs {team}",

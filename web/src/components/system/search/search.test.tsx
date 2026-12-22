@@ -15,6 +15,8 @@ import {
   groupHits,
   hitKickoff,
   hitLink,
+  hitPlace,
+  hitTitle,
   MAX_RECENT,
   opensSearch,
   pushRecent,
@@ -22,6 +24,7 @@ import {
   RECENT_KEY,
   suggestionsOfV2,
   writeRecent,
+  type SearchGroup,
 } from "./model";
 import { SearchButton } from "./SearchButton";
 
@@ -149,6 +152,20 @@ describe("the search v2 (C-10, AP-B07)", () => {
     expect(entries.map((e) => e.label).slice(0, 3)).toEqual(["Spain", "Real Espana", "Spain U17"]);
     expect(leadOf(entries)).toBe("national_team");
     expect(groupHits(entries, leadOf(entries)).map((g) => g.group)[0]).toBe("national_team");
+  });
+
+  test("UX-354: countries, national sides and tournaments in the reader's language, in the recent searches too", () => {
+    const said = (type: SearchGroup, label: string, sublabel: string) =>
+      [hitTitle({ type, label }), hitPlace({ type, label, sublabel })].join(" · ");
+    expect(said("team", "Real Madrid", "Spain")).toBe("Real Madrid · España");
+    expect(said("team", "Real Espana", "Honduras")).toBe("Real Espana · Honduras");
+    expect(said("competition", "Premier League", "England")).toBe("Premier League · Inglaterra");
+    expect(said("competition", "World Cup", "World")).toBe("Mundial · Internacional");
+    expect(said("competition", "Mundial", "World")).toBe("Mundial · Internacional");
+    expect(said("national_team", "Norway U19", "Norway")).toBe("Noruega Sub-19 · Noruega");
+    expect(said("national_team", "Noruega", "Noruega")).toBe("Noruega · ");
+    expect(said("player", "E. Haaland", "Manchester City")).toBe("E. Haaland · Manchester City");
+    expect(hitTitle({ type: "fixture", label: "Arsenal v Chelsea" })).toBe("Arsenal – Chelsea");
   });
 
   test("an answer of 1.0 (no matched name) keeps the maqueta's order", () => {

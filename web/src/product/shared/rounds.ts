@@ -3,6 +3,7 @@
  * competition's page read the same ones (UX-351): the profiles had their own shorter list, and wrote «Championship Grupo».
  */
 import { t, translateOr } from "@/lib/i18n";
+import { plain, tournamentName } from "@/product/matches/country";
 
 function slug(s: string): string {
   return s
@@ -32,6 +33,7 @@ export function stageLabel(s: string): string {
     [/^Group\s+(.+)$/i, "match.round.group", "name"],
     [/^League\s+([A-Z])$/i, "match.round.league", "name"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying$/i, "match.round.qualifying", "n"],
+    [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying\s+Replays?$/i, "match.round.replay", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Preliminary\s+Round$/i, "match.round.preliminary", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round$/i, "match.round.round", "n"],
     [/^1\/(\d+)-finals?$/i, "match.round.fraction", "n"],
@@ -43,14 +45,24 @@ export function stageLabel(s: string): string {
   return s;
 }
 
-/** "Regular Season - 31" -> "Jornada 31"; "Clausura - 11" -> "Clausura · Jornada 11". */
-export function roundLabel(round: string | null): string | null {
+/** Is this phase only the competition's own name, as the provider writes it or as the reader has it («World Cup», «Mundial»)? */
+export function repeatsCompetition(phase: string, competition: string): boolean {
+  return plain(phase) === plain(competition) || tournamentName(phase) === competition;
+}
+
+/**
+ * "Regular Season - 31" -> "Jornada 31"; "Clausura - 11" -> "Clausura · Jornada 11". Some competitions repeat their own name as
+ * the stage («Caf Confederation Cup - 2»): beside the competition's name, only the matchday (UX-352).
+ */
+export function roundLabel(round: string | null, competition?: string): string | null {
   if (!round) return null;
   const r = round.trim();
   const season = /^Regular Season\s*-\s*(\d+)$/i.exec(r);
   if (season) return t("match.round.matchday", { n: season[1] });
   const staged = /^(.+?)\s*-\s*(\d+)$/.exec(r);
   if (staged && staged[1]) {
+    if (competition && repeatsCompetition(staged[1], competition))
+      return t("match.round.matchday", { n: staged[2] });
     return `${stageLabel(staged[1])} · ${t("match.round.matchday", { n: staged[2] })}`;
   }
   return stageLabel(r);

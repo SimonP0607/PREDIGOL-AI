@@ -152,6 +152,8 @@ export function ProviderTables({
         const matchday = matchdayText(tb.matchday);
         const label = stageLabel(tb.label);
         const head = section.tables.length > 1 ? label : null;
+        // UX-363: what each place gives, as a club's page and a match already mark it - by the season's rules when they were read
+        const reviewed = tb.zones_reviewed === true;
         return (
           <div key={tb.key} className="space-y-1">
             {head || matchday ? (
@@ -172,6 +174,8 @@ export function ProviderTables({
                     rows={rows}
                     split={shown}
                     mine={NO_TEAMS}
+                    marks
+                    reviewed={reviewed}
                     label={withSide(
                       t("competitions.table.groupLabel", {
                         table: label,
@@ -188,6 +192,8 @@ export function ProviderTables({
                 rows={tb.rows}
                 split={shown}
                 mine={NO_TEAMS}
+                marks
+                reviewed={reviewed}
                 label={withSide(label, sideWord)}
               />
             )}
@@ -330,7 +336,9 @@ function CalendarTab({ id, reference }: { id: number; reference: CompetitionRefe
       >
         {current.length > 0 ? (
           <p className="text-caption text-muted-foreground">
-            {t("competitions.calendar.current", { rounds: current.map(roundLabel).join(" · ") })}
+            {t("competitions.calendar.current", {
+              rounds: current.map((round) => roundLabel(round)).join(" · "),
+            })}
           </p>
         ) : null}
         <MatchList query={upcoming} empty={t("competitions.calendar.upcomingNone")} />
