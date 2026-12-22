@@ -17,7 +17,7 @@
  * banner never comes up on opening.
  */
 import { reportServiceWorkerError, reportStaleModule } from "@/lib/observability";
-import { STALE_EVENT } from "@/lib/staleModule";
+import { hasSecondChance, STALE_EVENT } from "@/lib/staleModule";
 export const SERVICE_WORKER_URL = "/sw.js";
 /** Fired on window when a new version is installed and waiting; detail: the waiting worker. */
 export const UPDATE_EVENT = "predigol:update-ready";
@@ -227,6 +227,7 @@ export async function promptInstall(): Promise<"accepted" | "dismissed" | "unava
 export function reloadOnStaleChunks(): void {
   if (typeof window === "undefined") return;
   window.addEventListener("vite:preloadError", (event) => {
+    if (hasSecondChance()) return; // it is asked for again in a moment (UX-372)
     // to Sentry (when it is on) and, if a reload just happened and did not mend it, an offer to reload by hand
     reportStaleModule((event as Event & { payload?: unknown }).payload);
     let last = 0;

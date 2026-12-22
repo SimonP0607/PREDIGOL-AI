@@ -37,6 +37,7 @@ import {
   registerServiceWorker,
   UPDATE_EVENT,
 } from "@/lib/pwa";
+import { FIRST_FILES_AGAIN } from "@/lib/firstFiles";
 import { isStaleModuleError, STALE_EVENT } from "@/lib/staleModule";
 import { isLegalPath } from "@/product/legal/links";
 import { isAccountPath } from "@/product/auth/accountPaths";
@@ -149,6 +150,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
         // The fonts are served from PrediGol, inside styles.css (plan UX, A4): no request to Google.
       ],
+      scripts: [{ children: FIRST_FILES_AGAIN }],
     };
   },
   shellComponent: RootShell,
