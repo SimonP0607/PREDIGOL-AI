@@ -30,6 +30,7 @@ Usuario ──HTTPS──▶ Cloudflare (DNS, proxy, TLS, anti-bots; solo cachea
   | `fbi` | dueño de los datos: migraciones, copias, mantenimiento |
   | `predigol_worker` | el worker: lee y escribe datos; nada de cuentas ni de esquema |
   | `predigol_api` | la API: lee; escribe solo cuentas, registros del usuario y la consola |
+  | `predigol_messenger` | el mensajero (SEG-020): la cola de correos y avisos y la retención de los datos del lector; ninguna contraseña, sesión ni segundo factor |
 
   Ningún servicio usa un superusuario. Lo que cada rol puede hacer con cada tabla lo dice una línea del **manifiesto** al final
   de `db/grants.sql` (SEG-008): una migración que crea una tabla, una vista o un esquema añade su línea en el mismo cambio, o
@@ -177,12 +178,15 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl status` / `health` | contenedores, versiones y veredicto del monitor / el monitor, ahora |
 | `predigolctl logs worker` | logs en vivo de un servicio |
 | `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
-| `predigolctl pitr status\|backup\|verify\|test` | el repositorio PITR |
+| `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
+| `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
+| `predigolctl db-roles [--check-only]` | crea los usuarios de la base que un despliegue añade (hoy, el del mensajero) y les da la contraseña del fichero; no reinicia nada. El despliegue lo hace solo |
 | `predigolctl secrets-export` | los secretos del servidor en un fichero cifrado con la clave pública del dueño; no imprime ningún valor |
 | `predigolctl alert-test` | un mensaje de prueba a tu Telegram, por el mismo camino que usan los avisos; dice qué bot lo envió y no imprime ningún token |
 | `predigolctl alert-drill --list\|KEY\|--all\|--healthchecks NAME\|--evidence` | un simulacro: el mensaje de un aviso (o de todos) a tu Telegram por el bot de verdad, sin que el problema sea cierto; lo lanza la sesión en la ventana y tú miras el teléfono (`docs/owner/SIMULACROS_AVISOS.md`) |
 | `predigolctl sentry-drill` | UN error inventado a Sentry, con los ajustes de la API, para ver llegar el aviso de «excepción nueva»; no imprime el DSN |
+| `predigolctl front-door` | Caddy lee el `Caddyfile` del checkout sin cortar ninguna petición; si no es válido, sigue con el que tenía. El despliegue lo hace solo |
 | `predigolctl config-baseline [--status]` | toma la línea base del aviso «cambió la configuración» (solo huellas; imprime los nombres de los ficheros que mueve); `--status` no cambia nada |
 | `predigolctl pgstat status\|enable\|top [N]\|reset` | las consultas que más cuestan, de `pg_stat_statements`: `enable` crea la extensión una vez (tras el reinicio de PostgreSQL que carga la biblioteca), `top` lista las N de mayor tiempo total (solo la forma de la consulta, nunca los valores), `reset` pone los contadores a cero; `status` dice qué falta |
 | `predigolctl incident list\|show\|note\|severity\|open\|close …` | el registro de incidentes: la causa, los usuarios afectados, el cierre (`docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`) |
@@ -247,10 +251,10 @@ Desde el portátil, una orden: `deploy/release.sh --host predigol` (un host de `
 * recrea solo lo que cambió. La base solo se reinicia si cambió su imagen;
 * espera a que todo esté sano y pasa el monitor.
 
-**Un cambio en `Caddyfile` o en `caddy/` no se aplica solo.** `predigolctl deploy` no recrea Caddy: el compose monta `./Caddyfile` como un solo
-fichero, `git checkout` lo sustituye por otro con otro inodo y el contenedor sigue viendo el viejo. Tras ese despliegue: validar el fichero nuevo
-(`caddy validate` con la imagen que corre), `compose up -d --no-deps --force-recreate caddy` y comprobar que el sha256 de `/etc/caddy/Caddyfile`
-dentro del contenedor es el del checkout (detalle en `docs/security/R02_SERVER_FUNCTIONS.md`, «Cómo se despliega»).
+**Un cambio en `Caddyfile` o en `caddy/`** lo aplica el propio despliegue desde SEG-022 (`bin/front-door.sh`). El compose monta `./Caddyfile` como un
+solo fichero, `git checkout` lo sustituye por otro con otro inodo y el contenedor seguiría viendo el viejo: por eso el fichero le llega a Caddy
+por la entrada estándar. Lo toma sin cortar ninguna petición, no hace nada si nada cambió y, si no es válido, sigue con el que tenía y avisa.
+A mano: `predigolctl front-door`. Un cambio de la **imagen** o de las variables de Caddy sí recrea el contenedor, con `compose up`.
 
 `predigolctl rollback` arranca la versión anterior en segundos (sus imágenes se conservan). La base **no** se baja
 de versión sola; si la versión anterior necesita el esquema anterior, se decide con el dueño (`alembic downgrade` o
@@ -340,7 +344,7 @@ predigolctl pitr-enable --revert                     lo desactiva (el repositori
 ```
 
 Se niega, sin cambiar nada, si hay un despliegue en marcha, si hay partidos en juego (`PITR_ALLOW_LIVE=<motivo>` lo permite y
-el motivo queda anotado), si el último volcado no tiene una copia verificada fuera de las últimas 26 h, si falta
+el motivo queda anotado), si no hay una copia de la base verificada fuera en las últimas 26 h, si falta
 `PITR_CIPHER_PASS`, si el PITR ya está activo o si quedan menos de 20 GB libres (`PITR_ENABLE_MIN_FREE_GB`). Después de probar
 el token guarda `predigol.env.before-pitr-<fecha>`, pone `PITR_S3_*`, **recrea PostgreSQL una vez** (≈ 1 min), comprueba que el
 contenedor que corre tiene el cubo que dice el fichero y ejecuta `pitr.sh init` (crea el *stanza* y hace `check`: un segmento
@@ -525,10 +529,13 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/predigolctl` | el mando |
 | `bin/backup.sh`, `restore-test.sh`, `raw-sync.sh`, `pitr.sh`, `pitr-enable.sh` | copias, PITR, sus pruebas y su activación |
 | `bin/secrets-export.sh` | los secretos del servidor en un fichero cifrado solo para el dueño (§7) |
+| `bin/rotate-db-passwords.sh` | contraseñas nuevas para los cinco roles de la base (`docs/owner/SECRETS_AND_ROTATION.md`, «Contraseñas de la base») |
+| `bin/db-roles.sh`, `bin/db_roles_lib.sh` | los usuarios de la base que llegaron después de nacer el servidor, y lo que comparten con la rotación |
 | `bin/offsite-tiers.sh`, `r2-setup.sh`, `r2-lock-check.sh`, `r2-restore-drill.sh` | copias fuera: niveles, puesta en marcha, prueba de los candados y simulacro de restauración (en el portátil del dueño) |
 | `bin/prune.sh` | poda de imágenes y caché de Docker; volúmenes solo con nombre y confirmación |
 | `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
+| `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
 | `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy y del diario de `sshd`; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |

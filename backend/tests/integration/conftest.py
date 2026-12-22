@@ -19,6 +19,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+from tests.integration import as_the_api, as_the_messenger
 from tests.integration.helpers import scalar
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -94,6 +95,9 @@ def _dsn(database: str) -> str:
 
 XDIST_WORKER = os.environ.get("PYTEST_XDIST_WORKER")
 """Set in every pytest-xdist worker, absent in a plain run (CI-014)."""
+if XDIST_WORKER:
+    as_the_api.install()  # SEG-021: what a request does runs with the API's own permissions
+    as_the_messenger.install()  # SEG-020: and what the messenger does, with its own
 
 
 def module_database_name(base: str, module: str) -> str:
@@ -133,6 +137,7 @@ def _ensure_template() -> str:
             _drop_database(conn, template)
             conn.execute(f'CREATE DATABASE "{template}"')
         _migrate(template)
+        as_the_api.grant(_dsn(template), ADMIN_URL)
         _TEMPLATE_READY = True
     with psycopg.connect(ADMIN_URL, autocommit=True) as conn:
         conn.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()", (template,))

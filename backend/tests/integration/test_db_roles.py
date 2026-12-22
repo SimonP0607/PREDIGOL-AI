@@ -7,6 +7,8 @@ The roles are created here as on the server (db/initdb) and dropped afterwards; 
 from __future__ import annotations
 
 import json
+import os
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
@@ -19,7 +21,7 @@ from fbi.odds.partitions import ensure_partitions
 from tests import db_manifest
 
 GRANTS = Path(__file__).resolve().parents[2] / "deploy" / "vps" / "db" / "grants.sql"
-ROLES = ("predigol_worker", "predigol_api")
+ROLES = ("predigol_worker", "predigol_api", "predigol_messenger")
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +39,8 @@ def granted(migrated_database: str) -> Iterator[str]:
     with psycopg.connect(migrated_database, autocommit=True) as conn:
         for role in ROLES:
             conn.execute(f"DROP OWNED BY {role}")
-            conn.execute(f"DROP ROLE IF EXISTS {role}")
+            if not os.environ.get("PYTEST_XDIST_WORKER"):  # there the other files' requests run as these roles (SEG-021)
+                conn.execute(f"DROP ROLE IF EXISTS {role}")
 
 
 def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool:
@@ -456,9 +459,10 @@ def test_retention_removes_only_old_operational_rows_after_a_fresh_backup(grante
             conn.execute("DELETE FROM raw.provider_minute_usage")
 
 
-def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted: str) -> None:
-    """Plan UX, A5 (SECURITY): the messenger runs as predigol_api - its cycle in the job ledger, the queue, the owner's
-    notices - and that role cannot delete a message nor touch PrediGol Intelligence; the worker cannot read the queue."""
+def test_the_messenger_does_its_work_with_its_own_user_and_nothing_more(granted: str) -> None:
+    """Plan UX, A5 (SECURITY) and SEG-020: the messenger signs in as predigol_messenger - its cycle in the job ledger, the queue, the owner's
+    notices - and that user reads no password, no second factor and no session, changes no account, deletes no message and does not touch
+    PrediGol Intelligence; the worker cannot read the queue."""
     from fbi.ingestion.ledger import RunCounters, RunLedger
     from fbi.messaging import notices, outbox
     from fbi.messaging.provider import Outgoing
@@ -477,7 +481,7 @@ def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted
         assert uid is not None
         conn.commit()
         try:
-            conn.execute("SET ROLE predigol_api")
+            conn.execute("SET ROLE predigol_messenger")
             ledger = RunLedger(conn)
             run_id = ledger.open("messenger_cycle")
             assert outbox.enqueue(conn, user_id=uid[0], template="privacy_request_answered",
@@ -487,13 +491,25 @@ def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted
             report = outbox.dispatch(conn, Provider(), at=datetime.now(UTC))
             assert report.sent == 1
             assert notices.write(conn, [Draft("ticket_new", "ticket_new:roles", "t", "b", {"last_id": 0})]) == 1
+            ledger.beat(run_id)
             ledger.close(run_id, RunCounters(rows_updated=1))
-            for sql in ("DELETE FROM customer.messages_outbox", "UPDATE audit.notifications SET status = 'sent'",
-                        "UPDATE picks.picks SET status = status", "INSERT INTO models.model_registry (name) VALUES ('x')",
+            for sql in ("SELECT password_hash FROM auth.users", "SELECT totp_secret FROM auth.users", "SELECT * FROM auth.users",
+                        "SELECT phone_e164 FROM auth.users", "SELECT 1 FROM auth.sessions", "SELECT 1 FROM auth.recovery_codes",
+                        "SELECT 1 FROM auth.audit_events", "SELECT token_hash FROM auth.account_tokens",
+                        "UPDATE auth.users SET role = 'SUPER_ADMIN'", "UPDATE auth.users SET status = 'active'", "DELETE FROM auth.users",
+                        "INSERT INTO auth.account_tokens (user_id, purpose, nonce) VALUES (1, 'reset', 'x')",
+                        "UPDATE auth.account_tokens SET user_id = 1", "INSERT INTO auth.audit_events (action) VALUES ('x')",
+                        "SELECT comment FROM customer.feedback",
+                        "INSERT INTO customer.payments (user_id) VALUES (1)", "INSERT INTO customer.membership_periods (user_id) VALUES (1)",
+                        "SELECT odds FROM picks.user_picks", "DELETE FROM customer.messages_outbox",
+                        "UPDATE audit.notifications SET status = 'sent'", "SELECT 1 FROM picks.picks",
+                        "INSERT INTO models.model_registry (name) VALUES ('x')", "SELECT 1 FROM ai.agent_runs",
                         "DELETE FROM raw.ingestion_runs WHERE job_type = 'messenger_cycle'"):
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     conn.execute(sql)
                 conn.rollback()
+                conn.execute("SET ROLE predigol_messenger")
+                conn.commit()
             conn.execute("SET ROLE predigol_worker")
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute("SELECT 1 FROM customer.messages_outbox LIMIT 1")
@@ -507,6 +523,125 @@ def test_the_messenger_does_its_work_with_the_apis_role_and_nothing_more(granted
             conn.execute("DELETE FROM raw.ingestion_runs WHERE job_type = 'messenger_cycle'")
             conn.execute("DELETE FROM auth.users WHERE email = 'roles.messenger@example.org'")
             conn.commit()
+
+
+MESSENGER_CALLS = {"customer.purge_lifecycle(date)", "auth.close_unconfirmed(bigint,timestamp with time zone,text)"}
+
+
+def _messenger_block() -> dict[str, dict[str, set[str] | None]]:
+    """What the messenger's block of grants.sql says: relation -> privilege -> its columns (None: all of them)."""
+    text = GRANTS.read_text(encoding="utf-8").split("-- messenger:begin", 1)[1].split("-- messenger:end", 1)[0]
+    block: dict[str, dict[str, set[str] | None]] = {}
+    for relation, privileges in re.findall(r"^\s*'([a-z_.]+): ([^']+)',?$", text, re.M):
+        assert relation not in block, f"{relation} is there twice"
+        block[relation] = {name: {c.strip() for c in columns.split(",")} if columns else None
+                           for name, columns in re.findall(r"([A-Z]+)(?: \(([^)]*)\))?", privileges)}
+    return block
+
+
+def _of_the_messenger(conn: psycopg.Connection) -> dict[str, dict[str, set[str]]]:
+    """What the messenger can do in fact: relation -> privilege -> columns (a row's DELETE and the like have none)."""
+    found: dict[str, dict[str, set[str]]] = {}
+    for relation, privilege, column in conn.execute("""
+        SELECT n.nspname || '.' || c.relname, p.name, a.attname
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
+         CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) AS p(name)
+         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema' AND a.attnum > 0
+           AND NOT a.attisdropped AND has_column_privilege('predigol_messenger', c.oid, a.attnum, p.name)
+        UNION ALL
+        SELECT n.nspname || '.' || c.relname, p.name, NULL
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN (VALUES ('DELETE'), ('TRUNCATE'), ('TRIGGER')) AS p(name)
+         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
+           AND has_table_privilege('predigol_messenger', c.oid, p.name)
+    """).fetchall():
+        found.setdefault(relation, {}).setdefault(privilege, set()).update({column} if column else set())
+    return found
+
+
+def test_the_messenger_can_do_exactly_what_its_block_says(granted: str) -> None:
+    """SEG-020: nothing by default, nothing by inheritance, by column where the block names them - in every relation of the database."""
+    block = _messenger_block()
+    assert len(block) >= 25, "the reading of grants.sql found too little: look at it"
+    with psycopg.connect(granted) as conn:
+        found = _of_the_messenger(conn)
+        expected: dict[str, dict[str, set[str]]] = {}
+        for relation, privileges in block.items():
+            every = {row[0] for row in conn.execute("SELECT attname FROM pg_attribute WHERE attrelid = %s::regclass AND attnum > 0 "
+                                                    "AND NOT attisdropped", (relation,)).fetchall()}
+            for name, columns in privileges.items():
+                assert columns is None or columns <= every, f"{relation} has no {(columns or set()) - every}"
+                expected.setdefault(relation, {})[name] = set() if name == "DELETE" else columns if columns is not None else every
+        assert found == expected
+        schemas = {row[0] for row in conn.execute("SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname NOT IN "
+                                                  "('information_schema', 'public') AND has_schema_privilege('predigol_messenger', oid, 'USAGE')")}
+        assert schemas == {relation.split(".")[0] for relation in block}
+        # of the functions that run as the owner, its two; the others run as whoever calls them
+        assert {row[0] for row in conn.execute("SELECT oid::regprocedure::text FROM pg_proc WHERE prosecdef AND prorettype <> 'trigger'::regtype "
+                                               "AND pronamespace <> 'pg_catalog'::regnamespace AND has_function_privilege('predigol_messenger', oid, 'EXECUTE')")} == MESSENGER_CALLS
+        assert conn.execute("SELECT count(*) FROM pg_auth_members WHERE member = 'predigol_messenger'::regrole").fetchone() == (0,)
+
+
+def test_what_the_messenger_no_longer_needs_goes_with_the_next_run(granted: str) -> None:
+    """SEG-020: a line taken out of its block, or a permission somebody gave by hand, does not outlive the next deploy; a new table gives it nothing."""
+    with psycopg.connect(granted, autocommit=True) as conn:
+        before = _of_the_messenger(conn)
+        conn.execute("CREATE TABLE customer.zz_future_table (id bigserial PRIMARY KEY, v int)")
+        try:
+            assert _of_the_messenger(conn) == before
+            conn.execute("GRANT USAGE ON SCHEMA ai TO predigol_messenger")
+            conn.execute("GRANT SELECT ON ai.agent_runs, auth.sessions TO predigol_messenger")
+            conn.execute("GRANT UPDATE (password_hash) ON auth.users TO predigol_messenger")
+            conn.execute("GRANT USAGE ON SEQUENCE auth.users_id_seq TO predigol_messenger")
+            conn.execute("GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint) TO predigol_messenger")
+            assert _of_the_messenger(conn) != before
+            conn.execute(GRANTS.read_text(encoding="utf-8"))
+            assert _of_the_messenger(conn) == before
+            assert conn.execute("SELECT has_schema_privilege('predigol_messenger', 'ai', 'USAGE'), "
+                                "has_sequence_privilege('predigol_messenger', 'auth.users_id_seq', 'USAGE'), "
+                                "has_function_privilege('predigol_messenger', 'customer.forget_lifecycle(bigint)', 'EXECUTE')").fetchone() == (False, False, False)
+        finally:
+            conn.execute("DROP TABLE customer.zz_future_table")
+
+
+def test_an_unconfirmed_account_is_closed_only_by_the_owners_function(granted: str) -> None:
+    """SEG-020 (migration 0197): the messenger closes an account that registered by itself and never confirmed its address, a week later - and no other,
+    whatever it asks for. The application's other roles may not even call it."""
+    accounts = {"late": ("pending", "signup", 8), "recent": ("pending", "signup", 6), "active": ("active", "signup", 30), "invited": ("invited", "invite", 30)}
+    ids: dict[str, int] = {}
+    with psycopg.connect(granted, autocommit=True) as conn:
+        try:
+            for name, (status, origin, days) in accounts.items():
+                row = conn.execute("INSERT INTO auth.users (email, display_name, password_hash, first_name, last_name, phone_e164, status, origin, created_at) "
+                                   "VALUES (%s, %s, '$argon2id$v=19$m=65536,t=3,p=4$cm9sZXM$cm9sZXM', 'Seg', 'Veinte', '+573000000020', %s, %s, "
+                                   "now() - make_interval(days => %s)) RETURNING id",
+                                   (f"seg020.{name}@example.org", f"seg020-{name}", status, origin, days)).fetchone()
+                assert row is not None
+                ids[name] = int(row[0])
+            conn.execute("INSERT INTO auth.account_tokens (user_id, purpose, nonce) VALUES (%s, 'verify', %s)", (ids["late"], b"n" * 32))
+            for role in ("predigol_api", "predigol_worker"):
+                conn.execute(f"SET ROLE {role}")
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("SELECT auth.close_unconfirmed(%s, now(), 'x')", (ids["late"],))
+                conn.execute("RESET ROLE")
+            conn.execute("SET ROLE predigol_messenger")
+            unusable = "$argon2id$v=19$m=65536,t=3,p=4$bm9ib2R5$bm9ib2R5"
+            closed = {name: conn.execute("SELECT auth.close_unconfirmed(%s, now() + interval '1 year', %s)", (uid, unusable)).fetchone()
+                      for name, uid in ids.items()}
+            assert closed == {"late": (True,), "recent": (False,), "active": (False,), "invited": (False,)}
+            assert conn.execute("SELECT auth.close_unconfirmed(%s, now(), %s)", (ids["late"], unusable)).fetchone() == (False,), "once"
+            conn.execute("RESET ROLE")
+            states: dict[int, str] = dict(conn.execute("SELECT id, status FROM auth.users WHERE id = ANY(%s)", (list(ids.values()),)).fetchall())
+            assert states == {ids["late"]: "deleted", ids["recent"]: "pending", ids["active"]: "active", ids["invited"]: "invited"}
+            assert conn.execute("SELECT email, display_name, password_hash FROM auth.users WHERE id = %s", (ids["late"],)).fetchone() == (
+                f"deleted-{ids['late']}@deleted.invalid", f"deleted-{ids['late']}", unusable)
+            assert conn.execute("SELECT revoked_reason FROM auth.account_tokens WHERE user_id = %s", (ids["late"],)).fetchone() == ("account_closed",)
+            assert conn.execute("SELECT action, target_user_id, email FROM auth.audit_events WHERE target_user_id = ANY(%s)",
+                                (list(ids.values()),)).fetchall() == [("signup.unconfirmed_closed", ids["late"], None)]
+        finally:
+            conn.execute("RESET ROLE")
+            conn.execute("DELETE FROM auth.audit_events WHERE target_user_id = ANY(%s)", (list(ids.values()),))
+            conn.execute("DELETE FROM auth.users WHERE id = ANY(%s)", (list(ids.values()),))
 
 
 def test_seg010_the_experiments_and_the_weekly_research_do_their_work_as_the_worker_and_nothing_more(granted: str) -> None:
@@ -860,6 +995,33 @@ def test_the_api_cannot_rewrite_the_security_trail(granted: str) -> None:
                                                                                                                  "203.0.113.9")
         finally:
             _forget_users(conn, [uid, oid], [email, other, f"deleted-{uid}@deleted.invalid"])
+
+
+def test_the_api_turns_the_bell_of_a_followed_team_and_edits_nothing_else_of_it(granted: str) -> None:
+    """SEG-019: the bell (fbi.customer.favorites.set_team_notify) answered 500 to every reader, because the API could not update the table and the
+    tests of that route run as the owner. It may write that one column."""
+    with psycopg.connect(granted) as conn:
+        uid = _user(conn, "roles.bell@example.org")
+        team = conn.execute("INSERT INTO core.teams (provider_team_id, name) VALUES (990777, 'Bell FC') RETURNING id").fetchone()
+        assert team is not None
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)", (uid, team[0], team[0]))
+        conn.commit()
+        try:
+            with session_of(conn, "predigol_api"):
+                done = conn.execute("UPDATE customer.favorites SET notify = false WHERE user_id = %s AND kind = 'team' AND ref_id = %s",
+                                    (uid, team[0]))
+                assert done.rowcount == 1
+                conn.commit()
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("UPDATE customer.favorites SET created_at = now() WHERE user_id = %s", (uid,))
+                conn.rollback()
+            assert conn.execute("SELECT ref_id, notify FROM customer.favorites WHERE user_id = %s", (uid,)).fetchall() == [(team[0], False)]
+        finally:
+            conn.rollback()
+            conn.execute("DELETE FROM customer.favorites WHERE user_id = %s", (uid,))
+            conn.execute("DELETE FROM core.teams WHERE id = %s", (team[0],))
+            conn.commit()
+            _forget_users(conn, [uid], ["roles.bell@example.org"])
 
 
 def test_the_anonymisation_still_works_as_the_api(granted: str, monkeypatch: pytest.MonkeyPatch) -> None:

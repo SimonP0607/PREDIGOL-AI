@@ -337,7 +337,11 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
     box.setdefault("calls", []).append(tail[0])
     save()
     if tail[0] == "info":
-        print(json.dumps([{"status": {"code": 0}}] if box.get("stanza") else []))
+        print(json.dumps([{"status": {"code": 0}, "backup": box.get("backups", []), "archive": []}] if box.get("stanza") else []))
+    elif tail[0] == "backup":
+        box.setdefault("asked", []).append(tail[1])
+        box.setdefault("backups", []).append({"type": tail[1].split("=", 1)[1]})
+        save()
     elif tail[0] == "stanza-create":
         box["stanza"] = True
         save()

@@ -242,7 +242,7 @@ services:
     cpus: ${WORKER_CPUS:-3}
 
   # The messenger (plan UX, A5): sends the readers' e-mails from the queue (customer.messages_outbox) and drafts the
-  # owner's notices about the readers' side - with the API's database role, never the worker's, and nothing of
+  # owner's notices about the readers' side - with a database role of its own (SEG-020), never the worker's, and nothing of
   # PrediGol Intelligence; no RAW store. One per database (an advisory lock). Nothing leaves while FBI_EMAIL_SEND
   # (app.env) is off. Rollback: FBI_EMAIL_SEND=0 (the queue is kept) and `docker compose stop messenger`.
   messenger:
@@ -256,7 +256,8 @@ services:
       FBI_TELEGRAM_BOT_TOKEN: not-here
       FBI_TELEGRAM_WEBHOOK_SECRET: not-here
       FBI_RESEND_WEBHOOK_SECRET: not-here
-      FBI_DATABASE_URL: postgresql+psycopg://predigol_api:${POSTGRES_API_PASSWORD}@postgres:5432/fbi
+      # Its own user of the database (SEG-020): what it needs of the accounts, and nothing of the passwords, the sessions or the console.
+      FBI_DATABASE_URL: postgresql+psycopg://predigol_messenger:${POSTGRES_MESSENGER_PASSWORD}@postgres:5432/fbi
     stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "python", "-m", "apps.messenger.main", "--alive"]

@@ -9,11 +9,12 @@
 --                    user's own records (picks.user_*) and the Admin Console's few tables (AI layer, research
 --                    decisions, the evidence-ledger verdicts, the AI decision layer's run requests). Never ai.*
 --                    results: those are the worker's, append-only.
---                    The messenger (plan UX, A5) runs with this role: it also drafts the owner's notices
---                    (audit.notifications), records its cycles in the job ledger (raw.ingestion_runs), keeps
---                    the product analytics' daily aggregate and retention (A6), records the notices of a
---                    membership's end (A8), keeps the readers' feedback's retention (B6) and writes and sends the
---                    readers' notices on their devices (B7).
+--                    Until SEG-020 the messenger ran with this role: what follows that only it needed is still
+--                    here, so that going back a release works; it goes in the release after.
+--   predigol_messenger  the messenger (plan UX, A5; SEG-020), LOGIN, created by bin/db-roles.sh: the queue of messages and of
+--                    notices on devices, the owner's notices, its own cycles in the job ledger, the retention of the
+--                    readers' data. Nothing by default: only the block at the end of this file, by column where a table
+--                    holds more than it needs. It never reads a password hash, a second factor or a session.
 --   predigol_rollback  (NOLOGIN, created by the operator: db/roles.sql) the automatic roll-back of an agent's promotion:
 --                    reads intel.promotions and inserts into it, nothing else anywhere. Which row it may insert is the
 --                    row policy of migration 0111, not this file: the worker reaches the role with SET ROLE.
@@ -236,8 +237,8 @@ BEGIN
     -- the coupons of the membership (fbi.customer.discounts, UX-005): the owner creates one and may disable it (the only
     -- change its own trigger allows, once); a reader holding one is recorded, never edited or deleted
     'customer.coupons:INSERT, UPDATE', 'customer.coupon_redemptions:INSERT',
-    -- a reader's favourite leagues and teams (fbi.customer.favorites, plan UX, A13): chosen or removed, never edited; deleted
-    -- with the rest of what the reader keeps when the account is anonymised (A7)
+    -- a reader's favourite leagues and teams (fbi.customer.favorites, plan UX, A13): chosen or removed, never edited but for the bell of a
+    -- team (one column, after the manifest); deleted with the rest of what the reader keeps when the account is anonymised (A7)
     'customer.favorites:INSERT, DELETE',
     -- what readers think of PrediGol (fbi.customer.feedback, plan UX, B6): the survey answered or closed, «¿Te sirvió?»
     -- answered and changed; deleted when the account is anonymised (A7) and, once the owner switches the purge on, by the
@@ -341,7 +342,7 @@ END
 $learning$;
 
 -- The two deletions of a reader's states of the day (SEG-008, migration 0193): the anonymisation and the 24 months' retention, as
--- functions of the owner. The API (and the messenger, its role) calls them; nobody else may.
+-- functions of the owner. The API calls them (and the messenger the retention: its block, at the end); nobody else may.
 DO $lifecycle_functions$
 BEGIN
   IF to_regprocedure('customer.forget_lifecycle(bigint)') IS NULL THEN
@@ -821,3 +822,112 @@ BEGIN
   END IF;
 END
 $audit_trail$;
+
+-- After the manifest as well: the bell of a followed team (customer.favorites.notify, migration 0136) is the one thing of a favourite that a reader edits. The
+-- API had never been given that column, so the bell answered 500 to every reader from 15 Nov 2026 until SEG-019: the tests signed in as the owner.
+DO $favorites_bell$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('customer.favorites') AND attname = 'notify' AND NOT attisdropped) THEN
+    GRANT UPDATE (notify) ON customer.favorites TO predigol_api;
+  ELSE
+    RAISE NOTICE 'grants: customer.favorites.notify does not exist (yet) - skipped';
+  END IF;
+END
+$favorites_bell$;
+
+-- The messenger (SEG-020, H-BD-04): its own user of the database. Until it existed the messenger signed in as the API, and whoever took it had what the API has: the
+-- password hashes, the second factors, the sessions and the console's writes. It gets nothing by default, here or from a later migration: only what its loop does
+-- (fbi.messaging.runner), one line per table, and by column where the table holds more than it needs. Whatever it had and is no longer written here goes first.
+-- tests/integration/as_the_messenger.py runs its jobs with this role: a job that needs one more thing fails in CI until its line says so.
+DO $messenger$
+DECLARE
+  may constant text[] := ARRAY[
+-- messenger:begin
+    -- whom to write to, in which language and at what hour. Never the password, the second factor, the names, the mobile or the sign-ins
+    'auth.users: SELECT (id, email, display_name, role, status, language, timezone, created_at, origin)',
+    -- the one-use links: made as their e-mail leaves (fbi.auth.tokens.arm); the rows past their 30 days, deleted. It cannot ask for a new link
+    'auth.account_tokens: SELECT (id, user_id, purpose, nonce, created_at, sent_at, expires_at, used_at, revoked_at), UPDATE (token_hash, sent_at, expires_at), DELETE',
+    -- the queue of messages and that of the notices on devices: written, sent, closed; the notices past their 90 days, deleted
+    'customer.messages_outbox: SELECT, INSERT, UPDATE',
+    'customer.push_notices: SELECT, INSERT, UPDATE, DELETE',
+    'customer.push_subscriptions: SELECT, UPDATE, DELETE',
+    -- what a reader chose, follows and accepted
+    'customer.preferences: SELECT',
+    'customer.consents: SELECT',
+    'customer.favorites: SELECT',
+    'customer.match_alerts: SELECT',
+    'customer.wellbeing: SELECT (user_id, football_only, paused_until)',
+    -- the end of a membership: read, and the notice of it recorded
+    'customer.live_membership_periods: SELECT',
+    'customer.membership_events: SELECT, INSERT',
+    -- the owner's notices: how many tickets wait and since when. The text of a message (body) is here for one release only: the code no longer asks for it, but the
+    -- version before does, and `predigolctl rollback` starts that version with this user
+    'customer.support_tickets: SELECT',
+    'customer.ticket_messages: SELECT (id, ticket_id, author, body, at, channel)',
+    'audit.notifications: SELECT, INSERT',
+    -- the product analytics' daily aggregate, each reader's state of the day, and what is deleted past its retention (FBI_EVENTS_PURGE)
+    'customer.product_events: SELECT, INSERT, DELETE',
+    'customer.activity_daily: SELECT, INSERT, DELETE',
+    'customer.lifecycle_snapshots: SELECT, INSERT',
+    'customer.feedback: SELECT (id, user_id, kind, score, created_at, updated_at), DELETE',
+    -- the match a notice names, and what the reader saved for it
+    'core.fixtures: SELECT',
+    'core.fixture_lineups: SELECT',
+    'core.teams: SELECT',
+    'core.competition_seasons: SELECT',
+    'picks.user_picks: SELECT (id, user_id, fixture_id, status, settled_at)',
+    'picks.user_parlays: SELECT (id, user_id, name, status, settled_at)',
+    -- its cycles in the job ledger, and the synthetic journey's, which it watches
+    'raw.ingestion_runs: SELECT, INSERT, UPDATE'
+-- messenger:end
+  ];
+  calls constant text[] := ARRAY['customer.purge_lifecycle(date)', 'auth.close_unconfirmed(bigint, timestamptz, text)'];
+  who oid := to_regrole('predigol_messenger');
+  had record;
+  entry text;
+  rel regclass;
+  seq regclass;
+BEGIN
+  IF who IS NULL THEN
+    RAISE NOTICE 'grants: the role predigol_messenger does not exist (yet) - skipped (bin/db-roles.sh creates it)';
+    RETURN;
+  END IF;
+  FOR had IN
+    SELECT format('%s%s', CASE c.relkind WHEN 'S' THEN 'SEQUENCE ' ELSE '' END, c.oid::regclass) AS what
+      FROM pg_class c
+     WHERE EXISTS (SELECT 1 FROM aclexplode(c.relacl) a WHERE a.grantee = who)
+        OR EXISTS (SELECT 1 FROM pg_attribute t, aclexplode(t.attacl) a WHERE t.attrelid = c.oid AND a.grantee = who)
+    UNION ALL
+    SELECT format('SCHEMA %I', n.nspname) FROM pg_namespace n WHERE EXISTS (SELECT 1 FROM aclexplode(n.nspacl) a WHERE a.grantee = who)
+    UNION ALL
+    SELECT format('FUNCTION %s', p.oid::regprocedure) FROM pg_proc p WHERE EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = who)
+  LOOP
+    EXECUTE format('REVOKE ALL ON %s FROM predigol_messenger', had.what);
+  END LOOP;
+  FOREACH entry IN ARRAY may LOOP
+    rel := to_regclass(split_part(entry, ':', 1));
+    IF rel IS NULL THEN
+      RAISE NOTICE 'grants: % does not exist (yet) - skipped', split_part(entry, ':', 1);
+      CONTINUE;
+    END IF;
+    EXECUTE format('GRANT USAGE ON SCHEMA %I TO predigol_messenger', split_part(entry, '.', 1));
+    EXECUTE format('GRANT %s ON %s TO predigol_messenger', split_part(entry, ':', 2), rel);
+    IF split_part(entry, ':', 2) ~ '\mINSERT\M' THEN
+      FOR seq IN
+        SELECT d.objid::regclass FROM pg_depend d JOIN pg_class c ON c.oid = d.objid
+        WHERE d.refobjid = rel AND c.relkind = 'S' AND d.deptype IN ('a', 'i')
+      LOOP
+        EXECUTE format('GRANT USAGE ON SEQUENCE %s TO predigol_messenger', seq);
+      END LOOP;
+    END IF;
+  END LOOP;
+  FOREACH entry IN ARRAY calls LOOP
+    IF to_regprocedure(entry) IS NULL THEN
+      RAISE NOTICE 'grants: % does not exist (yet) - skipped', entry;
+    ELSE
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', to_regprocedure(entry));
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO predigol_messenger', to_regprocedure(entry));
+    END IF;
+  END LOOP;
+END
+$messenger$;

@@ -13,6 +13,11 @@
 #   predigolctl incident list|show|note|severity|open|close ...   the incident register: causes, users affected, closing (bin/incident.sh)
 #   predigolctl pitr-enable /root/r2.env [--check-only] | --revert   switch point-in-time recovery on (or off): one planned
 #                                  restart of PostgreSQL (bin/pitr-enable.sh)
+#   predigolctl rotate-db-passwords [--check-only] | --from-file   new passwords for the five roles of the database, in one planned
+#                                  restart; none is typed or printed, and secrets-export comes after. --from-file: the roles get the
+#                                  ones predigol.env has, after a recovery to before a rotation (bin/rotate-db-passwords.sh)
+#   predigolctl db-roles [--check-only]   the roles of the database a release adds after the server was born, with their passwords
+#                                  (bin/db-roles.sh); a deploy runs it by itself
 #   predigolctl secrets-export [--out DIR]   the server's secrets, encrypted with the owner's age PUBLIC key, in one file for
 #                                  the password manager and the offline copy (bin/secrets-export.sh); no value is printed
 #   predigolctl alert-test         one test message to the owner's Telegram, through the function every alert uses (bin/alert-test.sh);
@@ -20,6 +25,7 @@
 #   predigolctl alert-drill KEY|--list|--healthchecks NAME|--evidence   a drill of one alert: its message to the owner's phone through the real bot, without the alert
 #                                  being true (bin/alert-drill.sh); the session runs it during the drills, the owner looks at the phone
 #   predigolctl sentry-drill       ONE made-up error to Sentry, with the API's settings: the "new exception" alert arrives (scripts/sentry_drill.py); the DSN is never printed
+#   predigolctl front-door         Caddy reads the Caddyfile of the checkout, without dropping a request (bin/front-door.sh); a deploy does it by itself
 #   predigolctl config-baseline [--status]   take (or just look at) the baseline of the alert "the configuration changed" (bin/config-baseline.sh): deploy and
 #                                  rollback take it when they finish; take it by hand as the LAST step of any change to an env file, the Caddyfile or sshd
 #   predigolctl maint              the owner's daily maintenance: partitions ahead, retention (scripts/db_maintenance)
@@ -90,6 +96,10 @@ cmd_deploy() {
   fi
   compose up -d postgres
   wait_healthy postgres 300
+  # The roles this release may add, before the grants that name them (SEG-020). Their lines are read from the file by the `up` below: an empty value that this
+  # script exported when it started would win over it.
+  "$BIN/db-roles.sh" || { log "DATABASE ROLES FAILED - the running services were not touched"; notify "despliegue $new_be: los usuarios de la base FALLARON; nada cambió"; exit 1; }
+  unset POSTGRES_MESSENGER_PASSWORD
   local tries
   for tries in 1 2 3 4 5; do
     # As the database owner (ops): the API's and the worker's roles may not change the schema.
@@ -105,6 +115,7 @@ cmd_deploy() {
     notify "despliegue $new_be: no quedó sano; vuelta atrás: predigolctl rollback"
     exit 1
   fi
+  "$BIN/front-door.sh" || true   # it says why and tells the owner; the rest of the release is up, on the front door it had
   record_versions "$new_be" "$new_web"
   printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$new_be" "$new_web" "$old_be" "$old_web" >> "$STATE/deploys.log"
   # The files of this release are the baseline of the alert "the configuration changed" from now on (the check below must not take them for a surprise).
@@ -164,10 +175,13 @@ case "${1:-}" in
   pitr) shift; exec "$BIN/pitr.sh" "$@" ;;
   incident) shift; exec "$BIN/incident.sh" "$@" ;;
   pitr-enable) shift; exec "$BIN/pitr-enable.sh" "$@" ;;
+  rotate-db-passwords) shift; exec "$BIN/rotate-db-passwords.sh" "$@" ;;
+  db-roles) shift; exec "$BIN/db-roles.sh" "$@" ;;
   secrets-export) shift; exec "$BIN/secrets-export.sh" "$@" ;;
   alert-test) shift; exec "$BIN/alert-test.sh" "$@" ;;
   alert-drill) shift; exec "$BIN/alert-drill.sh" "$@" ;;
   sentry-drill) shift; ops python -m scripts.sentry_drill "$@" ;;
+  front-door) shift; exec "$BIN/front-door.sh" "$@" ;;
   config-baseline) shift; exec "$BIN/config-baseline.sh" "$@" ;;
   maint) shift; exec "$BIN/maint.sh" "$@" ;;
   research) shift; exec "$BIN/research-run.sh" "$@" ;;

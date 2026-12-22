@@ -81,6 +81,13 @@ def test_the_api_deletes_a_readers_states_only_through_the_owners_functions() ->
     assert "GRANT EXECUTE ON FUNCTION customer.forget_lifecycle(bigint), customer.purge_lifecycle(date) TO predigol_api;" in text
 
 
+def test_the_api_edits_nothing_of_a_favourite_but_the_bell_of_a_team() -> None:
+    """SEG-019: a column grant, after the manifest, which takes every UPDATE of the table away."""
+    assert manifest()["customer.favorites"].api == "ard"
+    after = GRANTS.read_text(encoding="utf-8").split("$manifest$;", 1)[1]
+    assert "GRANT UPDATE (notify) ON customer.favorites TO predigol_api;" in after
+
+
 def test_a_new_schema_gives_the_worker_nothing_by_default() -> None:
     loop = GRANTS.read_text(encoding="utf-8").split("DO $grants$", 1)[1].split("$grants$;", 1)[0]
     assert re.search(r"ELSIF s = ANY \(ARRAY\[[^]]*\]\) THEN", loop), "the worker's data schemas are a list"

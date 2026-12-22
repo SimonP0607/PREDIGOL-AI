@@ -90,12 +90,13 @@ def test_the_messenger_is_a_job_the_watchdog_knows_and_its_notices_are_kinds_the
     assert '"lifecycle_daily", f"lifecycle_daily:' in source
 
 
-def test_the_messenger_runs_alone_with_the_apis_role_and_no_raw_store() -> None:
+def test_the_messenger_runs_alone_with_its_own_user_and_no_raw_store() -> None:
     compose = yaml.safe_load((BACKEND / "deploy/vps/docker-compose.yml").read_text(encoding="utf-8"))
     services = compose["services"]
     messenger = services["messenger"]
     assert messenger["command"] == ["python", "-m", "apps.messenger.main"]
-    assert messenger["environment"]["FBI_DATABASE_URL"].startswith("postgresql+psycopg://predigol_api:")
+    assert messenger["environment"]["FBI_DATABASE_URL"] == (  # SEG-020: never the API's nor the worker's
+        "postgresql+psycopg://predigol_messenger:${POSTGRES_MESSENGER_PASSWORD}@postgres:5432/fbi")
     assert "volumes" not in messenger, "the messenger reads no file of the RAW store"
     assert messenger["healthcheck"]["test"] == ["CMD", "python", "-m", "apps.messenger.main", "--alive"]
     assert "ports" not in messenger

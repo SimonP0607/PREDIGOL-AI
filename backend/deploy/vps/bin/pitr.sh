@@ -4,7 +4,7 @@
 # window, not only at the last nightly dump.
 #
 #   bin/pitr.sh init                 once, after PITR_* is set in the env file and the stack is up: stanza + check
-#   bin/pitr.sh backup               (predigol-pitr.timer, daily) full on Sundays or when none exists, else diff
+#   bin/pitr.sh backup [full]        (predigol-pitr.timer, daily) full on Sundays, when none exists or when asked, else diff
 #   bin/pitr.sh verify               (weekly) every backup and WAL file in the repository re-read and checked
 #   bin/pitr.sh test                 (monthly) a REAL restore to a restore point, in a throwaway container: the
 #                                    revision and the key tables' rows must land where the database was
@@ -252,6 +252,13 @@ cmd_recover() {
     sleep 5
   done
   log "recover: database open - revision $(sql "SELECT version_num FROM public.alembic_version"), timeline $(sql "SELECT timeline_id FROM pg_control_checkpoint()")"
+  # A role that a release added after that moment is not in this database: it is made again, before anybody asks for its password.
+  "$KIT/bin/db-roles.sh" || log "recover: WARNING - the messenger may not get in: predigolctl db-roles"
+  unset POSTGRES_MESSENGER_PASSWORD   # (read from the file from here on: it may have just been made)
+  # The roles come back with the passwords they had at that moment; after a rotation nobody could sign in with the ones of the env file.
+  ROTATE_LOCK_HELD=1 "$KIT/bin/rotate-db-passwords.sh" --from-file \
+    || log "recover: WARNING - the API and the worker may not get in: predigolctl rotate-db-passwords --from-file"
+  apply_grants || log "recover: WARNING - what each role may do was not applied: predigolctl grants"
   compose up -d --no-build > /dev/null
   log "recover: stack started; a full backup starts the new timeline's window"
   trap - ERR
@@ -261,7 +268,7 @@ cmd_recover() {
 
 case "${1:-}" in
   init) cmd_init ;;
-  backup) cmd_backup ;;
+  backup) shift; cmd_backup "$@" ;;
   verify) cmd_verify ;;
   test) cmd_test ;;
   status) pgbr info --output=json | jq . ;;

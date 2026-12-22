@@ -36,7 +36,8 @@ consentimiento `marketing_email` estaba previsto desde A4, pero no existían ni 
 
 - **PrediGol Intelligence no se toca.** El trabajo solo lee los picks que el lector guardó (los ya liquidados) y los partidos
   de sus equipos; no lee ni escribe modelos, probabilidades, picks publicados ni estados de la IA. Las pruebas de aislamiento
-  cubren los módulos nuevos (ninguno llama a un modelo de lenguaje ni a internet) y el messenger sigue con el rol de la API.
+  cubren los módulos nuevos (ninguno llama a un modelo de lenguaje ni a internet) y el messenger entra a la base con su
+  propio usuario (SEG-020).
 - **Los correos de la cuenta no cambian**: su remitente, sus categorías y sus límites. Lo comercial va el último de la cola y
   nunca por el remitente de la cuenta.
 - **Nada personal en la cola:** el resumen se guarda como cuentas y los identificadores de Novedades; ni nombres, ni

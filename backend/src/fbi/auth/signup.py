@@ -402,15 +402,9 @@ def purge_unconfirmed(conn: Any, *, at: datetime, mode: PurgeMode | None = None)
                                            "AND created_at < %s ORDER BY id", (before,)).fetchall()]
     if current == "dry" or not ids:
         return current, len(ids)
+    closed = 0
     for user_id in ids:
-        tokens.revoke_open(conn, user_id, tuple(tokens.LIFETIME), "account_closed")
-        conn.execute("UPDATE customer.messages_outbox SET status = 'suppressed', last_error = 'the account was closed', "
-                     "updated_at = now() WHERE user_id = %s AND status = 'queued'", (user_id,))
-        conn.execute("""
-            UPDATE auth.users
-               SET email = %s, display_name = %s, password_hash = %s, status = 'deleted', first_name = NULL,
-                   last_name = NULL, phone_e164 = NULL, email_verified_at = NULL, updated_at = now()
-             WHERE id = %s AND status = 'pending'
-        """, (f"deleted-{user_id}@deleted.invalid", f"deleted-{user_id}", passwords.unusable_hash(), user_id))
-        store.record_event(conn, "signup.unconfirmed_closed", target_user_id=user_id)
-    return current, len(ids)
+        # the owner's function (migration 0197): the messenger's user of the database may change nothing else of an account
+        row = conn.execute("SELECT auth.close_unconfirmed(%s, %s, %s)", (user_id, before, passwords.unusable_hash())).fetchone()
+        closed += 1 if row is not None and row[0] else 0
+    return current, closed

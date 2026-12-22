@@ -293,6 +293,7 @@ def test_every_predigolctl_command_the_text_shows_exists() -> None:
         "backup": BIN / "backup.sh",
         "health": BIN / "healthcheck.sh",
         "secrets-export": BIN / "secrets-export.sh",
+        "rotate-db-passwords": BIN / "rotate-db-passwords.sh",
     }
     calls = predigolctl_calls()
     assert {c[0] for c in calls} >= {
@@ -301,6 +302,7 @@ def test_every_predigolctl_command_the_text_shows_exists() -> None:
         "accounts",
         "pitr",
         "secrets-export",
+        "rotate-db-passwords",
         "alert-test",
         "health",
         "logs",
@@ -333,8 +335,8 @@ def test_the_commands_that_change_accounts_say_which_accounts() -> None:
 
 
 def test_the_scripts_the_text_names_are_in_the_kit() -> None:
-    """``bin/x.sh`` and bare ``x.sh`` the owner is told to run exist. The ``step_*`` scripts belong to the rotation packages (S1.d, S1.e), which are built
-    for the night they run and are not in the repository."""
+    """``bin/x.sh`` and bare ``x.sh`` the owner is told to run exist. The ``step_*`` scripts belong to the rotation package (S1.d), which is built
+    for the night it runs and is not in the repository."""
     missing = []
     for span in code_spans(TEXT):
         for found in re.finditer(r"(?:bin/)?([a-z][a-z0-9_-]*\.sh)\b", span):

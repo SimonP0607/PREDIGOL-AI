@@ -13,6 +13,10 @@
 --                       manipulated can propose a hypothesis and cannot promote anything. Reached with SET ROLE, as predigol_rollback is. A cluster
 --                       where this role does not exist yet still runs the analyst as the worker, which cannot sign an agent promotion either.
 --
+--   predigol_messenger  LOGIN (SEG-020). The messenger: it sends the readers' e-mails and the notices on their devices, and until this role existed it signed
+--                       in as the API, with everything the API may do: the password hashes, the sessions, the console. What it needs is in
+--                       grants.sql. Created without a password: bin/db-roles.sh gives it the one of predigol.env.
+--
 -- Run it as the superuser, inside the database container, from the checkout (the same way grants.sql travels, on stdin):
 --
 --   docker compose ... exec -T postgres psql -U postgres -d fbi -v ON_ERROR_STOP=1 -qX -f - < db/roles.sql
@@ -30,9 +34,22 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'predigol_learning') THEN
     CREATE ROLE predigol_learning NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'predigol_messenger') THEN
+    CREATE ROLE predigol_messenger LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
 END
 $roles$;
 COMMENT ON ROLE predigol_rollback IS 'PrediGol: writes only the automatic demotion of a champion agent in intel.promotions (reached with SET ROLE)';
 GRANT predigol_rollback TO predigol_worker WITH INHERIT FALSE, SET TRUE;
 COMMENT ON ROLE predigol_learning IS 'PrediGol: the Learning Analyst writes only hypotheses (analytics.research_hypotheses), never a promotion (reached with SET ROLE)';
 GRANT predigol_learning TO predigol_worker WITH INHERIT FALSE, SET TRUE;
+COMMENT ON ROLE predigol_messenger IS 'PrediGol messenger: the queue of messages and notices, the retention of the readers'' data; no password hash, no session, no console';
+DO $connect$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_database WHERE datname = 'fbi') THEN   -- (a test cluster has another name for it)
+    GRANT CONNECT ON DATABASE fbi TO predigol_messenger;
+  END IF;
+END
+$connect$;
+ALTER ROLE predigol_messenger SET idle_in_transaction_session_timeout = '60s';
+ALTER ROLE predigol_messenger SET statement_timeout = '30s';
