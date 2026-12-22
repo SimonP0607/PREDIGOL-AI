@@ -97,7 +97,7 @@ function PlayersTable({ rows }: { rows: PlayerSummary[] }) {
               </Numeric>
             </TD>
             <TD align="right">
-              <Numeric className="text-xs">{p.apps}</Numeric>
+              <Numeric className="text-xs">{p.apps ?? "—"}</Numeric>
             </TD>
             <TD align="right">
               <Numeric muted className="text-xs">
@@ -266,7 +266,10 @@ export function PlayerLive({ playerId }: { playerId: string }) {
         </Panel>
         <Panel title={t("catalog.players.detail.totals.title")} className="lg:col-span-2">
           <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
-            <KeyValue label={t("catalog.players.detail.totals.appearances")} value={p.apps} />
+            <KeyValue
+              label={t("catalog.players.detail.totals.appearances")}
+              value={p.apps ?? "—"}
+            />
             <KeyValue label={t("catalog.players.detail.totals.minutes")} value={p.minutes ?? "—"} />
             <KeyValue label={t("catalog.players.detail.totals.goals")} value={p.goals ?? "—"} />
             <KeyValue label={t("catalog.players.detail.totals.assists")} value={p.assists ?? "—"} />

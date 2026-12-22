@@ -32,6 +32,20 @@ describe("a piece of the app that does not arrive", () => {
     expect(chances).toEqual([true, false]); // the page reloads for the second, not for the first
   });
 
+  test("while the page reloads the reader keeps what he sees, not the error page", async () => {
+    let asked = 0;
+    const piece = askTwice(async () => {
+      asked += 1;
+      if (asked === 1) throw missing();
+      return undefined; // Vite's answer once the page has said it will reload
+    }, 5);
+    const first = await Promise.race([
+      piece.then(() => "drawn"),
+      new Promise((done) => setTimeout(() => done("still waiting"), 40)),
+    ]);
+    expect([asked, first]).toEqual([2, "still waiting"]);
+  });
+
   test("a fault of the piece itself is told at once", async () => {
     let asked = 0;
     const piece = askTwice(async () => {

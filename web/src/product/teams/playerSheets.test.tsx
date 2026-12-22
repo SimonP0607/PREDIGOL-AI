@@ -950,4 +950,96 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     expect(divisions).toContain(">Goles<");
     expect(divisions).not.toContain(">Tiros<");
   });
+
+  // UX-385: a league without line-ups knows him for the matches that name him: his goals, and not how many he played
+  const named: SheetMatch[] = matches.map((m) => ({
+    ...m,
+    started: null,
+    minutes: null,
+    figures: told({ goals: 2 }),
+  }));
+  const partly = "Faltan alineaciones de esta competición";
+  const totals: SheetSplit = {
+    ...season,
+    matches: null,
+    minutes: null,
+    figures: season.figures.map((f) => ({ ...f, per_match: null, per90: null })),
+  };
+
+  test("a season that does not say how many he played shows his goals and no count of matches", async () => {
+    const d = detail("F");
+    const unknown = {
+      ...d,
+      seasons: {
+        ...d.seasons,
+        data: d.seasons.data.map((r) => ({ ...r, apps: null, starts: null, minutes: null })),
+      },
+      matches: { ...d.matches, data: [] },
+    } as PlayerDetail;
+    const html = await renderPage(<PlayerPage playerId="4168" />, (c) => {
+      seed({ ...out, matches: named, splits: [totals] }, { ...all, matches: [] })(c);
+      c.setQueryData(["v1", "player", "4168"], { status: "ok", data: unknown });
+    });
+    const block = html.slice(html.indexOf('data-testid="player-season-figures"'));
+    const figures = block.slice(0, block.indexOf("</dl>"));
+    expect(figures).toContain(">30<");
+    for (const name of ["partidos", "de titular", "minutos", "valoración"])
+      expect(figures).not.toContain(`>${name}<`);
+    expect(html).not.toContain('data-testid="player-form-chart"');
+    const stats = await renderPage(
+      <PlayerPage playerId="4168" />,
+      (c) => {
+        seed({ ...out, matches: named, splits: [totals] }, { ...all, matches: [] })(c);
+        c.setQueryData(["v1", "player", "4168"], { status: "ok", data: unknown });
+      },
+      "/players/4168?tab=stats",
+    );
+    const table = stats.slice(stats.indexOf('data-testid="player-seasons"'));
+    const heads = table.slice(0, table.indexOf("</thead>"));
+    expect(heads).toContain(">Goles<");
+    for (const name of ["PJ", "Tit.", "Min"]) expect(heads).not.toContain(`>${name}<`);
+  });
+
+  test("a match nobody wrote his minutes of: his goals, and neither «0′» nor «desde el banquillo»", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} initialOpen={[5]} />,
+      seed(
+        { ...out, matches: named },
+        { ...all, matches: named.map((m) => ({ ...m, competition: second, season: 2026 })) },
+      ),
+    );
+    expect(html).toContain(">2 goles<");
+    expect(html).not.toContain("0′");
+    expect(html).not.toContain("null");
+    expect(html).not.toContain("desde el banquillo");
+    expect(html).not.toContain("De titular");
+  });
+
+  test("Partidos where nobody knows which were his last: the season's that name him, and why they are not all", async () => {
+    const html = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+      seed({ ...out, matches: named, splits: [totals] }, { ...all, matches: [] }),
+    );
+    const sum = html.slice(html.indexOf('data-testid="sheet-sum"'));
+    expect(sum.slice(0, sum.indexOf("</p>"))).toMatch(/>4 goles · 0 asistencias$/);
+    expect(html).toContain(partly);
+    const known = await renderPage(
+      <SheetMatches playerId="4168" position="Attacker" fallback={null} />,
+      seed(out, all),
+    );
+    expect(known).not.toContain(partly);
+  });
+
+  test("Estadísticas without a mean to give: the totals, nothing to choose and no splits", async () => {
+    const stats = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" />,
+      seed({ ...out, matches: named, splits: [totals, { ...totals, key: "home" }] }, all),
+    );
+    expect(stats).toContain(">30<");
+    expect(stats).not.toContain('data-testid="sheet-mode"');
+    expect(stats).not.toContain('data-testid="sheet-divisions"');
+    expect(stats).not.toContain('data-testid="sheet-window"');
+    expect(stats).not.toContain('data-testid="sheet-meta"');
+    expect(stats).toContain(partly);
+  });
 });

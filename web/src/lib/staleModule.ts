@@ -36,5 +36,7 @@ export async function askTwice<T>(ask: () => Promise<T>, wait = AGAIN_AFTER_MS):
     again -= 1;
   }
   await new Promise((done) => setTimeout(done, wait));
-  return ask();
+  const piece = await ask();
+  // nothing came and nobody complained: the page is about to reload (src/lib/pwa.ts), and what is on the screen stays until then
+  return piece === undefined ? new Promise<never>(() => undefined) : piece;
 }
