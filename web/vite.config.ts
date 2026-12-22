@@ -5,6 +5,7 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { startupGroups } from "./src/lib/perf/chunkGroups";
 
 /**
  * The dev server also forwards the API, so the whole platform is ONE origin:
@@ -22,6 +23,12 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    environments: {
+      // the browser's build: the first visit's JS in pieces that a deploy leaves as they were (UX-366)
+      client: {
+        build: { rolldownOptions: { output: { codeSplitting: { groups: startupGroups } } } },
+      },
+    },
     server: {
       // Playwright writes its traces (HTML snapshots among them) into e2e-results while a test runs: watched, each
       // new file made the dev server reload the page under test.

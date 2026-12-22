@@ -63,11 +63,30 @@ describe("the bundle budget", () => {
     expect(over.problems.join(" ")).toContain("arranque");
   });
 
-  test("the budget file has the three limits, as positive numbers", () => {
+  test("the first visit comes in few files: cut apart again, a deploy would rename what did not change (UX-366)", () => {
+    const assets = ["react", "libs", "texts", "app", "index", "x"].map((n) => ({
+      name: `${n}.js`,
+      gzip: 1,
+    }));
+    const names = assets.map((a) => a.name);
+    const capped = { ...budget, maxInitialFiles: 5 };
+    expect(checkBudget(assets, capped, names.slice(0, 5)).ok).toBe(true);
+    const over = checkBudget(assets, capped, names);
+    expect(over.initialFiles).toBe(6);
+    expect(over.problems).toEqual(["el arranque llega en 6 ficheros y el tope es 5"]);
+  });
+
+  test("the budget file has its limits, as positive numbers", () => {
     const file = JSON.parse(
       readFileSync(new URL("../../../bundle-budget.json", import.meta.url), "utf8"),
     ) as Record<string, unknown>;
-    for (const key of ["maxChunkJsGzip", "maxTotalJsGzip", "maxTotalCssGzip", "maxInitialJsGzip"]) {
+    for (const key of [
+      "maxChunkJsGzip",
+      "maxTotalJsGzip",
+      "maxTotalCssGzip",
+      "maxInitialJsGzip",
+      "maxInitialFiles",
+    ]) {
       expect(typeof file[key]).toBe("number");
       expect(file[key] as number).toBeGreaterThan(0);
     }

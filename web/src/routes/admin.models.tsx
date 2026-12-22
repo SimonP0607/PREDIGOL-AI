@@ -24,7 +24,8 @@ import {
   EmptyState,
 } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";
-import { ModelBadge, StatusBadge } from "@/components/primitives/StatusBadge";
+import { ModelBadge } from "@/components/primitives/StateBadges";
+import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { Numeric } from "@/components/primitives/Indicators";
 import { MetricLabel } from "@/components/system/InfoTip";
 import { modelQueries, queries } from "@/lib/api/resources";

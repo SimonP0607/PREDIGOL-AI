@@ -24,6 +24,10 @@ import {
   adminGroupOf,
   adminHome,
   adminNav,
+  readFoldedAdminGroups,
+  writeFoldedAdminGroups,
+} from "./adminNav";
+import {
   currentMore,
   destinationOf,
   holds,
@@ -31,8 +35,6 @@ import {
   moreNav,
   UPDATES_PATH,
   userNav,
-  readFoldedAdminGroups,
-  writeFoldedAdminGroups,
 } from "./nav";
 
 afterAll(() => setLocale("es"));

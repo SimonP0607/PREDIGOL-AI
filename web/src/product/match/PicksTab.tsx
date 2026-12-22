@@ -14,7 +14,6 @@ import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
-import { ApiErrorNotice } from "@/components/system/LiveState";
 import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";

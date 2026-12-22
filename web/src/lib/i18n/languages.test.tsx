@@ -24,7 +24,7 @@ function sources(dir: string): string[] {
 
 /** The namespaces of the first visit. */
 const first = [
-  ...readFileSync(join(SRC, "lib/i18n/catalogs.ts"), "utf8").matchAll(/locales\/es\/(\w+)\.json/g),
+  ...readFileSync(join(SRC, "lib/i18n/spanish.ts"), "utf8").matchAll(/locales\/es\/(\w+)\.json/g),
 ].map((m) => m[1] as string);
 
 /** As in a browser that has only the first visit's words. */

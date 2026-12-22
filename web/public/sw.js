@@ -21,13 +21,15 @@
  * counts the opening (notification_opened) and then takes the mark away.
  *
  * Bump VERSION to retire every cache at the next visit (v3: the offline page clears the iPhone notch and its
- * retry button is 44 px tall - mobile UX audit, Oct 2026; v4: the notices of B7).
+ * retry button is 44 px tall - mobile UX audit, Oct 2026; v4: the notices of B7). UX-365 changed this file without
+ * retiring them: what a reader already has keeps its use, and the install puts the offline page back.
  */
 const VERSION = "predigol-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/brand/predigol-mark-128.png", "/manifest.webmanifest"];
-const STATIC_LIMIT = 200;
+/** One whole version of the app (some 320 files) and part of the one before. */
+const STATIC_LIMIT = 500;
 
 /** What to do with a request: "bypass" (the browser, untouched), "navigate" (network, offline page on
  *  failure) or "static" (cache first, then network). */
@@ -58,26 +60,49 @@ function routeFor(url, request) {
   return "bypass";
 }
 
+/**
+ * What never leaves the cache to make room: the offline page and what goes with it - they were the first in, so they were
+ * the first out, and a reader without a connection got the browser's error (UX-365) -, and what this visit is using.
+ */
+const kept = new Set(PRECACHE);
+
+/** The oldest files leave, down to the limit. */
 async function trim(cache) {
   const keys = await cache.keys();
-  for (const key of keys.slice(0, Math.max(0, keys.length - STATIC_LIMIT))) await cache.delete(key);
+  const spare = keys.filter((key) => !kept.has(new URL(key.url).pathname));
+  for (const key of spare.slice(0, Math.max(0, keys.length - STATIC_LIMIT)))
+    await cache.delete(key);
 }
 
-async function cacheFirst(request) {
-  const cache = await caches.open(STATIC_CACHE);
-  const hit = await cache.match(request);
+let room = null;
+
+/** Keeps a copy of a file, and makes room once for all the files of a screen, not once for each. */
+async function keep(cache, request, copy) {
+  await cache.put(request, copy);
+  room ??= new Promise((done) => setTimeout(done, 2000)).then(() => {
+    room = null;
+    return trim(cache);
+  });
+  await room;
+}
+
+/** The page never waits for the cache, nor fails with it: a file goes to the page as it arrives, and its copy is kept behind. */
+async function cacheFirst(event) {
+  const { request } = event;
+  kept.add(new URL(request.url).pathname);
+  const cache = await caches.open(STATIC_CACHE).catch(() => null);
+  const hit = cache && (await cache.match(request).catch(() => undefined));
   if (hit) return hit;
   const response = await fetch(request);
-  if (response.ok && response.type === "basic") {
-    await cache.put(request, response.clone());
-    await trim(cache);
-  }
+  if (cache && response.ok && response.type === "basic")
+    event.waitUntil(keep(cache, request, response.clone()).catch(() => undefined));
   return response;
 }
 
-async function networkOrOffline(request) {
+/** A page from the network: the answer the browser asked for while this worker woke up, where it can (navigation preload). */
+async function networkOrOffline(event) {
   try {
-    return await fetch(request);
+    return (await event.preloadResponse) || (await fetch(event.request));
   } catch (error) {
     const offline = await caches.match(OFFLINE_URL);
     if (offline) return offline;
@@ -86,7 +111,11 @@ async function networkOrOffline(request) {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)));
+  // from the server, not from the browser's own cache: the offline page of this version
+  const fresh = PRECACHE.map(
+    (path) => new Request(new URL(path, self.location.origin), { cache: "reload" }),
+  );
+  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(fresh)));
 });
 
 // The page asks for the switch when the reader accepts the update (src/lib/pwa.ts).
@@ -103,6 +132,8 @@ self.addEventListener("activate", (event) => {
           keys.filter((key) => !key.startsWith(`${VERSION}-`)).map((key) => caches.delete(key)),
         ),
       )
+      // the page is asked for while the worker wakes up, not after it
+      .then(() => self.registration?.navigationPreload?.enable().catch(() => undefined))
       .then(() => self.clients.claim()),
   );
 });
@@ -185,6 +216,6 @@ self.addEventListener("notificationclick", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const route = routeFor(new URL(event.request.url), event.request);
-  if (route === "navigate") event.respondWith(networkOrOffline(event.request));
-  else if (route === "static") event.respondWith(cacheFirst(event.request));
+  if (route === "navigate") event.respondWith(networkOrOffline(event));
+  else if (route === "static") event.respondWith(cacheFirst(event));
 });

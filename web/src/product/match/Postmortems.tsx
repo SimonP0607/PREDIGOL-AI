@@ -8,6 +8,9 @@ import { ApiErrorNotice } from "@/components/system/LiveState";
 import { SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { Block, SectionNote } from "./ui";
+import { addConsoleWords } from "@/admin/words";
+
+addConsoleWords();
 
 /** The admin's view of why each pick of the match won or lost (ai.pick_postmortems). */
 export function Postmortems({ ctx }: { ctx: MatchCtx }) {

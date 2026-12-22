@@ -3,7 +3,8 @@ import { t, translateOr } from "@/lib/i18n";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EMPTY, dateTimeOf } from "@/lib/format";
-import { DataStateBadge, StatusBadge } from "@/components/primitives/StatusBadge";
+import { DataStateBadge } from "@/components/primitives/StateBadges";
+import { StatusBadge } from "@/components/primitives/StatusBadge";
 import type { LineageNode, TimelineEvent, TimelineState } from "@/types/domain";
 
 const stateTone: Record<TimelineState, string> = {

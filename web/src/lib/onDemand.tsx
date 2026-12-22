@@ -45,3 +45,15 @@ export function onDemand<P extends object>(
 export function bringAhead(piece: { bring: () => Promise<unknown> } | undefined): void {
   piece?.bring().catch(() => undefined);
 }
+
+/** Runs something when the page has nothing better to do; returns how to call it off. */
+export function whenIdle(run: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(run, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  // Safari has no idle callback
+  const id = window.setTimeout(run, 1500);
+  return () => window.clearTimeout(id);
+}
