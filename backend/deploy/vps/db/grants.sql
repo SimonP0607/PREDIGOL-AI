@@ -236,8 +236,8 @@ BEGIN
     -- the coupons of the membership (fbi.customer.discounts, UX-005): the owner creates one and may disable it (the only
     -- change its own trigger allows, once); a reader holding one is recorded, never edited or deleted
     'customer.coupons:INSERT, UPDATE', 'customer.coupon_redemptions:INSERT',
-    -- a reader's favourite leagues and teams (fbi.customer.favorites, plan UX, A13): chosen or removed, never edited; deleted
-    -- with the rest of what the reader keeps when the account is anonymised (A7)
+    -- a reader's favourite leagues and teams (fbi.customer.favorites, plan UX, A13): chosen or removed, never edited but for the bell of a
+    -- team (one column, after the manifest); deleted with the rest of what the reader keeps when the account is anonymised (A7)
     'customer.favorites:INSERT, DELETE',
     -- what readers think of PrediGol (fbi.customer.feedback, plan UX, B6): the survey answered or closed, «¿Te sirvió?»
     -- answered and changed; deleted when the account is anonymised (A7) and, once the owner switches the purge on, by the
@@ -821,3 +821,15 @@ BEGIN
   END IF;
 END
 $audit_trail$;
+
+-- After the manifest as well: the bell of a followed team (customer.favorites.notify, migration 0136) is the one thing of a favourite that a reader edits. The
+-- API had never been given that column, so the bell answered 500 to every reader from 15 Nov 2026 until SEG-019: the tests signed in as the owner.
+DO $favorites_bell$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('customer.favorites') AND attname = 'notify' AND NOT attisdropped) THEN
+    GRANT UPDATE (notify) ON customer.favorites TO predigol_api;
+  ELSE
+    RAISE NOTICE 'grants: customer.favorites.notify does not exist (yet) - skipped';
+  END IF;
+END
+$favorites_bell$;

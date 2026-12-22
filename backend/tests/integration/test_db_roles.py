@@ -862,6 +862,33 @@ def test_the_api_cannot_rewrite_the_security_trail(granted: str) -> None:
             _forget_users(conn, [uid, oid], [email, other, f"deleted-{uid}@deleted.invalid"])
 
 
+def test_the_api_turns_the_bell_of_a_followed_team_and_edits_nothing_else_of_it(granted: str) -> None:
+    """SEG-019: the bell (fbi.customer.favorites.set_team_notify) answered 500 to every reader, because the API could not update the table and the
+    tests of that route run as the owner. It may write that one column."""
+    with psycopg.connect(granted) as conn:
+        uid = _user(conn, "roles.bell@example.org")
+        team = conn.execute("INSERT INTO core.teams (provider_team_id, name) VALUES (990777, 'Bell FC') RETURNING id").fetchone()
+        assert team is not None
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)", (uid, team[0], team[0]))
+        conn.commit()
+        try:
+            with session_of(conn, "predigol_api"):
+                done = conn.execute("UPDATE customer.favorites SET notify = false WHERE user_id = %s AND kind = 'team' AND ref_id = %s",
+                                    (uid, team[0]))
+                assert done.rowcount == 1
+                conn.commit()
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("UPDATE customer.favorites SET created_at = now() WHERE user_id = %s", (uid,))
+                conn.rollback()
+            assert conn.execute("SELECT ref_id, notify FROM customer.favorites WHERE user_id = %s", (uid,)).fetchall() == [(team[0], False)]
+        finally:
+            conn.rollback()
+            conn.execute("DELETE FROM customer.favorites WHERE user_id = %s", (uid,))
+            conn.execute("DELETE FROM core.teams WHERE id = %s", (team[0],))
+            conn.commit()
+            _forget_users(conn, [uid], ["roles.bell@example.org"])
+
+
 def test_the_anonymisation_still_works_as_the_api(granted: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """The narrower API (H-BD-01, H-BD-03) still anonymises an account end to end: its states of the day go, the trail is masked."""
     from fbi.auth import anonymize
