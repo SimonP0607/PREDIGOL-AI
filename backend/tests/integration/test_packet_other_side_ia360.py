@@ -72,3 +72,20 @@ def test_a_claim_of_the_mens_side_is_not_the_womens(db: psycopg.Connection[Any],
         fixture_men = int(scalar(cur))
     own = _claim(db, fixture_men, men, "Castello Lukeba fällt bei RB Leipzig aus.")
     assert {e["id"] for e in PacketBuilder(db)._evidence(fixture_men, men, home, AT, [])} == {own}
+
+
+def test_a_womens_side_with_another_name_is_tied_to_its_mens_ia510(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """OL Lyonnes, of Lyon since May 2025: without the tie, an absence of the men's Lyon would be told as hers."""
+    _team(db, 80, "Lyon", ["C. Tolisso", "E. Endrick"])
+    women = _team(db, 1674, "OL Lyonnes W", ["W. Renard"])
+    home = _team(db, 9360106, "Paris FC W", ["C. Mateo"])
+    with db.cursor() as cur:
+        cur.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at) "
+                    "SELECT 9360107, competition_season_id, %s, %s, %s FROM core.fixtures WHERE id = %s RETURNING id",
+                    (home, women, AT + timedelta(hours=11), seed.fixture_id))
+        fixture = int(scalar(cur))
+    tolisso = _claim(db, fixture, women, "Corentin Tolisso est forfait pour le prochain match de Lyon.")
+    renard = _claim(db, fixture, women, "Wendie Renard est incertaine pour le match contre le Paris FC.")
+    sources: list[dict[str, Any]] = []
+    assert {e["id"] for e in PacketBuilder(db)._evidence(fixture, home, women, AT, sources)} == {renard}
+    assert [s["of_the_other_side"] for s in sources if "of_the_other_side" in s] == [[tolisso]]

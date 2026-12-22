@@ -435,12 +435,15 @@ In 60 days of the tracked women's competitions, 13 claims joined to a women's si
 Werder Bremen, Toulouse). Such a claim is left out of the packet - and so of every reader of it: the reading, the chronicles, the review.
 A surname both squads have (Lauren James and Reece James, Irene Paredes and Pau Cubarsí Paredes) with a player of the women's squad named
 keeps the claim: 22 of them in those days, all about the women. A side whose club has no men's team here, or no squad, is read as before."""
+MENS_SIDE: Final[dict[int, str]] = {1674: "Lyon"}
+"""IA-510: the men's side of a club whose women's side is called otherwise, by the provider's id of the women's: OL Lyonnes, of Lyon."""
 OTHER_SIDE_SQL = """
 SELECT t.id AS team,
        ARRAY(SELECT sm.player_name FROM core.squad_members sm WHERE sm.team_id = t.id) AS own,
        ARRAY(SELECT sm.player_name FROM core.squad_members sm WHERE sm.team_id = m.id) AS theirs
   FROM core.teams t
-  JOIN core.teams m ON m.name = regexp_replace(t.name, ' W$', '') AND m.id <> t.id AND m.country IS NOT DISTINCT FROM t.country
+  JOIN core.teams m ON m.name = coalesce(%(mens)s::jsonb ->> t.provider_team_id::text, regexp_replace(t.name, ' W$', ''))
+                    AND m.id <> t.id AND m.country IS NOT DISTINCT FROM t.country
  WHERE t.id = ANY(%(teams)s) AND t.name ~ ' W$'
 """
 
@@ -1072,7 +1075,7 @@ class PacketBuilder:
         rows = _rows(self.conn, EVIDENCE_SQL, {"fixture": fixture_id, "teams": [home, away], "at": at, "typed": self.typed_evidence,
                                                "stale": STALE_AFTER})
         squads: dict[int, tuple[frozenset[str], frozenset[str]]] = {}
-        for x in _rows(self.conn, OTHER_SIDE_SQL, {"teams": [home, away]}):  # IA-360
+        for x in _rows(self.conn, OTHER_SIDE_SQL, {"teams": [home, away], "mens": Jsonb(MENS_SIDE)}):  # IA-360
             own, theirs = squads.get(int(x["team"]), (frozenset(), frozenset()))
             squads[int(x["team"])] = (own | surnames(x["own"] or []), theirs | surnames(x["theirs"] or []))
         other = [int(r["id"]) for r in rows if r["team_id"] in squads and r["claim"]

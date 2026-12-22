@@ -92,8 +92,9 @@ function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
   if (!zone)
     return <span className="text-caption text-subtle-foreground">{noZoneWord(table)}</span>;
   const word = ZONE_WORD[zone.kind];
+  // the rulebook's own note (`zone.note`, in English, with its articles) is for who keeps the rules: it is not shown (IA-510)
   return (
-    <span title={zone.note ?? undefined}>
+    <span>
       {/* the cell is narrow on a phone: the badge wraps inside it instead of spilling out of the card (PM-14-11) */}
       <StatusBadge
         tone={ZONE_TONE[zone.state]}

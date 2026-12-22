@@ -32,6 +32,7 @@ from fbi.competitions import sheet as sh
 from fbi.competitions import table_check as tc
 from fbi.competitions import table_read as tr
 from fbi.competitions import zone_words as zw
+from fbi.competitions.reserves import OWN_NAMES
 from fbi.core.logging import get_logger
 
 log = get_logger(__name__)
@@ -40,7 +41,7 @@ log = get_logger(__name__)
 def cards(conn: psycopg.Connection[Any], today: date, league: int | None = None) -> list[cd.Card]:
     """The cards of the tracked competitions (or one), each league season whose zones were reviewed checked against its review's words."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(cd.CARD_SQL, {"league": league, "ahead": cd.NEXT_DAYS, "window": cd.WINDOW_DAYS})
+        cur.execute(cd.CARD_SQL, {"league": league, "ahead": cd.NEXT_DAYS, "window": cd.WINDOW_DAYS, "own_names": sorted(OWN_NAMES)})
         rows = [dict(r) for r in cur.fetchall()]
     out = []
     for r in rows:

@@ -33,10 +33,15 @@ export function stageLabel(s: string): string {
     [/^Group\s+(.+)$/i, "match.round.group", "name"],
     [/^League\s+([A-Z])$/i, "match.round.league", "name"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying$/i, "match.round.qualifying", "n"],
+    // the UEFA's «1st Qualifying Round» and CONMEBOL's «Qualification Round 1» (IA-510)
+    [/^(\d+)(?:st|nd|rd|th)\s+Qualifying\s+Round$/i, "match.round.qualifying", "n"],
+    [/^Qualification\s+Round\s+(\d+)$/i, "match.round.qualifying", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying\s+Replays?$/i, "match.round.replay", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Preliminary\s+Round$/i, "match.round.preliminary", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round$/i, "match.round.round", "n"],
     [/^Round\s+(\d+)$/i, "match.round.round", "n"],
+    [/^Period\s+(\d+)$/i, "match.round.period", "n"],
+    [/^(\d+)(?:st|nd|rd|th)\s+place$/i, "match.round.place", "n"],
     [/^1\/(\d+)-finals?$/i, "match.round.fraction", "n"],
   ];
   for (const [re, key, name] of patterns) {
@@ -44,6 +49,22 @@ export function stageLabel(s: string): string {
     if (m) return t(key, { [name]: m[1] });
   }
   return s;
+}
+
+/**
+ * A table's name, from the provider's: «Primera Division: Tabla Anual» -> «Tabla Anual», «Premiership , Relegation Round» -> «Ronda por
+ * la permanencia», «Groups - Group A» -> «Grupo A». The league's name in front says nothing on its own page; a women's league that
+ * says so there («Serie A, Women») keeps it. One function for the Match Center, where it began (UX-301), and the competition's page,
+ * which wrote the provider's words (IA-510).
+ */
+export function tableLabel(label: string): string {
+  const parts = label.split(/\s*[:,]\s+/);
+  const own = parts.length > 1 && !/^women$/i.test(parts[1] ?? "") ? parts.slice(1) : [label];
+  return own
+    .map((part) =>
+      stageLabel(part.replace(/^Groups\s+-\s+/i, "").replace(/\s+(?:19|20)\d{2}$/, "")),
+    )
+    .join(" · ");
 }
 
 /** Is this phase only the competition's own name, as the provider writes it or as the reader has it («World Cup», «Mundial»)? */
@@ -58,7 +79,7 @@ export function repeatsCompetition(phase: string, competition: string): boolean 
 export function roundLabel(round: string | null, competition?: string): string | null {
   if (!round) return null;
   const r = round.trim();
-  const season = /^Regular Season\s*-\s*(\d+)$/i.exec(r);
+  const season = /^(?:Regular Season|Round)\s*-\s*(\d+)$/i.exec(r);
   if (season) return t("match.round.matchday", { n: season[1] });
   const staged = /^(.+?)\s*-\s*(\d+)$/.exec(r);
   if (staged && staged[1]) {

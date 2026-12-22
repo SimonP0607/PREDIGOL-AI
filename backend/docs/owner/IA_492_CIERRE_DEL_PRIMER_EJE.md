@@ -65,7 +65,13 @@ IA-508 (22-dic), al mirar en la web las cuatro competiciones con tablas propias:
 - **Tabla de cociente de la Liga MX.** Contaba solo esta temporada, con la liguilla: Cruz Azul, 42 puntos en 23 partidos. El artículo 34 divide los puntos de seis torneos, del Apertura 2024 al Clausura 2027. Con la versión 3 del reglamento son 175 en 85, y los 18 clubes coinciden con la tabla publicada. Un promedio cuyo reglamento no lista las temporadas anteriores ya no se calcula.
 - **Cupos de Colombia a la Sudamericana.** «El campeón de Copa BetPlay» seguía pendiente tres días después de la final y faltaba el Deportivo Cali. El campeón se lee ahora de los partidos de su copa.
 - **Zonas que dependían de un campeón.** Cuando todos los cupos de una tabla se conocen, dejan de decir «depende de los campeones»: son los clubes que los tienen. En la Primera B, Quindío y Real Cartagena.
-- **Temporada recién abierta.** El proveedor abre 2027 semanas antes del primer partido (23 competiciones el 22-dic). La página decía «Temporada 2027» sobre las tablas de 2026 y perdía los goleadores. Ahora enseña los de la última temporada jugada y dice de cuál son.
+- **Temporada recién abierta.** El proveedor abre 2027 semanas antes del primer partido. El 22-dic, 19 competiciones habían perdido así los goleadores, y seis enseñaban la tabla de otra temporada sin decirlo (Libertadores, Sudamericana, Uruguay, EFL Trophy, Copa de la J.League y Copa de Turquía). Ahora salen los de la última temporada jugada y se dice de cuál son.
+
+IA-509 e IA-510 (22-dic), los nombres de los clubes. Se leyeron uno por uno los 1.764 de las 104 ligas, y después otra vez contra la lista de cada liga. 74 clubes salían con un nombre que ya no usan, recortado o mal escrito: «SHANGHAI SIPG» es Shanghai Port, «Depor FC» es Atlético FC, «Ind. Yumbo» es Independiente Valle del Cauca desde julio, «Vasco DA Gama» es Vasco da Gama. Cada corrección lleva la página que lo dice, y el catálogo de cada noche escribe el nombre también en los clubes que no están en temporada. El buscador los sigue encontrando por el nombre viejo.
+
+También las tablas y las rondas que salían con las palabras del proveedor: «Primera Division: Tabla Anual» en la liga colombiana, «Eastern Conference» en la MLS, «Qualification Round 1» en la Libertadores. Se leyeron las 139 rondas de los últimos catorce meses; las 45 que seguían en inglés están ya en español.
+
+Al leerlos apareció otra cosa: dos filiales de la 2. Liga de Austria no lo dicen en su nombre (FC Liefering, del Salzburgo, y Young Violets, del Austria de Viena), así que la lectura podía darles una plaza de ascenso que no pueden ocupar (hoy van 8.º y 4.º, sin ella). Ahora se reconocen, y la plaza pasa al siguiente que puede subir (`fbi.competitions.reserves`).
 
 ## Comprobado en producción (22-dic, solo lectura)
 

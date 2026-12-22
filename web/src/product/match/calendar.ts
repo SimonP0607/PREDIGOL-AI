@@ -116,7 +116,7 @@ export function incompleteNote(
  * 11», «Copa del Rey · 1/64 de final»), never the provider's English («Regular Season - 11»).
  */
 export function matchTitle(match: Pick<CalendarMatch, "competition" | "round">): string {
-  const round = roundLabel(match.round);
+  const round = roundLabel(match.round, match.competition);
   return round ? `${match.competition} · ${round}` : match.competition;
 }
 
