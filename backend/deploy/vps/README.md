@@ -187,6 +187,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl alert-drill --list\|KEY\|--all\|--healthchecks NAME\|--evidence` | un simulacro: el mensaje de un aviso (o de todos) a tu Telegram por el bot de verdad, sin que el problema sea cierto; lo lanza la sesión en la ventana y tú miras el teléfono (`docs/owner/SIMULACROS_AVISOS.md`) |
 | `predigolctl sentry-drill` | UN error inventado a Sentry, con los ajustes de la API, para ver llegar el aviso de «excepción nueva»; no imprime el DSN |
 | `predigolctl front-door` | Caddy lee el `Caddyfile` del checkout sin cortar ninguna petición; si no es válido, sigue con el que tenía. El despliegue lo hace solo |
+| `predigolctl diag on [LLAVE.pub]` / `off` / `rotate` / `status` / `verify` | la cuenta de diagnóstico `predigol-diag`: mira el servidor y la base y no puede cambiar nada (§8) |
 | `predigolctl config-baseline [--status]` | toma la línea base del aviso «cambió la configuración» (solo huellas; imprime los nombres de los ficheros que mueve); `--status` no cambia nada |
 | `predigolctl pgstat status\|enable\|top [N]\|reset` | las consultas que más cuestan, de `pg_stat_statements`: `enable` crea la extensión una vez (tras el reinicio de PostgreSQL que carga la biblioteca), `top` lista las N de mayor tiempo total (solo la forma de la consulta, nunca los valores), `reset` pone los contadores a cero; `status` dice qué falta |
 | `predigolctl incident list\|show\|note\|severity\|open\|close …` | el registro de incidentes: la causa, los usuarios afectados, el cierre (`docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`) |
@@ -449,6 +450,29 @@ en `127.0.0.1:55432`, sin tocar la base en marcha.
 * **Secretos:** solo en `/etc/predigol/*.env` (600), generados por `install.sh`; nada en imágenes, Git ni logs.
   Detalle: `docs/owner/SECRETS_AND_ROTATION.md`.
 
+### La cuenta de diagnóstico (`predigol-diag`, SEG-025)
+
+Las sesiones que trabajan con el servidor comparten una llave que lo abre todo, y casi todo lo que hacen con ella es mirar: consultas, registros, si un contenedor va
+bien. Esta cuenta mira y nada más. No tiene `sudo`, ni Docker, ni contraseña, ni terminal, ni túneles; su llave ejecuta un único programa.
+
+```
+ssh predigol-diag status                                   contenedores, reinicios, memoria, unidades y temporizadores
+ssh predigol-diag deploys                                  el despliegue que corre ahora y los últimos
+ssh predigol-diag logs api --since 90m --grep ERROR        el registro de un servicio, saneado
+ssh predigol-diag 'db "SELECT count(*) FROM core.fixtures"'   una consulta de lectura
+ssh predigol-diag help                                     todo lo que se le puede pedir
+```
+
+* **La base.** Entra como `predigol_readonly`, que lee lo que el manifiesto de `db/grants.sql` clasifica como fútbol, trabajo propio de PrediGol o el libro de
+  migraciones. Una cuenta, un dato de un lector o un aviso están cerrados, y una tabla nueva también hasta que alguien escriba su línea. Cinco conexiones, 10 segundos por
+  consulta, y una respuesta enorme se corta sin gastar la memoria ni el disco del servidor.
+* **Lo que sale.** Todo pasa por `diag-sanitize`: correos, direcciones públicas, llaves, contraseñas y testigos salen tapados. Sin él no sale nada.
+* **Abrirla:** `predigolctl diag on LLAVE.pub`, con la llave **pública** hecha en el equipo que va a entrar. Compara lo que `sshd` hace con root antes y después y retira
+  su fichero si cambia algo. Después, `predigolctl diag verify`: una línea PASS o FAIL por promesa.
+* **Cerrarla:** `predigolctl diag off`. En el acto dejan de valer su llave y su usuario de la base, y se cortan sus sesiones. No borra nada.
+* **Tras un despliegue** que cambie `predigol-diag-shell` o `diag-sanitize`, `predigolctl diag on` (sin fichero) pone la copia nueva; `verify` avisa si falta.
+* `psql` tiene que estar en el servidor: `apt-get install postgresql-client-16`.
+
 ## 9. Reinicios y caídas
 
 * Al arrancar la máquina, Docker devuelve los contenedores y `predigol.service` deja el conjunto en las versiones del
@@ -536,6 +560,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
 | `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
+| `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base y su usuario allí |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
 | `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy y del diario de `sshd`; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |
@@ -547,6 +572,6 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/loadtest.sh`, `loadtest.py` | la prueba de carga del ensayo |
 | `bin/cloudflare-ips.sh`, `maint.sh` | Cloudflare delante; mantenimiento diario |
 | `bin/serverfn-matrix.sh`, `serverfn-probe.sh` | probar desde fuera la regla de `/_serverFn/*` (R02): casos con resultado esperado y marcador inocuo |
-| `systemd/` | arranque al encender y temporizadores |
+| `systemd/` | arranque al encender y temporizadores; en `systemd/diag/`, los de la cuenta de diagnóstico, que solo pone `predigolctl diag on` |
 | `rehearsal/` | solo para ensayos: simulador del proveedor y S3 local; nunca en el servidor |
 | `../cutover/export.sh`, `../release.sh` | en el portátil: la copia final del corte; el despliegue sin GitHub |

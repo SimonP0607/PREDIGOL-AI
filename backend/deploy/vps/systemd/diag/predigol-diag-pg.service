@@ -1,0 +1,22 @@
+[Unit]
+Description=PrediGol: carries the diagnostic account's queries to the database container
+Requires=predigol-diag-pg.socket
+After=docker.service predigol-diag-pg.socket
+
+[Service]
+Type=notify
+RuntimeDirectory=predigol-diag-pg
+RuntimeDirectoryMode=0755
+# as root: only root may ask Docker where the container is
+ExecStartPre=+/usr/local/bin/predigol-diag-pg-proxy address
+ExecStart=/usr/local/bin/predigol-diag-pg-proxy run
+# as nobody in particular: it moves bytes between two sockets and needs nothing else
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=64M

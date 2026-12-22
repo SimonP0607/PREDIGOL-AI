@@ -1,0 +1,11 @@
+[Unit]
+Description=PrediGol: snapshots for the diagnostic account (every minute; the heavier sections every 5)
+
+[Timer]
+# 3 min after boot (health runs at 5, security alerts at 7, the register copy at 11) and then every minute.
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

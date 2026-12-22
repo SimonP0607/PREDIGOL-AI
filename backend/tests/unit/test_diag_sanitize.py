@@ -1,0 +1,344 @@
+"""SEG-025: diag-sanitize, the filter every log, snapshot and answer of the database passes through before the diagnostic account can read it.
+
+Two promises, both tested here: what is a secret or personal data does not survive (e-mails, public addresses, keys, passwords, tokens,
+query strings), and what somebody needs to debug does (timestamps, UUIDs, image hashes, paths, private addresses, counts).
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import io
+import os
+import random
+import string
+import subprocess
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "deploy" / "vps" / "bin" / "diag-sanitize"
+SALT = b"unit-test-salt-0123456789abcdef"
+
+
+def _load() -> ModuleType:
+    loader = importlib.machinery.SourceFileLoader("diag_sanitize", str(SCRIPT))
+    spec = importlib.util.spec_from_loader("diag_sanitize", loader)
+    assert spec is not None
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+mod = _load()
+
+
+def clean(text: str, salt: bytes = SALT) -> str:
+    return str(mod.Sanitizer(salt=salt).line(text))
+
+
+# invented values, all of them, written in pieces so that no scanner takes one for a key that leaked
+JWT = ".".join(("eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxMjM0NTY3ODkwIn0", "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"))
+HEX64 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+BASE64 = "7Gx2kQ9mZp4Vn8Lr3Tw6Yb1Hc5Jd0Fs/aE+uIoPxRnQwe1234567890"
+
+# (what the line says, the pieces of it that must NOT come out)
+MUST_GO = [
+    ("login failed for simon.p1506@gmail.com", ["simon.p1506", "gmail.com"]),
+    ('{"email":"ana.perez@example.org","ok":false}', ["ana.perez", "example.org"]),
+    ("DETAIL:  Key (email)=(simon@x.com) already exists.", ["simon@x.com"]),
+    ("from 86.48.25.4 port 22", ["86.48.25.4"]),
+    ("from 2a01:4f8:c17:1234::1 ok", ["2a01:4f8"]),
+    ("client ::ffff:8.8.8.8 closed", ["8.8.8.8"]),
+    ("Authorization: Bearer abc.def.ghi-JKLMNOPQRSTUV", ["abc.def.ghi"]),
+    (
+        'headers {"Authorization": "Bearer sk-ant-api03-AbCdEf0123456789xyz"}',
+        ["AbCdEf0123456789xyz"],
+    ),
+    ("proxy-authorization: Basic dXNlcjpwYXNzd29yZA==", ["dXNlcjpwYXNzd29yZA"]),
+    ("Cookie: session=abc123def456; csrf=zzz999", ["abc123def456", "zzz999"]),
+    ("Set-Cookie: sid=Qw3rTy8; Path=/; HttpOnly", ["Qw3rTy8"]),
+    ('{"Cookie":["session=aaaa1111bbbb"]}', ["aaaa1111bbbb"]),
+    ("x-api-key: " + "k3y-v4lue-n0t-for-you", ["k3y-v4lue"]),
+    ('{"email":"x","password":"hunter2"}', ["hunter2"]),
+    ('password="my secret pass phrase" next=1', ["secret pass", "phrase"]),
+    ("passwd=correct-horse-battery user=x", ["correct-horse"]),
+    ('{"msg": "x \\"password\\": \\"abc123xyz\\" y"}', ["abc123xyz"]),
+    ("FBI_APIFOOTBALL_KEY=" + "3f9a8b7c6d5e4f3a" + "2b1c0d9e8f7a6b5c", ["3f9a8b7c6d5e4f3a"]),
+    ("FBI_JWT_SECRET: s3cr3t-value", ["s3cr3t-value"]),
+    ("api_key = 'abcDEF12'", ["abcDEF12"]),
+    ("PREDIGOL_ALERT_BOT_TOKEN=123456789:AAFh3kJ9sdfsd8f7sdf8sd7f8sd7f8sdf7s", ["AAFh3kJ9"]),
+    ("postgresql://fbi:" + "S3cretPassw0rd" + "@db:5432/fbi", ["S3cretPassw0rd"]),
+    ("postgresql+psycopg://fbi:p%40ss%3Aw0rd@127.0.0.1/fbi?sslmode=require", ["p%40ss", "sslmode"]),
+    ("https://0123456789abcdef0123456789abcdef@o1.ingest.sentry.io/4", ["0123456789abcdef"]),
+    (f"got {JWT} in the body", ["eyJhbGci", "dozjgNryP4J3"]),
+    ("bot 123456789:AAFh3kJ9sdfsd8f7sdf8sd7f8sd7f8sdf7s failed", ["AAFh3kJ9"]),
+    ("key AKIAIOSFODNN7EXAMPLE used", ["AKIAIOSFODNN7EXAMPLE"]),
+    ("token ghp_1234567890abcdefghijklmnopqrstuvwxyz12 leaked", ["ghp_1234567890"]),
+    ("charge with sk_" + "live_4eC39HqLyjWDarjtT1zdp7dc", ["4eC39HqLyjWDarjtT1zdp7dc"]),
+    ("row (1, $2b$12$KIXQJ9o5yP6mW8nV3zT1UeY7h2Hq9b1cD0eF3gH4iJ5kL6mN7oP8q)", ["KIXQJ9o5"]),
+    (
+        "$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHRzb21lc2FsdA$RdescudvJCsgt3ub+b+dWRWJTmaaJObG",
+        ["c29tZXNhbHRz", "RdescudvJCs"],
+    ),
+    (f"value {HEX64} end", [HEX64[:20]]),
+    (f"secret blob {BASE64} here", ["7Gx2kQ9m", "PxRnQwe"]),
+    ("GET /reset?token=abc123&email=a@b.com HTTP/2", ["abc123", "a@b.com"]),
+    ("redirect https://example.com/cb?code=XYZ123&state=Q9 done", ["XYZ123", "Q9"]),
+    ("GET /api/v1/auth/reset/Zk3J9aQ2Lm7Xp4Vn8Rt6Yb1Hc5Jd0FsE9wUiOp HTTP/1.1", ["Zk3J9aQ2Lm7X"]),
+    (
+        "session of 185.60.216.9 (simon@x.com) via 2606:4700:4700::1111",
+        ["185.60.216.9", "simon@x.com", "2606:4700"],
+    ),
+    ("AGE-SECRET-" + "KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ", ["QQQQQQQQ"]),
+    (
+        "password= api_key=SuperSecret99 end",
+        ["SuperSecret99"],
+    ),  # an empty password must not hide the next pair
+    ("session_id=7f3a9c1e-0b2d-4c55-9f1e-aa11bb22cc33 user=ana", ["7f3a9c1e"]),
+    ("smtp_pass: 'p4ss w0rd'", ["p4ss"]),
+    ("export SECRET=" + "dGhpcyBpcyBhIHNlY3JldA==", ["dGhpcyBpcyBh"]),
+]
+
+# lines the agent needs exactly as they are
+MUST_STAY = [
+    "2026-10-26T23:50:01.123456789Z INFO started worker pid=123 duration_ms=45 status=200",
+    "2026-10-26T23:50:01.123456789Z user 550e8400-e29b-41d4-a716-446655440000 asked /api/v1/matches/123",
+    f"Loaded image sha256:{HEX64}",
+    f"image id sha256 {HEX64} kept",
+    "deploy c40e101b9a15 -> 6a0790f190bd (alembic 0113)",
+    "connect 127.0.0.1:5432 from 172.18.0.3 via 10.73.64.2, ::1, fe80::1 and 192.168.1.28",
+    "backup predigol-20261026T235001Z-pre-deploy-abcdef123456.dump 123 MB",
+    "pgbackrest label 20261026-235001F_20261027-001001I (full), size 5 GB",
+    "Python 3.12.3, PostgreSQL 16.4, uvicorn 0.30.1",
+    'File "/opt/predigol/backend/src/fbi/api/routers/admin.py", line 88, in admin_overview',
+    "token_count=12 password= secret=true api_key=null",
+    "at 12:34:56 and 12:30, time=23:50:01",
+    "pydantic_core._pydantic_core.ValidationError: 1 validation error for SystemOverview",
+    "FAILED tests/unit/test_admin.py::test_a_super_admin_reaches_the_admin_console - assert 500 == 200",
+    "/var/lib/docker/volumes/predigol_pgdata/_data/base/16384/2619_fsm",
+    "GET /api/v1/fixtures?page=2 200 3ms",  # a query string goes, so this one does not stay as is: see the test below
+]
+MUST_STAY = MUST_STAY[:-1]
+
+
+@pytest.mark.parametrize(("line", "forbidden"), MUST_GO)
+def test_a_secret_or_personal_datum_does_not_survive(line: str, forbidden: list[str]) -> None:
+    out = clean(line)
+    for piece in forbidden:
+        assert piece not in out, f"{piece!r} survived in {out!r}"
+
+
+@pytest.mark.parametrize("line", MUST_STAY)
+def test_what_the_agent_needs_is_left_alone(line: str) -> None:
+    assert clean(line) == line
+
+
+def test_a_masked_line_still_says_what_happened() -> None:
+    assert clean("2026-10-26T23:50:01Z login failed for simon@x.com from 86.48.25.4") == (
+        "2026-10-26T23:50:01Z login failed for <email> from " + clean("86.48.25.4")
+    )
+    assert clean("password=hunter2 user=ana") == "password=<masked> user=ana"
+    assert clean('{"token": ' + '"abc123XYZ789"}') == '{"token": "<masked>"}'
+    assert clean("GET /a/b?x=1&y=2 200") == "GET /a/b?<query> 200"
+    assert clean("https://h.example/p?q=1") == "https://h.example/p?<query>"
+
+
+def test_the_same_address_is_the_same_word_and_another_address_is_another() -> None:
+    first, again = clean("from 86.48.25.4"), clean("then 86.48.25.4 again")
+    other = clean("from 86.48.25.5")
+    word = first.split()[-1]
+    assert word.startswith("ip-") and len(word) == 11
+    assert word in again
+    assert other.split()[-1] != word
+    assert clean("from 86.48.25.4", salt=b"another-salt-0123456789abcdef").split()[-1] != word, (
+        "the salt must matter"
+    )
+    assert clean("from 2a01:4f8:c17:1234::1").split()[-1].startswith("ip-")
+
+
+def test_the_same_ipv6_address_written_two_ways_is_one_word() -> None:
+    assert clean("x 2606:4700:4700:0:0:0:0:1111 y") == clean("x 2606:4700:4700::1111 y")
+    assert "2606" not in clean("x 2606:4700:4700:0:0:0:0:1111 y")
+
+
+def test_a_private_key_block_is_masked_whole_and_the_line_after_it_is_not() -> None:
+    san = mod.Sanitizer(salt=SALT)
+    lines = [
+        "-----BEGIN OPENSSH " + "PRIVATE KEY-----",
+        "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW",
+        "a short body line/with+slash==",
+        "-----END OPENSSH PRIVATE KEY-----",
+        "next line is normal",
+    ]
+    out = [san.line(x) for x in lines]
+    assert out[:4] == [mod.KEY_LINE] * 4
+    assert out[4] == "next line is normal"
+
+
+def test_a_lone_base64_line_is_taken_for_the_body_of_a_key() -> None:
+    body = "QyNTUxOQAAACD3x9Y2Z1k4p3pJvQ8nQh7tq3yY5xk2WbKQ9mYvQxkQ7wAAAJCg1pBVoNaQ"
+    assert clean(body) == mod.KEY_LINE
+    assert clean(f"2026-10-26T23:50:01.123456789Z {body}") == mod.KEY_LINE
+
+
+def test_a_block_that_never_ends_stops_masking_after_200_lines() -> None:
+    san = mod.Sanitizer(salt=SALT)
+    san.line("-----BEGIN RSA PRIVATE KEY-----")
+    out = [san.line("plain text line") for _ in range(205)]
+    assert out[:200] == [mod.KEY_LINE] * 200
+    assert out[200:] == ["plain text line"] * 5
+
+
+def test_a_line_that_is_too_long_is_cut() -> None:
+    out = clean("x" * 5000)
+    assert len(out) < 4100 and "[cut, 1000 more characters]" in out
+
+
+def test_the_output_has_as_many_lines_as_the_input_whatever_the_input_is() -> None:
+    rnd = random.Random(26102026)
+    alphabet = (
+        string.printable + "áéíóúñ€" + chr(0x2028) + chr(0x85)
+    )  # the line separators that str.splitlines() honours too
+    lines = [
+        "".join(rnd.choice(alphabet) for _ in range(rnd.randint(0, 300))).replace("\n", " ")
+        for _ in range(300)
+    ]
+    san = mod.Sanitizer(salt=SALT)
+    out = [san.line(x) for x in lines]
+    assert len(out) == len(lines)
+    assert all("\n" not in x for x in out)
+
+
+def test_running_it_twice_changes_nothing_more() -> None:
+    corpus = [line for line, _ in MUST_GO] + MUST_STAY
+    for line in corpus:
+        once = clean(line)
+        assert clean(once) == once, f"not idempotent on {line!r}"
+
+
+# --- a fuzz: secrets planted in many surroundings ---------------------------------------------------------------------------------------
+
+PREFIXES = [
+    "",
+    " ",
+    "(",
+    "[",
+    '"',
+    "'",
+    "=",
+    ": ",
+    "key=",
+    "token=",
+    '"password": "',
+    "Bearer ",
+    "see ",
+    "GET /x/",
+    "value is ",
+]
+SUFFIXES = ["", " ", ")", "]", '"', "'", ",", ";", " ok", "\n", "/x", "&a=b"]
+
+
+def _random_token(rnd: random.Random) -> str:
+    alphabet = string.ascii_letters + string.digits
+    body = "".join(rnd.choice(alphabet) for _ in range(rnd.randint(32, 60)))
+    return body[:-2] + "a1"  # at least one letter and one digit
+
+
+def test_a_long_random_key_does_not_survive_in_any_surrounding() -> None:
+    rnd = random.Random(20261026)
+    for _ in range(1500):
+        secret = _random_token(rnd)
+        line = f"{rnd.choice(PREFIXES)}{secret}{rnd.choice(SUFFIXES)}".strip("\n")
+        assert secret[:16] not in clean(line), f"survived: {line!r}"
+
+
+def test_an_address_and_an_email_do_not_survive_in_any_surrounding() -> None:
+    rnd = random.Random(1526)
+    for _ in range(1500):
+        ip = f"{rnd.choice([8, 31, 45, 86, 140, 185, 203])}.{rnd.randint(0, 255)}.{rnd.randint(0, 255)}.{rnd.randint(1, 254)}"
+        mail = f"u{rnd.randint(0, 99999)}@host{rnd.randint(0, 99)}.example.com"
+        line = f"{rnd.choice(PREFIXES)}{ip}{rnd.choice(SUFFIXES)} {rnd.choice(PREFIXES)}{mail}{rnd.choice(SUFFIXES)}".replace(
+            "\n", " "
+        )
+        out = clean(line)
+        assert ip not in out and mail not in out and mail.split("@")[0] not in out, (
+            f"survived: {line!r} -> {out!r}"
+        )
+
+
+def test_a_normal_line_of_the_servers_logs_is_not_touched() -> None:
+    rnd = random.Random(7)
+    words = [
+        "INFO",
+        "worker",
+        "started",
+        "fixtures_sync",
+        "ok",
+        "rows=12",
+        "took",
+        "310ms",
+        "predigol-api",
+        "alembic",
+        "0113",
+        "GET",
+        "/health",
+    ]
+    for _ in range(500):
+        stamp = f"2026-10-{rnd.randint(1, 28):02d}T{rnd.randint(0, 23):02d}:{rnd.randint(0, 59):02d}:{rnd.randint(0, 59):02d}.{rnd.randint(0, 10**9 - 1):09d}Z"
+        line = stamp + " " + " ".join(rnd.choice(words) for _ in range(rnd.randint(1, 12)))
+        assert clean(line) == line
+
+
+# --- the program --------------------------------------------------------------------------------------------------------------------------
+
+
+def _run(data: bytes, salt_file: Path) -> subprocess.CompletedProcess[bytes]:
+    env = {**os.environ, "PREDIGOL_DIAG_SALT_FILE": str(salt_file)}
+    return subprocess.run(
+        [sys.executable, str(SCRIPT)],
+        input=data,
+        capture_output=True,
+        env=env,
+        check=False,
+        timeout=60,
+    )
+
+
+def test_as_a_program_it_filters_a_stream_and_makes_its_salt_once(tmp_path: Path) -> None:
+    salt = tmp_path / "private" / "ip-salt"
+    data = b"a@b.com\n2026-10-26T23:50:01Z from 86.48.25.4\nlast line without a newline: password=hunter2"
+    first = _run(data, salt)
+    assert first.returncode == 0
+    lines = first.stdout.decode().split("\n")
+    assert lines[0] == "<email>" and lines[2].endswith("password=<masked>") and lines[3] == ""
+    assert (
+        salt.exists()
+        and oct(salt.stat().st_mode & 0o777) == "0o600"
+        and len(salt.read_text().strip()) >= 32
+    )
+    again = _run(data, salt)
+    assert again.stdout == first.stdout, "the same salt, the same words"
+    other = _run(data, tmp_path / "other-salt")
+    assert other.stdout != first.stdout, "another server, another words"
+
+
+def test_as_a_program_it_survives_bytes_that_are_not_utf8_and_empty_input(tmp_path: Path) -> None:
+    salt = tmp_path / "ip-salt"
+    result = _run(b"caf\xe9 \xff\xfe broken\n\n", salt)
+    assert result.returncode == 0
+    assert result.stdout.decode("utf-8").count("\n") == 2
+    assert _run(b"", salt).stdout == b""
+
+
+def test_a_line_longer_than_the_read_chunk_does_not_add_lines() -> None:
+    big = io.BytesIO(b"x" * (mod.READ_CHUNK * 2 + 17) + b"\nsecond\n")
+    got = list(mod.read_lines(big))
+    assert len(got) == 2 and got[1] == b"second\n"
+
+
+def test_colours_and_control_characters_are_removed() -> None:
+    assert clean("\x1b[31mERROR\x1b[0m something \x00failed\x07") == "ERROR something failed"
+    assert clean("tab\tstays") == "tab\tstays"

@@ -14,6 +14,7 @@
 # list>", "sin-llave" and "usuario:<name>" (these two are told every time, the others once). state/ssh-logins.at: up to when the journal has been read. The first run
 # writes down what the journal has as known, and tells nothing.
 SSH_KEYS="${SSH_KEYS:-/root/.ssh/authorized_keys}"
+SSH_DIAG_KEYS="${SSH_DIAG_KEYS:-/etc/ssh/predigol-diag.keys}"   # the diagnostic account's (SEG-025), when there is one: it runs one program and changes nothing
 SSH_TELL_SECS=3600   # how long it stays open, from the run that saw it: a sign-in that happened while the timer was stopped is told too
 
 # The fingerprints of the keys that carry an order of their own, one per line, as sshd writes them. 1 = the file, or one of those keys, could not be read.
@@ -26,7 +27,7 @@ ssh_ordered_keys() {
     print="$(base64 -d <<< "${BASH_REMATCH[2]}" 2> /dev/null | openssl dgst -sha256 -binary 2> /dev/null | base64 | tr -d '=')"
     [[ ${#print} == 43 ]] || return 1
     printf 'SHA256:%s\n' "$print"
-  done < "$SSH_KEYS"
+  done < <(cat "$SSH_KEYS"; cat "$SSH_DIAG_KEYS" 2> /dev/null || true)
 }
 
 # "<epoch> <method> <user> <network> <fingerprint, or ->": one line per sign-in that sshd accepted since that moment. 1 = the journal could not be read.
@@ -65,7 +66,7 @@ ssh_login_check() {
     happened[$name]=$when open[$name]=$until
   done < <(cat "$file" 2> /dev/null || true)
   # the list of keys goes through the same door as the sign-ins: one more line, never seen when the list changed
-  rows+=$'\n'"$now - - llaves:$(cat "$SSH_KEYS" "${SSH_KEYS}2" 2> /dev/null | sha256sum | cut -c1-16) -"
+  rows+=$'\n'"$now - - llaves:$(cat "$SSH_KEYS" "${SSH_KEYS}2" "$SSH_DIAG_KEYS" 2> /dev/null | sha256sum | cut -c1-16) -"
   while read -r when method user network print; do
     [[ -n "$when" && -z "${order[$print]:-}" ]] || continue
     if [[ "$method" != publickey && "$method" != - ]]; then name=sin-llave

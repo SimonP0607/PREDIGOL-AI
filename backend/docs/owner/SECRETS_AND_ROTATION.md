@@ -113,6 +113,9 @@ justo detrás: un corte y no dos.
 La del mensajero (`predigol_messenger`, SEG-020) no va al servicio `postgres`: ese usuario lo crea `bin/db-roles.sh` en cada despliegue si
 falta, con una contraseña hecha allí mismo, y añadirlo no reinicia la base. `predigolctl db-roles --check-only` dice si entra.
 
+La de la cuenta de diagnóstico (`predigol_readonly`, SEG-025), si el servidor la tiene, no está en `predigol.env` ni entra en esta rotación: solo vive en
+`/var/lib/predigol-diag/pgpass`, que lee esa cuenta, y nadie la ve. Se cambia con `predigolctl diag rotate`.
+
 No se hace a mano con `\password` y `nano`: la contraseña pasaría por una pantalla, un historial de terminal o un portapapeles.
 
 Si se restaura PITR a un punto **anterior** a una rotación, los roles vuelven con las contraseñas antiguas mientras el fichero tiene las
