@@ -138,7 +138,7 @@ Sin documento publicado el 22 de diciembre: Super League de Grecia, la segunda d
 
 - No escribe los cruces del cuadro (quién juega contra quién más adelante) ni la tabla de los mejores segundos o terceros de varios grupos.
 - Qué decide un empate en los play-offs de la National League y de las divisiones inferiores inglesas, en los partidos de transición de Rusia y en los cuartos, semifinales y final de la Copa del Emperador no está publicado: el reglamento lo deja en blanco.
-- El cálculo de lo que se juega cada equipo sigue en sombra: pertenece al segundo eje.
+- El cálculo de lo que se juega cada equipo sigue en sombra: pertenece al segundo eje. Desde IA-501 no repite la temporada cuyos datos no han cambiado: con 109 temporadas tardaba 6 minutos del worker después de cada despliegue, para escribir las 23 que sí habían cambiado.
 - No dice en qué grupo jugaría cada equipo después del corte de una liga que se parte, ni los mejores terceros de la Copa Asiática: hacen falta palabras nuevas en la web.
 - Grecia y la segunda división de la India no tienen reglamento publicado: de sus equipos se dice el puesto.
 - Las plazas europeas de las ligas que se parten en grupos (Austria, Suiza, Escocia, Dinamarca, Chequia, Chipre, Israel, Serbia, Eslovaquia, Bulgaria y Rumanía) se deciden en el grupo por el título: se escriben en marzo, con su lectura programada.
