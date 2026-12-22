@@ -191,7 +191,8 @@ class Zone(_Model):
     per_group: bool = False
     """The places are of each group (zone, conference) rather than of the whole table."""
     conditional: bool = False
-    """The place depends on something outside this table (a cup winner, an access list): never certified from the table."""
+    """The place depends on something outside this table (a cup winner, an access list): never certified from the table alone, only once
+    every place the table gives is known (``Table.places``, IA-508)."""
     note: str | None = Field(default=None, max_length=400)
 
     @model_validator(mode="after")
@@ -352,11 +353,15 @@ class Slot(_Model):
     another competition (``of`` names it), given by the caller - unknown until it is. ``table_rank``: the best placed team of
     this table not given an earlier slot (of any competition of ``places``)."""
     of: str | None = Field(default=None, max_length=120)
+    league: int | None = Field(default=None, ge=1)
+    """IA-508: the provider's league id of the cup, whose own rulebook and matches say who won it (``fbi.competitions.table_read.cup_winners``)."""
 
     @model_validator(mode="after")
     def _of(self) -> Slot:
         if (self.source in ("champion", "cup_winner")) != bool(self.of):
             raise ValueError(f"slot {self.slot}: 'of' names the tournament or cup of a champion, and only then")
+        if self.league is not None and self.source != "cup_winner":
+            raise ValueError(f"slot {self.slot}: 'league' is the cup of a cup_winner, and only then")
         return self
 
 
@@ -367,6 +372,8 @@ class Places(_Model):
 
     competition: str = Field(min_length=2, max_length=120)
     article: str = Field(min_length=2, max_length=60)
+    kind: Literal["continental", "promotion"] = "continental"
+    """IA-508: what the places are; the table's ``conditional`` zones of this kind are these places once every one of them is known."""
     slots: tuple[Slot, ...] = Field(min_length=1)
     note: str | None = Field(default=None, max_length=400)
 
@@ -391,6 +398,9 @@ class Table(_Model):
     ties_on: tuple[str, ...] = ()
     """BE-075: ``tournament.phase`` of THIS season whose matches break a tie in the table's metric (Colombia art. 33: the
     average's ties on the Fase I of 2026 only). Empty: the table's own matches."""
+    ties_over: Literal["season", "seasons"] = "season"
+    """IA-508: over what the ties of an average are broken: this season's matches (``ties_on``), or every season the clubs level on it have
+    both counted (Mexico art. 34: «the uninterrupted seasons of the club with the fewest»)."""
     places: tuple[Places, ...] = ()
     """BE-075: the places this table gives, in the order they are allocated."""
     within: tuple[str, ...] = ()
@@ -402,6 +412,8 @@ class Table(_Model):
     def _past(self) -> Table:
         if self.within and self.kind == "average":
             raise ValueError(f"table {self.key}: an average is not split into groups")
+        if self.ties_over == "seasons" and (self.kind != "average" or self.ties_on):
+            raise ValueError(f"table {self.key}: 'ties_over: seasons' is of an average, and in place of 'ties_on'")
         if self.past and (self.kind != "average" or len(self.past) != self.seasons - 1):
             raise ValueError(f"table {self.key}: 'past' lists the {self.seasons - 1} earlier seasons of an average")
         if len({p.season for p in self.past}) != len(self.past):

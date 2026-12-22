@@ -60,6 +60,13 @@ En la Primera B de Colombia la reclasificación daba 76 puntos a Quindío y son 
 
 Dos clubes salían con un nombre que no es el suyo, porque así los escribe el proveedor: East Bengal, campeón de la India, como «East Bengal II» en su liga, y Boca Juniors de Cali como «Popayan». `config/api_football/club_names.yaml` los corrige al guardarlos, con la página que lo confirma, y deja de actuar el día que el proveedor escriba otro nombre. El cambio llega con el primer calendario que se lea después del despliegue.
 
+IA-508 (22-dic), al mirar en la web las cuatro competiciones con tablas propias:
+
+- **Tabla de cociente de la Liga MX.** Contaba solo esta temporada, con la liguilla: Cruz Azul, 42 puntos en 23 partidos. El artículo 34 divide los puntos de seis torneos, del Apertura 2024 al Clausura 2027. Con la versión 3 del reglamento son 175 en 85, y los 18 clubes coinciden con la tabla publicada. Un promedio cuyo reglamento no lista las temporadas anteriores ya no se calcula.
+- **Cupos de Colombia a la Sudamericana.** «El campeón de Copa BetPlay» seguía pendiente tres días después de la final y faltaba el Deportivo Cali. El campeón se lee ahora de los partidos de su copa.
+- **Zonas que dependían de un campeón.** Cuando todos los cupos de una tabla se conocen, dejan de decir «depende de los campeones»: son los clubes que los tienen. En la Primera B, Quindío y Real Cartagena.
+- **Temporada recién abierta.** El proveedor abre 2027 semanas antes del primer partido (23 competiciones el 22-dic). La página decía «Temporada 2027» sobre las tablas de 2026 y perdía los goleadores. Ahora enseña los de la última temporada jugada y dice de cuál son.
+
 ## Comprobado en producción (22-dic, solo lectura)
 
 - Los reglamentos vigentes contra las tablas y el calendario del proveedor: todas las tablas iguales, salvo el orden de los clubes igualados en las siete ligas del orden oficial (comprobado en la página oficial de cada una o en su reglamento) y en la segunda de Egipto, que está en sombra. Ninguna ronda sin conocer ni cruce con otro número de partidos.

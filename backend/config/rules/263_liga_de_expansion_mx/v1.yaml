@@ -90,8 +90,9 @@ tables:
     seasons: 3
     metric: points_per_match
     past:
-      - {season: 2024, rounds: ["Apertura - [0-9]*", "Clausura - [0-9]*"], note: "Apertura 2024 and Clausura 2025; labels expected as this season's, not checked"}
-      - {season: 2025, rounds: ["Apertura - [0-9]*", "Clausura - [0-9]*"], note: "Apertura 2025 and Clausura 2026; labels expected as this season's, not checked"}
+      - {season: 2024, rounds: ["Apertura - [0-9]*", "Clausura - [0-9]*"], note: "Apertura 2024 and Clausura 2025, 14 matches a club each; labels checked in production on 22-dic-2026"}
+      - {season: 2025, rounds: ["Apertura - [0-9]*", "Clausura - [0-9]*"], note: "Apertura 2025 and Clausura 2026, 14 matches a club each; labels checked in production on 22-dic-2026"}
+    ties_over: seasons
     ranking:
       tiebreakers:
         - goal_difference
@@ -106,7 +107,7 @@ gaps:
   - topic: tiebreak
     reason: "Art. 25 orders the table once the 15 matchdays are over; the order while they are played is not fixed. Its 3rd criterion compares away goals over the same number of away matchdays, which the schema cannot hold: it counts all of them, so a tie that gets that far must be checked by hand."
   - topic: table
-    reason: "Tabla de Cociente: art. 34 divides by the matches played in the tournaments without naming a phase; only the Fase de Calificación is counted here, the one that gives points (art. 23). The clubs that count fewer seasons (new ones, or last of the table before) are not named, so the average cannot be computed from this file alone."
+    reason: "Tabla de Cociente: art. 34 divides by the matches played in the tournaments without naming a phase; only the Fase de Calificación is counted here, the one that gives points (art. 23). The clubs that count fewer seasons are not named: a new one has no earlier match here; the last of the table before does not start again in the published table (en.wikipedia, 2026-27 Liga de Expansión MX season: Dorados, last in 2025-26, with the 68 matches of the others on 13-oct-2026), and it is counted so."
 notes:
   - "2026-2027 has no promotion to Liga MX, no relegation from it and no relegation to the Liga Premier (art. 35)."
   - "Art. 4: 16 clubs, two of them affiliates of Liga MX clubs (Cruz Azul Hidalgo, Tapatío) and two invited from the Liga Premier (Durango, Tlaxcala)."

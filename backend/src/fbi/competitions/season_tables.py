@@ -15,7 +15,8 @@ WHAT IT GUARANTEES
 ------------------
 * Only what the results and the rules prove. A table is ``complete`` when every match of every phase it counts is decided; a
   zone is ``definitivo`` only then, and only when no tie the regulation leaves open (a play-off, lots) straddles its edge. A
-  zone marked ``conditional`` in the rules is never ``definitivo``.
+  zone marked ``conditional`` in the rules is never ``definitivo`` by the table alone: it becomes the places the table gives once
+  every one of them is known (IA-508).
 * A place is never guessed: a champion or a cup winner not known yet is ``pendiente`` and the places after it are
   ``provisional``; a club that would take two places is a case the regulation settles in a paragraph that is not coded, and
   the allocation stops there (``parrafo_sin_codificar``).
@@ -23,7 +24,8 @@ WHAT IT GUARANTEES
   ``decisions/<season>.yaml``, each with its evidence; one not verified by the owner is counted and said
   (``decisiones_sin_verificar``). A match decided off the pitch with no score and no decision is left out and said.
 * The average is the exact quotient (``fractions.Fraction``); the order never depends on a rounding. Whether rounding to two or
-  three decimals would change who is in a zone is measured and said (``redondeo``), because the regulation states none.
+  three decimals would change who is in a zone is measured and said (``redondeo``), because the regulation states none. An average
+  whose rules do not list the earlier seasons it counts is not computed at all (IA-508: Liga MX's was given on one season of three).
 
 Pure: matches, rules and decisions in, a reading out. No database, no clock, no model, no network. Nothing here is shown to a
 reader: the switch ``FBI_COMPETITION_TABLES`` is OFF and stays so until the owner signs the cotejo of the regulation (DOC-008)
@@ -33,7 +35,7 @@ and the publication (DM-14). ``scripts/competition_tables.py`` runs it in shadow
 from __future__ import annotations
 
 import fnmatch
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
@@ -537,10 +539,10 @@ def _rounded(value: Fraction, digits: int, mode: str = "half_up") -> Decimal:
     return exact.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP if mode == "half_up" else ROUND_DOWN)
 
 
-def _order_by(values: Mapping[int, Any], scope: Sequence[rk.Result], table: Table, rules: CompetitionRules
+def _order_by(values: Mapping[int, Any], scope: Callable[[Sequence[int]], Sequence[rk.Result]], table: Table, rules: CompetitionRules
               ) -> list[tuple[int, rk.Place | None]]:
-    """Teams by ``values`` (higher first); a group level on it ranked among themselves on the tie scope's results with the
-    table's tie-breakers."""
+    """Teams by ``values`` (higher first); a group level on it ranked among themselves on the tie scope's results (``scope`` of those teams)
+    with the table's tie-breakers."""
     order = sorted(values, key=lambda t: (-values[t], t))
     out: list[tuple[int, rk.Place | None]] = []
     i = 0
@@ -549,7 +551,7 @@ def _order_by(values: Mapping[int, Any], scope: Sequence[rk.Result], table: Tabl
         if len(level) == 1:
             out.append((level[0], None))
         else:
-            sub = rk.rank(scope, table.ranking, points=rules.points, members=level, complete=True)
+            sub = rk.rank(scope(level), table.ranking, points=rules.points, members=level, complete=True)
             out.extend((p.team, p) for p in sub.places)
         i += len(level)
     return out
@@ -588,9 +590,23 @@ def _average(rules: CompetitionRules, table: Table, season: int, matches: Sequen
                 touched = True
         unverified += int(touched and m.decision == "unverified")
     average = {t: Fraction(pts[t], played[t]) if played[t] else Fraction(0) for t in members}
-    ties_refs = _refs(rules, table.ties_on) if table.ties_on else refs
-    scope = [m.result() for _t, p in ties_refs for m in _of_phase(p, matches, season) if m.counts]
-    scope_rows = rk.rows_of(scope, rules.points, teams=members)
+    if table.ties_over == "seasons":
+        of_season = {s: [m.result() for m in matches if m.counts and m.season == s and counted_in(m)] for s in seasons_all}
+
+        def scope(level: Sequence[int]) -> list[rk.Result]:
+            """The seasons every one of ``level`` has played and counts."""
+            shared = [s for s in seasons_all if all(by_season[t][s][0] for t in level)]
+            return [r for s in shared for r in of_season[s]]
+
+        scope_rows = {t: rk.rows_of(scope([t]), rules.points, teams=[t])[t] for t in members}
+    else:
+        ties_refs = _refs(rules, table.ties_on) if table.ties_on else refs
+        this_season = [m.result() for _t, p in ties_refs for m in _of_phase(p, matches, season) if m.counts]
+
+        def scope(level: Sequence[int]) -> list[rk.Result]:
+            return this_season
+
+        scope_rows = rk.rows_of(this_season, rules.points, teams=members)
 
     ordered = _order_by(average, scope, table, rules)
     rows: list[dict[str, Any]] = []
@@ -617,7 +633,9 @@ def _average(rules: CompetitionRules, table: Table, season: int, matches: Sequen
 
 
 def _places(table: Table, reading: TableReading, champs: Mapping[str, dict[str, Any]],
-            cup_winners: Mapping[str, int]) -> list[dict[str, Any]]:
+            cup_winners: Mapping[str, int], relegated: frozenset[int] = frozenset()) -> list[dict[str, Any]]:
+    """``relegated``: the clubs another table of the season sends down for certain. A cup winner that is one of them, or is no club of this
+    table, is a case the regulation settles in a paragraph (Copa Colombia, art. 18): the allocation stops there."""
     order = reading.order()
     shared = {int(r["team"]): bool(r["shared_with"]) for r in reading.rows}
     placed: set[int] = set()
@@ -640,9 +658,9 @@ def _places(table: Table, reading: TableReading, champs: Mapping[str, dict[str, 
                     out.append({**entry, "of": s.of, "state": "pendiente",
                                 "reason": f"{'the champion of' if s.source == 'champion' else 'the winner of'} {s.of} is not known"})
                     continue
-                if team in placed:
-                    stop = (f"{team} already has a place: the regulation settles it in a paragraph that is not coded "
-                            "(parrafo_sin_codificar)")
+                if team in placed or (s.source == "cup_winner" and (team not in order or team in relegated)):
+                    why = "already has a place" if team in placed else "won the cup and does not play the next season in this division"
+                    stop = f"{team} {why}: the regulation settles it in a paragraph that is not coded (parrafo_sin_codificar)"
                     out.append({**entry, "of": s.of, "team": team, "state": "no_calculado", "reason": stop})
                     continue
                 placed.add(team)
@@ -659,6 +677,24 @@ def _places(table: Table, reading: TableReading, champs: Mapping[str, dict[str, 
                         "reason": None if ok else ("the table is not complete or an earlier place is pending"
                                                    if not certain else "the team shares its place (tie open)")})
     return out
+
+
+def _settled(table: Table, reading: TableReading) -> list[dict[str, Any]]:
+    """IA-508: the zones of a table whose places are all known. The rules mark a zone ``conditional`` because who takes it hangs on a champion
+    or on a cup (Colombia: «1 to 8»); once every match is decided and every place has its club, the zone is the places themselves - the
+    clubs that hold them, wherever they stand - and nothing of it is open. Until then the zones stay as they were."""
+    if not reading.complete or not reading.places or any(p["state"] != "calculado" for p in reading.places):
+        return reading.zones
+    at = {int(r["team"]): int(r["position"]) for r in reading.rows}
+    if any(p["team"] not in at for p in reading.places):
+        return reading.zones
+    kinds = {c.kind for c in table.places}
+    given = []
+    for c in table.places:
+        teams = sorted((int(p["team"]) for p in reading.places if p["competition"] == c.competition), key=at.__getitem__)
+        given.append({"kind": c.kind, "target": c.competition, "positions": [at[t] for t in teams], "teams": teams, "state": "definitivo",
+                      "note": None})
+    return [*given, *(z for z in reading.zones if z["state"] != "condicional" or z["kind"] not in kinds)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -783,6 +819,9 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
     by_phase = {x.key: x for x in phases}
     tables: list[TableReading] = []
     for table in rules.tables:
+        if table.kind == "average" and table.seasons > 1 and not table.past:
+            problems.append(f"table {table.key}: an average over {table.seasons} seasons whose rules do not list the earlier ones: not computed")
+            continue
         if table.kind == "average":
             reading = _average(rules, table, season, ms)
         else:
@@ -790,9 +829,13 @@ def compute(rules: CompetitionRules, season: int, matches: Sequence[Match], *,
             reading = _aggregate(rules, table, season, ms, None if first is None else {"prior_phase_rank": prior_places(first)}, adjusted)
             if table.within:
                 _hold_places(table, reading, phases)
-        if table.places:
-            reading.places = _places(table, reading, champs, cup_winners or {})
         tables.append(reading)
+    relegated = frozenset(int(t) for x in tables for z in x.zones if z["kind"] == "relegation" and z["state"] == "definitivo" for t in z["teams"])
+    for reading in tables:
+        table = rules.table(reading.key)
+        if table.places:
+            reading.places = _places(table, reading, champs, cup_winners or {}, relegated)
+            reading.zones = _settled(table, reading)
     _titles(rules, champs, (*tables, *phases))
     if used or problems != list(applied.problems):
         applied = replace(applied, adjustments=tuple(used), problems=tuple(problems))

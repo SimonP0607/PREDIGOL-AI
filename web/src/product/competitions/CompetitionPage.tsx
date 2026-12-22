@@ -210,7 +210,36 @@ export function ProviderTables({
   );
 }
 
-function TableTab({ id, season }: { id: string; season: number | undefined }) {
+/**
+ * IA-508: the block is of the last season played, while the one of the header has not begun. The provider opens a season weeks before
+ * its first match - 23 competitions had 2027 open on 22-dec-2026 -, and the page showed the 2026 tables under «Temporada 2027».
+ */
+export function LastSeasonNote({
+  of,
+  current,
+  what,
+}: {
+  of: number | null | undefined;
+  current: number | null | undefined;
+  what: "table" | "tables" | "leaders";
+}) {
+  if (!of || !current || of >= current) return null;
+  return (
+    <p className="text-caption text-muted-foreground" data-testid="last-season">
+      {t(`competitions.lastSeason.${what}`, { season: of, current })}
+    </p>
+  );
+}
+
+export function TableTab({
+  id,
+  season,
+  current,
+}: {
+  id: string;
+  season: number | undefined;
+  current: number | null;
+}) {
   const { competitionTables, whatIf, expectedTable } = usePmReaderSwitches();
   const standings = useQuery(live.standings(id));
   // PM-09-06 (UX-333): the expected table of the season the provider's table shows, while FBI_EXPECTED_TABLE is on
@@ -225,6 +254,8 @@ function TableTab({ id, season }: { id: string; season: number | undefined }) {
     ...live.matches({ competition_id: Number(id), order: "desc", limit: 100 }),
     enabled: mixed && Number.isFinite(Number(id)),
   });
+  // until they arrive the table would read as one group with its places twice: its place is kept instead (IA-508)
+  const groupsPending = mixed && stageMatches.isPending;
   const tables = useQuery({
     ...competitionApi.seasonTables(id, season),
     enabled: competitionTables,
@@ -240,7 +271,10 @@ function TableTab({ id, season }: { id: string; season: number | undefined }) {
       ) : null}
       {computed ? (
         <Card className="p-4 sm:p-5">
-          <SeasonTablesBlock data={computed}>
+          <SeasonTablesBlock
+            data={computed}
+            note={<LastSeasonNote of={computed.season} current={current} what="tables" />}
+          >
             {/* plan PM, PM-09-03 (UX-181): the reader's own calculation, behind FBI_WHAT_IF (DM-14) */}
             {(table, places) =>
               whatIf && !places ? <WhatIf key={table.key} data={computed} table={table} /> : null
@@ -249,10 +283,13 @@ function TableTab({ id, season }: { id: string; season: number | undefined }) {
         </Card>
       ) : null}
       <Block title={t("competitions.table.title")} icon={<ListOrdered className="h-4 w-4" />}>
-        {standings.isPending ? (
+        {standings.isPending || groupsPending ? (
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (
-          <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
+          <>
+            <LastSeasonNote of={standings.data.data.season} current={current} what="table" />
+            <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">
             {standings.data?.reason ?? t("competitions.table.none")}
@@ -378,6 +415,7 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
       icon={<Trophy className="h-4 w-4" />}
       testId="competition-leaders"
     >
+      <LastSeasonNote of={shown.season} current={reference.season} what="leaders" />
       {kinds.length > 1 ? (
         <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
           <Segmented<LeaderListName>
@@ -568,7 +606,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
         <NotOffered subjects={modules.notOffered.map((m) => t(`competitions.notOffered.${m}`))} />
       ) : null}
       {tab === "table" ? (
-        <TableTab id={competitionId} season={undefined} />
+        <TableTab id={competitionId} season={undefined} current={c.current_season} />
       ) : tab === "leaders" && ref ? (
         <LeadersTab reference={ref} />
       ) : tab === "coverage" && availability ? (

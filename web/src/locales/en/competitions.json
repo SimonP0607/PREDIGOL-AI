@@ -3,6 +3,11 @@
   "missing": "We could not find this competition.",
   "world": "International",
   "season": "Season {season}",
+  "lastSeason": {
+    "table": "From the {season} season: {current} has no table yet.",
+    "tables": "From the {season} season: {current} has not started yet.",
+    "leaders": "From the {season} season: {current} has no matches played yet."
+  },
   "type": {
     "league": "League",
     "cup": "Cup",
