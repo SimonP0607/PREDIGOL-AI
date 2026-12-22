@@ -4,7 +4,8 @@
  *
  * A side named after a country is one, but for the few clubs that share a country's name (`CLUBS`): there it changes only where the
  * answer leaves no doubt, in a match or a table of countries, on its own page or marked as national. A club keeps its name, and so does
- * a club's competition («Serie A»). The console reads what is stored.
+ * a club's competition («Serie A»), but for the ones the provider calls by a common noun: «Super Cup», of Spain, is «Supercopa de España»
+ * (IA-511). The console reads what is stored.
  */
 import { intlTag } from "@/lib/i18n";
 import * as words from "@/product/matches/country";
@@ -29,6 +30,15 @@ function once(word: Word): Word {
 }
 const nationName = once(words.nationName);
 const tournamentName = once(words.tournamentName);
+/** A competition of a country, by the two names the answer gives: «Belgium» and «Cup». */
+const ofCountry = once((both) => {
+  const [country, name] = (both ?? "").split("\u0000");
+  return words.domesticName(name, country);
+});
+const domesticName =
+  (country: string | null): Word =>
+  (name) =>
+    country !== null && name !== null ? ofCountry(`${country}\u0000${name}`) : null;
 
 const SIDES = [
   ["home", "away"],
@@ -137,8 +147,19 @@ function walk(node: unknown, national: boolean): void {
     rename(node, "sublabel", tournamentName);
   }
   for (const key of TITLES) rename(node, key, tournamentName);
-  if (node["country"] === "World") rename(node, "name", tournamentName);
-  if (node["kind"] === "competition") rename(node, "label", tournamentName);
+  const country = text(node["country"]) ?? text(node["competition_country"]);
+  if (country === "World") rename(node, "name", tournamentName);
+  else if (country !== null) {
+    // a competition of a country: by itself, or named in the row that says its country
+    rename(node, "name", domesticName(country));
+    for (const key of TITLES)
+      if (text(node[key]) !== null) rename(node, key, domesticName(country));
+  }
+  if (node["kind"] === "competition") {
+    // a hit of the search has its country under it
+    rename(node, "label", domesticName(text(node["sublabel"])));
+    rename(node, "label", tournamentName);
+  }
   for (const value of Object.values(node)) if (typeof value === "object") walk(value, inside);
 }
 
