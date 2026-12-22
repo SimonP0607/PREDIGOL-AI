@@ -139,7 +139,7 @@ function PayForm({
         >
           {PAYMENT_METHODS.map((m) => (
             <option key={m} value={m}>
-              {t(`admin.membership.methods.${m}`)}
+              {t(`profile.membership.methods.${m}`)}
             </option>
           ))}
         </select>
@@ -356,7 +356,7 @@ function History({ view }: { view: AdminMembership }) {
             {p.amount ? (
               <span className="numeric text-muted-foreground">
                 · {p.amount} {p.currency}
-                {p.method ? ` · ${t(`admin.membership.methods.${p.method}`)}` : ""}
+                {p.method ? ` · ${t(`profile.membership.methods.${p.method}`)}` : ""}
                 {p.reference ? ` · ${p.reference}` : ""}
                 {p.discount_percent && p.discount_kind
                   ? ` · ${t("admin.membership.discountCarried", {

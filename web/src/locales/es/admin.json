@@ -568,8 +568,6 @@
     "shown": "Mostrando {shown} de {total}",
     "allLoaded": "Todo el rastro está cargado."
   },
-  "shadowToggle": "Modo de evaluación (solo admin)",
-  "shadowToggleHelp": "Muestra los registros de evaluación, armados con picks de modelos que no han superado al mercado. Nunca es lo que ve un USER.",
   "jobs": {
     "odds_capture": "Captura de cuotas",
     "fixtures_sync": "Sincronización de partidos",
@@ -744,7 +742,6 @@
     }
   },
   "ui": {
-    "breadcrumb": "Ruta de navegación",
     "pendingValidation": "Pendiente de validación",
     "modelProbability": "Probabilidad del modelo",
     "model": "Modelo",
@@ -884,15 +881,6 @@
       "before": "antes del fin",
       "due": "al terminar",
       "grace_end": "fin de la gracia"
-    },
-    "methods": {
-      "transfer": "Transferencia",
-      "nequi": "Nequi",
-      "daviplata": "Daviplata",
-      "cash": "Efectivo",
-      "card": "Tarjeta (fuera de PrediGol)",
-      "paypal": "PayPal",
-      "other": "Otro"
     },
     "inviteTrial": "Días de prueba",
     "inviteTrialDefault": "Lo predeterminado (FBI_TRIAL_DAYS)",

@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { SlipLeg } from "./model";
-import { SlipButton } from "./SlipSheet";
+import { SlipButton } from "./SlipButton";
 import { SlipContext, type PanelFrom, type SlipValue } from "./slipContext";
 
 setLocale("es");

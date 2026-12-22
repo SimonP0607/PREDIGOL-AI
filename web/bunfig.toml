@@ -8,4 +8,4 @@ minimumReleaseAgeExcludes = ["@lovable.dev/vite-tanstack-config", "@lovable.dev/
 
 [test]
 # The tests read both languages; the browser brings English only for a reader who has it (src/lib/i18n/languages.ts, UX-360).
-preload = ["./src/lib/i18n/english.ts"]
+preload = ["./src/lib/i18n/spanish.ts", "./src/admin/words.ts", "./src/lib/i18n/english.ts"]

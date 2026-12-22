@@ -21,12 +21,12 @@ import { AuthProvider, useAuth } from "@/lib/auth/AuthProvider";
 import { I18nProvider, t, translate, useI18n } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/catalogs";
 import { useLoadedLocale } from "@/lib/i18n/languages";
+import { bringAhead, onDemand } from "@/lib/onDemand";
 import { requestLocale } from "@/lib/i18n/requestLocale";
 import { TitleTap } from "@/components/system/TitleTap";
 import { setTimeZone } from "@/lib/time";
 import { UserShell } from "@/components/layout/UserShell";
 import { PublicShell } from "@/components/layout/PublicShell";
-import { AdminShell } from "@/components/layout/AdminShell";
 import { BrandMark } from "@/components/brand/Brand";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,13 +38,10 @@ import {
   UPDATE_EVENT,
 } from "@/lib/pwa";
 import { isStaleModuleError, STALE_EVENT } from "@/lib/staleModule";
-import { SecurityStep } from "@/product/auth/SecurityStep";
-import { ConsentGate } from "@/product/legal/ConsentGate";
 import { isLegalPath } from "@/product/legal/links";
 import { isAccountPath } from "@/product/auth/accountPaths";
 import { isLimitedPath } from "@/product/membership/membership";
 import { isPriceAddress } from "@/components/layout/nav";
-import { LimitedAccess } from "@/product/membership/LimitedAccess";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
 import { eventCategory, withoutNoticeMark } from "@/lib/push";
 import { markTrouble } from "@/lib/feedback/session";
@@ -339,15 +336,38 @@ function Forbidden() {
   );
 }
 
-/**
- * Who sees what. The server decides access for every request; this decides only where
- * the reader is sent and which shell frames the page.
- */
 // The page of a reader who sees no prices is rare: its own fragment, not the start-up (bundle budget).
 const WellbeingPage = lazy(() =>
   import("@/product/wellbeing/WellbeingPage").then((m) => ({ default: m.WellbeingPage })),
 );
 
+// What most visits never show comes when it is its turn (UX-367): the console's frame, with its menu and its words, and what stands in
+// the way of a page once in a while - a step owed at sign-in, the consents, an account without a membership.
+const AdminShell = onDemand(
+  () => import("@/components/layout/AdminShell").then((m) => m.AdminShell),
+  <Splash />,
+);
+const SecurityStep = onDemand(
+  () => import("@/product/auth/SecurityStep").then((m) => m.SecurityStep),
+  <Splash />,
+);
+const ConsentGate = onDemand(
+  () => import("@/product/legal/ConsentGate").then((m) => m.ConsentGate),
+  <Splash />,
+);
+const LimitedAccess = onDemand(
+  () => import("@/product/membership/LimitedAccess").then((m) => m.LimitedAccess),
+  null,
+);
+
+const inConsole = (path: string): boolean => path === "/admin" || path.startsWith("/admin/");
+// a visit that begins in the console brings its frame at once, not after the session has answered
+if (typeof window !== "undefined" && inConsole(window.location.pathname)) bringAhead(AdminShell);
+
+/**
+ * Who sees what. The server decides access for every request; this decides only where
+ * the reader is sent and which shell frames the page.
+ */
 function Gate() {
   const auth = useAuth();
   // the language drawn, which is the reader's once its words are in (UX-360)
@@ -356,7 +376,7 @@ function Gate() {
   const location = useRouterState({ select: (s) => s.location });
   const path = location.pathname;
   const onLogin = path === "/login";
-  const onAdmin = path === "/admin" || path.startsWith("/admin/");
+  const onAdmin = inConsole(path);
   // The legal texts are public (plan UX, A4): anyone reads the terms before having an account.
   const onLegal = isLegalPath(path);
   // Activating an invitation, recovering a password, unlocking (plan UX, A7), leaving the weekly summary (B8): public,

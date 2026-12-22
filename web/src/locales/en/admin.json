@@ -568,8 +568,6 @@
     "shown": "Showing {shown} of {total}",
     "allLoaded": "The whole trail is loaded."
   },
-  "shadowToggle": "Evaluation mode (admin only)",
-  "shadowToggleHelp": "Shows the evaluation records, built from picks of models that have not beaten the market. Never what a USER sees.",
   "jobs": {
     "odds_capture": "Odds capture",
     "fixtures_sync": "Fixtures sync",
@@ -744,7 +742,6 @@
     }
   },
   "ui": {
-    "breadcrumb": "Breadcrumb",
     "pendingValidation": "Pending validation",
     "modelProbability": "Model probability",
     "model": "Model",
@@ -884,15 +881,6 @@
       "before": "before the end",
       "due": "at the end",
       "grace_end": "end of the grace"
-    },
-    "methods": {
-      "transfer": "Transfer",
-      "nequi": "Nequi",
-      "daviplata": "Daviplata",
-      "cash": "Cash",
-      "card": "Card (outside PrediGol)",
-      "paypal": "PayPal",
-      "other": "Other"
     },
     "inviteTrial": "Trial days",
     "inviteTrialDefault": "The default (FBI_TRIAL_DAYS)",

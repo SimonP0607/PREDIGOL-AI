@@ -9,15 +9,15 @@ import {
   adminGroupOf,
   adminHome,
   adminNav,
-  isActive,
   readFoldedAdminGroups,
   writeFoldedAdminGroups,
-  type NavItem,
-} from "./nav";
+} from "./adminNav";
+import { isActive, type NavItem } from "./nav";
 import { AccountMenu, PreviewBanner } from "./HeaderControls";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/primitives/StatusBadge";
-import { DataSourcesProvider, PageDataModeBadge } from "@/components/system/DataSources";
+import { DataSourcesProvider } from "@/components/system/DataSources";
+import { PageDataModeBadge } from "@/components/system/PageDataModeBadge";
 import { DATA_MODE, LIVE_ENABLED } from "@/lib/api/mode";
 import { live } from "@/lib/api/v1/queries";
 import { formatTime, zoneAbbrev } from "@/lib/time";
@@ -28,6 +28,9 @@ import {
   useEntitySearch,
 } from "@/components/system/CommandPalette";
 import { StatusBarSpace } from "@/components/layout/StatusBarSpace";
+import { addConsoleWords } from "@/admin/words";
+
+addConsoleWords();
 
 function AdminNavLink({
   item,

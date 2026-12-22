@@ -95,7 +95,7 @@ export function MembershipCard() {
                 {amountOf(p) ? (
                   <span className="numeric text-muted-foreground">
                     · {amountOf(p)}
-                    {p.method ? ` (${t(`admin.membership.methods.${p.method}`)})` : ""}
+                    {p.method ? ` (${t(`profile.membership.methods.${p.method}`)})` : ""}
                     {p.discount_percent
                       ? ` · ${t("profile.membership.discount.carried", { percent: p.discount_percent })}`
                       : ""}

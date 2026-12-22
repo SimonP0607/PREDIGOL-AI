@@ -19,6 +19,9 @@ import { AnalysisBlock } from "./AnalysisBlock";
 import { ProviderPredictionPanel } from "./ProviderPredictionPanel";
 import { MatchCaptures } from "./CapturesStrip";
 import { NewsDiagnosisPanel } from "./NewsDiagnosisPanel";
+import { addConsoleWords } from "@/admin/words";
+
+addConsoleWords();
 
 /** PrediGol Intelligence's evaluation view, once the match it belongs to is known (the page's own query, from its cache). */
 function IntelligenceAudit({ fixtureId }: { fixtureId: string }) {

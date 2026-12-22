@@ -14,7 +14,8 @@ import {
   WarningBanner,
 } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";
-import { DataStateBadge, PickStatusBadge, StatusBadge } from "@/components/primitives/StatusBadge";
+import { DataStateBadge, PickStatusBadge } from "@/components/primitives/StateBadges";
+import { StatusBadge } from "@/components/primitives/StatusBadge";
 import {
   EdgeIndicator,
   EVIndicator,

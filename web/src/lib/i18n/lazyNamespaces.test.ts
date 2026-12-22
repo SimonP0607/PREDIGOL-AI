@@ -19,14 +19,14 @@ function sources(dir: string): string[] {
 
 const first = new Set(
   [
-    ...readFileSync(join(SRC, "lib/i18n/catalogs.ts"), "utf8").matchAll(
-      /locales\/es\/(\w+)\.json/g,
-    ),
+    ...readFileSync(join(SRC, "lib/i18n/spanish.ts"), "utf8").matchAll(/locales\/es\/(\w+)\.json/g),
   ].map((m) => m[1] as string),
 );
+/** The console's words come with its frame, for all its pages at once: src/admin/consoleWords.test.ts checks that no reader asks for one. */
+const CONSOLE = "admin";
 const lazy = readdirSync(join(SRC, "locales/es"))
   .map((f) => f.replace(/\.json$/, ""))
-  .filter((namespace) => !first.has(namespace));
+  .filter((namespace) => !first.has(namespace) && namespace !== CONSOLE);
 
 const text = new Map(sources(SRC).map((path) => [path, readFileSync(path, "utf8")]));
 

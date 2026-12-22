@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { adminNav } from "@/components/layout/nav";
+import { adminNav } from "@/components/layout/adminNav";
 import { hasKey, setLocale, translate } from "@/lib/i18n";
 import {
   AI_VIEWS,

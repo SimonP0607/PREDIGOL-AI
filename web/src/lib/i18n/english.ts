@@ -1,5 +1,5 @@
 /**
- * The English of the first visit's namespaces (catalogs.ts has the Spanish): a chunk of its own, which only a reader who has the
+ * The English of the first visit's namespaces (spanish.ts has the Spanish): a chunk of its own, which only a reader who has the
  * product in English downloads (UX-360). The server imports it at its start (src/server.ts): it writes the head in both.
  */
 import admin from "@/locales/en/admin.json";

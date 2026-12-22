@@ -20,7 +20,7 @@ export function PageHeader({
       <div className="min-w-0">
         {breadcrumb?.length ? (
           <nav
-            aria-label={t("admin.ui.breadcrumb")}
+            aria-label={t("common.breadcrumb")}
             className="mb-1.5 flex items-center gap-1.5 text-caption"
           >
             {breadcrumb.map((c, i) => (
