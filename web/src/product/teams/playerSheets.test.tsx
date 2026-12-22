@@ -637,12 +637,71 @@ describe("UX-335 · lámina J02, «Temporada» with his shots", () => {
     expect(withSheet).toContain("grid-cols-4");
     const without = await renderPage(<PlayerPage playerId="4168" />, (c) => {
       seed(
-        sheet(THREE, { competition: { id: 2, name: "UEFA Champions League", country: "World" } }),
+        sheet(THREE, {
+          competition: { id: 2, name: "UEFA Champions League", country: "World" },
+          choices: [],
+        }),
       )(c);
       c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
     });
     expect(without).toContain('data-testid="player-season-figures"');
     expect(without).not.toContain(">tiros<");
+  });
+
+  test("while his sheets arrive, their figures keep their place, and a goalkeeper is not told his goals (UX-383)", async () => {
+    const waiting = (position: string, rating: string | null) =>
+      renderPage(<PlayerPage playerId="4168" />, (c) => {
+        seed(null)(c);
+        const row = { ...detail.seasons.data![0]!, goals: 0, avg_rating: rating };
+        const his = {
+          ...detail,
+          player: { ...detail.player, position },
+          seasons: { ...detail.seasons, data: [row] },
+          matches: {
+            status: "ok",
+            reason: null,
+            data: [
+              {
+                fixture_id: 3,
+                kickoff_at: "2026-12-14T15:00:00Z",
+                competition: "Premier League",
+                team: "Manchester City",
+                opponent: "Rival 3",
+                minutes: 90,
+                rating,
+                goals: 0,
+                assists: 0,
+                substitute: false,
+              },
+            ],
+          },
+        };
+        c.setQueryData(["v1", "player", "4168"], { status: "ok", data: his });
+      });
+    const labels = (html: string) =>
+      [...html.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]).slice(-8);
+    const forward = await waiting("F", "7.5");
+    expect(labels(forward)).toEqual([
+      "partidos",
+      "de titular",
+      "minutos",
+      "valoración",
+      "goles",
+      "asistencias",
+      "tiros",
+      "a puerta",
+    ]);
+    expect(forward).toContain('data-testid="player-form-coming"');
+    expect(forward).not.toContain('data-testid="player-form-chart"');
+    const keeper = await waiting("G", "6.9");
+    expect(labels(keeper).slice(4)).toEqual([
+      "paradas",
+      "encajados",
+      "% de paradas",
+      "porterías a cero",
+    ]);
+    expect(keeper).not.toContain(">goles<");
+    expect(labels(await waiting("F", null)).slice(-2)).toEqual(["goles", "asistencias"]);
   });
 });
 
