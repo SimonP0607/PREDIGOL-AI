@@ -150,6 +150,37 @@ def test_the_manifest_is_marked_verified_only_after_every_tier_is_there(sb: Sand
     )
 
 
+def _proof(sb: Sandbox) -> dict:
+    return json.loads((sb.state / "offsite.json").read_text())
+
+
+def test_the_proof_of_the_copy_is_kept_apart_from_the_dump(sb: Sandbox) -> None:
+    """SEG-013: the monitor, the storage report, pitr-enable.sh and prune.sh ask "is there a copy off the server, and how old?". The dump's own
+    manifest cannot answer once the dump has rotated out."""
+    assert _backup(sb, SUNDAY, RCLONE_STUB_LOCKED=LOCKS).returncode == 0
+    manifest = _manifest(sb, "20261025T041900Z")
+    assert _proof(sb) == {
+        "dump": "predigol-20261025T041900Z",
+        **manifest["offsite"],
+        "dump_sha256": manifest["sha256"],
+        "alembic_revision": manifest["alembic_revision"],
+    }
+    assert _proof(sb)["verified_at"].endswith("Z") and _proof(sb)["tiers"] == ["daily", "weekly"]
+
+
+def test_a_day_of_deploys_rotates_the_timers_dump_out_and_the_proof_stays(sb: Sandbox) -> None:
+    """Regression (18-22 Dec 2026, the server's own settings since the 18th): two or three deploys were enough."""
+    sb.set_env(BACKUP_KEEP_DAILY="2", BACKUP_KEEP_WEEKLY="1")
+    assert _backup(sb, SUNDAY, RCLONE_STUB_LOCKED=LOCKS).returncode == 0
+    proof = _proof(sb)
+    for hour, label in ((8, "auto-91ae838"), (11, "auto-8fb5aad"), (13, "auto-8a34118")):
+        result = _backup(sb, f"2026-10-25 {hour:02d}:00:00 UTC", "--label", label, RCLONE_STUB_LOCKED=LOCKS)
+        assert result.returncode == 0, result.stdout + result.stderr
+    left = sorted(p.stem for p in sb.backups.glob("predigol-*.json"))
+    assert left == ["predigol-20261025T110000Z-auto-8fb5aad", "predigol-20261025T130000Z-auto-8a34118"]
+    assert _proof(sb) == proof, "a deploy's dump neither has a proof nor takes away the timer's"
+
+
 def test_nothing_in_a_backup_ever_deletes_anything_off_the_server(sb: Sandbox) -> None:
     old = sb.bucket / "dumps" / "daily"
     old.mkdir(parents=True)
@@ -188,6 +219,7 @@ def test_an_upload_that_arrives_short_fails_the_backup_and_leaves_no_verified_ma
         "the encrypted copy is removed on failure too"
     )
     assert not list(sb.backups.glob("*.json.up"))
+    assert not list(sb.state.glob("offsite.json*")), "nothing says that a copy nobody checked is there"
 
 
 def test_the_sunday_copy_proves_the_locks_and_a_failing_proof_never_fails_the_backup(

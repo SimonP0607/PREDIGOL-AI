@@ -53,7 +53,7 @@ NAME="predigol-${STAMP}${LABEL}"
 PARTIAL="$DB_BACKUPS/$NAME.dump.partial"
 AGE_FILE="$DB_BACKUPS/$NAME.dump.age"
 # The encrypted copy is removed on failure too: it is as big as the dump and would otherwise stay until the next disk cleanup.
-trap 'rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new"; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; notify "la copia diaria de la base FALLÓ ($NAME)"' ERR
+trap 'rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new" "$STATE/offsite.json.new"; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; notify "la copia diaria de la base FALLÓ ($NAME)"' ERR
 
 ping_hc "${HC_PING_BACKUP:-}" start
 log "backup $NAME: counting, dumping"
@@ -130,6 +130,9 @@ elif (( offsite )); then
   # Only now, with every tier in place and its size checked, is the copy "verified" - rotate-dumps.sh looks for this mark.
   jq --arg at "$(date -u +%FT%TZ)" '.offsite.verified_at = $at' "$DB_BACKUPS/$NAME.json.up" > "$DB_BACKUPS/$NAME.json.new"
   mv "$DB_BACKUPS/$NAME.json.new" "$DB_BACKUPS/$NAME.json"
+  # The proof outlives the dump (SEG-013): this manifest rotates out with it, state/offsite.json stays until the next copy replaces it.
+  jq '{dump: .name} + .offsite + {dump_sha256: .sha256, alembic_revision}' "$DB_BACKUPS/$NAME.json" > "$STATE/offsite.json.new"
+  mv "$STATE/offsite.json.new" "$STATE/offsite.json"
   rm -f "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up"
 else
   log "NOTE: no off-server copy configured (BACKUP_RCLONE_REMOTE + BACKUP_AGE_RECIPIENT): this dump exists only here"

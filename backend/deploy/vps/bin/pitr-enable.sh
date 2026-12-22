@@ -12,8 +12,8 @@
 #
 # What it does, stopping at the first failure and changing nothing before its checks pass:
 #   1. refuses to run during a deploy, while a match is in play (PITR_ALLOW_LIVE=<reason> overrides, and is logged), without a
-#      verified copy of the newest dump off the server (the net under this restart), without PITR_CIPHER_PASS (it is generated
-#      once and kept in the owner's password manager: this script never makes one) or with PITR already on;
+#      copy of the database verified off the server in the last 26 h (the net under this restart), without PITR_CIPHER_PASS (it is
+#      generated once and kept in the owner's password manager: this script never makes one) or with PITR already on;
 #   2. proves the PITR token: writes, reads back byte for byte and deletes an object under pitr/ (--check-only stops here);
 #   3. sets PITR_S3_* in predigol.env (the previous file kept as predigol.env.before-pitr-<stamp>; nothing is printed);
 #   4. recreates the PostgreSQL container, ONCE (about a minute: the API and the worker reconnect by themselves), and waits for
@@ -118,10 +118,9 @@ if (( playing > 0 )); then
   if [[ -n "${PITR_ALLOW_LIVE:-}" ]]; then log "pitr-enable: $playing match(es) in play - going on because PITR_ALLOW_LIVE says: $PITR_ALLOW_LIVE"
   else log "pitr-enable: $playing match(es) in play; the restart waits (PITR_ALLOW_LIVE=<reason> to override)"; exit 1; fi
 fi
-newest="$(ls -t "$DB_BACKUPS"/predigol-*.json 2> /dev/null | head -n 1 || true)"
-verified="$(jq -r '.offsite.verified_at // empty' "$newest" 2> /dev/null || true)"
+verified="$(offsite_verified_at)"  # (the newest local dump is usually a deploy's, which never leaves the server: SEG-005, SEG-013)
 if [[ -z "$verified" ]] || (( $(date +%s) - $(date -d "$verified" +%s 2> /dev/null || echo 0) > 26 * 3600 )); then
-  log "pitr-enable: refused - the newest dump has no verified copy off the server from the last 26 h (bin/backup.sh first)"; exit 1
+  log "pitr-enable: refused - no verified copy off the server from the last 26 h (bin/backup.sh first)"; exit 1
 fi
 free_gb=$(( $(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
 (( free_gb >= ${PITR_ENABLE_MIN_FREE_GB:-20} )) || { log "pitr-enable: only $free_gb GB free on $PREDIGOL_DATA"; exit 1; }

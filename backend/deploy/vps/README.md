@@ -259,7 +259,7 @@ la copia `pre-deploy`).
 | Capa | Qué | Retención |
 |---|---|---|
 | PITR (pgBackRest → R2) | WAL continuo (máx. 5 min de retraso) + completa semanal y diferencial diaria, cifrado AES-256 | 4 completas (≈ 4 semanas) |
-| Volcado diario | `pg_dump` leído entero, sha256, recuentos; fuera cifrado con `age` | servidor: 3 días + 2 semanas; R2: 14 días, 8 domingos, 12 primeros de mes (los caduca el cubo, no el servidor) |
+| Volcado diario | `pg_dump` leído entero, sha256, recuentos; fuera cifrado con `age` | servidor: 3 días + 2 semanas por omisión (en producción 2 + 1 desde el 18-dic-2026, con la copia en R2 comprobada); R2: 14 días, 8 domingos, 12 primeros de mes (los caduca el cubo, no el servidor) |
 | RAW | `rclone copy --immutable`: solo añade, nunca modifica ni borra fuera | indefinida |
 
 Pruebas automáticas: el volcado se restaura cada lunes en un PostgreSQL sin red; el PITR se verifica cada miércoles y
@@ -283,9 +283,10 @@ que borran después. Las pone el dueño (quitarlas exige un token de administrac
 
 `bin/offsite-tiers.sh` decide los niveles de un volcado solo por su nombre. `backup.sh` cifra con la clave **pública**
 `age`, sube a cada nivel, comprueba el tamaño allí y solo entonces marca la copia como verificada
-(`offsite.verified_at` en su `.json`); **nunca borra nada fuera** (el candado lo rechazaría) y avisa si encuentra una copia
-mucho más vieja que su nivel (falta la regla de caducidad). El `.json` que viaja con el volcado lleva el sha256 del fichero
-cifrado: quien lo baja lo prueba antes de descifrar.
+(`offsite.verified_at` en su `.json`, y `state/offsite.json`, que es la prueba que queda cuando el volcado rota: con varios
+despliegues al día, el del temporizador sale del disco en unas horas, SEG-013); **nunca borra nada fuera** (el candado lo
+rechazaría) y avisa si encuentra una copia mucho más vieja que su nivel (falta la regla de caducidad). El `.json` que viaja
+con el volcado lleva el sha256 del fichero cifrado: quien lo baja lo prueba antes de descifrar.
 
 En el servidor, un volcado cuya copia nunca se verificó se conserva aunque las reglas de rotación lo soltarían (puede ser el
 único), pero solo mientras ningún volcado **más nuevo** haya llegado al cubo y solo los `BACKUP_KEEP_UNVERIFIED` (6) más
