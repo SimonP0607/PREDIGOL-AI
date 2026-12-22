@@ -49,6 +49,23 @@ tournaments:
         teams: 64
         groups: 16
         group_size: 4
+        group_names:  # IA-514: the draw's name of each group, by one of its clubs
+          "Group North - Group A": 1360  # Accrington Stanley
+          "Group North - Group B": 61  # Wigan
+          "Group North - Group C": 1343  # Bradford City
+          "Group North - Group D": 1345  # Chesterfield
+          "Group North - Group E": 4686  # Stockport County
+          "Group North - Group F": 1376  # Notts County
+          "Group North - Group G": 1336  # Fleetwood Town
+          "Group North - Group H": 37  # Huddersfield
+          "Group South - Group A": 1338  # Oxford United
+          "Group South - Group B": 1368  # Stevenage
+          "Group South - Group C": 1358  # Wycombe
+          "Group South - Group D": 1359  # Luton
+          "Group South - Group E": 1357  # Plymouth
+          "Group South - Group F": 1369  # Barnet
+          "Group South - Group G": 1370  # Cambridge United
+          "Group South - Group H": 1348  # Milton Keynes Dons
         schedule: single_round_robin
         matches_per_team: 3
         ranking:

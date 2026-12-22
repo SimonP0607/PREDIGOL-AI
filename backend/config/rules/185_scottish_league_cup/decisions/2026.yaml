@@ -1,0 +1,16 @@
+# A result decided off the pitch, Scottish League Cup (Premier Sports Cup) 2026/27 (provider league 185, season 2026) - IA-514. The provider
+# keeps the score of the match; the group's table counts the one the SPFL recorded.
+schema: competition-decisions/1
+league_id: 185
+season: 2026
+decisions:
+  - fixture: 1548138
+    round: Group Stage
+    home: 1387
+    away: 6766
+    kind: result_changed
+    result: {home: 3, away: 0}
+    stored: {home: 2, away: 0}
+    evidence: >-
+      Ayr United v Edinburgh City, group G, 18-jul-2026, won 2-0: «will be recorded as a 3-0 victory for Ayr United», an ineligible player of
+      Edinburgh City (SPFL statement of 22-jul-2026, https://spfl.co.uk/news/spfl-statement-premier-sports-cup-md3). Only the goals change.

@@ -1,0 +1,19 @@
+# A result decided off the pitch, SPFL Challenge Cup (KDM Evolution Trophy) 2026/27 (provider league 182, season 2026) - IA-514. The provider
+# keeps the score of the match; the league's table counts the one the SPFL recorded.
+schema: competition-decisions/1
+league_id: 182
+season: 2026
+decisions:
+  - fixture: 1593616
+    round: Group Stage - 5
+    home: 7436
+    away: 6783
+    kind: awarded
+    result: {home: 3, away: 0}
+    stored: {home: 2, away: 4}
+    evidence: >-
+      Cumbernauld Colts v St Mirren B, 26-sep-2026, won 4-2 by St Mirren B: «will be recorded as a 3-0 victory for Cumbernauld Colts», an
+      ineligible player (SPFL statement of 6-oct-2026, https://spfl.co.uk/news/spfl-statement-kdm-evolution-trophy-md5). With it the 40
+      clubs of the league phase have the points and the goal difference of the table published
+      (https://globalsportsarchive.com/en/soccer/competition/kdm-evolution-trophy-2026-2027/80080); without it, St Mirren B 12 and
+      Cumbernauld Colts 5 instead of 9 and 8.
