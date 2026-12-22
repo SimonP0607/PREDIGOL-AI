@@ -62,8 +62,9 @@ class MatchEvent(Contract):
 
 
 class MatchPlayerSeason(Contract):
-    """The provider's season aggregate of a player for this match's team in this competition (labelled as the
-    provider's). ``team_matches``: the team's finished matches in it before kick-off, to read the share."""
+    """The season of a player for this match's team in this competition, counted from its matches as his own page counts it (UX-384);
+    where too few of them tell who played, the provider's aggregate. ``team_matches``: the team's finished matches in it, to read the
+    share. ``observed_at``: the last match counted, or when the provider's aggregate was read."""
 
     appearances: int | None
     lineups: int | None = Field(description="Matches started.")

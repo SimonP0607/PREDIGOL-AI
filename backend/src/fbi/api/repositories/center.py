@@ -53,6 +53,13 @@ SELECT s.provider_player_id, s.provider_team_id, s.appearances, s.lineups, s.min
 """The provider's season aggregate of each player of the match, for the team he plays for here, in this competition
 (REVIEW point 7: who is missing, and how much he plays)."""
 
+TEAM_SEASON_MATCHES = """
+SELECT f.id, f.kickoff_at, CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END AS side
+  FROM core.fixtures f
+ WHERE f.competition_season_id = %(cs)s AND f.status_group = 'finished' AND (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
+"""
+"""A team's finished matches of a competition season, each with its side (UX-384)."""
+
 TEAM_PLAYED = """
 SELECT count(*) FILTER (WHERE f.home_team_id = %(home)s OR f.away_team_id = %(home)s) AS home,
        count(*) FILTER (WHERE f.home_team_id = %(away)s OR f.away_team_id = %(away)s) AS away
