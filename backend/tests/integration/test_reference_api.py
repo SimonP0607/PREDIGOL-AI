@@ -233,3 +233,47 @@ def test_each_list_is_its_own_last_read_and_counts_the_unrated_matches_of_this_s
                      "topassists": [(1, "Reinaldo", 1, 2)]}
     sources = {x.kind: (x.provenance.payload_hash, x.provenance.observed_at) for x in data.leaders.data}
     assert sources == {"topscorers": ("ux361-s1", T0 + timedelta(days=3)), "topassists": ("ux361-a", T0)}
+
+
+def test_the_scorers_are_counted_from_the_matches_and_not_from_the_provider_s_list(db: psycopg.Connection, seed: Seed) -> None:
+    """IA-503: the provider counts the matches it made a sheet of; the page, every match whose goals give its score."""
+    for pid, name in ((9650, "F. Montero"), (44850, "M. Manotas"), (777, "S. Lora")):
+        db.execute("INSERT INTO core.players (provider_player_id, name) VALUES (%s, %s)", (pid, name))
+    fixtures = [seed.fixture_id]
+    for n in range(3):
+        row = db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, "
+                         "status_group, status_short) VALUES (%s, %s, %s, %s, now() - make_interval(days => %s), 'finished', 'FT') RETURNING id",
+                         (9100 + n, seed.season_id, seed.home_team_id, seed.away_team_id, 30 - n)).fetchone()
+        assert row is not None
+        fixtures.append(int(row[0]))
+    goals: dict[int, list[tuple[str, int | None, str, str]]] = {
+        fixtures[1]: [("home", 9650, "F. Montero", "Penalty"), ("home", 9650, "F. Montero", "Normal Goal")],
+        fixtures[2]: [("away", 44850, "M. Manotas", "Normal Goal"), ("home", None, "Rival", "Own Goal")],
+        fixtures[3]: [("home", 777, "S. Lora", "Normal Goal"), ("home", 778, "S. Lora", "Normal Goal")]}
+    db.execute("DELETE FROM core.fixture_results WHERE fixture_id = %s", (seed.fixture_id,))
+    for fixture, lines in goals.items():
+        home = sum(side == "home" for side, *_ in lines)
+        db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away) VALUES (%s, %s, %s)", (fixture, home, len(lines) - home))
+        for seq, (side, man, name, detail) in enumerate(lines):
+            db.execute("INSERT INTO core.fixture_events (fixture_id, source, seq, minute, team_side, provider_player_id, player_name, event_type, "
+                       "detail, payload_hash, fetched_at) VALUES (%s, 'api-football', %s, 10, %s, %s, %s, 'Goal', %s, %s, now())",
+                       (fixture, seq, side, man, name, detail, seed.payload_hash))
+        db.execute("INSERT INTO core.fixture_events (fixture_id, source, seq, minute, team_side, provider_player_id, player_name, event_type, detail, "
+                   "payload_hash, fetched_at) VALUES (%s, 'api-football', 9, 60, 'home', 9650, 'F. Montero', 'Card', 'Yellow Card', %s, now())",
+                   (fixture, seed.payload_hash))
+    payload(db, seed, "ia503")
+    target = ref.Target("k", {"league": 39, "season": 2025}, timedelta(days=1), {"cs_id": seed.season_id, "list": "topscorers"})
+    ref.apply_leaders(db, target, {"response": [
+        {"player": {"id": pid, "name": name}, "statistics": [{"team": {"id": 33}, "league": {"id": 39, "season": 2025}, "goals": {"total": n},
+                                                              "games": {"appearences": 9, "minutes": 800, "rating": "7.1"}}]}
+        for pid, name, n in ((44850, "M. Manotas", 1), (9650, "F. Montero", 1))]}, "ia503", T0)
+    data = center.competition_reference(db, seed.competition_id, season=2025).data
+    assert data is not None
+    lists = {x.kind: x for x in data.leaders.data}
+    assert set(lists) == {"topscorers", "topyellowcards"}, "no assist and no dismissal in these matches: no list of them"
+    top = lists["topscorers"]
+    assert [(r.rank, r.name, r.goals, r.penalties_scored, r.minutes) for r in top.rows] == [
+        (1, "S. Lora", 2, 0, None), (1, "F. Montero", 2, 1, None), (3, "M. Manotas", 1, 0, 800)]
+    assert (top.matches, top.unnamed, top.provenance.normalizer_version, top.provenance.payload_hash) == (3, 0, "season-leaders-v1", None)
+    assert top.rows[0].provider_player_id == 777 and top.rows[1].team_id == seed.home_team_id and top.rows[1].assists is None
+    assert [(r.name, r.yellow_cards) for r in lists["topyellowcards"].rows] == [("F. Montero", 3)]

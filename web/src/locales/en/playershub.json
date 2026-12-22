@@ -41,9 +41,9 @@
     },
     "ties": "Equal values share a place.",
     "per90Rule": "«Per 90 minutes» and the rating only count players with {n} minutes or more.",
-    "providerOnly": "Goals, assists and yellow cards are the provider's lists: total only.",
+    "providerOnly": "Goals, assists and yellow cards are for the whole season: total only.",
     "none": "This competition does not publish player statistics this season.",
-    "noneMore": "You see the goals, assists and yellow cards the provider gives; what does not arrive is never shown as 0.",
+    "noneMore": "You see the goals, assists and yellow cards of the matches; what does not arrive is never shown as 0.",
     "empty": "No leaders in this competition yet."
   },
   "squad": {

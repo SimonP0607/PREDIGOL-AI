@@ -647,6 +647,10 @@ export interface LeaderList {
   kind: LeaderListName;
   rows: Leader[];
   provenance: Provenance;
+  /** The matches of the season the list is counted from (IA-503); null: the provider's own list. */
+  matches?: number | null;
+  /** In the scorers counted from the matches: the goals nobody is named for. */
+  unnamed?: number | null;
 }
 
 export interface SeasonRound {
