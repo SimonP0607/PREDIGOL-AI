@@ -22,7 +22,15 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "20m", max-file: "5" }
 
+# SEG-015: the most a program inside one of these containers may do. The application runs as uid 1000 and uses no kernel capability, so none is
+# left within reach (cap_drop) and no setuid file can hand one back (no-new-privileges). Caddy, root inside its container, keeps the only one it
+# needs: to listen on 80 and 443. PostgreSQL stays as Docker starts it: its entrypoint begins as root to own its folder and change user.
+x-confined: &confined
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 x-backend: &backend
+  <<: *confined
   image: predigol-backend:${PREDIGOL_VERSION:-local}
   # A real PID 1 (tini) reaps whatever a child leaves behind.
   init: true
@@ -156,6 +164,7 @@ services:
   api:
     <<: *backend
     container_name: predigol-api
+    networks: [default, front]
     # Behind Caddy: the client's address comes from X-Forwarded-For, which Caddy always sets itself (from
     # CF-Connecting-IP when Cloudflare proxies). The API is not published, so only Caddy can reach it.
     command: ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2",
@@ -275,8 +284,10 @@ services:
     cpus: ${EXPERIMENTS_CPUS:-1}
 
   web:
+    <<: *confined
     image: predigol-web:${PREDIGOL_WEB_VERSION:-local}
     container_name: predigol-web
+    networks: [front]
     build:
       context: ${PREDIGOL_WEB_SRC:-/opt/predigol/web}
       args:
@@ -291,8 +302,11 @@ services:
     logging: *logging
 
   caddy:
-    image: caddy:2-alpine
+    <<: *confined
+    cap_add: [NET_BIND_SERVICE]
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     container_name: predigol-caddy
+    networks: [front]
     restart: unless-stopped
     depends_on: [api, web]
     ports:
@@ -317,3 +331,8 @@ services:
     mem_limit: ${CADDY_MEM_LIMIT:-256m}
     cpus: ${CADDY_CPUS:-1}
     logging: *logging
+
+# SEG-015: of the other containers, the two that take the Internet's requests - Caddy and the web app - reach the API alone. PostgreSQL stays on
+# `default` with the API, the worker, the messenger and the one-off commands: from `front` nobody can even open a connection to it.
+networks:
+  front: {}
