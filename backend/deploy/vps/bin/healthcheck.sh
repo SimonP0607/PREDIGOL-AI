@@ -94,10 +94,27 @@ if [[ "$playing" =~ ^[0-9]+$ ]] && (( playing > 0 )); then
   else say "ok   in-play capture ${age}s ago ($playing in play)"; fi
 fi
 
-# 5. Disk.
-used="$(df -P "$PREDIGOL_DATA" | awk 'NR==2 {gsub("%",""); print $5}')"
-if (( used >= 92 )); then problem "disk ${used}% used"; elif (( used >= 85 )); then warning "disk ${used}% used"; else say "ok   disk ${used}%"; fi
-if (( used >= 90 )); then alert_set disk.usage SEV1 "el disco está al ${used} %"; elif (( used >= 80 )); then alert_set disk.usage SEV2 "el disco está al ${used} %"; fi
+# 5. Disk. A restore test holds the whole database once more for about an hour and takes it away when it ends: that is told apart, so that a deploy does not send the
+#    owner an alarm about a disk that is fine (SEG-024: three of them on 22 Dec 2026). The 90 % looks at everything: there PostgreSQL is close to stopping, whoever fills it.
+restore_tests_kb() {
+  local box dir kb total=0
+  for box in predigol-restore-test predigol-pitr-test; do
+    dir="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Source}}{{end}}{{end}}' "$box" 2> /dev/null || true)"
+    [[ -n "$dir" ]] || continue
+    kb="$(du -skx "$dir" 2> /dev/null | cut -f1 || true)"   # (files come and go while it restores)
+    total=$(( total + ${kb:-0} ))
+  done
+  echo "$total"
+}
+read -r size_kb used_kb avail_kb used < <(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {gsub("%",""); print $2, $3, $4, $5}')
+passing_kb="$(restore_tests_kb)"
+steady_kb=$(( used_kb - passing_kb )); steady=$used aside=""
+if (( passing_kb > 0 )); then
+  steady=$(( (steady_kb * 100 + used_kb + avail_kb - 1) / (used_kb + avail_kb) ))   # as df counts it, rounded up
+  aside=" (${steady}% without the restore test that is running)"
+fi
+if (( used >= 92 )); then problem "disk ${used}% used$aside"; elif (( steady >= 85 )); then warning "disk ${used}% used$aside"; else say "ok   disk ${used}%$aside"; fi
+if (( used >= 90 )); then alert_set disk.usage SEV1 "el disco está al ${used} %"; elif (( steady >= 80 )); then alert_set disk.usage SEV2 "el disco está al ${steady} %"; fi
 
 # 6. Backups: a dump younger than 26 h, and a restore test that passed within 8 days.
 newest="$(find "$DB_BACKUPS" -maxdepth 1 -name 'predigol-*.json' -printf '%T@\n' | sort -nr | head -n 1)"
@@ -264,15 +281,14 @@ if [[ -r "$ACCESS" ]]; then
   fi
 fi
 
-# 12. Disk forecast: one sample a day; warn when 90% is under 30 days away at the last week's pace.
+# 12. Disk forecast: one sample a day; warn when 90% is under 30 days away at the last week's pace. Without what a restore test has there now (5).
 today="$(date -u +%F)"
-used_kb="$(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {print $3}')"; size_kb="$(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {print $2}')"
-grep -q "^$today " "$STATE/disk.history" 2> /dev/null || echo "$today $used_kb" >> "$STATE/disk.history"
+grep -q "^$today " "$STATE/disk.history" 2> /dev/null || echo "$today $steady_kb" >> "$STATE/disk.history"
 if (( $(wc -l < "$STATE/disk.history") >= 8 )); then
   read -r d0 u0 < <(tail -n 8 "$STATE/disk.history" | head -n 1)
-  per_day=$(( (used_kb - u0) / 7 ))
+  per_day=$(( (steady_kb - u0) / 7 ))
   if (( per_day > 0 )); then
-    days_left=$(( (size_kb * 9 / 10 - used_kb) / per_day ))
+    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day ))
     if (( days_left < 30 )); then warning "disk at 90% in about $days_left days (+$(( per_day / 1024 )) MB/day since $d0)"
     else say "ok   disk 90% in about $days_left days"; fi
     if (( days_left < 14 )); then alert_set disk.forecast SEV2 "al ritmo actual el disco llega al 90 % en unos $days_left días (+$(( per_day / 1024 )) MB/día)"; fi

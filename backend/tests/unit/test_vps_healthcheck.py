@@ -447,3 +447,66 @@ def test_the_502_of_a_deploy_are_not_a_problem_but_the_same_errors_later_are(
     sb: Sandbox, errors: int, deploy_ago: float | None, rollback: bool, expected: list[str]
 ) -> None:
     assert _errors_verdict(sb, errors, deploy_ago, rollback) == expected
+
+
+# ---- the disk -----------------------------------------------------------------------------------------------------------------
+# SEG-024: a restore test holds the whole database once more for about an hour. Every deploy has one, and on 22 Dec 2026 the owner got three alarms (one "the disk is at
+# 80 %", two "it reaches 90 % in 8 days") about a disk that was at half.
+
+GB = 1024 * 1024
+SIZE = 200 * GB
+
+
+def _disk_verdict(sb: Sandbox, tmp_path: Path, *, used: int, restoring: int = 0, box: str = "predigol-restore-test", history: list[int] | None = None) -> list[str]:
+    """Sections 5 and 12 of healthcheck.sh, with a disk of 200 GB that has `used` GB taken, `restoring` of them by a restore test."""
+    percent = -(-used * 100 // 200)
+    stubs = tmp_path / "disk-stubs"
+    stubs.mkdir(exist_ok=True)
+    (stubs / "df").write_text(
+        f"#!/usr/bin/env bash\necho 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/sda1 {SIZE} {used * GB} {SIZE - used * GB} {percent}% /'\n")
+    (stubs / "du").write_text(f"#!/usr/bin/env bash\n[[ \"$*\" == '-skx /volumes/restoring' ]] && echo '{restoring * GB}\t/volumes/restoring'\n")
+    (stubs / "docker").write_text(
+        f'#!/usr/bin/env bash\nif [[ {restoring} -gt 0 && "$1" == inspect && "${{!#}}" == {box} ]]; then echo /volumes/restoring; else echo "no such object" >&2; exit 1; fi\n')
+    for stub in stubs.iterdir():
+        stub.chmod(0o755)
+    sb.state.mkdir(parents=True, exist_ok=True)
+    kept = sb.state / "disk.history"
+    if history is not None:
+        days = [(datetime.now(UTC) - timedelta(days=len(history) - i)).strftime("%Y-%m-%d") for i in range(len(history))]
+        kept.write_text("".join(f"{day} {gb * GB}\n" for day, gb in zip(days, history, strict=True)))
+    text = SCRIPT.read_text(encoding="utf-8")
+    block = (text[text.index("# 5. Disk.") : text.index("# 6. Backups: a dump younger")]
+             + text[text.index("# 12. Disk forecast") : text.index("# 13. What the plan of section 20 adds")])
+    harness = (
+        f"set -Euo pipefail\n. {BIN / 'lib.sh'}\n"
+        'say() { echo "ok:      $*"; }\nproblem() { echo "PROBLEM: $*"; }\nwarning() { echo "warning: $*"; }\n'
+        'alert_set() { echo "ALERT:   $1 $2 $3"; }\n' + block
+    )
+    env = sb.env()
+    env["PATH"] = f"{stubs}:{env['PATH']}"
+    result = subprocess.run(["bash", "-c", harness], env=env, capture_output=True, text=True, check=False, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return result.stdout.splitlines()
+
+
+@needs_tools
+@pytest.mark.parametrize("box", ["predigol-restore-test", "predigol-pitr-test"])
+def test_a_restore_test_in_progress_is_not_a_full_disk_nor_a_disk_that_grows(sb: Sandbox, tmp_path: Path, box: str) -> None:
+    lines = _disk_verdict(sb, tmp_path, used=165, restoring=57, box=box, history=[101, 102, 103, 104, 105, 106, 107])
+    assert _alerts(lines) == []
+    assert _says(lines, "ok:", "disk 83% (54% without the restore test that is running)")
+    assert (sb.state / "disk.history").read_text().splitlines()[-1].endswith(f" {108 * GB}"), "nor does the day's sample carry it"
+
+
+@needs_tools
+def test_without_a_restore_test_the_same_disk_is_told(sb: Sandbox, tmp_path: Path) -> None:
+    lines = _disk_verdict(sb, tmp_path, used=165, history=[101, 102, 103, 104, 105, 106, 107])
+    assert _alerts(lines) == ["disk.usage SEV2 el disco está al 83 %", "disk.forecast SEV2 al ritmo actual el disco llega al 90 % en unos 1 días (+9362 MB/día)"]
+
+
+@needs_tools
+def test_a_disk_that_is_close_to_full_wakes_the_owner_up_whoever_fills_it(sb: Sandbox, tmp_path: Path) -> None:
+    lines = _disk_verdict(sb, tmp_path, used=182, restoring=57)
+    assert _alerts(lines) == ["disk.usage SEV1 el disco está al 91 %"]
+    lines = _disk_verdict(sb, tmp_path, used=186, restoring=57)
+    assert _says(lines, "PROBLEM", "disk 93% used (65% without the restore test that is running)")
