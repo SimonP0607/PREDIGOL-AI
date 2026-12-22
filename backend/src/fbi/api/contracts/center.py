@@ -101,6 +101,9 @@ class TeamLineup(Contract):
 
 
 class PlayerLine(Contract):
+    """What a player did in the match, from the provider's player statistics. A counter it left empty on a sheet with player
+    statistics is the 0 it is (``fbi.api.services.player_lines``, the rule of BE-125); null is «not measured»."""
+
     provider_player_id: int
     player_id: int | None
     side: Side
@@ -126,6 +129,12 @@ class PlayerLine(Contract):
     penalties_won: int | None = None
     penalties_committed: int | None = None
     penalties_saved: int | None = None
+    duels_total: int | None = None
+    duels_won: int | None = None
+    dribbles_attempts: int | None = None
+    dribbles_success: int | None = None
+    fouls_drawn: int | None = None
+    goals_conceded: int | None = None
 
 
 class MatchFacts(Contract):

@@ -36,6 +36,7 @@ import {
   type FormItem,
   type ProfileTab,
 } from "./model";
+import { matchday, matchHead } from "./matchHead";
 import { phaseTable, stageLabel } from "./phaseTable";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
@@ -58,7 +59,7 @@ function Block({
   testId?: string;
 }) {
   return (
-    <Card className="space-y-3 p-4 sm:p-5" data-testid={testId}>
+    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
       <h2 className="flex items-center gap-2 text-subheading">
         {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
         {title}
@@ -101,29 +102,31 @@ function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
     <Link
       to="/matches/$fixtureId"
       params={{ fixtureId: String(m.id) }}
-      className="flex min-h-12 items-center gap-3 py-2 hover:text-primary"
+      className="flex min-h-12 items-center gap-2 py-2 hover:text-primary sm:gap-3"
       data-testid="profile-match"
     >
-      <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
+      {/* on a phone the hour goes under the day: a long name keeps its words whole (UX-346) */}
+      <span className="numeric w-[4.5rem] shrink-0 text-caption text-muted-foreground sm:w-24">
         {formatKickoff(m.kickoff_at)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="text-caption font-normal text-subtle-foreground">
+          <span className="shrink-0 text-caption font-normal text-subtle-foreground">
             {home ? t("profiles.vsHome") : t("profiles.vsAway")}
           </span>
-          <TeamName name={rival.name} logo={rival.logo_url} size={18} />
+          <TeamName name={rival.name} logo={rival.logo_url} size={18} wrap />
         </span>
-        <span className="block truncate text-caption text-muted-foreground">
-          {m.competition.name}
-        </span>
+        <span className="block text-caption text-muted-foreground">{m.competition.name}</span>
       </span>
       {m.score ? (
         <span className="numeric shrink-0 text-sm font-semibold">
           {home ? `${m.score.home}–${m.score.away}` : `${m.score.away}–${m.score.home}`}
         </span>
       ) : null}
-      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+      <ChevronRight
+        aria-hidden
+        className={cn("h-4 w-4 shrink-0 text-subtle-foreground", m.score && "hidden sm:block")}
+      />
     </Link>
   );
 }
@@ -180,15 +183,13 @@ function NextMatch({
       : rel === "tomorrow"
         ? tt("teamtable.tomorrow")
         : formatDate(m.kickoff_at);
-  const stage = m.round ? stageLabel(m.round.replace(/ - \d+$/, ""), getLocale() === "es") : null;
-  const head = [m.competition.name, stage, matchday(m.round)].filter(Boolean).join(" · ");
   const home = m.home.id === teamId;
   return (
     <div className="space-y-3" data-testid="profile-next-card">
       <div className="surface-pitch relative overflow-hidden rounded-feature p-4 sm:p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 space-y-2.5">
-            <p className="text-caption text-muted-foreground">{head}</p>
+            <p className="text-caption text-muted-foreground">{matchHead(m)}</p>
             {[m.home, m.away].map((side) => (
               <div
                 key={side.id}
@@ -293,12 +294,6 @@ function FormRows({ items }: { items: FormItem[] }) {
   );
 }
 
-/** «fecha 5» from the provider's round («Clausura - Quadrangular - 5»), as lámina 11 writes each result. */
-function matchday(round: string | null): string | null {
-  const n = round?.match(/ - (\d+)$/)?.[1];
-  return n ? tt("teamtable.matchday", { n }) : null;
-}
-
 /** Lámina 11: under the club's name, where it stands now - the current phase's table, never the season's first one. */
 function StandingLine({ detail }: { detail: TeamDetail }) {
   const competition = tableCompetition(detail);
@@ -324,6 +319,9 @@ function StandingLine({ detail }: { detail: TeamDetail }) {
     </p>
   );
 }
+
+/** Won, drawn and lost: where the card has room for them, whatever the window (UX-346). */
+const WIDE_CARD = "hidden @[22rem]:table-cell";
 
 export function TableExcerpt({
   competitionId,
@@ -384,7 +382,7 @@ export function TableExcerpt({
       <span className="sr-only" data-testid="profile-table-phase">
         {sub.join(" · ")}
       </span>
-      <Card className="px-4 py-3 sm:px-5">
+      <Card className="@container px-4 py-3 sm:px-5">
         <table className="w-full text-sm" data-testid="profile-table">
           {!all && !phase.grouped ? (
             <caption className="sr-only">{tt("teamtable.excerpt", { team: teamName })}</caption>
@@ -397,22 +395,22 @@ export function TableExcerpt({
               <th scope="col" className="py-1 font-medium">
                 {t("profiles.team")}
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="py-1 pl-2.5 text-right font-medium">
                 {t("profiles.played")}
               </th>
-              <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+              <th scope="col" className={cn(WIDE_CARD, "py-1 pl-2.5 text-right font-medium")}>
                 {tt("teamtable.won")}
               </th>
-              <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+              <th scope="col" className={cn(WIDE_CARD, "py-1 pl-2.5 text-right font-medium")}>
                 {tt("teamtable.drawn")}
               </th>
-              <th scope="col" className="hidden py-1 text-right font-medium sm:table-cell">
+              <th scope="col" className={cn(WIDE_CARD, "py-1 pl-2.5 text-right font-medium")}>
                 {tt("teamtable.lost")}
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="py-1 pl-2.5 text-right font-medium">
                 {tt("teamtable.diff")}
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="py-1 pl-2.5 text-right font-medium">
                 {t("profiles.points")}
               </th>
             </tr>
@@ -430,20 +428,20 @@ export function TableExcerpt({
                   data-own={r.team_id === teamId || undefined}
                 >
                   <td className="py-1.5 text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="flex items-center gap-1.5">
                       <RowMark row={r} reviewed={reviewed} />
                       {r.rank}
                     </span>
                   </td>
                   <th scope="row" className="py-1.5 text-left font-[inherit]">
-                    <TeamName name={r.team} logo={r.team_logo} size={16} />
+                    <TeamName name={r.team} logo={r.team_logo} size={16} wrap />
                   </th>
-                  <td className="py-1.5 text-right">{r.played}</td>
-                  <td className="hidden py-1.5 text-right sm:table-cell">{r.wins}</td>
-                  <td className="hidden py-1.5 text-right sm:table-cell">{r.draws}</td>
-                  <td className="hidden py-1.5 text-right sm:table-cell">{r.losses}</td>
-                  <td className="py-1.5 text-right">{diff > 0 ? `+${diff}` : diff}</td>
-                  <td className="py-1.5 text-right font-semibold">{r.points}</td>
+                  <td className="py-1.5 pl-2.5 text-right">{r.played}</td>
+                  <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.wins}</td>
+                  <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.draws}</td>
+                  <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.losses}</td>
+                  <td className="py-1.5 pl-2.5 text-right">{diff > 0 ? `+${diff}` : diff}</td>
+                  <td className="py-1.5 pl-2.5 text-right font-semibold">{r.points}</td>
                 </tr>
               );
             })}
@@ -458,17 +456,17 @@ export function TableExcerpt({
 function RecordRow({ r, label }: { r: TeamRecord; label: string }) {
   return (
     <tr className="border-t border-border">
-      <th scope="row" className="py-2 pr-2 text-left font-semibold">
+      <th scope="row" className="py-2 text-left font-semibold">
         {label}
         {r.season ? (
           <span className="block text-caption font-normal text-muted-foreground">{r.season}</span>
         ) : null}
       </th>
-      <td className="py-2 text-right">{r.played}</td>
-      <td className="whitespace-nowrap py-2 text-right">
+      <td className="py-2 pl-2.5 text-right">{r.played}</td>
+      <td className="whitespace-nowrap py-2 pl-2.5 text-right">
         {r.won}-{r.drawn}-{r.lost}
       </td>
-      <td className="whitespace-nowrap py-2 text-right">
+      <td className="whitespace-nowrap py-2 pl-2.5 text-right">
         {r.goals_for}:{r.goals_against}
       </td>
     </tr>
@@ -491,13 +489,13 @@ function Stats({ detail }: { detail: TeamDetail }) {
           <th scope="col" className="py-1 font-medium">
             {t("profiles.competition")}
           </th>
-          <th scope="col" className="py-1 text-right font-medium">
+          <th scope="col" className="py-1 pl-2.5 text-right font-medium">
             {t("profiles.played")}
           </th>
-          <th scope="col" className="py-1 text-right font-medium">
+          <th scope="col" className="py-1 pl-2.5 text-right font-medium">
             {t("profiles.wdl")}
           </th>
-          <th scope="col" className="py-1 text-right font-medium">
+          <th scope="col" className="py-1 pl-2.5 text-right font-medium">
             {t("profiles.goals")}
           </th>
         </tr>
@@ -630,7 +628,7 @@ function Body({
   // and is drawn only when it arrives.
   const stadium = detail.venue?.name ?? null;
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start">
       <div className="flex min-w-0 flex-col gap-6">
         <Section title={t("profiles.next")} testId="profile-next">
           {next ? (

@@ -620,6 +620,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                           name={a.player}
                           photo={a.photo_url}
                           position={a.position}
+                          team={team?.name}
                           season={a.season}
                           competition={ctx.match.competition.name}
                           playerId={a.player_id}

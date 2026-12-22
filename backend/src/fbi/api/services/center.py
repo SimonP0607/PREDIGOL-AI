@@ -39,7 +39,6 @@ from fbi.api.contracts.center import (
     PlayerCareerTeam,
     PlayerClubSpell,
     PlayerDetail,
-    PlayerLine,
     PlayerMatch,
     PlayerNationalCap,
     PlayerProviderSeason,
@@ -69,6 +68,7 @@ from fbi.api.repositories import center as repo
 from fbi.api.services import absence_importance as importance
 from fbi.api.services import center_tie
 from fbi.api.services.live_quality import completeness
+from fbi.api.services.player_lines import player_lines
 from fbi.api.services.stage_matchday import stage_matchdays
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import standing_order
@@ -151,7 +151,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         players_by_side.setdefault(side, []).append(
             LineupPlayer(**r, season=seasons.get((r["provider_player_id"], team_of.get(side)))))
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
-    player_lines = [PlayerLine(**r) for r in fetch_all(conn, repo.PLAYER_STATS, f)]
+    lines = player_lines(fetch_all(conn, repo.PLAYER_STATS, f), fixture_id=fixture_id, kickoff_at=fx["kickoff_at"])
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
                 for r in absence_rows]
     absences = _with_importance(absences)
@@ -187,7 +187,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         statistics=_sec(stats, no_detail if played else not_yet, code="no_detail_yet" if played else pre),
         events=_sec(events, ("No event recorded." if played else not_yet), code="no_events" if played else pre),
         lineups=_sec(lineups, lineups_why, code=lineups_code),
-        players=_sec(player_lines, no_detail if played else not_yet, code="no_detail_yet" if played else pre),
+        players=_sec(lines, no_detail if played else not_yet, code="no_detail_yet" if played else pre),
         absences=_sec(absences, "No injury or suspension report is stored for this match. That is not "
                                 "the same as nobody being absent.", code="no_absences_report"),
         standings=_sec(standings, no_table, code="no_table"),

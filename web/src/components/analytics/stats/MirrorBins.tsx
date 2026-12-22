@@ -167,19 +167,21 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
           </ul>
         </div>
       ) : null}
-      <table className="sr-only">
-        <caption>{t("stats.intervalsTitle")}</caption>
-        <tbody>
-          {bins.map((b) => (
-            <tr key={b.label}>
-              <th scope="row">{b.label}</th>
-              <td>{b.goals_for}</td>
-              <td>{b.goals_against}</td>
-              <td>{num(b.league_for * n, 1)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{t("stats.intervalsTitle")}</caption>
+          <tbody>
+            {bins.map((b) => (
+              <tr key={b.label}>
+                <th scope="row">{b.label}</th>
+                <td>{b.goals_for}</td>
+                <td>{b.goals_against}</td>
+                <td>{num(b.league_for * n, 1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

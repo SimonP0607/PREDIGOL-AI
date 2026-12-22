@@ -87,11 +87,16 @@ export function Segmented<T extends string>({
               size === "lg"
                 ? "h-10 px-4 text-sm"
                 : "h-8 min-w-[2.375rem] px-2.5 text-xs tracking-[0.04em]",
-              full && "flex-1",
+              full && "min-w-0 flex-1 px-1.5 sm:px-2.5",
               on ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {option.label}
+            {/* sharing the width, a word longer than its segment is cut inside it, never drawn over the next one (UX-346) */}
+            {full && typeof option.label === "string" ? (
+              <span className="min-w-0 truncate">{option.label}</span>
+            ) : (
+              option.label
+            )}
             {option.name ? <span className="sr-only">{option.name}</span> : null}
           </button>
         );

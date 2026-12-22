@@ -1,80 +1,159 @@
 /**
- * A player's summary from the line-ups or the absences (REVIEW PREDIGOL, point 7): who he is for his team -
- * his season in this competition, as the provider aggregates it ("started 7 of 8") - and what he did in this
- * match. A tap on the name opens it; the admin also gets the link to the full research page.
+ * A player's card from the line-ups, the pitch or the absences (lámina J05; UX-341, UX-345): who he is, what he did in this match - the
+ * provider's rating, what the events name him for and his figures - and his season in this competition, as the provider aggregates it
+ * («started 7 of 8»). On a phone it comes up from the bottom, as J05 draws it; on a desk it opens beside his name, clear of the page's
+ * header. The admin also gets the link to the full research page.
  */
-import type { ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useProfilesOpen } from "@/lib/auth/AuthProvider";
-import { ChevronRight } from "lucide-react";
+import { ArrowLeftRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { t, translateOr } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { localInt, toNumber } from "@/lib/i18n/format";
+import { plainName } from "@/lib/plainName";
+import { wantsSheet } from "@/lib/sheetOrCard";
 import { formatRelative } from "@/lib/time";
 import type { MatchPlayerSeason, PlayerLine } from "@/lib/api/v1/types_center";
 import { PlayerPhoto } from "@/components/football/Logos";
+import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { FollowPlayer } from "@/product/favorites/FollowExtras";
 import { t as ts } from "@/product/shared/matchSheetsText";
-import { fmtDecimal } from "./model";
+import { cardFigures, cardLines, played, type MomentKind, type PlayerMoment } from "./playerCard";
+import { BallIcon, CardIcon, RatingBadge } from "./ui";
 
-function Stat({ label, value }: { label: string; value: number | null | undefined }) {
+/** A figure over its name, the same tile for the match and for the season. */
+function Tile({
+  name,
+  value,
+  lit = false,
+  figure,
+}: {
+  name: string;
+  value: ReactNode;
+  /** A goal: the only figure in green. */
+  lit?: boolean;
+  figure?: string | undefined;
+}) {
   return (
-    <div className="min-w-0 rounded-md border border-border/70 bg-elevated/40 px-2 py-1.5 text-center">
-      <dt className="break-words text-micro leading-tight text-subtle-foreground">{label}</dt>
-      <dd className="numeric text-sm font-semibold">{value ?? "—"}</dd>
+    <div
+      data-figure={figure}
+      className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-border bg-elevated px-1 py-2 text-center"
+    >
+      <dt className="break-words text-micro leading-tight text-muted-foreground">{name}</dt>
+      <dd
+        className={cn(
+          "numeric font-display text-lg font-bold leading-tight",
+          lit && "text-positive",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
 
+const count = (n: number | null | undefined): string =>
+  n === null || n === undefined ? "—" : localInt(n);
+
+function MomentIcon({ kind }: { kind: MomentKind }) {
+  if (kind === "goal" || kind === "penalty") return <BallIcon className="h-3 w-3" />;
+  if (kind === "ownGoal") return <BallIcon className="h-3 w-3 text-negative" />;
+  if (kind === "yellow") return <CardIcon tone="yellow" className="h-3 w-2" />;
+  if (kind === "red") return <CardIcon tone="red" className="h-3 w-2" />;
+  if (kind === "secondYellow") return <CardIcon tone="second" />;
+  return <ArrowLeftRight aria-hidden className="h-3 w-3" />;
+}
+
 /**
- * What he did in this match (lámina J05; UX-341), first when the match is played: started or came on and his minutes, the provider's
- * rating, and his figures - a goalkeeper's saves only for the one who kept goal, never a «0 paradas» for an outfield player.
+ * What he did in this match, as J05 draws it: the provider's rating, what the events name him for with its minute, and his figures -
+ * the eight of an outfield player, or the four of who kept goal. A card the events do not place in time still shows, without a minute.
  */
-export function ThisMatch({ line }: { line: PlayerLine }) {
-  const keeper = (line.position_played ?? "").toUpperCase() === "G";
-  const cards =
-    line.yellow_cards === null && line.red_cards === null
-      ? null
-      : (line.yellow_cards ?? 0) + (line.red_cards ?? 0);
+export function ThisMatch({
+  line,
+  moments = [],
+  finished = false,
+}: {
+  line: PlayerLine;
+  moments?: readonly PlayerMoment[] | undefined;
+  /** The match is over: the rating is the one the provider published at the end. */
+  finished?: boolean | undefined;
+}) {
+  const rating = toNumber(line.rating);
+  const booked = moments.some((m) => m.kind === "yellow" || m.kind === "secondYellow");
+  const sentOff = moments.some((m) => m.kind === "red" || m.kind === "secondYellow");
+  const untimed: { kind: MomentKind; text: string }[] = [
+    ...((line.yellow_cards ?? 0) > 0 && !booked
+      ? [{ kind: "yellow" as const, text: t("match.events.yellow") }]
+      : []),
+    ...((line.red_cards ?? 0) > 0 && !sentOff
+      ? [{ kind: "red" as const, text: t("match.events.red") }]
+      : []),
+  ];
+  const tags = [
+    ...moments.map((m) => ({
+      kind: m.kind,
+      text: ts(`matchsheets.playerCard.at.${m.kind}`, { at: m.at }),
+    })),
+    ...untimed,
+  ];
   return (
-    <div data-testid="player-this-match">
-      <h4 className="mb-1.5 text-label text-subtle-foreground">
-        {t("match.playerCard.thisMatch")}
-      </h4>
-      {line.minutes !== null && line.substitute !== null ? (
-        <p className="numeric mb-1.5 text-caption text-muted-foreground">
-          {ts(
-            line.substitute ? "matchsheets.playerCard.cameOn" : "matchsheets.playerCard.started",
-            {
-              minutes: line.minutes,
-            },
-          )}
-        </p>
+    <section className="space-y-2.5" data-testid="player-this-match">
+      <h3 className="sr-only">{t("match.playerCard.thisMatch")}</h3>
+      {rating !== null && rating > 0 ? (
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-elevated px-3.5 py-2.5"
+          data-testid="player-match-rating"
+        >
+          <div className="min-w-0">
+            <p className="text-sm">{ts("matchsheets.playerCard.rating")}</p>
+            {finished ? (
+              <p className="text-caption text-muted-foreground">
+                {ts("matchsheets.playerCard.ratingHint")}
+              </p>
+            ) : null}
+          </div>
+          <RatingBadge
+            value={rating}
+            className="h-9 min-w-14 shrink-0 rounded-[0.625rem] font-display text-xl font-extrabold"
+          />
+        </div>
       ) : null}
-      <dl className="grid grid-cols-3 gap-1.5">
-        <Stat label={t("match.playerCard.minutes")} value={line.minutes} />
-        <Stat label={t("match.playerCard.goals")} value={line.goals} />
-        <Stat label={t("match.playerCard.assists")} value={line.assists} />
-        <Stat label={ts("matchsheets.playerCard.shots")} value={line.shots} />
-        <Stat label={ts("matchsheets.playerCard.shotsOn")} value={line.shots_on} />
-        {keeper ? (
-          <Stat label={ts("matchsheets.playerCard.saves")} value={line.saves} />
-        ) : (
-          <Stat label={ts("matchsheets.playerCard.keyPasses")} value={line.key_passes} />
-        )}
-        {cards !== null && cards > 0 ? (
-          <Stat label={t("match.playerCard.cards")} value={cards} />
-        ) : null}
+      {tags.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5" data-testid="player-moments">
+          {tags.map((m, i) => (
+            <li
+              key={`${m.kind}-${i}`}
+              className={cn(
+                "numeric inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption font-semibold",
+                m.kind === "goal" || m.kind === "penalty"
+                  ? "border-primary/40 bg-primary-soft text-primary"
+                  : "border-border bg-elevated text-foreground",
+              )}
+            >
+              <MomentIcon kind={m.kind} />
+              {m.text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <dl className="grid grid-cols-4 gap-1.5">
+        {cardFigures(line).map((f) => (
+          <Tile
+            key={f.key}
+            figure={f.key}
+            name={ts(`matchsheets.playerCard.fig.${f.key}`, { count: f.count ?? 2 })}
+            value={f.text}
+            lit={f.key === "goals" && (f.count ?? 0) > 0}
+          />
+        ))}
       </dl>
-      {line.rating ? (
-        <p className="numeric mt-1 text-caption text-muted-foreground">
-          {t("match.playerCard.rating", { value: fmtDecimal(Number(line.rating), 1) })}
-        </p>
-      ) : null}
-      <p className="mt-1 text-micro text-subtle-foreground">
+      <p className="text-micro text-subtle-foreground">
         {ts("matchsheets.playerCard.matchSource")}
       </p>
-    </div>
+    </section>
   );
 }
 
@@ -95,136 +174,219 @@ export function SeasonLine({ season }: { season: MatchPlayerSeason | null | unde
   );
 }
 
-export function PlayerSummary({
-  name,
-  photo,
-  position,
-  season,
-  competition,
-  line,
-  playerId,
-  admin,
-  className,
-  children,
-}: {
+export interface PlayerCardProps {
   name: string | null;
   photo?: string | null | undefined;
   position?: string | null | undefined;
+  /** His shirt in this match. */
+  number?: number | null | undefined;
+  team?: string | null | undefined;
   season: MatchPlayerSeason | null | undefined;
   competition?: string | null | undefined;
   /** His numbers in this match, once played. */
   line?: PlayerLine | null | undefined;
+  /** What the match's events name him for (`momentsByPlayer`). */
+  moments?: readonly PlayerMoment[] | undefined;
+  finished?: boolean | undefined;
   playerId: number | null;
   admin: boolean;
+}
+
+/** The card itself, the same in the sheet and beside the name; `heading` is his name, as each of the two titles it. */
+export function PlayerCard({
+  heading,
+  label,
+  profiles,
+  className,
+  ...p
+}: PlayerCardProps & {
+  heading: ReactNode;
+  label: string;
+  /** Reader profiles are on (`FBI_PROFILES`): the card leads to his page. */
+  profiles: boolean;
+  className?: string | undefined;
+}) {
+  const { season, playerId } = p;
+  const { over, under } = cardLines(p);
+  return (
+    <div className={cn("space-y-3", className)}>
+      <div className="flex items-center gap-3">
+        <PlayerPhoto src={p.photo ?? null} name={label} size={56} />
+        <div className="min-w-0">
+          {over ? <p className="text-label text-muted-foreground">{over}</p> : null}
+          {heading}
+          {under ? <p className="text-caption text-muted-foreground">{under}</p> : null}
+        </div>
+      </div>
+      <FollowPlayer id={playerId} name={label} />
+      {played(p.line) ? (
+        <ThisMatch line={p.line} moments={p.moments} finished={p.finished} />
+      ) : null}
+      <section>
+        <h3 className="mb-1.5 text-label text-subtle-foreground">
+          {p.competition
+            ? t("match.playerCard.title", { competition: p.competition })
+            : t("match.playerCard.titleGeneric")}
+        </h3>
+        {season ? (
+          <>
+            <dl className="grid grid-cols-3 gap-1.5">
+              <Tile name={t("match.playerCard.apps")} value={count(season.appearances)} />
+              <Tile name={t("match.playerCard.starts")} value={count(season.lineups)} />
+              <Tile name={t("match.playerCard.minutes")} value={count(season.minutes)} />
+              <Tile name={t("match.playerCard.goals")} value={count(season.goals)} />
+              <Tile name={t("match.playerCard.assists")} value={count(season.assists)} />
+              <Tile
+                name={t("match.playerCard.cards")}
+                value={count(
+                  season.yellow_cards === null && season.red_cards === null
+                    ? null
+                    : (season.yellow_cards ?? 0) + (season.red_cards ?? 0),
+                )}
+              />
+            </dl>
+            {season.team_matches ? (
+              <p className="mt-1.5 text-caption tabular-nums text-muted-foreground">
+                {t("match.absences.seasonShare", {
+                  starts: season.lineups ?? 0,
+                  team: season.team_matches,
+                })}
+              </p>
+            ) : null}
+            <p className="mt-1 text-micro text-subtle-foreground">
+              {t("match.playerCard.source", { when: formatRelative(season.observed_at) })}
+            </p>
+          </>
+        ) : (
+          <p className="text-caption text-muted-foreground">{t("match.playerCard.none")}</p>
+        )}
+      </section>
+      {profiles && playerId !== null ? (
+        <div className="flex gap-2">
+          <Link
+            to="/players/$playerId"
+            params={{ playerId: String(playerId) }}
+            className={cn(
+              buttonVariants({ size: "sm" }),
+              "min-w-0 flex-1 px-2 pointer-coarse:h-11",
+            )}
+            data-testid="player-profile-link"
+          >
+            {t("match.playerCard.profile")}
+          </Link>
+          {/* lámina J05: «Sus partidos», the profile's matches (UX-341) */}
+          <Link
+            to="/players/$playerId"
+            params={{ playerId: String(playerId) }}
+            search={{ tab: "matches" } as never}
+            className={cn(
+              buttonVariants({ variant: "secondary", size: "sm" }),
+              "min-w-0 flex-1 px-2 pointer-coarse:h-11",
+            )}
+            data-testid="player-matches-link"
+          >
+            {ts("matchsheets.playerCard.matches")}
+          </Link>
+        </div>
+      ) : p.admin && playerId !== null ? (
+        <Link
+          to="/admin/players/$playerId"
+          params={{ playerId: String(playerId) }}
+          className="inline-flex items-center gap-0.5 text-xs font-medium text-primary hover:underline"
+        >
+          {t("match.playerCard.fullPage")}
+          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+/** Clear of the page's sticky header (64 px) and of the window's edges: the card never covers the menu nor sticks to the top. */
+const EDGES = { top: 76, right: 16, bottom: 16, left: 16 } as const;
+
+export function PlayerSummary({
+  className,
+  children,
+  onPitch = false,
+  ...card
+}: PlayerCardProps & {
   className?: string | undefined;
   children: ReactNode;
+  /**
+   * His marker on the pitch: the same card one tap away. The list under the drawing offers it to the keyboard and to a screen reader,
+   * so the marker is not a second stop for them.
+   */
+  onPitch?: boolean | undefined;
 }) {
   // the reader's profile of the player (UX-156) while FBI_PROFILES is on; otherwise the console's page, for the admin
   const profiles = useProfilesOpen();
-  const label = name ?? t("match.events.unknownPlayer");
-  const pos = position ? translateOr(`match.lineups.position.${position}`, position) : null;
+  const [open, setOpen] = useState<"card" | "sheet" | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const label = plainName(card.name) ?? t("match.events.unknownPlayer");
+  const body = (heading: ReactNode) => (
+    <PlayerCard {...card} label={label} heading={heading} profiles={profiles} />
+  );
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("match.playerCard.open", { name: label })}
-          data-testid="player-summary"
-          className={cn(
-            "min-w-0 rounded text-left hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-            className,
-          )}
-        >
-          {children}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="max-h-[var(--radix-popover-content-available-height)] w-72 space-y-3 overflow-y-auto p-3"
-        align="start"
-        data-testid="player-summary-card"
-      >
-        <div className="flex items-center gap-2.5">
-          <PlayerPhoto src={photo ?? null} name={label} size={40} />
-          <div className="min-w-0">
-            <p className="truncate font-display text-sm font-semibold">{label}</p>
-            {pos ? <p className="text-caption text-muted-foreground">{pos}</p> : null}
-          </div>
-        </div>
-        <FollowPlayer id={playerId} name={label} />
-        {line ? <ThisMatch line={line} /> : null}
-        <div>
-          <h4 className="mb-1.5 text-label text-subtle-foreground">
-            {competition
-              ? t("match.playerCard.title", { competition })
-              : t("match.playerCard.titleGeneric")}
-          </h4>
-          {season ? (
-            <>
-              <dl className="grid grid-cols-3 gap-1.5">
-                <Stat label={t("match.playerCard.apps")} value={season.appearances} />
-                <Stat label={t("match.playerCard.starts")} value={season.lineups} />
-                <Stat label={t("match.playerCard.minutes")} value={season.minutes} />
-                <Stat label={t("match.playerCard.goals")} value={season.goals} />
-                <Stat label={t("match.playerCard.assists")} value={season.assists} />
-                <Stat
-                  label={t("match.playerCard.cards")}
-                  value={
-                    season.yellow_cards === null && season.red_cards === null
-                      ? null
-                      : (season.yellow_cards ?? 0) + (season.red_cards ?? 0)
-                  }
-                />
-              </dl>
-              {season.team_matches ? (
-                <p className="numeric mt-1.5 text-caption text-muted-foreground">
-                  {t("match.absences.seasonShare", {
-                    starts: season.lineups ?? 0,
-                    team: season.team_matches,
-                  })}
-                </p>
-              ) : null}
-              <p className="mt-1 text-micro text-subtle-foreground">
-                {t("match.playerCard.source", { when: formatRelative(season.observed_at) })}
-              </p>
-            </>
-          ) : (
-            <p className="text-caption text-muted-foreground">{t("match.playerCard.none")}</p>
-          )}
-        </div>
-        {profiles && playerId !== null ? (
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link
-              to="/players/$playerId"
-              params={{ playerId: String(playerId) }}
-              className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary hover:underline pointer-coarse:min-h-11"
-              data-testid="player-profile-link"
-            >
-              {t("match.playerCard.profile")}
-              <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-            </Link>
-            {/* lámina J05: «Sus partidos», the profile's matches (UX-341) */}
-            <Link
-              to="/players/$playerId"
-              params={{ playerId: String(playerId) }}
-              search={{ tab: "matches" } as never}
-              className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-primary hover:underline pointer-coarse:min-h-11"
-              data-testid="player-matches-link"
-            >
-              {ts("matchsheets.playerCard.matches")}
-              <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        ) : admin && playerId !== null ? (
-          <Link
-            to="/admin/players/$playerId"
-            params={{ playerId: String(playerId) }}
-            className="inline-flex items-center gap-0.5 text-xs font-medium text-primary hover:underline"
+    <>
+      <Popover open={open === "card"} onOpenChange={(next) => setOpen(next ? "card" : null)}>
+        <PopoverTrigger asChild>
+          <button
+            ref={button}
+            type="button"
+            tabIndex={onPitch ? -1 : undefined}
+            aria-label={t("match.playerCard.open", { name: label })}
+            data-testid={onPitch ? "player-marker" : "player-summary"}
+            data-shown={open !== null}
+            onClick={(event) => {
+              // a phone gets the sheet of J05; where there is room, Radix opens the card beside the name
+              if (!wantsSheet()) return;
+              event.preventDefault();
+              setOpen("sheet");
+            }}
+            className={cn(
+              "min-w-0 rounded text-left hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              className,
+            )}
           >
-            {t("match.playerCard.fullPage")}
-            <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-          </Link>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+            {children}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          role="dialog"
+          aria-labelledby={titleId}
+          side="right"
+          align="center"
+          sideOffset={8}
+          collisionPadding={EDGES}
+          className="max-h-[var(--radix-popover-content-available-height)] w-[22rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl p-4"
+          data-testid="player-summary-card"
+        >
+          {body(
+            <h2 id={titleId} className="break-words text-subheading leading-tight">
+              {label}
+            </h2>,
+          )}
+        </PopoverContent>
+      </Popover>
+      <Sheet open={open === "sheet"} onOpenChange={(next) => (next ? undefined : setOpen(null))}>
+        <SheetContent
+          side="bottom"
+          closeLabel={t("common.close")}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            button.current?.focus({ preventScroll: true });
+          }}
+          className="max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6 sm:mx-auto sm:max-w-lg"
+          data-testid="player-summary-card"
+        >
+          <SheetDescription className="sr-only">
+            {t("match.playerCard.open", { name: label })}
+          </SheetDescription>
+          {body(<SheetTitle className="break-words pr-10 leading-tight">{label}</SheetTitle>)}
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

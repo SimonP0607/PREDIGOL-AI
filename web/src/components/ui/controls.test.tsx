@@ -83,6 +83,25 @@ describe("the segmented control", () => {
     expect(html).toContain('data-testid="lang-es"');
   });
 
+  test("sharing the width, a word longer than its segment is cut inside it (UX-346)", () => {
+    const html = renderToStaticMarkup(
+      <Segmented
+        label="Mercado"
+        value="a"
+        onChange={() => undefined}
+        full
+        options={[
+          { value: "a", label: "Resultado final (1X2)" },
+          { value: "b", label: <b>Hoy</b> },
+        ]}
+      />,
+    );
+    expect(html).toContain('<span class="min-w-0 truncate">Resultado final (1X2)</span>');
+    expect(html.match(/min-w-0 flex-1/g)?.length).toBe(2);
+    // a label that is not a word keeps its own drawing
+    expect(html).toContain("<b>Hoy</b>");
+  });
+
   test("with nothing chosen the first segment still takes the keyboard", () => {
     const html = draw("fr");
     expect(html).not.toContain('aria-checked="true"');

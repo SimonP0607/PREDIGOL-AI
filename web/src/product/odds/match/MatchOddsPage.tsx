@@ -15,7 +15,6 @@ import { SkeletonBlock, EmptyState } from "@/product/shared/States";
 import { API_EXPLORER_DATA } from "../explorer/apiData";
 import { bookLine, bookMarket, compareGrid } from "../explorer/compare";
 import type { RowEnv } from "../explorer/env";
-import { marketTitle } from "../explorer/markets";
 import type { OddsBoardRow, OddsMarketInfo } from "../explorer/model";
 import { ComparePanel, MovementPanel } from "../explorer/Panels";
 import { bestMargin } from "./bestMargin";
@@ -163,10 +162,8 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
         value={market.key}
         onChange={(k) => set({ m: k })}
         full
-        options={PAGE_MARKETS.map((p) => ({
-          value: p.key,
-          label: marketTitle(infos?.get(p.key)?.info ?? { key: p.key, subject: "match" }),
-        }))}
+        // lámina C02's own words: the full names («Resultado final (1X2)») ran out of their segment on a phone (UX-346)
+        options={PAGE_MARKETS.map((p) => ({ value: p.key, label: t(`oddspage.market.${p.word}`) }))}
         testId="match-odds-market"
       />
       {!infos || !m ? (

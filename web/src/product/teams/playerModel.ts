@@ -3,7 +3,7 @@
  * 18-dic-2026): the pure parts - how a height reads, the season to show, the form chart's points, the provider's words. The
  * tabs and the positions are in playerTabs.ts (they load at start-up).
  */
-import type { PlayerMatch, PlayerSeason } from "@/lib/api/v1/types_center";
+import type { PlayerMatch, PlayerSeason, PlayerTrophy } from "@/lib/api/v1/types_center";
 import { toNumber } from "@/lib/i18n/format";
 
 /** A height in the reader's notation: 182 -> «1,82 m» (es), «1.82 m» (en). Null without one or when it cannot be a height. */
@@ -92,6 +92,21 @@ export function transferType(raw: string | null | undefined): TransferKind | "fe
   if (low === "back from loan") return "backFromLoan";
   if (/^[€$£¥]|^\d/.test(s)) return "fee";
   return null;
+}
+
+/** The honours his page shows before «Ver todo» (UX-347). */
+export const TROPHIES_SHOWN = 12;
+
+/** The last year a season names: 2024 for «2022/2024» and for «2024 Germany»; 0 when it names none. */
+const lastYear = (season: string | null): number =>
+  Math.max(0, ...(season?.match(/\d{4}/g) ?? []).map(Number));
+
+/** His honours, the newest first and, within a year, what he won before what he lost; the provider lists them in no order. */
+export function trophyRows(rows: readonly PlayerTrophy[]): PlayerTrophy[] {
+  const won = (x: PlayerTrophy) => (trophyPlace(x.place) === "winner" ? 0 : 1);
+  return rows
+    .filter((x) => x.league)
+    .sort((a, b) => lastYear(b.season) - lastYear(a.season) || won(a) - won(b));
 }
 
 export type TrophyPlace = "winner" | "second";
