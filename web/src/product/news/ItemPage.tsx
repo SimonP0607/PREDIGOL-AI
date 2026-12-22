@@ -211,10 +211,10 @@ function Affects({ match, item, now }: { match: MatchSummary; item: NewsItem; no
         <Crest name={match.home.name} logo={match.home.logo_url} size={32} />
         <Crest name={match.away.name} logo={match.away.logo_url} size={32} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">
+          <span className="block break-words text-sm font-semibold">
             {match.home.name} – {match.away.name}
           </span>
-          <span className="block truncate text-caption text-muted-foreground">
+          <span className="block break-words text-caption text-muted-foreground">
             {match.competition.name} · {formatKickoff(match.kickoff_at, undefined, now)}
           </span>
         </span>
@@ -233,7 +233,7 @@ function About({ match, item }: { match: MatchSummary; item: NewsItem }) {
         {item.player ? (
           <li className="flex items-center gap-3 py-2.5 first:pt-0">
             <Monogram name={item.player} className="h-9 w-9 rounded-full" />
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.player}</span>
+            <span className="min-w-0 flex-1 break-words text-sm font-semibold">{item.player}</span>
             <span className="text-caption text-muted-foreground">{t("newsitem.about.player")}</span>
           </li>
         ) : null}
@@ -248,7 +248,7 @@ function About({ match, item }: { match: MatchSummary; item: NewsItem }) {
             <Link
               to="/teams/$teamId"
               params={{ teamId: String(team.id) }}
-              className="min-w-0 flex-1 truncate text-sm font-semibold text-primary hover:underline"
+              className="min-w-0 flex-1 break-words text-sm font-semibold text-primary hover:underline"
             >
               {team.name}
             </Link>
@@ -259,7 +259,7 @@ function About({ match, item }: { match: MatchSummary; item: NewsItem }) {
           <Link
             to="/matches/$fixtureId"
             params={{ fixtureId: String(match.id) }}
-            className="min-w-0 flex-1 truncate text-sm font-semibold text-primary hover:underline"
+            className="min-w-0 flex-1 break-words text-sm font-semibold text-primary hover:underline"
           >
             {match.home.name} – {match.away.name}
           </Link>

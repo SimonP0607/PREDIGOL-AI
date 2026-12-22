@@ -1,0 +1,57 @@
+/**
+ * A competition's phases and rounds in the reader's words, from the provider's English. The Match Center, the profiles and the
+ * competition's page read the same ones (UX-351): the profiles had their own shorter list, and wrote «Championship Grupo».
+ */
+import { t, translateOr } from "@/lib/i18n";
+
+function slug(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+/** A phase alone: «Clausura - Quadrangular» -> «Clausura · Cuadrangular»; what nobody has translated stays as the provider wrote it. */
+export function stageLabel(s: string): string {
+  const known = translateOr(`match.round.stage.${slug(s)}`, "");
+  if (known) return known;
+  // «Clausura - Quadrangular»: a tournament and its phase, each said in the reader's words and joined (UX-309)
+  if (/\s-\s/.test(s))
+    return s
+      .split(/\s+-\s+/)
+      .map((part) => stageLabel(part))
+      .join(" · ");
+  // «Round of 128» is the round with 128 teams left: «1/64 de final» in Spanish, as «Round of 16» is «Octavos de final».
+  const roundOf = /^Round\s+of\s+(\d+)$/i.exec(s);
+  if (roundOf?.[1]) {
+    const teams = Number(roundOf[1]);
+    if (teams >= 2 && teams % 2 === 0)
+      return t("match.round.roundOf", { n: teams, half: teams / 2 });
+  }
+  const patterns: Array<[RegExp, string, string]> = [
+    [/^Group\s+(.+)$/i, "match.round.group", "name"],
+    [/^League\s+([A-Z])$/i, "match.round.league", "name"],
+    [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying$/i, "match.round.qualifying", "n"],
+    [/^(\d+)(?:st|nd|rd|th)\s+Preliminary\s+Round$/i, "match.round.preliminary", "n"],
+    [/^(\d+)(?:st|nd|rd|th)\s+Round$/i, "match.round.round", "n"],
+    [/^1\/(\d+)-finals?$/i, "match.round.fraction", "n"],
+  ];
+  for (const [re, key, name] of patterns) {
+    const m = re.exec(s);
+    if (m) return t(key, { [name]: m[1] });
+  }
+  return s;
+}
+
+/** "Regular Season - 31" -> "Jornada 31"; "Clausura - 11" -> "Clausura · Jornada 11". */
+export function roundLabel(round: string | null): string | null {
+  if (!round) return null;
+  const r = round.trim();
+  const season = /^Regular Season\s*-\s*(\d+)$/i.exec(r);
+  if (season) return t("match.round.matchday", { n: season[1] });
+  const staged = /^(.+?)\s*-\s*(\d+)$/.exec(r);
+  if (staged && staged[1]) {
+    return `${stageLabel(staged[1])} · ${t("match.round.matchday", { n: staged[2] })}`;
+  }
+  return stageLabel(r);
+}

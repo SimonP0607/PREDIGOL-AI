@@ -44,6 +44,7 @@ import {
   tableSections,
   type Split,
 } from "@/product/shared/standings";
+import { roundLabel, stageLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
@@ -129,7 +130,7 @@ export function ProviderTables({
             testId="table-stages"
             options={sections.map((s) => ({
               value: s.id,
-              label: s.stage ?? s.tables[0]?.label ?? t("competitions.table.other"),
+              label: stageLabel(s.stage ?? s.tables[0]?.label ?? t("competitions.table.other")),
             }))}
           />
         </div>
@@ -149,7 +150,8 @@ export function ProviderTables({
         const groups = splitGroups(tb.rows, tb.stage, matches);
         // BE-121 (UX-330): «Jornada 17 de 38» in the table's head, only when the API sends it (the stage's whole calendar)
         const matchday = matchdayText(tb.matchday);
-        const head = section.tables.length > 1 ? tb.label : null;
+        const label = stageLabel(tb.label);
+        const head = section.tables.length > 1 ? label : null;
         return (
           <div key={tb.key} className="space-y-1">
             {head || matchday ? (
@@ -172,7 +174,7 @@ export function ProviderTables({
                     mine={NO_TEAMS}
                     label={withSide(
                       t("competitions.table.groupLabel", {
-                        table: tb.label,
+                        table: label,
                         n: i + 1,
                         count: groups.length,
                       }),
@@ -186,7 +188,7 @@ export function ProviderTables({
                 rows={tb.rows}
                 split={shown}
                 mine={NO_TEAMS}
-                label={withSide(tb.label, sideWord)}
+                label={withSide(label, sideWord)}
               />
             )}
           </div>
@@ -272,7 +274,9 @@ export function MatchItem({ m }: { m: MatchSummary }) {
     >
       <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
         {formatKickoff(m.kickoff_at)}
-        {m.round ? <span className="block truncate text-subtle-foreground">{m.round}</span> : null}
+        {m.round ? (
+          <span className="block text-subtle-foreground">{roundLabel(m.round)}</span>
+        ) : null}
       </span>
       <span className="min-w-0 flex-1 space-y-0.5 text-sm">
         <TeamName name={m.home.name} logo={m.home.logo_url} size={18} wrap />
@@ -326,7 +330,7 @@ function CalendarTab({ id, reference }: { id: number; reference: CompetitionRefe
       >
         {current.length > 0 ? (
           <p className="text-caption text-muted-foreground">
-            {t("competitions.calendar.current", { rounds: current.join(" · ") })}
+            {t("competitions.calendar.current", { rounds: current.map(roundLabel).join(" · ") })}
           </p>
         ) : null}
         <MatchList query={upcoming} empty={t("competitions.calendar.upcomingNone")} />

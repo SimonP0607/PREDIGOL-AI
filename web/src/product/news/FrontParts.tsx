@@ -72,12 +72,19 @@ export function sideLogo(match: TodayNewsMatch, side: "home" | "away"): string |
 /** «Home – Away» with a small crest before each name, for the lines that only mention a match. */
 export function MatchLine({ match, size = 16 }: { match: TodayNewsMatch; size?: number }) {
   return (
-    <span data-testid="news-match-line" className="inline-flex min-w-0 items-center gap-1">
-      <Crest name={match.home} logo={sideLogo(match, "home")} size={size} />
-      <span className="truncate">{match.home}</span>
+    <span
+      data-testid="news-match-line"
+      className="inline-flex min-w-0 flex-wrap items-center gap-x-1"
+    >
+      <span className="inline-flex min-w-0 items-center gap-1">
+        <Crest name={match.home} logo={sideLogo(match, "home")} size={size} />
+        <span className="min-w-0 break-words">{match.home}</span>
+      </span>
       <span aria-hidden>–</span>
-      <Crest name={match.away} logo={sideLogo(match, "away")} size={size} />
-      <span className="truncate">{match.away}</span>
+      <span className="inline-flex min-w-0 items-center gap-1">
+        <Crest name={match.away} logo={sideLogo(match, "away")} size={size} />
+        <span className="min-w-0 break-words">{match.away}</span>
+      </span>
     </span>
   );
 }
@@ -367,7 +374,7 @@ export function TimelineRow({ entry, now }: { entry: Entry; now: number }) {
           <span className="block text-sm font-semibold leading-snug">{headline(entry.item)}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={entry.item.status} bare />
-            <span className="flex min-w-0 items-center gap-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1">
               {outlet ? <span className="shrink-0">{outlet} ·</span> : null}
               <MatchLine match={entry.match} />
             </span>

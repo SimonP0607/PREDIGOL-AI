@@ -107,31 +107,6 @@ export function splitGroups(
   return clean ? out : null;
 }
 
-const STAGE_WORDS: Array<[RegExp, string]> = [
-  [/Quadrangular/i, "Cuadrangular"],
-  [/Regular Season/i, "Fase regular"],
-  [/Play[- ]?Offs?/i, "Playoffs"],
-  [/Group Stage/i, "Fase de grupos"],
-  [/Group/i, "Grupo"],
-  [/Quarter-finals/i, "Cuartos de final"],
-  [/Semi-finals/i, "Semifinales"],
-  [/Final/i, "Final"],
-  [/Championship Round/i, "Grupo por el título"],
-  [/Relegation Round/i, "Grupo por la permanencia"],
-];
-
-/** A stage label of the provider in the reader's words when it is Spanish («Clausura - Quadrangular» -> «Clausura · Cuadrangular»). */
-export function stageLabel(stage: string, spanish: boolean): string {
-  const parts = stage.split(" - ").map((p) => p.trim());
-  if (!spanish) return parts.join(" · ");
-  return parts
-    .map((p) => {
-      for (const [re, word] of STAGE_WORDS) if (re.test(p)) return p.replace(re, word);
-      return p;
-    })
-    .join(" · ");
-}
-
 /** What a row's mark says (UX-325): it qualifies or goes up, it plays a promotion or relegation play-off, or it goes down. */
 export type ZoneMark = "up" | "playoff" | "down";
 

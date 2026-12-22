@@ -825,11 +825,23 @@ export const v1 = {
   health: () => getJson<SystemHealth>("/health"),
   matches: (q: MatchQuery = {}) => getJson<Envelope<MatchSummary[]>>("/matches", q as Params),
   matchView: (id: number | string) => getJson<Envelope<MatchView>>(`/matches/${id}`),
-  competitions: (tracked?: boolean) =>
-    getJson<Envelope<CompetitionSummary[]>>("/competitions", {
-      tracked: tracked === undefined ? undefined : String(tracked),
-      limit: 200,
-    }),
+  /** The API gives 200 at a time, the followed ones first: the next page while there may be more of those (UX-351). */
+  competitions: async (tracked?: boolean) => {
+    const page = (offset: number) =>
+      getJson<Envelope<CompetitionSummary[]>>("/competitions", {
+        tracked: tracked === undefined ? undefined : String(tracked),
+        limit: 200,
+        offset: offset || undefined,
+      });
+    const first = await page(0);
+    const data = [...first.data];
+    while (data.length < (first.meta.total ?? 0) && data.at(-1)?.is_tracked) {
+      const next = (await page(data.length)).data;
+      if (next.length === 0) break;
+      data.push(...next);
+    }
+    return { ...first, data };
+  },
   competition: (id: number | string) => getJson<Envelope<CompetitionDetail>>(`/competitions/${id}`),
   teams: (competitionId?: number, q?: string) =>
     getJson<Envelope<TeamSummary[]>>("/teams", { competition_id: competitionId, q, limit: 200 }),

@@ -22,6 +22,7 @@ import { useBoxWidth } from "@/lib/useBoxWidth";
 import { formatDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { RatingBadge } from "@/product/match/ui";
+import { countryLabel } from "@/product/matches/country";
 import { Card, SkeletonCards } from "@/product/shared/States";
 import { t } from "./profileText";
 import {
@@ -125,10 +126,12 @@ function SheetPicker({
           <option value="all">{t("playerprofile.sheet.allCompetitions", { n: ALL_LIMIT })}</option>
         ) : null}
         {out.choices.map((c) => {
-          const repeated = (ids.get(c.competition.name)?.size ?? 0) > 1 && c.competition.country;
+          const repeated =
+            (ids.get(c.competition.name)?.size ?? 0) > 1 &&
+            countryLabel(c.competition.country, null);
           return (
             <option key={choiceKey(c)} value={choiceKey(c)}>
-              {`${c.competition.name}${repeated ? ` (${c.competition.country})` : ""} · ${c.season}`}
+              {`${c.competition.name}${repeated ? ` (${repeated})` : ""} · ${c.season}`}
             </option>
           );
         })}

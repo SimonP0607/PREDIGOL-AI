@@ -19,14 +19,7 @@ import {
   squadGroups,
   teamLabel,
 } from "./model";
-import {
-  groupRows,
-  mixedGroups,
-  phaseTable,
-  splitGroups,
-  stageLabel,
-  zoneMark,
-} from "./phaseTable";
+import { groupRows, mixedGroups, phaseTable, splitGroups, zoneMark } from "./phaseTable";
 import {
   byCountry,
   byRegion,
@@ -36,6 +29,7 @@ import {
   nationOf,
 } from "./TeamsPage";
 import { REGIONS } from "@/product/competitions/region";
+import { stageLabel } from "@/product/shared/rounds";
 import { t as tc } from "@/product/competitions/text";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -412,9 +406,15 @@ describe("the phase table (fifth audit: Bucaramanga in the cuadrangular)", () =>
   });
 
   test("the stage is told in the reader's words", () => {
-    expect(stageLabel("Clausura - Quadrangular", true)).toBe("Clausura · Cuadrangular");
-    expect(stageLabel("Clausura - Quadrangular", false)).toBe("Clausura · Quadrangular");
-    expect(stageLabel("Regular Season", true)).toBe("Fase regular");
+    expect(stageLabel("Clausura - Quadrangular")).toBe("Clausura · Cuadrangular");
+    expect(stageLabel("Regular Season")).toBe("Fase regular");
+    // the profiles read the Match Center's words since UX-351: whole phrases, never half of one («Championship Grupo»)
+    expect(stageLabel("League Stage")).toBe("Fase liga");
+    expect(stageLabel("Apertura - Round of 16")).toBe("Apertura · Octavos de final");
+    expect(stageLabel("Championship Round")).toBe("Ronda por el título");
+    setLocale("en");
+    expect(stageLabel("Clausura - Quadrangular")).toBe("Clausura · Quadrangular");
+    setLocale("es");
   });
 
   test("UX-301: the Match Center cuts a mixed table the same way, from either side's matches", () => {

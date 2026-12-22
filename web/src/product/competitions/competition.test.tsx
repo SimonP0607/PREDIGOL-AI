@@ -23,7 +23,13 @@ import type {
 } from "@/lib/api/v1/types_availability";
 import type { CompetitionReference } from "@/lib/api/v1/types_center";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
-import { CoverageTab, LeadersTab, ProviderTables, competitionKind } from "./CompetitionPage";
+import {
+  CoverageTab,
+  LeadersTab,
+  MatchItem,
+  ProviderTables,
+  competitionKind,
+} from "./CompetitionPage";
 import { matchdayText } from "./matchday";
 import { hasCompleteSplits, rankedRows } from "@/product/shared/standings";
 import { chosenTab, competitionModules, familyLevel } from "./model";
@@ -373,6 +379,25 @@ describe("leaders and coverage", () => {
   });
 });
 
+describe("the calendar", () => {
+  test("a match says its round in the reader's words, never the provider's (UX-351)", async () => {
+    const side = (id: number, name: string) => ({ id, name, logo_url: null });
+    const match = (round: string) =>
+      ({
+        id: 1,
+        kickoff_at: "2026-12-26T12:30:00Z",
+        round,
+        home: side(1, "Aston Villa"),
+        away: side(2, "Leeds"),
+        score: null,
+      }) as never;
+    expect(await html(<MatchItem m={match("Regular Season - 17")} />)).toContain("Jornada 17");
+    const staged = await html(<MatchItem m={match("Clausura - Quadrangular - 5")} />);
+    expect(staged).toContain("Clausura · Cuadrangular · Jornada 5");
+    expect(staged).not.toContain("truncate");
+  });
+});
+
 describe("IA-348: the cuadrangulares that come as one table", () => {
   const stage = "Clausura - Quadrangular";
   const row = (team_id: number, rank: number) => ({
@@ -438,6 +463,9 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     expect(out).toContain("2 grupos: cada equipo juega contra los de su grupo.");
     expect(out.match(/<table/g)).toHaveLength(2);
     expect(out).not.toContain("Grupo A");
+    // the phase in the reader's words, as the club's profile says it (UX-351)
+    expect(out).toContain("Clausura · Cuadrangular");
+    expect(out).not.toContain("Quadrangular");
   });
 
   test("without the matches that tell them apart, the table stays as the provider sent it", async () => {

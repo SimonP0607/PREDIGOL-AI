@@ -37,7 +37,8 @@ import {
   type ProfileTab,
 } from "./model";
 import { matchday, matchHead } from "./matchHead";
-import { phaseTable, stageLabel } from "./phaseTable";
+import { phaseTable } from "./phaseTable";
+import { stageLabel } from "@/product/shared/rounds";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
 
@@ -314,7 +315,7 @@ function StandingLine({ detail }: { detail: TeamDetail }) {
       {tt(phase.grouped ? "teamtable.standingGroup" : "teamtable.standing", {
         competition: name,
         rank: own.rank,
-        stage: stageLabel(stage, getLocale() === "es"),
+        stage: stageLabel(stage),
       })}
     </p>
   );
@@ -359,7 +360,7 @@ export function TableExcerpt({
   const marks = marksIn(phase.rows, reviewed);
   const stage = phase.table?.stage ?? phase.table?.phase ?? null;
   const sub = [
-    stage ? stageLabel(stage, getLocale() === "es") : null,
+    stage ? stageLabel(stage) : null,
     phase.grouped ? tt("teamtable.groupOf", { team: teamName }) : null,
   ].filter(Boolean);
   const all = phase.table !== null && phase.rows.length === phase.table.rows.length;
