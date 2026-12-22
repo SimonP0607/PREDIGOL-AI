@@ -382,6 +382,16 @@ def test_the_scenarios_of_a_split_league_are_read_half_by_half() -> None:
     assert [t.key for t in before] == ["season.first_stage", "table.final"], "no split on the calendar yet: the table of the twelve"
 
 
+def test_a_zone_nobody_can_miss_is_no_objective() -> None:
+    """IA-496: Bulgaria sends places 1-4, 5-8 and 9-14 of its fourteen clubs to three groups: «among the first 14» is nothing to play for."""
+    regular = rules_of(172, 2026).phase("season.regular")[1]
+    assert regular.ranking is not None and [(z.from_, z.to) for z in regular.zones] == [(1, 4), (5, 8), (9, 14)]
+    spec = sc.TableSpec("k", "n", "phase", None, tuple(range(1, 15)), (), regular.ranking, regular.zones, 2, 26)
+    assert [o.within for o in sc.objectives_of(spec)] == [4, 8]
+    down = sc.TableSpec("k", "n", "phase", None, (A, B), (), regular.ranking, (rl.Zone.model_validate({"kind": "relegation", "from": 1, "to": 2}),), 2, 2)
+    assert sc.objectives_of(down) == [], "nor is one nobody can avoid"
+
+
 def test_a_sanction_counts_in_the_scenarios_of_its_phase() -> None:
     rules = rl.rules_for(39, 2026)
     ms = [sc.Fixture(1, "Regular Season - 1", A, B, 1, 0), sc.Fixture(2, "Regular Season - 2", B, A)]

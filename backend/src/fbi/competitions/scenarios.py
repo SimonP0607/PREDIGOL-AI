@@ -584,6 +584,8 @@ class Objective:
 
 
 def objectives_of(spec: TableSpec) -> list[Objective]:
+    """What there is to get or to avoid in a table. A zone nobody can miss is no objective (IA-496): in Bulgaria places 9 to 14 of 14 go on to
+    the last group, and «finish within the first 14» was read as secured by every club of the league from the first day."""
     out: list[Objective] = []
     for z in spec.zones:
         pos = z.positions(spec.size)
@@ -591,6 +593,8 @@ def objectives_of(spec: TableSpec) -> list[Objective]:
             continue
         favourable = z.kind in FAVOURABLE
         within = pos.stop - 1 if favourable else pos.start - 1
+        if not 0 < within < spec.size:
+            continue
         out.append(Objective(z.kind, "lograr" if favourable else "evitar", within, (pos.start, pos.stop - 1), z.target,
                              z.conditional, z.note))
     return out

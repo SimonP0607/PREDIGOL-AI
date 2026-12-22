@@ -63,13 +63,14 @@ Kind = Literal["league", "cup", "league_cup", "supercup", "continental_clubs", "
 """What a competition is. ``league_cup``: a cup for the league's clubs only (EFL Cup, Taça da Liga); ``continental_supercup``: UEFA Super
 Cup, Recopa, CAF Super Cup; ``intercontinental``: the Club World Cup and the Intercontinental Cup."""
 Confederation = Literal["UEFA", "CONMEBOL", "CONCACAF", "CAF", "AFC", "OFC", "FIFA"]
-Format = Literal["league", "league_then_split", "league_then_playoffs", "split_season", "groups_then_knockout",
+Format = Literal["league", "league_then_split", "league_then_playoffs", "split_season", "groups_then_knockout", "ties_then_groups",
                  "league_phase_then_knockout", "knockout", "single_match", "friendlies"]
 """How the season is decided. ``league``: the table, nothing after it (a play-off against another division does not count);
 ``league_then_split``: the table splits into groups that go on (championship and relegation groups); ``league_then_playoffs``: play-offs,
 a finals series, a liguilla or cuadrangulares decide the title or the competition's own promotion places; ``split_season``: two or more
 tournaments in one season, each with its champion (Apertura and Clausura); ``league_phase_then_knockout``: one league phase of all the
-teams (UEFA since 2024)."""
+teams (UEFA since 2024); ``ties_then_groups`` (IA-496): a round of ties and then groups whose places qualify (the qualifiers of the Africa
+Cup of Nations and of the CONCACAF World Cup places)."""
 Legs = Literal["single", "two_legged", "mixed"]
 Aggregate = Literal["annual_table", "averages", "annual_and_averages"]
 """Tables beyond the season's own that decide places: an annual table of the season's tournaments, averages of several seasons."""
