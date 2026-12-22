@@ -832,6 +832,8 @@ class LeaderList(Contract):
     matches: int | None = Field(None, description="The matches of the season the list is counted from (IA-503); none: the provider's own "
                                                   "list, of a season with no match stored to check it with.")
     unnamed: int | None = Field(None, description="In the scorers counted from the matches: the goals nobody is named for.")
+    season: int | None = Field(None, description="The season the list is of when it is not the answer's (IA-508): the one the provider has "
+                                                 "just opened has no match played yet, and the list is the last season's.")
 
 
 class SeasonRound(Contract):

@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--league", type=int, required=True, help="the provider's league id")
     ap.add_argument("--season", type=int, required=True, help="the provider's season key")
     ap.add_argument("--cup-winner", action="append", default=[], metavar="NAME=TEAM",
-                    help="show: the winner of another competition a place names (provider team id)")
+                    help="show: the winner of another competition a place names (provider team id), in place of the one its matches give")
     ap.add_argument("--json", action="store_true", dest="as_json")
     ap.add_argument("--dsn", help="the database (default: the worker's own)")
     return ap
@@ -68,6 +68,7 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     with _connect(args) as conn:
         matches = tr.matches(conn, args.league, tr.seasons_needed(answer.rules, args.season))
         team_names = tr.names(conn, args.league, args.season)
+        cups = {**tr.cup_winners(conn, answer.rules, args.season), **cups}
         provider = tr.provider_tables(conn, args.league, args.season) if args.command == "check" else {}
     if not any(m.season == args.season for m in matches):
         return {"error": "season not in the database"}, CANNOT

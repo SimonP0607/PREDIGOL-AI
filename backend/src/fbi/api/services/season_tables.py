@@ -1,7 +1,8 @@
 """The tables of a competition season computed from its rules file, for a reader's page (plan PM, PM-09-04; BE-082).
 
-Reads the season's matches (and those of the earlier seasons an average counts), applies the competition's decisions and computes
-with ``fbi.competitions.season_tables`` (BE-075) - the same function the shadow check runs (``scripts.competition_tables``). It adds
+Reads the season's matches (and those of the earlier seasons an average counts, and of the cup that gives one of its places), applies the
+competition's decisions and computes with ``fbi.competitions.season_tables`` (BE-075) - the same function the shadow check runs
+(``scripts.competition_tables``). It adds
 only what a page needs to draw it: PrediGol's team ids, names and crests, and the matches still to be decided with the tables each
 counts in (for the calculator, PM-09-03). Nothing is estimated and no probability is computed.
 
@@ -34,16 +35,21 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.competitions import rules as rl
 from fbi.competitions import season_tables as st
+from fbi.competitions import table_read as tr
 from fbi.core.clock import now
 
 CACHE_SECONDS: Final = 300
 
 COMPETITION_SQL: Final = """
 SELECT c.id, c.provider_league_id,
-       (SELECT max(s.season) FROM core.competition_seasons s
-         WHERE s.competition_id = c.id AND EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = s.id)) AS newest
+       (SELECT s.season FROM core.competition_seasons s
+         WHERE s.competition_id = c.id AND EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = s.id)
+         ORDER BY EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = s.id AND f.status_group = 'finished') DESC, s.season DESC
+         LIMIT 1) AS newest
   FROM core.competitions c WHERE c.id = %(c)s
 """
+"""``newest``: the newest season with a match played; the one the provider has just opened only when no season has one (IA-508: the calendar of
+2027 comes out weeks before its first match, and until then the tables that decided 2026 are the ones to show)."""
 MATCHES_SQL: Final = """
 SELECT s.season, f.id AS fixture_id, f.provider_fixture_id, f.round, f.status_short, f.kickoff_at,
        th.provider_team_id AS home, ta.provider_team_id AS away,
@@ -113,10 +119,11 @@ def _row(r: Mapping[str, Any], kind: str, teams: Mapping[int, Mapping[str, Any]]
 
 def _table(reading: st.TableReading, rule: rl.Table, teams: Mapping[int, Mapping[str, Any]]) -> SeasonTable:
     kind: Literal["aggregate", "average"] = "average" if reading.kind == "average" else "aggregate"
+    kinds = {p.competition: p.kind for p in rule.places}  # a page lists the international places; a promotion is told in the club's row (IA-508)
     places = [SeasonPlace(competition=p["competition"], article=p.get("article"), slot=p["slot"], source=p["source"],
                           of=p.get("of"), team=None if p.get("team") is None else _team(teams, int(p["team"])),
                           position=p.get("position"), state=p["state"], reason=p.get("reason"))
-              for p in reading.places]
+              for p in reading.places if kinds.get(p["competition"]) == "continental"]
     return SeasonTable(
         key=reading.key, name=reading.name, kind=kind, complete=reading.complete, pending_matches=reading.pending,
         unverified_decisions=reading.unverified_decisions,
@@ -144,8 +151,9 @@ def build(conn: Conn, competition_id: int, season: int | None = None) -> Envelop
     matches = _matches(raw)
     if not any(m.season == chosen for m in matches):
         return unavailable(None, f"No match of season {chosen} is stored.", status=DataStatus.EMPTY)
-    reading = st.compute(rules, chosen, matches, decisions=st.load_decisions(league))
-    ids = sorted({t for m in matches for t in (m.home, m.away)})
+    cups = tr.cup_winners(conn, rules, chosen)
+    reading = st.compute(rules, chosen, matches, decisions=st.load_decisions(league), cup_winners=cups)
+    ids = sorted({*(t for m in matches for t in (m.home, m.away)), *cups.values()})
     teams = {int(r["provider_team_id"]): r for r in fetch_all(conn, TEAMS_SQL, {"ids": ids})}
     remaining: list[RemainingMatch] = []
     for r in raw:
@@ -176,7 +184,7 @@ def _cached(conn: Conn, competition_id: int, season: int | None) -> Envelope[Sea
 
 
 def season_tables(conn: Conn, competition_id: int, season: int | None = None) -> Envelope[SeasonTables | None]:
-    """404 while ``FBI_COMPETITION_TABLES`` is off; the tables of the season (its newest by default) otherwise."""
+    """404 while ``FBI_COMPETITION_TABLES`` is off; the tables of the season (the newest played, by default) otherwise."""
     if not st.switch_on():
         raise ApiError(404, "not_found", "not found")
     return _cached(conn, competition_id, season)

@@ -587,7 +587,9 @@ SELECT c.fixture_id, f.kickoff_at, c.team_id, t.name AS team, o.id AS opponent_i
 """The player's matches with a senior national team (``fbi.people.caps``), newest first."""
 
 REFERENCE_SEASONS = """
-SELECT cs.id, cs.season, cs.is_current FROM core.competition_seasons cs WHERE cs.competition_id = %(c)s
+SELECT cs.id, cs.season, cs.is_current,
+       EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = cs.id AND f.status_group = 'finished') AS played
+  FROM core.competition_seasons cs WHERE cs.competition_id = %(c)s
  ORDER BY (EXISTS (SELECT 1 FROM core.season_leaders l WHERE l.competition_season_id = cs.id)
            OR EXISTS (SELECT 1 FROM core.season_rounds r WHERE r.competition_season_id = cs.id)) DESC,
           cs.is_current DESC, cs.season DESC

@@ -36,6 +36,7 @@ export function stageLabel(s: string): string {
     [/^(\d+)(?:st|nd|rd|th)\s+Round\s+Qualifying\s+Replays?$/i, "match.round.replay", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Preliminary\s+Round$/i, "match.round.preliminary", "n"],
     [/^(\d+)(?:st|nd|rd|th)\s+Round$/i, "match.round.round", "n"],
+    [/^Round\s+(\d+)$/i, "match.round.round", "n"],
     [/^1\/(\d+)-finals?$/i, "match.round.fraction", "n"],
   ];
   for (const [re, key, name] of patterns) {

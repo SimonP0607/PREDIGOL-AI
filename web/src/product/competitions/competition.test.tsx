@@ -23,11 +23,14 @@ import type {
 } from "@/lib/api/v1/types_availability";
 import type { CompetitionReference } from "@/lib/api/v1/types_center";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
+import { live } from "@/lib/api/v1/queries";
 import {
   CoverageTab,
+  LastSeasonNote,
   LeadersTab,
   MatchItem,
   ProviderTables,
+  TableTab,
   competitionKind,
 } from "./CompetitionPage";
 import { matchdayText } from "./matchday";
@@ -38,14 +41,14 @@ import { averageText, noZoneWord } from "./seasonZones";
 
 afterAll(() => setLocale("es"));
 
-async function html(node: ReactNode): Promise<string> {
+async function html(node: ReactNode, client = new QueryClient()): Promise<string> {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => node }),
     history: createMemoryHistory({ initialEntries: ["/competitions/16"] }),
   });
   await router.load();
   return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -312,6 +315,14 @@ describe("the season tables computed from the regulation", () => {
     setLocale("es");
   });
 
+  test("IA-508: what they are of goes under their title", async () => {
+    const out = await html(<SeasonTablesBlock data={TABLES} note={<p>De la temporada 2026</p>} />);
+    expect(out.indexOf("Las tablas que deciden el año")).toBeLessThan(
+      out.indexOf("De la temporada 2026"),
+    );
+    expect(out.indexOf("De la temporada 2026")).toBeLessThan(out.indexOf("<table"));
+  });
+
   test("a place that depends on a champion not known yet is pending, never guessed", async () => {
     const out = await html(<SeasonTablesBlock data={TABLES} view="reclasificacion:places" />);
     expect(out).toContain("El campeón de liga_ii");
@@ -382,6 +393,20 @@ describe("leaders and coverage", () => {
     expect(out).toContain("A 12 goles el proveedor de datos no les pone autor.");
     expect(out).not.toContain("los líderes que publica el proveedor");
     expect(await html(<LeadersTab reference={counted(0)} />)).not.toContain("no les pone autor");
+  });
+
+  test("IA-508: a list of the last season says so while the one of the header has no match played", async () => {
+    const list = reference.leaders.data[0];
+    if (!list) throw new Error("no list");
+    const of = (season: number | null): CompetitionReference => ({
+      ...reference,
+      season: 2027,
+      leaders: { ...reference.leaders, data: [{ ...list, matches: 155, unnamed: 0, season }] },
+    });
+    expect(await html(<LeadersTab reference={of(2026)} />)).toContain(
+      "De la temporada 2026: la 2027 todavía no tiene partidos jugados.",
+    );
+    expect(await html(<LeadersTab reference={of(null)} />)).not.toContain("De la temporada");
   });
 
   test("the coverage lists the seven families and says the level is not the league's quality", async () => {
@@ -486,6 +511,52 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     const out = await html(<ProviderTables table={table} />);
     expect(out).not.toContain('data-testid="table-groups"');
     expect(out.match(/<table/g)).toHaveLength(1);
+  });
+
+  test("IA-508: while those matches are on their way, its place is kept: never eight clubs as one group", async () => {
+    const client = new QueryClient();
+    client.setQueryData(live.standings("16").queryKey, { status: "ok", data: table } as never);
+    const waiting = await html(<TableTab id="16" season={undefined} current={2026} />, client);
+    expect(waiting).toContain("Tabla del proveedor");
+    expect(waiting).not.toContain("<table");
+    const latest = live.matches({ competition_id: 16, order: "desc", limit: 100 });
+    client.setQueryData(latest.queryKey, { status: "ok", data: both } as never);
+    const out = await html(<TableTab id="16" season={undefined} current={2026} />, client);
+    expect(out.match(/<table/g)).toHaveLength(2);
+    expect(out).not.toContain('data-testid="last-season"');
+  });
+
+  test("IA-508: with no table, the page says it in the reader's words, never the API's", async () => {
+    const client = new QueryClient();
+    const reason =
+      "No league table is stored for this competition (cups and friendlies usually have none).";
+    client.setQueryData(live.standings("16").queryKey, {
+      status: "empty",
+      data: null,
+      reason,
+    } as never);
+    const out = await html(<TableTab id="16" season={undefined} current={2027} />, client);
+    expect(out).toContain("Esta competición no tiene tabla guardada");
+    expect(out).not.toContain("No league table");
+  });
+
+  test("IA-508: a table of the last season says so under a header that names the next one", async () => {
+    const client = new QueryClient();
+    client.setQueryData(live.standings("16").queryKey, { status: "ok", data: table } as never);
+    const latest = live.matches({ competition_id: 16, order: "desc", limit: 100 });
+    client.setQueryData(latest.queryKey, { status: "ok", data: both } as never);
+    const out = await html(<TableTab id="16" season={undefined} current={2027} />, client);
+    expect(out).toContain("De la temporada 2026: la 2027 todavía no tiene tabla.");
+    const note = await html(<LastSeasonNote of={2026} current={2027} what="tables" />);
+    expect(note).toContain("De la temporada 2026: la 2027 todavía no ha empezado.");
+    expect(await html(<LastSeasonNote of={2026} current={null} what="table" />)).not.toContain(
+      "2026",
+    );
+    setLocale("en");
+    expect(await html(<LastSeasonNote of={2026} current={2027} what="table" />)).toContain(
+      "From the 2026 season: 2027 has no table yet.",
+    );
+    setLocale("es");
   });
 });
 
