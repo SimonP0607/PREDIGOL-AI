@@ -743,6 +743,11 @@ SELECT cs.id, cs.season FROM core.competition_seasons cs
  ORDER BY cs.season DESC
 """
 
+COMPETITION_ROUND_KEY = """
+SELECT c.provider_league_id, c.competition_type FROM core.competitions c WHERE c.id = %(c)s
+"""
+"""IA-504: what the rounds of a competition are named with (``fbi.api.services.round_names``)."""
+
 COMPETITION_ZONE_KEY = """
 SELECT c.provider_league_id, c.country FROM core.competitions c WHERE c.id = %(c)s
 """

@@ -45,7 +45,7 @@ import {
   tableSections,
   type Split,
 } from "@/product/shared/standings";
-import { roundLabel, stageLabel, tableLabel } from "@/product/shared/rounds";
+import { matchRound, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
@@ -333,9 +333,7 @@ export function MatchItem({ m }: { m: MatchSummary }) {
       <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
         {formatKickoff(m.kickoff_at)}
         {m.round ? (
-          <span className="block text-subtle-foreground">
-            {roundLabel(m.round, m.competition.name)}
-          </span>
+          <span className="block text-subtle-foreground">{matchRound(m, m.competition.name)}</span>
         ) : null}
       </span>
       <span className="min-w-0 flex-1 space-y-0.5 text-sm">
@@ -390,6 +388,7 @@ function CalendarTab({
   const upcoming = useMatchesOf(id, "scheduled");
   const results = useMatchesOf(id, "finished");
   const current = reference?.current_rounds ?? [];
+  const known = reference?.rounds.status === "ok" ? reference.rounds.data : [];
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Block
@@ -399,7 +398,9 @@ function CalendarTab({
         {current.length > 0 ? (
           <p className="text-caption text-muted-foreground">
             {t("competitions.calendar.current", {
-              rounds: current.map((round) => roundLabel(round, name)).join(" · "),
+              rounds: current
+                .map((round) => matchRound(known.find((r) => r.round === round) ?? { round }, name))
+                .join(" · "),
             })}
           </p>
         ) : null}

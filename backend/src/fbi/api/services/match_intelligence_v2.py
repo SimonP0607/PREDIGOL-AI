@@ -277,9 +277,17 @@ def read_shadow(conn: Conn, fixture_id: int, at: datetime, *, private: bool, pub
 
 
 def read_availability(conn: Conn, fx: Mapping[str, Any], at: datetime) -> dict[str, TeamAvailability | Missing]:
-    """Each side's availability for THIS match, as C-09 reads it (``availability-v1``): only who may miss it."""
+    """Each side's availability for THIS match, as C-09 reads it (``availability-v1``): only who may miss it - and only ITS OWN men
+    (IA-516). The provider's report is of the match and names the absent of both sides: in Fulham - Brighton (7885) Brighton's four
+    were Fulham's too, as UX found on 22-dic-2026. Each side keeps its own by the team the provider gives each man or, where it gives
+    none, by its squad (UX-350: ``profiles.own_absences``)."""
     match = {"fixture_id": int(fx["id"])}
-    return {side: profiles._team_availability(conn, int(fx[f"{side}_team_id"]), match, [], at) for side in mi.SIDES}
+    out: dict[str, TeamAvailability | Missing] = {}
+    for side in mi.SIDES:
+        team, own = int(fx[f"{side}_team_id"]), fx.get(f"{side}_pid")
+        squad = profiles._squad(conn, team)[2] if own is not None else []
+        out[side] = profiles._team_availability(conn, team, match, squad, at, own=None if own is None else int(own))
+    return out
 
 
 def read(conn: Conn, fixture_id: int, *, at: datetime | None = None, private: bool = False,

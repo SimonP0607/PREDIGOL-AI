@@ -155,7 +155,7 @@ def test_the_chronicle_tells_it_and_the_day_it_first_can_no_model_is_called(
     assert before is not None
     table = ["Manchester United es 3.º, en zona de clasificación a la siguiente fase.",
              "Liverpool es 6.º en la tabla y ya no se juega nada en ella.",
-             "Es el último partido de los dos equipos en la fase regular."]
+             "Es el último partido de los dos equipos en la liga."]  # IA-515: the Premier League has no «fase regular»
     assert [x["text"] for x in before["es"][0]["sentences"]][1:] == table
     spent = count(db, "ai.user_usage")
     # the first packet with the block: the same match, the same table

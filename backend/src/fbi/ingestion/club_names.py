@@ -24,6 +24,9 @@ July -, so the names were read again, this time against each league's own list: 
 cut short or typed wrongly («Vasco DA Gama», «Argentinos JRS», «Accrington ST»). Two things read a name's ending and keep doing it: « W» marks a
 women's side (IA-360; ``fbi.ai.packet.MENS_SIDE`` ties the ones whose men's side is called otherwise) and a second team with a name of its own is
 in ``fbi.competitions.reserves``.
+
+IA-516 (23-dic-2026, asked by UX): Colombia's clubs were written without their accents, as the provider sends them - «America de Cali»,
+«Atletico Nacional», «Independiente Medellin» -, the first thing a Colombian reader sees. Nine more lines, read in the league's own press.
 """
 
 from __future__ import annotations
@@ -53,6 +56,9 @@ class ClubName(_Model):
     provider_team_id: int = Field(ge=1)
     provider_says: str = Field(min_length=2, max_length=120)
     name: str = Field(min_length=2, max_length=120)
+    earlier: tuple[str, ...] = ()
+    """IA-516: names this file gave the club before (a line whose ``name`` was corrected again): ``apply`` writes today's on a club
+    stored with one of them. The provider never wrote them, so ``corrected`` does not read them."""
     why: str = Field(min_length=20, max_length=400)
     source: str = Field(pattern=r"^https://[^\s]+$", max_length=300)
     checked_on: date
@@ -61,6 +67,8 @@ class ClubName(_Model):
     def _coherent(self) -> ClubName:
         if self.name == self.provider_says:
             raise ValueError(f"{self.provider_team_id}: the corrected name is the provider's")
+        if self.name in self.earlier or self.provider_says in self.earlier:
+            raise ValueError(f"{self.provider_team_id}: an earlier name is today's or the provider's")
         return self
 
 
@@ -99,8 +107,9 @@ def apply(conn: psycopg.Connection[Any], *, base: Mapping[int, ClubName] | None 
     """Write the right name on every club stored with the wrong one that was read; how many it wrote. The caller commits."""
     written = 0
     for club in (loaded() if base is None else base).values():
-        written += conn.execute("UPDATE core.teams SET name = %s, updated_at = now() WHERE provider_team_id = %s AND name = %s",
-                                (club.name, club.provider_team_id, club.provider_says)).rowcount
+        # IA-516: … and on a club stored with a name this file gave it before (``earlier``)
+        written += conn.execute("UPDATE core.teams SET name = %s, updated_at = now() WHERE provider_team_id = %s AND name = ANY(%s)",
+                                (club.name, club.provider_team_id, [club.provider_says, *club.earlier])).rowcount
     return written
 
 

@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract
+from fbi.api.contracts.common import Contract, RoundName
 
 Reason = Literal["never_fetched", "stale", "unconfirmed_match"]
 Scope = Literal["provider_calendar", "tracked_competitions"]
@@ -31,6 +31,7 @@ class CalendarMatch(Contract):
                     "international); null for a competition it has never been told about.")
     country: str | None
     round: str | None
+    round_name: RoundName | None = Field(default=None, description="The round by its competition's rules, when the label is not its name (IA-504).")
     home: bool = Field(description="Was the team at home.")
     opponent: str | None
     result: str | None = Field(description="From the team's side ('2-1'), once the match is played and its score is known.")

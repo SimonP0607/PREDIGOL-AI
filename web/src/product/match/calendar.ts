@@ -16,7 +16,7 @@ import type {
   MatchCalendar,
   TeamCalendar,
 } from "@/lib/api/v1/types_calendar";
-import { roundLabel } from "./model";
+import { matchRound } from "./model";
 
 /** The block's anchor. */
 export const CALENDAR_ID = "team-calendar";
@@ -115,8 +115,10 @@ export function incompleteNote(
  * The team's matches of the page, one line each: the competition and its round as the header names it («La Liga · Jornada
  * 11», «Copa del Rey · 1/64 de final»), never the provider's English («Regular Season - 11»).
  */
-export function matchTitle(match: Pick<CalendarMatch, "competition" | "round">): string {
-  const round = roundLabel(match.round, match.competition);
+export function matchTitle(
+  match: Pick<CalendarMatch, "competition" | "round" | "round_name">,
+): string {
+  const round = matchRound(match, match.competition);
   return round ? `${match.competition} · ${round}` : match.competition;
 }
 

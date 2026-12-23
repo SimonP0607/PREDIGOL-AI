@@ -172,6 +172,15 @@ export interface ListForecast {
   known_at: Iso;
 }
 
+/** What a knock-out round is called when the provider's label is not its name, by the competition's own rules (IA-504). */
+export interface RoundName {
+  es: string;
+  en: string;
+  /** What the tie decides, after «El partido decide…»; null when its rules do not say. */
+  decides_es: string | null;
+  decides_en: string | null;
+}
+
 export interface MatchSummary {
   id: number;
   provider_fixture_id: number;
@@ -179,6 +188,8 @@ export interface MatchSummary {
   status_short: string;
   status_group: StatusGroup;
   round: string | null;
+  /** The round by its competition's rules when `round` is not its name: shown instead of it. Absent from an older API. */
+  round_name?: RoundName | null;
   competition: CompetitionRef;
   home: TeamRef;
   away: TeamRef;

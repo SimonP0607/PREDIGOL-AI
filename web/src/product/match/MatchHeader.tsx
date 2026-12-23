@@ -19,9 +19,9 @@ import {
   ageLevel,
   capitalize,
   FINISHED_CODES,
+  matchRound,
   notPlayed,
   refereeText,
-  roundLabel,
   scorerName,
   scorers,
   headerForm,
@@ -255,7 +255,7 @@ function TeamSide({
 
 export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const { match: m, venue, phase, live, score } = ctx;
-  const round = roundLabel(m.round, m.competition.name);
+  const round = matchRound(m, m.competition.name);
   const center = ctx.center.data;
   const tie = tieView(center?.tie, phase, score, { home: m.home.name, away: m.away.name });
   const played = phase === "live" || phase === "finished" || phase === "awaiting";

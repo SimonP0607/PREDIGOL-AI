@@ -25,7 +25,7 @@ import math
 import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from itertools import pairwise
 from typing import Any, Final, Literal
@@ -147,6 +147,12 @@ class Stakes:
     """The kind of the nearest worse zone (the one ``gap_down`` measures to)."""
     places: Places | None = None
     """stakes-v6 (IA-267): the concrete places and the title race; None while ``FBI_CONTEXT_PLACES`` is off."""
+    measured: Mapping[str, TableRow] = field(default_factory=dict, compare=False, repr=False)
+    """IA-515: the rows of the table this reading was measured on - the side's own (``me``) and those of the clubs its distances are
+    measured to: the last club of the zone above (``above``: ``gap_up``), the first of the zone below (``below``: ``gap_down``), the
+    first of the table (``leader``: ``Places.leader_gap``) and, for the first, the second (``second``: ``Places.lead``). NEVER in
+    ``as_json``: one key more in ``stakes`` would move the hash of every reader of the packet. What they say rides it in a block only
+    code reads (``games``)."""
 
     def as_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {"rank": self.rank, "zone": self.zone, "gap_up": self.gap_up, "gap_down": self.gap_down,
@@ -155,6 +161,22 @@ class Stakes:
         if self.places is not None:
             out["places"] = self.places.as_json()
         return out
+
+    def games(self, rival: int | None = None) -> dict[str, Any]:
+        """IA-515: the side's matches played (``played``) and how many MORE than it each club its distances are measured to has played
+        (``GAMES_LINES``: the side's «games in hand» when positive, that club's when negative; None where there is no such club) - and
+        which of those clubs is ``rival``, the other side of the match (``rival``: the keys)."""
+        me = self.measured.get("me")
+        out: dict[str, Any] = {"played": None if me is None else me.played}
+        for key in GAMES_LINES:
+            row = self.measured.get(key)
+            out[key] = None if row is None or me is None else row.played - me.played
+        out["rival"] = [key for key in GAMES_LINES if (row := self.measured.get(key)) is not None and row.team_id == rival]
+        return out
+
+
+GAMES_LINES: Final = ("above", "below", "leader", "second")
+"""IA-515: the clubs a side's distances are measured to (``Stakes.measured``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1194,9 +1216,15 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
     gap_up = (above[-1].points - me.points) if above else None
     gap_down = (me.points - below[0].points) if below else None
     max_gain = None if remaining is None else 3 * max(0, remaining)
+    # IA-515: the rows this reading is measured on - the side's, the first of the table and, for the first, the second (``places``)
+    seen: dict[str, TableRow] = {"me": me}
+    if rows[0].team_id != me.team_id:
+        seen["leader"] = rows[0]
+    elif me.rank == 1 and len(rows) > 1:
+        seen["second"] = rows[1]
     if not any(r.description for r in rows):
         # The provider gave no zones for this table: what is at stake is unknown, not settled.
-        return Stakes(team_id, me.rank, None, None, None, remaining, max_gain, None, "unknown")
+        return Stakes(team_id, me.rank, None, None, None, remaining, max_gain, None, "unknown", measured=seen)
     settled = nothing_left(rows, me, remaining, whole=whole)
     zone_above = zone_kind(above[-1].description, above[-1].rank, table=zones) if above else None
     zone_below = zone_kind(below[0].description, below[0].rank, table=zones) if below else None
@@ -1212,7 +1240,7 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
         own = zone
         zone = "title" if title else zone
         out = Stakes(team_id, me.rank, zone if title else None, None, None, remaining, max_gain, None,
-                     "title" if title else "unknown")
+                     "title" if title else "unknown", measured=seen)
         extra = places(rows, me, zones, zone=own if abroad and not title else out.zone, zone_above=None, zone_below=None, above=above,
                        below=below, max_gain=max_gain, pressure=out.pressure, uefa=uefa, confederation=confederation) if with_places else None
         return replace(out, places=extra)
@@ -1238,7 +1266,8 @@ def stakes(table: Sequence[TableRow], team_id: int, remaining: int | None, *, wi
     extra = places(rows, me, zones, zone=zone, zone_above=zone_above, zone_below=zone_below, above=above, below=below,
                    max_gain=max_gain, pressure=pressure, uefa=uefa, confederation=confederation) if with_places else None
     return Stakes(team_id, me.rank, zone, gap_up, gap_down, remaining, max_gain, settled, pressure, zone_above,
-                  zone_below, extra)
+                  zone_below, extra,
+                  measured=seen | ({"above": above[-1]} if above else {}) | ({"below": below[0]} if below else {}))
 
 
 ROW_ZONES: Final = "row-zones-v1"

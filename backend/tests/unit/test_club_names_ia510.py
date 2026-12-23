@@ -11,7 +11,7 @@ from fbi.ingestion import club_names
 
 
 @pytest.mark.parametrize(("provider_team_id", "says", "name"), [
-    (1468, "Depor FC", "Atlético FC"), (27411, "Ind. Yumbo", "Independiente Valle del Cauca"), (15727, "La Equidad W", "Internacional de Bogota W"),
+    (1468, "Depor FC", "Atlético FC"), (27411, "Ind. Yumbo", "Independiente Valle del Cauca"), (15727, "La Equidad W", "Internacional de Bogotá W"),
     (133, "Vasco DA Gama", "Vasco da Gama"), (134, "Atletico Paranaense", "Athletico Paranaense"), (458, "Argentinos JRS", "Argentinos Juniors"),
     (4668, "Airdrie United", "Airdrieonians"), (251, "ST Mirren", "St Mirren"), (762, "GIL Vicente", "Gil Vicente"),
     (9571, "Celta de Vigo II", "Celta Fortuna"), (1674, "Lyon W", "OL Lyonnes W"), (16601, "United Nordic", "Nordic United")])
@@ -21,9 +21,9 @@ def test_a_club_is_told_by_the_name_its_league_lists(provider_team_id: int, says
 
 def test_the_second_reading_is_in_the_list() -> None:
     names = club_names.read()
-    assert len(names) == 76 and len({n.name for n in names.values()}) == 76
+    assert len(names) == 85 and len({n.name for n in names.values()}) == 85  # IA-516: nine more, Colombia's with their accents
     womens = {n.provider_says: n.name for n in names.values() if n.provider_says.endswith(" W")}
-    assert womens == {"Chicago Red Stars W": "Chicago Stars W", "La Equidad W": "Internacional de Bogota W", "Lyon W": "OL Lyonnes W",
+    assert womens == {"Chicago Red Stars W": "Chicago Stars W", "La Equidad W": "Internacional de Bogotá W", "Lyon W": "OL Lyonnes W",
                       "Kansas City W": "Kansas City Current W"}
 
 

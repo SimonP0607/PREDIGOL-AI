@@ -638,9 +638,9 @@ def test_the_card_says_what_decides_a_tie_and_which_phase_is_carried() -> None:
         return cd.card_of(row, today=TODAY, zones_reviewed=none_reviewed).text()
 
     scotland_card = text(179)
-    assert "2 partido(s) por cruce, un empate lo decide: el marcador global, la prórroga, los penales" in scotland_card
+    assert "2 partido(s) por cruce, un empate lo decide: el marcador global, la prórroga, los penaltis" in scotland_card
     assert "con los puntos de: Matches 1 to 33" in scotland_card
-    assert "y 1 más al que gana los penales tras un empate" in text(46) and "un empate lo decide: no publicado" in text(43)
+    assert "y 1 más al que gana los penaltis tras un empate" in text(46) and "un empate lo decide: no publicado" in text(43)
     assert set(cd.LEVEL_WORDS) == {x for f in rl.load_files() for _t, p in f.rules.phases() if p.knockout for x in p.knockout.level}
 
 
