@@ -368,7 +368,8 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
                           story.FORMATION_CODE, story.RECORD_CODE,
                           story.UNKNOWN_CODE,  # IA-532: that a side's last results are not known, of a story no model is sent
                           story.GAPS_CODE,  # IA-533: what PrediGol does not have of the match
-                          story.FACED_CODE, story.STANDOUT_CODE}  # IA-534: where a side's last rivals are in the table, and the figure it is alone in
+                          story.FACED_CODE, story.STANDOUT_CODE,  # IA-534: where a side's last rivals are in the table, and the figure it is alone in
+                          story.MARKET_CODE}  # IA-535: what the two sides' last ten matches have in common in a market's terms
     # - no model is sent them, no prompt explains them
     assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
     assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \

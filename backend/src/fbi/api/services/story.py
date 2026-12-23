@@ -34,6 +34,7 @@ from typing import Any, Final
 from fbi.ai import context as ctx
 from fbi.ai import match_stakes, table_form
 from fbi.api.repositories import Conn, fetch_all
+from fbi.api.services import market_patterns
 from fbi.api.services import reading as reading_service
 from fbi.competitions import stages
 from fbi.core.match_state import extra_time_sql
@@ -421,6 +422,8 @@ FACED_CODE: Final = "rivals_faced"
 """IA-534: where the rivals of a side's last matches of the stage are in the table today, and what it took from them (``form_facts``)."""
 STANDOUT_CODE: Final = "stat_standout"
 """IA-534: the figure in which a side is alone at an end of its table (``form_facts``)."""
+MARKET_CODE: Final = "market_seen"
+"""IA-535: what the two sides' last ten matches have in common in a market's own terms (``market_facts``)."""
 UNKNOWN_CODE: Final = "results_unknown"
 """IA-532: a side of a thin story whose last results PrediGol does not have (``known``: the ones it has, fewer than ``MIN_RESULTS``). Only of a
 thin story, which no model is sent: the brief chronicle says it in the code's words (``fbi.narrative.basic``)."""
@@ -435,7 +438,7 @@ the provider's was never read for the season - ``absences.checked`` - or the pro
 meeting of the two sides in PrediGol's data; ``table`` - a match day with no table of its stage; ``stats`` - no statistics of the sides' matches."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
                               STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE, GAPS_CODE, FACED_CODE,
-                              STANDOUT_CODE})
+                              STANDOUT_CODE, MARKET_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -1149,6 +1152,42 @@ def form_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+MARKET_COUNTS: Final = (("goals", "over_2_5"), ("btts", "btts"))
+"""IA-535: the markets a count is told of, with the key of the dossier's count: the matches with more than 2.5 goals, and the ones in
+which both sides scored (``fbi.intel.dossier.team_profile``: goals at 90 minutes, as those markets settle)."""
+
+
+def market_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-535 (the owner's third axis, level A of the chronicle: «mercados que podrían ser interesantes»; level B: «mercados con
+    cobertura»): WHAT THE TWO SIDES' LAST TEN MATCHES HAVE IN COMMON, IN A MARKET'S OWN TERMS - a fact for a paragraph the code writes
+    (``fbi.narrative.job.markets_told``); no model is sent it. From the dossier's count of each side's last ten matches of any
+    competition (``all``): how many had more than 2.5 goals, and in how many both sides scored.
+
+    Only when BOTH sides have their ten and BOTH are at the same end - ``market_patterns.MANY`` of ten or more, or ``FEW`` or fewer:
+    one side alone says nothing of a match between two, and a rule fixed beforehand is the only one whose matches can be counted
+    afterwards (``fbi.api.services.market_patterns``). ``way``: ``many`` or ``few``; ``home`` and ``away``: each side's count of the ten.
+
+    A count of matches played. Never a probability, a price nor a pick: the paragraph tells it with what such matches went on to be,
+    and says it is no forecast."""
+    teams, fixture = _obj(_obj(content.get("dossier")).get("teams")), _obj(content.get("fixture"))
+    names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
+    blocks = {side: _obj(_obj(teams.get(side)).get("all")) for side in SIDES}
+    if not all(isinstance(n, str) and n.strip() for n in names.values()) \
+            or any(_int(blocks[side].get("n")) != market_patterns.N for side in SIDES):
+        return []
+    out: list[Fact] = []
+    for market, key in MARKET_COUNTS:
+        home, away = (_int(blocks[side].get(key)) for side in SIDES)
+        if home is None or away is None or not 0 <= home <= market_patterns.N or not 0 <= away <= market_patterns.N:
+            continue
+        way = ("many" if min(home, away) >= market_patterns.MANY else "few" if max(home, away) <= market_patterns.FEW else None)
+        if way is not None:
+            out.append(Fact(f"P:markets.{market}", "markets", MARKET_CODE, {
+                "market": market, "way": way, "home": home, "away": away, "n": market_patterns.N, "home_team": str(names["home"]),
+                "away_team": str(names["away"])}))
+    return out
+
+
 STAGE_WORDS: Final = frozenset({"next", "direct", "playoff"})
 """IA-517: the words of the engine's claims that are of the places of a competition's own next phase - what IA-376 and IA-389 tell from
 the provider's table."""
@@ -1249,7 +1288,8 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
     facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *moves, *rival_facts(content),
              *played_facts(content), *last_facts(content), *left_facts(content),
              *(f for f in (*secured_facts(content), *enough_facts(content)) if f.section not in told), *proved,
-             *calendar_facts(content), *formation_facts(content), *record_facts(content), *form_facts(content), *result_facts(results),
+             *calendar_facts(content), *formation_facts(content), *record_facts(content), *form_facts(content),
+             *market_facts(content), *result_facts(results),
              *absence_facts(content),
              *meeting_facts(content)]
     facts += gap_facts(content, news, facts)  # IA-533

@@ -68,17 +68,21 @@ def known(*what: str) -> story.Fact:
 def test_what_is_not_known_is_said_in_one_sentence() -> None:
     said = un.gaps_told(inp(facts=(*FACTS, known("news", "absences", "h2h"))))
     assert said is not None and said["es"] == {
-        "text": "De este partido PrediGol no tiene noticias verificadas, parte de bajas de su proveedor de datos ni enfrentamientos anteriores "
-                "entre los dos equipos: no puede saberse quién falta en cada equipo.", "refs": ["P:missing"], "by": un.BY_CODE}
-    assert said["en"]["text"] == ("For this match PrediGol has no verified news, no absence report from its data provider and no earlier "
-                                  "meeting of the two sides: who is missing from each side cannot be known.")
+        "text": "De este partido PrediGol no tiene noticias verificadas, la lista de bajas de cada equipo ni enfrentamientos anteriores entre "
+                "los dos equipos: no puede saberse quién falta.", "refs": ["P:missing"], "by": un.BY_CODE}
+    assert said["en"]["text"] == ("For this match PrediGol has no verified news, no list of each side's absences and no earlier meeting of the "
+                                  "two sides: who is missing cannot be known.")
+    for lang in ("es", "en"):  # the owner's rule of 23-dic-2026 (UX-401): no text a reader is given puts what is missing on a provider
+        for words in un.GAP_WORDS.values():
+            assert "proveedor" not in words[0] and "provider" not in words[1]
+        assert "proveedor" not in said[lang]["text"] and "provider" not in said[lang]["text"]
     one = un.gaps_told(inp(facts=(*FACTS, known("news"))))
     assert one is not None and (one["es"]["text"], one["en"]["text"]) == ("De este partido PrediGol no tiene noticias verificadas.",
                                                                            "For this match PrediGol has no verified news.")
     table = un.gaps_told(inp(facts=(*FACTS, known("absences", "table", "stats"))))
-    assert table is not None and table["es"]["text"] == ("De este partido PrediGol no tiene parte de bajas de su proveedor de datos, la tabla de "
-                                                          "esta fase ni estadísticas de juego de sus últimos partidos.")
-    assert table["en"]["text"] == ("For this match PrediGol has no absence report from its data provider, no table of this stage and no match "
+    assert table is not None and table["es"]["text"] == ("De este partido PrediGol no tiene la lista de bajas de cada equipo, la tabla de esta "
+                                                          "fase ni estadísticas de juego de sus últimos partidos.")
+    assert table["en"]["text"] == ("For this match PrediGol has no list of each side's absences, no table of this stage and no match "
                                    "statistics of their latest matches.")
     assert un.gaps_told(inp()) is None and un.gaps_told(inp(facts=(*FACTS, known()))) is None
 
@@ -91,9 +95,9 @@ def last(v: un.Verdict, lang: str = "es") -> tuple[str, dict[str, Any]]:
 def test_it_ends_the_risks_of_the_chronicle() -> None:
     v = verdict(good(), facts=(*FACTS, known("absences", "h2h")))
     key, sentence = last(v)
-    assert key == "risks" and sentence["by"] == un.BY_CODE and sentence["text"].startswith("De este partido PrediGol no tiene parte de bajas")
+    assert key == "risks" and sentence["by"] == un.BY_CODE and sentence["text"].startswith("De este partido PrediGol no tiene la lista de bajas")
     assert v.content is not None and len(v.content["es"][-1]["sentences"]) == 4, "after the three the model wrote"
-    assert last(v, "en")[1]["text"].startswith("For this match PrediGol has no absence report")
+    assert last(v, "en")[1]["text"].startswith("For this match PrediGol has no list of each side's absences")
 
 
 def test_a_chronicle_with_no_risks_gets_the_paragraph() -> None:
@@ -114,5 +118,5 @@ def test_the_code_s_chronicle_says_it_too() -> None:
     s = told(content("absences", evidence=None, absences=None), results=RESULTS)
     v = basic.told(inp(facts=s.facts, caps=dict(s.caps), news=(), version=reading.BASIC_NARRATIVE_VERSION))
     key, sentence = last(v)
-    assert key == "risks" and sentence["text"] == ("De este partido PrediGol no tiene noticias verificadas ni parte de bajas de su proveedor de "
-                                                    "datos: no puede saberse quién falta en cada equipo.")
+    assert key == "risks" and sentence["text"] == ("De este partido PrediGol no tiene noticias verificadas ni la lista de bajas de cada equipo: no "
+                                                    "puede saberse quién falta.")
