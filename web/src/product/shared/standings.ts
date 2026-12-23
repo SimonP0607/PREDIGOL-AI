@@ -150,12 +150,22 @@ export function tableSections(t: CompetitionTable): TableSection[] {
   return out;
 }
 
-/** The section shown first: the stage being played, else the last stage with a table. */
+/** The groups of a league that splits, all played at the same time: the one for the title or, in a second division, for promotion. */
+const TOP_HALVES = [/\bChampionship (?:Group|Round)$/, /\bPromotion (?:Group|Round)$/];
+const LOWER_HALF = /\b(?:Relegation|Placement|Conference League) (?:Group|Round)$/;
+
+/**
+ * The section shown first: the stage being played, else the last stage with a table. Of a league that splits, never one of its lower
+ * halves: the provider marks as current whichever half played last, and with the season over the last one in the list is who went down
+ * (UX-393: the K League 1 and Ecuador's Liga Pro opened on their relegation group).
+ */
 export function defaultSection(sections: TableSection[]): string | null {
-  const current = sections.find((s) => s.current);
-  if (current) return current.id;
   const stages = sections.filter((s) => s.kind === "stage");
-  return (stages[stages.length - 1] ?? sections[0])?.id ?? null;
+  const chosen = sections.find((s) => s.current) ?? stages[stages.length - 1] ?? sections[0];
+  if (!chosen) return null;
+  if (!LOWER_HALF.test(chosen.stage ?? "")) return chosen.id;
+  const tops = TOP_HALVES.map((half) => stages.find((s) => half.test(s.stage ?? "")));
+  return (tops.find((s) => s !== undefined) ?? chosen).id;
 }
 
 /** i18n key of a table kind's short label. */
