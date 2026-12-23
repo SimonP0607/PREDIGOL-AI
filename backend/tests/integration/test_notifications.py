@@ -167,3 +167,77 @@ def test_the_picks_switch_reads_the_environment(monkeypatch: pytest.MonkeyPatch)
         assert not service.picks_notices_on()
     monkeypatch.setenv(service.PICKS_ENV, "on")
     assert service.picks_notices_on()
+
+
+class Flaky:
+    """A channel that answers as told, message by message; what is not told goes through."""
+    name = "flaky"
+
+    def __init__(self, *answers: service.ChannelError | None) -> None:
+        self.answers = list(answers)
+        self.tried: list[str] = []
+
+    def send(self, title: str, body: str) -> None:
+        self.tried.append(title)
+        answer = self.answers.pop(0) if self.answers else None
+        if answer is not None:
+            raise answer
+
+
+SILENT = service.ChannelError("telegram unreachable (ConnectError)", again=True)
+REFUSED = service.ChannelError("telegram answered HTTP 400")
+
+
+def _state(db: psycopg.Connection, nid: int) -> tuple[str, int, str | None]:
+    row = db.execute("SELECT status, attempts, last_error FROM audit.notifications WHERE id = %s", (nid,)).fetchone()
+    assert row is not None
+    return str(row[0]), int(row[1]), row[2]
+
+
+def test_a_message_the_channel_did_not_answer_goes_out_on_the_next_run(conn: psycopg.Connection,
+                                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression (23 Dec 2026, 12:01 UTC): Telegram did not answer for an instant, the owner's morning count was marked
+    'failed' at the first try, and no later run read it again."""
+    monkeypatch.setattr(service, "collect", lambda conn, at: [])
+    count = _queued(conn, "lifecycle_daily", "nt:again:1", "Clientes de ayer")
+    ticket = _queued(conn, "ticket_new", "nt:again:2", "Un mensaje nuevo")
+    channel = Flaky(SILENT)
+    silent = run_notifier(conn, channel)
+    assert (silent.sent, silent.waiting, silent.failed) == (0, 1, 0)
+    assert channel.tried == ["Clientes de ayer"], "the rest wait for the next run, not 15 seconds each"
+    assert _state(conn, count) == ("queued", 1, "telegram unreachable (ConnectError)")
+    assert _state(conn, ticket) == ("queued", 0, None)
+    back = run_notifier(conn, channel)
+    assert (back.sent, back.waiting, back.failed) == (2, 0, 0)
+    assert _state(conn, count) == ("sent", 2, None) and _state(conn, ticket) == ("sent", 1, None)
+    assert run_notifier(conn, channel).sent == 0, "once"
+
+
+def test_a_day_without_an_answer_is_a_failure_and_a_refusal_is_one_at_once(conn: psycopg.Connection,
+                                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "collect", lambda conn, at: [])
+    refused = _queued(conn, "ticket_new", "nt:day:1", "refused")
+    waits = _queued(conn, "ai_budget", "nt:day:2", "waits")
+    first = run_notifier(conn, Flaky(REFUSED, SILENT))
+    assert (first.waiting, first.failed) == (1, 1), "a refusal does not stop the others"
+    assert _state(conn, refused) == ("failed", 1, "telegram answered HTTP 400")
+    almost = run_notifier(conn, Flaky(SILENT), at=datetime.now(UTC) + service.KEEP_TRYING - timedelta(minutes=5))
+    assert (almost.waiting, almost.failed) == (1, 0)
+    late = run_notifier(conn, Flaky(SILENT), at=datetime.now(UTC) + service.KEEP_TRYING + timedelta(minutes=5))
+    assert (late.waiting, late.failed) == (0, 1)
+    assert _state(conn, waits) == ("failed", 3, "telegram unreachable (ConnectError)")
+
+
+def test_a_message_that_never_goes_through_does_not_hold_back_the_new_ones(conn: psycopg.Connection,
+                                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "collect", lambda conn, at: [])
+    stuck = _queued(conn, "ticket_new", "nt:stuck:1", "stuck")
+    pick = _queued(conn, "shadow_pick", "nt:stuck:pick", "pick")
+    run_notifier(conn, Flaky(SILENT))
+    alert = _queued(conn, "ai_budget", "nt:stuck:2", "alert")
+    for picks in ("off", "on"):
+        monkeypatch.setenv(service.PICKS_ENV, picks)
+        sql = service.QUEUE_SQL if service.picks_notices_on() else service.QUEUE_WITHOUT_PICKS_SQL
+        order = [int(r[0]) for r in conn.execute(sql, (1_000_000,)).fetchall()]
+        mine = [i for i in order if i in (stuck, pick, alert)]
+        assert mine == ([alert, stuck, pick] if picks == "on" else [alert, stuck]), "and an alert still goes before a pick"

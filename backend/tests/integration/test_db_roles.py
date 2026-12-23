@@ -155,8 +155,13 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     ("predigol_api", "ai.user_usage", "SELECT", True),
     ("predigol_api", "ai.user_usage", "INSERT", False),
     ("predigol_api", "picks.user_picks", "INSERT", True),
-    ("predigol_api", "picks.user_parlay_legs", "DELETE", True),
+    ("predigol_api", "picks.user_parlay_legs", "INSERT", True),
+    ("predigol_api", "picks.user_parlay_legs", "DELETE", False),  # they go with their parlay
+    ("predigol_api", "picks.user_parlays", "UPDATE", False),
     ("predigol_api", "analytics.ai_runs", "UPDATE", True),
+    ("predigol_api", "analytics.ai_claims", "INSERT", True),
+    ("predigol_api", "analytics.ai_claims", "UPDATE", False),
+    ("predigol_api", "analytics.research_memory", "INSERT", False),
     ("predigol_api", "analytics.research_hypotheses", "INSERT", True),
     ("predigol_api", "audit.evidence_ledger", "UPDATE", True),
     ("predigol_api", "audit.evidence_ledger", "INSERT", False),
@@ -205,8 +210,8 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     ("predigol_worker", "customer.consents", "SELECT", False),
     ("predigol_worker", "customer.support_tickets", "SELECT", False),
     ("predigol_worker", "customer.ticket_messages", "INSERT", False),
-    # the messages to readers (plan UX, A5): the API and the messenger (the API's role) queue and record their fate,
-    # never delete one; the owner's notices and the messenger's cycles; the worker reads none of the readers' side
+    # the messages to readers (plan UX, A5): the API queues them and takes them back, never deletes one; the owner's notices of what a reader
+    # has just done. What the messenger writes is its own user's (SEG-020, SEG-023); the worker reads none of the readers' side
     ("predigol_api", "customer.messages_outbox", "INSERT", True),
     ("predigol_api", "customer.messages_outbox", "UPDATE", True),
     ("predigol_api", "customer.messages_outbox", "DELETE", False),
@@ -219,8 +224,9 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     ("predigol_api", "audit.notifications", "INSERT", True),
     ("predigol_api", "audit.notifications", "UPDATE", False),
     ("predigol_api", "audit.notifications", "DELETE", False),
-    ("predigol_api", "raw.ingestion_runs", "INSERT", True),
-    ("predigol_api", "raw.ingestion_runs", "UPDATE", True),
+    ("predigol_api", "raw.ingestion_runs", "SELECT", True),
+    ("predigol_api", "raw.ingestion_runs", "INSERT", False),
+    ("predigol_api", "raw.ingestion_runs", "UPDATE", False),
     ("predigol_api", "raw.ingestion_runs", "DELETE", False),
     ("predigol_api", "raw.ingestion_payloads", "INSERT", False),
     ("predigol_worker", "customer.messages_outbox", "SELECT", False),
@@ -229,10 +235,11 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     # product analytics (plan UX, A6): the API records, the messenger aggregates and purges (once the owner says so)
     ("predigol_api", "customer.product_events", "INSERT", True),
     ("predigol_api", "customer.product_events", "UPDATE", False),
-    ("predigol_api", "customer.product_events", "DELETE", True),
-    ("predigol_api", "customer.activity_daily", "INSERT", True),
-    ("predigol_api", "customer.activity_daily", "UPDATE", True),
-    ("predigol_api", "customer.activity_daily", "DELETE", True),
+    ("predigol_api", "customer.product_events", "DELETE", False),
+    ("predigol_api", "customer.activity_daily", "SELECT", True),
+    ("predigol_api", "customer.activity_daily", "INSERT", False),
+    ("predigol_api", "customer.activity_daily", "UPDATE", False),
+    ("predigol_api", "customer.activity_daily", "DELETE", False),
     ("predigol_worker", "customer.product_events", "SELECT", False),
     ("predigol_worker", "customer.activity_daily", "SELECT", False),
     # a reader's favourite leagues and teams (plan UX, A13): chosen or removed by the API, never edited; deleted when the
@@ -251,38 +258,38 @@ def can(conn: psycopg.Connection, role: str, table: str, privilege: str) -> bool
     *(("predigol_api", "customer.wellbeing", privilege, True) for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE")),
     *(("predigol_worker", "customer.wellbeing", privilege, False) for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE")),
     # what readers think of PrediGol (plan UX, B6): the API records the survey and «¿Te sirvió?» (a vote changes: UPDATE),
-    # deletes them when the account is anonymised and, as the messenger, past their 24 months; the worker of PrediGol
-    # Intelligence never reads them (the opinion never enters the models)
+    # deletes them when the account is anonymised; the worker of PrediGol Intelligence never reads them (the opinion never
+    # enters the models)
     ("predigol_api", "customer.feedback", "SELECT", True),
     ("predigol_api", "customer.feedback", "INSERT", True),
     ("predigol_api", "customer.feedback", "UPDATE", True),
     ("predigol_api", "customer.feedback", "DELETE", True),
     ("predigol_worker", "customer.feedback", "SELECT", False),
     ("predigol_worker", "customer.feedback", "INSERT", False),
-    # each customer's state of the day (plan UX, B11): the messenger (the API's role) writes it once and never edits it
+    # each customer's state of the day (plan UX, B11): the messenger writes it once and nobody edits it
     # (the table's trigger refuses it too); the rows go with an anonymised account and past 24 months; the worker of
     # PrediGol Intelligence reads none of it
     ("predigol_api", "customer.lifecycle_snapshots", "SELECT", True),
-    ("predigol_api", "customer.lifecycle_snapshots", "INSERT", True),
-    ("predigol_api", "customer.lifecycle_snapshots", "DELETE", False),  # SEG-008: only through the owner's two functions (0193)
+    ("predigol_api", "customer.lifecycle_snapshots", "INSERT", False),
+    ("predigol_api", "customer.lifecycle_snapshots", "DELETE", False),  # SEG-008: only through the owner's function (0193)
     ("predigol_api", "customer.lifecycle_snapshots", "UPDATE", False),
     ("predigol_worker", "customer.lifecycle_snapshots", "SELECT", False),
     ("predigol_worker", "customer.lifecycle_snapshots", "INSERT", False),
     # the readers' notices on their devices (plan UX, B7): the API subscribes and revokes a browser, rings and silences a
-    # match's bell and queues the account's notices; the messenger (the API's role) writes the rest, sends them, records
-    # each one's fate and purges; the worker of PrediGol Intelligence reads none of it
+    # match's bell and queues the account's notices, and deletes them all with an anonymised account; the worker of PrediGol
+    # Intelligence reads none of it
     *(("predigol_api", f"customer.{table}", privilege, True)
       for table in ("push_subscriptions", "match_alerts", "push_notices")
       for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE")),
     *(("predigol_worker", f"customer.{table}", privilege, False)
       for table in ("push_subscriptions", "match_alerts", "push_notices")
       for privilege in ("SELECT", "INSERT", "UPDATE")),
-    # an account's one-use links (plan UX, A7): the API issues and redeems them, the messenger arms them and purges
-    # them (the API's role); the worker of PrediGol Intelligence sees none of them
+    # an account's one-use links (plan UX, A7): the API issues and redeems them (the messenger arms and purges them); the worker of
+    # PrediGol Intelligence sees none of them
     ("predigol_api", "auth.account_tokens", "SELECT", True),
     ("predigol_api", "auth.account_tokens", "INSERT", True),
     ("predigol_api", "auth.account_tokens", "UPDATE", True),
-    ("predigol_api", "auth.account_tokens", "DELETE", True),
+    ("predigol_api", "auth.account_tokens", "DELETE", False),
     ("predigol_worker", "auth.account_tokens", "SELECT", False),
     ("predigol_worker", "auth.account_tokens", "UPDATE", False),
     # A7: what anonymising an account removes or masks, as the API (fbi.auth.anonymize)
@@ -387,6 +394,15 @@ def test_the_worker_sees_nothing_of_the_customers_data(granted: str) -> None:
             conn.execute("RESET ROLE")
 
 
+def test_where_the_api_inserts_nothing_it_takes_no_numbers_either(granted: str) -> None:
+    """SEG-023: a permission taken from a role goes with the use of the table's sequence, even one it already had."""
+    with psycopg.connect(granted, autocommit=True) as conn:
+        conn.execute("GRANT USAGE ON SEQUENCE raw.ingestion_runs_id_seq TO predigol_api")
+        conn.execute(GRANTS.read_text(encoding="utf-8"))
+        assert conn.execute("SELECT has_sequence_privilege('predigol_api', 'raw.ingestion_runs_id_seq', 'USAGE'), "
+                            "has_sequence_privilege('predigol_api', 'audit.notifications_id_seq', 'USAGE')").fetchone() == (False, True)
+
+
 def test_the_api_numbers_the_readers_devices_and_notices_and_the_worker_cannot(granted: str) -> None:
     """Plan UX, B7: a browser allowed and a notice queued take their numbers from sequences of their own."""
     with psycopg.connect(granted, autocommit=True) as conn:
@@ -461,8 +477,8 @@ def test_retention_removes_only_old_operational_rows_after_a_fresh_backup(grante
 
 def test_the_messenger_does_its_work_with_its_own_user_and_nothing_more(granted: str) -> None:
     """Plan UX, A5 (SECURITY) and SEG-020: the messenger signs in as predigol_messenger - its cycle in the job ledger, the queue, the owner's
-    notices - and that user reads no password, no second factor and no session, changes no account, deletes no message and does not touch
-    PrediGol Intelligence; the worker cannot read the queue."""
+    notices - and that user reads no password, no second factor, no session and nothing a reader wrote, changes no account, deletes no message
+    and does not touch PrediGol Intelligence; the worker cannot read the queue."""
     from fbi.ingestion.ledger import RunCounters, RunLedger
     from fbi.messaging import notices, outbox
     from fbi.messaging.provider import Outgoing
@@ -499,7 +515,7 @@ def test_the_messenger_does_its_work_with_its_own_user_and_nothing_more(granted:
                         "UPDATE auth.users SET role = 'SUPER_ADMIN'", "UPDATE auth.users SET status = 'active'", "DELETE FROM auth.users",
                         "INSERT INTO auth.account_tokens (user_id, purpose, nonce) VALUES (1, 'reset', 'x')",
                         "UPDATE auth.account_tokens SET user_id = 1", "INSERT INTO auth.audit_events (action) VALUES ('x')",
-                        "SELECT comment FROM customer.feedback",
+                        "SELECT body FROM customer.ticket_messages", "SELECT comment FROM customer.feedback",
                         "INSERT INTO customer.payments (user_id) VALUES (1)", "INSERT INTO customer.membership_periods (user_id) VALUES (1)",
                         "SELECT odds FROM picks.user_picks", "DELETE FROM customer.messages_outbox",
                         "UPDATE audit.notifications SET status = 'sent'", "SELECT 1 FROM picks.picks",
@@ -973,8 +989,9 @@ def _forget_users(conn: psycopg.Connection, ids: list[int], emails: list[str]) -
 
 
 def test_the_api_deletes_a_readers_states_only_through_the_owners_functions(granted: str) -> None:
-    """H-BD-01 for the one switch the application used: the anonymisation and the retention of customer.lifecycle_snapshots run in
-    functions of the owner; the API itself can no longer delete a state, with or without the switch; the worker cannot call them."""
+    """H-BD-01 for the one switch the application used: the anonymisation (the API) and the retention (the messenger, SEG-023) of
+    customer.lifecycle_snapshots run in functions of the owner; nobody else can delete a state, with or without the switch, and each one calls
+    only its own function."""
     from fbi.customer import lifecycle
 
     email = "roles.lifecycle@example.org"
@@ -990,9 +1007,18 @@ def test_the_api_deletes_a_readers_states_only_through_the_owners_functions(gran
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     conn.execute("DELETE FROM customer.lifecycle_snapshots WHERE user_id = %s", (uid,))
                 conn.rollback()
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("SELECT customer.purge_lifecycle(DATE '2999-01-01')")
+                conn.rollback()
+            with session_of(conn, "predigol_messenger"):
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("SELECT customer.forget_lifecycle(%s)", (uid,))
+                conn.rollback()
                 assert lifecycle.purge(conn, at=datetime.now(UTC), mode="on") == lifecycle.PurgeReport("on", 1)  # 2020's
                 # the retention never takes a day younger than 730 days, whatever it is asked: today's stays
                 assert conn.execute("SELECT customer.purge_lifecycle(DATE '2999-01-01')").fetchone() == (0,)
+                conn.commit()
+            with session_of(conn, "predigol_api"):
                 assert lifecycle.forget(conn, uid) == 1
                 conn.commit()
             assert scalar_count(conn, "SELECT count(*) FROM customer.lifecycle_snapshots WHERE user_id = %s", (uid,)) == 0

@@ -8,15 +8,21 @@ nobody who debugs the server needs to see and what must not leave it:
                        `"token": "..."`, `SOMETHING_KEY=...`, the password of a `scheme://user:pass@host` address, password hashes,
                        JWTs, Telegram bot tokens, cloud and API keys by their shape, and any long run of letters and digits that looks
                        like a key (32 or more characters with a digit and a letter, unless it is a UUID, a path, a file name or follows `sha256`)
+  * this server's own  the values of the secrets in its env files, as they are written there and whatever their shape: one provider's key is a
+                       UUID, and by its shape it would stay. Only root can read those files, and root makes the snapshots and the logs; for the
+                       account's own questions to the database, which holds none of them, the rules of shape are what there is
   * personal data      e-mail addresses; public IPv4 / IPv6 addresses (replaced by `ip-<8 hex>`, a keyed hash: the same address is
                        always the same word on a server, so a flood from one place is still visible, but nobody can go back from it)
   * query strings      `/path?a=b&c=d` -> `/path?<query>`
 
-What stays: timestamps, UUIDs, hashes after `sha256`, paths, private and loopback addresses (docker's, the tunnel's), counts, status codes,
+What stays: timestamps, UUIDs, hashes after `sha256`, the fingerprints of SSH keys, paths, private and loopback addresses (docker's, the tunnel's), counts, status codes,
 stack traces. A rule can only err on the side of masking too much.
 
 The salt of the address hashes is a root-only file (PREDIGOL_DIAG_SALT_FILE, default /var/lib/predigol-diag/private/ip-salt), made on first use.
 Python 3 standard library only. Exit status 0 always, unless stdin cannot be read.
+
+`diag-sanitize --find FOLDER` (root) reads what is in a folder instead, and says which files hold one of this server's own secrets: 0 = none, 1 = some
+(the names of the files, never a value), 2 = it does not know the secrets, so it cannot tell. `predigolctl diag verify` asks it about the snapshots.
 """
 
 from __future__ import annotations
@@ -34,6 +40,11 @@ from typing import IO
 MAX_LINE = 4000
 READ_CHUNK = 1 << 20
 SALT_FILE = os.environ.get("PREDIGOL_DIAG_SALT_FILE", "/var/lib/predigol-diag/private/ip-salt")
+SECRET_FILES = os.environ.get(
+    "PREDIGOL_DIAG_SECRET_FILES",
+    "/etc/predigol/predigol.env:/etc/predigol/app.env:/root/.config/rclone/rclone.conf",
+)
+MIN_SECRET = 12  # a shorter value could be a common word, and would blot out every log
 MASK = "<masked>"
 KEY_LINE = "<line with key material masked>"
 
@@ -58,6 +69,33 @@ def load_salt(path: str = SALT_FILE) -> bytes:
     return salt
 
 
+def load_secrets(paths: str = SECRET_FILES) -> list[str]:
+    """The values of this server's own secrets, the longest first: what a line may never say. Of one that is an address (a ping's, a DSN), its
+    long pieces too, and of any address with a password in it, the password. Nothing where the files cannot be read: everybody but root."""
+    found: set[str] = set()
+    for path in filter(None, paths.split(":")):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            name, separator, value = line.partition("=")
+            value = value.strip().strip("\"'")
+            if not separator or name.lstrip().startswith("#"):
+                continue
+            pieces = [m.group(3) for m in _URL_PASS.finditer(value)]
+            if _SECRET_NAME.search(name):
+                pieces.append(value)
+                if "://" in value:
+                    pieces += [x for x in re.split(r"[/:@?&=]", value) if "." not in x]
+            found.update(x for x in pieces if len(x) >= MIN_SECRET)
+    # as an address or a JSON text would spell them
+    found |= {x.replace("+", "%2B").replace("/", "%2F").replace("=", "%3D") for x in found}
+    found |= {x.replace("/", "\\/") for x in found}
+    return sorted(found, key=lambda x: (-len(x), x))
+
+
 # --- patterns (compiled once; every quantifier is bounded or anchored on a literal, so a hostile line cannot make one slow) -----------------
 
 _NAME = r"[A-Za-z0-9_.-]"
@@ -77,6 +115,7 @@ _SECRET_WORDS = (
     r"(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|signing[_-]?key|"
     r"encryption[_-]?key|authorization|credential|dsn|salt|otp|mfa[_-]?code|session[_-]?id)"
 )
+_SECRET_NAME = re.compile(rf"(?i){_SECRET_WORDS}|_key|cipher|hc_ping")
 _KV_NAME = rf"(?<![A-Za-z0-9_.-])({_NAME}{{0,40}}?(?:{_SECRET_WORDS}|[a-z][a-z0-9_]{{0,40}}_key){_NAME}{{0,20}})"
 # after the separator: a quoted value (the text between the quotes), a value stuck to the separator, or a value after spaces that is not
 # itself the next `name=value` (so `password= secret=true` has an empty password)
@@ -154,6 +193,8 @@ _PGBACKREST_LABEL = re.compile(r"^\d{8}-\d{6}[FDI](?:_\d{8}-\d{6}[DI])?$")
 # a run of key-like characters (base64 and base64url, with the slash), from where a run begins
 _LONG_RUN = re.compile(r"(?<![A-Za-z0-9_+/-])[A-Za-z0-9_+/-]{32,}={0,2}")
 _SHA_CONTEXT = re.compile(r"(?i)sha-?(?:1|256|512)?[\s:=@]*$")
+# what follows `SHA256:` in the fingerprint of an SSH key: 32 bytes in base64
+_SSH_DIGEST = re.compile(r"[A-Za-z0-9+/]{43}=?")
 _WORD = re.compile(r"[a-z]{3,}$")
 _SPLIT = re.compile(r"[-_/]")
 
@@ -179,8 +220,9 @@ def _public(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
 class Sanitizer:
     """Stateful only for private-key blocks, which span lines. One instance per stream."""
 
-    def __init__(self, salt: bytes | None = None) -> None:
+    def __init__(self, salt: bytes | None = None, secrets_here: list[str] | None = None) -> None:
         self.salt = salt if salt is not None else load_salt()
+        self._known = load_secrets() if secrets_here is None else secrets_here
         # lines left to mask after a BEGIN ... PRIVATE KEY line (a block never has 200)
         self._in_key_block = 0
 
@@ -219,8 +261,13 @@ class Sanitizer:
         run = m.group(0)
         core = run.rstrip("=")
         pad = run[len(core) :]
-        if core.startswith("/"):
-            # a path: the segments that are long and look like a key (a reset token in a URL) go, the rest stays
+        before = line[max(0, m.start() - 16) : m.start()]
+        if before.endswith("SHA256:") and _SSH_DIGEST.fullmatch(run):
+            return run  # the fingerprint of an SSH key, to tell one from another. One in 64 begins with a slash, and is not a path (SEG-031)
+        first = next((part for part in _SPLIT.split(core) if part), "")
+        if core.startswith("/") and _WORD.match(first):
+            # a path, which begins with the name of a folder (a key in base64 may begin with a slash too, and then what follows is no word):
+            # the segments that are long and look like a key (a reset token in a URL) go, the rest stays
             parts = [
                 MASK if len(part) >= 32 and self._keylike(part) else part
                 for part in core.split("/")
@@ -228,7 +275,7 @@ class Sanitizer:
             return "/".join(parts) + pad
         if not self._keylike(core):
             return run
-        if _SHA_CONTEXT.search(line[max(0, m.start() - 16) : m.start()]):
+        if _SHA_CONTEXT.search(before):
             return run  # an image or a file hash, needed to compare versions
         return MASK
 
@@ -236,6 +283,9 @@ class Sanitizer:
 
     def line(self, text: str) -> str:
         text = _CONTROL.sub("", _ANSI.sub("", text.rstrip("\r\n")))
+        for value in self._known:  # before the cut below, which could leave half of one
+            if value in text:
+                text = text.replace(value, MASK)
         if len(text) > MAX_LINE:
             text = f"{text[:MAX_LINE]}...[cut, {len(text) - MAX_LINE} more characters]"
         if self._in_key_block:
@@ -281,7 +331,31 @@ def read_lines(stream: IO[bytes]) -> Iterator[bytes]:
         yield raw
 
 
+def files_with(values: list[bytes], folder: str) -> list[str]:
+    """The files under a folder that hold one of these values, whichever it is: their names, and nothing of what they say."""
+    holding = []
+    for here, _, names in os.walk(folder):
+        for name in sorted(names):
+            path = os.path.join(here, name)
+            try:
+                with open(path, "rb") as fh:
+                    data = fh.read()
+            except FileNotFoundError:
+                continue  # a snapshot being written: it has taken its final name meanwhile
+            if any(value in data for value in values):
+                holding.append(path)
+    return holding
+
+
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--find":
+        values = [value.encode() for value in load_secrets()]
+        if not values or not os.path.isdir(sys.argv[2]):
+            print("diag-sanitize: no secrets to look for, or no such folder", file=sys.stderr)
+            return 2
+        files = files_with(values, sys.argv[2])
+        print("\n".join(f"{name} holds one of this server's secrets" for name in files) or "none")
+        return 1 if files else 0
     san = Sanitizer()
     out = sys.stdout.buffer
     for raw in read_lines(sys.stdin.buffer):

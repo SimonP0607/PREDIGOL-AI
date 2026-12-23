@@ -112,7 +112,8 @@ alert_channel() {
 ping_hc() {
   local url="${1:-}" kind="${2:-}"
   [[ -n "$url" ]] || return 0
-  curl -fsS -m 10 --retry 3 -o /dev/null "${url}${kind:+/$kind}" || log "ping: ${url%%/*}... did not answer"
+  # Whoever has the address can say that all is well: like the bot's token, it travels on stdin (`ps` and the audit log show a command line; SEG-032).
+  printf 'url = "%s"\n' "${url}${kind:+/$kind}" | curl -fsS -m 10 --retry 3 -o /dev/null -K - || log "ping: ${url%%/*}... did not answer"
 }
 
 # One at a time: `exclusive deploy` takes $STATE/deploy.lock for the rest of the script, or exits saying another

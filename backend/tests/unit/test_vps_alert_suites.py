@@ -38,13 +38,13 @@ EXPECTED = {
     ),
     "test_weekly_summary.sh": ("weekly-summary.sh: the Monday message", 9),
     "test_notify.sh": (
-        "lib.sh: notify_ok / notify, the host's bot first, and alert_channel in step with them",
-        30,
+        "lib.sh: notify_ok / notify, the host's bot first, alert_channel in step with them, and ping_hc",
+        38,
     ),
     "test_alert_test.sh": ("alert-test.sh: the owner's test message, which bot took it", 27),
     "test_alert_drill.sh": (
         "alert-drill.sh: an alert's message, or the whole record's, through the real bot, on a scratch register",
-        198,
+        199,
     ),
     "test_incident_pen.sh": ("incident.sh: the owner's pen", 64),
     "test_pgstat.sh": (
@@ -60,8 +60,8 @@ EXPECTED = {
         448,
     ),
     "test_diag_snapshot.sh": (
-        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 118 when root runs it, with the real groups",
-        112,
+        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 126 when root runs it, with the real groups",
+        120,
     ),
     "test_root_door.sh": (
         "root-door.sh: root's own way in by SSH closes to the keys that open a shell, and goes back by itself if nobody confirms (SEG-027)",

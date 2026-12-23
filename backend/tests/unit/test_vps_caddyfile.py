@@ -280,11 +280,12 @@ def test_www_says_that_the_domain_is_only_https_before_it_sends_the_reader_on(tm
 
 @needs_caddy
 def test_a_request_waits_for_the_container_a_release_puts_in_place_and_the_health_check_does_not(tmp_path: Path) -> None:
-    """OPS-029: the API is away for about 15 seconds in every release. Measured with four requests a second of each kind while both containers were replaced: 36 of 160
-    calls to the API and 6 of 160 pages failed before, none after. /health keeps saying what there is, or nobody would know that the site is down."""
+    """OPS-029: the API is away for 15 to 25 seconds in every release. Measured with four requests a second of each kind while both containers were replaced: 36 of 160
+    calls to the API and 6 of 160 pages failed before, none after. In production the longest wait has been 26.5 seconds: the limit leaves room above it. /health keeps
+    saying what there is, or nobody would know that the site is down."""
     proxies = [node for node in _walk(_site_routes(tmp_path)) if node.get("handler") == "reverse_proxy"]
     waits = [(proxy["upstreams"][0]["dial"], proxy.get("load_balancing")) for proxy in proxies]
-    patient = {"try_duration": 30_000_000_000, "try_interval": 250_000_000}
+    patient = {"try_duration": 45_000_000_000, "try_interval": 250_000_000}
     assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3], key=str)
     health = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/health"])
     assert [node.get("load_balancing") for node in _walk(health) if node.get("handler") == "reverse_proxy"] == [None]

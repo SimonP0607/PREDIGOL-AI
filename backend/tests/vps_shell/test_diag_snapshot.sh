@@ -100,13 +100,19 @@ echo "deployed; smoke=0 roles=0 verify=0 verify_not_ok=0 post_reads=0" > "$T/rel
 echo "2026-10-26T22:00:05Z step_backup.sh of ana.perez@example.org" > "$T/releases/20261026T2200Z-auto-bbb2222/chain.log"
 touch -d '2026-10-26 21:00' "$T/releases/20261026T2030Z-auto-aaa1111"; touch -d '2026-10-26 22:00' "$T/releases/20261026T2200Z-auto-bbb2222"
 ssh-keygen -q -t ed25519 -N '' -C owner-laptop -f "$T/k1"; ssh-keygen -q -t ed25519 -N '' -C sessions -f "$T/k2"
-{ echo "# a comment"; cat "$T/k1.pub"; } > "$T/root.keys"; echo "restrict,command=\"/usr/local/bin/predigol-diag-shell\" $(cat "$T/k2.pub")" > "$T/diag.keys"
+# one whose fingerprint begins with a slash (one in 64 does): it is not a path, and it is shown whole (SEG-031)
+until ssh-keygen -q -t ed25519 -N '' -C slash-laptop -f "$T/k3" && [[ "$(ssh-keygen -lf "$T/k3.pub")" == *" SHA256:/"* ]]; do rm -f "$T/k3" "$T/k3.pub"; done
+{ echo "# a comment"; cat "$T/k1.pub" "$T/k3.pub"; } > "$T/root.keys"; echo "restrict,command=\"/usr/local/bin/predigol-diag-shell\" $(cat "$T/k2.pub")" > "$T/diag.keys"
 export RELEASES=$T/releases DIAG_KEYS="$T/root.keys $T/diag.keys $T/none.keys"
 echo '{"tested_at":"2026-10-26T04:00:00Z","passed":true}' > "$STATE/restore-test.json"
 touch "$DATA/backups/db/predigol-20261026T040000Z-daily.dump"
 # invented values, given apart from their names so that no scanner takes one for a key that leaked
 printf 'POSTGRES_PASSWORD=%s\nPREDIGOL_ALERT_BOT_TOKEN=%s\nPITR_S3_BUCKET=\n# a comment\nHC_PING_BACKUP=%s\n' CANARY_pg_pass_9f8e7d6c 123456789":"AAFh3kJ9sdfsd8f7sdf8sd7f8sd7f8sdf7s https://hc-ping.com/CANARY-uuid > "$T/etc/predigol.env"
 printf 'FBI_AUTH_SECRET_KEY=%s\nFBI_SENTRY_DSN=\n' CANARY_auth_key_a1b2c3 > "$T/etc/app.env"
+# two whose shape says nothing: one provider's keys are a UUID, and a key in base64 may begin like a path (SEG-031)
+UUID_SHAPED=1b9d6bcd-bbfd-4b2d-9b5d-ab8d"fbbd4bed"; SLASH_FIRST=/UXrny2A0ksDJUa5Et4jsm/"zpO05XAIRaFOYIdLAfhM"
+printf 'EXA_API_KEY=%s\nFBI_X_TOKEN=%s\n' "$UUID_SHAPED" "$SLASH_FIRST" >> "$T/etc/app.env"
+export PREDIGOL_DIAG_SECRET_FILES="$T/etc/predigol.env:$T/etc/app.env"
 sed -i "s|/etc/predigol/predigol.env|$T/etc/predigol.env|; s|/etc/predigol/app.env|$T/etc/app.env|" "$BIN/diag-snapshot.sh"
 
 NOW=$(date -u -d '2026-10-26 23:55:00' +%s)
@@ -167,6 +173,7 @@ lacks "$all" "CANARY" "NO snapshot holds a value of an env file"
 lacks "$all" "AAFh3kJ9" "NO snapshot holds a token"
 A=$(snap access.txt)
 has "$A" "$(ssh-keygen -lf "$T/k1.pub" | awk '{print $2}') owner-laptop" "access: a key by its fingerprint and its name"
+has "$A" "$(ssh-keygen -lf "$T/k3.pub" | awk '{print $2}') slash-laptop" "access: a fingerprint that begins like a path is whole too"
 has "$A" "anything: a shell" "access: the key that opens a shell says so"
 has "$A" 'command="/usr/local/bin/predigol-diag-shell"' "access: the one that runs a single program too"
 lacks "$A" "$(awk '{print $2}' "$T/k1.pub" | cut -c1-30)" "access: never the key itself"
@@ -224,6 +231,16 @@ run; eq "$(wc -l < "$OPS/snapshots/logs/api.log" | tr -d ' ')" 5 "logs: one new 
 eq "$(tail -n 1 "$OPS/snapshots/logs/api.log")" "2026-10-26T23:51:00.000000000Z new line without secrets" "logs: ... the right one"
 printf '%s\n' "not a time stamp at the start" >> "$FAKE/logs.predigol-api"; run
 eq "$(grep -c 'not a time stamp' "$OPS/snapshots/logs/api.log")" 0 "logs: a line without a time stamp is not taken"
+
+# the server's own secrets, whatever their shape
+printf '%s\n' "2026-10-26T23:50:06.000000000Z 401 Invalid API key: $UUID_SHAPED (request 550e8400-e29b-41d4-a716-446655440000)" \
+  "2026-10-26T23:50:07.000000000Z the provider said: $SLASH_FIRST is not valid" > "$FAKE/logs.predigol-messenger"
+run; L2=$(cat "$OPS/snapshots/logs/messenger.log")
+lacks "$L2" "$UUID_SHAPED" "logs: a key of the server that looks like a UUID is masked"; lacks "$L2" "${SLASH_FIRST:0:16}" "logs: ... and one that looks like a path"
+has "$L2" "401 Invalid API key: <masked> (request 550e8400-e29b-41d4-a716-446655440000)" "logs: ... and any other UUID stays"
+"$BIN/diag-sanitize" --find "$OPS/snapshots" > "$T/out"; eq "$? $(cat "$T/out")" "0 none" "nothing in the snapshots holds a secret of the server"
+echo "$UUID_SHAPED" > "$OPS/snapshots/leak.txt"; "$BIN/diag-sanitize" --find "$OPS/snapshots" > "$T/out"; eq "$?" 1 "a secret that got through is found"
+has "$(cat "$T/out")" "leak.txt holds one" "... and the file that holds it is named"; lacks "$(cat "$T/out")" "$UUID_SHAPED" "... without saying the secret"; rm -f "$OPS/snapshots/leak.txt"
 
 # trimming: old lines go after 48 h; a big file is cut to three quarters of the limit
 cp "$OPS/snapshots/logs/api.log" "$T/api.before"
