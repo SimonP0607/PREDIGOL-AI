@@ -116,7 +116,7 @@ def test_the_packet_carries_what_each_result_would_make_of_each_sides_place_and_
     mid = built(db, games[(6, 3)], ko)
     assert "table_moves" in mid.content and story_service.move_facts(mid.content) == []
     # NO MODEL IS GIVEN THE BLOCK: the pick reviewer reads the packet it read, with the hash it had; the brief, the same
-    bare = {k: v for k, v in low.content.items() if k != "table_moves"}
+    bare = {k: v for k, v in low.content.items() if k not in views.CODE_BLOCKS}  # IA-515: ``table_games`` is one more
     without = packets.Packet(low.fixture_id, low.as_of, bare, low.sources, low.missing, low.quality)
     assert "table_moves" not in views.review_view(low.content) and views.review_view(low.content) == views.review_view(bare)
     assert views.review_hash(low, views.review_view(low.content)) == views.review_hash(without, views.review_view(bare))

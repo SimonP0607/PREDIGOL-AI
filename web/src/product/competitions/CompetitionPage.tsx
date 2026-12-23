@@ -4,11 +4,12 @@
  * (`/standings`), the provider's leaders and rounds (`/reference`), its matches (`/matches?competition_id=`) - and, where they are on,
  * C-16 (`FBI_AVAILABILITY`: the level and what each tab may show) and the season tables computed from the regulation (BE-082,
  * `FBI_COMPETITION_TABLES`). Each tab is shown by the level of its own data (`model.ts`): a competition at level D shows only its
- * calendar and results, and says once what it does not offer.
+ * calendar and results, and says once what it does not offer. «Formato» (UX-392) is how it is played, from its regulation or its sheet
+ * (`/competitions/{id}/format`, `FormatTab.tsx`).
  *
  * Shown only while `FBI_COMPETITION_PAGE` is on. Nothing here is a forecast; «Qué se juega» waits for its signature (DM-14).
  */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
@@ -45,7 +46,7 @@ import {
   tableSections,
   type Split,
 } from "@/product/shared/standings";
-import { roundLabel, stageLabel, tableLabel } from "@/product/shared/rounds";
+import { matchRound, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
@@ -53,11 +54,14 @@ import {
   competitionModules,
   FAMILY_ORDER,
   familyLevel,
+  hasFormat,
   type CompetitionTab,
 } from "./model";
 import { competitionApi } from "./api";
+import { Block } from "./Block";
 import { ExpectedTableView } from "./ExpectedTableBlock";
 import { expectedToShow } from "./expectedModel";
+import { FormatTab } from "./FormatTab";
 import { matchdayText } from "./matchday";
 import { SeasonTablesBlock } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
@@ -70,28 +74,6 @@ const SPLITS: readonly Split[] = ["all", "home", "away"];
 /** A table's name for assistive technology, with the side it counts when it is not the whole table («Premier League · Local»). */
 function withSide(label: string, side: string | null): string {
   return side ? `${label} · ${side}` : label;
-}
-
-function Block({
-  title,
-  icon,
-  children,
-  testId,
-}: {
-  title: string;
-  icon?: ReactNode;
-  children: ReactNode;
-  testId?: string;
-}) {
-  return (
-    <Card className="min-w-0 space-y-3 p-4 sm:p-5" data-testid={testId}>
-      <h2 className="flex items-center gap-2 text-subheading">
-        {icon ? <span className="text-subtle-foreground">{icon}</span> : null}
-        {title}
-      </h2>
-      {children}
-    </Card>
-  );
 }
 
 // ── the tables ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -333,9 +315,7 @@ export function MatchItem({ m }: { m: MatchSummary }) {
       <span className="numeric w-24 shrink-0 text-caption text-muted-foreground">
         {formatKickoff(m.kickoff_at)}
         {m.round ? (
-          <span className="block text-subtle-foreground">
-            {roundLabel(m.round, m.competition.name)}
-          </span>
+          <span className="block text-subtle-foreground">{matchRound(m, m.competition.name)}</span>
         ) : null}
       </span>
       <span className="min-w-0 flex-1 space-y-0.5 text-sm">
@@ -390,6 +370,7 @@ function CalendarTab({
   const upcoming = useMatchesOf(id, "scheduled");
   const results = useMatchesOf(id, "finished");
   const current = reference?.current_rounds ?? [];
+  const known = reference?.rounds.status === "ok" ? reference.rounds.data : [];
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Block
@@ -399,7 +380,9 @@ function CalendarTab({
         {current.length > 0 ? (
           <p className="text-caption text-muted-foreground">
             {t("competitions.calendar.current", {
-              rounds: current.map((round) => roundLabel(round, name)).join(" · "),
+              rounds: current
+                .map((round) => matchRound(known.find((r) => r.round === round) ?? { round }, name))
+                .join(" · "),
             })}
           </p>
         ) : null}
@@ -574,6 +557,8 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
     enabled: competitionPage && availabilityOn,
     retry: false,
   });
+  // UX-392: how it is played, from its regulation or its sheet; only the friendlies have nothing to say
+  const format = useQuery({ ...competitionApi.format(competitionId), enabled: competitionPage });
   useNamedTab(detail.data?.data.competition.name);
   if (!competitionPage)
     return (
@@ -603,12 +588,15 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
     table: hasTable,
     leaders: hasLeaders,
     leadersPending: reference.isPending,
+    format: format.isPending || hasFormat(format.data?.data),
   });
   const tab = chosenTab(search.tab, modules.tabs);
+  // a tournament of its own that is over has no season in play (Paraguay's Clausura): the one its data is of (UX-393)
+  const season = c.current_season ?? ref?.season ?? standings.data?.data?.season;
   const facts = [
     countryLabel(c.country, c.country_code) ?? t("competitions.world"),
     t(`competitions.type.${competitionKind(c.type)}`),
-    c.current_season ? t("competitions.season", { season: c.current_season }) : null,
+    season ? t("competitions.season", { season }) : null,
   ].filter((x): x is string => Boolean(x));
   return (
     <div
@@ -640,6 +628,12 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
         <TableTab id={competitionId} season={undefined} current={c.current_season} />
       ) : tab === "leaders" && ref ? (
         <LeadersTab reference={ref} />
+      ) : tab === "format" ? (
+        format.data?.data ? (
+          <FormatTab data={format.data.data} supercup={c.type === "supercup"} />
+        ) : (
+          <SkeletonCards count={2} />
+        )
       ) : tab === "coverage" && availability ? (
         <CoverageTab availability={availability} />
       ) : (

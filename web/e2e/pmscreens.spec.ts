@@ -78,6 +78,13 @@ const SCREENS: Screen[] = [
       await expect(p.getByTestId("season-tables")).toBeVisible();
     },
   },
+  {
+    lamina: "I07-formato",
+    path: (i) => `/competitions/${i.competition}?tab=format`,
+    shows: async (p) => {
+      await expect(p.getByTestId("format-phases")).toBeVisible();
+    },
+  },
   { lamina: "I08-directorio", path: () => "/competitions" },
   {
     lamina: "I09-probabilidad-iconos",

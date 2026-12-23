@@ -37,6 +37,8 @@ import {
 
 const BASE = process.env["E2E_BASE_URL"] ?? "http://127.0.0.1:5173";
 const SINK = process.env["E2E_MAIL_SINK"] ?? "";
+/** A text as it is written, inside a regular expression. */
+const literal = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const PASSWORD = "Tarde-de-copa-en-casa-26"; // gitleaks:allow - a QA account's password, made and deleted here
 const SAME_SITE = { "x-requested-with": "predigol" };
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
@@ -222,7 +224,7 @@ test("Ayuda in two taps, a ticket with its context answered in Soporte, read, cl
       await form.getByTestId(`support-answer-send-${ticketId}`).click();
       // the console speaks its account's language
       await expect(form.getByRole("status")).toHaveText(
-        new RegExp(`^(${s.admin.notice}|${L.en.support.admin.notice})$`.replace(/\./g, "\\.")),
+        new RegExp(`^(${literal(s.admin.notice)}|${literal(L.en.support.admin.notice)})$`),
       );
     } finally {
       await consolePage.context().close();

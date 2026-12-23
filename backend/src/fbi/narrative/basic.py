@@ -73,9 +73,16 @@ ONE_MATCH: Final = frozenset({"final", "semi"})
 when the catalogue knows it (``neutral`` is true or absent, never false), so in these rounds the lead says the two sides meet and not
 who hosts - unless the tie has two legs, which are played at each side's ground."""
 TIE_WORDS: Final[dict[str, tuple[str, str]]] = {
-    "first_leg": ("la ida de", "the first leg of"),
-    "second_leg": ("la vuelta de", "the second leg of"),
+    "first_leg": ("la ida", "the first leg of"),
+    "second_leg": ("la vuelta", "the second leg of"),
 }
+
+
+def _of(es: str) -> str:
+    """«de» before a name with its article: «la final» -> «de la final», «el playoff» -> «del playoff»."""
+    return f"del {es[3:]}" if es.startswith("el ") else f"de {es}"
+
+
 OUTCOME: Final[dict[str, tuple[str, str]]] = {"W": ("una victoria", "win"), "D": ("un empate", "draw"), "L": ("una derrota", "defeat")}
 HALF_SEASONS: Final = ("Apertura", "Clausura")
 """IA-351 (the first basic chronicles read, 11-dic-2026): «Envigado recibe a Real Cartagena en la final de Primera B» of the round
@@ -104,37 +111,43 @@ def _record(wins: Any, draws: Any, losses: Any) -> tuple[str, str] | None:
 
 def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
     """Who plays, in what competition and round, and how the round is settled when the packet's phase knows it (``inp.tie``, IA-344):
-    «X recibe a Y en la ida de las semifinales de C.», «X y Y se enfrentan en la final de C, a partido único.»"""
+    «X recibe a Y en la ida de las semifinales de C.», «X y Y se enfrentan en la final de C, a partido único.» IA-504: a tie the
+    competition's rules name is called so: «X recibe a Y en la ida de la final del playoff de ascenso de C.»"""
     f = next((x for x in facts if x.code == "match_intro"), None)
     if f is None:
         return None
     friendly = next((x for x in facts if x.code == "match_kind" and x.params.get("kind") == "friendly"), None)
     if friendly is not None:  # no competition to name («Friendlies») and, often, no host
         return f"{inp.home} y {inp.away} juegan un amistoso.", f"{inp.home} and {inp.away} play a friendly.", [f.ref, friendly.ref]
+    told = job.round_told(inp.tie)  # IA-504: what the competition's rules say the tie is, when the provider's label does not
+    words = None if told is None else told.words
     comp = str(f.params.get("competition") or inp.competition)
     comp_en = comp
     label = str(f.params.get("round") or f.params.get("stage") or "").split(" - ")[0].strip().lower()
-    half = next((h for h in HALF_SEASONS if h.lower() == label and h.lower() not in job.fold(comp)), None)
+    half = None if words is not None else next((h for h in HALF_SEASONS if h.lower() == label and h.lower() not in job.fold(comp)), None)
     if half is not None:  # «la final del Clausura de Primera B», "the final of the Primera B Clausura"
         comp, comp_en = f"{half} de {comp}", f"{comp} {half}"
     of_es, of_en = ("del", "of the") if half is not None else ("de", "of")
-    named = job.round_named(f.params.get("round"), inp.tie.get("round_size"))  # None too when the label cannot be the round's name
+    named = job.round_called(f.params.get("round"), inp.tie)  # None too when the label cannot be the round's name
     day, kind = f.params.get("match_day"), inp.tie.get("kind")
     two_legs = kind in TIE_WORDS or any(x.code == "first_leg" for x in facts)
     es, en = f"{inp.home} recibe a {inp.away}", f"{inp.home} hosts {inp.away}"
     if f.params.get("neutral") is True:
         es, en = f"{inp.home} y {inp.away} se enfrentan en campo neutral", f"{inp.home} and {inp.away} meet on neutral ground"
-    elif named is not None and named[0] in ONE_MATCH and not two_legs:
+    elif not two_legs and (words is None or words.last or not words.title if told is not None else
+                           named is not None and job.round_class(f.params.get("round")) in ONE_MATCH):
         es, en = f"{inp.home} y {inp.away} se enfrentan", f"{inp.home} and {inp.away} meet"  # whose ground it is, is not said
     leg_es, leg_en = TIE_WORDS.get(str(kind), ("", ""))
     one_es, one_en = (", a partido único", ", a single-match tie") if kind == "single_match" else ("", "")
     if named is not None:
-        return (f"{es} en {leg_es + ' ' if leg_es else ''}{named[1]} {of_es} {comp}{one_es}.",
-                f"{en} in {leg_en + ' ' if leg_en else ''}{named[2]} {of_en} {comp_en}{one_en}.", [f.ref])
+        round_es, round_en = named
+        whose_es, whose_en = (f" {of_es} {comp}", f" {of_en} {comp_en}") if words is None or words.of else ("", "")
+        return (f"{es} en {leg_es + ' ' + _of(round_es) if leg_es else round_es}{whose_es}{one_es}.",
+                f"{en} in {leg_en + ' ' if leg_en else ''}{round_en}{whose_en}{one_en}.", [f.ref])
     if isinstance(day, int) and not isinstance(day, bool) and day > 0:
         return f"{es} en la jornada {day} {of_es} {comp}.", f"{en} on matchday {day} {of_en} {comp_en}.", [f.ref]
     if leg_es:
-        return f"{es} en {leg_es} una eliminatoria {of_es} {comp}.", f"{en} in {leg_en} a tie {of_en} {comp_en}.", [f.ref]
+        return f"{es} en {leg_es} de una eliminatoria {of_es} {comp}.", f"{en} in {leg_en} a tie {of_en} {comp_en}.", [f.ref]
     return (f"{es} en {'el ' if half is not None else ''}{comp}{one_es}.",
             f"{en} in {'the ' if half is not None else ''}{comp_en}{one_en}.", [f.ref])
 

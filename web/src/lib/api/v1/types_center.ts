@@ -2,7 +2,7 @@
  * Match Center detail, Live board, Players and Admin - mirrored from
  * football-intelligence-v2 src/fbi/api/contracts/center.py.
  */
-import type { ComponentHealth, Dec, Iso, Section } from "./types";
+import type { ComponentHealth, Dec, Iso, RoundName, Section } from "./types";
 
 export type Side = "home" | "away";
 
@@ -662,6 +662,8 @@ export interface LeaderList {
 export interface SeasonRound {
   ordinal: number;
   round: string;
+  /** The round by its competition's rules when `round` is not its name. Absent from an older API. */
+  round_name?: RoundName | null;
   stage: string;
   phase: string;
   dates: string[];

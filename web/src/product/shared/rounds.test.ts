@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { roundLabel, stageLabel, tableLabel } from "./rounds";
+import type { MatchSummary, RoundName } from "@/lib/api/v1/types";
+import { matchTitle } from "@/product/match/calendar";
+import { matchHead } from "@/product/teams/matchHead";
+import { matchRound, roundLabel, stageLabel, tableLabel } from "./rounds";
 
 afterEach(() => setLocale("es"));
 
@@ -75,5 +78,38 @@ describe("IA-510: a round in the reader's words", () => {
     expect(roundLabel("Qualification Round 1")).toBe("Qualifying round 1");
     expect(roundLabel("11th place")).toBe("Match for place 11");
     expect(roundLabel("Promotion Play-offs - Final")).toBe("Promotion play-offs · Final");
+  });
+});
+
+const PLAYOFF: RoundName = {
+  es: "Final del playoff de ascenso",
+  en: "Final of the promotion play-offs",
+  decides_es: "una plaza en la Premier League la próxima temporada",
+  decides_en: "a place in the Premier League next season",
+};
+
+/** A match's round is called what its competition's rules call it when the provider's label is not its name. */
+describe("IA-504: the round of a match", () => {
+  test("the name of the rules, in the reader's language, instead of the provider's label", () => {
+    setLocale("en");
+    expect(matchRound({ round: "Final", round_name: PLAYOFF })).toBe(PLAYOFF.en);
+    setLocale("es");
+    expect(matchRound({ round: "Final", round_name: PLAYOFF })).toBe(PLAYOFF.es);
+  });
+
+  test("a label that says it is read as before, also from an API that does not send the name", () => {
+    expect(matchRound({ round: "Final", round_name: null })).toBe("Final");
+    expect(matchRound({ round: "Regular Season - 17" })).toBe("Jornada 17");
+    expect(matchRound({ round: null })).toBeNull();
+  });
+
+  test("in the team's calendar and over its next match", () => {
+    expect(matchTitle({ competition: "Championship", round: "Final", round_name: PLAYOFF })).toBe(
+      "Championship · Final del playoff de ascenso",
+    );
+    const m = { competition: { name: "Championship" }, round: "Final", round_name: PLAYOFF };
+    expect(matchHead(m as unknown as MatchSummary)).toBe(
+      "Championship · Final del playoff de ascenso",
+    );
   });
 });
