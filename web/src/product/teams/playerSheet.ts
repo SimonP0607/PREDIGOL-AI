@@ -72,7 +72,7 @@ export interface SheetSum {
 
 /** He kept goal the whole match and nobody scored against his team. */
 export function cleanSheet(m: SheetMatch): boolean {
-  return m.minutes >= 90 && m.goals_against === 0 && m.figures.goals_conceded === 0;
+  return (m.minutes ?? 0) >= 90 && m.goals_against === 0 && m.figures.goals_conceded === 0;
 }
 
 /** A sum over the matches that measure the figure; null when none does (not measured, never a 0). */
@@ -89,7 +89,7 @@ function sumOf(rows: readonly SheetMatch[], key: FigureKey): number | null {
 export function sheetSum(rows: readonly SheetMatch[]): SheetSum {
   return {
     matches: rows.length,
-    minutes: rows.reduce((a, m) => a + m.minutes, 0),
+    minutes: rows.reduce((a, m) => a + (m.minutes ?? 0), 0),
     goals: sumOf(rows, "goals"),
     assists: sumOf(rows, "assists"),
     shots: sumOf(rows, "shots_total"),
@@ -110,6 +110,11 @@ export function figureOf(split: SheetSplit, key: FigureKey): SplitFigure | null 
 
 export function ratioOf(split: SheetSplit, key: RatioKey): SplitRatio | null {
   return split.ratios.find((r) => r.key === key) ?? null;
+}
+
+/** How many matches he played is known. Where too many do not tell who did (UX-385), only what he did in all of them is. */
+export function whole(out: PlayerMatchesOut): boolean {
+  return out.splits.every((s) => s.matches !== null);
 }
 
 /** The figure of a mode: the total, the mean per match or per 90; null when not measured. */
@@ -295,7 +300,7 @@ export function divisionColumns(position: PositionKey | null): FigureKey[] {
 
 export function divisionRows(out: PlayerMatchesOut): SheetSplit[] {
   return DIVISIONS.map((k) => splitOf(out, k)).filter(
-    (s): s is SheetSplit => s !== null && s.matches > 0,
+    (s): s is SheetSplit => (s?.matches ?? 0) > 0,
   );
 }
 
@@ -396,7 +401,7 @@ export interface ShotPoint {
   opponent: string;
   opponentLogo: string | null;
   competition: string | null;
-  minutes: number;
+  minutes: number | null;
   bench: boolean;
   goals: number;
   shots: number | null;
@@ -414,7 +419,7 @@ export function shotPoints(out: PlayerMatchesOut, n: number): ShotPoint[] {
       opponentLogo: m.opponent.logo_url ?? null,
       competition: m.competition?.name ?? null,
       minutes: m.minutes,
-      bench: !m.started,
+      bench: m.started === false,
       goals: m.figures.goals ?? 0,
       shots: m.detailed ? m.figures.shots_total : null,
       onTarget: m.detailed ? m.figures.shots_on_target : null,
@@ -427,7 +432,7 @@ export interface KeeperPoint {
   opponent: string;
   opponentLogo: string | null;
   competition: string | null;
-  minutes: number;
+  minutes: number | null;
   bench: boolean;
   saves: number | null;
   conceded: number | null;
@@ -444,7 +449,7 @@ export function keeperPoints(out: PlayerMatchesOut, n: number): KeeperPoint[] {
       opponentLogo: m.opponent.logo_url ?? null,
       competition: m.competition?.name ?? null,
       minutes: m.minutes,
-      bench: !m.started,
+      bench: m.started === false,
       saves: m.detailed ? m.figures.saves : null,
       conceded: m.figures.goals_conceded,
     }));
@@ -469,7 +474,7 @@ export function shotSummary(points: readonly ShotPoint[]): ShotSummary {
   }
   return {
     played: points.length,
-    minutes: points.reduce((a, p) => a + p.minutes, 0),
+    minutes: points.reduce((a, p) => a + (p.minutes ?? 0), 0),
     starts: points.filter((p) => !p.bench).length,
     goals: points.reduce((a, p) => a + p.goals, 0),
     shots,

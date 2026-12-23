@@ -207,6 +207,7 @@
       "match": "Big figure: the mean per match; below, the total. Cards and penalties are always counted in total.",
       "p90": "Big figure: per 90 minutes; below, the total. Cards and penalties are always counted in total."
     },
+    "partly": "Line-ups are missing in this competition: of many matches we only know who scored, assisted, came on or went off.",
     "shortNote": "Under {min} minutes the mean is in grey: a single match moves it a lot.",
     "divisions": "Splits",
     "split": {

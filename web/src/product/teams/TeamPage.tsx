@@ -18,6 +18,7 @@ import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { t as tt } from "./teamTableText";
 import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
+import { useNamedTab } from "@/lib/useNamedTab";
 import { cn } from "@/lib/utils";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
@@ -48,6 +49,7 @@ import { clubExtras, clubProfileApi, type ClubExtras } from "./clubProfile";
 import { matchday, matchHead } from "./matchHead";
 import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
+import { venuePlace } from "@/product/shared/venue";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
 
@@ -831,6 +833,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
   }, [tab]);
   const q = useQuery({ ...live.team(teamId), enabled: open });
   const more = useQuery({ ...clubProfileApi.profile(teamId), enabled: open });
+  useNamedTab(q.data?.data.team.name);
   if (!open)
     return (
       <Card className="p-4">
@@ -860,7 +863,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
     venue?.name
       ? {
           label: tt("teamtable.stadium"),
-          value: [venue.name, venue.city].filter(Boolean).join(", "),
+          value: venuePlace(venue),
         }
       : null,
     late(tt("teamtable.coach"), extras?.coach),

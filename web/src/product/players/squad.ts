@@ -18,6 +18,11 @@ export function squadFigure(p: PlayerSummary, col: SquadSort): number | null {
   return ratingNumber(p);
 }
 
+/** Somebody of the squad has done something: without it, the table is a list of names. */
+export function measured(players: readonly PlayerSummary[]): boolean {
+  return players.some((p) => (p.apps ?? 0) > 0 || (p.goals ?? 0) > 0 || (p.assists ?? 0) > 0);
+}
+
 /** A team's players sorted by a column, highest first; a figure the API does not tell goes last; ties by name. */
 export function sortSquad(players: readonly PlayerSummary[], col: SquadSort): PlayerSummary[] {
   return [...players].sort((a, b) => {

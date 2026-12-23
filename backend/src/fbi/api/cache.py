@@ -84,6 +84,25 @@ def recompute[T](fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
     return again(*args, **kwargs)  # type: ignore[no-any-return]
 
 
+def kept[T](name: str, key: object, mark: object, seconds: Callable[[T], float], compute: Callable[[], T]) -> T:
+    """The answer to ``compute``, for what costs much to read and stays the same for days (UX-389): kept while ``mark`` is the same - the
+    matches it is made of, read each time -, and no longer than ``seconds`` says of the answer itself. Another mark takes its place, so there
+    is one answer per ``key``."""
+    if not enabled():
+        return compute()
+    entry = (name, repr(key))
+    found, value = _STORE.get(entry)
+    if found and value[0] == mark:
+        return value[1]  # type: ignore[no-any-return]
+    with _STORE.key_lock(entry):
+        found, value = _STORE.get(entry)  # another request may have just computed it
+        if found and value[0] == mark:
+            return value[1]  # type: ignore[no-any-return]
+        answer = compute()
+        _STORE.put(entry, (mark, answer), seconds(answer))
+        return answer
+
+
 def shared(seconds: float) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """For a service function whose FIRST argument is the database connection: the answer is kept `seconds`,
     keyed by the other arguments (their repr - dates, decimals and frozen dataclasses included)."""

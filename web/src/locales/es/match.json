@@ -301,7 +301,7 @@
       "illness": "Enfermedad",
       "other": "Otro motivo"
     },
-    "seasonLine": "{apps} PJ · {starts} de titular · {goals} goles",
+    "seasonLine": "{apps} PJ · {starts} de titular",
     "seasonShare": "Titular en {starts} de {team} partidos",
     "source": "Fuente: parte de bajas de nuestro proveedor de datos, actualizado {when}.",
     "sourceNoTime": "Fuente: parte de bajas de nuestro proveedor de datos."

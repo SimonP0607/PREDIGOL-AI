@@ -14,7 +14,7 @@
  */
 import type { Breadcrumb, ErrorEvent } from "@sentry/browser";
 
-type Sdk = typeof import("@sentry/browser");
+type Sdk = typeof import("./monitoringSdk");
 
 export interface MonitoringConfig {
   enabled: boolean;
@@ -185,7 +185,7 @@ async function defaultConfig(): Promise<MonitoringConfig | null> {
  */
 export function startObservability(
   readConfig: () => Promise<MonitoringConfig | null> = defaultConfig,
-  load: () => Promise<Sdk> = () => import("@sentry/browser"),
+  load: () => Promise<Sdk> = () => import("./monitoringSdk"),
 ): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   starting ??= (async () => {

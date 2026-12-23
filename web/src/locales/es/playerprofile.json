@@ -207,6 +207,7 @@
       "match": "Cifra grande: media por partido; debajo, el total. Las tarjetas y los penaltis se cuentan siempre en total.",
       "p90": "Cifra grande: por 90 minutos; debajo, el total. Las tarjetas y los penaltis se cuentan siempre en total."
     },
+    "partly": "Faltan alineaciones de esta competición: de muchos partidos solo se sabe quién marcó, asistió, entró o salió.",
     "shortNote": "Con menos de {min} minutos, la media va en gris: un solo partido la mueve mucho.",
     "divisions": "Divisiones",
     "split": {

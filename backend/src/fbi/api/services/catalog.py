@@ -26,21 +26,25 @@ from fbi.core.clock import now
 
 
 @shared(300)
+def _competitions(conn: Conn, *, tracked: bool | None, q: str | None) -> list[CompetitionSummary]:
+    return [CompetitionSummary(**r) for r in repo.list_competitions(conn, tracked=tracked, q=q)]
+
+
 def list_competitions(
     conn: Conn, *, tracked: bool | None, q: str | None, limit: int, offset: int
 ) -> Envelope[list[CompetitionSummary]]:
-    rows = repo.list_competitions(conn, tracked=tracked, q=q, limit=limit, offset=offset)
-    total = repo.count_competitions(conn, tracked=tracked, q=q)
+    """A page of the list, which is read and kept whole: a reader's page asks for all of it, 200 at a time."""
+    found = _competitions(conn, tracked=tracked, q=q)
     return listing(
-        [CompetitionSummary(**r) for r in rows],
+        found[offset:offset + limit],
         empty_reason="No competition matches these filters." if (tracked is not None or q) else "The catalogue is empty.",
-        total=total, limit=limit, offset=offset,
+        total=len(found), limit=limit, offset=offset,
     )
 
 
 @shared(300)
 def competition_detail(conn: Conn, competition_id: int) -> Envelope[CompetitionDetail]:
-    rows = repo.list_competitions(conn, tracked=None, q=None, limit=1, offset=0, competition_id=competition_id)
+    rows = repo.list_competitions(conn, tracked=None, q=None, competition_id=competition_id)
     if not rows:
         raise HTTPException(status_code=404, detail=f"competition {competition_id} not found")
     return ok(CompetitionDetail(

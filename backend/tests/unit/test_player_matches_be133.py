@@ -38,7 +38,7 @@ class NoDatabase:
 
 
 def test_the_contract_names_the_competition_only_with_all() -> None:
-    assert PLAYER_MATCHES_VERSION == "1.1.0"
+    assert PLAYER_MATCHES_VERSION == "1.2.0"
     assert PlayerMatchesOut.model_fields["scope"].default == "season"
     assert SheetMatch.model_fields["competition"].default is None and SheetMatch.model_fields["season"].default is None
     figures = svc.figures_of(row(), None, True, {})

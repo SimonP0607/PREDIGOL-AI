@@ -22,6 +22,7 @@ import { getLocale } from "@/lib/i18n";
 import { fmtInt, localFixed, localPct } from "@/lib/i18n/format";
 import { formatDate, formatDateYear } from "@/lib/time";
 import { useBoxWidth } from "@/lib/useBoxWidth";
+import { useNamedTab } from "@/lib/useNamedTab";
 import { cn } from "@/lib/utils";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { countryFromEnglish } from "@/product/matches/country";
@@ -319,12 +320,17 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         ? ["shots", "onTarget"]
         : [];
   const wait = coming.map((key) => ({ key, value: null }));
-  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero»
+  // what a match without the provider's sheets does not say is left out (UX-379): no «Tiros —», no «0 porterías a cero»; nor how many
+  // matches he played in a league that mostly does not tell who did (UX-385)
   const figures: Array<{ key: string; value: string | null }> = [
-    { key: "apps", value: fmtInt(s.apps) },
-    { key: "starts", value: fmtInt(s.starts) },
-    { key: "minutes", value: fmtInt(s.minutes) },
-    { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
+    ...(s.apps !== null
+      ? [
+          { key: "apps", value: fmtInt(s.apps) },
+          { key: "starts", value: fmtInt(s.starts) },
+          { key: "minutes", value: fmtInt(s.minutes) },
+          { key: "rating", value: rating !== null ? localFixed(rating, 1) : "—" },
+        ]
+      : []),
     // a goalkeeper's own four (UX-358): his goals and shots would be four zeros
     ...(keeper && (saves !== null || conceded !== null)
       ? [
@@ -337,7 +343,9 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
         ? wait
         : [
             { key: "goals", value: fmtInt(s.goals) },
-            { key: "assists", value: fmtInt(s.assists) },
+            ...(s.apps !== null || s.assists !== null
+              ? [{ key: "assists", value: fmtInt(s.assists) }]
+              : []),
           ]),
     ...(goalkeeper ? [] : wait),
     ...(season && !keeper && (shots?.total ?? null) !== null
@@ -430,7 +438,7 @@ function FormChart({ points, label }: { points: FormPoint[]; label: string }) {
       >
         <line x1="0" y1={base} x2={W} y2={base} className="stroke-border" strokeWidth="1" />
         {points.map((p, i) => {
-          const h = Math.max(3, (Math.min(p.minutes, 90) / 90) * tall);
+          const h = Math.max(3, (Math.min(p.minutes ?? 0, 90) / 90) * tall);
           const x = i * slot + (slot - bar) / 2;
           const top = base - h;
           return (
@@ -438,7 +446,7 @@ function FormChart({ points, label }: { points: FormPoint[]; label: string }) {
               <title>
                 {[
                   t("profiles.player.against", { team: p.opponent ?? "—" }),
-                  t("profiles.player.min", { n: p.minutes }),
+                  p.minutes !== null ? t("profiles.player.min", { n: p.minutes }) : null,
                   p.bench ? t("playerprofile.fromBench") : t("playerprofile.starter"),
                   p.goals > 0 ? t("profiles.player.goalsN", { count: p.goals }) : null,
                 ]
@@ -699,8 +707,12 @@ function PlayedList({ d }: { d: PlayerDetail }) {
         {rows.map((m) => {
           const rating = ratingOf(m.rating);
           const detail = [
-            t("profiles.player.min", { n: m.minutes ?? 0 }),
-            m.substitute ? t("playerprofile.fromBench") : t("playerprofile.starter"),
+            m.minutes !== null ? t("profiles.player.min", { n: m.minutes }) : null,
+            m.substitute === null
+              ? null
+              : m.substitute
+                ? t("playerprofile.fromBench")
+                : t("playerprofile.starter"),
             m.goals ? t("profiles.player.goalsN", { count: m.goals }) : null,
             m.assists ? t("playerprofile.assistsN", { count: m.assists }) : null,
           ]
@@ -738,60 +750,65 @@ function PlayedList({ d }: { d: PlayerDetail }) {
   );
 }
 
-const TH = "py-1 text-right font-medium";
-const TD = "py-1.5 text-right";
+/** The columns of his seasons, each with its field. */
+const SEASON_COLUMNS = [
+  ["apps", "apps"],
+  ["starts", "starts"],
+  ["minutes", "minutes"],
+  ["goals", "goals"],
+  ["assists", "assists"],
+  ["yellow", "yellow_cards"],
+  ["red", "red_cards"],
+  ["rating", "avg_rating"],
+] as const;
 
-/** His seasons by competition, every count the API gives (the provider's rating, its own metric, as a mean). */
+/** His seasons by competition, every count the API gives (the provider's rating, its own metric, as a mean); a column no season of his has is
+ * left out (UX-385), as in his club's squad. */
 function Seasons({ d }: { d: PlayerDetail }) {
-  const rows = d.seasons.data ?? [];
+  const rows = (d.seasons.data ?? []).slice(0, 16);
   if (rows.length === 0) return <None text={t("profiles.player.none")} />;
-  const cols = [
-    "apps",
-    "starts",
-    "minutes",
-    "goals",
-    "assists",
-    "yellow",
-    "red",
-    "rating",
-  ] as const;
+  const cols = SEASON_COLUMNS.filter(([, field]) => rows.some((s) => s[field] !== null));
   return (
     <div className="-mx-1 overflow-x-auto px-1">
-      <table className="w-full min-w-[34rem] text-sm" data-testid="player-seasons">
+      <table
+        className={cn("w-full text-sm", cols.length > 5 && "min-w-[34rem]")}
+        data-testid="player-seasons"
+      >
         <thead>
           <tr className="text-left text-label text-subtle-foreground">
             <th scope="col" className="py-1 font-medium">
               {t("profiles.competition")}
             </th>
-            {cols.map((c) => (
-              <th key={c} scope="col" className={TH}>
+            {cols.map(([c]) => (
+              <th key={c} scope="col" className="py-1 pl-2 text-right font-medium">
                 {t(`playerprofile.col.${c}`)}
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="numeric">
-          {rows.slice(0, 16).map((s, i) => {
-            const rating = ratingOf(s.avg_rating);
-            return (
-              <tr key={`${s.competition}-${s.season}-${i}`} className="border-t border-border">
-                <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
-                  {s.competition}
-                  <span className="block text-caption font-normal text-muted-foreground">
-                    {[s.season, s.team].filter(Boolean).join(" · ")}
-                  </span>
-                </th>
-                <td className={TD}>{fmtInt(s.apps)}</td>
-                <td className={TD}>{fmtInt(s.starts)}</td>
-                <td className={TD}>{fmtInt(s.minutes)}</td>
-                <td className={TD}>{fmtInt(s.goals)}</td>
-                <td className={TD}>{fmtInt(s.assists)}</td>
-                <td className={TD}>{fmtInt(s.yellow_cards)}</td>
-                <td className={TD}>{fmtInt(s.red_cards)}</td>
-                <td className={TD}>{rating !== null ? localFixed(rating, 1) : "—"}</td>
-              </tr>
-            );
-          })}
+          {rows.map((s, i) => (
+            <tr key={`${s.competition}-${s.season}-${i}`} className="border-t border-border">
+              <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
+                {s.competition}
+                <span className="block text-caption font-normal text-muted-foreground">
+                  {[s.season, s.team].filter(Boolean).join(" · ")}
+                </span>
+              </th>
+              {cols.map(([c, field]) => {
+                const rating = field === "avg_rating" ? ratingOf(s.avg_rating) : null;
+                return (
+                  <td key={c} className="py-1.5 pl-2 text-right">
+                    {field !== "avg_rating"
+                      ? fmtInt(s[field])
+                      : rating !== null
+                        ? localFixed(rating, 1)
+                        : "—"}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -828,7 +845,9 @@ function StatsTab({
       {statsV2 ? <PlayerStatsHub playerId={playerId} /> : null}
       <Block title={t("playerprofile.byCompetition")}>
         <Seasons d={d} />
-        <p className="text-caption text-muted-foreground">{t("playerprofile.ratingNote")}</p>
+        {d.seasons.data?.some((s) => s.avg_rating !== null) ? (
+          <p className="text-caption text-muted-foreground">{t("playerprofile.ratingNote")}</p>
+        ) : null}
       </Block>
     </div>
   );
@@ -947,6 +966,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
     if (tab === "stats") bringAhead(PlayerStatsHub);
   }, [tab]);
   const q = useQuery({ ...live.player(playerId), enabled: open });
+  useNamedTab(q.data?.data?.player.name);
   if (!open)
     return (
       <Card className="p-4">

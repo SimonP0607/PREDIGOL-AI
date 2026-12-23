@@ -3,9 +3,16 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
-import type { LineupPlayer, MatchEvent, PlayerLine, TeamLineup } from "@/lib/api/v1/types_center";
+import type {
+  LineupPlayer,
+  MatchEvent,
+  MatchPlayerSeason,
+  PlayerLine,
+  TeamLineup,
+} from "@/lib/api/v1/types_center";
+import { renderPage } from "./phaseFixtures";
 import { Pitch } from "./Pitch";
-import { ThisMatch } from "./PlayerSummary";
+import { PlayerCard, SeasonLine, ThisMatch } from "./PlayerSummary";
 import { cardFigures, cardLines, momentsByPlayer, played, positionKey } from "./playerCard";
 
 setLocale("es");
@@ -106,6 +113,57 @@ describe("his figures, as J05 draws them", () => {
     expect(figures(l)).toEqual(
       expect.arrayContaining(["shots —", "dribbles 0", "foulsDrawn —", "duels 7/15"]),
     );
+  });
+});
+
+describe("his season, in the card and under the name of an absent man", () => {
+  const season = (over: Partial<MatchPlayerSeason> = {}): MatchPlayerSeason => ({
+    appearances: 3,
+    lineups: 2,
+    minutes: 214,
+    goals: 1,
+    assists: null,
+    yellow_cards: 1,
+    red_cards: 0,
+    team_matches: 5,
+    observed_at: "2026-12-20T18:00:00Z",
+    ...over,
+  });
+  // a league that mostly does not tell who played (UX-385)
+  const unknown = season({ appearances: null, lineups: null, minutes: null, goals: 17 });
+  const under = (s: MatchPlayerSeason) => text(renderToStaticMarkup(<SeasonLine season={s} />));
+
+  test("one goal is «1 gol»; how many he played is left out where it is not known", () => {
+    expect(under(season())).toBe("3 PJ · 2 de titular · 1 gol · Titular en 2 de 5 partidos");
+    expect(under(unknown)).toBe("17 goles");
+    expect(under(season({ goals: null }))).toBe("3 PJ · 2 de titular · Titular en 2 de 5 partidos");
+    expect(renderToStaticMarkup(<SeasonLine season={season({ ...unknown, goals: null })} />)).toBe(
+      "",
+    );
+  });
+
+  test("the card has the same", async () => {
+    const card = async (s: MatchPlayerSeason) =>
+      text(
+        await renderPage(
+          <PlayerCard
+            heading={<p>T. Harvey</p>}
+            label="T. Harvey"
+            name="T. Harvey"
+            season={s}
+            playerId={null}
+            profiles={false}
+            admin={false}
+          />,
+          () => undefined,
+        ),
+      );
+    const known = await card(season());
+    for (const words of ["Partidos 3", "Titular 2", "Minutos 214", "Goles 1", "Tarjetas 1"])
+      expect(known).toContain(words);
+    const short = await card(unknown);
+    expect(short).toContain("Goles 17");
+    for (const word of ["Partidos", "Minutos", "Titular"]) expect(short).not.toContain(word);
   });
 });
 

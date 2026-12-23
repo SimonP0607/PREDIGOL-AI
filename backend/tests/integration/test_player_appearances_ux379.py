@@ -85,7 +85,7 @@ def world(db: psycopg.Connection[Any], seed: Seed) -> World:
     w.lineup(two, "home", [RIVAL])
     w.lineup(two, "away", [MATE], [SCORER, SUB])
     w.events(two, (61, "away", *sub, MATE, SCORER), (100, "away", "Goal", "Penalty", SCORER, None), (101, "home", *card, RIVAL, None))
-    three = w.match(w.second, w.club, w.rival, 14, (0, 0))  # its substitutions were not written: nobody knows who played how long
+    three = w.match(w.second, w.club, w.rival, 14, (0, 0))  # its substitutions were not written: nobody knows how long anyone played
     w.lineup(three, "home", [SCORER, MATE], [SUB])
     w.events(three, (20, "home", *card, SCORER, None))
     old = w.match(w.first, w.old, w.rival, 300, (1, 0))
@@ -99,33 +99,35 @@ def test_his_page_has_the_season_of_a_league_without_sheets(db: psycopg.Connecti
     detail = center.player(db, world.ids[SCORER], at=AT).data
     assert detail is not None
     now, before = detail.seasons.data
-    assert (now.competition, now.season, now.team, now.apps, now.starts, now.minutes, now.avg_rating) == ("Segunda EA", 2034, "Club EA Sur", 2, 1, 129, None)
-    assert (now.goals, now.yellow_cards) == (3, 0), "the goals of the list of scorers; the match nobody knows he finished does not count"
+    assert (now.competition, now.season, now.team, now.apps, now.starts, now.minutes, now.avg_rating) == ("Segunda EA", 2034, "Club EA Sur", 3, 2, 129, None)
+    assert (now.goals, now.yellow_cards) == (3, 1), "the goals of the list of scorers"
     assert (before.competition, before.goals, before.minutes, str(before.avg_rating)) == ("Primera EA", 1, 88, "7.40")
     assert [(m.competition, m.minutes, m.goals, m.substitute) for m in detail.matches.data] == [
-        ("Segunda EA", 59, 1, True), ("Segunda EA", 70, 2, False), ("Primera EA", 88, 1, False)]
-    assert (detail.player.apps, detail.player.goals) == (3, 4)
+        ("Segunda EA", None, 0, False), ("Segunda EA", 59, 1, True), ("Segunda EA", 70, 2, False), ("Primera EA", 88, 1, False)], (
+        "he was in the eleven of the match without substitutions, and nobody knows how long")
+    assert (detail.player.apps, detail.player.goals) == (4, 4)
     assert center.player(db, world.ids[IDLE], at=AT).data.seasons.data == [], "he did not leave the bench"  # type: ignore[union-attr]
 
 
 def test_his_matches_open_with_what_is_known(db: psycopg.Connection[Any], world: World) -> None:
     got = pm.build(db, world.ids[SCORER], at=AT)
     assert got.competition is not None and (got.competition.name, got.season) == ("Segunda EA", 2034), "the latest season, with its sheets or without"
-    assert [(c.competition.name, c.matches, c.minutes) for c in got.choices] == [("Segunda EA", 2, 129), ("Primera EA", 1, 88)]
-    latest = got.matches[0]
+    assert [(c.competition.name, c.matches, c.minutes) for c in got.choices] == [("Segunda EA", 3, 129), ("Primera EA", 1, 88)]
+    untimed, latest = got.matches[0], got.matches[1]
+    assert (untimed.minutes, untimed.started, untimed.figures.goals) == (None, True, 0)
     assert (latest.minutes, latest.started, latest.venue, latest.goals_for, latest.detailed, latest.rating) == (59, False, "away", 1, False, None)
     assert (latest.figures.goals, latest.figures.penalties_scored, latest.figures.shots_total, latest.figures.passes_total) == (1, 1, None, None)
     season = next(s for s in got.splits if s.key == "season")
     goals, shots = (next(f for f in season.figures if f.key == k) for k in ("goals", "shots_total"))
-    assert (goals.total, goals.per90, goals.short_sample, shots.total) == (3, 2.093, True, None), "3 * 90 / 129"
+    assert (goals.total, goals.per_match, goals.per90, goals.short_sample, shots.total) == (3, 1.0, 2.093, True, None), "3 * 90 / 129"
     every = pm.build(db, world.ids[SCORER], at=AT, scope="all").matches
-    assert [(m.competition.name if m.competition else None, m.figures.shots_total) for m in every] == [("Segunda EA", None), ("Segunda EA", None), ("Primera EA", 4)]
+    assert [(m.competition.name if m.competition else None, m.figures.shots_total) for m in every] == [("Segunda EA", None)] * 3 + [("Primera EA", 4)]
 
 
 def test_the_squad_and_the_list_of_scorers_say_the_same(db: psycopg.Connection[Any], world: World) -> None:
     squad = {p.provider_player_id: p for p in center.players(db, q=None, team_id=world.club, limit=50, offset=0, at=AT).data}
     assert set(squad) == {SCORER, MATE, SUB}, "who played: not who stayed on the bench"
-    assert [(squad[p].apps, squad[p].minutes, squad[p].goals) for p in (SCORER, MATE, SUB)] == [(2, 129, 3), (2, 151, 0), (1, 20, 0)]
+    assert [(squad[p].apps, squad[p].minutes, squad[p].goals) for p in (SCORER, MATE, SUB)] == [(3, 129, 3), (3, 151, 0), (1, 20, 0)]
     page = center.competition_reference(db, world.one("SELECT competition_id FROM core.competition_seasons WHERE id = %s", (world.second,))).data
     assert page is not None
     scorers = next(x for x in page.leaders.data if x.kind == "topscorers")

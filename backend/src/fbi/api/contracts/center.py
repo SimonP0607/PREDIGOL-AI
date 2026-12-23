@@ -467,8 +467,9 @@ class PlayerSummary(Contract):
     last_team: str | None = None
     #: His number in the club's squad; only in a team's list (UX-350).
     shirt_number: int | None = None
-    #: Matches he played (minutes > 0) - an unused substitute is not an appearance. In a club's list, for that club and this season.
-    apps: int
+    #: Matches he played (minutes > 0) - an unused substitute is not an appearance. In a club's list, for that club and this season; null
+    #: there when too many of its matches do not tell who played (UX-385).
+    apps: int | None
     minutes: int | None
     goals: int | None
     assists: int | None
@@ -481,8 +482,9 @@ class PlayerSeason(Contract):
     season: int
     team: str | None
     national: bool | None = None
-    apps: int
-    starts: int
+    #: These three are null when too many matches of his team do not tell who played (UX-385): he may have played more than the ones that name him.
+    apps: int | None
+    starts: int | None
     minutes: int | None
     goals: int | None
     assists: int | None
