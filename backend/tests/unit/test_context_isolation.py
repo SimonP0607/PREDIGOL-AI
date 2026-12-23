@@ -46,6 +46,8 @@ CONTEXT_MODULES: dict[str, dict[str, str]] = {
         "intel/dossier.py": "the dossier: the observable tactics of each side, as of the packet's moment (and which sheets are crossed)",
         "intel/factors.py": "the registry: the key and the version of the tactics, which a validation is about",
         "intel/leakage.py": "the nightly proof: the rule tactics_known (it reads the constants N and WINDOW and nothing else)",
+        "scripts/context_ab.py": "the measurement of the owner's second axis (IA-522): the formations of each side as of kick-off, to "
+                                 "know when a chronicle would have told another formation; it reads, and no model production reads is trained",
     },
     "fbi.intel.factors": {
         "ai/views.py": "what each reader of the packet reads: the pick reviewer is not given the blocks of a factor that is still DESCRIPTIVE "
