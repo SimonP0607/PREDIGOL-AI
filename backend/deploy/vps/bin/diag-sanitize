@@ -331,9 +331,8 @@ def read_lines(stream: IO[bytes]) -> Iterator[bytes]:
         yield raw
 
 
-def find_secrets(folder: str, known: list[str]) -> list[str]:
-    """The files under a folder that hold one of these values, whichever it is."""
-    values = [value.encode() for value in known]
+def files_with(values: list[bytes], folder: str) -> list[str]:
+    """The files under a folder that hold one of these values, whichever it is: their names, and nothing of what they say."""
     holding = []
     for here, _, names in os.walk(folder):
         for name in sorted(names):
@@ -350,13 +349,13 @@ def find_secrets(folder: str, known: list[str]) -> list[str]:
 
 def main() -> int:
     if len(sys.argv) == 3 and sys.argv[1] == "--find":
-        known = load_secrets()
-        if not known or not os.path.isdir(sys.argv[2]):
+        values = [value.encode() for value in load_secrets()]
+        if not values or not os.path.isdir(sys.argv[2]):
             print("diag-sanitize: no secrets to look for, or no such folder", file=sys.stderr)
             return 2
-        holding = find_secrets(sys.argv[2], known)
-        print("\n".join(f"{path} holds one of this server's secrets" for path in holding) or "none")
-        return 1 if holding else 0
+        files = files_with(values, sys.argv[2])
+        print("\n".join(f"{name} holds one of this server's secrets" for name in files) or "none")
+        return 1 if files else 0
     san = Sanitizer()
     out = sys.stdout.buffer
     for raw in read_lines(sys.stdin.buffer):
