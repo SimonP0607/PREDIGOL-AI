@@ -179,3 +179,14 @@ def test_a_cluster_without_the_role_writes_as_the_worker_and_says_so(db: psycopg
         assert how == "no_role" and len(ids) == 1
     finally:
         db.rollback()
+
+
+def test_what_a_reader_puts_in_a_query_stays_out_of_the_log_of_the_slow_ones(cluster: str) -> None:
+    """SEG-023 (H-BD-08): the database logs a slow query with its values, and from the API and the messenger those are addresses, IPs and
+    what a reader wrote. The settings are the role's own: they count from its next connection, without a restart."""
+    with psycopg.connect(cluster) as conn:
+        rows = conn.execute("SELECT rolname, COALESCE(rolconfig, '{}') FROM pg_roles WHERE rolname LIKE 'predigol_%'").fetchall()
+    settings = {name: dict(line.split("=", 1) for line in config) for name, config in rows}
+    for role in ("predigol_api", "predigol_messenger"):
+        assert settings[role]["log_parameter_max_length"] == "0" and settings[role]["auto_explain.log_parameter_max_length"] == "0", role
+    assert "log_parameter_max_length" not in settings["predigol_worker"], "football data: it is what explains a slow query"
