@@ -12,13 +12,14 @@ import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { termShort } from "@/lib/glossary";
 import { t } from "@/lib/i18n";
 import { fmtPct } from "@/lib/i18n/format";
-import { formatDate, formatTime, relativeDay } from "@/lib/time";
+import { formatDate, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { TodayMatch } from "@/lib/api/v1/types_today";
 import type { TabKey } from "@/product/match/context";
 import { RowClock } from "@/product/matches/MatchRow";
 import { liveLabel } from "@/product/matches/status";
 import { factText } from "@/product/reading/text";
+import { Hour } from "@/product/shared/Hour";
 import { inPlay, phaseOf, played } from "./today";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import type { Why } from "./why";
@@ -63,7 +64,7 @@ function When({ m, now }: { m: TodayMatch; now: number }) {
           off && "text-subtle-foreground line-through",
         )}
       >
-        {formatTime(m.kickoff_at)}
+        <Hour at={m.kickoff_at} />
       </span>
       {day ? <span className="mt-0.5 text-caption text-muted-foreground">{day}</span> : null}
       {off ? (

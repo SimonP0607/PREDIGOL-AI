@@ -46,10 +46,8 @@ export function LegFact({
       )}
       <span className="min-w-0">
         {subject ? (
-          <b className="mr-1 font-semibold text-foreground">
-            {t(`records.card.subject.${subject}`)}
-          </b>
-        ) : null}
+          <b className="font-semibold text-foreground">{t(`records.card.subject.${subject}`)}</b>
+        ) : null}{" "}
         {text}
       </span>
     </p>

@@ -6,11 +6,11 @@
 import { memo } from "react";
 import { Link } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
-import { formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import type { Why } from "@/product/home/why";
+import { Hour } from "@/product/shared/Hour";
 import { rivalryTag } from "@/product/shared/rivalry";
 import { FixtureLine } from "./FixtureLine";
 import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
@@ -88,7 +88,7 @@ function TimeCell({ item }: { item: MatchItem }) {
         off && "line-through",
       )}
     >
-      {tbd ? t("matches.clock.TBD") : formatTime(match.kickoff_at)}
+      {tbd ? t("matches.clock.TBD") : <Hour at={match.kickoff_at} />}
     </span>
   );
 }

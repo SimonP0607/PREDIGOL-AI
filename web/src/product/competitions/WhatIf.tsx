@@ -140,9 +140,9 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
           return (
             <li key={m.provider_fixture_id} className="space-y-1.5">
               <p className="text-sm font-semibold">
-                {label}
+                {label}{" "}
                 {m.kickoff_at ? (
-                  <span className="ml-2 text-caption font-normal text-muted-foreground">
+                  <span className="ml-1 text-caption font-normal text-muted-foreground">
                     {formatKickoff(m.kickoff_at)}
                   </span>
                 ) : null}

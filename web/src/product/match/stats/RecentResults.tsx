@@ -52,9 +52,9 @@ function SideResults({ ctx, side }: { ctx: MatchCtx; side: Side }) {
               className="flex items-baseline justify-between gap-3 py-1.5 text-sm"
             >
               <span className="min-w-0 break-words text-muted-foreground">
-                <span className="numeric mr-1.5 text-caption text-subtle-foreground">
+                <span className="numeric mr-0.5 text-caption text-subtle-foreground">
                   {m.at ? formatDate(m.at) : ""}
-                </span>
+                </span>{" "}
                 {t("match.stats.recent.vs", {
                   opponent: m.opponent ?? "",
                   venue:

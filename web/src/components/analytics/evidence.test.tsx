@@ -58,10 +58,10 @@ describe("reading sentences (snapshots of the reviewed templates)", () => {
   test("Spanish", () => {
     setLocale("es");
     expect(readingSentence(EIGHT_OF_TEN)).toBe(
-      "Ambos marcan: 8 de 10 partidos (80 %). Con esta muestra, el valor real puede estar entre el 49 % y el 94 %.",
+      "Ambos marcan: 8 de 10 partidos (80\u00a0%). Con esta muestra, el valor real puede estar entre el 49\u00a0% y el 94\u00a0%.",
     );
     expect(readingSentence(SEASON)).toBe(
-      "Más de 2,5 goles: 21 de 38 partidos (55 %). Con esta muestra, el valor real puede estar entre el 40 % y el 70 %; en la liga, 52 %.",
+      "Más de 2,5 goles: 21 de 38 partidos (55\u00a0%). Con esta muestra, el valor real puede estar entre el 40\u00a0% y el 70\u00a0%; en la liga, 52\u00a0%.",
     );
     expect(readingSentence(CORNERS)).toBe(
       "Córners a favor: 5,43 por partido en 38 partidos; en la liga, 4,90.",
@@ -77,7 +77,7 @@ describe("reading sentences (snapshots of the reviewed templates)", () => {
   test("English", () => {
     setLocale("en");
     expect(readingSentence(EIGHT_OF_TEN)).toBe(
-      "Ambos marcan: 8 of 10 matches (80 %). With this sample, the true value may lie between 49 % and 94 %.",
+      "Ambos marcan: 8 of 10 matches (80\u00a0%). With this sample, the true value may lie between 49\u00a0% and 94\u00a0%.",
     );
     expect(readingSentence(CORNERS)).toBe(
       "Córners a favor: 5.43 per match over 38 matches; in the league, 4.90.",
@@ -137,7 +137,7 @@ describe("EvidenceChart", () => {
     expect(id).toBeTruthy();
     expect(html).toContain(`aria-describedby="${id}"`);
     expect(html).toContain('data-review="completa"');
-    expect(html).toContain("8 de 10 partidos (80 %)");
+    expect(html).toContain("8 de 10 partidos (80\u00a0%)");
   });
 
   test("a thin sample shows E0 even when the piece claims more", () => {

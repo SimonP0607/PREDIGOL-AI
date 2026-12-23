@@ -81,6 +81,9 @@ function interpolate(text: string, vars: Vars | undefined): string {
   });
 }
 
+/** «95 %» in a text: with a plain space the line could end between the figure and its sign (UX-421). */
+const PERCENT = /(\d) %/g;
+
 function resolve(key: string, vars: Vars | undefined, locale: Locale): string | undefined {
   const count = vars?.["count"];
   if (typeof count === "number") {
@@ -100,7 +103,7 @@ export function translate(key: string, vars?: Vars, locale: Locale = current): s
     }
     return key;
   }
-  return interpolate(text, vars);
+  return interpolate(text, vars).replace(PERCENT, "$1\u00a0%");
 }
 
 /** Translate if the key exists in either language, otherwise return the fallback as given. */

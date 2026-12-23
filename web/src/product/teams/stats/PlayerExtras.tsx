@@ -24,7 +24,7 @@ import { t } from "./playerText";
 
 function figureValue(f: ShownFigure): string {
   if (f.value === null) return "—";
-  if (f.unit === "porcentaje") return `${localFixed(f.value, 1)} %`;
+  if (f.unit === "porcentaje") return `${localFixed(f.value, 1)}\u00a0%`;
   if (f.unit === "total") return localInt(Math.round(f.value));
   return localFixed(f.value, 2);
 }
@@ -47,7 +47,7 @@ function Tile({ f }: { f: ShownFigure }) {
                 ? t("players.league", {
                     v:
                       f.unit === "porcentaje"
-                        ? `${localFixed(f.league, 1)} %`
+                        ? `${localFixed(f.league, 1)}\u00a0%`
                         : localFixed(f.league, 2),
                   })
                 : null,

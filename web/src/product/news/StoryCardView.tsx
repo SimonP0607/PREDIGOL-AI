@@ -82,8 +82,7 @@ export function StoryCardView({
           </h3>
           {summary ? (
             <p className="text-sm text-muted-foreground" lang={lang}>
-              {summary}
-              {note ? <span className="ml-1 text-caption">{note}</span> : null}
+              {summary} {note ? <span className="text-caption">{note}</span> : null}
             </p>
           ) : null}
           <p className="text-caption text-muted-foreground">{byline(card, now)}</p>

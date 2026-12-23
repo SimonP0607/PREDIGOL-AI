@@ -130,9 +130,9 @@ function Levels({ item }: { item: NewsItem }) {
               )}
             >
               <p className={cn("text-sm font-semibold", current && "text-primary")}>
-                {statusLabel(s)}
+                {statusLabel(s)}{" "}
                 {current ? (
-                  <span className="ml-2 text-caption font-normal text-muted-foreground">
+                  <span className="ml-1 text-caption font-normal text-muted-foreground">
                     · {t("newsitem.level.current")}
                   </span>
                 ) : null}

@@ -30,7 +30,7 @@ export interface FunnelTeams {
 }
 
 function pctText(v: number | null): string | null {
-  return v === null ? null : `${localInt(v)} %`;
+  return v === null ? null : `${localInt(v)}\u00a0%`;
 }
 
 /** The same figures as a table, folded: the chart's equivalent for a screen reader, a keyboard or a copy. */
@@ -81,7 +81,7 @@ export function EquivalentTable({
 
 function withPct(value: number, whole: number): string {
   const p = share(value, whole);
-  return p === null ? localInt(value) : `${localInt(value)} (${localInt(p)} %)`;
+  return p === null ? localInt(value) : `${localInt(value)} (${localInt(p)}\u00a0%)`;
 }
 
 /** «Embudo de remate»: shots, on target and goals of each side, each step against the side's own shots. */

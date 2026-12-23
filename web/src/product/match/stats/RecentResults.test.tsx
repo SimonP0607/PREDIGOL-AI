@@ -79,6 +79,8 @@ describe("the last five results by line (P05)", () => {
     expect(html.match(/Ver los/g)?.length).toBe(1);
     expect(html).toContain("vs Sabana");
     expect(html).toContain("en Unión Caribe");
+    // a real space after the day: a screen reader read «10 oct» and «vs Sabana» as one word (UX-422)
+    expect(html).toContain("</span> vs Sabana");
   });
 
   test("without matches nothing is drawn, never a made-up result", () => {

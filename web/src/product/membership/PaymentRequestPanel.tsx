@@ -63,9 +63,9 @@ function HowToPay({ data }: { data: MyPaymentRequests }) {
       {price ? (
         <p className="text-sm" data-testid="pay-price">
           {t("profile.membership.pay.amountToPay")}{" "}
-          <span className="numeric font-semibold">{moneyText(price.expected, price.currency)}</span>
+          <span className="numeric font-semibold">{moneyText(price.expected, price.currency)}</span>{" "}
           {price.discount_percent ? (
-            <span className="ml-2 text-xs text-positive">
+            <span className="ml-1 text-xs text-positive">
               {t("profile.membership.pay.withDiscount", { percent: price.discount_percent })}
             </span>
           ) : null}

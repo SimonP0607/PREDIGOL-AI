@@ -216,7 +216,7 @@ export function cellText(row: SeasonPlayerRow, col: SeasonSort, locale: string):
       maximumFractionDigits: 1,
     }).format(value);
   const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
-  return col === "shots_on_target_pct" ? `${whole} %` : whole;
+  return col === "shots_on_target_pct" ? `${whole}\u00a0%` : whole;
 }
 
 export interface Did {

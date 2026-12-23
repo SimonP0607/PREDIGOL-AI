@@ -224,8 +224,8 @@ describe("what PrediGol says under a market", () => {
         }}
       />,
     );
-    expect(ok).toContain("PrediGol 57 %");
-    expect(ok).toContain("Casas 51 %");
+    expect(ok).toContain("PrediGol 57\u00a0%");
+    expect(ok).toContain("Casas 51\u00a0%");
     expect(ok).toContain("Últimos 20: 7 veces");
     expect(ok).not.toContain("Estimación preliminar");
     const prelim = renderToStaticMarkup(
@@ -259,7 +259,7 @@ describe("the market as rows", () => {
 
   test("PrediGol's line shows when the marks are there, and only then", () => {
     expect(fold(true)).toContain('data-testid="market-marks"');
-    expect(fold(true)).toContain("PrediGol 57 %");
+    expect(fold(true)).toContain("PrediGol 57\u00a0%");
     expect(fold(false)).not.toContain('data-testid="market-marks"');
   });
 });
