@@ -41,8 +41,13 @@ import { FIRST_FILES_AGAIN } from "@/lib/firstFiles";
 import { isStaleModuleError, STALE_EVENT } from "@/lib/staleModule";
 import { isLegalPath } from "@/product/legal/links";
 import { isAccountPath } from "@/product/auth/accountPaths";
-import { isLimitedPath } from "@/product/membership/membership";
-import { isPriceAddress } from "@/components/layout/nav";
+import {
+  frameOf,
+  inConsole,
+  usePageOnScreen,
+  welcomeOwed,
+  type Reader,
+} from "@/components/layout/gate";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
 import { eventCategory, withoutNoticeMark } from "@/lib/push";
 import { markTrouble } from "@/lib/feedback/session";
@@ -369,13 +374,12 @@ const LimitedAccess = onDemand(
   null,
 );
 
-const inConsole = (path: string): boolean => path === "/admin" || path.startsWith("/admin/");
 // a visit that begins in the console brings its frame at once, not after the session has answered
 if (typeof window !== "undefined" && inConsole(window.location.pathname)) bringAhead(AdminShell);
 
 /**
  * Who sees what. The server decides access for every request; this decides only where
- * the reader is sent and which shell frames the page.
+ * the reader is sent and which shell frames the page. The decisions themselves are in gate.ts, tested without a page.
  */
 function Gate() {
   const auth = useAuth();
@@ -383,28 +387,28 @@ function Gate() {
   const { locale } = useI18n();
   const navigate = useNavigate();
   const location = useRouterState({ select: (s) => s.location });
+  // Where the reader is going: what sends them elsewhere. What frames a page is the page on screen (`shown`), which is still the one
+  // before it while the page asked for is on its way (UX-396).
   const path = location.pathname;
+  const shown = usePageOnScreen();
   const onLogin = path === "/login";
-  const onAdmin = inConsole(path);
   // The legal texts are public (plan UX, A4): anyone reads the terms before having an account.
   const onLegal = isLegalPath(path);
   // Activating an invitation, recovering a password, unlocking (plan UX, A7), leaving the weekly summary (B8): public,
   // whatever the session.
   const onAccount = isAccountPath(path);
+  const due = auth.user?.consents_due ?? [];
+  const member = auth.user?.membership;
+  const reader: Reader = {
+    status: auth.status,
+    consentsDue: due.length > 0,
+    welcomeDue: Boolean(auth.user?.welcome_due),
+    limited: Boolean(member?.limited),
+    noPrices: auth.user?.wellbeing?.active === true,
+    console: auth.showAdmin,
+  };
   // The account's welcome (plan UX, A13): once, after the consents - its own page, whatever the address asked for.
-  const onWelcome = path === "/welcome";
-  const consentsDone = (auth.user?.consents_due ?? []).length === 0;
-  // the profile and each of its sections, a screen each since decision 7 of the plan maestro UX/UI 2026
-  const onProfile = path === "/profile" || path.startsWith("/profile/");
-  const welcomeOwed =
-    auth.status === "signed-in" &&
-    consentsDone &&
-    Boolean(auth.user?.welcome_due) &&
-    !onWelcome &&
-    !onLegal &&
-    !onAccount &&
-    !onAdmin &&
-    !onProfile;
+  const owed = welcomeOwed(reader, path);
   // Plan UX, A6: where the reader comes from (match_opened's origin) and the session's start, once per tab.
   useEffect(() => noteLocation(path), [path]);
   // «Reducir animaciones» (decision 8): the reader's setting does what the device's does (styles.css, data-motion)
@@ -414,7 +418,7 @@ function Gate() {
     if (reduceMotion) el.setAttribute("data-motion", "reduce");
     else el.removeAttribute("data-motion");
   }, [reduceMotion]);
-  const measured = auth.status === "signed-in" && (auth.user?.consents_due ?? []).length === 0;
+  const measured = auth.status === "signed-in" && due.length === 0;
   // Closing plan 3.3: the kind of screen (a group of a closed list: never the address, a search or an id), once per change.
   useEffect(() => {
     if (measured) track("screen_viewed", { screen: screenOf(path) });
@@ -474,52 +478,34 @@ function Gate() {
 
   // The welcome is owed: to /welcome, keeping where the reader was going (a link they opened) for after it.
   useEffect(() => {
-    if (!welcomeOwed) return;
+    if (!owed) return;
     const asked = `${location.pathname}${location.searchStr ?? ""}`;
     void navigate({
       to: "/welcome",
       search: (path === "/home" || path === "/" ? {} : { next: asked }) as never,
       replace: true,
     });
-  }, [welcomeOwed, location.pathname, location.searchStr, path, navigate]);
+  }, [owed, location.pathname, location.searchStr, path, navigate]);
 
-  if (auth.status === "loading") return <Splash />;
-  if (auth.status === "error") return <ConnectionProblem onRetry={auth.retry} />;
-  // The account pages carry their own frame, signed in or not, with a step owed or not.
-  if (onAccount) return <Outlet />;
-  // The password was right but a step is owed (second factor, setting it up, a new password): that step,
-  // whatever the address; the page the reader wanted shows once it is done.
-  if (auth.status === "staged") return <SecurityStep />;
-  if (auth.status === "anonymous") {
-    if (onLegal) {
-      return (
-        <PublicShell key={locale}>
-          <Outlet />
-        </PublicShell>
-      );
-    }
-    return onLogin ? <Outlet /> : <Splash />;
+  const frame = frameOf(reader, shown);
+  if (frame === "splash") return <Splash />;
+  if (frame === "problem") return <ConnectionProblem onRetry={auth.retry} />;
+  if (frame === "bare") return <Outlet />;
+  if (frame === "step") return <SecurityStep />;
+  if (frame === "public") {
+    return (
+      <PublicShell key={locale}>
+        <Outlet />
+      </PublicShell>
+    );
   }
-  if (onLogin) return <Splash />;
 
   // A remount on a language or time-zone change re-renders every formatted string.
   // the pages are drawn again when the language, the zone or the way of writing prices and hours changes (decision 8)
   const key = `${locale}|${auth.timeZone}|${displayKey(auth.user?.display ? { ...DEFAULT_DISPLAY, ...auth.user.display } : DEFAULT_DISPLAY, auth.user?.wellbeing?.active === true)}`;
-  // The current consents are owed (plan UX, A4; the server refuses the product with 403 consent_required): the
-  // boxes, whatever the address - except the texts themselves and the profile, where the reader can still take a
-  // copy of their data or ask for its deletion without accepting.
-  const due = auth.user?.consents_due ?? [];
-  if (due.length > 0 && !onLegal && !onProfile) {
-    return <ConsentGate key={key} due={due} />;
-  }
-  // The welcome (plan UX, A13): its own frame, like the consents'; the page sends the reader on when nothing is owed.
-  if (onWelcome) return <Outlet key={key} />;
-  if (welcomeOwed) return <Splash />;
-  // The membership has ended or is suspended (plan UX, A8; the server refuses the product with 403
-  // membership_expired / membership_suspended): what a limited account can do, on every page but those it still
-  // opens - its profile, its saved picks, the help and the legal texts.
-  const member = auth.user?.membership;
-  if (member?.limited && !onAdmin && !isLimitedPath(path)) {
+  if (frame === "consents") return <ConsentGate key={key} due={due} />;
+  if (frame === "welcome") return <Outlet key={key} />;
+  if (frame === "limited" && member) {
     return (
       <Fragment key={key}>
         <UserShell>
@@ -528,8 +514,7 @@ function Gate() {
       </Fragment>
     );
   }
-  // «Solo fútbol» or a pause (PM-14-07; FBI_WELLBEING): an address that IS a price, a pick or a parlay says so instead of drawing it.
-  if (auth.user?.wellbeing?.active === true && !onAdmin && isPriceAddress(path)) {
+  if (frame === "noPrices") {
     return (
       <Fragment key={key}>
         <UserShell>
@@ -540,10 +525,10 @@ function Gate() {
       </Fragment>
     );
   }
-  if (onAdmin) {
+  if (frame === "console" || frame === "forbidden") {
     return (
       <Fragment key={key}>
-        {auth.showAdmin ? (
+        {frame === "console" ? (
           <AdminShell>
             <Outlet />
           </AdminShell>

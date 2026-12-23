@@ -120,7 +120,8 @@ INTELLIGENCE_SECONDS = 90 * 60
 @shared(INTELLIGENCE_SECONDS)
 def intelligence(conn: Conn) -> Envelope[OddsIntelligence]:
     """What the imported history says of the bookmakers and how much has been captured, counted at most an hour and a half ago and renewed in
-    the background (``fbi.api.warm``): it reads every price of both, 11 s on 22-dec-2026, and changes little in a day."""
+    the background (``fbi.api.warm``): it reads every imported price and counts every captured one, and changes little in a day. Those
+    counts, in one statement, took 11 s on 22-dec-2026; now they go a slice of matches at a time (``repo.live_counts``, UX-395)."""
     cov = repo.historical_coverage(conn)
     live_row = repo.live_counts(conn)
     margins = [BookmakerMargin(**r) for r in repo.bookmaker_margins(conn)]
