@@ -5,6 +5,8 @@ first real odds capture, a failed capture, a silent worker, a thin quota. Each
 becomes one audit.notifications row keyed by the event, so re-running is
 free. Then queued rows go to the configured channel; with none configured
 they are marked 'skipped' with the reason, which is what the web app shows.
+A message the channel did not take because it did not answer stays queued and
+is tried again on the next run, for a day; only then is it 'failed'.
 
 Messages are informational. A shadow pick is announced as research output
 with its reasons for not qualifying, never as a bet to place.
@@ -29,6 +31,9 @@ from fbi.core.clock import now
 log = structlog.get_logger(__name__)
 
 SEND_BATCH = 20
+KEEP_TRYING = timedelta(hours=24)
+"""How long a message waits for a channel that does not answer, one try per run. Until 23 Dec 2026 the first failure was the
+last: that day Telegram did not answer for an instant at 12:01 UTC and the owner's morning count was never sent."""
 PICKS_ENV = "FBI_NOTIFY_PICKS"
 WEB_BASE = os.environ.get("FBI_WEB_BASE_URL", "http://localhost:5173")
 
@@ -75,7 +80,14 @@ class Channel(Protocol):
 
 
 class ChannelError(RuntimeError):
-    """Delivery failed. The message says why without any credential in it."""
+    """Delivery failed. The message says why without any credential in it. ``again``: the same message may go through
+    later, because the channel did not answer or said it cannot now (if it was the answer that got lost, the owner reads
+    the notice twice: better than never). Any other refusal is about the message or the credentials, and would be the
+    same the next time."""
+
+    def __init__(self, why: str, *, again: bool = False) -> None:
+        super().__init__(why)
+        self.again = again
 
 
 class TelegramChannel:
@@ -84,7 +96,10 @@ class TelegramChannel:
     def __init__(self, token: str, chat_id: str, *, transport: httpx.BaseTransport | None = None) -> None:
         self._token = token
         self._chat_id = chat_id
-        self._http = httpx.Client(base_url="https://api.telegram.org", timeout=15.0, transport=transport)
+        # A connection that is not made is tried twice more at once. Nothing has been sent by then, so no message can
+        # arrive twice; it also covers the messages that have no queue behind them (the weekly reports, a communiqué).
+        self._http = httpx.Client(base_url="https://api.telegram.org", timeout=15.0,
+                                  transport=transport or httpx.HTTPTransport(retries=2))
 
     def send(self, title: str, body: str) -> None:
         try:
@@ -92,9 +107,9 @@ class TelegramChannel:
                 "chat_id": self._chat_id, "text": f"{title}\n\n{body}"[:4000], "disable_web_page_preview": True})
         except httpx.HTTPError as exc:
             # The URL carries the token: report the error class only.
-            raise ChannelError(f"telegram unreachable ({type(exc).__name__})") from None
+            raise ChannelError(f"telegram unreachable ({type(exc).__name__})", again=True) from None
         if r.status_code != 200:
-            raise ChannelError(f"telegram answered HTTP {r.status_code}")
+            raise ChannelError(f"telegram answered HTTP {r.status_code}", again=r.status_code == 429 or r.status_code >= 500)
 
     def close(self) -> None:
         self._http.close()
@@ -112,15 +127,16 @@ def _fmt_pct(x: Any) -> str:
 
 
 QUEUE_SQL = """
-SELECT id, title, body FROM audit.notifications WHERE status = 'queued'
- ORDER BY (kind IN ('shadow_pick', 'pick_settled')), id LIMIT %s
+SELECT id, title, body, created_at FROM audit.notifications WHERE status = 'queued'
+ ORDER BY (kind IN ('shadow_pick', 'pick_settled')), attempts, id LIMIT %s
 """
 """What goes out next: the operational messages (budget, worker, failures) before the shadow picks' news. With ten
 thousand shadow picks a day the queue held 132,082 of them on 13 Oct 2026, and a budget alert queued behind them would
-have waited weeks for its turn."""
+have waited weeks for its turn. Within each group, the ones tried least go first: a message the channel never takes does
+not hold back the others."""
 QUEUE_WITHOUT_PICKS_SQL = """
-SELECT id, title, body FROM audit.notifications WHERE status = 'queued' AND kind NOT IN ('shadow_pick', 'pick_settled')
- ORDER BY id LIMIT %s
+SELECT id, title, body, created_at FROM audit.notifications
+ WHERE status = 'queued' AND kind NOT IN ('shadow_pick', 'pick_settled') ORDER BY attempts, id LIMIT %s
 """
 """With the picks' notices off (FBI_NOTIFY_PICKS): what is already queued about picks stays queued, untouched - nothing
 recorded is changed or deleted - and the operational messages go out alone."""
@@ -262,6 +278,7 @@ class NotifyReport:
     refused: int = 0
     sent: int = 0
     skipped: int = 0
+    waiting: int = 0
     failed: int = 0
 
 
@@ -287,7 +304,7 @@ def run_notifier(conn: psycopg.Connection, channel: Channel | None, *, at: datet
             report.new += max(cur.rowcount, 0)
         cur.execute(QUEUE_SQL if picks_notices_on() else QUEUE_WITHOUT_PICKS_SQL, (SEND_BATCH,))
         queued = cur.fetchall()
-        for nid, title, body in queued:
+        for nid, title, body, created_at in queued:
             if channel is None:
                 cur.execute("UPDATE audit.notifications SET status = 'skipped', last_error = %s WHERE id = %s",
                             ("no channel configured (FBI_TELEGRAM_BOT_TOKEN / FBI_TELEGRAM_CHAT_ID unset)", nid))
@@ -296,14 +313,19 @@ def run_notifier(conn: psycopg.Connection, channel: Channel | None, *, at: datet
             try:
                 channel.send(title, body)
             except ChannelError as exc:
-                cur.execute("UPDATE audit.notifications SET status = 'failed', attempts = attempts + 1, "
-                            "last_error = %s, channel = %s WHERE id = %s", (str(exc), channel.name, nid))
-                report.failed += 1
+                keep = exc.again and created_at > at - KEEP_TRYING
+                cur.execute("UPDATE audit.notifications SET status = %s, attempts = attempts + 1, last_error = %s, "
+                            "channel = %s WHERE id = %s",
+                            ("queued" if keep else "failed", str(exc), channel.name, nid))
+                report.waiting += keep
+                report.failed += not keep
+                if exc.again:
+                    break  # the rest would wait 15 seconds each for the same silence, with this transaction open
                 continue
             cur.execute("UPDATE audit.notifications SET status = 'sent', attempts = attempts + 1, sent_at = now(), "
                         "channel = %s, last_error = NULL WHERE id = %s", (channel.name, nid))
             report.sent += 1
     conn.commit()
     log.info("notify.done", drafted=report.drafted, new=report.new, refused=report.refused, sent=report.sent,
-             skipped=report.skipped, failed=report.failed)
+             skipped=report.skipped, waiting=report.waiting, failed=report.failed)
     return report
