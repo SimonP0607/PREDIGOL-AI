@@ -213,10 +213,10 @@ def test_what_builds_the_image_is_pinned_too() -> None:
     assert {"hatchling", "packaging", "pathspec", "pluggy", "trove-classifiers"} <= named
 
 
-def test_the_ci_and_production_use_the_same_bun() -> None:
-    dockerfile = (BACKEND.parent / "web" / "Dockerfile").read_text(encoding="utf-8")
-    image = re.search(r"^FROM oven/bun:([0-9.]+)", dockerfile, re.M)
-    assert image, "web/Dockerfile does not name its bun"
+def test_the_bun_of_the_ci_is_a_version_and_not_the_newest_of_the_day() -> None:
+    """SEG-028 (H-CI-05). Not the one of web/Dockerfile (1.3.13, which builds what production serves with Node): one test reads a time zone's
+    name from the data bun carries, and that one has not got it."""
     for name in ("web.yml", "security.yml"):
         workflow = (BACKEND.parent / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        assert set(re.findall(r"bun-version:\s*(\S+)", workflow)) == {image[1]}, name
+        versions = re.findall(r"bun-version:\s*(\S+)", workflow)
+        assert len(versions) == 1 and re.fullmatch(r"\d+\.\d+\.\d+", versions[0]), (name, versions)
