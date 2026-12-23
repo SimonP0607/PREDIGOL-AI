@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 from pathlib import Path
 
@@ -71,6 +72,52 @@ def test_a_restore_that_dies_names_the_container_to_read_the_log_of(sb: Sandbox)
     result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
     assert result.returncode == 1
     assert "restore did not finish: docker logs predigol-pitr-restore" in result.stdout
+
+
+def test_a_restore_that_does_not_fit_on_the_disk_is_not_started(sb: Sandbox) -> None:
+    """The live database is on that same disk and stops when it is full (SEG-029)."""
+    sb.set_docker(pg=PG, database_bytes=10**17)
+    result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "GB needed: nothing was started, and the live database is as it was" in result.stdout
+    assert "runs" not in sb.docker() and _pgbackrest_calls(sb) == []
+
+
+def test_a_restore_measures_the_folder_when_the_database_does_not_answer(sb: Sandbox) -> None:
+    """One restores because the database broke: its folder still says how much room a copy takes."""
+    (sb.data / "pgdata").mkdir(parents=True)
+    (sb.data / "pgdata" / "PG_VERSION").write_text("16\n")
+    fits = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
+    assert fits.returncode == 0, fits.stdout + fits.stderr
+    margin = {"PITR_TEST_MARGIN_GB": "100000000"}
+    does_not = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00", **margin)
+    assert does_not.returncode == 1 and "nothing was started" in does_not.stdout
+
+
+def test_a_new_server_with_no_database_restores_without_a_size_to_compare(sb: Sandbox) -> None:
+    margin = {"PITR_TEST_MARGIN_GB": "100000000"}
+    result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00", **margin)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_restore_keeps_the_releases_waiting_and_waits_its_turn(sb: Sandbox) -> None:
+    """A release restores its own copy to prove it: two copies more than the disk holds (SEG-029)."""
+    sb.state.mkdir(parents=True, exist_ok=True)
+    lock = sb.state / "pitr.lock"
+    with lock.open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
+    assert result.returncode == 1 and "another pitr is running" in result.stdout
+    assert "runs" not in sb.docker()
+
+
+def test_a_second_restore_takes_the_place_of_the_first(sb: Sandbox) -> None:
+    sb.set_docker(pg=PG, boxes={"predigol-pitr-restore": {"status": "running", "image": "x"}})
+    result = sb.run("pitr.sh", "restore", "--time", "2026-10-25 12:00:00+00")
+    assert result.returncode == 0, result.stdout + result.stderr
+    state = sb.docker()
+    assert state["rm"][0] == "predigol-pitr-restore"
+    assert state["removed_volumes"][0] == "predigol-pitr-restore-data"
 
 
 def test_restore_without_a_target_prints_the_usage(sb: Sandbox) -> None:

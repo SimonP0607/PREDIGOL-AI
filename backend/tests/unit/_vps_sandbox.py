@@ -330,6 +330,9 @@ elif args[:1] == ["exec"]:  # docker exec [-u USER] CONTAINER predigol-pitr info
             sys.exit(1)
         print("f" if state["boxes"][container].get("promoted") else "t")
         sys.exit(0)
+    if prog == "psql" and "database_bytes" in state and "pg_database_size" in tail[-1]:  # the live database, asked for its size
+        print(state["database_bytes"])
+        sys.exit(0)
     if prog != "predigol-pitr":
         sys.stderr.write("the stand-in docker does not know %s\\n" % args)
         sys.exit(9)

@@ -63,6 +63,10 @@ EXPECTED = {
         "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 118 when root runs it, with the real groups",
         112,
     ),
+    "test_root_door.sh": (
+        "root-door.sh: root's own way in by SSH closes to the keys that open a shell, and goes back by itself if nobody confirms (SEG-027)",
+        202,
+    ),
     "test_audits_gate.sh": (
         "predigol-audits: the forced command of the read-only audits key (plan PICKS, F1/F2/F6)",
         37,

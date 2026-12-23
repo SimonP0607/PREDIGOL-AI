@@ -27,6 +27,8 @@
 #   predigolctl sentry-drill       ONE made-up error to Sentry, with the API's settings: the "new exception" alert arrives (scripts/sentry_drill.py); the DSN is never printed
 #   predigolctl diag on [KEY.pub] | off | rotate | status | verify   the diagnostic account predigol-diag: it looks at the server and the database and can
 #                                  change nothing (bin/diag-account.sh)
+#   predigolctl root-door status | user NAME KEY.pub | console-ok | close | confirm | open   root's own way in by SSH: it closes to the keys that open a shell, only
+#                                  from a user with sudo that has just come in, and goes back by itself if nobody confirms (bin/root-door.sh)
 #   predigolctl front-door         Caddy reads the Caddyfile of the checkout, without dropping a request (bin/front-door.sh); a deploy does it by itself
 #   predigolctl config-baseline [--status]   take (or just look at) the baseline of the alert "the configuration changed" (bin/config-baseline.sh): deploy and
 #                                  rollback take it when they finish; take it by hand as the LAST step of any change to an env file, the Caddyfile or sshd
@@ -185,6 +187,7 @@ case "${1:-}" in
   sentry-drill) shift; ops python -m scripts.sentry_drill "$@" ;;
   front-door) shift; exec "$BIN/front-door.sh" "$@" ;;
   diag) shift; exec "$BIN/diag-account.sh" "$@" ;;
+  root-door) shift; exec "$BIN/root-door.sh" "$@" ;;
   config-baseline) shift; exec "$BIN/config-baseline.sh" "$@" ;;
   maint) shift; exec "$BIN/maint.sh" "$@" ;;
   research) shift; exec "$BIN/research-run.sh" "$@" ;;

@@ -47,7 +47,8 @@ from fbi.customer import calendar_feed
 
 log = structlog.get_logger("auth")
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
+"""Something, one @ and a name with a dot in it, none of its parts empty. Read once from left to right, whatever is sent (SEG-030)."""
 LANGUAGES = ("es", "en")
 STAGE_REFUSALS = {"mfa": "mfa_required", "enroll": "mfa_enrollment_required",
                   "password": "password_change_required"}

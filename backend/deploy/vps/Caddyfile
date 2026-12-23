@@ -116,7 +116,14 @@
 			roll_size 20MiB
 			roll_keep 5
 		}
-		format json
+		# Every address is written down as it came, and two of them ARE a secret: the calendar of a reader and the «no more of these» of an e-mail (SEG-023;
+		# H-API-03). What opens them is left out of the line; the rest of the address stays, for the alerts that read this file.
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+			}
+		}
 	}
 }
 
@@ -124,5 +131,8 @@
 # one origin: the session cookie and the API's same-site check belong to the bare domain.
 www.{$PREDIGOL_DOMAIN} {
 	import /etc/caddy/snippets/tls-{$PREDIGOL_TLS_MODE}.caddy
+	header {
+		import security_headers
+	}
 	redir https://{$PREDIGOL_DOMAIN}{uri} permanent
 }

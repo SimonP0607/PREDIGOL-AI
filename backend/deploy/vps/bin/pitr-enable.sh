@@ -70,6 +70,9 @@ restore_settings() {  # restore_settings BACKUP_FILE: only PITR_S3_* go back to 
   done
 }
 
+# This is a planned change of predigol.env: without a new baseline the owner is told within minutes that the configuration changed by surprise (22 Dec 2026)
+baseline() { "$KIT/bin/config-baseline.sh" || log "pitr-enable: the configuration baseline was not taken (the rest is done): predigolctl config-baseline"; }
+
 exclusive deploy 8
 
 # ---- --revert ---------------------------------------------------------------------------------------------------------
@@ -79,6 +82,7 @@ if [[ "$MODE" == revert ]]; then
   log "pitr-enable --revert: PITR_S3_* back to what $(basename "$backup") says; PostgreSQL will be recreated (about a minute)"
   restore_settings "$backup"
   recreate_postgres
+  baseline
   log "pitr-enable --revert: done - WAL archiving is off again (the repository in the bucket was not touched)"
   exit 0
 fi
@@ -159,4 +163,5 @@ back_out() { log "pitr-enable FAILED at $1: putting the settings back"; put_back
 recreate_postgres || back_out "the restart of PostgreSQL"
 log "pitr-enable: PostgreSQL healthy again; creating the stanza and checking the archive"
 "$KIT/bin/pitr.sh" init || back_out "pitr init (the WAL did not reach the bucket)"
+baseline
 log "pitr-enable DONE: WAL archiving works. Next, one at a time and outside a match: bin/pitr.sh backup full, then verify, then test"
