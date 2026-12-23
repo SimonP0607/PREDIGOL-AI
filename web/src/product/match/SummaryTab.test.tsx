@@ -37,6 +37,7 @@ describe("before kick-off", () => {
     const byOrder = blocks.sort((a, b) => Number(a[2]) - Number(b[2])).map((m) => m[1]);
     expect(byOrder).toEqual([
       "intelligence",
+      "needs", // what each side needs of the other matches (UX-409): an empty cell, hidden, in almost every match
       "forecast",
       "prices",
       "h2h",

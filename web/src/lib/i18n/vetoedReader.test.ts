@@ -34,6 +34,7 @@ import "@/product/news/storyText";
 import "@/product/news/frontText";
 import "@/product/news/itemText";
 import "@/product/match/marketsV3Text";
+import "@/product/match/needs/needsText";
 import "@/product/favorites/myBooksText";
 import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";

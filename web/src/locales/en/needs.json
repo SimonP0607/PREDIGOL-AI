@@ -1,0 +1,61 @@
+{
+  "title": {
+    "both": "What each side needs",
+    "one": "What {team} needs"
+  },
+  "intro": "Points arithmetic with the other matches, not a forecast.",
+  "asOf": "With the results up to {date}.",
+  "see": "See what it takes",
+  "place": "{place}",
+  "points_one": "{count} point",
+  "points_other": "{count} points",
+  "if": {
+    "win": "With a win",
+    "draw": "With a draw",
+    "loss": "With a defeat"
+  },
+  "ends": "{result}, it ends on {points}.",
+  "verdict": {
+    "in": "Makes it",
+    "out": "Misses out",
+    "level": "Tie-breakers",
+    "others": "Needs others"
+  },
+  "said": {
+    "settled": "Whatever happens in the other matches.",
+    "level": "Ends level on points: the tie-breakers decide.",
+    "unknown": "Depends on other results.",
+    "behindOnly": "{team} has to end behind.",
+    "behindAll": "All {n} have to end behind.",
+    "behindOne": "At least one of these {n} has to end behind.",
+    "behindSome": "At least {some} of these {n} have to end behind.",
+    "levelAtBest": "Level on points at best: the tie-breakers decide.",
+    "passedOnly": "If {team} ends above, it misses out.",
+    "passedAll": "If all {n} end above, it misses out.",
+    "passedOne": "If one ends above, it misses out.",
+    "passedSome": "If {some} or more end above, it misses out.",
+    "restTies": "Otherwise, the tie-breakers decide.",
+    "elseTies": "If not, the tie-breakers decide.",
+    "elseOut": "If not, it misses out."
+  },
+  "rivals": {
+    "head": "Where each rival ends if it…",
+    "wins": "Wins",
+    "draws": "Draws",
+    "loses": "Loses",
+    "match": "v {team}",
+    "behind": "Behind",
+    "level": "Level",
+    "above": "Above",
+    "levelAndAbove": "Level if it takes {level}, above if it takes {above} or more, from its {left} matches.",
+    "levelOnly": "Level if it takes {level} from its {left} matches.",
+    "aboveOnly": "Above if it takes {above} or more from its {left} matches.",
+    "more": "See all {n} rivals",
+    "less": "See fewer"
+  },
+  "ties": {
+    "title": "If they end level on points",
+    "ofTwo": "Between two sides",
+    "ofMore": "Between three or more"
+  }
+}

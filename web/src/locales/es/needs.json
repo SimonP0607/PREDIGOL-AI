@@ -1,0 +1,61 @@
+{
+  "title": {
+    "both": "Qué necesita cada equipo",
+    "one": "Qué necesita {team}"
+  },
+  "intro": "Cuentas de puntos con los demás partidos, no un pronóstico.",
+  "asOf": "Con los resultados hasta el {date}.",
+  "see": "Ver las cuentas",
+  "place": "{place}.º",
+  "points_one": "{count} punto",
+  "points_other": "{count} puntos",
+  "if": {
+    "win": "Si gana",
+    "draw": "Si empata",
+    "loss": "Si pierde"
+  },
+  "ends": "{result}, termina con {points}.",
+  "verdict": {
+    "in": "Lo consigue",
+    "out": "No lo consigue",
+    "level": "Desempate",
+    "others": "Depende de otros"
+  },
+  "said": {
+    "settled": "Pase lo que pase en los demás partidos.",
+    "level": "Termina igualado a puntos: deciden los desempates.",
+    "unknown": "Depende de otros resultados.",
+    "behindOnly": "{team} tiene que terminar por detrás.",
+    "behindAll": "Los {n} tienen que terminar por detrás.",
+    "behindOne": "Al menos uno de estos {n} tiene que terminar por detrás.",
+    "behindSome": "Al menos {some} de estos {n} tienen que terminar por detrás.",
+    "levelAtBest": "Como mucho iguala a puntos: deciden los desempates.",
+    "passedOnly": "Si {team} lo pasa, no lo consigue.",
+    "passedAll": "Si los {n} lo pasan, no lo consigue.",
+    "passedOne": "Si uno lo pasa, no lo consigue.",
+    "passedSome": "Si {some} o más lo pasan, no lo consigue.",
+    "restTies": "En los demás casos, deciden los desempates.",
+    "elseTies": "Si no, deciden los desempates.",
+    "elseOut": "Si no, no lo consigue."
+  },
+  "rivals": {
+    "head": "Cómo queda cada rival si…",
+    "wins": "Gana",
+    "draws": "Empata",
+    "loses": "Pierde",
+    "match": "Ante {team}",
+    "behind": "Por detrás",
+    "level": "Igualado",
+    "above": "Por encima",
+    "levelAndAbove": "Iguala si suma {level} y lo pasa si suma {above} o más, en sus {left} partidos.",
+    "levelOnly": "Iguala si suma {level}, en sus {left} partidos.",
+    "aboveOnly": "Lo pasa si suma {above} o más, en sus {left} partidos.",
+    "more": "Ver los {n} rivales",
+    "less": "Ver menos"
+  },
+  "ties": {
+    "title": "Si terminan igualados a puntos",
+    "ofTwo": "Entre dos equipos",
+    "ofMore": "Entre tres o más"
+  }
+}

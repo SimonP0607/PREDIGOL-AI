@@ -29,6 +29,7 @@ import { ForecastBlock } from "./ForecastBlock";
 import { IntelligenceBlock } from "./IntelligenceBlock";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
+import { MatchNeeds } from "./needs/MatchNeeds";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
 import { RefereeBlock } from "./RefereeBlock";
@@ -149,8 +150,8 @@ export function PreMatchContext({ ctx }: { ctx: MatchCtx }) {
 /**
  * Before kick-off, two columns (UX-275; second audit): on the left PrediGol Intelligence, head to head, the forecast, rest and
  * calendar and absences; on the right the picks, one at a time with arrows, then the best prices, the news and the line-ups.
- * On a phone the blocks read in this order: the picks, the reading, the forecast, the best prices, head to head, rest and
- * calendar, absences, the news and the line-ups.
+ * On a phone the blocks read in this order: the picks, the reading, what each side needs of the other matches (UX-409, the last day of
+ * a table), the forecast, the best prices, head to head, rest and calendar, absences, the news and the line-ups.
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
@@ -163,17 +164,19 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
         testId="summary-columns"
         main={[
           { key: "intelligence", node: <IntelligenceBlock ctx={ctx} picks={false} />, order: 2 },
-          { key: "h2h", node: <H2HBlock ctx={ctx} />, order: 5 },
-          { key: "forecast", node: <ForecastBlock ctx={ctx} />, order: 3 },
-          { key: "calendar", node: <CalendarBlock ctx={ctx} />, order: 6 },
-          { key: "absences", node: <AbsencesBlock ctx={ctx} />, order: 7 },
+          // UX-409: what each side needs of the other matches, on the last day of a table; nothing in almost every match
+          { key: "needs", node: <MatchNeeds ctx={ctx} lead />, order: 3 },
+          { key: "h2h", node: <H2HBlock ctx={ctx} />, order: 6 },
+          { key: "forecast", node: <ForecastBlock ctx={ctx} />, order: 4 },
+          { key: "calendar", node: <CalendarBlock ctx={ctx} />, order: 7 },
+          { key: "absences", node: <AbsencesBlock ctx={ctx} />, order: 8 },
           // lámina I03 (BE-122, UX-330): the appointed referee, after the absences; nothing while FBI_REFEREE_BLOCK is off
-          { key: "referee", node: <RefereeBlock ctx={ctx} />, order: 7 },
+          { key: "referee", node: <RefereeBlock ctx={ctx} />, order: 8 },
         ]}
         side={[
-          { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 4 },
-          { key: "news", node: <NewsPreview ctx={ctx} />, order: 8 },
-          { key: "lineups", node: <LineupsPreview ctx={ctx} />, order: 9 },
+          { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 5 },
+          { key: "news", node: <NewsPreview ctx={ctx} />, order: 9 },
+          { key: "lineups", node: <LineupsPreview ctx={ctx} />, order: 10 },
         ]}
       />
     </div>

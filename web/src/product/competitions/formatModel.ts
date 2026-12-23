@@ -20,6 +20,7 @@ import { getLocale } from "@/lib/i18n";
 import { dayKey, formatDateYear, formatDay } from "@/lib/time";
 import { stageLabel } from "@/product/shared/rounds";
 import { venuePlace } from "@/product/shared/venue";
+import { criterion } from "./criterion";
 import {
   halfLabel,
   halvesOf,
@@ -440,15 +441,6 @@ export interface FormatOrder {
   lists: Array<{ title: string | null; items: string[]; note?: string }>;
   /** Under the lists: when the matches between the level teams count. */
   notes: string[];
-}
-
-/** «Diferencia de gol»; «Partido de desempate, si decide algo»; «Puntos entre los empatados, en la fase anterior». */
-function criterion(code: string): string {
-  const [what = "", ...whens] = code.split(":");
-  return whens.reduce(
-    (said, when) => say(`criterionWhen.${when}`, { what: said }),
-    say(`criterion.${what}`),
-  );
 }
 
 /** What closes a list when the results do not tell the teams apart. */

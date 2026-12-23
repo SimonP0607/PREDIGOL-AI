@@ -16,6 +16,7 @@ import { t } from "@/lib/i18n";
 import { AnalysisBlock } from "./AnalysisBlock";
 import type { MatchCtx } from "./context";
 import { StandingsBlock } from "./ContextBlocks";
+import { MatchNeeds } from "./needs/MatchNeeds";
 import { PostmatchAnalysis } from "./PostmatchTab";
 import { MoreButton } from "./ui";
 
@@ -65,6 +66,7 @@ function PriorReading({ ctx }: { ctx: MatchCtx }) {
   return (
     <div className="space-y-4">
       <ReadingBlock ctx={ctx} />
+      <MatchNeeds ctx={ctx} />
       <AnalysisBlock ctx={ctx} variant="reference" />
     </div>
   );
@@ -77,6 +79,8 @@ export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
         <div className="space-y-8" data-testid="analysis-tab" data-phase="before">
           <Phase phase="before">
             <ReadingBlock ctx={ctx} />
+            {/* what each side needs of the other matches (UX-409): its last one of a table, almost never */}
+            <MatchNeeds ctx={ctx} />
             <CompetitionContext ctx={ctx} />
           </Phase>
         </div>
