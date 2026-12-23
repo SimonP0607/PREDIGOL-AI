@@ -393,7 +393,8 @@ def test_the_readers_status_names_a_followed_match_without_a_price(world: World,
     data = get(client(world.db, "USER"), "/api/v1/odds/status")["data"]
     assert data["without_price_total"] == 1
     assert [m["fixture_id"] for m in data["without_price"]] == [world.fixtures["A"]]
-    assert data["without_price"][0]["home"] == TEAMS["A"][0] and data["without_price"][0]["competition"] == LEAGUES["A"][1]
+    bare = data["without_price"][0]
+    assert (bare["home"], bare["competition"], bare["competition_country"]) == (TEAMS["A"][0], *LEAGUES["A"][1:])
 
 
 def test_auth_me_says_whether_the_status_is_open(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

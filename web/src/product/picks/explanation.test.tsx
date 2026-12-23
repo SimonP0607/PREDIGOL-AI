@@ -119,6 +119,69 @@ const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 afterAll(() => setLocale("es"));
 
+describe("what PrediGol does not have of a match is no reason for a pick nor against it (IA-532, IA-533)", () => {
+  const GAPS =
+    "De este partido PrediGol no tiene noticias verificadas ni la lista de bajas de cada equipo: no puede saberse quién falta.";
+  const NO_RESULTS =
+    "PrediGol no tiene resultados recientes de Millonarios en las competiciones que sigue: no puede decirse cómo llega.";
+  const told = (risks: Array<{ text: string; refs: string[] }>, away?: string) => ({
+    version: "user-narrative-v3",
+    written_at: "2031-06-16T11:55:00Z",
+    data_at: "2031-06-16T11:50:00Z",
+    es: [
+      { key: "summary" as const, sentences: [{ text: "Partido de copa.", refs: ["P:fixture"] }] },
+      { key: "home" as const, sentences: [{ text: NO_RESULTS, refs: ["P:results.home"] }] },
+      ...(away
+        ? [{ key: "away" as const, sentences: [{ text: away, refs: ["P:results.away.5"] }] }]
+        : []),
+      { key: "risks" as const, sentences: risks },
+    ],
+    en: [],
+    sources: [],
+  });
+  const gaps = { text: GAPS, refs: ["P:missing"] };
+  const rumour = { text: "Hay un rumor sin confirmar.", refs: ["E:3"] };
+
+  test("the card says how often it fails, and not that the news are missing", () => {
+    setLocale("es");
+    const e = explanation({ context: [], risks: [], narrative: told([gaps]) });
+    expect(cardReasons(e)).toEqual({
+      why: null,
+      against: {
+        text: "Aun así, esta selección falla aproximadamente 5 de cada 10 veces",
+        subject: null,
+      },
+      empty: "La lectura de este partido no destaca nada de su contexto.",
+    });
+    expect(cardReasonLists(e)).toEqual({ why: [], against: [] });
+  });
+
+  test("the chronicle's own risk and the other side's facts stay", () => {
+    setLocale("es");
+    const e = explanation({
+      context: [],
+      risks: [],
+      narrative: told([rumour, gaps], "Nacional perdió sus dos últimos partidos."),
+    });
+    expect(cardReasons(e).why?.text).toBe("Nacional perdió sus dos últimos partidos.");
+    expect(cardReasons(e).against?.text).toBe("Hay un rumor sin confirmar.");
+    expect(cardReasonLists(e)).toEqual({
+      why: [{ text: "Nacional perdió sus dos últimos partidos.", subject: null }],
+      against: [{ text: "Hay un rumor sin confirmar.", subject: null }],
+    });
+  });
+
+  test("the page of the pick tells it, after the risks, and never in the place of the reading's", () => {
+    setLocale("es");
+    expect(riskLines(explanation({ narrative: told([rumour, gaps]) })).slice(-2)).toEqual([
+      "Hay un rumor sin confirmar.",
+      GAPS,
+    ]);
+    const read = riskLines(explanation());
+    expect(riskLines(explanation({ narrative: told([gaps]) }))).toEqual([...read, GAPS]);
+  });
+});
+
 describe("the five layers' lines", () => {
   test("the conclusion is one sentence over PrediGol's probability and the market's", () => {
     setLocale("es");

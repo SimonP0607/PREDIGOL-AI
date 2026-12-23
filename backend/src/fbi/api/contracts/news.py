@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract
+from fbi.api.contracts.common import COMPETITION_COUNTRY, Contract
 from fbi.api.contracts.today import FollowReason
 
 NewsStatus = Literal["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR", "OUTDATED"]
@@ -111,6 +111,7 @@ class TodayNewsMatch(Contract):
     home: str
     away: str
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     home_id: int | None = Field(default=None, description="The home team's id (core.teams): the web links its crest and page by it, never by name.")
     away_id: int | None = Field(default=None, description="The away team's id (core.teams).")
     home_logo: str | None = Field(default=None, description="The provider's crest URL of the home team, as stored (common.TeamRef.logo_url). Null: not told - the web draws its own mark then.")

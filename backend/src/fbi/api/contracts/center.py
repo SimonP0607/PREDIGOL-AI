@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract, RoundName
+from fbi.api.contracts.common import COMPETITION_COUNTRY, Contract, RoundName
 from fbi.api.envelope import Section
 
 Side = Literal["home", "away"]
@@ -235,6 +235,7 @@ class H2HMatch(Contract):
     fixture_id: int
     kickoff_at: datetime
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     home: str
     away: str
     goals_home: int = Field(description="The final score, extra time in, shoot-out out.")
@@ -481,6 +482,7 @@ class PlayerSummary(Contract):
 
 class PlayerSeason(Contract):
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     season: int
     team: str | None
     national: bool | None = None
@@ -499,6 +501,7 @@ class PlayerMatch(Contract):
     fixture_id: int
     kickoff_at: datetime
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     team: str | None
     opponent: str | None
     minutes: int | None

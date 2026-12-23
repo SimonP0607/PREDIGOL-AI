@@ -99,7 +99,7 @@ CAMPAIGN = timedelta(days=330)
 def _record(r: dict[str, Any], scope: str = "competition_season") -> TeamRecord:
     return TeamRecord(played=int(r["played"]), won=int(r["won"]), drawn=int(r["drawn"]), lost=int(r["lost"]),
                       goals_for=int(r["goals_for"] or 0), goals_against=int(r["goals_against"] or 0), scope=scope,
-                      competition=r.get("competition"), competition_type=r.get("competition_type"),
+                      competition=r.get("competition"), competition_country=r.get("competition_country"), competition_type=r.get("competition_type"),
                       season=r.get("season"), since=r.get("since"), competitions=r.get("competitions"))
 
 

@@ -376,6 +376,8 @@ export interface TeamRecord {
   /** "competition_season" (one competition, one season) or "all" (everything stored, from `since`). */
   scope?: string;
   competition?: string | null;
+  /** The country of the competition: with it «Super Cup» is «Supercopa de España» (`nations.ts`, UX-415). Absent from an older API. */
+  competition_country?: string | null;
   competition_type?: string | null;
   season?: number | null;
   since?: Iso | null;

@@ -18,7 +18,7 @@ import type {
   ReaderHighlightV11,
   ReaderTextV11,
 } from "@/lib/api/v1/types_explanation";
-import type { NarrativeSectionKey } from "@/lib/api/v1/types_reading";
+import type { NarrativeSectionKey, NarrativeSentence } from "@/lib/api/v1/types_reading";
 import { factText } from "@/product/reading/text";
 import { failsInTen } from "@/product/match/intelligence";
 import { selectionLabel } from "@/product/shared/markets";
@@ -50,16 +50,25 @@ export function conclusionText(e: PickExplanation): string {
 }
 
 /** The validated narrative's sentences of these sections, in the page's language; empty without a narrative. */
+function told(e: PickExplanation, keys: readonly NarrativeSectionKey[]): NarrativeSentence[] {
+  if (!e.narrative) return [];
+  const sections = getLocale() === "es" ? e.narrative.es : e.narrative.en;
+  return keys.flatMap((k) => sections.find((s) => s.key === k)?.sentences ?? []);
+}
+
 export function narrativeSentences(
   e: PickExplanation,
   keys: readonly NarrativeSectionKey[],
 ): string[] {
-  if (!e.narrative) return [];
-  const sections = getLocale() === "es" ? e.narrative.es : e.narrative.en;
-  return keys.flatMap((k) =>
-    (sections.find((s) => s.key === k)?.sentences ?? []).map((s) => s.text),
-  );
+  return told(e, keys).map((s) => s.text);
 }
+
+/**
+ * A sentence of what PrediGol does not have, known by its reference: of the match («…no tiene noticias verificadas…», IA-533) or of a
+ * side («…no tiene resultados recientes de Monsoon…», IA-532). It says how much is known: it is no reason for a selection, nor against.
+ */
+const unknown = (s: NarrativeSentence): boolean =>
+  s.refs.some((r) => /^P:(?:missing|results\.(?:home|away))$/.test(r));
 
 /** Layer 2: the chronicle's two sides and head-to-head when there is one; otherwise the reading's facts. */
 export function contextLines(e: PickExplanation): string[] {
@@ -108,7 +117,7 @@ export function marketLines(e: PickExplanation): string[] {
   return out;
 }
 
-/** Layer 4: how often it fails, the model's doubt, then the chronicle's risks or the reading's facts. */
+/** Layer 4: how often it fails, the model's doubt, the chronicle's risks or the reading's facts, and what is not known of the match. */
 export function riskLines(e: PickExplanation): string[] {
   const out: string[] = [];
   const n = failsInTen(e.market.p_model);
@@ -118,13 +127,15 @@ export function riskLines(e: PickExplanation): string[] {
   if (low !== null && high !== null && high > low) {
     out.push(t("picks.why.risks.interval", { low: fmtPct(low, 0), high: fmtPct(high, 0) }));
   }
-  const narrative = narrativeSentences(e, ["risks"]);
-  if (narrative.length) return [...out, ...narrative];
-  for (const f of e.risks) {
-    const text = factText(f);
-    if (text) out.push(text);
-  }
-  return out;
+  const all = told(e, ["risks"]);
+  const risks = all.filter((s) => !unknown(s));
+  const lines = risks.length
+    ? risks.map((s) => s.text)
+    : e.risks.flatMap((f) => {
+        const text = factText(f);
+        return text ? [text] : [];
+      });
+  return [...out, ...lines, ...all.filter(unknown).map((s) => s.text)];
 }
 
 /**
@@ -210,9 +221,6 @@ export function cardReasonLists(
   const contraryRefs = facts.flatMap((f) => (f.lean === "against" && f.ref ? [f.ref] : []));
   const restsOnContrary = (refs: readonly string[]) =>
     refs.some((r) => contraryRefs.some((c) => r === c || r.startsWith(`${c}.`)));
-  const sections = e.narrative ? (getLocale() === "es" ? e.narrative.es : e.narrative.en) : [];
-  const told = (keys: readonly NarrativeSectionKey[]) =>
-    keys.flatMap((k) => sections.find((s) => s.key === k)?.sentences ?? []);
   const seen = new Set<string>();
   const add = (list: CardReason[], r: CardReason | null) => {
     if (!r || !r.text || seen.has(r.text) || list.length >= max) return;
@@ -222,8 +230,8 @@ export function cardReasonLists(
   const why: CardReason[] = [];
   const reason = serverReason(e);
   if (reason) add(why, { text: reason, subject: null });
-  for (const s of told(["home", "away", "h2h"])) {
-    if (!restsOnContrary(s.refs)) add(why, { text: s.text, subject: null });
+  for (const s of told(e, ["home", "away", "h2h"])) {
+    if (!unknown(s) && !restsOnContrary(s.refs)) add(why, { text: s.text, subject: null });
   }
   // the facts in favour first, then the neutral ones (as the card's single reason does); never one that points against
   for (const f of facts) if (f.lean === "for") add(why, { text: f.text, subject: f.subject });
@@ -233,7 +241,8 @@ export function cardReasonLists(
   for (const f of facts) {
     if (f.lean === "against") add(against, { text: f.text, subject: f.subject });
   }
-  for (const s of told(["risks"])) add(against, { text: s.text, subject: null });
+  for (const s of told(e, ["risks"]))
+    if (!unknown(s)) add(against, { text: s.text, subject: null });
   for (const f of e.risks) {
     const text = factText(f);
     if (text) add(against, { text, subject: factSubject(e, f) });
@@ -264,10 +273,9 @@ export function cardReasons(e: PickExplanation): {
   const contraryRefs = facts.flatMap((f) => (f.lean === "against" && f.ref ? [f.ref] : []));
   const restsOnContrary = (refs: readonly string[]) =>
     refs.some((r) => contraryRefs.some((c) => r === c || r.startsWith(`${c}.`)));
-  const sections = e.narrative ? (getLocale() === "es" ? e.narrative.es : e.narrative.en) : [];
-  const told = (keys: readonly NarrativeSectionKey[]) =>
-    keys.flatMap((k) => sections.find((s) => s.key === k)?.sentences ?? []);
-  const safe = told(["home", "away", "h2h"]).find((s) => !restsOnContrary(s.refs));
+  const safe = told(e, ["home", "away", "h2h"]).find(
+    (s) => !unknown(s) && !restsOnContrary(s.refs),
+  );
   let why: CardReason | null = safe ? { text: safe.text, subject: null } : null;
   if (!why) {
     const usable = facts.filter((f) => f.lean !== "against");
@@ -281,7 +289,7 @@ export function cardReasons(e: PickExplanation): {
   }
   const bad = facts.find((f) => f.lean === "against");
   const contrary: CardReason | null = bad ? { text: bad.text, subject: bad.subject } : null;
-  const narrativeRisk = told(["risks"]);
+  const narrativeRisk = told(e, ["risks"]).filter((s) => !unknown(s));
   let against: CardReason | null = contrary
     ? contrary
     : narrativeRisk.length
@@ -300,7 +308,8 @@ export function cardReasons(e: PickExplanation): {
     const n = failsInTen(e.market.p_model);
     if (n !== null) against = { text: t("match.analysis.risk.variance", { n }), subject: null };
   }
-  const noneInFavour = !why && (facts.length > 0 || told(["home", "away", "h2h"]).length > 0);
+  const noneInFavour =
+    !why && (facts.length > 0 || told(e, ["home", "away", "h2h"]).some((x) => !unknown(x)));
   return {
     why,
     against,

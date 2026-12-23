@@ -76,7 +76,8 @@ Scope = Literal["same_competition", "same_kind", "other_official", "friendly"]
 
 MEETINGS_SQL: Final = f"""
 SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home, ta.name AS away,
-       c.id AS competition_id, c.name AS competition, c.provider_league_id, c.competition_type AS competition_kind,
+       c.id AS competition_id, c.name AS competition, c.country AS competition_country, c.provider_league_id,
+       c.competition_type AS competition_kind,
        (f.is_neutral OR c.neutral_venue OR COALESCE(k.neutral, false)) AS neutral,
        r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away,
        {match_state.extra_time_sql("f", "r")} AS extra_time
@@ -185,6 +186,8 @@ class Meeting:
     coach_home: Coach | None = None
     """The coach on the bench of the meeting's home side that day (None: no sheet by ``at``)."""
     coach_away: Coach | None = None
+    competition_country: str | None = None
+    """For the page alone, to call a «Super Cup» by its name (UX-415); no weight reads it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -393,7 +396,7 @@ class HeadToHead:
         minutes»: the page writes the shoot-out where there was one, and extra time only where there was none (IA-527)."""
         return [{
             "fixture_id": r.meeting.fixture_id, "kickoff_at": r.meeting.kickoff_at, "competition": r.meeting.competition,
-            "home": r.meeting.home, "away": r.meeting.away, "goals_home": r.meeting.goals_home,
+            "competition_country": r.meeting.competition_country, "home": r.meeting.home, "away": r.meeting.away, "goals_home": r.meeting.goals_home,
             "goals_away": r.meeting.goals_away, "regulation_goals_home": r.meeting.reg_goals_home,
             "regulation_goals_away": r.meeting.reg_goals_away,
             "after_extra_time": r.meeting.extra_time or r.meeting.pen_home is not None,
@@ -443,7 +446,8 @@ def head_to_head(conn: psycopg.Connection[Any], *, home_team_id: int, away_team_
         reg_goals_home=int(r["reg_goals_home"]), reg_goals_away=int(r["reg_goals_away"]), extra_time=bool(r["extra_time"]),
         pen_home=None if r["pen_home"] is None else int(r["pen_home"]),
         pen_away=None if r["pen_away"] is None else int(r["pen_away"]),
-        coach_home=benches.get((int(r["fixture_id"]), "home")), coach_away=benches.get((int(r["fixture_id"]), "away")))
+        coach_home=benches.get((int(r["fixture_id"]), "home")), coach_away=benches.get((int(r["fixture_id"]), "away")),
+        competition_country=r["competition_country"])
         for r in rows]
     situation = Situation(
         home_team_id=home_team_id, away_team_id=away_team_id, kickoff_at=kickoff, competition_id=competition_id,

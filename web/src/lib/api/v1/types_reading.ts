@@ -61,8 +61,8 @@ export interface ReadingNarrative {
   kept_from_before_kickoff?: boolean;
   /**
    * IA-343: `full` (by default) is the chronicle PrediGol's AI wrote; `basic` is what the match's data say, sentence by sentence,
-   * written by the code (FBI_USER_NARRATIVE_BASIC): the same sections, never `risks`, no sources - shown as a data summary, never as
-   * the AI's. Older answers omit it.
+   * written by the code (FBI_USER_NARRATIVE_BASIC): the same sections, no sources - shown as a data summary, never as the AI's.
+   * Its `risks`, and the last sentence of the other's, say only what PrediGol does not have of the match (IA-533). Older answers omit it.
    */
   level?: "full" | "basic";
 }

@@ -184,9 +184,8 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
               >
                 {t(it.scored ? "match.events.list.kickScored" : "match.events.list.kickMissed", {
                   name,
-                })}
-                <span className="numeric font-normal">
-                  {" "}
+                })}{" "}
+                <span className="numeric whitespace-nowrap font-normal">
                   · {it.running.home}–{it.running.away}
                 </span>
               </span>
@@ -211,10 +210,12 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
               <span className={cn("break-words text-sm leading-snug", scoring && "font-semibold")}>
                 {text.main}
                 {it.running ? (
-                  <span className="numeric font-normal">
+                  <>
                     {" "}
-                    · {it.running.home}–{it.running.away}
-                  </span>
+                    <span className="numeric whitespace-nowrap font-normal">
+                      · {it.running.home}–{it.running.away}
+                    </span>
+                  </>
                 ) : null}
               </span>
               {text.sub ? (

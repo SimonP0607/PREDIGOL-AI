@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from fbi.api.contracts.common import Contract, TeamRef, VenueRef
+from pydantic import Field
+
+from fbi.api.contracts.common import COMPETITION_COUNTRY, Contract, TeamRef, VenueRef
 from fbi.api.contracts.matches import MatchSummary
 from fbi.api.envelope import Section
 
@@ -70,6 +72,7 @@ class TeamRecord(Contract):
     goals_against: int
     scope: str = "competition_season"
     competition: str | None = None
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     competition_type: str | None = None
     season: int | None = None
     since: datetime | None = None

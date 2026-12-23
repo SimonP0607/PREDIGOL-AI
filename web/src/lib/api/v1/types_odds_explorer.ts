@@ -290,6 +290,8 @@ export interface OddsStatusMatch {
   home: string;
   away: string;
   competition: string;
+  /** The country of the competition: with it «Super Cup» is «Supercopa de España» (`nations.ts`, UX-415). Absent from an older API. */
+  competition_country?: string | null;
 }
 
 /** A bookmaker in «Estado de los precios» (BE-043): the matches of the next 72 h with its result price. */
