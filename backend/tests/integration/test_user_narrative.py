@@ -30,6 +30,7 @@ from fbi.ai.usage import budget, shared
 from fbi.api.app import create_app
 from fbi.api.deps import get_db
 from fbi.api.services import forecast as forecast_service
+from fbi.api.services import market_patterns
 from fbi.api.services import news as news_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
@@ -979,6 +980,61 @@ def test_a_competition_the_provider_gives_no_absences_of_has_no_report_ia533(
     assert gaps() == ["absences", "stats"], "the provider gives none in this competition"
     db.execute("UPDATE raw.league_coverage SET injuries = true WHERE provider_league_id = %s AND season = %s", (league, season))
     assert gaps() == ["stats"], "it gives them, it was asked and it lists nobody"
+
+
+def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-535: what the two sides' last ten matches have in common in a market's own terms is a fact of the story no model is sent;
+    with ``FBI_NARRATIVE_MARKETS`` off - as it is until the owner approves the sample - the chronicle is the one of before. On, the
+    chronicle a reader was shown is judged again at the job's next run and gains the paragraph, before the risks, with no call; the
+    API serves it; and off again, it goes."""
+    fid, _, ids = match(db, world, seed)
+    row = db.execute("SELECT content->'dossier' FROM ai.match_packets WHERE fixture_id = %s ORDER BY as_of DESC, id DESC LIMIT 1", (fid,)).fetchone()
+    assert row is not None
+    teams = {side: {**row[0]["teams"][side], "all": {**row[0]["teams"][side]["all"], "n": 10, "over_2_5": 8 if side == "home" else 7,
+                                                     "btts": 5}} for side in ("home", "away")}
+    newer_packet(db, fid, 5, dossier={**row[0], "teams": teams})
+    counted = market_patterns.PatternsFile.model_validate({
+        "version": "market-patterns/1", "measured_on": (AT - timedelta(days=30)).date(), "since": "2024-07-01",
+        "goals": {"every": {"matches": 80000, "positive": 41600}, "many": {"matches": 6000, "positive": 3720}, "few": {"matches": 4000, "positive": 1560}},
+        "btts": {"every": {"matches": 80000, "positive": 42400}, "many": {"matches": 5000, "positive": 2950}, "few": {"matches": 2400, "positive": 1080}}})
+    monkeypatch.setattr(market_patterns, "load", lambda path=market_patterns.PATTERNS_FILE: counted)
+    monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str)
+    assert [(f.ref, f.params["way"], f.params["home"], f.params["away"]) for f in inp.facts if f.code == story_service.MARKET_CODE] == [
+        ("P:markets.goals", "many", 8, 7)], "a fact of the story, whatever the switch says"
+    assert run(db, Model(answer(ids))).counts["ok"] == 1
+    off = narrative(db, monkeypatch, fid, mode="on")
+    assert off is not None and [s["key"] for s in off["es"]] == ["summary", "home", "away", "h2h", "risks"], "off: the chronicle of before"
+    spent, turn = count(db, "ai.user_usage"), timedelta(minutes=10)
+    assert run(db, Model(), later=turn).counts == {"due": 0}, "… and nothing to judge again"
+
+    monkeypatch.setenv(reading_service.MARKETS_SWITCH, "on")
+    again = run(db, Model(), later=2 * turn)  # a model with no answer: asking it would fail the match
+    assert again.counts["rechecked"] == 1 and again.counts["errors"] == 0 and again.cost_usd == 0, again.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and [s["key"] for s in shown["es"]] == ["summary", "home", "away", "h2h", "markets", "risks"]
+    assert [s["key"] for s in shown["en"]] == [s["key"] for s in shown["es"]]
+    assert [x["text"] for x in shown["es"][4]["sentences"]] == [
+        "En 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool hubo más de 2,5 goles.",
+        "Desde julio de 2024, en los partidos cuyos dos equipos llegaban así, hubo más de 2,5 goles 62 de cada 100 veces (6.000 partidos); en un "
+        "partido cualquiera, 52 de cada 100.",
+        "Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una "
+        "cuota tenga valor."]
+    assert all(x["refs"] == ["P:markets.goals"] for x in shown["es"][4]["sentences"])
+    assert [s["sentences"] for s in shown["es"] if s["key"] != "markets"] == [s["sentences"] for s in off["es"]], "nothing else moves"
+    assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    assert run(db, Model(), later=3 * turn).counts == {"due": 0}, "judged again, it stands"
+    # a paragraph this version of the contract had no key for would be left out, and the rest shown (never the whole chronicle hidden)
+    newest = db.execute("SELECT id, content FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id DESC LIMIT 1", (fid,)).fetchone()
+    assert newest is not None
+    odd = {**newest[1], "es": [*newest[1]["es"], {"key": "of_tomorrow", "sentences": []}]}
+    db.execute("ALTER TABLE ai.user_narratives DISABLE TRIGGER USER")  # the table is append-only: the row is changed for this test alone
+    db.execute("UPDATE ai.user_narratives SET content = %s WHERE id = %s", (Jsonb(odd), newest[0]))
+    db.execute("ALTER TABLE ai.user_narratives ENABLE TRIGGER USER")
+    kept = narrative(db, monkeypatch, fid, mode="on")
+    assert kept is not None and [s["key"] for s in kept["es"]] == ["summary", "home", "away", "h2h", "markets", "risks"]
 
 
 def test_a_chronicle_of_before_the_positions_is_carried_only_as_the_one_a_reader_was_shown_ia352(

@@ -367,7 +367,8 @@ def _with_unknown(content: dict[str, Any], missing: Mapping[str, Mapping[str, Ma
         by_key = {sec["key"]: sec for sec in content[lang]}
         for side, said in missing.items():
             by_key.setdefault(side, {"key": side, "sentences": []})["sentences"].append(dict(said[lang]))
-        content[lang] = [by_key[k] for k in job.SECTIONS if k in by_key]
+        # in the order of a chronicle's paragraphs - the ones the code adds whole included (IA-535: the markets to watch, before the risks)
+        content[lang] = [by_key[k] for k in job.PARAGRAPHS if k in by_key]
 
 
 def _answer(pairs: Mapping[str, Sequence[Pair]], sections: Sequence[str]) -> job.NarrativeOut:

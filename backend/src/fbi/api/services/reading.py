@@ -37,7 +37,7 @@ import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, get_args
 
 import structlog
 from pydantic import ValidationError
@@ -48,6 +48,7 @@ from fbi.ai.context import PLACE_CODES
 from fbi.api.contracts.forecast import ForecastMarket
 from fbi.api.contracts.reading import (
     MatchReading,
+    NarrativeKey,
     NarrativeSection,
     NarrativeSource,
     ReadingFact,
@@ -82,6 +83,12 @@ BASIC_NARRATIVE_VERSION: Final = "user-narrative-v0"
 (``fbi.narrative.basic``). A reader is shown it only when the match has no chronicle of ``NARRATIVE_VERSION`` to show and
 ``BASIC_SWITCH`` is ``on``; its ``level`` says ``basic``."""
 BASIC_SWITCH: Final = "FBI_USER_NARRATIVE_BASIC"
+MARKETS_SWITCH: Final = "FBI_NARRATIVE_MARKETS"
+"""IA-535: whether a chronicle carries the paragraph of the markets to watch (``fbi.narrative.job.markets_told``). Off while the line
+is absent - and it has no line in ``deploy/vps/switches.conf`` until the owner approves the sample of that paragraph, so nobody can
+turn it on before."""
+MARKETS_KEY: Final = "markets"
+"""IA-535: the key of that paragraph in a chronicle (``contracts.reading.NarrativeKey``)."""
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
@@ -995,6 +1002,13 @@ def narrative_mode() -> NarrativeMode:
     return "on" if raw in ON else "off"
 
 
+def _known_paragraph(section: Any) -> bool:
+    """IA-535: a paragraph of a stored chronicle this version of the contract has a key for. One it has not - a chronicle written by
+    a newer version, read after going back to this one - is left out, and the rest of the chronicle is shown: before, an unknown key
+    hid the whole chronicle."""
+    return not isinstance(section, Mapping) or section.get("key") in get_args(NarrativeKey)
+
+
 def basic_mode() -> NarrativeMode:
     """``FBI_USER_NARRATIVE_BASIC`` (IA-343): ``shadow`` - the readers' job also writes the basic chronicle of each match and only the
     Admin Console's preview shows it; ``on`` - a reader whose match has no chronicle is shown its basic one; anything else, the line
@@ -1003,6 +1017,12 @@ def basic_mode() -> NarrativeMode:
     if raw == "shadow":
         return "shadow"
     return "on" if raw in ON else "off"
+
+
+def markets_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_MARKETS`` (IA-535): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
+    judged again, carry the paragraph of the markets to watch; anything else, the line absent included - off: nothing of it is written."""
+    return "on" if (environment().get(MARKETS_SWITCH) or "").strip().lower() in ON else "off"
 
 
 NARRATIVE_SQL = """
@@ -1067,8 +1087,8 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     try:
         shown = ReadingNarrative(
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
-            es=[NarrativeSection.model_validate(x) for x in content.get("es") or []],
-            en=[NarrativeSection.model_validate(x) for x in content.get("en") or []],
+            es=[NarrativeSection.model_validate(x) for x in content.get("es") or [] if _known_paragraph(x)],
+            en=[NarrativeSection.model_validate(x) for x in content.get("en") or [] if _known_paragraph(x)],
             sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept,
             level="basic" if row["version"] == BASIC_NARRATIVE_VERSION else "full")
     except ValidationError as exc:

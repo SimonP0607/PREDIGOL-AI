@@ -113,6 +113,7 @@ from fbi.ai.gates import typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
+from fbi.api.services import market_patterns
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
@@ -3429,6 +3430,103 @@ def _with_gaps(content: dict[str, Any], gaps: Mapping[str, Mapping[str, Any]], s
             at = next((i for i, sec in enumerate(content[lang]) if sec["key"] in after), len(content[lang]))
             content[lang].insert(at, risks)
         risks["sentences"].append(dict(gaps[lang]))
+
+
+MARKETS_BY_CODE: Final = "IA-535"
+"""IA-535 (23-dic-2026, the owner's third axis, level A of the chronicle: «mercados que podrían ser interesantes»; level B: «mercados
+con cobertura»): THE MARKETS TO WATCH, as a paragraph of its own the code writes (``reading_service.MARKETS_KEY``), before the risks.
+When the two sides' last ten matches have the same thing in common (``fbi.api.services.story.market_facts``), the count, and what
+matches like this one went on to be (``fbi.api.services.market_patterns``):
+
+  «En 8 de los últimos 10 partidos de Arsenal y en 7 de los últimos 10 de Chelsea hubo más de 2,5 goles. Desde julio de 2024, en los
+   partidos cuyos dos equipos llegaban así, hubo más de 2,5 goles 62 de cada 100 veces (6.550 partidos); en un partido cualquiera, 52
+   de cada 100. Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni
+   dicen que una cuota tenga valor.»
+
+Eight of ten reads like eighty in a hundred, and it has been sixty-two: the count is never told without what it has meant, and a
+market whose count is too old or too thin to say it (``market_patterns.told``) is not told at all. No probability of PrediGol's, no
+price, no pick; the last sentence says so in every paragraph. Only with ``FBI_NARRATIVE_MARKETS`` on, which has no word but off
+until the owner approves the sample of the paragraph."""
+_MARKET_SEEN: Final[dict[tuple[str, str], tuple[str, str]]] = {
+    ("goals", "many"): ("En {h} de los últimos {n} partidos de {home} y en {a} de los últimos {n} de {away} hubo más de 2,5 goles.",
+                        "{h} of the last {n} matches of {home} and {a} of the last {n} of {away} had more than 2.5 goals."),
+    ("goals", "few"): ("En {h} de los últimos {n} partidos de {home} y en {a} de los últimos {n} de {away} hubo menos de 2,5 goles.",
+                       "{h} of the last {n} matches of {home} and {a} of the last {n} of {away} had fewer than 2.5 goals."),
+    ("btts", "many"): ("Los dos equipos marcaron en {h} de los últimos {n} partidos de {home} y en {a} de los últimos {n} de {away}.",
+                       "Both sides scored in {h} of the last {n} matches of {home} and in {a} of the last {n} of {away}."),
+    ("btts", "few"): ("Al menos uno de los dos equipos se quedó sin marcar en {h} de los últimos {n} partidos de {home} y en {a} de los "
+                      "últimos {n} de {away}.",
+                      "At least one of the two sides failed to score in {h} of the last {n} matches of {home} and in {a} of the last {n} "
+                      "of {away}."),
+}
+"""What the two sides' matches have in common - ``h`` and ``a`` are the matches that went THAT way (of a «few», the ones that did not
+have more than 2.5 goals, or in which a side did not score)."""
+_MARKET_WENT: Final[dict[tuple[str, str], tuple[str, str]]] = {
+    ("goals", "many"): ("hubo más de 2,5 goles", "there were more than 2.5 goals"),
+    ("goals", "few"): ("hubo menos de 2,5 goles", "there were fewer than 2.5 goals"),
+    ("btts", "many"): ("marcaron los dos equipos", "both sides scored"),
+    ("btts", "few"): ("al menos uno de los dos se quedó sin marcar", "at least one of the two failed to score"),
+}
+_MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "March"), ("abril", "April"), ("mayo", "May"),
+                  ("junio", "June"), ("julio", "July"), ("agosto", "August"), ("septiembre", "September"), ("octubre", "October"),
+                  ("noviembre", "November"), ("diciembre", "December"))
+MARKETS_NOT_A_FORECAST: Final = (
+    "Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni dicen que "
+    "una cuota tenga valor.",
+    "These are counts of matches already played, in any competition and at 90 minutes: they are not a forecast by PrediGol and do not "
+    "say that a price has value.")
+
+
+def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
+    """IA-535: the paragraph of the markets to watch as the code writes it - {lang: its sentences} - or None: the switch is off, the
+    story has no such fact, or none of them has a count of what such matches went on to be that may be told on the day of the data."""
+    if reading_service.markets_mode() != "on":
+        return None
+    out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
+    refs: list[str] = []
+    for f in inp.facts:
+        if f.code != story_service.MARKET_CODE:
+            continue
+        key = (str(f.params.get("market")), str(f.params.get("way")))
+        home, away, n = (_whole(f.params.get(k)) for k in ("home", "away", "n"))
+        names = (f.params.get("home_team"), f.params.get("away_team"))
+        seen, went = _MARKET_SEEN.get(key), _MARKET_WENT.get(key)
+        if seen is None or went is None or home is None or away is None or not n or max(home, away) > n \
+                or not all(isinstance(x, str) and x for x in names):
+            continue
+        counted = market_patterns.told(key[0], key[1], on=inp.data_at.date())
+        if counted is None:
+            continue  # never the count alone: ten matches read as more than they are
+        h, a = (home, away) if key[1] == "many" else (n - home, n - away)
+        month = _MONTHS[counted.since.month - 1]
+        texts = (
+            (seen[0].format(h=h, a=a, n=n, home=names[0], away=names[1]),
+             f"Desde {month[0]} de {counted.since.year}, en los partidos cuyos dos equipos llegaban así, {went[0]} {counted.of_100} de cada "
+             f"100 veces ({f'{counted.matches:,}'.replace(',', '.')} partidos); en un partido cualquiera, {counted.usual_of_100} de cada 100."),
+            (seen[1].format(h=h, a=a, n=n, home=names[0], away=names[1]),
+             f"Since {month[1]} {counted.since.year}, in matches whose two sides came like that, {went[1]} {counted.of_100} times in 100 "
+             f"({counted.matches:,} matches); in any match, {counted.usual_of_100} in 100."))
+        for lang, pair in zip(("es", "en"), texts, strict=True):
+            out[lang].extend({"text": text, "refs": [f.ref], "by": BY_CODE} for text in pair)
+        refs.append(f.ref)
+    if not refs:
+        return None
+    for lang, text in zip(("es", "en"), MARKETS_NOT_A_FORECAST, strict=True):
+        out[lang].append({"text": text, "refs": list(refs), "by": BY_CODE})
+    return out
+
+
+PARAGRAPHS: Final = (*SECTIONS[:SECTIONS.index(RISKS)], reading_service.MARKETS_KEY, *SECTIONS[SECTIONS.index(RISKS):])
+"""IA-535: the paragraphs of a stored chronicle, in their order: the ones a model writes (``SECTIONS``) and, before the risks, the one of
+the markets to watch, which only the code writes."""
+
+
+def _with_markets(content: dict[str, Any], told: Mapping[str, Sequence[Mapping[str, Any]]], sections: Sequence[str]) -> None:
+    """The paragraph of the markets to watch, in its place: before the risks, or where they would be."""
+    later = sections[sections.index(RISKS):] if RISKS in sections else ()
+    for lang in ("es", "en"):
+        at = next((i for i, sec in enumerate(content[lang]) if sec["key"] in later), len(content[lang]))
+        content[lang].insert(at, {"key": reading_service.MARKETS_KEY, "sentences": [dict(x) for x in told[lang]]})
 
 
 RIVALRY_BY_CODE: Final = "IA-531"
@@ -8325,6 +8423,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
             for sec in content[lang]:  # IA-521: what is of one side ends that side's paragraph - never a paragraph of the code alone
                 if sec["key"] in theirs and sec["sentences"]:
                     sec["sentences"].extend(dict(x) for x in theirs[sec["key"]][lang])
+        if (watch := markets_told(inp)) is not None:
+            _with_markets(content, watch, sections)  # IA-535: the markets to watch, a paragraph of the code's own before the risks
         if (gaps := gaps_told(inp)) is not None:
             _with_gaps(content, gaps, sections)  # IA-533: what is not known of the match, at the end of the risks
     return Verdict(content, problems, translations, dropped)

@@ -1,0 +1,23 @@
+# What matches whose two sides came alike went on to be (IA-535; fbi.api.services.market_patterns).
+#
+# Counted with `python -m scripts.market_patterns measure` (read only): every finished match of a competition PrediGol follows since
+# `since` whose two sides had ten matches before it. `many`: both sides with 7 or more of those ten with more than 2.5 goals (goals) or
+# with both sides scoring (btts); `few`: both with 3 or fewer; `every`: all the matches, whatever the sides came with. `positive`: the
+# matches that then had more than 2.5 goals, or both sides scoring. Goals at 90 minutes.
+#
+# Each half of the time counted apart, on 2026-12-23 (a pattern that held in one half only would not be one):
+#   goals many: 59.1 % of 2,328 and 64.0 % of 4,222 (any match: 50.7 % and 53.1 %)   goals few: 37.2 % of 2,322 and 40.4 % of 1,791
+#   btts many:  58.6 % of 2,193 and 60.0 % of 3,601 (any match: 51.8 % and 54.2 %)   btts few:  43.7 % of 1,365 and 46.7 % of 1,103
+#
+# The chronicle tells a count for 200 days after `measured_on`; then it is counted again or the market is not told.
+version: market-patterns/1
+measured_on: 2026-12-23
+since: 2024-07-01
+goals:
+  every: {matches: 83496, positive: 43556}
+  many: {matches: 6550, positive: 4078}
+  few: {matches: 4113, positive: 1586}
+btts:
+  every: {matches: 83496, positive: 44520}
+  many: {matches: 5794, positive: 3446}
+  few: {matches: 2468, positive: 1111}
