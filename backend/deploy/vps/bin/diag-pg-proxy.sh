@@ -9,6 +9,6 @@ case "${1:-}" in
     ip="$(docker inspect -f '{{range $name, $net := .NetworkSettings.Networks}}{{$net.IPAddress}} {{end}}' predigol-postgres | awk '{ print $1 }')"
     case "$ip" in *.*.*.*) printf '%s\n' "$ip" > "$FILE"; chmod 0644 "$FILE" ;; *) echo "predigol-postgres has no address" >&2; exit 1 ;; esac
     ;;
-  run) exec /usr/lib/systemd/systemd-socket-proxyd --connections-max=5 --exit-idle-time=60s "$(cat "$FILE"):5432" ;;
+  run) exec /usr/lib/systemd/systemd-socket-proxyd --connections-max=10 --exit-idle-time=60s "$(cat "$FILE"):5432" ;;
   *) echo "usage: $0 address | run" >&2; exit 2 ;;
 esac

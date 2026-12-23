@@ -1,0 +1,607 @@
+#!/usr/bin/python3 -I
+"""diag-measure (SEG-033; S4, piece P6): a session's own script runs BESIDE production, never inside it, and nobody needs root for it.
+
+WHY. In twenty hours (22 to 23 Dec 2026) the sessions that work on the server, all of them root, ran 118 scripts of their own inside predigol-api, only to
+READ: a query too long for one line, or the package of a branch against the real data. That container answers the readers, with its own login and 1.5 GB of memory
+for everybody, and copying a script into it takes root. Here the same script gets a container of its own, made for it and thrown away after it.
+
+WHAT A SCRIPT HAS. The backend's image as production runs it, the folder it came in (`src/` of it goes before the installed package), the database as
+predigol_readonly (no accounts, no readers' data, no writes: db/grants.sql), the provider's stored answers, the results of the measurements before it (/prev), the
+settings that are plain words as production has them, one core, MEMORY and its minutes. What it prints is its result.
+WHAT IT HAS NOT. A network (there is none: the database comes through a socket), a secret of the server, a disk to write on (/work and /tmp are memory), a
+privilege, or a way to outlast its time. When the server is short of memory, it is the first to go.
+
+WHO TALKS TO WHOM. The account predigol-diag runs `ask` (through predigol-diag-shell, the only program its key opens): it hands its words and the folder to a socket
+that only that account may open. At the other end systemd starts `serve` as root, one for each question (predigol-diag-measure@.service). `serve` takes the words as
+DATA: it matches each against a closed form, never gives one to a shell nor lets one be an option of docker, and never opens the folder: that is done inside the
+container, by nobody in particular. What comes out has been through diag-sanitize, which as root knows the server's own secrets by their value.
+
+    put NAME < folder.tgz                          leave a folder (tar -cz), to measure with it as many times as needed
+    run   [--minutes N] NAME|- FILE.py [WORD...]   measure and wait for the result; `-`: the folder comes now, with the question, and is not kept
+    start [--minutes N] NAME|- FILE.py [WORD...]   the same, without waiting
+    ps                                             what is running, and the last results
+    out JOB [--tail N]                             what a measurement printed, also while it runs
+    stop JOB | rm NAME                             end one now | throw a folder away
+
+Python 3 standard library only. This file is installed as a COPY by `predigolctl diag on`, as the account's other programs are.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+import pwd
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import IO, Any
+
+# the environment of `serve` is systemd's, and of `ask`, empty: what can be changed here is for the tests
+ACCOUNT = os.environ.get("PREDIGOL_MEASURE_ACCOUNT", "predigol-diag")
+SOCKET = os.environ.get("PREDIGOL_MEASURE_SOCKET", "/run/predigol-diag-measure/ask")
+HOME = Path(os.environ.get("PREDIGOL_MEASURE_DIR", "/var/lib/predigol-diag-measure"))
+STATE = Path(os.environ.get("PREDIGOL_STATE_DIR", "/srv/predigol/state"))
+SANITIZE = os.environ.get("PREDIGOL_DIAG_SANITIZE", "/usr/local/bin/predigol-diag-sanitize")
+DOCKER = "docker"
+PG_DIR = "/run/predigol-diag"  # the socket of predigol-diag-pg.socket
+PGPASS = "/var/lib/predigol-diag/pgpass"
+RAW = "/srv/predigol/raw"  # the provider's answers: football, no person's
+FOLDERS, RESULTS = HOME / "folders", HOME / "results"
+
+PREFIX = "predigol-measure-"
+LABEL = "predigol.measure"
+MAX_WORDS = 8192
+MAX_FOLDER = 40 << 20
+MAX_FOLDERS = 20
+MAX_RESULTS = 100
+MAX_RESULTS_BYTES = 1 << 30
+KEEP_SECS = 7 * 86400
+MAX_RUNNING = 3
+MEMORY = "1500m"
+FREE_MB = int(os.environ.get("PREDIGOL_MEASURE_FREE_MB", "2500"))  # what the server must have available before one more starts
+MINUTES, MAX_MINUTES = 30, 120
+WAIT_SECS = float(os.environ.get("PREDIGOL_MEASURE_WAIT", "150"))  # `run` answers by then: whoever asked over ssh may not wait longer
+LINE_CHARS = 1_000_000  # a result is often one JSON object a line, or all of it in one
+
+_NAME = r"[a-z0-9][a-z0-9_-]{0,39}"
+NAME = re.compile(_NAME)
+JOB = re.compile(rf"{_NAME}-\d{{8}}T\d{{6}}Z-[0-9a-f]{{4}}")
+FILE = re.compile(r"(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,118}\.py")
+WORD = re.compile(r"[A-Za-z0-9 _.:@=/,+%-]{1,200}")
+
+# A setting reaches the script when its name does not speak of a secret, an address or a person AND its value is a plain word or a short number.
+PRIVATE_NAME = re.compile(
+    r"KEY|TOKEN|SECRET|PASS|PWD|SALT|CIPHER|DSN|URL|USER|CHAT|CHANNEL|MAIL|HOST|HOOK|ADDRESS|DOMAIN|ALIAS|OWNER|_ID$"
+)
+PLAIN_VALUE = re.compile(
+    r"[a-z]{1,14}(?:[_,-][a-z0-9]{1,14}){0,7}|[0-9]{1,5}(?:\.[0-9]{1,6})?"
+)
+KEY_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS")
+
+# What runs inside the container: it opens the folder there (as that nobody, in memory) and becomes the script.
+START = """import os, sys, tarfile
+with tarfile.open("/folder.tgz", "r:gz") as folder: folder.extractall("/work", filter="data")
+os.execv(sys.executable, [sys.executable, *sys.argv[1:]])"""
+
+
+class RefusedError(Exception):
+    """What was asked is not one of the things that can be asked."""
+
+
+class FailedError(Exception):
+    """It can be asked, and it could not be done."""
+
+
+@dataclass(frozen=True, slots=True)
+class Question:
+    verb: str
+    name: str = ""  # a folder's, or a job's
+    file: str = ""
+    words: tuple[str, ...] = ()
+    minutes: int = MINUTES
+    tail: int = 0
+
+    @property
+    def brings_folder(self) -> bool:
+        return self.verb == "put" or self.name == "-"
+
+
+@dataclass(slots=True)
+class Answer:
+    code: int = 0
+    note: str = ""
+    body: Path | bytes = b""
+    left_running: str = ""  # a job this process stays with after it has answered
+
+
+def say(text: str) -> None:
+    print(text, file=sys.stderr, flush=True)  # the journal
+
+
+# --- the question -------------------------------------------------------------------------------------------------------------------------
+
+
+def words_of(line: bytes) -> list[str]:
+    with contextlib.suppress(ValueError):
+        words = json.loads(line) if line.endswith(b"\n") else None
+        if isinstance(words, list) and all(isinstance(w, str) for w in words):
+            return words
+    raise RefusedError("the question is not a list of words")
+
+
+def understand(words: list[str]) -> Question:
+    """The words of a question, each one matched whole against the form it must have. Whatever does not match is refused, not repaired."""
+
+    def fits(pattern: re.Pattern[str], word: str, what: str) -> str:
+        if not pattern.fullmatch(word):
+            raise RefusedError(f"{what} cannot be {word[:60]!r}")
+        return word
+
+    def number(word: str, top: int, what: str) -> int:
+        if not re.fullmatch(r"[1-9][0-9]{0,6}", word) or int(word) > top:
+            raise RefusedError(f"{what} goes from 1 to {top}")
+        return int(word)
+
+    verb, rest = (words[0], words[1:]) if words else ("", [])
+    match verb, rest:
+        case "put", [name]:
+            return Question(verb, fits(NAME, name, "the name of a folder"))
+        case ("run" | "start"), _:
+            minutes = MINUTES
+            if rest[:1] == ["--minutes"]:
+                minutes, rest = number(rest[1] if len(rest) > 1 else "", MAX_MINUTES, "--minutes"), rest[2:]
+            if len(rest) < 2 or len(rest) > 40:
+                raise RefusedError(f"{verb} [--minutes N] NAME|- FILE.py [WORD...]")
+            name = rest[0] if rest[0] == "-" else fits(NAME, rest[0], "the name of a folder")
+            return Question(
+                verb, name, fits(FILE, rest[1], "the script"), tuple(fits(WORD, w, "a word for the script") for w in rest[2:]), minutes
+            )
+        case "ps", []:
+            return Question(verb)
+        case "out", [job]:
+            return Question(verb, fits(JOB, job, "a measurement"))
+        case "out", [job, "--tail", lines]:
+            return Question(verb, fits(JOB, job, "a measurement"), tail=number(lines, 100_000, "--tail"))
+        case "stop", [job]:
+            return Question(verb, fits(JOB, job, "a measurement"))
+        case "rm", [name]:
+            return Question(verb, fits(NAME, name, "the name of a folder"))
+    raise RefusedError("what can be asked: put, run, start, ps, out, stop, rm")
+
+
+# --- the server's side: root ----------------------------------------------------------------------------------------------------------------
+
+
+def docker(*args: str, timeout: float = 60) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([DOCKER, *args], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, check=False)
+
+
+@contextlib.contextmanager
+def alone() -> Iterator[None]:
+    """One at a time where folders, results and containers are counted or changed."""
+    with open(HOME / "lock", "w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+
+
+def deploying() -> bool:
+    try:
+        with open(STATE / "deploy.lock") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False
+    return False
+
+
+def available_mb() -> int:
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) >> 10
+    return 0
+
+
+def containers() -> dict[str, dict[str, Any]]:
+    """Every measurement docker knows, running or ended and not collected yet: its state, by job."""
+    ids = docker("ps", "--all", "--quiet", "--no-trunc", "--filter", f"label={LABEL}").stdout.split()
+    if not ids:
+        return {}
+    seen = docker("inspect", *ids).stdout  # one that has gone meanwhile is left out, and the others are printed all the same
+    return {c["Name"].removeprefix("/").removeprefix(PREFIX): c["State"] for c in json.loads(seen or "[]")}
+
+
+def sanitized(**where: Any) -> bytes:
+    """Through diag-sanitize, as root: it knows the server's secrets by their value. If it fails, nothing is shown."""
+    done = subprocess.run([SANITIZE], env=os.environ | {"PREDIGOL_DIAG_MAX_LINE": str(LINE_CHARS)}, check=False, **where)
+    if done.returncode != 0:
+        raise FailedError("the sanitizer failed: the result is not shown")
+    return done.stdout or b""
+
+
+def printed(job: str, out: IO[bytes], tail: int = 0) -> None:
+    """What a container has printed so far, its errors among the rest, sanitized."""
+    args = ["logs", *(["--tail", str(tail)] if tail else []), PREFIX + job]
+    with subprocess.Popen([DOCKER, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as logs:
+        sanitized(stdin=logs.stdout, stdout=out)
+
+
+def newest(folder: Path, pattern: str) -> list[Path]:
+    return sorted(folder.glob(pattern), key=lambda path: -path.stat().st_mtime)
+
+
+def note_of(job: str) -> dict[str, Any]:
+    try:
+        return dict(json.loads((RESULTS / f"{job}.json").read_text()))
+    except (OSError, ValueError):
+        return {}
+
+
+def write_note(job: str, note: dict[str, Any]) -> None:
+    new = RESULTS / f".{job}.json"
+    new.write_text(json.dumps(note, ensure_ascii=False))
+    new.replace(RESULTS / f"{job}.json")
+
+
+def collect(job: str, state: dict[str, Any]) -> None:
+    """An ended container leaves its result on disk, sanitized, and goes. Called alone()."""
+    new = RESULTS / f".{job}.txt"
+    try:
+        with open(new, "wb") as fh:
+            printed(job, fh)
+    except FailedError:
+        new.write_bytes(b"(the sanitizer failed: what it printed is not kept)\n")
+    os.chown(new, -1, pwd.getpwnam(ACCOUNT).pw_gid)
+    new.chmod(0o640)  # the next measurements read it at /prev
+    new.replace(RESULTS / f"{job}.txt")
+    why = {124: "out of time", 137: "out of memory" if state.get("OOMKilled") else "stopped"}
+    code = int(state.get("ExitCode", 1))
+    write_note(job, {**note_of(job), "ended": str(state.get("FinishedAt", ""))[:19] + "Z", "code": code, "why": why.get(code, "")})
+    docker("rm", "--force", PREFIX + job)
+    (FOLDERS / f"{job}.tgz").unlink(missing_ok=True)  # the folder that came with the question
+    say(f"measure: ended job={job} code={code} {why.get(code, '')}".rstrip())
+
+
+def tidy() -> None:
+    """Collects what ended (a restart of the server ends them all) and throws away what is old or too much. Called alone()."""
+    running = set()
+    for job, state in containers().items():
+        if state.get("Running"):
+            running.add(job)
+        elif state.get("Status") == "created":  # whoever was starting it died half way
+            docker("rm", "--force", PREFIX + job)
+        else:
+            collect(job, state)
+
+    def older(path: Path, seconds: float) -> bool:
+        return time.time() - path.stat().st_mtime > seconds
+
+    for path in (*HOME.glob(".now.*"), *FOLDERS.glob(".*"), *RESULTS.glob(".*")):
+        if older(path, 3600):  # whoever was writing it died half way
+            path.unlink(missing_ok=True)
+    for n, path in enumerate(newest(FOLDERS, "*.tgz")):
+        once = JOB.fullmatch(path.stem)
+        if (once and path.stem not in running) or (not once and (n >= MAX_FOLDERS or older(path, KEEP_SECS))):
+            path.unlink(missing_ok=True)
+    kept = 0
+    for n, path in enumerate(newest(RESULTS, "*.txt")):
+        kept += path.stat().st_size
+        if n >= MAX_RESULTS or kept > MAX_RESULTS_BYTES or older(path, KEEP_SECS):
+            path.unlink(missing_ok=True)
+    for path in RESULTS.glob("*.json"):
+        if path.stem not in running and not path.with_suffix(".txt").exists():
+            path.unlink(missing_ok=True)
+
+
+@contextlib.contextmanager
+def folder_from(body: IO[bytes]) -> Iterator[Path]:
+    """The folder as it came, a closed file: root counts its bytes and never opens it. Whoever does not give it its name, loses it."""
+    new = FOLDERS / f".{os.getpid()}"
+    digest, size = hashlib.sha256(), 0
+    try:
+        with open(new, "wb") as fh:
+            while chunk := body.read(1 << 16):
+                if size == 0 and chunk[:2] != b"\x1f\x8b":
+                    raise RefusedError("the folder must be a tar.gz: tar -cz FILES | ssh ...")
+                size += len(chunk)
+                if size > MAX_FOLDER:
+                    raise RefusedError(f"the folder is over {MAX_FOLDER >> 20} MB")
+                digest.update(chunk)
+                fh.write(chunk)
+        if size == 0:
+            raise RefusedError("no folder came: tar -cz FILES | ssh ...")
+        os.chown(new, -1, pwd.getpwnam(ACCOUNT).pw_gid)
+        new.chmod(0o640)  # the container reads it as the account
+        say(f"measure: a folder came, bytes={size} sha256={digest.hexdigest()}")
+        yield new
+    finally:
+        new.unlink(missing_ok=True)
+
+
+def plain_settings(env: list[str]) -> dict[str, str]:
+    """Of production's settings, the plain words: what is on, what is off, a number. Of a key, only that there is one."""
+    pairs = dict(x.split("=", 1) for x in env if x.startswith("FBI_") and "=" in x)
+    plain = {k: v for k, v in pairs.items() if not PRIVATE_NAME.search(k) and PLAIN_VALUE.fullmatch(v)}
+    # and the last word is the sanitizer's, which knows each secret by its value: what it would touch does not go
+    looked = sanitized(input="".join(f"{v}\n" for v in plain.values()).encode(), stdout=subprocess.PIPE).decode().splitlines()
+    plain = {k: v for (k, v), seen in zip(plain.items(), looked, strict=True) if v == seen}
+    return plain | {k: "not-here" for k in pairs if KEY_NAME.search(k)}
+
+
+def container_of(job: str, folder: Path, asked: Question, image: str, settings: dict[str, str]) -> list[str]:
+    """The whole order for docker. The words of the question are its last ones, after the program's own: none can be an option."""
+    who = pwd.getpwnam(ACCOUNT)
+    mounts = {folder: "/folder.tgz", PG_DIR: PG_DIR, PGPASS: "/pgpass", RESULTS: "/prev", RAW: "/app/data/raw"}
+    env = settings | {
+        "FBI_DATABASE_URL": f"postgresql+psycopg://predigol_readonly@/fbi?host={PG_DIR}",
+        "FBI_ENV": "production",
+        "FBI_RAW_STORE_DIR": "/app/data/raw",
+        "PGPASSFILE": "/pgpass",
+        "PYTHONPATH": "/work/src:/work",
+        "PYTHONUTF8": "1",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "HOME": "/tmp",
+        "TZ": "UTC",
+    }
+    own = f"rw,noexec,nosuid,nodev,size=512m,mode=0700,uid={who.pw_uid},gid={who.pw_gid}"
+    return [
+        "run", "--detach", "--pull", "never", "--name", PREFIX + job, "--label", LABEL,
+        "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "--user", f"{who.pw_uid}:{who.pw_gid}", "--pids-limit", "128", "--ulimit", "core=0",
+        "--memory", MEMORY, "--memory-swap", MEMORY, "--oom-score-adj", "1000", "--cpus", "1", "--cpu-shares", "64",
+        "--tmpfs", f"/work:{own}", "--tmpfs", f"/tmp:{own}", "--workdir", "/work",
+        "--log-driver", "local", "--log-opt", "max-size=15m", "--log-opt", "max-file=2", "--log-opt", "compress=false",
+        *(x for src, dst in mounts.items() for x in ("--mount", f"type=bind,src={src},dst={dst},readonly")),
+        *(x for k, v in env.items() for x in ("--env", f"{k}={v}")),
+        "--entrypoint", "timeout", image, "--kill-after=10", str(asked.minutes * 60), "python", "-c", START, asked.file, *asked.words,
+    ]  # fmt: skip
+
+
+def begin(asked: Question, came: Path | None) -> str:
+    """Starts a measurement, with the folder that came or with one that was kept; its job. Called alone()."""
+    running = [job for job, state in containers().items() if state.get("Running")]
+    if len(running) >= MAX_RUNNING:
+        raise FailedError(f"{MAX_RUNNING} are running already: {', '.join(running)}")
+    if deploying():
+        raise FailedError("a deploy is changing the server: try again in five minutes")
+    if (free := available_mb()) < FREE_MB:
+        raise FailedError(f"the server has {free} MB available, and one more needs {FREE_MB}: try again later")
+    job = f"{'once' if came else asked.name}-{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{secrets.token_hex(2)}"
+    folder = FOLDERS / f"{job if came else asked.name}.tgz"
+    if came:
+        came.replace(folder)
+    elif not folder.is_file():
+        raise FailedError(f"there is no folder {asked.name}: tar -cz FILES | ssh ... measure put {asked.name}")
+    seen = docker("inspect", "--format", '{"image": {{json .Image}}, "env": {{json .Config.Env}}}', "predigol-worker")
+    if seen.returncode != 0:
+        raise FailedError("production's image is not known: predigol-worker does not answer")
+    production = json.loads(seen.stdout)
+    order = container_of(job, folder, asked, production["image"], plain_settings(production["env"]))
+    try:
+        made = docker(*order, timeout=120)
+        why = (made.stderr.strip()[:300] or "it does not say why") if made.returncode else ""
+    except subprocess.TimeoutExpired:
+        why = "no answer in two minutes"
+    if why:
+        docker("rm", "--force", PREFIX + job)
+        if came:
+            folder.unlink(missing_ok=True)
+        say(f"measure: docker did not start job={job}: {why}")
+        raise FailedError("docker did not start it (the journal of the server says why)")
+    write_note(job, {"file": asked.file, "words": list(asked.words), "minutes": asked.minutes, "image": production["image"][7:19]})
+    say(f"measure: started job={job} file={asked.file} words={json.dumps(asked.words)} minutes={asked.minutes}")
+    return job
+
+
+def wait_for(job: str, timeout: float | None) -> bool:
+    """Until it ends (True), or the time is over."""
+    try:
+        subprocess.run([DOCKER, "wait", PREFIX + job], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired:
+        return False
+    return True
+
+
+def how_it_is(job: str, note: dict[str, Any], state: dict[str, Any] | None) -> str:
+    since = datetime.strptime(job.rsplit("-", 2)[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    if state is not None:
+        return f"running, {int((datetime.now(UTC) - since).total_seconds())} s of {60 * int(note.get('minutes', 0))}"
+    why = f" ({note['why']})" if note.get("why") else ""
+    took = ""
+    with contextlib.suppress(KeyError, ValueError):
+        took = f" in {int((datetime.fromisoformat(note['ended']) - since).total_seconds())} s"
+    return f"ended with {note.get('code', '?')}{why}{took}"
+
+
+def answer(asked: Question, body: IO[bytes]) -> Answer:
+    if not asked.brings_folder:
+        return answers[asked.verb](asked, None)
+    with folder_from(body) as came:  # before the lock: a slow client makes nobody else wait
+        return answers[asked.verb](asked, came)
+
+
+def put(asked: Question, came: Path | None) -> Answer:
+    assert came is not None
+    with alone():
+        tidy()
+        came.replace(FOLDERS / f"{asked.name}.tgz")
+    return Answer(note=f"kept: measure run {asked.name} FILE.py")
+
+
+def rm(asked: Question, _: Path | None) -> Answer:
+    with alone():
+        tidy()
+        folder = FOLDERS / f"{asked.name}.tgz"
+        if not folder.is_file():
+            raise FailedError("there is no such folder")
+        folder.unlink()
+    return Answer(note="gone")
+
+
+def start(asked: Question, came: Path | None) -> Answer:
+    with alone():
+        tidy()
+        job = begin(asked, came)
+    return Answer(note=f"measure out {job}", body=f"{job}\n".encode(), left_running=job)
+
+
+def run(asked: Question, came: Path | None) -> Answer:
+    job = start(asked, came).left_running
+    if not wait_for(job, WAIT_SECS):
+        return Answer(note=f"still running: measure out {job}", left_running=job)
+    with alone():
+        tidy()
+    note = note_of(job)
+    return Answer(1 if note.get("code", 1) else 0, f"{job} {how_it_is(job, note, None)}", RESULTS / f"{job}.txt")
+
+
+def stop(asked: Question, _: Path | None) -> Answer:
+    if docker("kill", PREFIX + asked.name).returncode != 0:
+        raise FailedError("it is not running")
+    return Answer(note="stopped")
+
+
+def ps(_: Question, __: Path | None) -> Answer:
+    with alone():
+        tidy()
+        live = containers()
+        past = [path.stem for path in newest(RESULTS, "*.txt")[:20]]
+        lines = []
+        for job in [*live, *past]:
+            note = note_of(job)
+            what = " ".join([str(note.get("file", "?")), *map(str, note.get("words", []))])
+            lines.append(f"{job}  {how_it_is(job, note, live.get(job))}  {what}\n")
+        kept = ", ".join(sorted(p.stem for p in FOLDERS.glob("*.tgz") if not JOB.fullmatch(p.stem)))
+    return Answer(note=f"folders kept: {kept or 'none'}", body="".join(lines).encode())
+
+
+def out(asked: Question, _: Path | None) -> Answer:
+    with alone():
+        tidy()
+    kept = RESULTS / f"{asked.name}.txt"
+    if kept.is_file():
+        note = how_it_is(asked.name, note_of(asked.name), None)
+        if not asked.tail:
+            return Answer(note=note, body=kept)
+        last = subprocess.run(["tail", "-n", str(asked.tail), "--", str(kept)], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, check=False)
+        return Answer(note=note, body=last.stdout)
+    if asked.name not in containers():
+        raise FailedError("there is no such measurement (results are kept for a week)")
+    now = HOME / f".now.{os.getpid()}"
+    try:
+        with open(now, "wb") as fh:
+            printed(asked.name, fh, asked.tail)
+        return Answer(note="still running", body=now.read_bytes())
+    finally:
+        now.unlink(missing_ok=True)
+
+
+answers = {"put": put, "rm": rm, "start": start, "run": run, "stop": stop, "ps": ps, "out": out}
+
+
+def serve() -> int:
+    """One question of the account, on the connection systemd hands over as stdin and stdout."""
+    os.umask(0o027)
+    for folder in (HOME, FOLDERS, RESULTS):
+        folder.mkdir(mode=0o750, parents=True, exist_ok=True)
+    os.chown(RESULTS, -1, pwd.getpwnam(ACCOUNT).pw_gid)  # the containers read it, as the account; the account itself does not get past HOME
+    connection = socket.socket(fileno=os.dup(0))
+    connection.settimeout(30)  # a client that goes quiet half way does not stay
+    source, reply_to = connection.makefile("rb"), connection.makefile("wb")
+    try:
+        try:
+            reply = answer(understand(words_of(source.readline(MAX_WORDS))), source)
+        except RefusedError as exc:
+            say(f"measure: refused: {exc}"[:400])
+            reply = Answer(64, str(exc))
+        except (FailedError, ValueError, OSError, subprocess.SubprocessError) as exc:
+            if not isinstance(exc, FailedError):
+                say(f"measure: {type(exc).__name__}: {exc}"[:400])
+            reply = Answer(1, str(exc) if isinstance(exc, FailedError) else "it failed (the journal of the server says why)")
+        with contextlib.suppress(OSError):  # whoever asked has gone: the measurement goes on
+            reply_to.write(json.dumps({"code": reply.code, "note": reply.note}).encode() + b"\n")
+            if isinstance(reply.body, Path):
+                with open(reply.body, "rb") as fh:
+                    shutil.copyfileobj(fh, reply_to)
+            else:
+                reply_to.write(reply.body)
+            reply_to.flush()
+            connection.shutdown(socket.SHUT_WR)
+            left = MAX_FOLDER
+            while left > 0 and (chunk := source.read(1 << 16)):  # what was still coming when the answer was no: it is not left unread
+                left -= len(chunk)
+    finally:
+        with contextlib.suppress(OSError):
+            connection.shutdown(socket.SHUT_RDWR)
+    if reply.left_running:
+        wait_for(reply.left_running, None)
+        with alone():
+            tidy()
+    return 0
+
+
+# --- the account's side: no privilege at all ------------------------------------------------------------------------------------------------
+
+
+def ask(words: list[str]) -> int:
+    """Hands the words over (and, with some, what comes on stdin) and prints the answer: the note on stderr, the result on stdout."""
+    try:
+        asked = understand(words)
+    except RefusedError as exc:
+        print(f"measure: {exc}", file=sys.stderr)
+        return 64
+    with socket.socket(socket.AF_UNIX) as connection:
+        try:
+            connection.connect(SOCKET)
+        except OSError:
+            print("measure: it is not open on this server", file=sys.stderr)
+            return 1
+        try:
+            connection.sendall(json.dumps(words).encode() + b"\n")
+            if asked.brings_folder:
+                sent = 0
+                while sent <= MAX_FOLDER and (chunk := sys.stdin.buffer.read(1 << 16)):
+                    connection.sendall(chunk)
+                    sent += len(chunk)
+            connection.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass  # it has already answered, without waiting for the rest: what it says is below
+        reply = connection.makefile("rb")
+        try:
+            head = json.loads(reply.readline(MAX_WORDS))
+        except (OSError, ValueError):
+            print("measure: the server did not answer", file=sys.stderr)
+            return 1
+        shutil.copyfileobj(reply, sys.stdout.buffer)
+        sys.stdout.buffer.flush()
+        if head["note"]:
+            print(f"measure: {head['note']}", file=sys.stderr, flush=True)
+        return int(head["code"])
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["serve"] and len(argv) == 1:
+        return serve()
+    if argv[:1] == ["ask"]:
+        return ask(argv[1:])
+    print("usage: diag-measure serve | ask put|run|start|ps|out|stop|rm ...", file=sys.stderr)
+    return 64
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except BrokenPipeError:  # the reader closed early (`head`)
+        sys.exit(0)

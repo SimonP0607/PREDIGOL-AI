@@ -37,7 +37,7 @@ import sys
 from collections.abc import Iterator
 from typing import IO
 
-MAX_LINE = 4000
+MAX_LINE = int(os.environ.get("PREDIGOL_DIAG_MAX_LINE", "4000"))  # diag-measure asks for more: a result can be one JSON object a line
 READ_CHUNK = 1 << 20
 SALT_FILE = os.environ.get("PREDIGOL_DIAG_SALT_FILE", "/var/lib/predigol-diag/private/ip-salt")
 SECRET_FILES = os.environ.get(

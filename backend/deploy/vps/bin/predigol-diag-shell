@@ -2,7 +2,7 @@
 # predigol-diag-shell - the ONLY thing the key of the account predigol-diag can run (SEG-025; S4, pieces P4 and P5).
 #
 # WHY. The sessions that look at the server share one root key without a passphrase, a few hundred times a day, and almost all they do with it is READ: a query, a log,
-# whether a container is well. This account does that and nothing else, so that root is left for what changes something.
+# whether a container is well, a script that measures something. This account does that and nothing else, so that root is left for what changes something.
 #
 # sshd runs it as the forced command of that account (`command=` in the key and ForceCommand in a `Match User predigol-diag` block), as the unprivileged user
 # predigol-diag: no sudo, no docker group, no way to read /etc/predigol. The client's own command line arrives in $SSH_ORIGINAL_COMMAND and is DATA: it is never
@@ -17,12 +17,14 @@
 #                                         readers' data, no writes (db/grants.sql); a result is cut at 256 KiB / 3000 lines and passes through the sanitizer
 #                                         (e-mails, public addresses, keys, hashes masked) or it is not shown at all
 #   schema [SCHEMA.TABLE]                 the tables that role can read, or the columns of one
+#   measure put|run|start|ps|out|stop|rm  a script of the session, with the backend's image and that same role, in a container of its own: no network, no secret, no
+#                                         disk, a limit of memory and time (bin/diag-measure, SEG-033). The folder it comes in arrives on stdin; root never opens it
 #
 # Anything else is REFUSED and written to the journal as `REJECTED reason=...` (tag predigol-diag-shell, from this user); `access` says how many there were in the last
 # day. A known command with a mistake in its arguments is only a usage error (exit 64). Exit codes: 0 done, 1 the command failed, 2 refused, 64 usage.
 #
-# This file is installed as a COPY (root:root 0755) by `predigolctl diag on`, and so is the sanitizer it calls (/usr/local/bin/predigol-diag-sanitize, a copy of
-# bin/diag-sanitize): the account cannot edit either, nor can a deploy change what it may do without that command being run again. From the environment it reads only
+# This file is installed as a COPY (root:root 0755) by `predigolctl diag on`, and so are the programs it calls (/usr/local/bin/predigol-diag-sanitize and -measure, of
+# bin/diag-sanitize and bin/diag-measure): the account cannot edit them, nor can a deploy change what it may do without that command being run again. From the environment it reads only
 # what sshd sets (SSH_ORIGINAL_COMMAND, SSH_CONNECTION): the constants below are the only knobs, and the tests rewrite that block in a copy, never the shipped file.
 set -Eeuo pipefail
 umask 077
@@ -38,6 +40,7 @@ SNAP_DIR=$DIAG_DIR/snapshots
 PGPASS=/var/lib/predigol-diag/pgpass
 PSQL=/usr/bin/psql
 SANITIZE=/usr/local/bin/predigol-diag-sanitize
+MEASURE=/usr/local/bin/predigol-diag-measure
 PG_HOST=/run/predigol-diag   # the socket of predigol-diag-pg.socket, which carries it to the container: the database publishes no port
 PG_PORT=5432
 PG_DB=fbi
@@ -94,6 +97,9 @@ predigol-diag-shell: what this account can ask for (everything else is refused a
   logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]    SERVICE: postgres api worker messenger web caddy access; --since 5m..48h
   db "SELECT ..."                  one read-only statement as the role predigol_readonly (no accounts, no readers' data); the answer is sanitized
   schema [SCHEMA.TABLE]            the tables that role can read, or the columns of one
+  measure run [--minutes N] - FILE.py [WORD...]   a script of yours beside production, with the folder on stdin: tar -cz FILES | ssh ... measure run - FILE.py
+  measure put NAME | run NAME FILE.py | start NAME FILE.py | ps | out JOB [--tail N] | stop JOB | rm NAME   the same with a folder that stays, and without waiting
+      it reads the database as predigol_readonly (settings.database.psycopg_url), your src/ before the installed package, and /prev (the results before it); it prints
 EOF
 }
 
@@ -213,6 +219,19 @@ cmd_schema() {
   psql_capped "$sql"
 }
 
+# measure ...: the words go as they are to bin/diag-measure, which matches each one against what it can be (and so does root's side of it); its answer has already been
+# through the sanitizer there, where the server's secrets are known by their value
+cmd_measure() {
+  local rc=0
+  local -a words
+  read -r -a words <<< "$args"
+  (( ${#words[@]} >= 1 )) || usage_error "measure needs one of: put run start ps out stop rm"
+  [[ -x "$MEASURE" ]] || failed "the measurements are not installed ($MEASURE): predigolctl diag on"
+  audit info "ALLOWED verb=measure $(shorten "$args")"
+  env -i PATH="$PATH" LC_ALL=C "$MEASURE" ask "${words[@]}" || rc=$?
+  return "$rc"
+}
+
 # ---- the dispatcher ----
 if [[ -z "$orig" ]]; then
   usage_text
@@ -227,7 +246,7 @@ args="${args#"${args%%[![:space:]]*}"}"
 args="${args%"${args##*[![:space:]]}"}"
 
 case "$verb" in
-  help | --help | -h | status | health | versions | disk | backups | alerts | incidents | deploys | config | access | logs | db | schema) ;;
+  help | --help | -h | status | health | versions | disk | backups | alerts | incidents | deploys | config | access | logs | db | schema | measure) ;;
   *) refuse "unknown_command" ;;
 esac
 # Beyond `db`, which carries a statement, the arguments are plain words: anything with a shell or SQL metacharacter in them is not a typo.
@@ -246,5 +265,6 @@ case "$verb" in
   logs) audit info "ALLOWED verb=logs $(shorten "$args")"; cmd_logs ;;
   db) cmd_db ;;
   schema) cmd_schema ;;
+  measure) cmd_measure ;;
   *) refuse "unknown_command" ;;
 esac

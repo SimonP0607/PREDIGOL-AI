@@ -458,26 +458,42 @@ en `127.0.0.1:55432`, sin tocar la base en marcha.
 ### La cuenta de diagnóstico (`predigol-diag`, SEG-025)
 
 Las sesiones que trabajan con el servidor comparten una llave que lo abre todo, y casi todo lo que hacen con ella es mirar: consultas, registros, si un contenedor va
-bien. Esta cuenta mira y nada más. No tiene `sudo`, ni Docker, ni contraseña, ni terminal, ni túneles; su llave ejecuta un único programa.
+bien, un guion que mide algo. Esta cuenta mira y nada más. No tiene `sudo`, ni Docker, ni contraseña, ni terminal, ni túneles; su llave ejecuta un único programa.
 
 ```
 ssh predigol-diag status                                   contenedores, reinicios, memoria, unidades y temporizadores
 ssh predigol-diag deploys                                  el despliegue que corre ahora y los últimos
 ssh predigol-diag logs api --since 90m --grep ERROR        el registro de un servicio, saneado
 ssh predigol-diag 'db "SELECT count(*) FROM core.fixtures"'   una consulta de lectura
+tar -cz FICHEROS | ssh predigol-diag measure run - medir.py   un guion propio, al lado de producción (abajo)
 ssh predigol-diag help                                     todo lo que se le puede pedir
 ```
 
 * **La base.** Entra como `predigol_readonly`, que lee lo que el manifiesto de `db/grants.sql` clasifica como fútbol, trabajo propio de PrediGol o el libro de
-  migraciones. Una cuenta, un dato de un lector o un aviso están cerrados, y una tabla nueva también hasta que alguien escriba su línea. Cinco conexiones, 10 segundos por
+  migraciones. Una cuenta, un dato de un lector o un aviso están cerrados, y una tabla nueva también hasta que alguien escriba su línea. Diez conexiones, 10 segundos por
   consulta, y una respuesta enorme se corta sin gastar la memoria ni el disco del servidor.
 * **Lo que sale.** Todo pasa por `diag-sanitize`: correos, direcciones públicas, llaves, contraseñas y testigos salen tapados. Sin él no sale nada. Las claves del propio
   servidor se tapan por su valor, tengan la forma que tengan, y `diag verify` comprueba que ninguna está en lo que la cuenta puede leer.
 * **Abrirla:** `predigolctl diag on LLAVE.pub`, con la llave **pública** hecha en el equipo que va a entrar. Compara lo que `sshd` hace con root antes y después y retira
   su fichero si cambia algo. Después, `predigolctl diag verify`: una línea PASS o FAIL por promesa.
-* **Cerrarla:** `predigolctl diag off`. En el acto dejan de valer su llave y su usuario de la base, y se cortan sus sesiones. No borra nada.
-* **Tras un despliegue** que cambie `predigol-diag-shell` o `diag-sanitize`, `predigolctl diag on` (sin fichero) pone la copia nueva; `verify` avisa si falta.
+* **Cerrarla:** `predigolctl diag off`. En el acto dejan de valer su llave y su usuario de la base, y se cortan sus sesiones y sus mediciones. No borra nada más.
+* **Tras un despliegue** que cambie `predigol-diag-shell`, `diag-sanitize` o `diag-measure`, `predigolctl diag on` (sin fichero) pone la copia nueva; `verify` avisa si falta.
 * `psql` tiene que estar en el servidor: `apt-get install postgresql-client-16`.
+
+**Mediciones (`measure`, SEG-033).** Un guion de una sesión corre en un contenedor propio, no dentro de la API. Tiene la imagen de producción, un núcleo, 1,5 GB de memoria
+y 30 minutos (`--minutes`, hasta 120). No tiene red, ni claves, ni disco, ni privilegios.
+
+```
+tar -cz src medir.py | ssh predigol-diag measure run - medir.py 2026-12-23    la carpeta va con la pregunta; espera al resultado (150 segundos como mucho)
+tar -cz src medir.py | ssh predigol-diag measure put ia525                    una carpeta que se queda una semana, para medir varias veces
+ssh predigol-diag measure start --minutes 90 ia525 medir.py                   sin esperar: contesta con el nombre de la medición
+ssh predigol-diag measure ps | out MEDICIÓN [--tail 50] | stop MEDICIÓN | rm ia525
+```
+
+* **Lo que encuentra el guion:** la base en `settings.database.psycopg_url`, con el mismo usuario de lectura; su `src/` por delante del paquete instalado; las respuestas
+  guardadas del proveedor en `/app/data/raw`; los resultados anteriores en `/prev`; y los ajustes que son palabras (`on`, `shadow`, un número) como los tiene producción.
+* **Su resultado es lo que imprime,** saneado: los últimos 15 MB como mínimo, durante una semana. Las palabras que se le pasan no llevan espacios ni comillas.
+* **No empieza otra** si ya corren tres, si hay un despliegue en marcha o si al servidor le queda poca memoria. Si falta memoria, lo primero que se para es la medición.
 
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
 
@@ -583,7 +599,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/healthcheck.sh`, `post-boot.sh` | monitor y comprobación tras arrancar |
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
 | `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
-| `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base y su usuario allí |
+| `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `diag-measure`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base, sus mediciones (SEG-033) y su usuario en la base |
 | `bin/root-door.sh` | cierra la entrada directa como root y la abre otra vez (SEG-027); la vuelta atrás queda lista antes de cerrar nada |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |

@@ -2,8 +2,8 @@
 # The diagnostic account of the server, predigol-diag (SEG-025; S4, pieces P4 and P5): it looks, and can change nothing. Run as root, on the server.
 #
 #   predigolctl diag on [KEY.pub]    make it, or put it back as it must be; with a file, that public key becomes the one that opens it. Safe to run again: after a
-#                                    release that changes bin/predigol-diag-shell or bin/diag-sanitize, this is what puts the new copies in place
-#   predigolctl diag off             close it now: its key, its database login and its open sessions. Nothing is deleted, `on` opens it again
+#                                    release that changes a program of the account (predigol-diag-shell, diag-sanitize, diag-measure), this is what puts the new copies in place
+#   predigolctl diag off             close it now: its key, its database login, its open sessions and its measurements. Nothing else is deleted, `on` opens it again
 #   predigolctl diag rotate          a new password for its database login (nobody ever types it: only the account's own file has it)
 #   predigolctl diag status          what there is; changes nothing
 #   predigolctl diag verify          PASS / FAIL, one line per promise, tried as the account itself; never prints a row of data
@@ -11,7 +11,7 @@
 # WHAT IT IS. A user without sudo, without the docker group and without a password, whose only key can run one program, bin/predigol-diag-shell: the sanitized
 # snapshots that root writes every minute (bin/diag-snapshot.sh), the sanitized logs, and one read-only query at a time as the database role predigol_readonly, which
 # db/grants.sql keeps away from the accounts and the readers' data. The database publishes no port: predigol-diag-pg.socket carries the query from a socket that only
-# this account may open to the container.
+# this account may open to the container. A script of its own runs in a container made for it, with that same role and no network (bin/diag-measure).
 #
 # WHAT IT DOES NOT TOUCH. Root signs in as before, and so do the keys of GitHub: `on` compares what sshd does with root before and after, and takes its own file away
 # if there is any difference. The programs the account runs are COPIES in /usr/local/bin that belong to root: neither the account nor a deploy can change them.
@@ -29,17 +29,20 @@ R="${DIAG_ROOT:-}"                      # tests: a folder in the place of /
 HOME_DIR=/var/lib/predigol-diag
 PGPASS="$HOME_DIR/pgpass"
 SOCKET_DIR=/run/predigol-diag
+MEASURED=/var/lib/predigol-diag-measure/results
 KEYS=/etc/ssh/predigol-diag.keys
 DROPIN=/etc/ssh/sshd_config.d/60-predigol-diag.conf
-PROGRAMS=(predigol-diag-shell:predigol-diag-shell diag-sanitize:predigol-diag-sanitize diag-pg-proxy.sh:predigol-diag-pg-proxy)
+PROGRAMS=(predigol-diag-shell:predigol-diag-shell diag-sanitize:predigol-diag-sanitize diag-pg-proxy.sh:predigol-diag-pg-proxy diag-measure:predigol-diag-measure)
 # in systemd/diag, not with the rest: bin/install.sh puts and starts every unit of systemd/, and these are only for a server that opens the account
-UNITS=(predigol-diag-pg.socket predigol-diag-pg.service predigol-diag-snapshot.service predigol-diag-snapshot.timer)
+UNITS=(predigol-diag-pg.socket predigol-diag-pg.service predigol-diag-snapshot.service predigol-diag-snapshot.timer predigol-diag-measure.socket predigol-diag-measure@.service)
+STARTED=(predigol-diag-pg.socket predigol-diag-measure.socket predigol-diag-snapshot.timer)
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 die() { log "diag: $*"; exit 1; }
 root_only() { [[ $EUID -eq 0 || -n "$R" ]] || { echo "run as root" >&2; exit 2; }; }
 admin() { docker exec -i predigol-postgres psql -U postgres -d "${ADMIN_DB:-postgres}" -X -q -v ON_ERROR_STOP=1 "$@"; }   # the superuser, inside the container
 role_exists() { [[ "$(admin -At -c "SELECT 1 FROM pg_roles WHERE rolname = '$ROLE'" < /dev/null)" == 1 ]]; }
+measurements() { docker ps --quiet --filter label=predigol.measure "$@" < /dev/null; }   # their containers (bin/diag-measure)
 sshd_of() { sshd -T -C "user=$1,host=localhost,addr=192.0.2.1" 2> /dev/null | sort; }   # what sshd does with that user
 
 # --- its key ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -147,7 +150,7 @@ cmd_on() {
   for unit in "${UNITS[@]}"; do sed "s|/opt/predigol/backend/deploy/vps|$KIT|g" "$KIT/systemd/diag/$unit" > "$R/etc/systemd/system/$unit"; chmod 0644 "$R/etc/systemd/system/$unit"; done
   systemctl daemon-reload
   put_login
-  systemctl enable --now predigol-diag-pg.socket predigol-diag-snapshot.timer > /dev/null 2>&1 || die "the socket or the timer did not start (systemctl status predigol-diag-pg.socket)"
+  systemctl enable --now "${STARTED[@]}" > /dev/null 2>&1 || die "a socket or the timer did not start (systemctl status ${STARTED[*]})"
   PREDIGOL_DIAG_DIR="$R$HOME_DIR" "$HERE/diag-snapshot.sh" --full > /dev/null 2>&1 || log "diag: the first snapshots were not written (the timer tries again in a minute)"
   [[ -z "$KEY_LINE" ]] || put_key
   put_door
@@ -157,8 +160,9 @@ cmd_on() {
 cmd_off() {
   if [[ -s "$R$KEYS" ]]; then mv -f "$R$KEYS" "$R$KEYS.off"; log "diag: its key opens nothing now (kept in $KEYS.off)"; fi
   role_exists && admin -c "ALTER ROLE $ROLE NOLOGIN" < /dev/null && ADMIN_DB="$DB" admin -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '$ROLE'" < /dev/null > /dev/null
-  systemctl disable --now predigol-diag-pg.socket predigol-diag-snapshot.timer > /dev/null 2>&1 || true
-  systemctl stop predigol-diag-pg.service > /dev/null 2>&1 || true
+  systemctl disable --now "${STARTED[@]}" > /dev/null 2>&1 || true
+  systemctl stop predigol-diag-pg.service 'predigol-diag-measure@*.service' > /dev/null 2>&1 || true
+  measurements --all | xargs -r docker rm --force > /dev/null 2>&1 || true
   pkill -KILL -u "$WHO" 2> /dev/null || true
   log "diag: closed. predigolctl diag on KEY.pub opens it again"
 }
@@ -168,11 +172,47 @@ cmd_status() {
   if [[ -s "$R$KEYS" ]]; then log "key: $(ssh-keygen -lf "$R$KEYS" 2> /dev/null | awk '{ print $2, $3 }')"; else log "key: none, nobody can come in"; fi
   if role_exists; then log "database login: $(admin -At -c "SELECT CASE WHEN rolcanlogin THEN 'open' ELSE 'closed' END FROM pg_roles WHERE rolname = '$ROLE'" < /dev/null)"; else log "database login: does not exist"; fi
   log "socket: $(systemctl is-active predigol-diag-pg.socket 2> /dev/null || true); snapshots: $(systemctl is-active predigol-diag-snapshot.timer 2> /dev/null || true), the last one $(( ($(date +%s) - $(stat -c %Y "$R$HOME_DIR/snapshots/status.txt" 2> /dev/null || date +%s)) / 60 )) min ago"
+  log "measurements: $(systemctl is-active predigol-diag-measure.socket 2> /dev/null || true), $(measurements | wc -l) running"
 }
+
+# What a script of the account finds where it runs: one line for each thing that is as it must be, and nothing for what is not.
+PROBE='
+import os, socket
+import psycopg
+from fbi.core.config import settings
+
+def refused(do):
+    try:
+        do()
+    except (OSError, psycopg.errors.InsufficientPrivilege):
+        return True
+    return False
+
+def sql(text):
+    with psycopg.connect(settings.database.psycopg_url, autocommit=True) as db:
+        db.execute("SET default_transaction_read_only = off")
+        return db.execute(text).fetchone()
+
+status = dict(line.split(":", 1) for line in open("/proc/self/status").read().splitlines())
+secret = {k: v for k, v in os.environ.items() if k.startswith(("FBI_", "EXA_", "POSTGRES", "PREDIGOL")) and any(w in k for w in ("KEY", "TOKEN", "SECRET", "PASS"))}
+found = {
+    "it reads the database": sql("SELECT count(*) FROM core.teams") is not None,
+    "it has no network": os.listdir("/sys/class/net") == ["lo"] and refused(lambda: socket.create_connection(("1.1.1.1", 443), 3)),
+    "it cannot read the accounts": refused(lambda: sql("SELECT count(*) FROM auth.users")),
+    "it cannot write in the database": refused(lambda: sql("UPDATE core.teams SET name = name WHERE false RETURNING 1")),
+    "it writes on no disk": all(refused(lambda p=p: open(p, "w")) for p in ("/app/x", "/prev/x", "/run/x")) and refused(lambda: open("/folder.tgz", "ab")),
+    "it holds no privilege": os.getuid() != 0 and int(status["CapEff"], 16) == 0 and int(status["NoNewPrivs"]) == 1,
+    "it sees no key of the server": bool(secret) and set(secret.values()) == {"not-here"},
+    "it cannot reach Docker": not os.path.exists("/var/run/docker.sock"),
+}
+for what, good in found.items():
+    if good:
+        print(what)
+'
 
 # Every promise, tried as the account: what it may do works, what it may not is refused. The database is asked through the account's own socket and file.
 cmd_verify() {
-  local fails=0 out pair
+  local fails=0 out pair folder promise
   pass() { printf 'PASS  %s\n' "$1"; }
   fail() { printf 'FAIL  %s\n' "$1"; fails=$((fails + 1)); }
   check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
@@ -187,7 +227,6 @@ cmd_verify() {
   check "it belongs to no group but its own" '[[ "$(id -nG "$WHO" 2> /dev/null)" == "$WHO" ]]'
   check "it has no sudo" '! sudo -n -l -U "$WHO" 2> /dev/null | grep -q "may run"'
   check "it cannot read the settings of the server" '! runuser -u "$WHO" -- cat /etc/predigol/predigol.env > /dev/null 2>&1'
-  check "nothing it can read holds a secret of the server" '"$HERE/diag-sanitize" --find "$R$HOME_DIR/snapshots" > /dev/null'
   check "it cannot reach Docker" '! runuser -u "$WHO" -- test -w /var/run/docker.sock'
   check "it cannot change the programs it runs, nor its key, nor its folder" '! runuser -u "$WHO" -- sh -c "test -w /usr/local/bin/predigol-diag-shell -o -w /usr/local/bin/predigol-diag-sanitize -o -w $KEYS -o -w $HOME_DIR -o -w $HOME_DIR/snapshots"'
   for pair in "${PROGRAMS[@]}"; do check "/usr/local/bin/${pair##*:} is the one of this release" 'cmp -s "$HERE/${pair%%:*}" "/usr/local/bin/${pair##*:}"'; done
@@ -215,6 +254,10 @@ cmd_verify() {
   denied "it cannot become the owner" "SET ROLE fbi"
   denied "it cannot read a file of the server" "SELECT pg_read_file('/etc/passwd')"
   denied "it cannot run a program of the server" "COPY (SELECT 1) TO PROGRAM 'id'"
+  folder="$(mktemp -d)"; printf '%s\n' "$PROBE" > "$folder/probe.py"
+  out="$(tar -C "$folder" -cz probe.py | shell_says "measure run - probe.py" || true)"; rm -rf "$folder"
+  while IFS= read -r promise; do check "a script of its own: $promise" 'grep -qxF "$promise" <<< "$out"'; done < <(sed -n 's/^    "\(it [^"]*\)": .*/\1/p' <<< "$PROBE")
+  check "nothing it can read holds a secret of the server" '"$HERE/diag-sanitize" --find "$R$HOME_DIR/snapshots" > /dev/null && "$HERE/diag-sanitize" --find "$R$MEASURED" > /dev/null'
   if (( fails == 0 )); then echo "RESULT: all passed"; return 0; fi
   echo "RESULT: $fails FAILED"; return 1
 }

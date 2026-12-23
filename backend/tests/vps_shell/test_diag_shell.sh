@@ -21,13 +21,13 @@ SNAP=$T/diag/snapshots
 # ---- the copy under test: constants rewritten, nothing else
 mk_copy() {  # out
   sed -e "s#^DIAG_DIR=.*#DIAG_DIR=$T/diag#" -e "s#^PGPASS=.*#PGPASS=$T/pgpass#" -e "s#^PSQL=.*#PSQL=$T/bin/psql#" \
-      -e "s#^LOGGER=.*#LOGGER=$T/bin/logger#" -e "s#^TMP_DIR=.*#TMP_DIR=$T/tmp#" -e "s#^SANITIZE=.*#SANITIZE=$T/bin/sanitize#" \
+      -e "s#^LOGGER=.*#LOGGER=$T/bin/logger#" -e "s#^TMP_DIR=.*#TMP_DIR=$T/tmp#" -e "s#^SANITIZE=.*#SANITIZE=$T/bin/sanitize#" -e "s#^MEASURE=.*#MEASURE=$T/bin/measure#" \
       "$SRC/predigol-diag-shell" > "$1"
   chmod +x "$1"
 }
 mk_copy "$T/diag-shell"
 changed=$(diff <(cat "$SRC/predigol-diag-shell") "$T/diag-shell" | grep -c '^>' || true)
-eq "$changed" 6 "the copy under test differs from the shipped script in exactly its 6 rewritten path constants"
+eq "$changed" 7 "the copy under test differs from the shipped script in exactly its 7 rewritten path constants"
 if diff <(sed -n '/^# --- end of the constants ---/,$p' "$SRC/predigol-diag-shell") <(sed -n '/^# --- end of the constants ---/,$p' "$T/diag-shell") > /dev/null; then ok "everything after the constants block is the shipped code, byte for byte"; else no "the code after the constants block differs"; fi
 
 cat > "$T/bin/logger" <<EOF
@@ -253,6 +253,27 @@ usage_err "schema core" "schema with only a schema"
 usage_err "schema a.b.c" "schema with three parts"
 usage_err "schema 1a.b" "schema with a name that starts with a digit"
 rejected "schema core.x'" metacharacters "schema with a quote"
+
+# ---- 6b. measure: the words and the folder go to bin/diag-measure, which has its own suite (tests/unit/test_diag_measure.py); here, that they get there as they came
+cat > "$T/bin/measure" <<EOF
+#!/usr/bin/env bash
+: > "$T/measure.argv"; for a in "\$@"; do printf '%s\n' "\$a" >> "$T/measure.argv"; done
+env > "$T/measure.env"; cat > "$T/measure.stdin"
+echo "the result"; echo "measure: a note" >&2; exit "\$(cat "$T/measure.rc" 2> /dev/null || echo 0)"
+EOF
+chmod +x "$T/bin/measure"; head -c 100000 /dev/urandom > "$T/folder"
+run "measure run --minutes 90 - x.py 2026-12-23 a=b,c" "$T/folder"
+eq "$RC" 0 "measure: exit 0"; eq "$OUT" "the result" "measure: the result on stdout"; eq "$ERR" "measure: a note" "measure: its note on stderr"
+eq "$(tr '\n' '|' < "$T/measure.argv")" "ask|run|--minutes|90|-|x.py|2026-12-23|a=b,c|" "measure: each word is an argument of its own"
+cmp -s "$T/folder" "$T/measure.stdin" && ok "measure: the folder arrives byte for byte" || no "measure: the folder changed on its way"
+eq "$(cut -d= -f1 "$T/measure.env" | grep -vxE 'PWD|SHLVL|_' | sort | tr '\n' ' ')" "LC_ALL PATH " "measure: it is given an empty environment"
+has "$JOURNAL" "ALLOWED verb=measure run --minutes 90 - x.py 2026-12-23 a=b,c" "measure: the journal says what was asked"
+for rc in 1 64; do echo "$rc" > "$T/measure.rc"; run "measure ps"; eq "$RC" "$rc" "measure: its exit $rc is the answer's"; done; rm -f "$T/measure.rc"
+rm -f "$T/measure.argv"
+usage_err "measure" "measure without a word"
+for c in 'measure run - x.py; id' 'measure run - $(id)' 'measure put `id`' 'measure run - x.py | sh' "measure run - 'x.py'" 'measure out *' 'measure run - x.py > /tmp/x' 'measure run - x.py & id'; do rejected "$c" metacharacters "measure: ${c#measure }"; done
+[[ ! -e "$T/measure.argv" ]] && ok "measure: none of those reached the program" || no "measure: a refused question reached the program: $(tr '\n' '|' < "$T/measure.argv")"
+mv "$T/bin/measure" "$T/bin/measure.off"; run "measure ps"; eq "$RC" 1 "measure where it is not installed: exit 1"; has "$ERR" "not installed" "measure where it is not installed: says so"; mv "$T/bin/measure.off" "$T/bin/measure"
 
 # ---- 7. a question with a huge answer: neither the memory of the server nor its disk
 has "$(sed -n '/^# --- constants/,/^# --- end of the constants/p' "$SRC/predigol-diag-shell")" "MAX_FILE_KB=1024" "the answer waits in at most 1 MiB of disk"
