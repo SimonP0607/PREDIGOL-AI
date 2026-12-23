@@ -13,7 +13,7 @@ fase que aún no está en producción lleva su marca, y al lado qué hacer mient
 | Marca | Fase | Mientras no esté |
 | --- | --- | --- |
 | **[S2]** | Copias fuera del servidor (R2) y PITR | Los volcados diarios están en el mismo disco que la base. Si el disco se pierde no hay copia: no improvises, para y pide ayuda (ver la Guía 2) |
-| **[S4]** | Acceso por WireGuard y usuario personal con `sudo` | Entras con `ssh predigol` como root y las órdenes van sin `sudo` |
+| **[S4]** | Usuario personal con `sudo`; root ya no abre consola por SSH | Entras con `ssh predigol` como root y las órdenes van sin `sudo` |
 | **[S8]** | Registro de borrados y exportación de la auditoría | No hay registro de borrados: si alguien pidió borrar su cuenta, anótalo a mano en la bitácora |
 | **[S10]** | Cloudflare delante del servidor | El dominio apunta directo al servidor: no existe «Under Attack» y el bloqueo de emergencia es por IP (Anexo C) |
 
@@ -84,7 +84,8 @@ consecuencias). Ve a la Guía 2, no a la 1.
 ## Entrar al servidor
 
 * **Hoy:** `ssh predigol` (el alias de tu `~/.ssh/config`), como root.
-* **[S4]** Después de S4: conecta WireGuard, entra con tu usuario personal y pon `sudo` delante de `predigolctl`.
+* **[S4]** Después de S4: entra con tu usuario personal y pon `sudo` delante de `predigolctl`. Si hiciera falta volver a lo de antes:
+  `sudo predigolctl root-door open`.
 * Si no entras de ningún modo, el panel de Contabo tiene una consola y un botón para reiniciar la máquina: es la puerta
   de emergencia.
 * Si desconfías de tu propio portátil (virus, robo, pérdida), **no entres desde él**: usa otro equipo de confianza y
@@ -970,7 +971,7 @@ mientras tanto.
 | Página de mantenimiento | `predigolctl stop` lo para todo | Aviso a los usuarios (Anexo G) |
 | Un monitor desde fuera del servidor (decisión D2) | Si cae el servidor entero, nada avisa | Abre la web a menudo; Healthchecks.io (tarea S0-3) lo cubrirá |
 | Línea base de la configuración (`config.sha256`) **[S3]** | Hasta el primer despliegue con el código de S3 el aviso `config.drift` calla: no hay con qué comparar | Después la toman solos el despliegue y la vuelta atrás; a mano: `predigolctl config-baseline` (`--status` solo mira) |
-| Acceso por WireGuard y usuario con `sudo` **[S4]** | Entras como root por SSH | Guías 4 y 5, tal como están |
+| Usuario personal con `sudo` **[S4]** | Entras como root por SSH | Guías 4 y 5, tal como están |
 | Cloudflare delante **[S10]** | Sin «Under Attack»; el bloqueo es por dirección | Anexo C |
 | Registro de borrados **[S8]** | Tras restaurar, pueden reaparecer cuentas borradas | Guía 2, D.5 |
 | Plantillas legales (SIC y titulares) **[S5]** | No hay texto revisado por el abogado | Avisa al abogado el mismo día (Anexo D) |

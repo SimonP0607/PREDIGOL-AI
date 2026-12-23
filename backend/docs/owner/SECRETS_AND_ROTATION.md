@@ -253,9 +253,10 @@ fichero anterior se conserva mientras exista algo que solo él pueda abrir (por 
 abrirlo, en el portátil: `age -d -i clave.txt secrets-<fecha>.tar.age > secrets.tar` y `tar -xf secrets.tar`.
 
 **Llave SSH.** Hoy es una sola llave de root, que usan a la vez el dueño, los scripts y los agentes. La fase S4 la sustituye por una llave
-por actor: un usuario personal del dueño con `sudo`, `predigol-ops` sin permisos de escritura y root solo desde la consola de Contabo. Hasta
-entonces, si se pierde o se filtra: se quita su pública de `/root/.ssh/authorized_keys` (desde la consola de Contabo si ya no entras) y se
-pone otra.
+por actor: un usuario personal del dueño con `sudo` y contraseña, `predigol-diag` para las sesiones, que mira y no puede cambiar nada, y root
+solo con las llaves de GitHub, que ejecutan una única orden cada una. Los pasos están en el README del servidor, §8 («Cerrar la entrada
+directa como root»). Hasta entonces, si se pierde o se filtra: se quita su pública de `/root/.ssh/authorized_keys` (desde la consola de
+Contabo si ya no entras) y se pone otra.
 
 **Cuentas de los proveedores.** Cloudflare, Contabo, Hostinger, GitHub, Healthchecks.io, Sentry, Telegram, API-Football, Anthropic, Exa y Resend:
 contraseña única en el gestor, segundo paso activado con una aplicación autenticadora (no por SMS) y los códigos de recuperación en el
