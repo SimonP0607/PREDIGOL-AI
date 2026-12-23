@@ -1158,7 +1158,7 @@ def test_a_cup_tie_says_the_divisions_what_it_decides_and_what_a_draw_does_ia505
     assert shown is not None
     assert [s["text"] for s in shown["es"][0]["sentences"]][-2:] == [
         "Manchester United juega en la tercera categoría y Liverpool, en la primera.",
-        "El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penales."]
+        "El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penaltis."]
     monkeypatch.setattr(side_division, "of_sides", lambda *a, **k: (1, 1))
     same = un.build_input(db, fid, at=RUN_AT)
     assert not isinstance(same, str) and "divisions" not in same.tie, "two sides of the same division: nothing to tell"

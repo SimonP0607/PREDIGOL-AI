@@ -137,19 +137,19 @@ OUTLOOK = F("P:phase.tie.outlook", "summary", "tie_outlook", ahead_from=2, level
 @pytest.mark.parametrize(("x", "es", "en"), [
     (cup(143, 2026, "Round of 16", divisions=(3, 1)),
      ["Antequera juega en la tercera categoría y Real Sociedad, en la primera.",
-      "El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penales."],
+      "El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penaltis."],
      ["Antequera plays in the third tier and Real Sociedad in the first.",
       "The match decides who plays in the quarter-finals; a draw goes to extra time and, if needed, penalties."]),
     (cup(137, 2026, "Quarter-finals"),
-     ["El partido decide quién juega las semifinales; si termina empatado, se decide en los penales, sin prórroga."],
+     ["El partido decide quién juega las semifinales; si termina empatado, se decide en los penaltis, sin prórroga."],
      ["The match decides who plays in the semi-finals; a draw goes straight to penalties, with no extra time."]),
     (cup(45, 2026, "Round of 64"),
-     ["El partido decide quién juega la cuarta ronda; si termina empatado, habrá prórroga y, si hace falta, penales."],
+     ["El partido decide quién juega la cuarta ronda; si termina empatado, habrá prórroga y, si hace falta, penaltis."],
      ["The match decides who plays in the fourth round; a draw goes to extra time and, if needed, penalties."]),
     (cup(824, 2027, "Round of 32"),  # the Emir Cup's preliminary round, of 1 and 2 January 2027
-     ["El partido decide quién juega los octavos de final; si termina empatado, se decide en los penales, sin prórroga."],
+     ["El partido decide quién juega los octavos de final; si termina empatado, se decide en los penaltis, sin prórroga."],
      ["The match decides who plays in the round of 16; a draw goes straight to penalties, with no extra time."]),
-    (cup(97, 2026, "Final"), ["Si termina empatado, se decide en los penales, sin prórroga."],
+    (cup(97, 2026, "Final"), ["Si termina empatado, se decide en los penaltis, sin prórroga."],
      ["A draw goes straight to penalties, with no extra time."]),
     (cup(143, 2026, "Semi-finals", kind="first_leg"), ["La eliminatoria decide quién juega la final."],
      ["The tie decides who plays in the final."]),  # nothing is settled today
@@ -157,14 +157,14 @@ OUTLOOK = F("P:phase.tie.outlook", "summary", "tie_outlook", ahead_from=2, level
      ["La eliminatoria decide quién juega la final.",
       "En el global, Antequera queda por delante si gana por dos goles o más; si gana por un gol, la eliminatoria queda igualada, y con cualquier "
       "otro resultado queda por delante Real Sociedad.",
-      "Si el global queda igualado, habrá prórroga y, si hace falta, penales."],
+      "Si el global queda igualado, habrá prórroga y, si hace falta, penaltis."],
      ["The tie decides who plays in the final.",
       "On aggregate, a win by two goals or more puts Antequera ahead, a win by one goal levels the tie and any other result leaves Real Sociedad "
       "ahead.",
       "If the tie is level on aggregate, there is extra time and, if needed, penalties."]),
     (cup(143, 2026, "Final"),
      ["El partido decide el título, que da una plaza en la fase liga de la próxima Europa League; si termina empatado, habrá prórroga y, si hace "
-      "falta, penales."],
+      "falta, penaltis."],
      ["The match decides the title, which gives a place in the league phase of next season's Europa League; a draw goes to extra time and, if "
       "needed, penalties."]),
     (cup(102, 2026, "Final"), ["El partido decide el título, que da una plaza en la próxima AFC Champions League Two."],
@@ -173,7 +173,7 @@ OUTLOOK = F("P:phase.tie.outlook", "summary", "tie_outlook", ahead_from=2, level
      ["La eliminatoria decide el título, que da una plaza en la próxima Champions League de la CAF.",
       "En el global, Antequera queda por delante si gana por dos goles o más; si gana por un gol, el global queda igualado, y con cualquier otro "
       "resultado queda por delante Real Sociedad.",
-      "Si el global queda igualado, gana el que marcó más goles fuera de casa y, si también son iguales, se decide en los penales."],
+      "Si el global queda igualado, gana el que marcó más goles fuera de casa y, si también son iguales, se decide en los penaltis."],
      ["The tie decides the title, which gives a place in the next CAF Champions League.",
       "On aggregate, a win by two goals or more puts Antequera ahead, a win by one goal levels the aggregate score and any other result leaves "
       "Real Sociedad ahead.",

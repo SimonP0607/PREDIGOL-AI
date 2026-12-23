@@ -133,7 +133,7 @@ ZONES_TOLD: Final[dict[str, str]] = {
 """``provider_zones.why`` (IA-497) in the owner's words."""
 LEVEL_WORDS: Final[dict[str, str]] = {
     "points_over_legs": "los puntos de los dos partidos", "aggregate": "el marcador global", "away_goals": "los goles fuera de casa",
-    "extra_time": "la prórroga", "penalties": "los penales", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
+    "extra_time": "la prórroga", "penalties": "los penaltis", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
 """``Knockout.level`` in the owner's words."""
 
 
@@ -325,7 +325,7 @@ class Card:
         else:
             r = self.rules
             lines.append(f"Reglamento v{r.version}: puntos {r.points[0]}-{r.points[1]}-{r.points[2]}"
-                         + (f", y {r.shootout} más al que gana los penales tras un empate" if r.shootout else "") + " · fuentes: "
+                         + (f", y {r.shootout} más al que gana los penaltis tras un empate" if r.shootout else "") + " · fuentes: "
                          + "; ".join(f"{t} ({d})" for t, d in r.sources))
             for p in r.phases:
                 lines.append(f"  {p.tournament} / {p.phase}: {p.format}, {p.teams or '?'} equipos, {p.schedule}"

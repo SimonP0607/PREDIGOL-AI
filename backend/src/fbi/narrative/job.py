@@ -2408,11 +2408,11 @@ LEVEL_BY_CODE: Final = "IA-505"
 """IA-505 (the owner's second axis, 22-dic-2026: «Copas: qué pasa si empatan, qué da ganar y la división de cada equipo»). Of 71 chronicles of
 cup ties read that day 2 said what happens if the match ends level, and the rulebook knew it for 30 of the 34 ties to come; 22 had sides of
 different divisions and none said it; what the winner plays next was «el ganador avanza». The code writes the three, from the rules and the
-calendar: «El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penales.» - «Antequera juega en
+calendar: «El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penaltis.» - «Antequera juega en
 la tercera categoría y Real Sociedad, en la primera.»"""
 LEVEL_ONE: Final[dict[tuple[str, ...], tuple[str, str]]] = {
-    ("extra_time", "penalties"): ("si termina empatado, habrá prórroga y, si hace falta, penales", "a draw goes to extra time and, if needed, penalties"),
-    ("penalties",): ("si termina empatado, se decide en los penales, sin prórroga", "a draw goes straight to penalties, with no extra time"),
+    ("extra_time", "penalties"): ("si termina empatado, habrá prórroga y, si hace falta, penaltis", "a draw goes to extra time and, if needed, penalties"),
+    ("penalties",): ("si termina empatado, se decide en los penaltis, sin prórroga", "a draw goes straight to penalties, with no extra time"),
     ("replay",): ("si termina empatado, se juega otro partido", "a draw means a replay"),
     ("better_league_position",): ("si termina empatado, pasa el mejor clasificado en la liga", "a draw sends through the side placed higher in the league"),
     ("extra_time", "better_league_position"): (
@@ -2423,10 +2423,10 @@ LEVEL_ONE: Final[dict[tuple[str, ...], tuple[str, str]]] = {
 _ON_AWAY: Final = ("{goes_es} el que marcó más goles fuera de casa y, si también son iguales,",
                    "the side with more away goals {goes_en} and, if those are level too,")
 LEVEL_TWO: Final[dict[tuple[str, ...], tuple[str, str]]] = {
-    ("extra_time", "penalties"): ("habrá prórroga y, si hace falta, penales", "there is extra time and, if needed, penalties"),
-    ("penalties",): ("se decide en los penales, sin prórroga", "it goes straight to penalties, with no extra time"),
-    ("away_goals", "extra_time", "penalties"): (_ON_AWAY[0] + " habrá prórroga y penales", _ON_AWAY[1] + " there is extra time and penalties"),
-    ("away_goals", "penalties"): (_ON_AWAY[0] + " se decide en los penales", _ON_AWAY[1] + " it goes to penalties"),
+    ("extra_time", "penalties"): ("habrá prórroga y, si hace falta, penaltis", "there is extra time and, if needed, penalties"),
+    ("penalties",): ("se decide en los penaltis, sin prórroga", "it goes straight to penalties, with no extra time"),
+    ("away_goals", "extra_time", "penalties"): (_ON_AWAY[0] + " habrá prórroga y penaltis", _ON_AWAY[1] + " there is extra time and penalties"),
+    ("away_goals", "penalties"): (_ON_AWAY[0] + " se decide en los penaltis", _ON_AWAY[1] + " it goes to penalties"),
     ("better_league_position",): ("{goes_es} el mejor clasificado en la liga", "the side placed higher in the league {goes_en}"),
     ("extra_time", "better_league_position"): ("habrá prórroga y, si sigue igual, {goes_es} el mejor clasificado en la liga",
                                                "there is extra time and, if it is still level, the side placed higher in the league {goes_en}"),
