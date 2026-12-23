@@ -187,6 +187,7 @@ cmd_verify() {
   check "it belongs to no group but its own" '[[ "$(id -nG "$WHO" 2> /dev/null)" == "$WHO" ]]'
   check "it has no sudo" '! sudo -n -l -U "$WHO" 2> /dev/null | grep -q "may run"'
   check "it cannot read the settings of the server" '! runuser -u "$WHO" -- cat /etc/predigol/predigol.env > /dev/null 2>&1'
+  check "nothing it can read holds a secret of the server" '"$HERE/diag-sanitize" --find "$R$HOME_DIR/snapshots" > /dev/null'
   check "it cannot reach Docker" '! runuser -u "$WHO" -- test -w /var/run/docker.sock'
   check "it cannot change the programs it runs, nor its key, nor its folder" '! runuser -u "$WHO" -- sh -c "test -w /usr/local/bin/predigol-diag-shell -o -w /usr/local/bin/predigol-diag-sanitize -o -w $KEYS -o -w $HOME_DIR -o -w $HOME_DIR/snapshots"'
   for pair in "${PROGRAMS[@]}"; do check "/usr/local/bin/${pair##*:} is the one of this release" 'cmp -s "$HERE/${pair%%:*}" "/usr/local/bin/${pair##*:}"'; done

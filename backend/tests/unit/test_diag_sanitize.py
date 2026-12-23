@@ -6,6 +6,7 @@ query strings), and what somebody needs to debug does (timestamps, UUIDs, image 
 
 from __future__ import annotations
 
+import base64
 import importlib.machinery
 import importlib.util
 import io
@@ -134,6 +135,96 @@ def test_a_secret_or_personal_datum_does_not_survive(line: str, forbidden: list[
 @pytest.mark.parametrize("line", MUST_STAY)
 def test_what_the_agent_needs_is_left_alone(line: str) -> None:
     assert clean(line) == line
+
+
+def _base64(rnd: random.Random, size: int) -> str:
+    return base64.b64encode(rnd.randbytes(size)).decode().rstrip("=")
+
+
+def test_the_fingerprint_of_a_key_is_whole_whatever_it_begins_with() -> None:
+    """SEG-031: base64 has the slash, so one fingerprint in 64 begins like a path, and its long part was masked: nobody could tell which key it was."""
+    rnd = random.Random(20261223)
+    prints = [_base64(rnd, 32) for _ in range(6000)]
+    assert sum(one.startswith("/") for one in prints) > 50, "the case is among them"
+    for one in prints:
+        for line in (
+            f"  SHA256:{one} owner-laptop (ED25519) | anything: a shell",
+            f"Accepted publickey for root from 10.0.0.5 port 50581 ssh2: ED25519 SHA256:{one}",
+        ):
+            assert clean(line) == line
+
+
+def test_a_key_does_not_survive_because_it_begins_like_a_path() -> None:
+    """SEG-031, the other side of the same confusion: a key in base64 that begins with a slash and has another one further on was let through whole."""
+    rnd = random.Random(31)
+    tried = 0
+    while tried < 1500:
+        secret = "/" + _base64(rnd, rnd.choice([32, 48, 64]))
+        if not any(c.isdigit() for c in secret):
+            continue  # letters alone may be a long name: the rule leaves them, and says so
+        tried += 1
+        out = clean(f"the provider said: {secret} is not valid")
+        seen = [secret[i : i + 16] for i in range(len(secret) - 15) if secret[i : i + 16] in out]
+        assert not seen, f"{seen[0]!r} survived in {out!r}"
+
+
+def test_a_path_is_still_a_path_and_loses_only_the_key_in_it() -> None:
+    one_use = "Zk3J9aQ2Lm7Xp4Vn8Rt6" + "Yb1Hc5Jd0FsE9wUiOp"
+    assert clean(f"GET /api/v1/auth/reset/{one_use} HTTP/1.1") == (
+        "GET /api/v1/auth/reset/<masked> HTTP/1.1"
+    )
+    for line in (
+        "open /_data/base/16384/2619/1234567890/pg_internal_9 ok",
+        "wrote /srv/predigol/backups/db/20261223T041755Z/1/2/3/4/5/6",
+    ):
+        assert clean(line) == line
+
+
+# --- the server's own secrets, by their value -----------------------------------------------------------------------------------------------
+
+UUID_SHAPED = "1b9d6bcd-bbfd-4b2d-9b5d-" + "ab8dfbbd4bed"  # the shape of one provider's keys
+LETTERS_ONLY = "QwErTyUiOpAsDfGhJkLzXcVb" + "NmQwErTyUiOpAsDf"  # no digit: it could be a long name
+SLASH_FIRST = "/UXrny2A0ksDJUa5Et4jsm/" + "zpO05XAIRaFOYIdLAfhM"
+PING_ID = "7c9e6679-7425-40de-944b-" + "e07fc1f90ae7"
+
+
+def _settings(folder: Path) -> str:
+    one, two, conf = folder / "predigol.env", folder / "app.env", folder / "rclone.conf"
+    one.write_text(
+        f"# EXAMPLE_KEY=not-a-value-of-anything\nPREDIGOL_DOMAIN=predigolai.example.org\nPITR_CIPHER_PASS='{SLASH_FIRST}'\n"
+        f"HC_PING_PITR=https://hc-ping.example.org/{PING_ID}\nSHORT_SECRET=abc123\nEMPTY_KEY=\n"
+    )
+    two.write_text(
+        f'EXA_API_KEY={UUID_SHAPED}\nFBI_X_TOKEN="{LETTERS_ONLY}"\n'
+        "FBI_DATABASE_URL=postgresql://fbi:" + "Un4-Clave-De-Base@postgres/fbi\n"
+    )
+    conf.write_text("[r2]\ntype = s3\nsecret_access_key = " + "abcdefghijkl0123\n")
+    return ":".join(map(str, (one, two, conf, folder / "not-there.env")))
+
+
+def test_the_secrets_of_the_server_are_known_by_their_value(tmp_path: Path) -> None:
+    known = mod.load_secrets(_settings(tmp_path))
+    for value in (UUID_SHAPED, LETTERS_ONLY, SLASH_FIRST, PING_ID, "Un4-Clave-De-Base", "abcdefghijkl0123"):
+        assert value in known, value
+    assert not [x for x in known if x in ("abc123", "predigolai.example.org", "not-a-value-of-anything")]
+    assert known == sorted(known, key=lambda x: (-len(x), x)), "the longest first: one may be inside another"
+    assert mod.load_secrets(str(tmp_path / "not-there.env")) == [], "whoever cannot read them has none"
+
+
+def test_a_secret_of_the_server_goes_whatever_its_shape(tmp_path: Path) -> None:
+    san = mod.Sanitizer(salt=SALT, secrets_here=mod.load_secrets(_settings(tmp_path)))
+    other = "550e8400-e29b-41d4-a716-446655440000"
+    assert san.line(f"401 Invalid API key: {UUID_SHAPED} (request {other})") == (
+        f"401 Invalid API key: <masked> (request {other})"
+    )
+    for value in (UUID_SHAPED, LETTERS_ONLY, SLASH_FIRST, PING_ID):
+        for line in (value, f"x{value}y {value}", f'{{"said": "{value}"}}'):
+            assert value not in san.line(line)
+    assert SLASH_FIRST[1:] not in san.line("q " + SLASH_FIRST.replace("/", "%2F") + " ok").replace("%2F", "/")
+    assert san.line('{"k": "' + SLASH_FIRST.replace("/", "\\/") + '"}') == '{"k": "<masked>"}'
+    # one that the cut of a long line would have left in half
+    long = "word " * ((mod.MAX_LINE - 10) // 5) + UUID_SHAPED
+    assert UUID_SHAPED[:12] not in san.line(long)
 
 
 def test_a_masked_line_still_says_what_happened() -> None:
@@ -295,10 +386,16 @@ def test_a_normal_line_of_the_servers_logs_is_not_touched() -> None:
 # --- the program --------------------------------------------------------------------------------------------------------------------------
 
 
-def _run(data: bytes, salt_file: Path) -> subprocess.CompletedProcess[bytes]:
-    env = {**os.environ, "PREDIGOL_DIAG_SALT_FILE": str(salt_file)}
+def _run(
+    data: bytes, salt_file: Path, *args: str, secret_files: str = ""
+) -> subprocess.CompletedProcess[bytes]:
+    env = {
+        **os.environ,
+        "PREDIGOL_DIAG_SALT_FILE": str(salt_file),
+        "PREDIGOL_DIAG_SECRET_FILES": secret_files,
+    }
     return subprocess.run(
-        [sys.executable, str(SCRIPT)],
+        [sys.executable, str(SCRIPT), *args],
         input=data,
         capture_output=True,
         env=env,
@@ -323,6 +420,33 @@ def test_as_a_program_it_filters_a_stream_and_makes_its_salt_once(tmp_path: Path
     assert again.stdout == first.stdout, "the same salt, the same words"
     other = _run(data, tmp_path / "other-salt")
     assert other.stdout != first.stdout, "another server, another words"
+
+
+def test_as_a_program_it_reads_the_secrets_of_the_server_by_itself(tmp_path: Path) -> None:
+    line = f"401 Invalid API key: {UUID_SHAPED}\n".encode()
+    known = _run(line, tmp_path / "salt", secret_files=_settings(tmp_path))
+    assert known.returncode == 0 and known.stdout == b"401 Invalid API key: <masked>\n"
+    # whoever cannot read the files (the account itself) gets the rules of shape, and no error
+    assert _run(line, tmp_path / "salt", secret_files=str(tmp_path / "no")).stdout == line
+
+
+def test_it_finds_a_secret_that_got_through_and_never_says_which(tmp_path: Path) -> None:
+    files, salt = _settings(tmp_path), tmp_path / "salt"
+    folder = tmp_path / "snapshots"
+    (folder / "logs").mkdir(parents=True)
+    (folder / "status.txt").write_text("predigol-api | running\n")
+    clean_folder = _run(b"", salt, "--find", str(folder), secret_files=files)
+    assert (clean_folder.returncode, clean_folder.stdout) == (0, b"none\n")
+    (folder / "logs" / "api.log").write_text(f"2026-12-23T12:00:00Z key {UUID_SHAPED}\n")
+    found = _run(b"", salt, "--find", str(folder), secret_files=files)
+    assert found.returncode == 1 and b"logs/api.log holds one" in found.stdout
+    assert UUID_SHAPED.encode() not in found.stdout + found.stderr
+    # it never says «none» because it did not know what to look for
+    for blind in (
+        _run(b"", salt, "--find", str(folder), secret_files=""),
+        _run(b"", salt, "--find", str(tmp_path / "no-such-folder"), secret_files=files),
+    ):
+        assert blind.returncode == 2 and b"no secrets to look for, or no such folder" in blind.stderr
 
 
 def test_as_a_program_it_survives_bytes_that_are_not_utf8_and_empty_input(tmp_path: Path) -> None:

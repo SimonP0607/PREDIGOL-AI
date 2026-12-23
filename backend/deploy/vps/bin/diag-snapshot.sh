@@ -21,7 +21,7 @@
 #
 # One run at a time (a lock); each section is written to a temporary file and moved into place, so the reader never sees half a file; a section that could not be
 # made keeps its previous content under one line that says so (and how old it is: the reader sees that too). Exit 0 always, unless the folders cannot be made.
-# Environment (tests): PREDIGOL_DIAG_DIR, PREDIGOL_DIAG_GROUP, PREDIGOL_DIAG_SANITIZE, ACCESS_LOG, RELEASES, DIAG_KEYS, SNAP_NOW (epoch).
+# Environment (tests): PREDIGOL_DIAG_DIR, PREDIGOL_DIAG_GROUP, PREDIGOL_DIAG_SANITIZE, PREDIGOL_DIAG_SECRET_FILES, ACCESS_LOG, RELEASES, DIAG_KEYS, SNAP_NOW (epoch).
 set -Eeuo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
 # shellcheck source=bin/lib.sh
