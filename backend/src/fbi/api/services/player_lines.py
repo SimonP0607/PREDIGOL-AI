@@ -49,7 +49,8 @@ def _let_in(rows: Sequence[Mapping[str, Any]], score: tuple[int, int] | None) ->
         keepers = [r for r in mine if ps.keeps_goal(r["position_played"])]
         for r in keepers:
             out[int(r["provider_player_id"])] = ps.let_in(score[rival] if score else None, minutes=int(r["minutes"]), keepers=len(keepers),
-                                                          longest=max(int(x["minutes"]) for x in mine))
+                                                          longest=max(int(x["minutes"]) for x in mine), started=not r["substitute"],
+                                                          sent_off=(r["red_cards"] or 0) > 0)
     return out
 
 

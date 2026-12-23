@@ -1,0 +1,26 @@
+[Unit]
+Description=PrediGol: one question about the measurements of the diagnostic account
+# not Requires: a question asked while Docker is down would leave the socket failed, and closed until somebody started it again
+After=docker.service
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/local/bin/predigol-diag-measure serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+SyslogIdentifier=predigol-diag-measure
+# As root, because only root may ask Docker for a container; it does nothing else, and these take the rest away from it.
+CapabilityBoundingSet=CAP_CHOWN
+NoNewPrivileges=yes
+ProtectSystem=strict
+StateDirectory=predigol-diag-measure
+StateDirectoryMode=0750
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=384M
+Nice=10
+# It stays with what it started until it ends: 120 minutes at most, and some to collect it.
+RuntimeMaxSec=8400

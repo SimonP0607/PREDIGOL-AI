@@ -98,8 +98,9 @@ notify_ok() {
     curl -fsS -m 15 -o /dev/null -K - --data-urlencode "chat_id=${chat}" \
       --data-urlencode "text=PrediGol ($(hostname)): $*" || { log "notify: Telegram did not answer"; return 1; }
 }
-# As before: a message to the owner's Telegram when one is configured. Never fails the caller.
-notify() { notify_ok "$@" || true; }
+# For whoever says it once and does not come back to it (a copy that failed, the weekly summary): when Telegram does not answer, it is tried twice more,
+# after 10 and 30 seconds. The alerts of alerts_lib.sh use notify_ok: they come back on their own every five minutes. Never fails the caller.
+notify() { notify_ok "$@" || (( $? == 2 )) || { sleep 10; notify_ok "$@"; } || { sleep 30; notify_ok "$@"; } || true; }
 # Which bot notify_ok would use, for the scripts that tell the owner about it (alert-test.sh, alert-drill.sh): "server" (PREDIGOL_ALERT_* in predigol.env), "app"
 # (FBI_TELEGRAM_* in app.env) or nothing at all. The same two tests as notify_ok, in the same order; tests/vps_shell/test_notify.sh keeps the two in step.
 alert_channel() {

@@ -39,6 +39,8 @@ def test_otherwise_it_is_not_measured_and_never_a_zero() -> None:
     assert ps.let_in(None, minutes=90, keepers=1, longest=90) is None, "no score stored"
     assert ps.let_in(3, minutes=60, keepers=2, longest=90) is None, "two shared the goal"
     assert ps.let_in(3, minutes=70, keepers=1, longest=90) is None, "sent off with no changes left"
+    assert ps.let_in(3, minutes=90, keepers=1, longest=90, sent_off=True) is None, "sent off in added time"
+    assert ps.let_in(3, minutes=90, keepers=1, longest=90, started=False) is None, "he came on: the sheet of the first one has no minutes"
 
 
 def test_the_rule_of_the_zero_leaves_them_out_only_for_who_kept_goal() -> None:
@@ -76,6 +78,11 @@ def test_it_is_not_measured_when_two_shared_the_goal_or_without_a_score() -> Non
     shared = svc.figures_of(row(minutes=60), None, True, FIRST, svc.Goal(keepers=2, longest=90))
     assert shared["goals_conceded"] is None and shared["saves"] == 0, "the rest of his sheet reads as before"
     assert svc.figures_of(row(home=None, away=None), None, True, FIRST, ALONE)["goals_conceded"] is None
+
+
+def test_it_is_not_measured_either_for_who_came_on_or_was_sent_off() -> None:
+    for goal in (svc.Goal(1, 90, started=False), svc.Goal(1, 90, sent_off=True)):
+        assert svc.figures_of(row(), None, True, FIRST, goal)["goals_conceded"] is None
 
 
 def test_a_man_who_did_not_keep_goal_reads_as_before() -> None:
@@ -125,6 +132,11 @@ def test_one_goalkeeper_with_the_number_does_not_make_the_other_a_zero() -> None
 def test_two_goalkeepers_share_the_goal_and_the_card_says_nothing() -> None:
     got = read(man(1, position="G", minutes=60), man(2, position="G", minutes=30), man(3))
     assert got[1].goals_conceded is None and got[2].goals_conceded is None
+
+
+def test_who_came_on_or_was_sent_off_has_no_goals_in_his_card() -> None:
+    got = read(man(1, position="G", substitute=True), man(2), man(3, "away", position="G", red_cards=1), man(4, "away"))
+    assert got[1].goals_conceded is None and got[3].goals_conceded is None
 
 
 def test_without_a_score_the_card_says_nothing() -> None:

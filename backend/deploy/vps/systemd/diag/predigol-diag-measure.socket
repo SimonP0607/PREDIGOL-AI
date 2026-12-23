@@ -1,0 +1,16 @@
+[Unit]
+Description=PrediGol: where the diagnostic account leaves its measurements (SEG-033)
+
+[Socket]
+# Only the account may open it; what it may ask is what bin/diag-measure takes, word by word.
+ListenStream=/run/predigol-diag-measure/ask
+DirectoryMode=0755
+SocketUser=root
+SocketGroup=predigol-diag
+SocketMode=0660
+Accept=yes
+MaxConnections=12
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

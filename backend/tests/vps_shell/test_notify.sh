@@ -16,16 +16,18 @@ cat > "$T/bin/curl" <<'FAKE'
 # records the command line and what arrives on stdin (the -K - config)
 printf '%s\n' "$*" >> "$FAKE_DIR/argv"
 cat > "$FAKE_DIR/stdin"
+if [[ -n "${FAKE_CURL_FAILS:-}" ]]; then (( $(wc -l < "$FAKE_DIR/argv") > FAKE_CURL_FAILS )) || exit 7; fi   # the first ones find nobody
 exit "${FAKE_CURL_RC:-0}"
 FAKE
 chmod +x "$T/bin/curl"
 export FAKE_DIR=$T PATH="$T/bin:$PATH"
 
 log() { echo "LOG $*" >> "$T/log"; }
+sleep() { echo "$1" >> "$T/slept"; }   # nobody waits here
 # the two functions under test, cut out of the patched lib.sh
 eval "$(sed -n '/^notify_ok() {/,/^notify() /p' "$LIB")"
 
-reset() { rm -f "$T/argv" "$T/stdin" "$T/log"; unset PREDIGOL_ALERT_BOT_TOKEN PREDIGOL_ALERT_CHAT_ID FBI_TELEGRAM_BOT_TOKEN FBI_TELEGRAM_CHAT_ID; export FAKE_CURL_RC=0; }
+reset() { rm -f "$T/argv" "$T/stdin" "$T/log" "$T/slept"; unset FAKE_CURL_FAILS PREDIGOL_ALERT_BOT_TOKEN PREDIGOL_ALERT_CHAT_ID FBI_TELEGRAM_BOT_TOKEN FBI_TELEGRAM_CHAT_ID; export FAKE_CURL_RC=0; }
 
 # 1. no channel
 reset; notify_ok "hola"; eq "$?" 2 "1 notify_ok returns 2 without a channel"
@@ -63,7 +65,23 @@ reset; export PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 PREDIGOL_ALERT_CHAT_ID=777 FA
 notify_ok "m"; eq "$?" 1 "5 notify_ok returns 1 when curl fails"
 grep -q 'did not answer' "$T/log" && ok "5 the failure is logged" || no "5 no log line"
 grep -q 'ALERTTOKEN9' "$T/log" && no "5 TOKEN IN THE LOG" || ok "5 the log has no token"
+reset; export PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 PREDIGOL_ALERT_CHAT_ID=777 FAKE_CURL_RC=22
 notify "m"; eq "$?" 0 "5 notify never fails its caller"
+eq "$(wc -l < "$T/argv")" 3 "5 and gives up after the third try"
+said() { echo "$(wc -l < "$T/argv") try/tries, waited $(cat "$T/slept" 2> /dev/null | tr '\n' ' ')"; }
+for fails in 0 1 2; do
+  reset; export PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 PREDIGOL_ALERT_CHAT_ID=777 FAKE_CURL_FAILS=$fails
+  notify "la copia FALLÓ"; eq "$?" 0 "5 notify with $fails silence(s) returns 0"
+  case "$fails" in 0) want="1 try/tries, waited " ;; 1) want="2 try/tries, waited 10 " ;; 2) want="3 try/tries, waited 10 30 " ;; esac
+  eq "$(said)" "$want" "5 a message said once goes out after $fails silence(s), and once"
+done
+reset; export PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 PREDIGOL_ALERT_CHAT_ID=777 FAKE_CURL_FAILS=1
+notify_ok "m"; eq "$? $(said)" "1 1 try/tries, waited " "5 notify_ok does not wait: whoever uses it comes back on its own"
+reset; notify "m"; [[ ! -e "$T/argv" && ! -e "$T/slept" ]] && ok "5 without a channel nobody waits" || no "5 without a channel: $(said)"
+# a caller with errexit and an ERR trap (backup.sh) goes on after a message that nobody took
+out=$(FAKE_CURL_RC=7 PREDIGOL_ALERT_BOT_TOKEN=x PREDIGOL_ALERT_CHAT_ID=1 bash -c "set -Eeuo pipefail; trap 'echo TRAP' ERR; log() { :; }; sleep() { :; }
+$(sed -n '/^notify_ok() {/,/^notify() /p' "$LIB")
+notify m; echo went on" 2>&1); eq "$out" "went on" "5 under errexit and an ERR trap, notify stops nothing and trips nothing"
 
 # 6. alert_channel names the bot notify_ok uses. alert-test.sh and alert-drill.sh tell the owner "through the server's bot" with it, so the two tests of the same
 #    variables must never disagree: every combination of the four variables is run through both, and the token that reached curl says which bot really took it.
