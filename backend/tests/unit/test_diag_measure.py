@@ -159,6 +159,17 @@ def test_of_the_settings_only_the_plain_words_go(dm: ModuleType, monkeypatch: py
     assert dm.plain_settings(env) == plain | dict.fromkeys(keys, "not-here")
 
 
+def test_root_reads_the_plain_words_for_the_snapshot_of_the_settings(dm: ModuleType, server: Path) -> None:
+    """`settings` (bin/diag-snapshot.sh): what is a plain word, a line each; not even that a key exists, and nothing at all when the worker does not answer."""
+    env = ["FBI_NEWS_FEED=1", "FBI_AI_MODE=shadow", f"FBI_AI_KEY={SECRET}", f"FBI_ODD={SECRET}", "FBI_OWNER_EMAIL=name", "PATH=/usr/bin"]
+    (server / "docker" / "env").write_text(json.dumps(env))
+    done = subprocess.run([sys.executable, "-I", str(SCRIPT), "settings"], capture_output=True, text=True, timeout=30, check=False)
+    assert (done.returncode, done.stdout) == (0, "FBI_AI_MODE=shadow\nFBI_NEWS_FEED=1\n"), done.stderr
+    (server / "docker" / "env").unlink()
+    done = subprocess.run([sys.executable, "-I", str(SCRIPT), "settings"], capture_output=True, text=True, timeout=30, check=False)
+    assert done.returncode == 1 and done.stdout == ""
+
+
 # --- both sides, for real -----------------------------------------------------------------------------------------------------------------
 
 Ask = Callable[..., tuple[int, str, str]]

@@ -463,7 +463,10 @@ bien, un guion que mide algo. Esta cuenta mira y nada más. No tiene `sudo`, ni 
 ```
 ssh predigol-diag status                                   contenedores, reinicios, memoria, unidades y temporizadores
 ssh predigol-diag deploys                                  el despliegue que corre ahora y los últimos
+ssh predigol-diag deploys f7a7042                          uno de los ocho últimos, paso a paso: lo que escribió la cadena y cada uno de sus guiones
+ssh predigol-diag config                                   qué ajustes hay, y el valor de los que son una palabra o un número, como los tiene el worker
 ssh predigol-diag logs api --since 90m --grep ERROR        el registro de un servicio, saneado
+ssh predigol-diag logs kit --since 24h                     lo que escribieron las copias, la PITR y el mantenimiento
 ssh predigol-diag 'db "SELECT count(*) FROM core.fixtures"'   una consulta de lectura
 ssh predigol-diag db < consulta.sql                        la misma orden con la consulta en un fichero, en las líneas que haga falta
 tar -cz FICHEROS | ssh predigol-diag measure run - medir.py   un guion propio, al lado de producción (abajo)

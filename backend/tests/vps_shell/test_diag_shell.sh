@@ -109,6 +109,17 @@ for v in status health versions disk backups alerts incidents deploys config acc
   has "$JOURNAL" "ALLOWED verb=$v" "$v: logged as allowed"
 done
 run "status"; has "$OUT" "3 min old" "status: how old the snapshot is"
+mkdir -p "$SNAP/deploys"
+for r in 20261223T0930Z-auto-52cefb1 20261223T1319Z-auto-b860e22 20261223T1453Z-auto-b860e22 20261123T1000Z-f7-measure; do echo "steps of $r" > "$SNAP/deploys/$r.txt"; done
+run "deploys 20261223T1319Z-auto-b860e22"; eq "$RC" 0 "deploys NAME: exit 0"; has "$OUT" "steps of 20261223T1319Z-auto-b860e22" "deploys NAME: that release"; has "$OUT" "# snapshot deploys/20261223T1319Z-auto-b860e22.txt, 0 min old" "deploys NAME: and how old it is"
+has "$JOURNAL" "ALLOWED verb=deploys 20261223T1319Z-auto-b860e22" "deploys NAME: logged"
+for q in 52cefb1 52cefb1a2b3c 52cefb1a2b3c4d5e6f708192a3b4c5d6e7f80910; do run "deploys $q"; has "$OUT" "steps of 20261223T0930Z-auto-52cefb1" "deploys COMMIT of ${#q} letters: the release that carries it"; done
+run "deploys b860e22"; has "$OUT" "steps of 20261223T1453Z-auto-b860e22" "deploys COMMIT, with two releases of it: the newest"
+run "deploys 20261123T1000Z-f7-measure"; has "$OUT" "steps of 20261123T1000Z-f7-measure" "deploys NAME: also one that does not end in a commit"
+for q in 1234567 52cefb0 auto-52cefb1 measure-of-something; do run "deploys $q"; eq "$RC" 1 "deploys $q: exit 1"; has "$ERR" "no such release" "deploys $q: it says so"; eq "$OUT" "" "deploys $q: and shows nothing"; done
+for q in 52c "52cefb1 b860e22" "-la" "*" "."; do run "deploys $q"; if [[ "$q" == "*" ]]; then eq "$RC" 2 "deploys $q: refused"; else eq "$RC" 64 "deploys $q: usage error"; fi; done
+for q in ../status /etc/passwd deploys/../../pgpass 20261223T1319Z..b860e22; do rejected "deploys $q" path_in_argument "deploys $q"; done
+rm -rf "$SNAP/deploys"; run "deploys 52cefb1"; eq "$RC" 1 "deploys COMMIT before the first snapshot: exit 1"; has "$ERR" "no such release" "deploys COMMIT before the first snapshot: it says so"
 rm -f "$SNAP/disk.txt"
 run "disk"; eq "$RC" 1 "a missing snapshot: exit 1"; has "$ERR" "no snapshot yet" "a missing snapshot: says so"
 run "status now"; eq "$RC" 64 "status with an argument: usage error"
@@ -120,7 +131,7 @@ run "alerts"; n=$(wc -l < "$T/out"); eq "$n" 3001 "a snapshot is cut at 3000 lin
 # ---- 3. logs
 mk_line() { printf '%s %s\n' "$(date -u -d "@$((NOW - $1))" +%Y-%m-%dT%H:%M:%S.123456789Z)" "$2"; }
 { mk_line 100000 "ancient line"; mk_line 7200 "two hours ago ERROR old"; mk_line 3000 "50 minutes ago ERROR a.c"; mk_line 2900 "50 minutes ago abc fine"; mk_line 600 "ten minutes ago ok"; mk_line 60 "a minute ago ERROR last"; } > "$SNAP/logs/api.log"
-for s in postgres worker web caddy access; do mk_line 60 "$s says hello" > "$SNAP/logs/$s.log"; done
+for s in postgres worker web caddy access kit; do mk_line 60 "$s says hello" > "$SNAP/logs/$s.log"; done
 run "logs api"
 eq "$RC" 0 "logs api: exit 0"; has "$OUT" "last" "logs: the newest line"; has "$OUT" "50 minutes ago" "logs: the default is 60 minutes"; lacks "$OUT" "two hours ago" "logs: older than the default is left out"
 run "logs api --since 3h"; has "$OUT" "two hours ago" "logs --since 3h reaches back"; lacks "$OUT" "ancient" "logs --since 3h leaves out the older"
@@ -142,6 +153,7 @@ usage_err "logs api --lines x" "logs --lines x"
 usage_err "logs api --follow" "logs --follow"
 usage_err "logs api --grep two words" "logs --grep with two words"
 usage_err "logs api --grep" "logs --grep without a value"
+run "logs kit"; eq "$RC" 0 "logs kit: exit 0"; has "$OUT" "kit says hello" "logs kit: what the units of the kit wrote"
 rm -f "$SNAP/logs/web.log"; run "logs web"; eq "$RC" 1 "logs of a service with no snapshot yet: exit 1"
 
 # ---- 4. everything else is refused, logged, and not run

@@ -14,7 +14,7 @@ lacks() { case "$1" in *"$2"*) no "$3: '$2' is there: ${1:0:300}" ;; *) ok "$3" 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 KITDIR=$T/repo/deploy/vps; BIN=$KITDIR/bin; OPS=$T/ops; STATE=$T/data/state; DATA=$T/data; FAKE=$T/docker; FB=$T/fakebin
 mkdir -p "$BIN" "$STATE" "$DATA/backups/db" "$DATA/caddy/data" "$FAKE" "$FB" "$T/etc"
-cp "$SRC/diag-snapshot.sh" "$BIN/diag-snapshot.sh"; cp "$SRC/diag-sanitize" "$BIN/diag-sanitize"; chmod +x "$BIN/diag-snapshot.sh" "$BIN/diag-sanitize"
+cp "$SRC/diag-snapshot.sh" "$SRC/diag-sanitize" "$SRC/diag-measure" "$BIN/"; chmod +x "$BIN/diag-snapshot.sh" "$BIN/diag-sanitize" "$BIN/diag-measure"
 sed -i 's|^LOG_MAX_BYTES=.*|LOG_MAX_BYTES=${TEST_LOG_MAX_BYTES:-20971520}|' "$BIN/diag-snapshot.sh"   # the one limit a test needs to make small
 
 cat > "$BIN/lib.sh" <<LIB
@@ -35,7 +35,7 @@ d=$FAKE_DOCKER_DIR
 [[ -n "${FAKE_DOCKER_SLEEP:-}" ]] && sleep "$FAKE_DOCKER_SLEEP"
 case "$1" in
   ps) if [[ " $* " == *"{{.Names}} {{.Image}}"* ]]; then cat "$d/ps-images.txt"; else cat "$d/ps.txt"; fi ;;
-  inspect) name=${!#}; if [[ -r "$d/inspect.$name" ]]; then cat "$d/inspect.$name"; else echo "Error: No such object: $name" >&2; exit 1; fi ;;
+  inspect) name=${!#}; [[ "$*" != *".Config.Env"* ]] || name=env; if [[ -r "$d/inspect.$name" ]]; then cat "$d/inspect.$name"; else echo "Error: No such object: $name" >&2; exit 1; fi ;;
   logs)
     name=${!#}; since=""; prev=""
     for a in "$@"; do [[ "$prev" == --since ]] && since=$a; prev=$a; done
@@ -61,6 +61,7 @@ SYS
 cat > "$FB/journalctl" <<'JC'
 #!/usr/bin/env bash
 case "$*" in
+  *"-u predigol-*"*) echo run >> "$FAKE_DOCKER_DIR/journal.calls"; cat "$FAKE_DOCKER_DIR/journal.json" 2> /dev/null ;;
   *predigol-diag-shell*) printf '%s\n' "from=1.2.3.4 REJECTED reason=unknown_command cmd=bash" "from=1.2.3.4 ALLOWED verb=status" "from=1.2.3.4 REJECTED reason=too_long cmd=x" ;;
   *) echo "Archived and active journals take up 120.0M in the file system." ;;
 esac
@@ -115,6 +116,8 @@ printf 'EXA_API_KEY=%s\nFBI_X_TOKEN=%s\n' "$UUID_SHAPED" "$SLASH_FIRST" >> "$T/e
 export PREDIGOL_DIAG_SECRET_FILES="$T/etc/predigol.env:$T/etc/app.env"
 sed -i "s|/etc/predigol/predigol.env|$T/etc/predigol.env|; s|/etc/predigol/app.env|$T/etc/app.env|" "$BIN/diag-snapshot.sh"
 
+printf '{"image": "sha256:abc", "env": ["FBI_NEWS_FEED=1", "FBI_AI_MODE=shadow", "FBI_X_TOKEN=%s", "FBI_ODD=%s", "FBI_OWNER_EMAIL=name", "PATH=/usr/bin"]}\n' word "$UUID_SHAPED" > "$FAKE/inspect.env"
+
 NOW=$(date -u -d '2026-10-26 23:55:00' +%s)
 run() { SNAP_NOW=$NOW "$BIN/diag-snapshot.sh" "$@" > "$T/out" 2> "$T/err"; RC=$?; }
 snap() { cat "$OPS/snapshots/$1" 2> /dev/null; }
@@ -150,6 +153,35 @@ has "$D" "20261026T2030Z-auto-aaa1111: deployed; smoke=0" "deploys: how each rel
 has "$D" "20261026T2200Z-auto-bbb2222: no status yet" "deploys: the one that runs now says so"
 has "$D" "step_backup.sh of <email>" "deploys: the last lines of the newest one, sanitized"
 eq "$(grep -n 'auto-' <<< "$D" | head -1 | grep -c bbb2222)" 1 "deploys: the newest first"
+has "$D" "one of the last 8, step by step: deploys NAME, or deploys COMMIT" "deploys: how to see one"
+
+# each of the last releases in its own file, step by step
+R=$T/releases/20261026T2200Z-auto-bbb2222; OLD=$T/releases/20261026T2030Z-auto-aaa1111
+eq "$(stat -c %a "$OPS/snapshots/deploys")" 2750 "releases: their folder is 2750"; eq "$(stat -c %a "$OPS/snapshots/deploys/20261026T2200Z-auto-bbb2222.txt")" 640 "releases: 0640"
+{ echo "NOT OK: the disk is short"; seq -f 'OK: check %g' 1 60; echo "OK: the last check of ana.perez@example.org"; } > "$R/precheck.log"
+{ echo "NOT OK: nobody asked for it"; seq -f 'line %g of the build' 1 400; } > "$R/deploy.log"
+printf 'started\n%s\n' "$(printf 'x%.0s' $(seq 1 900))" > "$R/restore.log"; : > "$R/smoke.log"; echo "echo CANARY_a_script" > "$R/step_deploy.sh"
+run; X=$(snap deploys/20261026T2200Z-auto-bbb2222.txt)
+has "$X" "# release 20261026T2200Z-auto-bbb2222, written 2026-10-26T23:55:00Z"$'\n'"status: none yet" "release: which one, and that it has not ended"
+has "$X" "== chain.log: 1 lines, the last one at " "release: how long each one is, and when it was last written"; has "$X" "step_backup.sh of <email>" "release: what the chain wrote, sanitized"
+has "$X" $'the end of it\n  NOT OK: the disk is short\n  OK: check 22\n' "release: of a step, first what is NOT OK, and then its last forty lines"
+has "$X" "OK: the last check of <email>" "release: ... to the end, sanitized"; lacks "$X" "OK: check 21"$'\n' "release: ... and not the rest"
+has "$X" $'NOT OK: nobody asked for it\n  line 281 of the build\n' "release: of the deploy itself, its last 120"
+eq "$(awk '{ if (length > n) n = length } END { print n }' <<< "$X")" 302 "release: a line is cut at 300 characters"
+lacks "$X" "smoke.log" "release: a step that wrote nothing is not there"; lacks "$X" "CANARY_a_script" "release: nor the scripts, only what they wrote"
+has "$(snap deploys/20261026T2030Z-auto-aaa1111.txt)" "status: deployed; smoke=0 roles=0 verify=0" "release: how one that has ended did"
+# again while it moves, and not when it does not
+echo "deployed; smoke=0 CHANGED" > "$OLD/chain.status"; touch -d '3 hours ago' "$OLD"/*; echo "a new step" >> "$R/chain.log"; run
+lacks "$(snap deploys/20261026T2030Z-auto-aaa1111.txt)" "CHANGED" "release: one that has not moved in two hours is not written again"; has "$(snap deploys/20261026T2200Z-auto-bbb2222.txt)" "a new step" "release: one that moves is"
+touch "$OLD/chain.status"; run; has "$(snap deploys/20261026T2030Z-auto-aaa1111.txt)" "CHANGED" "release: and the other too when it moves"
+# only the last eight, and only folders with a name that can be asked for
+mkdir "$T/releases/with a space"; echo "a file" > "$T/releases/notes.txt"
+for i in 1 2 3 4 5 6 7; do mkdir "$T/releases/20261027T0${i}00Z-auto-ccc000$i"; echo ok > "$T/releases/20261027T0${i}00Z-auto-ccc000$i/chain.log"; touch -d "2026-10-27 0$i:00" "$T/releases/20261027T0${i}00Z-auto-ccc000$i"; done
+touch -d '2026-10-25 21:00' "$T/releases/with a space" "$T/releases/notes.txt"; touch -d '2026-10-26 21:00' "$OLD"; touch -d '2026-10-26 22:00' "$R"; run
+eq "$(ls "$OPS/snapshots/deploys" | wc -l) $(ls "$OPS/snapshots/deploys" | head -n 1)" "8 20261026T2200Z-auto-bbb2222.txt" "release: only the last eight are kept"
+rm -rf "$T"/releases/20261027T0[2-7]*; run; eq "$(ls "$OPS/snapshots/deploys" | tr '\n' ' ')" "20261026T2030Z-auto-aaa1111.txt 20261026T2200Z-auto-bbb2222.txt 20261027T0100Z-auto-ccc0001.txt " "release: a file or a folder with a strange name is not one, and what is gone goes"
+rm -rf "$T/releases/with a space" "$T/releases/notes.txt" "$T"/releases/20261027T01*; run
+
 A=$(snap alerts.txt)
 has "$A" "open alerts: 1" "alerts: the count"
 has "$A" "web.health | SEV2 | 2026-10-26T22:00:00Z | INC-2026-007" "alerts: the line"
@@ -168,6 +200,8 @@ has "$C" "PITR_S3_BUCKET=EMPTY" "config: a setting without one is EMPTY"
 has "$C" "FBI_SENTRY_DSN=EMPTY" "config: app.env too"
 has "$C" "Nothing differs from it now" "config: the baseline's own answer"
 lacks "$C" "# a comment" "config: comments are not settings"
+has "$C" $'as the worker runs with them (a change in app.env reaches it when it starts again)\n  FBI_AI_MODE=shadow\n  FBI_NEWS_FEED=1\n\n' "config: what is on and what is off, with its value; and of the others not even the name"
+mv "$FAKE/inspect.env" "$FAKE/away"; run --only config; has "$(snap config.txt)" "(the worker did not answer)" "config: without the worker it says so"; has "$(snap config.txt)" "FBI_SENTRY_DSN=EMPTY" "config: ... and the names are there"; mv "$FAKE/away" "$FAKE/inspect.env"
 all=$(cat "$OPS/snapshots"/*.txt "$OPS/snapshots/logs"/* 2> /dev/null)
 lacks "$all" "CANARY" "NO snapshot holds a value of an env file"
 lacks "$all" "AAFh3kJ9" "NO snapshot holds a token"
@@ -254,6 +288,32 @@ cat "$T/filler" >> "$FAKE/logs.predigol-api"
 TEST_LOG_MAX_BYTES=2000 run
 [[ $(stat -c %s "$OPS/snapshots/logs/api.log") -le 2000 ]] && ok "trim: a file over the limit is cut under it ($(stat -c %s "$OPS/snapshots/logs/api.log") bytes)" || no "trim: still $(stat -c %s "$OPS/snapshots/logs/api.log") bytes"
 [[ $(head -c 4 "$OPS/snapshots/logs/api.log") == 2026 ]] && ok "trim: ... and it starts at a whole line" || no "trim: starts in the middle of a line"
+
+# what the units of the kit wrote: neither the routine of the health check, nor what systemd says when all goes well, nor the account's own units
+entry() { jq -nc --arg at "$1" --arg priority "$2" --arg own "$3" --arg about "$4" --arg text "$5" '{__REALTIME_TIMESTAMP: $at, PRIORITY: $priority, _SYSTEMD_UNIT: $own, MESSAGE: $text} + (if $about == "" then {} else {UNIT: $about} end)'; }
+u=$(date -u -d '2026-10-26 23:40:00' +%s)
+{
+  entry "${u}100000" 6 init.scope predigol-backup.service "Starting predigol-backup.service"
+  entry "${u}200000" 6 predigol-backup.service "" "2026-10-26T23:40:00Z backup: 61 GB to ana.perez@example.org"
+  entry "${u}300000" 6 predigol-health.service "" "health: ok, the same as every minute"
+  entry "${u}400000" 4 init.scope predigol-pitr.service "predigol-pitr.service: Failed with result 'exit-code'."
+  entry "${u}500000" 3 init.scope predigol-diag-snapshot.service "predigol-diag-snapshot.service: nobody asked"
+  entry "${u}600000" 6 predigol-maint.service "" $'two\nlines, and password=hunter2secret'
+  echo '{"__REALTIME_TIMESTAMP":"'"${u}700000"'","PRIORITY":"6","_SYSTEMD_UNIT":"predigol-maint.service","MESSAGE":null}'
+  echo 'torn {"MESS'
+} > "$FAKE/journal.json"
+rm -f "$OPS/private/cursors/kit" "$OPS/snapshots/logs/kit.log"
+run --only logs
+K=$(cat "$OPS/snapshots/logs/kit.log" 2> /dev/null)
+eq "$K" "2026-10-26T23:40:00Z predigol-backup: 2026-10-26T23:40:00Z backup: 61 GB to <email>
+2026-10-26T23:40:00Z predigol-pitr: predigol-pitr.service: Failed with result 'exit-code'.
+2026-10-26T23:40:00Z predigol-maint: two lines, and password=<masked>
+2026-10-26T23:40:00Z predigol-maint: (not text, or too long)" "kit: what its units wrote and what systemd says when one fails; sanitized, a line each"
+eq "$(cat "$OPS/private/cursors/kit")" "${u}700000" "kit: the cursor is the journal's own time of the last line"
+run --only logs; eq "$(wc -l < "$OPS/snapshots/logs/kit.log")" 4 "kit: a second run adds nothing"
+entry "$((u + 5))000001" 6 predigol-backup.service "" "backup: done" >> "$FAKE/journal.json"; run --only logs; eq "$(tail -n 1 "$OPS/snapshots/logs/kit.log")" "2026-10-26T23:40:05Z predigol-backup: backup: done" "kit: a new line is added"
+run --full; : > "$FAKE/journal.calls"; run; run; eq "$(wc -l < "$FAKE/journal.calls")" 0 "kit: a quick run does not read the journal (it takes a second or two)"
+run --full; eq "$(wc -l < "$FAKE/journal.calls")" 1 "kit: a full one does"
 
 # a sanitizer that fails on the logs: the cursor does not move, nothing is added
 cp "$BIN/diag-sanitize" "$T/diag-sanitize.good"; printf '#!/bin/sh\ncat > /dev/null\nexit 3\n' > "$BIN/diag-sanitize"

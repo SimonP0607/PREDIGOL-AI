@@ -23,6 +23,8 @@ container, by nobody in particular. What comes out has been through diag-sanitiz
     out JOB [--tail N]                             what a measurement printed, also while it runs
     stop JOB | rm NAME                             end one now | throw a folder away
 
+`settings`, for root alone (bin/diag-snapshot.sh asks it), prints the same plain words that a script would find.
+
 Python 3 standard library only. This file is installed as a COPY by `predigolctl diag on`, as the account's other programs are.
 """
 
@@ -88,6 +90,7 @@ PLAIN_VALUE = re.compile(
     r"[a-z]{1,14}(?:[_,-][a-z0-9]{1,14}){0,7}|[0-9]{1,5}(?:\.[0-9]{1,6})?"
 )
 KEY_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS")
+NOT_HERE = "not-here"  # what a script finds in the place of a key
 
 # What runs inside the container: it opens the folder there (as that nobody, in memory) and becomes the script.
 START = """import os, sys, tarfile
@@ -329,6 +332,15 @@ def folder_from(body: IO[bytes]) -> Iterator[Path]:
         new.unlink(missing_ok=True)
 
 
+def production() -> tuple[str, list[str]]:
+    """The image the worker runs, and its settings."""
+    seen = docker("inspect", "--format", '{"image": {{json .Image}}, "env": {{json .Config.Env}}}', "predigol-worker")
+    if seen.returncode != 0:
+        raise FailedError("production's image is not known: predigol-worker does not answer")
+    now = json.loads(seen.stdout)
+    return now["image"], now["env"]
+
+
 def plain_settings(env: list[str]) -> dict[str, str]:
     """Of production's settings, the plain words: what is on, what is off, a number. Of a key, only that there is one."""
     pairs = dict(x.split("=", 1) for x in env if x.startswith("FBI_") and "=" in x)
@@ -336,7 +348,7 @@ def plain_settings(env: list[str]) -> dict[str, str]:
     # and the last word is the sanitizer's, which knows each secret by its value: what it would touch does not go
     looked = sanitized(input="".join(f"{v}\n" for v in plain.values()).encode(), stdout=subprocess.PIPE).decode().splitlines()
     plain = {k: v for (k, v), seen in zip(plain.items(), looked, strict=True) if v == seen}
-    return plain | {k: "not-here" for k in pairs if KEY_NAME.search(k)}
+    return plain | dict.fromkeys(filter(KEY_NAME.search, pairs), NOT_HERE)
 
 
 def container_of(job: str, folder: Path, asked: Question, image: str, settings: dict[str, str]) -> list[str]:
@@ -384,11 +396,8 @@ def begin(asked: Question, came: Path | None) -> str:
         came.replace(folder)
     elif not folder.is_file():
         raise FailedError(f"there is no folder {asked.name}: tar -cz FILES | ssh ... measure put {asked.name}")
-    seen = docker("inspect", "--format", '{"image": {{json .Image}}, "env": {{json .Config.Env}}}', "predigol-worker")
-    if seen.returncode != 0:
-        raise FailedError("production's image is not known: predigol-worker does not answer")
-    production = json.loads(seen.stdout)
-    order = container_of(job, folder, asked, production["image"], plain_settings(production["env"]))
+    image, env = production()
+    order = container_of(job, folder, asked, image, plain_settings(env))
     try:
         made = docker(*order, timeout=120)
         why = (made.stderr.strip()[:300] or "it does not say why") if made.returncode else ""
@@ -400,7 +409,7 @@ def begin(asked: Question, came: Path | None) -> str:
             folder.unlink(missing_ok=True)
         say(f"measure: docker did not start job={job}: {why}")
         raise FailedError("docker did not start it (the journal of the server says why)")
-    write_note(job, {"file": asked.file, "words": list(asked.words), "minutes": asked.minutes, "image": production["image"][7:19]})
+    write_note(job, {"file": asked.file, "words": list(asked.words), "minutes": asked.minutes, "image": image[7:19]})
     say(f"measure: started job={job} file={asked.file} words={json.dumps(asked.words)} minutes={asked.minutes}")
     return job
 
@@ -552,6 +561,16 @@ def serve() -> int:
     return 0
 
 
+def settings() -> int:
+    try:
+        plain = plain_settings(production()[1])
+    except (FailedError, ValueError, OSError, subprocess.SubprocessError) as exc:
+        say(f"measure: settings: {exc}")
+        return 1
+    print("\n".join(f"{k}={v}" for k, v in sorted(plain.items()) if v != NOT_HERE))
+    return 0
+
+
 # --- the account's side: no privilege at all ------------------------------------------------------------------------------------------------
 
 
@@ -592,11 +611,13 @@ def ask(words: list[str]) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] == ["serve"] and len(argv) == 1:
+    if argv == ["serve"]:
         return serve()
+    if argv == ["settings"]:
+        return settings()
     if argv[:1] == ["ask"]:
         return ask(argv[1:])
-    print("usage: diag-measure serve | ask put|run|start|ps|out|stop|rm ...", file=sys.stderr)
+    print("usage: diag-measure serve | settings | ask put|run|start|ps|out|stop|rm ...", file=sys.stderr)
     return 64
 
 

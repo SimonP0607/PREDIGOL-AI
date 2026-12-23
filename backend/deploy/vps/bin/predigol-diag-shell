@@ -11,8 +11,10 @@
 #   help                                  this list
 #   status | health | versions | disk | backups | alerts | incidents | deploys | config | access
 #                                         the sanitized snapshots that root writes (bin/diag-snapshot.sh): no secrets, no emails, no addresses
+#   deploys RELEASE                       one of the last releases, step by step: by its name, or by its commit
 #   logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]
-#                                         SERVICE: postgres api worker messenger web caddy access. --since: 5m..48h (m, h or d). --grep is a fixed string
+#                                         SERVICE: postgres api worker messenger web caddy, access (Caddy's requests) or kit (copies, PITR, maintenance...).
+#                                         --since: 5m..48h (m, h or d). --grep is a fixed string
 #   db "SELECT ..."                       ONE read-only statement (select, with, show, explain, values) as the database role predigol_readonly: no accounts, no
 #                                         readers' data, no writes (db/grants.sql); a result is cut at 256 KiB / 3000 lines and passes through the sanitizer
 #                                         (e-mails, public addresses, keys, hashes masked) or it is not shown at all. Without words, the statement is read
@@ -54,7 +56,7 @@ MAX_OUT_BYTES=262144
 MAX_OUT_LINES=3000
 MAX_FILE_KB=1024      # where the answer waits to be sanitized: psql is stopped there
 MAX_PSQL_KB=786432    # and its memory: what it reads before it writes a line
-SERVICES='postgres api worker messenger web caddy access'
+SERVICES='postgres api worker messenger web caddy access kit'
 LOGGER=/usr/bin/logger
 TMP_DIR=/tmp
 # --- end of the constants ---
@@ -96,7 +98,8 @@ usage_text() {
   cat << 'EOF'
 predigol-diag-shell: what this account can ask for (everything else is refused and logged)
   status | health | versions | disk | backups | alerts | incidents | deploys | config | access   the server's sanitized snapshots
-  logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]    SERVICE: postgres api worker messenger web caddy access; --since 5m..48h
+  deploys RELEASE                  one of the last releases, step by step: by its name, or by its commit
+  logs SERVICE [--since 90m] [--lines 200] [--grep TEXT]    SERVICE: postgres api worker messenger web caddy access kit; --since 5m..48h
   db "SELECT ..."                  one read-only statement as the role predigol_readonly (no accounts, no readers' data); the answer is sanitized
   db < QUESTION.sql                the same with the statement in a file, in as many lines as it takes
   schema [SCHEMA.TABLE]            the tables that role can read, or the columns of one
@@ -113,6 +116,20 @@ show_snapshot() {  # file
   age=$(( ($(date +%s) - $(stat -c %Y "$f")) / 60 ))
   echo "# snapshot $1, ${age} min old"
   head -c "$MAX_OUT_BYTES" "$f" | head -n "$MAX_OUT_LINES" || true   # head closing the pipe early is not a failure
+}
+
+# deploys [RELEASE]: the list, or one of the last ones step by step, by its name or by the commit it ends with (as long as it is written)
+cmd_deploys() {
+  local f name found=""
+  if [[ -z "$args" ]]; then show_snapshot deploys.txt; return 0; fi
+  [[ "$args" != */* && "$args" != *..* ]] || refuse "path_in_argument"
+  [[ "$args" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{5,80}$ ]] || usage_error "deploys takes nothing, or one release: its name or its commit"
+  for f in "$SNAP_DIR"/deploys/*.txt; do
+    name=${f##*/}; name=${name%.txt}
+    if [[ "$name" == "$args" ]] || [[ "${name##*-}" =~ ^[0-9a-f]{7,40}$ && "$args" == "${name##*-}"* ]]; then found=$name; fi   # with two of one commit, the newest
+  done
+  [[ -n "$found" ]] || failed "no such release among the last ones (deploys lists them)"
+  show_snapshot "deploys/$found.txt"
 }
 
 is_service() {
@@ -277,7 +294,8 @@ esac
 
 case "$verb" in
   help | --help | -h) audit info "ALLOWED verb=help"; usage_text ;;
-  status | health | versions | disk | backups | alerts | incidents | deploys | config | access)
+  deploys) audit info "ALLOWED verb=deploys $(shorten "$args")"; cmd_deploys ;;
+  status | health | versions | disk | backups | alerts | incidents | config | access)
     [[ -z "$args" ]] || usage_error "$verb takes no arguments"
     audit info "ALLOWED verb=$verb"
     show_snapshot "$verb.txt"
