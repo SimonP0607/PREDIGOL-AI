@@ -2,24 +2,61 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+from typing import Final
+
 from fbi.api.repositories import Conn, Row, fetch_all
+
+FIXTURES_OF: Final = """
+    WITH RECURSIVE seen AS (
+        (SELECT fixture_id FROM {table} ORDER BY fixture_id LIMIT 1)
+        UNION ALL
+        SELECT (SELECT t.fixture_id FROM {table} t WHERE t.fixture_id > seen.fixture_id ORDER BY t.fixture_id LIMIT 1)
+          FROM seen WHERE seen.fixture_id IS NOT NULL
+    )
+"""
+"""The matches that have a row in a table of prices (``seen``; its last row is the NULL that ends it), hopping along the table's index
+from one match to the next: as many steps as matches, however many prices each has. ``SELECT DISTINCT fixture_id`` and
+``count(DISTINCT fixture_id)`` read every price instead - 14.2 million of 8,082 matches on 23-dic-2026, when the list of the console's
+Cuotas took 5.8 to 7.6 s each minute and the counts of «Mercado histórico», all in one statement, went past the ten seconds the API gives
+one (UX-395)."""
+SNAPSHOT_FIXTURES: Final = FIXTURES_OF.format(table="market.odds_snapshots")
+CONSENSUS_FIXTURES: Final = FIXTURES_OF.format(table="market.market_consensus")
+COUNT_STEP: Final = 500
+"""How many matches' prices one statement counts (``snapshot_count``): some 900,000 on 23-dic-2026."""
 
 
 def fixtures_with_odds(conn: Conn, *, limit: int, offset: int) -> list[int]:
-    # From the small side: the few hundred fixtures that have snapshots, then their kick-offs. Walking every
-    # fixture by kick-off and probing each snapshot partition (the EXISTS form) took over 30 s on the real data
-    # (440 of 245k fixtures have prices) - the rehearsal of 7 Oct 2026; this takes ~40 ms.
-    rows = fetch_all(conn, """
-        SELECT f.id FROM core.fixtures f
-        JOIN (SELECT DISTINCT fixture_id FROM market.odds_snapshots) o ON o.fixture_id = f.id
+    # From the small side: the fixtures that have snapshots, then their kick-offs. Walking every fixture by kick-off and probing each
+    # snapshot partition (the EXISTS form) took over 30 s on the real data (440 of 245k fixtures have prices) - the rehearsal of
+    # 7 Oct 2026.
+    rows = fetch_all(conn, SNAPSHOT_FIXTURES + """
+        SELECT f.id FROM core.fixtures f JOIN seen o ON o.fixture_id = f.id
         ORDER BY f.kickoff_at DESC, f.id DESC LIMIT %s OFFSET %s
     """, (limit, offset))
     return [int(r["id"]) for r in rows]
 
 
 def count_fixtures_with_odds(conn: Conn) -> int:
-    rows = fetch_all(conn, "SELECT count(DISTINCT fixture_id) AS n FROM market.odds_snapshots")
+    rows = fetch_all(conn, SNAPSHOT_FIXTURES + "SELECT count(fixture_id) AS n FROM seen")
     return int(rows[0]["n"]) if rows else 0
+
+
+def _snapshots(conn: Conn, where: str = "", params: tuple[int, ...] = ()) -> int:
+    return int(fetch_all(conn, f"SELECT count(*) AS n FROM market.odds_snapshots {where}", params)[0]["n"])
+
+
+def snapshot_count(conn: Conn, fixtures: list[int], *, step: int = COUNT_STEP) -> int:
+    """How many prices have been captured, exactly, a slice of matches at a time. ``fixtures``: the matches that have one, in order
+    (``SNAPSHOT_FIXTURES``). The API gives a statement ten seconds and one count of every price did not always fit in them (a 500 on
+    22-dic-2026, with the backup running); a slice is read from the index in a fraction of that. The first slice has no lower end and the
+    last no upper one, so a price that arrives meanwhile, of whatever match, is counted once."""
+    edges = fixtures[step::step]
+    if not edges:
+        return _snapshots(conn)
+    return (_snapshots(conn, "WHERE fixture_id < %s", (edges[0],))
+            + sum(_snapshots(conn, "WHERE fixture_id >= %s AND fixture_id < %s", pair) for pair in pairwise(edges))
+            + _snapshots(conn, "WHERE fixture_id >= %s", (edges[-1],)))
 
 
 def series(conn: Conn, fixture_id: int, market_key: str | None) -> list[Row]:
@@ -151,10 +188,13 @@ def movement(conn: Conn) -> list[Row]:
 
 
 def live_counts(conn: Conn) -> Row:
-    rows = fetch_all(conn, """
-        SELECT (SELECT count(*) FROM market.odds_snapshots) AS snapshots,
-               (SELECT count(DISTINCT fixture_id) FROM market.odds_snapshots) AS fixtures,
-               (SELECT count(*) FROM market.near_close_snapshots) AS near_close,
-               (SELECT count(DISTINCT fixture_id) FROM market.market_consensus) AS consensus_fixtures
-    """)
-    return rows[0]
+    """What this platform has captured: its prices and their matches, the near-close ones, and the matches with a consensus. Each count
+    is its own statement, and none reads every price to know its matches (``FIXTURES_OF``)."""
+    fixtures = [int(r["fixture_id"]) for r in fetch_all(
+        conn, SNAPSHOT_FIXTURES + "SELECT fixture_id FROM seen WHERE fixture_id IS NOT NULL ORDER BY fixture_id")]
+    return {
+        "snapshots": snapshot_count(conn, fixtures),
+        "fixtures": len(fixtures),
+        "near_close": int(fetch_all(conn, "SELECT count(*) AS n FROM market.near_close_snapshots")[0]["n"]),
+        "consensus_fixtures": int(fetch_all(conn, CONSENSUS_FIXTURES + "SELECT count(fixture_id) AS n FROM seen")[0]["n"]),
+    }
