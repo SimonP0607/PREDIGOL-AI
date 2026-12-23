@@ -97,6 +97,9 @@ describe("the Match Center's context blocks keep team names whole", () => {
     const tags = nameTags(out);
     expect(tags.length).toBe(2);
     for (const tag of tags) expect(tag).not.toContain("truncate");
+    // each rival and where it was played, with a space between them (UX-422)
+    for (const m of out.matchAll(/data-testid="form-list"[\s\S]*?<\/ol>/g))
+      expect(m[0]).not.toMatch(/[^\s>](?:<!-- -->)?<span class="text-subtle-foreground">\(/);
   });
 
   test("standings: the names in the fixed table wrap", async () => {

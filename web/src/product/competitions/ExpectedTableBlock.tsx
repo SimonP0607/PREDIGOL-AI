@@ -65,9 +65,9 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
                     scope="row"
                     className="sticky left-0 z-[1] max-w-[11rem] bg-card py-1.5 pr-3 text-left font-normal"
                   >
-                    <span className="numeric mr-2 inline-block w-5 text-muted-foreground">
+                    <span className="numeric mr-1 inline-block w-5 text-muted-foreground">
                       {i + 1}
-                    </span>
+                    </span>{" "}
                     <span className="inline-block max-w-[8.5rem] truncate align-bottom font-semibold">
                       {r.team.name ?? "—"}
                     </span>

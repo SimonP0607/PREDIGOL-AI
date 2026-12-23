@@ -15,8 +15,9 @@ describe("the figures of a running text", () => {
   });
 
   test("the text is the same, letter by letter, and one without figures stays as it was", () => {
-    const text = "Al-Khor viene de perder 0–2 y de empatar 1–1 con Al-Rayyan.";
-    expect(html(text).replace(/<[^>]+>/g, "")).toBe(text);
+    expect(html("Al-Khor viene de perder 0–2 y de empatar 1–1 con Al-Rayyan.")).toBe(
+      '<p>Al-Khor viene de perder <span class="whitespace-nowrap">0–2</span> y de empatar <span class="whitespace-nowrap">1–1</span> con Al-Rayyan.</p>',
+    );
     expect(whole("Juega en casa.")).toBe("Juega en casa.");
     expect(kept("El Al-Rayyan, en el puesto 7, con 21 puntos.")).toEqual([]);
   });

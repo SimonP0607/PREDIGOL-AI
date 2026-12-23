@@ -43,11 +43,9 @@ export function PickNewsLine({
               )}
             />
             <span className="min-w-0">
-              <b className="mr-1 font-semibold text-foreground">
-                {t(`pickwhy.news.${n.relation}`)}
-              </b>
-              {n.claim}
-              <span className="ml-1 text-subtle-foreground">
+              <b className="font-semibold text-foreground">{t(`pickwhy.news.${n.relation}`)}</b>{" "}
+              {n.claim}{" "}
+              <span className="text-subtle-foreground">
                 · {t(`pickwhy.level.${n.level}`)}
                 {n.source ? ` · ${n.source}` : ""}
               </span>

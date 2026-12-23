@@ -161,9 +161,9 @@ export function LineupLayers({
                   className="border-b border-border/60 last:border-0"
                 >
                   <th scope="row" className="py-1.5 pr-2 font-normal">
-                    <span className="numeric mr-1.5 text-muted-foreground">
+                    <span className="numeric mr-0.5 text-muted-foreground">
                       {player.number ?? ""}
-                    </span>
+                    </span>{" "}
                     {player.name ?? "—"}
                   </th>
                   <td className="numeric py-1.5 pr-2 text-right font-semibold">

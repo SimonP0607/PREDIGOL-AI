@@ -32,10 +32,10 @@ function Line({ reason, tone }: { reason: CardReason; tone: "why" | "against" })
       />
       <span className="min-w-0">
         {reason.subject ? (
-          <b className="mr-1 font-semibold text-foreground">
+          <b className="font-semibold text-foreground">
             {t(`records.card.subject.${reason.subject}`)}
           </b>
-        ) : null}
+        ) : null}{" "}
         {reason.text}
       </span>
     </li>

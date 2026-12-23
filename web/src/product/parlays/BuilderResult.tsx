@@ -83,8 +83,8 @@ export function Result({ body }: { body: BuiltParlay }) {
     <div data-testid="builder-result" data-status={body.status}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5">
         <h3 className="font-display text-base font-semibold">
-          {t("parlays.builder.result.title")}
-          <span className="ml-2 text-xs font-normal text-muted-foreground">
+          {t("parlays.builder.result.title")}{" "}
+          <span className="ml-1 text-xs font-normal text-muted-foreground">
             {t("parlays.legs", { count: body.legs.length })}
           </span>
         </h3>

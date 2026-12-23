@@ -295,9 +295,9 @@ export function AtStakeBlock({
                         <span className="numeric font-semibold text-primary">
                           {Math.round(share * 100)}&nbsp;%
                         </span>{" "}
-                        <span className="text-muted-foreground">{forecastLabel(x, f)}</span>
+                        <span className="text-muted-foreground">{forecastLabel(x, f)}</span>{" "}
                         {f.calibrated ? null : (
-                          <span className="ml-1 font-semibold text-warning">
+                          <span className="font-semibold text-warning">
                             · {t("intelligence.calibration.uncalibrated")}
                           </span>
                         )}

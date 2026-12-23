@@ -157,9 +157,9 @@ function ClaimView({
         data-testid="news-summary"
         lang={summaryLang(claim)}
       >
-        {summary(item, claim)}
+        {summary(item, claim)}{" "}
         {shownInSpanish(claim) ? (
-          <span className="ml-1 text-caption text-subtle-foreground" data-testid="news-in-spanish">
+          <span className="text-caption text-subtle-foreground" data-testid="news-in-spanish">
             {t("match.news.inSpanish")}
           </span>
         ) : null}

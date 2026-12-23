@@ -204,9 +204,9 @@ function Places({ table }: { table: SeasonTable }) {
       {[...byCompetition.entries()].map(([competition, places]) => (
         <section key={competition} aria-label={competition} className="space-y-1.5">
           <h3 className="text-sm font-semibold">
-            {competition}
+            {competition}{" "}
             {places[0]?.article ? (
-              <span className="ml-1 text-caption font-normal text-subtle-foreground">
+              <span className="text-caption font-normal text-subtle-foreground">
                 ({places[0].article})
               </span>
             ) : null}
