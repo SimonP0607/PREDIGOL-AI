@@ -60,8 +60,8 @@ EXPECTED = {
         448,
     ),
     "test_diag_snapshot.sh": (
-        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 118 when root runs it, with the real groups",
-        112,
+        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 126 when root runs it, with the real groups",
+        120,
     ),
     "test_root_door.sh": (
         "root-door.sh: root's own way in by SSH closes to the keys that open a shell, and goes back by itself if nobody confirms (SEG-027)",

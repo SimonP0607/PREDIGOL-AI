@@ -471,7 +471,8 @@ ssh predigol-diag help                                     todo lo que se le pue
 * **La base.** Entra como `predigol_readonly`, que lee lo que el manifiesto de `db/grants.sql` clasifica como fútbol, trabajo propio de PrediGol o el libro de
   migraciones. Una cuenta, un dato de un lector o un aviso están cerrados, y una tabla nueva también hasta que alguien escriba su línea. Cinco conexiones, 10 segundos por
   consulta, y una respuesta enorme se corta sin gastar la memoria ni el disco del servidor.
-* **Lo que sale.** Todo pasa por `diag-sanitize`: correos, direcciones públicas, llaves, contraseñas y testigos salen tapados. Sin él no sale nada.
+* **Lo que sale.** Todo pasa por `diag-sanitize`: correos, direcciones públicas, llaves, contraseñas y testigos salen tapados. Sin él no sale nada. Las claves del propio
+  servidor se tapan por su valor, tengan la forma que tengan, y `diag verify` comprueba que ninguna está en lo que la cuenta puede leer.
 * **Abrirla:** `predigolctl diag on LLAVE.pub`, con la llave **pública** hecha en el equipo que va a entrar. Compara lo que `sshd` hace con root antes y después y retira
   su fichero si cambia algo. Después, `predigolctl diag verify`: una línea PASS o FAIL por promesa.
 * **Cerrarla:** `predigolctl diag off`. En el acto dejan de valer su llave y su usuario de la base, y se cortan sus sesiones. No borra nada.
