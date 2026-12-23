@@ -455,8 +455,11 @@ export interface PlayerSummary {
   last_team?: string | null;
   /** His number in the club's squad; only in a team's list (UX-350). */
   shirt_number?: number | null;
-  /** Matches PLAYED (minutes > 0); an unused substitute is not an appearance. In a club's list: for that club, this season. */
-  apps: number;
+  /**
+   * Matches PLAYED (minutes > 0); an unused substitute is not an appearance. In a club's list: for that club, this season; null when too
+   * many of its matches do not tell who played (UX-385).
+   */
+  apps: number | null;
   minutes: number | null;
   goals: number | null;
   assists: number | null;
@@ -468,8 +471,9 @@ export interface PlayerSeason {
   competition: string;
   season: number;
   team: string | null;
-  apps: number;
-  starts: number;
+  /** Null, like his starts and his minutes, when too many matches of his team do not tell who played (UX-385). */
+  apps: number | null;
+  starts: number | null;
   minutes: number | null;
   goals: number | null;
   assists: number | null;

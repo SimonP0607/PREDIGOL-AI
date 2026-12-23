@@ -14,6 +14,7 @@ import { LiveApiError } from "@/lib/api/v1/client";
 import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
 import { bringAhead, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
+import { useNamedTab } from "@/lib/useNamedTab";
 import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { buttonVariants } from "@/components/ui/button";
 import type { MatchCtx, TabKey } from "./context";
@@ -261,6 +262,8 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     refetchInterval: (q) => (q.state.data?.data.match.status_group === "finished" ? false : 60_000),
   });
   useGuideScreen("match", { ready: valid && !view.isPending });
+  const named = view.data?.data.match;
+  useNamedTab(named && `${named.home.name} – ${named.away.name}`);
   const center = useQuery({
     ...live.center(fixtureId),
     enabled: valid,

@@ -12,7 +12,7 @@ import { intlTag, t as base } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { squadGroups } from "@/product/teams/model";
 import { t } from "@/product/teams/teamTableText";
-import { sortSquad, squadFigure, type SquadSort } from "./squad";
+import { measured, sortSquad, squadFigure, type SquadSort } from "./squad";
 
 const SORTS: readonly SquadSort[] = ["apps", "minutes", "goals", "assists", "rating"];
 const WIDTH: Record<SquadSort, string> = {
@@ -63,8 +63,13 @@ export function SquadTable({
   players: readonly PlayerSummary[];
   stateOf: (playerId: number) => AbsenceState | null;
 }) {
-  const [col, setCol] = useState<SquadSort>("minutes");
+  const [picked, setCol] = useState<SquadSort>("minutes");
   const locale = intlTag();
+  // without a match of anyone, only who they are; and a column nobody has a figure in is left out (UX-379), never drawn as zeros
+  const told = measured(players);
+  const columns = told ? SORTS.filter((c) => players.some((p) => squadFigure(p, c) !== null)) : [];
+  // where how many matches each one played is not known (UX-385), by goals
+  const col = columns.length === 0 || columns.includes(picked) ? picked : columns[0]!;
   const groups = useMemo(
     () =>
       squadGroups(players).map((g) => ({
@@ -73,11 +78,6 @@ export function SquadTable({
       })),
     [players, col],
   );
-  // without a match of anyone, only who they are; and a column nobody has a figure in is left out (UX-379), never drawn as zeros
-  const measured = players.some((p) => p.apps > 0);
-  const columns = measured
-    ? SORTS.filter((c) => players.some((p) => squadFigure(p, c) !== null))
-    : [];
   return (
     <table className="w-full table-fixed border-collapse text-sm" data-testid="squad-table">
       <colgroup>
@@ -86,7 +86,7 @@ export function SquadTable({
           <col key={c} className={WIDTH[c]} />
         ))}
       </colgroup>
-      <thead className={cn(!measured && "sr-only")}>
+      <thead className={cn(!told && "sr-only")}>
         <tr className="border-b border-border text-caption text-muted-foreground">
           <th scope="col" className="py-1 text-left font-medium">
             {t("teamtable.squad.player")}

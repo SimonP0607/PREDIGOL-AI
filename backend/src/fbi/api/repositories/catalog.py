@@ -2,44 +2,47 @@
 
 from __future__ import annotations
 
-from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
+from fbi.api.repositories import Conn, Row, fetch_all
 
 _COMPETITIONS = """
+-- The matches and the teams of each competition counted apart. In one join of the seasons, the matches and the two sides of each one, counted
+-- distinct, the whole history was sorted twice: 1.6 s for a list every reader of Equipos and Partidos asks for (UX-387).
+WITH listed AS MATERIALIZED (
+    SELECT c.id FROM core.competitions c
+     WHERE (%(tracked)s::boolean IS NULL OR c.is_tracked = %(tracked)s::boolean)
+       AND (%(q)s::text IS NULL OR c.name ILIKE %(q)s::text OR c.country ILIKE %(q)s::text)
+       AND (%(competition_id)s::bigint IS NULL OR c.id = %(competition_id)s::bigint)
+), seasons AS (
+    SELECT cs.competition_id, count(*) AS seasons, max(cs.season) FILTER (WHERE cs.is_current) AS current_season
+      FROM core.competition_seasons cs JOIN listed ON listed.id = cs.competition_id GROUP BY 1
+), home AS MATERIALIZED (
+    SELECT cs.competition_id, f.home_team_id AS team_id, count(*) AS n
+      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN listed ON listed.id = cs.competition_id
+     GROUP BY 1, 2
+), away AS (
+    SELECT cs.competition_id, f.away_team_id AS team_id
+      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN listed ON listed.id = cs.competition_id
+     GROUP BY 1, 2
+), played AS (
+    SELECT competition_id, sum(n)::bigint AS fixtures FROM home GROUP BY 1
+), sides AS (
+    SELECT competition_id, count(*) AS teams
+      FROM (SELECT competition_id, team_id FROM home UNION SELECT competition_id, team_id FROM away) s GROUP BY 1
+)
 SELECT c.id, c.provider_league_id, c.name, c.country, c.type, c.competition_type, c.tier, c.is_tracked,
-       c.logo_url, c.flag_url, c.country_code,
-       count(DISTINCT cs.id) AS seasons,
-       max(cs.season) FILTER (WHERE cs.is_current) AS current_season,
-       count(DISTINCT f.id) AS fixtures,
-       count(DISTINCT t.team_id) AS teams
-FROM core.competitions c
-LEFT JOIN core.competition_seasons cs ON cs.competition_id = c.id
-LEFT JOIN core.fixtures f ON f.competition_season_id = cs.id
-LEFT JOIN LATERAL (VALUES (f.home_team_id), (f.away_team_id)) AS t(team_id) ON f.id IS NOT NULL
-WHERE (%(tracked)s::boolean IS NULL OR c.is_tracked = %(tracked)s::boolean)
-  AND (%(q)s::text IS NULL OR c.name ILIKE %(q)s::text OR c.country ILIKE %(q)s::text)
-  AND (%(competition_id)s::bigint IS NULL OR c.id = %(competition_id)s::bigint)
-GROUP BY c.id
-ORDER BY c.is_tracked DESC, (count(DISTINCT f.id) > 0) DESC, c.tier NULLS LAST, c.country NULLS LAST, c.name
-LIMIT %(limit)s OFFSET %(offset)s
+       c.logo_url, c.flag_url, c.country_code, COALESCE(seasons.seasons, 0) AS seasons, seasons.current_season,
+       COALESCE(played.fixtures, 0) AS fixtures, COALESCE(sides.teams, 0) AS teams
+FROM listed JOIN core.competitions c ON c.id = listed.id
+LEFT JOIN seasons ON seasons.competition_id = c.id
+LEFT JOIN played ON played.competition_id = c.id
+LEFT JOIN sides ON sides.competition_id = c.id
+ORDER BY c.is_tracked DESC, (COALESCE(played.fixtures, 0) > 0) DESC, c.tier NULLS LAST, c.country NULLS LAST, c.name
 """
 
 
-def list_competitions(
-    conn: Conn, *, tracked: bool | None, q: str | None, limit: int, offset: int, competition_id: int | None = None
-) -> list[Row]:
-    return fetch_all(conn, _COMPETITIONS, {
-        "tracked": tracked, "q": f"%{q}%" if q else None, "limit": limit, "offset": offset,
-        "competition_id": competition_id,
-    })
-
-
-def count_competitions(conn: Conn, *, tracked: bool | None, q: str | None) -> int:
-    r = fetch_one(conn, """
-        SELECT count(*) AS n FROM core.competitions c
-        WHERE (%(tracked)s::boolean IS NULL OR c.is_tracked = %(tracked)s::boolean)
-          AND (%(q)s::text IS NULL OR c.name ILIKE %(q)s::text OR c.country ILIKE %(q)s::text)
-    """, {"tracked": tracked, "q": f"%{q}%" if q else None})
-    return int(r["n"]) if r else 0
+def list_competitions(conn: Conn, *, tracked: bool | None, q: str | None, competition_id: int | None = None) -> list[Row]:
+    """All of them: a page of the list is a slice."""
+    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": f"%{q}%" if q else None, "competition_id": competition_id})
 
 
 def seasons_of(conn: Conn, competition_id: int) -> list[Row]:
@@ -68,38 +71,43 @@ def teams_of(conn: Conn, competition_id: int) -> list[Row]:
 
 
 _TEAMS = """
--- Appearances as two plain joins (home side, away side) aggregated once. The
--- previous form joined teams to fixtures ON t.id IN (home, away): a nested loop
--- of 8,165 teams by 216,000 fixtures that hit the 10 s statement timeout, so the
--- Teams page answered 500.
-WITH apps AS (
-    SELECT f.home_team_id AS team_id, f.id AS fixture_id, cs.competition_id
-      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
-    UNION ALL
-    SELECT f.away_team_id, f.id, cs.competition_id
-      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+-- The teams first and then their matches, home and away, by the index of each side. Counting everybody's before looking at the name took 1.5 s
+-- whatever was asked, and Equipos asks for eight national sides at once: 4 to 7 s with a cold cache on 22-dic-2026 (UX-387).
+-- Never one join ON t.id IN (home, away): a nested loop of 8,165 teams by 216,000 matches that ran out of its 10 s.
+WITH found AS MATERIALIZED (
+    SELECT t.id FROM core.teams t
+     WHERE (%(q)s::text IS NULL OR t.name ILIKE %(q)s::text) AND (%(team_id)s::bigint IS NULL OR t.id = %(team_id)s::bigint)
+), apps AS (
+{apps}
 ), agg AS (
-    SELECT a.team_id, count(DISTINCT a.fixture_id) AS fixtures, count(DISTINCT r.fixture_id) AS results
-      FROM apps a LEFT JOIN core.fixture_results r ON r.fixture_id = a.fixture_id
-     WHERE %(competition_id)s::bigint IS NULL OR a.competition_id = %(competition_id)s::bigint
-     GROUP BY a.team_id
+    SELECT a.team_id, count(*) AS fixtures, count(r.fixture_id) AS results
+      FROM apps a LEFT JOIN core.fixture_results r ON r.fixture_id = a.fixture_id GROUP BY a.team_id
 )
 SELECT t.id, t.provider_team_id, t.name, t.country, t.venue_id, t.logo_url,
        COALESCE(agg.fixtures, 0) AS fixtures, COALESCE(agg.results, 0) AS results
-FROM core.teams t
+FROM found JOIN core.teams t ON t.id = found.id
 LEFT JOIN agg ON agg.team_id = t.id
-WHERE (%(q)s::text IS NULL OR t.name ILIKE %(q)s::text)
-  AND (%(team_id)s::bigint IS NULL OR t.id = %(team_id)s::bigint)
-  AND (%(competition_id)s::bigint IS NULL OR agg.fixtures > 0)
+WHERE %(competition_id)s::bigint IS NULL OR agg.fixtures > 0
 ORDER BY COALESCE(agg.fixtures, 0) DESC, t.name
 LIMIT %(limit)s OFFSET %(offset)s
 """
+_OF_THE_TEAMS = """
+    SELECT f.home_team_id AS team_id, f.id AS fixture_id FROM found JOIN core.fixtures f ON f.home_team_id = found.id
+    UNION ALL
+    SELECT f.away_team_id, f.id FROM found JOIN core.fixtures f ON f.away_team_id = found.id"""
+_OF_A_COMPETITION = """
+    SELECT f.home_team_id AS team_id, f.id AS fixture_id
+      FROM core.competition_seasons cs JOIN core.fixtures f ON f.competition_season_id = cs.id WHERE cs.competition_id = %(competition_id)s
+    UNION ALL
+    SELECT f.away_team_id, f.id
+      FROM core.competition_seasons cs JOIN core.fixtures f ON f.competition_season_id = cs.id WHERE cs.competition_id = %(competition_id)s"""
 
 
 def list_teams(
     conn: Conn, *, q: str | None, competition_id: int | None, limit: int, offset: int, team_id: int | None = None
 ) -> list[Row]:
-    return fetch_all(conn, _TEAMS, {
+    apps = _OF_THE_TEAMS if competition_id is None else _OF_A_COMPETITION
+    return fetch_all(conn, _TEAMS.replace("{apps}", apps), {
         "q": f"%{q}%" if q else None, "competition_id": competition_id, "limit": limit,
         "offset": offset, "team_id": team_id,
     })

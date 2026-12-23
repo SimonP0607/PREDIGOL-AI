@@ -454,10 +454,15 @@ def read(conn: psycopg.Connection[Any], competition_season_id: int) -> tuple[Sea
         sheets[int(r["fixture_id"])].append(SheetLine(
             side=r["team_side"], player=int(r["provider_player_id"]), name=r["player_name"], goals=int(r["goals"]),
             penalties=int(r["penalties"]), assists=int(r["assists"])))
-    season = count(matches, events, sheets)
+    return joined(conn, count(matches, events, sheets), ids, min(m.kickoff_at for m in matches)), newest
+
+
+def joined(conn: psycopg.Connection[Any], season: Season, ids: Sequence[int], since: datetime) -> Season:
+    """The count of some matches (``ids``, the first of them at ``since``) with each man once: who is who, by what is stored of the players, of
+    their clubs' squads and of the line-ups of those matches. Changes the season it is given."""
     if nameless := sorted({t.team for k, t in season.players.items() if isinstance(k, str) and t.team is not None}):
         squads: dict[int, dict[int, list[str]]] = defaultdict(dict)
-        for r in _rows(conn, SQUADS_SQL, {"teams": nameless, "since": min(m.kickoff_at for m in matches)}):
+        for r in _rows(conn, SQUADS_SQL, {"teams": nameless, "since": since}):
             squads[int(r["team_id"])][int(r["id"])] = [_text(n) for n in (r["player_name"], r["name"], r["full_name"]) if n]
         adopt(season, squads)
     known = {int(r["id"]): r for r in _rows(conn, PLAYERS_SQL, {"ids": [k for k in season.players if isinstance(k, int)]})}
@@ -467,7 +472,7 @@ def read(conn: psycopg.Connection[Any], competition_season_id: int) -> tuple[Sea
     men = sorted({k for pair in pairs for k in pair if isinstance(k, int)})
     apart: set[frozenset[Key]] = {frozenset((int(r["a"]), int(r["b"]))) for r in _rows(conn, TOGETHER_SQL, {"ids": ids, "men": men})} if men else set()
     apart |= {pair for pair in pairs if len({births[k] for k in pair if isinstance(k, int) and k in births}) > 1}
-    return unify(season, same, apart=apart, profiles=births.keys()), newest
+    return unify(season, same, apart=apart, profiles=births.keys())
 
 
-__all__ = ["KINDS", "LIMIT", "VERSION", "Kind", "Match", "Row", "Season", "SheetLine", "Tally", "adopt", "count", "doubles", "read", "rows", "unify"]
+__all__ = ["KINDS", "LIMIT", "VERSION", "Kind", "Match", "Row", "Season", "SheetLine", "Tally", "adopt", "count", "doubles", "joined", "read", "rows", "unify"]

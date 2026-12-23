@@ -78,13 +78,16 @@ export async function registerServiceWorker(
   host: ServiceWorkerHost | undefined = typeof navigator === "undefined" ? undefined : navigator,
   production: boolean = import.meta.env.PROD,
 ): Promise<boolean> {
-  if (!production || !host?.serviceWorker) return false;
+  if (!production) return false;
+  // with a service worker or without one: the browser inside another app (Instagram, Facebook) has none, nor does a private window of some
+  // others, and there every section of an open page asked for after a deploy ended in «No se ha podido mostrar» (UX-386)
+  reloadOnStaleChunks();
+  if (!host?.serviceWorker) return false;
   try {
     const registration = (await host.serviceWorker.register(SERVICE_WORKER_URL, {
       scope: "/",
     })) as RegistrationLike | undefined;
     if (registration) watchForUpdates(registration, host);
-    reloadOnStaleChunks();
     return true;
   } catch (error) {
     console.warn("PrediGol: the service worker could not be registered", error);

@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from fbi.ai import context as ctx
 from fbi.api.cache import shared
@@ -280,24 +280,17 @@ def _player_seasons(conn: Conn, fx: Row, players: list[Any]) -> dict[tuple[int, 
     return out
 
 
-KNOWN_SHARE: Final = 0.8
-"""The share of a team's matches that tell who played from which its men's season is counted here, not taken from the provider."""
-
-
-@shared(player_appearances.COUNT_SECONDS)
 def _team_season(conn: Conn, team_id: int, cs_id: int) -> dict[int, MatchPlayerSeason]:
     """The season of every man of a team in a competition, by the provider's number, as his page and his club's say it (UX-379): the
     provider's own total only adds up the matches with its sheet of the players, and in the second division of Colombia it gave F. Montero
-    4 matches and 3 goals of his 30. Empty when fewer than ``KNOWN_SHARE`` of the team's matches tell who played."""
-    played = fetch_all(conn, repo.TEAM_SEASON_MATCHES, {"team": team_id, "cs": cs_id})
-    club = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, cs_id)
-    if not played or club.known < KNOWN_SHARE * len(played):
+    4 matches and 3 goals of his 30. How many matches he played is left out where too many do not tell who played (UX-385)."""
+    club = player_appearances.club_season(conn, team_id, cs_id)
+    if club.newest is None:
         return {}
-    newest = max(r["kickoff_at"] for r in played)
     return {man: MatchPlayerSeason(
-        appearances=s.apps, lineups=s.starts, minutes=s.minutes, goals=s.figures["goals"], assists=s.figures["assists"],
-        yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], team_matches=len(played), observed_at=newest)
-        for man, s in club.men.items()}
+        appearances=s.apps if club.tells else None, lineups=s.starts if club.tells else None, minutes=s.minutes if club.tells else None,
+        goals=s.figures["goals"], assists=s.figures["assists"], yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"],
+        team_matches=club.played, observed_at=club.newest) for man, s in club.men.items()}
 
 
 def _counted_seasons(conn: Conn, fx: Row) -> dict[tuple[int, int | None], MatchPlayerSeason]:
@@ -504,43 +497,58 @@ SQUAD_SECONDS: Final = 300
 @shared(SQUAD_SECONDS)
 def _squad(conn: Conn, team_id: int, at: datetime | None) -> list[Row]:
     """A club's squad now with what each man has done for it in its current season (``repo.TEAM_LIST_MATCHES``), with the provider's sheets
-    or without them (``fbi.api.services.player_appearances``); the ones with most minutes first."""
+    or without them (``fbi.api.services.player_appearances``); the ones with most minutes first. Where too many of its matches do not tell who
+    played, nobody's matches are counted: a man would have the ones that name him (UX-385)."""
     moment = at or now()
     played = fetch_all(conn, repo.TEAM_LIST_MATCHES, {"team": team_id, "since": moment - PLAYER_WINDOW, "at": moment})
-    sums = player_appearances.of_club(conn, {int(r["id"]): str(r["side"]) for r in played}, played[0]["league"] if played else None).men
+    club = player_appearances.kept_club(conn, ("squad", team_id), {int(r["id"]): str(r["side"]) for r in played})
     out: list[Row] = []
-    for r in fetch_all(conn, repo.PLAYERS_OF_TEAM, {"team": team_id, "played": sorted(sums)}):
-        s = sums.get(int(r["provider_player_id"]))
-        out.append({**r, **_season_of(s), "last_played": s.last_played} if s is not None
-                   else {**r, "apps": 0, **dict.fromkeys(("minutes", "goals", "assists", "avg_rating", "last_played"))})
+    seen: set[int] = set()
+    for r in sorted(fetch_all(conn, repo.PLAYERS_OF_TEAM, {"team": team_id, "played": sorted(club.first)}),
+                    key=lambda r: int(r["provider_player_id"]) not in club.first):
+        number = int(r["provider_player_id"])
+        if number in seen:  # the other number of the same man
+            continue
+        seen |= club.numbers.get(number, frozenset({number}))
+        s = club.men.get(number)
+        out.append({**r, **_season_of(s, club.tells), "last_played": s.last_played} if s is not None
+                   else {**r, "apps": 0 if club.tells else None, **dict.fromkeys(("minutes", "goals", "assists", "avg_rating", "last_played"))})
     return sorted(out, key=lambda r: (-(r["minutes"] or 0), r["shirt_number"] is None, r["shirt_number"] or 0, str(r["name"]), int(r["id"])))
 
 
-def _season_of(s: player_appearances.Sum) -> Row:
-    return {"apps": s.apps, "minutes": s.minutes, "goals": s.figures["goals"], "assists": s.figures["assists"],
-            "avg_rating": None if s.rating is None else round(Decimal(s.rating), 2)}
+def _season_of(s: player_appearances.Sum, tells: bool = True) -> Row:
+    """``tells``: his matches are known, but for a few; without it, his goals and his assists alone."""
+    return {"apps": s.apps if tells else None, "minutes": s.minutes if tells else None, "goals": s.figures["goals"],
+            "assists": s.figures["assists"], "avg_rating": None if s.rating is None or not tells else round(Decimal(s.rating), 2)}
 
 
-def _seasons(found: Sequence[player_appearances.Appearance]) -> list[PlayerSeason]:
+def _seasons(man: player_appearances.Man) -> list[PlayerSeason]:
     """One row per competition, season AND team - the provider's own scope (a transfer gives two) -, the newest season first and then the one
-    with most appearances. Pure."""
+    with most appearances. Where too many matches do not tell who played, his goals, his assists and his cards alone (UX-385). Pure."""
     groups: dict[tuple[int, int], list[player_appearances.Appearance]] = {}
-    for a in found:
+    for a in man.found:
         groups.setdefault((a.cs_id, int(a.row["team_id"])), []).append(a)
     rows = []
     for his in groups.values():
-        s, r = player_appearances.summed(his), his[0].row
+        s, r, tells = man.season(his[0]) or player_appearances.summed(his), his[0].row, man.whole(his[0])
         rows.append(PlayerSeason(
-            competition=str(r["competition"]), season=int(r["season"]), team=r["team"], national=bool(r["national"]), starts=s.starts,
-            yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s)))
-    return sorted(rows, key=lambda x: (-x.season, -x.apps))
+            competition=str(r["competition"]), season=int(r["season"]), team=r["team"], national=bool(r["national"]), starts=s.starts if tells else None,
+            yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s, tells)))
+    return sorted(rows, key=lambda x: (-x.season, -(x.apps or 0)))
+
+
+def _last_teams(window: Sequence[player_appearances.Appearance]) -> dict[str, int | None]:
+    """The team of the last match he played, of the last with a club and of the last with a national side; the latest first. Pure."""
+    def last(*sides: bool) -> int | None:
+        return next((int(a.row["team_id"]) for a in window if bool(a.row["national"]) in sides), None)
+    return {"last_team": last(True, False), "last_club": last(False), "last_national": last(True)}
 
 
 def _match_of(a: player_appearances.Appearance) -> PlayerMatch:
     return PlayerMatch(
         fixture_id=a.fixture_id, kickoff_at=a.kickoff_at, competition=str(a.row["competition"]), team=a.row["team"], opponent=a.row["opponent"],
         minutes=a.minutes, rating=None if a.rating is None else round(Decimal(a.rating), 2), goals=a.figures["goals"], assists=a.figures["assists"],
-        substitute=not a.started)
+        substitute=None if a.started is None else not a.started)
 
 
 PLAYER_MATCHES_SHOWN: Final = 25
@@ -548,16 +556,20 @@ PLAYER_MATCHES_SHOWN: Final = 25
 
 def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelope[PlayerDetail | None]:
     moment = at or now()
-    r = fetch_one(conn, repo.PLAYER, {"id": player_id, "since": moment - PLAYER_WINDOW})
-    if r is None:
+    who = fetch_one(conn, repo.PLAYER_NUMBER, {"id": player_id})
+    if who is None:
         return unavailable(None, f"No player {player_id} is stored.", status=DataStatus.EMPTY)
+    man = player_appearances.of_player(conn, int(who["provider_player_id"]), moment)
+    window = [a for a in man.found if a.kickoff_at > moment - PLAYER_WINDOW]
+    r = cast(Row, fetch_one(conn, repo.PLAYER, {"id": player_id, **_last_teams(window)}))
     extra = {k: r.pop(k) for k in ("firstname", "lastname", "height_cm", "weight_kg")}
     pid = {"pid": r["provider_player_id"]}
-    found = player_appearances.of_player(conn, int(r["provider_player_id"]), moment)
-    if window := [a for a in found if a.kickoff_at > moment - PLAYER_WINDOW]:
+    if window:
         year = player_appearances.summed(window)
         r.update(_season_of(year), last_played=year.last_played)
-    seasons, matches = _seasons(found), [_match_of(a) for a in found[:PLAYER_MATCHES_SHOWN]]
+    else:
+        r.update(apps=0, **dict.fromkeys(("minutes", "goals", "assists", "avg_rating", "last_played")))
+    seasons, matches = _seasons(man), [_match_of(a) for a in man.latest()[:PLAYER_MATCHES_SHOWN]]
     absences = [PlayerAbsence(**a) for a in fetch_all(conn, repo.PLAYER_ABSENCES, pid)]
     checks = {str(c["feed"]): c["checked_at"] for c in fetch_all(
         conn, repo.PERSON_CHECKS, {"key": f"player:{r['provider_player_id']}"})}

@@ -16,26 +16,31 @@ export function heightLabel(cm: number | null | undefined, locale: "es" | "en"):
   return `${metres} m`;
 }
 
-/** The newest season's rows, most minutes first: what «Temporada» offers to choose from, the first one shown. */
+/** The newest season's rows, most minutes first and then most goals: what «Temporada» offers to choose from, the first one shown. */
 export function latestSeasonRows(rows: readonly PlayerSeason[]): PlayerSeason[] {
   if (rows.length === 0) return [];
   const newest = Math.max(...rows.map((r) => r.season));
   return rows
     .filter((r) => r.season === newest)
-    .sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0) || b.apps - a.apps);
+    .sort(
+      (a, b) =>
+        (b.minutes ?? 0) - (a.minutes ?? 0) ||
+        (b.apps ?? 0) - (a.apps ?? 0) ||
+        (b.goals ?? 0) - (a.goals ?? 0),
+    );
 }
 
-/** The matches he played (minutes > 0), newest first: an unused substitute is not an appearance. */
+/** The matches he played, newest first: an unused substitute is not an appearance, and one without its minutes written is (UX-385). */
 export function playedMatches(matches: readonly PlayerMatch[]): PlayerMatch[] {
   return matches
-    .filter((m) => (m.minutes ?? 0) > 0)
+    .filter((m) => m.minutes !== 0)
     .sort((a, b) => b.kickoff_at.localeCompare(a.kickoff_at));
 }
 
 export interface FormPoint {
   fixtureId: number;
   opponent: string | null;
-  minutes: number;
+  minutes: number | null;
   goals: number;
   bench: boolean;
 }
@@ -48,7 +53,7 @@ export function formPoints(matches: readonly PlayerMatch[], n: number): FormPoin
     .map((m) => ({
       fixtureId: m.fixture_id,
       opponent: m.opponent,
-      minutes: m.minutes ?? 0,
+      minutes: m.minutes,
       goals: m.goals ?? 0,
       bench: m.substitute === true,
     }));
@@ -65,7 +70,7 @@ export function formSummary(points: readonly FormPoint[]): FormSummary {
   return {
     played: points.length,
     starts: points.filter((p) => !p.bench).length,
-    minutes: points.reduce((s, p) => s + p.minutes, 0),
+    minutes: points.reduce((s, p) => s + (p.minutes ?? 0), 0),
     goals: points.reduce((s, p) => s + p.goals, 0),
   };
 }

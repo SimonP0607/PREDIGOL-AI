@@ -301,7 +301,7 @@
       "illness": "Illness",
       "other": "Other reason"
     },
-    "seasonLine": "{apps} apps · {starts} starts · {goals} goals",
+    "seasonLine": "{apps} apps · {starts} starts",
     "seasonShare": "Started {starts} of {team} matches",
     "source": "Source: our data provider's absence report, updated {when}.",
     "sourceNoTime": "Source: our data provider's absence report."

@@ -1,9 +1,11 @@
 """What every player of a competition season adds up to, read from the match sheets (UX-373; lámina J01, approved by the owner on
 18-dic-2026): the leaders (``fbi.api.services.player_leaders``, BE-127) and the table «Explorar», ``GET /competitions/{id}/season-players``.
 
-* **The sums are made inside the database,** one row per player, and kept 300 s per competition season (``fbi.api.cache.shared``). BE-127
-  brought every sheet of the season to the API and added them up there: 16,000 lines in the longest league and, in a season of 7,700
-  matches - «Friendlies Clubs», which a reader could pick -, 184,000 lines, 440 MB and 5 s in one API process.
+* **The sums are made inside the database,** one row per player, and kept per competition season while its matches are the same: 300 s with one
+  of the last day, whose sheets are still arriving, and six hours without (``player_appearances.lifetime``; UX-389). Read from the disk they
+  are the whole season's sheets: on 22-dic-2026 the first reader of a league waited from 1.7 to 8.5 s for them. BE-127 brought every sheet
+  to the API and added them up there: 16,000 lines in the longest league and, in a season of 7,700 matches - «Friendlies Clubs», which a
+  reader could pick -, 184,000 lines, 440 MB and 5 s in one API process.
 * **Every sheet is read with the rule of BE-125** (``fbi.people.player_sheet``): a counter is measured on a sheet when the provider wrote it,
   or when the sheet has detail and is not before the season's first match with that counter
   (``fbi.api.services.player_matches.season_firsts``, the matches of C-13's pass). A NULL that is measured is a 0: it adds nothing to the
@@ -32,7 +34,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
-from fbi.api.cache import shared
+from fbi.api import cache
 from fbi.api.contracts.common import TeamRef
 from fbi.api.contracts.player_leaders import LeadersCompetition, PlayerPosition
 from fbi.api.contracts.player_matches import MIN_MINUTES, RATING_ES, RULE_ES, SOURCE_ES
@@ -46,7 +48,7 @@ from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.center import leader_name
-from fbi.api.services.player_appearances import season_count
+from fbi.api.services.player_appearances import lifetime, season_count, season_mark
 from fbi.api.services.player_matches import season_firsts
 from fbi.api.switches import profiles_on
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
@@ -56,7 +58,6 @@ from fbi.knowledge import season_leaders
 from fbi.people import player_sheet as ps
 from fbi.statmath import formulas as fx
 
-CACHE_SECONDS: Final = 300
 DEFAULT_ROWS: Final = 20
 COUNTS: Final[tuple[tuple[str, str], ...]] = (
     ("goals", "goals"), ("assists", "assists"), ("shots_total", "shots_total"), ("shots_on_target", "shots_on"),
@@ -215,16 +216,27 @@ def told_share(matches: Sequence[Match], *, cup: bool, now: datetime) -> float:
     return sum(seen) / len(seen) if seen else 0.0
 
 
-def season_of(conn: Conn, competition_id: int, season: int | None) -> tuple[Mapping[str, Any], list[Match]]:
-    """The competition season to read - its row of ``SEASON_SQL`` - and its matches; 404 without one its sheets tell."""
+def _no_season() -> ApiError:
+    return ApiError(404, "not_found", "no season with player statistics")
+
+
+def chosen_season(conn: Conn, competition_id: int, season: int | None) -> Mapping[str, Any]:
+    """The competition season to read, its row of ``SEASON_SQL``; 404 without one."""
     chosen = fetch_one(conn, SEASON_SQL, {"competition": competition_id, "season": season, "friendlies": sorted(FRIENDLY_LEAGUES)})
+    if chosen is None:
+        raise _no_season()
+    return chosen
+
+
+def told_matches(conn: Conn, chosen: Mapping[str, Any]) -> list[Match]:
+    """The matches of a season; 404 when its sheets do not tell it (``told_share``)."""
     now = _now()
-    matches = [] if chosen is None else [
+    matches = [
         Match(int(r["id"]), r["round"], r["kickoff_at"], (int(r["home_team_id"]), int(r["away_team_id"])), bool(r["finished"]), bool(r["told"]))
         for r in fetch_all(conn, MATCHES_SQL, {"cs": int(chosen["cs_id"]), "now": now})]
-    if chosen is None or told_share(matches, cup=bool(chosen["is_cup"]), now=now) < B_SHARE:
-        raise ApiError(404, "not_found", "no season with player statistics")
-    return chosen, matches
+    if told_share(matches, cup=bool(chosen["is_cup"]), now=now) < B_SHARE:
+        raise _no_season()
+    return matches
 
 
 def _team(r: Mapping[str, Any]) -> TeamRef:
@@ -267,11 +279,16 @@ def _without_sheet(conn: Conn, tallies: Sequence[season_leaders.Tally], given: C
     return out
 
 
-@shared(CACHE_SECONDS)
 def load(conn: Conn, competition_id: int, season: int | None) -> Season:
-    """The season asked, or the newest with player statistics, and what its players add up to."""
-    chosen, matches = season_of(conn, competition_id, season)
+    """The season asked, or the newest with player statistics, and what its players add up to: kept while its matches are the same (UX-389)."""
+    chosen = chosen_season(conn, competition_id, season)
     cs = int(chosen["cs_id"])
+    mark = season_mark(conn, cs)
+    return cache.kept("season_players", cs, mark, lambda _: lifetime(mark[1]), lambda: _added(conn, chosen))
+
+
+def _added(conn: Conn, chosen: Mapping[str, Any]) -> Season:
+    matches, cs = told_matches(conn, chosen), int(chosen["cs_id"])
     first = season_firsts(conn, cs)
     conn.execute("SET LOCAL jit = off")  # some thirty sums over a few thousand sheets: compiling them costs more than adding them
     rows = fetch_all(conn, SUMS_SQL, {"cs": cs, "now": _now(), **{f"first_{c}": first.get(c) for _, c in COUNTS}})

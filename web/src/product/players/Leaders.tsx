@@ -15,6 +15,7 @@ import { Card } from "@/product/shared/States";
 import {
   formatValue,
   OPEN_KINDS,
+  openLists,
   type HubEntry,
   type HubList,
   type HubMode,
@@ -139,14 +140,10 @@ export function LeadersBlock({
   const [kind, setKind] = useState<LeaderKind>("goals");
   const [opened, setOpened] = useState<readonly LeaderKind[]>([]);
   const wide = desk || tablet;
-  const main = OPEN_KINDS[desk ? "desktop" : "tablet"];
+  const [main, rest] = openLists(lists, wide ? OPEN_KINDS[desk ? "desktop" : "tablet"] : []);
   const shown = wide
-    ? [
-        ...lists.filter((l) => main.includes(l.kind)),
-        ...lists.filter((l) => !main.includes(l.kind) && opened.includes(l.kind)),
-      ]
+    ? [...main, ...rest.filter((l) => opened.includes(l.kind))]
     : [lists.find((l) => l.kind === kind) ?? lists[0]].filter((l): l is HubList => l !== undefined);
-  const rest = wide ? lists.filter((l) => !main.includes(l.kind)) : [];
   const about = [
     season !== null ? t("playershub.leaders.season", { season }) : null,
     told === null
@@ -211,7 +208,7 @@ export function LeadersBlock({
           <LeaderCard key={`${l.kind}-${l.mode}`} list={l} titled={wide} />
         ))}
       </div>
-      {rest.length ? (
+      {wide && rest.length ? (
         <div
           role="group"
           aria-label={t("playershub.leaders.moreLists")}

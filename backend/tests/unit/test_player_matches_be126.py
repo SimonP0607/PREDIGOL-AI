@@ -84,7 +84,7 @@ def test_the_season_folded_into_team_sheets_gives_the_first_matches_of_the_pass(
     assert "red_cards" not in expected, "the only red card is on a sheet without detail"
 
 
-def line(minutes: int = 90, *, started: bool = True, venue: str = "home", **figures: float | None) -> svc.Line:
+def line(minutes: int | None = 90, *, started: bool = True, venue: str = "home", **figures: float | None) -> svc.Line:
     out: dict[str, float | None] = dict.fromkeys(svc.FIGURES)
     out.update(figures)
     return svc.Line(minutes, started, venue, out)
@@ -120,6 +120,21 @@ def test_the_seven_splits_in_order() -> None:
     assert splits["home"].matches == 6 and splits["away"].matches == 6
     assert splits["starter"].matches == 8 and splits["bench"].matches == 4
     assert next(f for f in splits["season"].figures if f.key == "goals").short_sample is False, f"1080 minutes >= {MIN_MINUTES}"
+
+
+def test_a_season_that_does_not_say_who_played_has_totals_alone() -> None:
+    """UX-385: of a league without line-ups only the matches whose goals name him are known; what his sheets of a few of them add up to is
+    not his season's."""
+    lines = [line(90, goals=2, yellow_cards=0, shots_total=4, shots_on_target=2, passes_total=20), line(None, goals=1, yellow_cards=1)]
+    s = next(x for x in svc.splits_of(lines, whole=False) if x.key == "season")
+    assert (s.matches, s.minutes) == (None, None)
+    by = {f.key: f for f in s.figures}
+    assert (by["goals"].total, by["yellow_cards"].total) == (3, 1), "every match that has one names its men"
+    assert all(f.per_match is None and f.per90 is None for f in s.figures) and all(r.value is None for r in s.ratios)
+    assert by["shots_total"].total is None and by["passes_total"].total is None
+    known = next(x for x in svc.splits_of(lines) if x.key == "season")
+    assert (known.matches, known.minutes) == (2, 90)
+    assert next(f for f in known.figures if f.key == "goals").per90 == 2.0, "over the match whose minutes are known"
 
 
 def test_the_season_per_90_is_the_figure_of_c13() -> None:

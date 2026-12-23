@@ -35,6 +35,20 @@ export const OPEN_KINDS: Record<"tablet" | "desktop", readonly LeaderKind[]> = {
   desktop: ["goals", "shots_on_target", "assists", "passes_key"],
 };
 
+/**
+ * The lists that open side by side and the ones that wait. J01's own go first and, where a league does not have one of them, the next it
+ * has takes its place: a league with goals and yellow cards alone shows both, not one of them across the whole page (UX-390).
+ */
+export function openLists(
+  lists: readonly HubList[],
+  drawn: readonly LeaderKind[],
+): [HubList[], HubList[]] {
+  const first = lists.filter((l) => drawn.includes(l.kind));
+  const next = lists.filter((l) => !drawn.includes(l.kind));
+  const fill = drawn.length - first.length;
+  return [[...first, ...next.slice(0, fill)], next.slice(fill)];
+}
+
 export interface HubEntry {
   rank: number;
   playerId: number | null;

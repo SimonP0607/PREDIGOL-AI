@@ -26,7 +26,7 @@ from fbi.api.contracts.season_players import PlayerHighlight, PlayerHighlightsOu
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services.season_players import position_of, season_of
+from fbi.api.services.season_players import chosen_season, position_of, told_matches
 from fbi.api.switches import profiles_on
 
 CACHE_SECONDS: Final = 300
@@ -105,7 +105,8 @@ def entries_of(rows: Sequence[Mapping[str, Any]]) -> list[PlayerHighlight]:
 
 @shared(CACHE_SECONDS)
 def highlights(conn: Conn, competition_id: int) -> PlayerHighlightsOut:
-    chosen, _matches = season_of(conn, competition_id, None)
+    chosen = chosen_season(conn, competition_id, None)
+    told_matches(conn, chosen)
     found = fetch_one(conn, ROUND_SQL, {"cs": int(chosen["cs_id"]), "now": _now(), "around": AROUND, "same": SAME_ROUND})
     fixtures = [int(f) for f in found["fixtures"]] if found else []
     rows = fetch_all(conn, RATED_SQL, {"fixtures": fixtures, "limit": LIMIT}) if fixtures else []

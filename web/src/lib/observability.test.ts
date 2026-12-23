@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Breadcrumb, ErrorEvent } from "@sentry/browser";
 import {
   cleanUrl,
@@ -172,6 +174,30 @@ const ON: MonitoringConfig = {
   environment: "production",
   tunnel: "/api/v1/monitoring/envelope",
 };
+
+describe("the SDK the reader downloads (UX-391)", () => {
+  test("is only what the page uses, asked for by name in one file", async () => {
+    const src = join(import.meta.dir, "..");
+    const asks = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((name) => /(?<!\.test)\.tsx?$/.test(name))
+      .filter((name) => {
+        const text = readFileSync(join(src, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+        // a type is not downloaded; the whole package, or a name of it, is
+        return /(?:^(?:import|export)\s+(?!type\b)[^"';]*?from\s+|\bimport\()"@sentry\//m.test(
+          text,
+        );
+      });
+    expect(asks).toEqual([join("lib", "monitoringSdk.ts")]);
+    expect(Object.keys(await import("./monitoringSdk")).sort()).toEqual([
+      "breadcrumbsIntegration",
+      "captureException",
+      "captureMessage",
+      "flush",
+      "init",
+      "setUser",
+    ]);
+  });
+});
 
 describe("switching reporting on", () => {
   const g = globalThis as unknown as { window?: unknown };

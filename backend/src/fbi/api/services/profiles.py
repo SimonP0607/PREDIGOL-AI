@@ -514,7 +514,7 @@ def _player_availability(conn: Conn, p: Row, next_row: Row | None, at: datetime)
 
 def build_player(conn: Conn, player_id: int, *, at: datetime | None = None) -> ProfilePrivate:
     moment = at or now()
-    p = fetch_one(conn, center_repo.PLAYER, {"id": player_id, "since": moment - timedelta(days=365)})
+    p = fetch_one(conn, center_repo.PLAYER_BY_SHEETS, {"id": player_id, "since": moment - timedelta(days=365)})
     if p is None:
         raise ApiError(404, "not_found", "not found")
     pid = int(p["provider_player_id"])
