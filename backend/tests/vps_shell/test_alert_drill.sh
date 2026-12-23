@@ -19,7 +19,7 @@ cat > "$T/bin/curl" <<'FAKE'
 # records the command line (one line per call) and what arrives on stdin (the -K - config); FAKE_CURL_RC makes every call fail like curl -f does on a 401,
 # FAKE_CURL_FAIL_ON="2 5" makes only the calls with those numbers (the 2nd and the 5th since setup) fail
 printf '%s\n' "$*" >> "$FAKE_DIR/argv"
-cat > "$FAKE_DIR/stdin"
+cat > "$FAKE_DIR/stdin"; sed -n 's/^url = "\(.*\)"$/\1/p' "$FAKE_DIR/stdin" >> "$FAKE_DIR/urls"   # urls: the address of each call, one per line
 n=$(wc -l < "$FAKE_DIR/argv"); rc=${FAKE_CURL_RC:-0}
 case " ${FAKE_CURL_FAIL_ON:-} " in *" ${n// /} "*) rc=22 ;; esac
 if [[ "$rc" != 0 ]]; then echo "curl: (22) The requested URL returned error: ${FAKE_HTTP:-401}" >&2; fi
@@ -39,7 +39,7 @@ YEAR=$(date -u +%Y)
 
 BOT=$'PREDIGOL_ALERT_BOT_TOKEN=ALERTTOK-SECRET-1\nPREDIGOL_ALERT_CHAT_ID=987654'
 setup() {  # setup "<predigol.env lines>" "<app.env lines>" [curl rc] [http code]: a clean slate, the two environment files, curl's behaviour
-  rm -f "$T/argv" "$T/stdin" "$T/out" "$T/sleeps"; rm -rf "$STATE_DIR"
+  rm -f "$T/argv" "$T/stdin" "$T/urls" "$T/out" "$T/sleeps"; rm -rf "$STATE_DIR"
   printf '%s\n' "$1" > "$PREDIGOL_ENV_FILE"; printf '%s\n' "$2" > "$PREDIGOL_APP_ENV_FILE"
   export FAKE_CURL_RC=${3:-0} FAKE_HTTP=${4:-401}; unset FAKE_CURL_FAIL_ON
 }
@@ -209,8 +209,9 @@ HCV=$'HC_PING_HEALTH=https://hc-ping.com/SECRET-UUID-HEALTH\nHC_PING_BACKUP=http
 setup "$HCV" ""
 eq "$(run --healthchecks health --hold 0)" 0 "12 --healthchecks health: exit 0, with no bot configured (Healthchecks uses its own)"
 eq "$(calls)" 2 "12 two pings"
-eq "$(sed -n 1p "$T/argv" | awk '{print $NF}')" "https://hc-ping.com/SECRET-UUID-HEALTH/fail" "12 the first one is the /fail of that check"
-eq "$(sed -n 2p "$T/argv" | awk '{print $NF}')" "https://hc-ping.com/SECRET-UUID-HEALTH" "12 the second one is the plain ping that recovers it"
+eq "$(sed -n 1p "$T/urls")" "https://hc-ping.com/SECRET-UUID-HEALTH/fail" "12 the first one is the /fail of that check"
+eq "$(sed -n 2p "$T/urls")" "https://hc-ping.com/SECRET-UUID-HEALTH" "12 the second one is the plain ping that recovers it"
+hasnt 'SECRET-UUID' "$T/argv" "12 the URL is not on curl's command line, which \`ps\` and the audit log show"
 hasnt 'SECRET-UUID' "$T/out" "12 the URL is a secret: never in the output"
 hasnt 'SECRET-UUID' "$EVID" "12 nor in the record"
 eq "$(jq -c '[.kind, .name, .channel, .ok]' "$EVID")" '["healthchecks","health","healthchecks",true]' "12 the record: a Healthchecks drill, which check, ok"
@@ -218,7 +219,7 @@ eq "$(jq -c .sent "$EVID")" '["fail","up"]' "12 and the two pings it made"
 for pair in backup:BACKUP restore-test:RESTORE raw-sync:RAW pitr:PITR pitr-test:PITRTEST; do
   setup "$HCV" ""
   rc=$(run --healthchecks "${pair%%:*}" --hold 0)
-  eq "$rc:$(sed -n 1p "$T/argv" | awk '{print $NF}')" "0:https://hc-ping.com/SECRET-UUID-${pair##*:}/fail" "12 the check '${pair%%:*}' pings its own variable (HC_PING_*, a dash is an underscore)"
+  eq "$rc:$(sed -n 1p "$T/urls")" "0:https://hc-ping.com/SECRET-UUID-${pair##*:}/fail" "12 the check '${pair%%:*}' pings its own variable (HC_PING_*, a dash is an underscore)"
 done
 setup "$HCV" ""
 eq "$(run --healthchecks maint --hold 0)" 2 "12 a check whose URL is empty: exit 2"

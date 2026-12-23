@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of notify_ok / notify (lib.sh, security plan S3) with a fake curl. No network. usage: tests/vps_shell/test_notify.sh [lib.sh]
+# Tests of notify_ok / notify and ping_hc (lib.sh, security plan S3) with a fake curl. No network. usage: tests/vps_shell/test_notify.sh [lib.sh]
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$(cd "$HERE/../../deploy/vps/bin" && pwd)   # the scripts under test: backend/deploy/vps/bin
@@ -85,6 +85,18 @@ channel_case "a server chat without its token" none PREDIGOL_ALERT_CHAT_ID=777
 channel_case "a server token with the application's chat" none PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 FBI_TELEGRAM_CHAT_ID=4242
 channel_case "the application's token alone" none FBI_TELEGRAM_BOT_TOKEN=APPTOKEN123
 channel_case "half a server pair and a whole application pair" app PREDIGOL_ALERT_BOT_TOKEN=ALERTTOKEN9 FBI_TELEGRAM_BOT_TOKEN=APPTOKEN123 FBI_TELEGRAM_CHAT_ID=4242
+
+# 7. ping_hc: the address of a check is a secret too (whoever has it can say that all is well)
+eval "$(sed -n '/^ping_hc() {/,/^}/p' "$LIB")"
+url=https://hc-ping.example.org/UUID-OF-THE-CHECK
+reset; ping_hc ""; eq "$?" 0 "7 no address: nothing to do"
+[[ ! -e "$T/argv" ]] && ok "7 and curl is not called" || no "7 curl was called without an address"
+reset; ping_hc "$url"; eq "$?" 0 "7 a ping"
+eq "$(cat "$T/stdin")" "url = \"$url\"" "7 the address is in curl's config on stdin"
+grep -q 'UUID-OF-THE-CHECK' "$T/argv" && no "7 THE ADDRESS IS ON THE COMMAND LINE" || ok "7 the address is not on the command line"
+reset; ping_hc "$url" fail; eq "$(cat "$T/stdin")" "url = \"$url/fail\"" "7 a ping of a kind goes to its own address"
+reset; export FAKE_CURL_RC=22; ping_hc "$url"; eq "$?" 0 "7 a ping that nobody answers never fails its caller"
+grep -q 'did not answer' "$T/log" && ! grep -q 'UUID-OF-THE-CHECK' "$T/log" && ok "7 it is logged, without the address" || no "7 the log: $(cat "$T/log" 2> /dev/null)"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

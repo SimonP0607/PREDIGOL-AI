@@ -201,7 +201,8 @@ if [[ "$MODE" == hc ]]; then
   url="${!var:-}"
   [[ -n "$url" ]] || { log "alert-drill: $var is empty in predigol.env: that check is not configured yet"; exit 2; }
   if (( DRY )); then echo "WOULD PING: $var /fail, then after $HOLD s the ping that recovers it"; exit 0; fi
-  ping_one() { curl -fsS -m 10 --retry 3 -o /dev/null "${url}${1:+/$1}" < /dev/null 2> /dev/null; }   # stderr is dropped: the URL is a secret and curl may name it
+  # as ping_hc (lib.sh) does it: the URL is a secret, so it travels on stdin, and stderr is dropped because curl may name it
+  ping_one() { printf 'url = "%s"\n' "${url}${1:+/$1}" | curl -fsS -m 10 --retry 3 -o /dev/null -K - 2> /dev/null; }
   T0="$(date -u +%FT%TZ)"
   failed=""
   if ping_one fail; then
