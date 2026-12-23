@@ -12,10 +12,12 @@ fase que aún no está en producción lleva su marca, y al lado qué hacer mient
 
 | Marca | Fase | Mientras no esté |
 | --- | --- | --- |
-| **[S2]** | Copias fuera del servidor (R2) y PITR | Los volcados diarios están en el mismo disco que la base. Si el disco se pierde no hay copia: no improvises, para y pide ayuda (ver la Guía 2) |
 | **[S4]** | Usuario personal con `sudo`; root ya no abre consola por SSH | Entras con `ssh predigol` como root y las órdenes van sin `sudo` |
 | **[S8]** | Registro de borrados y exportación de la auditoría | No hay registro de borrados: si alguien pidió borrar su cuenta, anótalo a mano en la bitácora |
 | **[S10]** | Cloudflare delante del servidor | El dominio apunta directo al servidor: no existe «Under Attack» y el bloqueo de emergencia es por IP (Anexo C) |
+
+**Copias.** Desde el 18-dic-2026 hay cada día una copia cifrada fuera del servidor (R2) y otra semanal en tu PC. Desde el 22-dic la base se
+puede devolver a cualquier minuto (PITR): ese día se probó de verdad y volvió entera, desde R2, en 8 minutos. La Guía 2 dice cómo.
 
 ## Cómo se lee un aviso
 
@@ -47,7 +49,7 @@ hora hasta que se arregle.
 | `api.login` (SEV1) | `/api/v1/auth/me` responde 200 **sin sesión**: el inicio de sesión no se está exigiendo | **5** y **4**, de inmediato |
 | `db.connections` (SEV2), `pitr.wal` (SEV1) | Conexiones al 80 % o más; el WAL no sale hacia R2 | 2 |
 | `backup.local`, `restore.test`, `pitr.backup`, `pitr.test` (SEV2) | Una copia o su prueba no se hizo | 2 |
-| `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` **[S2]** | Las copias fuera del servidor no llegan o sus candados no se pudieron probar | 2 |
+| `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` | Las copias fuera del servidor no llegan o sus candados no se pudieron probar | 2 |
 | `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno, o se llena en menos de 14 días. Los SEV2 no cuentan la base temporal de una prueba de restauración en marcha | 3 |
 | `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta) | Cambio de rol, de MFA o de contraseña de una cuenta | 4 |
 | `auth.newdevice` (SEV2) | Un administrador entró desde un navegador nuevo | 4 si no fuiste tú |
@@ -147,7 +149,7 @@ máquina o de su red (no arranca, no hay red). **Después:** revisión en 5 día
 ## Guía 2 · La base de datos no arranca, está dañada o perdió datos
 
 **Avisos:** `svc.postgres`, `svc.postgres.loop`, `pitr.wal` (SEV1) · `db.connections`, `backup.local`, `restore.test`,
-`pitr.backup`, `pitr.test` (SEV2) · **[S2]** `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` · o alguien borró
+`pitr.backup`, `pitr.test` (SEV2) · `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` · o alguien borró
 o cambió datos por error.
 
 **Primeros 5 minutos: mirar, sin tocar nada**
@@ -167,18 +169,18 @@ o cambió datos por error.
 
 1. `systemctl stop predigol-health.timer` y `predigolctl stop` (para el conjunto; no se pierde nada). Deja
    `/srv/predigol/pgdata` exactamente como está.
-2. **[S2] con el PITR activo:** `predigolctl pitr status` dice qué guarda el repositorio. Después
+2. **Con el PITR, que es lo normal:** `predigolctl pitr status` dice qué guarda el repositorio. Después
    `predigolctl pitr recover --confirm` (hasta el último WAL archivado: pierdes como mucho unos 5 minutos) o
    `predigolctl pitr recover --confirm --time "2026-10-26 14:05:00+00"` (hasta un minuto anterior al daño). Aparta la
    carpeta actual como `pgdata.before-recover-<fecha>` (nunca la borra), restaura desde R2, levanta el resto y empieza
    una copia completa; si se detiene a medias, un mensaje dice dónde quedó la carpeta vieja y cómo volver a ella.
-3. **Sin PITR, o si el PITR falla:** hoy no hay una orden que restaure un volcado sobre el servidor en marcha (Anexo I).
+3. **Si el PITR falla:** hoy no hay una orden que restaure un volcado sobre el servidor en marcha (Anexo I).
    No improvises: conserva `pgdata`, deja el conjunto parado y pide ayuda al asistente del plan de seguridad. Los
-   volcados locales están en `/srv/predigol/backups/db/` (`predigol-<fecha>.dump` y su `.json`); **[S2]** los de R2,
+   volcados locales están en `/srv/predigol/backups/db/` (`predigol-<fecha>.dump` y su `.json`); los de R2,
    cifrados con `age`, se prueban en tu portátil con `r2-restore-drill.sh` antes de tocar nada.
 4. Para terminar: `predigolctl up`, `systemctl start predigol-health.timer` y «Cómo sé que terminó».
 
-**B. El WAL no sale hacia R2 (`pitr.wal`, SEV1) [S2]**
+**B. El WAL no sale hacia R2 (`pitr.wal`, SEV1)**
 
 La base sigue funcionando y el WAL espera en cola en el disco (como máximo 4 GiB): **no la reinicies por eso**, pero un
 aviso largo acaba llenando el disco. Mira `predigolctl pitr status`, el final de `predigolctl logs postgres` y
@@ -198,7 +200,7 @@ reiniciar nada: reiniciar la base corta a todos.
    el error viene de la API, `docker stop predigol-api`.
 2. Guarda el estado actual para analizarlo: `predigolctl backup --label inc-2026-014` (tu número). Encuentra el minuto
    anterior al error con la auditoría (Anexo A) y los logs.
-3. **[S2]** `predigolctl pitr restore --time "2026-10-26 14:05:00+00"` levanta **otra** base, aparte, en
+3. `predigolctl pitr restore --time "2026-10-26 14:05:00+00"` levanta **otra** base, aparte, en
    `127.0.0.1:55432`, sin tocar la viva. Entras con `docker exec -it -u postgres predigol-pitr-restore psql -d fbi`.
    Al terminar: `docker rm -f predigol-pitr-restore && docker volume rm predigol-pitr-restore-data`.
 4. Daño pequeño (unas filas): pide al asistente del plan que las copie desde esa base con una transacción revisada; no
@@ -215,7 +217,7 @@ o tu historial.
 
 **Cómo sé que terminó:** `predigolctl health` sin problemas y llegan los `[recuperado]`; la revisión del esquema y las
 cifras clave cuadran con el último volcado (Anexo A10 y `jq '{alembic_revision, counts_after}'
-/srv/predigol/backups/db/<el .json más reciente>`); hay una copia nueva (`predigolctl backup`) y, **[S2]**,
+/srv/predigol/backups/db/<el .json más reciente>`); hay una copia nueva (`predigolctl backup`) y
 `predigolctl pitr status` muestra la copia completa nueva.
 
 **No hagas** · `pg_resetwal`, borrar `pgdata`, `pg_wal` o `pgdata.before-recover-*` · `docker compose down -v` ·
@@ -252,14 +254,14 @@ días). Con el disco lleno, PostgreSQL deja de escribir y puede no arrancar: es 
   usados).
 * Ampliar el disco en Contabo (un plan mayor o almacenamiento adicional) es una decisión de dinero, y a veces de
   reinicio: no es cuestión de minutos.
-* Los volúmenes huérfanos de ensayos anteriores los limpia el paso R06 de S2 **[S2]**. No los borres por tu cuenta:
+* Los volúmenes huérfanos de ensayos anteriores los limpia el paso R06 de S2. No los borres por tu cuenta:
   `predigolctl prune --volumes NOMBRE --confirm` solo borra los que nombras, uno por uno, y solo si el último volcado
   tiene una copia verificada fuera de menos de 26 horas.
 
 **Si lo que ocupa no debería**
 
 * `pg_wal` grande y creciendo: el WAL no sale hacia R2 (Guía 2, B).
-* Muchos volcados en `backups/db`: **[S2]** un volcado sin copia fuera verificada se conserva hasta que llegue uno más
+* Muchos volcados en `backups/db`: un volcado sin copia fuera verificada se conserva hasta que llegue uno más
   nuevo al cubo; es a propósito, porque puede ser el único.
 * Logs: Docker rota los de todos los contenedores (5 ficheros de 20 MB cada uno) y el de Caddy también (5 de 20 MiB).
   Si un log ocupa gigas, algo está mal en ese contenedor: míralo con `predigolctl logs <servicio>`.
@@ -267,7 +269,7 @@ días). Con el disco lleno, PostgreSQL deja de escribir y puede no arrancar: es 
 **Terminó cuando** el uso baja del 80 % (llega el `[recuperado]`) y `predigolctl health` no se queja.
 
 **No hagas** · `docker system prune -a --volumes` · borrar a mano algo dentro de `pgdata`, `pg_wal`, `raw/` o
-`backups/db` (sin copia fuera verificada **[S2]** un volcado puede ser el único) · `rm -rf` con comodines en
+`backups/db` (sin copia fuera verificada, un volcado puede ser el único) · `rm -rf` con comodines en
 `/srv/predigol` · borrar `pgdata.before-recover-*` antes de cerrar el incidente.
 
 **Avisar a:** nadie, salvo que el disco se llene del todo y la web caiga (entonces es una caída: Guía 1 o 2).
@@ -366,7 +368,7 @@ limpia:
 1. VPS nuevo con Ubuntu 24.04 y el instalador (README del servidor, §3, pasos 1–6). **Los secretos se generan nuevos.**
    Del gestor solo salen la clave privada `age` (nunca estuvo en el servidor) y, para poder leer lo viejo, la frase del
    PITR antigua.
-2. **[S2]** Los datos: `predigolctl pitr recover --confirm` con la ruta y la frase **antiguas** del PITR; a
+2. Los datos: `predigolctl pitr recover --confirm` con la ruta y la frase **antiguas** del PITR; a
    continuación se pasa a una ruta y una frase nuevas (SECRETS_AND_ROTATION.md, «Cifrado del PITR»), porque el atacante
    pudo leer la frase. Si el PITR no sirve, el último volcado de R2 (Guía 2, A.3).
 3. El RAW, con los tokens de R2 **nuevos**: `rclone copy r2:predigol-backups/raw /srv/predigol/raw --exclude
@@ -966,8 +968,7 @@ mientras tanto.
 
 | Falta | Qué significa hoy | Mientras tanto |
 | --- | --- | --- |
-| Copias fuera del servidor y PITR **[S2]** | Los volcados están en el mismo disco que la base | Guía 2: no improvises; conserva `pgdata` y pide ayuda |
-| Una orden que restaure un volcado sobre el servidor | `predigolctl` restaura el PITR **[S2]**, pero no un volcado | Guía 2, A.3: deja el conjunto parado y pide ayuda; la ruta «volcado → servidor» se fija y se ensaya en S2 |
+| Una orden que restaure un volcado sobre el servidor | `predigolctl` restaura el PITR, pero no un volcado | Guía 2, A.3: deja el conjunto parado y pide ayuda; la ruta «volcado → servidor» se fija y se ensaya en S2 |
 | Página de mantenimiento | `predigolctl stop` lo para todo | Aviso a los usuarios (Anexo G) |
 | Un monitor desde fuera del servidor (decisión D2) | Si cae el servidor entero, nada avisa | Abre la web a menudo; Healthchecks.io (tarea S0-3) lo cubrirá |
 | Línea base de la configuración (`config.sha256`) **[S3]** | Hasta el primer despliegue con el código de S3 el aviso `config.drift` calla: no hay con qué comparar | Después la toman solos el despliegue y la vuelta atrás; a mano: `predigolctl config-baseline` (`--status` solo mira) |
