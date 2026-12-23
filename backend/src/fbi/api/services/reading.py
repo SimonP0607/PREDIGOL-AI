@@ -59,7 +59,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
 from fbi.api.switches import ON, user_switch
-from fbi.competitions import stages
+from fbi.competitions import rivalries, stages
 from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
@@ -212,13 +212,22 @@ def _line(m: ForecastMarket) -> str | None:
 
 # ── the sections ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+def rivalry(content: Mapping[str, Any]) -> dict[str, str]:
+    """IA-531: the derby or the clásico the match is, as the list of the ones that have a name calls it (``fbi.competitions.rivalries``):
+    ``rivalry`` (``derby`` or ``classic``) and its name with its article, ``rivalry_es`` («el derbi sevillano») and ``rivalry_en`` ("the
+    Seville derby"); empty for any other match, and for a packet of before the list, whose mark only said the two grounds share a city."""
+    named = _obj(_obj(_obj(content.get("dossier")).get("context")).get("rivalry"))
+    if named.get("kind") not in rivalries.KINDS or not named.get("es") or not named.get("en"):
+        return {}
+    return {"rivalry": str(named["kind"]), "rivalry_es": str(named["es"]), "rivalry_en": str(named["en"])}
+
+
 def match_kind(content: Mapping[str, Any]) -> str | None:
-    """What sort of match the dossier says it is: a final, the second leg of a tie, a knockout, a derby or a friendly (the first
-    that applies, in that order); None for an ordinary league match."""
+    """What sort of match the dossier says it is: a final, the second leg of a tie, a knockout, a friendly, a derby or a clásico (the
+    first that applies, in that order); None for an ordinary league match."""
     ctx = _obj(_obj(content.get("dossier")).get("context"))
     return ("final" if ctx.get("final") else "second_leg" if ctx.get("second_leg") else
-            "knockout" if ctx.get("knockout") else "derby" if ctx.get("derby") else
-            "friendly" if ctx.get("friendly") else None)
+            "knockout" if ctx.get("knockout") else "friendly" if ctx.get("friendly") else rivalry(content).get("rivalry"))
 
 
 GENERIC_STAGES: Final = frozenset({"regular season", "league stage", "league phase", "group stage"})
@@ -252,7 +261,7 @@ def summary(r: Reading, content: Mapping[str, Any], markets: Sequence[ForecastMa
               neutral=bool(fixture.get("neutral")) or None)
     kind = match_kind(content)
     if kind is not None:
-        r.add("summary", "match_kind", "packet:dossier.context", kind=kind)
+        r.add("summary", "match_kind", "packet:dossier.context", kind=kind, **rivalry(content))
     result = next((m for m in markets if m.market == "1X2"), None)
     likely = _likely(result) if result is not None else None
     if result is not None and likely is not None:
@@ -627,13 +636,17 @@ def build(content: Mapping[str, Any], missing: Sequence[str], markets: Sequence[
     return r
 
 
+HEADLINE_KINDS: Final = frozenset({"final", "second_leg", "knockout", "derby", "friendly"})
+"""The kinds of match the web has a line for in a list. IA-531: a clásico is not one yet, and until it is, the list tells what is at stake."""
+
+
 def headline(content: Mapping[str, Any]) -> Fact | None:
     """One line of the reading for a list of matches (Home, plan section 24): what the match is about - a final, a second leg,
     a knockout, what a side is fighting for - or nothing when the packet says none of it."""
     r = Reading()
     summary(r, content, [], None)
     kind = next((f for f in r.sections["summary"] if f.code == "match_kind"), None)
-    if kind is not None:
+    if kind is not None and kind.params["kind"] in HEADLINE_KINDS:
         return kind
     context(r, content)
     return next((f for f in r.sections["context"] if f.code == "stakes_pressure" and f.params.get("pressure") != "settled"),
@@ -653,7 +666,7 @@ class Glance:
     headline: Fact | None
     context: list[Fact]
     kind: str | None = None
-    """``match_kind``: a final, a second leg, a knockout, a derby, a friendly (None: an ordinary match)."""
+    """``match_kind``: a final, a second leg, a knockout, a friendly, a derby, a clásico (None: an ordinary match)."""
 
 
 def glance(content: Mapping[str, Any]) -> Glance:

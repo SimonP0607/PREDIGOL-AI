@@ -67,7 +67,8 @@ refuse some bounds): the verifier checks them."""
 
 GLOSSARY: Final[dict[str, str]] = {
     "match.intro": "the competition, its round and whether the ground is neutral",
-    "match.kind": "a final, a second leg, a knockout, a derby or a friendly [kind]",
+    "match.kind": "a final, a second leg, a knockout, a friendly, a derby or a clásico [kind], and the match's own name when it has one "
+                  "[rivalry_es] / [rivalry_en]",
     "table.position": "the team's zone of the table [zone: title, europe = international places, relegation, promotion] and place [rank] "
                       "(a description, never a cause)",
     "table.gap": "the points [gap] to the zone above or above the zone below [zone: the same codes] (a description, never a cause)",
