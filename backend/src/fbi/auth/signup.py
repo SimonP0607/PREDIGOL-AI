@@ -259,14 +259,18 @@ def register(data: Registration, *, ip: str | None) -> None:
     require_open()
     hashed = passwords.hash_password(data.password)  # the same work whether or not the address exists
     with write_connection() as conn:
+        paused = _today_count(conn) >= daily_cap()
+        if paused:
+            store.record_event(conn, "signup.paused", ip=ip, detail={"cap": daily_cap()})
+    if paused:  # raised once the row is committed. Before the address is looked at: past the day's cap everybody gets the same
+        # answer, or the pause would tell a stranger which addresses have an account (SEG-028, H-AUT-04)
+        raise AuthError(503, "signup_paused", retry_after=3600)
+    with write_connection() as conn:
         store.lock_address(conn, data.email)
         if store.display_name_taken(conn, data.nickname):
             raise AuthError(409, "display_name_taken")
         existing = store.user_by_email(conn, data.email)
         if existing is None:
-            if _today_count(conn) >= daily_cap():
-                store.record_event(conn, "signup.paused", ip=ip, detail={"cap": daily_cap()})
-                raise AuthError(503, "signup_paused", retry_after=3600)
             try:
                 row = store.insert_user(conn, email=data.email, display_name=data.nickname, password_hash=hashed,
                                         role="USER", language=data.language, timezone=data.timezone,

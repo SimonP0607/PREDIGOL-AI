@@ -223,6 +223,8 @@ def _scrub_event(event: dict[str, Any], *, keep_agent: bool) -> dict[str, Any]:
         event["logentry"] = {"message": scrub_value(str(message or ""))}
     if isinstance(event.get("message"), str):
         event["message"] = scrub_value(event["message"])
+    if isinstance(event.get("transaction"), str):  # the address, when no route has given it a name: some of them are a secret (SEG-028)
+        event["transaction"] = clean_url(event["transaction"]) or ""
     crumbs = event.get("breadcrumbs")
     values = crumbs.get("values") if isinstance(crumbs, Mapping) else crumbs
     if isinstance(values, list):

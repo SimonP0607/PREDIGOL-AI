@@ -172,9 +172,13 @@ def test_the_webhook_route_answers_only_to_the_secret_and_greets_with_a_fake_tel
     install(app)
     app.include_router(routes.bot_router, prefix="/api/v1")
     client = TestClient(app)
-    assert client.post(f"/api/v1/telegram/webhook/{'x' * 32}", json=start()).status_code == 404
+    door, mine = "/api/v1/telegram/webhook", {"X-Telegram-Bot-Api-Secret-Token": "w" * 32}
+    assert client.post(door, json=start()).status_code == 404
+    assert client.post(door, json=start(), headers={"X-Telegram-Bot-Api-Secret-Token": "x" * 32}).status_code == 404
+    # SEG-028: in the address it opened nothing but the logs, where every address is written
+    assert client.post(f"{door}/{'w' * 32}", json=start()).status_code == 404
     assert sent == []
-    assert client.post(f"/api/v1/telegram/webhook/{'w' * 32}", json=start()).status_code == 204
+    assert client.post(door, json=start(), headers=mine).status_code == 204
     assert [m["chat_id"] for m in sent] == ["42"]
-    assert client.post(f"/api/v1/telegram/webhook/{'w' * 32}", json=start("hola, ayuda")).status_code == 204
+    assert client.post(door, json=start("hola, ayuda"), headers=mine).status_code == 204
     assert len(sent) == 1

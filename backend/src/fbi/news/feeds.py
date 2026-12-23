@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Final, Literal
+from xml.parsers import expat
 
 VERSION: Final = "feeds-v1"
 MAX_BYTES: Final = 5_000_000
@@ -112,12 +113,31 @@ def _entry(url: str | None, title: str | None, date_raw: str | None, author: str
     return Entry(link, title, when, day_only, when is not None, author, lang)
 
 
+def _read_once(data: bytes) -> None:
+    """The document as the parser sees it, before anything is built from it. The same rule as ``_DANGEROUS``, asked of who reads: a
+    search in the bytes does not see the DOCTYPE of a UTF-16 document, and it went through (SEG-028, H-API-05). An entity can only be
+    declared inside a DOCTYPE, and the reading stops at its name. And an encoding the parser does not take is a feed that is not one,
+    not an error of ours: Python tells it with a ValueError or a LookupError instead of the parser's own."""
+    def refuse(*_: object) -> None:
+        raise FeedError("doctype_or_entity")
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = refuse
+    try:
+        parser.Parse(data, True)
+    except FeedError:
+        raise
+    except (expat.ExpatError, ValueError, LookupError) as exc:
+        raise FeedError(f"not_xml:{str(exc)[:80]}") from exc
+
+
 def parse(data: bytes) -> Parsed:
     """The entries of a feed. Raises ``FeedError`` for what is not one (or is too big, or declares entities)."""
     if len(data) > MAX_BYTES:
         raise FeedError(f"too_big:{len(data)}")
     if _DANGEROUS.search(data[:4096]) or _DANGEROUS.search(data):
         raise FeedError("doctype_or_entity")
+    _read_once(data)
     try:
         root = ET.fromstring(data)
     except ET.ParseError as exc:

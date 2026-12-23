@@ -67,6 +67,26 @@ def test_a_document_that_declares_entities_is_refused_before_it_is_parsed() -> N
         feeds.parse(read("entity_bomb.xml"))
 
 
+def test_an_encoding_does_not_hide_a_doctype() -> None:
+    """SEG-028 (H-API-05): the search looked for ASCII bytes, and a UTF-16 document does not hold them. The parser reads it all the same."""
+    body = '<!DOCTYPE rss [<!ENTITY t "colado">]><rss><channel><item><title>&t;</title><link>https://a.example/x</link></item></channel></rss>'
+    data = body.encode("utf-16")
+    assert b"<!DOCTYPE" not in data
+    with pytest.raises(feeds.FeedError, match="doctype_or_entity"):
+        feeds.parse(data)
+
+
+@pytest.mark.parametrize("encoding", ["utf-7", "cp037", "no-existe"])
+def test_an_encoding_the_parser_does_not_take_is_not_a_feed(encoding: str) -> None:
+    with pytest.raises(feeds.FeedError, match="not_xml"):
+        feeds.parse(f'<?xml version="1.0" encoding="{encoding}"?><rss><channel/></rss>'.encode())
+
+
+def test_a_feed_in_utf_16_without_a_doctype_is_read_as_always() -> None:
+    body = "<rss><channel><item><title>Gol de Peñarol</title><link>https://a.example/x</link></item></channel></rss>"
+    assert [e.title for e in feeds.parse(body.encode("utf-16")).entries] == ["Gol de Peñarol"]
+
+
 def test_the_canonical_url_drops_tracking_mobile_and_amp() -> None:
     raw = feeds.parse(read("fcf_feed.xml")).entries[2].url
     assert canonical.canonical_url(raw) == "https://fcf.com.co/parte-medico-ejemplo"
