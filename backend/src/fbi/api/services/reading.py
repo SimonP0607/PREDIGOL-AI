@@ -693,15 +693,16 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "table_record", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h", "absences", "lineups",
-                        "market", "quality")
+                        "table_record", "table_form", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h", "absences",
+                        "lineups", "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
 (``fbi.api.services.story.secured_facts``), IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``), IA-515 ``table_games``
 (``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``), IA-520
 ``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``).
-IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``)."""
+IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``). IA-534: ``table_form``
+(``fbi.api.services.story.form_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)

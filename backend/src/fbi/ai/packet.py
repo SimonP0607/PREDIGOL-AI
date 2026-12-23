@@ -31,7 +31,7 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import as_ended, match_stakes, match_stakes_store, minutes_facts
+from fbi.ai import as_ended, match_stakes, match_stakes_store, minutes_facts, table_form
 from fbi.ai import context as ctx
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.calendar import local_day
@@ -164,7 +164,7 @@ SELECT observed_at, before_kickoff, after_kickoff FROM core.fixture_kickoff_chan
 STANDINGS_SQL = """
 SELECT st.team_id, st.group_key, st.rank, st.points, st.played, st.goals_diff, st.form, st.description,
        st.snapshot_at, st.home_played, st.home_wins, st.home_draws, st.home_losses, st.away_played, st.away_wins,
-       st.away_draws, st.away_losses, t.name AS team_name
+       st.away_draws, st.away_losses, st.goals_for, st.goals_against, t.name AS team_name
   FROM core.standings st LEFT JOIN core.teams t ON t.id = st.team_id
  WHERE st.competition_season_id = %(season)s AND st.snapshot_at = %(snapshot)s AND st.group_key = ANY(%(keys)s)
 """
@@ -755,7 +755,7 @@ class PacketBuilder:
 
         content["phase"], tie = self._phase(fixture_id, at, sources, missing)
         (content["standings"], content["stakes"], table_effect, moves, certain, enough, games,
-         record) = self._standings(f, at, sources, missing)
+         record, lately) = self._standings(f, at, sources, missing)
         if moves is not None:  # IA-354: what each result of this match alone would make of each side's place in the table
             content["table_moves"] = moves
             sources.append({"block": "table_moves", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_MOVES})
@@ -772,6 +772,10 @@ class PacketBuilder:
             content["table_record"] = record
             sources.append({"block": "table_record", "derived_from": ["standings"], "table": "core.fixture_results", "as_of": _ts(at),
                             "version": TABLE_RECORD})
+        if lately is not None:  # IA-534: where the rivals of each side's last matches are in the table, and the figure it stands alone in
+            content["table_form"] = lately
+            sources.append({"block": "table_form", "derived_from": ["standings"], "table": "core.fixture_results", "as_of": _ts(at),
+                            "version": table_form.VERSION})
         proved = self._match_stakes(f, fixture_id, at)
         if proved is not None:  # IA-517: what each result of the match decides for each side, proved by the scenarios engine
             content["match_stakes"] = proved
@@ -983,7 +987,8 @@ class PacketBuilder:
 
     def _standings(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
                    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,
-                              dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+                              dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,
+                              dict[str, Any] | None]:
         """Each side's row in the table of the match's own stage, from the newest snapshot taken by ``at``
         (``fbi.competitions.tables``: the mapping the match page uses, cut at this moment). A match whose stage has no table
         says so: it is never described with another stage's table. What a position is worth (``stakes``) is computed only
@@ -996,7 +1001,9 @@ class PacketBuilder:
         win. The sixth (IA-389): for a side playing its last match of the stage that has not secured them, the least result of this
         match that would put it there whatever the others give (``ctx.next_phase_with``), under the same conditions. The seventh
         (IA-515): the matches each side with stakes has played and those of the clubs its distances are measured to (``TABLE_GAMES``).
-        The eighth (IA-521): what each side has done against the clubs of the third of the table its rival is in (``TABLE_RECORD``)."""
+        The eighth (IA-521): what each side has done against the clubs of the third of the table its rival is in (``TABLE_RECORD``).
+        The ninth (IA-534): where the rivals of each side's last matches are in the table today, and the figure in which it is alone
+        at an end of it (``fbi.ai.table_form``)."""
         home, away = int(f["home_team_id"]), int(f["away_team_id"])
         try:
             with self.conn.transaction():
@@ -1006,7 +1013,7 @@ class PacketBuilder:
             found = None
         if found is None or not found.choice.keys:
             missing.append("standings")
-            return None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None
         keys = sorted(set(found.choice.keys.values()))
         rows = standing_order.reorder(  # IA-495: the official order of level clubs where the provider's is known not to be it
             self.conn, _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys}),
@@ -1088,7 +1095,7 @@ class PacketBuilder:
             stakes[side] = None if st is None else st.as_json()
         if not out:
             missing.append("standings")
-            return None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None
         sources.append({"block": "standings", "table": "core.standings", "as_of": _ts(found.snapshot_at),
                         "tables": keys, "selection": found.choice.reason})
         effect = None
@@ -1108,10 +1115,12 @@ class PacketBuilder:
         certain = {"version": TABLE_SECURED, "basis": "whole_calendar", **secured} if any(secured.values()) else None
         least = {"version": TABLE_ENOUGH, "basis": "whole_calendar", **enough} if enough else None
         played = {"version": TABLE_GAMES, **games} if games else None
-        record = None
+        record = lately = None
         if own and shared is not None and shared == found.choice.keys.get(away) and any(x.team_id == away for x in groups.get("home", ())):
-            record = self._table_record(f, at, groups["home"], [x for x in rows if x["group_key"] == shared], found.maps[shared].stage)
-        return out, stakes, effect, moves, certain, least, played, record
+            of_group = [x for x in rows if x["group_key"] == shared]
+            record = self._table_record(f, at, groups["home"], of_group, found.maps[shared].stage)
+            lately = self._table_form(f, at, groups["home"], of_group, found.maps[shared].stage)
+        return out, stakes, effect, moves, certain, least, played, record, lately
 
     def _table_record(self, f: dict[str, Any], at: datetime, table: Sequence[ctx.TableRow], rows: Sequence[Mapping[str, Any]],
                       stage: Any) -> dict[str, Any] | None:
@@ -1133,6 +1142,22 @@ class PacketBuilder:
         out = {side: got for side, team, rival in (("home", home, away), ("away", away, home))
                if team in mine and (got := record_against(team, rival, ranks, results, mine[team])) is not None}
         return {"version": TABLE_RECORD, **out} if out else None
+
+    def _table_form(self, f: dict[str, Any], at: datetime, table: Sequence[ctx.TableRow], rows: Sequence[Mapping[str, Any]],
+                    stage: Any) -> dict[str, Any] | None:
+        """IA-534: the ``table_form`` block of a match whose two sides are in one table of its own stage (``fbi.ai.table_form``), or
+        None when neither side has anything to tell - under the conditions of ``_table_record``. In a savepoint: what cannot be read
+        is not told."""
+        if len(table) < RECORD_TEAMS or not three_points_a_win(rows):
+            return None
+        try:
+            with self.conn.transaction():
+                found = _rows(self.conn, table_form.STAGE_SQL, {"season": f["season_id"], "kickoff": f["kickoff_at"], "at": at,
+                                                                "decided": sorted(DECIDED)})
+        except psycopg.Error:
+            return None
+        return table_form.block(int(f["home_team_id"]), int(f["away_team_id"]), {x.team_id: x.rank for x in table},
+                                {int(x["team_id"]): x for x in rows}, [x for x in found if stage_of(x["round"]) == stage])
 
     def _elo(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
              ) -> dict[str, Any] | None:
