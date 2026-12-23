@@ -77,6 +77,11 @@ function Phases({ lines }: { lines: readonly FormatLine[] }) {
           {l.details.length > 0 ? (
             <span className="block text-small text-muted-foreground">{l.details.join(" · ")}</span>
           ) : null}
+          {l.home ? (
+            <span className="block text-small text-muted-foreground" data-testid="format-home">
+              {l.home}
+            </span>
+          ) : null}
           {l.when ? (
             <span
               className="numeric block text-small text-muted-foreground"

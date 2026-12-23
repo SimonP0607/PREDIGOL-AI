@@ -220,7 +220,7 @@
   "fresh": {
     "stale": "Antiguo · {age}",
     "captured": "Capturado a las {time}",
-    "provider": "el proveedor lo cambió a las {time}",
+    "provider": "cambió a las {time}",
     "staleHelp": "se saltó una captura prevista: puede no ser el precio de ahora"
   },
   "parlay": {

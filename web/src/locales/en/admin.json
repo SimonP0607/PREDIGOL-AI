@@ -771,7 +771,7 @@
     "calibrationError": "Expected calibration error (ECE): the gap between predicted probability and observed frequency in ten equal-width probability bins, weighted by how many predictions fall in each bin (every outcome of every match counts).",
     "vsMarket": "Model log loss minus the de-vigged market's log loss on the fixtures both priced, with a 95% paired-bootstrap interval. Negative means the model scored better. 'Better' is claimed only when the whole interval is below zero.",
     "hypotheticalBetting": "A backtest simulation: flat one-unit stakes at the historical source's closing price, by a rule fixed before the test season. It is not a record of bets and not a forecast of returns.",
-    "historicalClosing": "Closing and pre-closing prices as published by Football-Data.co.uk. They are the source's labels, not prices this platform captured, and they carry no exact timestamp.",
+    "historicalClosing": "Closing and pre-closing prices of a historical series. PrediGol did not capture them and they carry no exact time.",
     "nearClose": "Price captured close to kickoff (T-12m). It is not validated as an official closing price and must not be reported as closing line value.",
     "pickLineValue": "Difference between the price recorded on a pick and a later reference price. Requires validated near-close capture before it can be reported.",
     "overround": "Sum of raw implied probabilities across a market. Values above 1 represent the bookmaker margin.",
@@ -1178,7 +1178,7 @@
     "sources": {
       "modelo": "PrediGol",
       "mercado": "Market (Shin)",
-      "proveedor": "Provider (API-Football)"
+      "proveedor": "External forecast"
     },
     "verdicts": {
       "modelo_mejor": "the model scores better",

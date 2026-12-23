@@ -29,16 +29,16 @@
     "sin_datos": "No data this season",
     "sin_cobertura": "Too few matches with the datum: not shown",
     "muestra_insuficiente": "Insufficient sample",
-    "no_entregado": "The provider does not send it",
+    "no_entregado": "Not available",
     "aun_no_disponible": "Not available yet"
   },
   "sample": "Sample: {n} matches and {minutes} minutes in this competition.",
   "thinSubject": "The player's data in this competition",
   "partialSubject": "this competition's player data",
   "goalsPrevented": "Goals prevented",
-  "goalsPreventedWhy": "The provider's figure did not pass its quality check: it is not shown until it does.",
+  "goalsPreventedWhy": "The figure did not pass our quality check: it is not shown until it does.",
   "sourceMixed": "Source: player statistics of each match (PrediGol) and penalties saved as recorded in the match data.",
   "sourcePredigol": "Source: player statistics of each match; the league is this competition's goalkeepers.",
   "sourceProvider": "Measured in the match: PrediGol does not recalculate it.",
-  "blockMissing": "Few matches of this competition carry these figures ({matches} at most): they are not shown."
+  "blockMissing": "Limited coverage: few matches of this competition have these data ({matches} at most), so they are not shown."
 }

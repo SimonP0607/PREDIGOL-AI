@@ -47,7 +47,7 @@
     "grid": "Cuadrícula",
     "minutesPlayed": "Min",
     "rating": "Valoración",
-    "ratingHelp": "Valoración del proveedor, 0–10",
+    "ratingHelp": "Valoración, de 1 a 10",
     "goals": "G",
     "assists": "A",
     "shots": "Tiros",
@@ -87,8 +87,8 @@
       "halfTime": "Descanso",
       "noHalfTime": "No se proporcionó el marcador del descanso.",
       "outcome": "Resultado (90 min)",
-      "extraTime": "Tiempo extra",
-      "noExtraTime": "No se jugó tiempo extra.",
+      "extraTime": "Prórroga",
+      "noExtraTime": "No se jugó prórroga.",
       "penalties": "Penaltis",
       "noShootout": "No hubo tanda de penaltis.",
       "totalGoals": "Goles totales",
@@ -105,9 +105,9 @@
       "competition": "Competición",
       "season": "Temporada",
       "round": "Ronda",
-      "noRound": "El proveedor no indicó la ronda.",
+      "noRound": "Ronda no disponible.",
       "venue": "Estadio",
-      "noVenue": "El proveedor no identificó el estadio.",
+      "noVenue": "Estadio no disponible.",
       "snapshots": "Capturas de cuotas",
       "bookmakers": "Casas",
       "nearClose": "Capturas cerca del cierre",
@@ -150,11 +150,11 @@
     "title": "Cronología",
     "subtitle": "Lo que el sistema observó de este partido, en orden. Las ventanas que el plan no cubre se marcan; no cuentan como perdidas.",
     "code": {
-      "discovered": "Partido descubierto (fixture {provider_fixture_id} del proveedor)",
+      "discovered": "Partido descubierto (fixture {provider_fixture_id})",
       "window_done": "{quotes} cotizaciones capturadas a T-{minutes} min",
       "window_free_plan": "Fuera del alcance del plan gratuito",
       "window_scheduled": "Programada",
-      "window_provider_empty": "Consultado a T-{minutes} min: el proveedor no tenía cuotas para este partido",
+      "window_provider_empty": "Consultado a T-{minutes} min: todavía no había cuotas de este partido",
       "window_missed": "La ventana pasó sin captura",
       "extra_capture": "{quotes} cotizaciones capturadas a T-{minutes} min (fuera de las ventanas)",
       "extra_more": "{count} capturas más fuera de las ventanas",
@@ -164,20 +164,20 @@
       "near_close_missed": "No se hizo la captura cercana al cierre",
       "kickoff_not_played": "No se jugó ({status})",
       "kickoff_seen": "Visto en juego",
-      "kickoff_by_result": "Jugado: el proveedor registró el resultado",
-      "kickoff_unconfirmed": "Pasó la hora; el proveedor no ha confirmado el inicio",
+      "kickoff_by_result": "Jugado: el resultado quedó registrado",
+      "kickoff_unconfirmed": "Pasó la hora; el inicio no está confirmado",
       "kickoff_scheduled": "Programado",
       "final_prematch": "{quotes} últimas cuotas prepartido de {bookmakers} casas (la referencia de cierre)",
       "final_prematch_empty": "Leídas después del partido: {outcome}",
       "result_recorded": "{score} ({status})",
       "result_not_played": "Sin resultado: el partido no se jugó",
       "result_abandoned": "Sin resultado: el partido se abandonó",
-      "result_suspended": "Suspendido: esperando a que el proveedor lo reanude o lo cierre",
-      "result_provider_pending": "El proveedor sigue informando «{status}»: lo esperamos y volvemos a preguntar",
-      "result_provider_silent": "Sin noticias del proveedor desde que debía terminar",
+      "result_suspended": "Suspendido: esperando a que se reanude o se cierre",
+      "result_provider_pending": "Sigue figurando como «{status}»: esperamos y volvemos a preguntar",
+      "result_provider_silent": "Sin noticias del partido desde que debía terminar",
       "result_jobs_stalled": "Nuestras tareas de resultados no están corriendo",
       "result_result_missing": "Terminado, pero sin marcador guardado",
-      "result_provider_conflict": "El proveedor se contradice (terminado, con el saque por delante)",
+      "result_provider_conflict": "Los datos se contradicen (terminado, con el saque por delante)",
       "result_after_full_time": "Después del final",
       "result_scheduled": "Después del final"
     },
@@ -192,8 +192,8 @@
     },
     "outcome": {
       "priced": "con precios",
-      "empty": "el proveedor no tenía cuotas",
-      "after_kickoff": "el proveedor solo tenía precios actualizados después del saque (no sirven como cierre)"
+      "empty": "no había cuotas",
+      "after_kickoff": "solo había precios actualizados después del saque (no sirven como cierre)"
     },
     "neverRead": "sin lectura registrada"
   },
@@ -221,7 +221,7 @@
     "title": "Estadísticas de los equipos",
     "asOfLive": "Datos al {when} — se actualizan cada minuto mientras se juega el partido.",
     "asOfFinal": "Datos al {when} — definitivos.",
-    "fromProvider": "Del detalle del partido que da el proveedor.",
+    "fromProvider": "Del detalle del partido.",
     "notReported": "No reportado para este equipo.",
     "labels": {
       "possession": "Posesión",
@@ -244,7 +244,7 @@
   },
   "events": {
     "title": "Eventos",
-    "subtitle": "Goles, tarjetas, cambios y decisiones del VAR tal como los reporta el proveedor.",
+    "subtitle": "Goles, tarjetas, cambios y decisiones del VAR.",
     "sub": "Cambio",
     "card": "Tarjeta",
     "ownGoal": "Autogol",
@@ -264,7 +264,7 @@
     "noBench": "Sin suplentes registrados."
   },
   "players": {
-    "noName": "El proveedor no identificó al jugador.",
+    "noName": "Jugador sin identificar.",
     "sub": "supl.",
     "notRated": "Sin valoración (pocos minutos o no reportada).",
     "yellow": "A{n}",
@@ -274,7 +274,7 @@
     "table": {
       "title": "Clasificación",
       "subtitle": "La última clasificación que tenemos antes del inicio, para ambos equipos.",
-      "noForm": "El proveedor no indicó la forma reciente.",
+      "noForm": "Forma reciente no disponible.",
       "snapshot": "Captura del {when}",
       "snapshotAfterKickoff": "Captura del {when} — tomada DESPUÉS del inicio, ya incluye este partido."
     },
@@ -303,7 +303,7 @@
     },
     "absences": {
       "title": "Bajas",
-      "subtitle": "Lesiones y sanciones que el proveedor reportó para este partido.",
+      "subtitle": "Lesiones y sanciones del parte de este partido.",
       "kind": "Situación",
       "photo": "Foto"
     }

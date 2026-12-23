@@ -33,7 +33,7 @@
   "notOffered": "This competition does not offer {subjects}.",
   "notSettled": "PrediGol cannot settle {subject} in this competition: it cannot be added to My parlay. The price stays informative.",
   "partial": {
-    "pct": "Partial coverage of {subjects}: the data arrive for {pct} % of this competition's matches. Figures use only the matches that have them.",
+    "pct": "Partial coverage of {subjects}: {pct} % of this competition's matches have the data. The figures use only the matches that have them.",
     "plain": "Partial coverage of {subjects} in this competition. Figures use only the matches that have them."
   },
   "thin": {
@@ -47,7 +47,7 @@
   "pending": {
     "title": "{subject}: not available yet",
     "when": "Usually published {when}.",
-    "existe": "The data will come when the provider publishes them.",
+    "existe": "It will show here as soon as it is available.",
     "cobertura": "This competition is not measured yet; it is measured every night.",
     "cuota": "There is no price from any bookmaker yet. It will appear in Odds and My parlay when there is.",
     "probabilidad": "PrediGol has not computed this probability yet. The market's price still holds.",
@@ -81,7 +81,7 @@
     "shots": "Shots",
     "shots_on_target": "Shots on target",
     "fouls": "Fouls",
-    "xg": "Provider's xG",
+    "xg": "xG",
     "player_stats": "Player statistics",
     "referee": "Referee"
   },
@@ -102,7 +102,7 @@
     "muestra_insuficiente": "Sample too small",
     "menos_de_3_casas": "Fewer than 3 bookmakers",
     "menos_de_5_casas": "Fewer than 5 bookmakers",
-    "no_entregado": "The provider does not deliver it",
+    "no_entregado": "Not available",
     "sin_ventana": "No odds window",
     "sin_medir": "Not measured",
     "sin_regla": "No settlement rule",

@@ -111,12 +111,12 @@
     "goals_1h": "Goals of the 1st half: the half-time score.",
     "goals_2h": "Goals of the 2nd half: the goals after 90 minutes minus the half-time score.",
     "goals_halves": "Both halves: the half-time score and the goals of the 2nd half (half-time/full-time, highest scoring half).",
-    "corners_ft": "Corners of the match (no figure after extra time: the provider does not say whether its total includes the extra half hour).",
+    "corners_ft": "Corners of the match (no figure after extra time: it is not known whether the total includes the extra half hour).",
     "cards_lines_ft": "Every card shown counts one: each yellow and each red, and the red that follows a second yellow counts as the red it is.",
     "yellow_ft": "Yellow cards only: the first yellow of a pair counts; the red that follows it does not."
   },
   "ruleNote": {
-    "cards_lines_ft": "The provider does not state the convention of the houses behind 'Cards Over/Under'."
+    "cards_lines_ft": "The convention of the houses behind 'Cards Over/Under' is not known."
   },
   "what": {
     "goals": "Goals",
@@ -231,12 +231,12 @@
       "MISSING": "missing"
     },
     "source": {
-      "provider": "the provider brings it",
+      "provider": "it comes with the match's data",
       "search": "a search"
     },
     "searches_one": "1 search if it were served",
     "searches_other": "{count} searches if it were served",
-    "noSearches": "No searches: only the provider can bring it",
+    "noSearches": "No searches: it comes with the match's data",
     "unserved": {
       "family_shadow": "Not served: the families are in shadow"
     },

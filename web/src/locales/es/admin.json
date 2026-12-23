@@ -771,7 +771,7 @@
     "calibrationError": "Error de calibración esperado (ECE): la diferencia entre probabilidad predicha y frecuencia observada en diez tramos de probabilidad de igual ancho, ponderada por cuántas predicciones caen en cada tramo (cuenta cada resultado de cada partido).",
     "vsMarket": "Log loss del modelo menos el log loss del mercado sin margen en los partidos que ambos cotizaron, con un intervalo bootstrap pareado del 95 %. Negativo significa que el modelo puntuó mejor. Solo se dice «mejor» cuando todo el intervalo está por debajo de cero.",
     "hypotheticalBetting": "Una simulación de backtest: stakes planos de una unidad al precio de cierre de la fuente histórica, con una regla fijada antes de la temporada de prueba. No es un registro de apuestas ni una previsión de rentabilidad.",
-    "historicalClosing": "Precios de cierre y pre-cierre tal como los publica Football-Data.co.uk. Son las etiquetas de la fuente, no precios capturados por esta plataforma, y no tienen hora exacta.",
+    "historicalClosing": "Precios de cierre y de pre-cierre de una serie histórica. PrediGol no los capturó y no tienen hora exacta.",
     "nearClose": "Precio capturado cerca del inicio (T-12m). No está validado como precio de cierre oficial y no debe presentarse como valor frente a la línea de cierre (CLV).",
     "pickLineValue": "Diferencia entre el precio registrado en un pick y un precio de referencia posterior. Requiere una captura cercana al cierre validada antes de poder reportarse.",
     "overround": "Suma de las probabilidades implícitas brutas de un mercado. Los valores por encima de 1 representan el margen de la casa.",
@@ -1178,7 +1178,7 @@
     "sources": {
       "modelo": "PrediGol",
       "mercado": "Mercado (Shin)",
-      "proveedor": "Proveedor (API-Football)"
+      "proveedor": "Pronóstico externo"
     },
     "verdicts": {
       "modelo_mejor": "el modelo puntúa mejor",

@@ -33,7 +33,7 @@
   "notOffered": "Esta competición no ofrece {subjects}.",
   "notSettled": "PrediGol no puede liquidar {subject} en esta competición: no se puede añadir a Mi parlay. La cuota sigue siendo informativa.",
   "partial": {
-    "pct": "Cobertura parcial de {subjects}: el dato llega en el {pct} % de los partidos de esta competición. Las cifras usan solo los partidos que lo tienen.",
+    "pct": "Cobertura parcial de {subjects}: el dato está en el {pct} % de los partidos de esta competición. Las cifras usan solo los partidos que lo tienen.",
     "plain": "Cobertura parcial de {subjects} en esta competición. Las cifras usan solo los partidos que lo tienen."
   },
   "thin": {
@@ -47,7 +47,7 @@
   "pending": {
     "title": "{subject}: aún no disponible",
     "when": "Suele publicarse {when}.",
-    "existe": "El dato llegará cuando el proveedor lo publique.",
+    "existe": "El dato aparecerá aquí en cuanto esté disponible.",
     "cobertura": "Esta competición aún no está medida; se mide cada noche.",
     "cuota": "Todavía no hay precio de ninguna casa. Aparecerá en Cuotas y en Mi parlay cuando lo haya.",
     "probabilidad": "PrediGol aún no calculó esta probabilidad. La cuota del mercado sigue valiendo.",
@@ -81,7 +81,7 @@
     "shots": "Tiros",
     "shots_on_target": "Tiros a puerta",
     "fouls": "Faltas",
-    "xg": "xG del proveedor",
+    "xg": "xG",
     "player_stats": "Estadísticas de jugador",
     "referee": "Árbitro"
   },
@@ -102,7 +102,7 @@
     "muestra_insuficiente": "Muestra insuficiente",
     "menos_de_3_casas": "Menos de 3 casas",
     "menos_de_5_casas": "Menos de 5 casas",
-    "no_entregado": "El proveedor no lo entrega",
+    "no_entregado": "Dato no disponible",
     "sin_ventana": "Sin ventana de cuotas",
     "sin_medir": "Sin medir",
     "sin_regla": "Sin regla de liquidación",

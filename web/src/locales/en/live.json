@@ -24,7 +24,7 @@
     "ownGoalLong": "Own goal",
     "penalty": "pen",
     "redCard": "Red card",
-    "unknownPlayer": "Player not given by the provider",
+    "unknownPlayer": "Unidentified player",
     "more_one": "+{count} earlier event",
     "more_other": "+{count} earlier events"
   },

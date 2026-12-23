@@ -90,13 +90,13 @@ describe("a result corrected after it was settled says so (plan F0, defect 5)", 
       ).match(/<li[^>]*title="([^"]*)"/)?.[1];
     setLocale("es");
     expect(title("result_corrected")).toBe(
-      "El proveedor de datos corrigió el marcador del partido y este registro se liquidó de nuevo.",
+      "Se corrigió el marcador del partido y este registro se liquidó de nuevo.",
     );
     expect(title("status_changed")).toContain("Cambió el estado del partido");
     expect(title("audit")).toContain("Una revisión comprobó");
     setLocale("en");
     expect(title("result_corrected")).toBe(
-      "The data provider corrected the match score and this record was settled again.",
+      "The match score was corrected and this record was settled again.",
     );
     expect(title("status_changed")).toContain("The match status changed");
     expect(title("audit")).toContain("A review found");

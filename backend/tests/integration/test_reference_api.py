@@ -53,7 +53,8 @@ def test_a_player_page_says_not_read_yet_then_shows_the_lists_with_their_source(
     assert detail is not None and detail.transfers is not None and detail.transfers.data[0].type == "Loan"
     assert detail.transfers.data[0].team_in_id == seed.home_team_id, "our team id when we hold the club"
     assert detail.sidelined is not None and detail.sidelined.data[0].type == "Knee Injury"
-    assert detail.trophies is not None and detail.trophies.reason == "The provider lists no trophy for this player."
+    assert detail.trophies is not None and (detail.trophies.reason, detail.trophies.code) == (
+        "No trophy is recorded for this player.", "none_on_record")
     assert detail.provenance["transfers"].payload_hash == "rp-t"
     assert detail.provenance["trophies"].checked_at == T0 and detail.provenance["trophies"].payload_hash is None
 

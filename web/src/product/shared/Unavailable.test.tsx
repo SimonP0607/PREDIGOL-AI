@@ -90,7 +90,7 @@ describe("the five states", () => {
     const words = text(
       renderToStaticMarkup(<PartialCoverage subjects={["remates de jugador"]} pct={62} />),
     );
-    expect(words).toContain("el dato llega en el 62 % de los partidos");
+    expect(words).toContain("el dato está en el 62 % de los partidos");
   });
 
   test("the dispatcher draws one component per state, and nothing when the datum is available", () => {

@@ -397,12 +397,12 @@ describe("leaders and coverage", () => {
     current_rounds: [],
   };
 
-  test("the scorers link to the player and say their source", async () => {
+  test("the scorers link to the player; whose list it is goes unsaid", async () => {
     const out = await html(<LeadersTab reference={reference} />);
     expect(out).toContain("N. Castaño");
     expect(out).toContain('href="/players/77"');
     expect(out).toContain(">12<");
-    expect(out).toContain("Fuente: los líderes que publica el proveedor");
+    expect(out).not.toContain("Fuente");
   });
 
   test("a list counted from the matches says how many, and the goals nobody is named for", async () => {
@@ -414,9 +414,8 @@ describe("leaders and coverage", () => {
     });
     const out = await html(<LeadersTab reference={counted(12)} />);
     expect(out).toContain("Contados por PrediGol en los 294 partidos jugados de la temporada.");
-    expect(out).toContain("A 12 goles el proveedor de datos no les pone autor.");
-    expect(out).not.toContain("los líderes que publica el proveedor");
-    expect(await html(<LeadersTab reference={counted(0)} />)).not.toContain("no les pone autor");
+    expect(out).toContain("12 goles no tienen autor registrado.");
+    expect(await html(<LeadersTab reference={counted(0)} />)).not.toContain("autor registrado");
   });
 
   test("IA-508: a list of the last season says so while the one of the header has no match played", async () => {
@@ -586,7 +585,7 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
     const client = new QueryClient();
     client.setQueryData(live.standings("16").queryKey, { status: "ok", data: table } as never);
     const waiting = await html(<TableTab id="16" season={undefined} current={2026} />, client);
-    expect(waiting).toContain("Tabla del proveedor");
+    expect(waiting).toContain(">Tabla<");
     expect(waiting).not.toContain("<table");
     const latest = live.matches({ competition_id: 16, order: "desc", limit: 100 });
     client.setQueryData(latest.queryKey, { status: "ok", data: both } as never);
@@ -678,14 +677,16 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
     expect(none).not.toContain("Jornada");
   });
 
-  test("IA-514: a table PrediGol computes says so, and never that the provider gives it", async () => {
-    const provider = await html(<ProviderTables table={tableWith(null)} />);
-    expect(provider).toContain("Fuente: la tabla que entrega el proveedor de datos");
+  test("IA-514: a table PrediGol computes says so; any other says nothing of whose it is (UX-401)", async () => {
+    const other = await html(<ProviderTables table={tableWith(null)} />);
+    expect(other).not.toContain('data-testid="table-source"');
+    expect(other).not.toContain("Calculada por PrediGol");
     const own = await html(
       <ProviderTables table={{ ...(tableWith(null) as CompetitionTable), computed: true }} />,
     );
-    expect(own).toContain("Calculada por PrediGol con los resultados y el reglamento");
-    expect(own).not.toContain("Fuente: la tabla que entrega el proveedor");
+    expect(own).toContain(
+      "Calculada por PrediGol con los resultados y el reglamento de la competición.",
+    );
   });
 
   test("with two tables in a stage, it goes after the table's name", async () => {
@@ -821,7 +822,7 @@ describe("UX-331 (PM-05-08): «General · Local · Visitante» on the provider's
     expect(all).not.toContain('data-testid="table-venue-note"');
     const home = await html(<ProviderTables table={tableOf(rows)} initialSplit="home" />);
     expect(home).toContain('data-testid="table-venue-note"');
-    expect(home).toContain("Solo los partidos de local.");
+    expect(home).toContain("Solo los partidos de local: 3 puntos por victoria y 1 por empate.");
     expect(home).toContain("sin los desempates del reglamento");
     expect(home).toContain("Liga · Local");
     expect(home.indexOf("Gamma")).toBeLessThan(home.indexOf("Alfa"));
@@ -840,7 +841,7 @@ describe("UX-331 (PM-05-08): «General · Local · Visitante» on the provider's
     setLocale("en");
     const home = await html(<ProviderTables table={tableOf(rows)} initialSplit="away" />);
     expect(home).toContain("Overall");
-    expect(home).toContain("Away games only.");
+    expect(home).toContain("Away games only: 3 points for a win and 1 for a draw.");
     setLocale("es");
   });
 });
@@ -921,7 +922,7 @@ describe("UX-363: what each place gives, marked in the competition's own table",
       />,
     );
     expect(marks(provider)).toEqual([["down", "Desciende"]]);
-    expect(provider).toContain("Según el proveedor de datos");
+    expect(provider).toContain("Según la tabla de la competición");
     const none = await html(<ProviderTables table={tableOf([row(1, "Alfa"), row(2, "Beta")])} />);
     expect(marks(none)).toEqual([]);
     expect(none).not.toContain('data-testid="table-marks"');

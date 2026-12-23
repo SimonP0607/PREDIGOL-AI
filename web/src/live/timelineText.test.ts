@@ -34,7 +34,7 @@ describe("Cronología", () => {
     };
     expect(timelineLabel(e)).toBe("Cuotas T-24h");
     expect(timelineDetail(e)).toBe(
-      "Consultado a T-1438 min: el proveedor no tenía cuotas para este partido",
+      "Consultado a T-1438 min: todavía no había cuotas de este partido",
     );
   });
 
@@ -53,9 +53,7 @@ describe("Cronología", () => {
         code: "final_prematch_empty",
         vars: { outcome: "after_kickoff", quotes: "0", bookmakers: "0" },
       }),
-    ).toBe(
-      "Read after the match: the provider only had prices updated after kick-off (not usable as a close)",
-    );
+    ).toBe("Read after the match: only prices updated after kick-off (not usable as a close)");
   });
 
   test("an event without a code, or with an unknown one, keeps the API's words", () => {
@@ -73,7 +71,7 @@ describe("empty sections", () => {
   test("a known code is said in the reader's language; an unknown one is null", () => {
     setLocale("es");
     expect(sectionCodeText("lineups_not_published")).toBe(
-      "El proveedor todavía no ha publicado las alineaciones.",
+      "Las alineaciones todavía no se han publicado.",
     );
     expect(sectionCodeText("not_a_code")).toBeNull();
     expect(sectionCodeText(null)).toBeNull();
@@ -83,7 +81,7 @@ describe("empty sections", () => {
 describe("missing results name their owner", () => {
   afterAll(() => setLocale("es"));
 
-  test("the provider being late is a warning; our fault is negative", () => {
+  test("a result that is late is a warning; our fault is negative", () => {
     expect(resultWaitTone("provider_pending")).toBe("warning");
     expect(resultWaitTone("provider_silent")).toBe("warning");
     expect(resultWaitTone("jobs_stalled")).toBe("negative");
@@ -91,7 +89,7 @@ describe("missing results name their owner", () => {
     expect(resultWaitTone(null)).toBeNull();
   });
 
-  test("the admin text carries the provider's status and the last read", () => {
+  test("the admin text carries the status, the last read and that it is not our fault", () => {
     setLocale("es");
     const text = resultWaitText(
       { result_wait: "provider_pending", status_short: "INT" },

@@ -50,7 +50,7 @@ def test_a_visible_table_is_served_with_its_rows_in_order() -> None:
     assert [r.team.name for r in out.rows] == [x.name for x in xt.table(PLAYED, {10: "Alfa", 20: "Beta", 30: "Gamma"})]
     alfa = next(r for r in out.rows if r.team.id == 10)
     assert alfa.matches == 2 and alfa.points == 6 and alfa.goals_for == 5 and alfa.points_minus_xpts == pytest.approx(round(6 - alfa.xpts, 2), abs=0.011)
-    assert out.label == "xG de API-Football" and out.formula == xt.FORMULA
+    assert out.label == xt.LABEL and out.formula == xt.FORMULA
     assert out.note == NOTE_ES and "no un pronóstico ni una señal de valor" in out.note
     assert out.matches == 3 and out.without_xg == 1
 

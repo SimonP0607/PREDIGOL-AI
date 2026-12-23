@@ -87,7 +87,7 @@
     },
     "shots": {
       "title": "Shots, last 10 matches with statistics",
-      "subtitle": "Team statistics as recorded, API-Football preferred over Football-Data when both exist",
+      "subtitle": "Team statistics as recorded; when a match has two records, the main one is used.",
       "match": "Match",
       "shots": "Shots",
       "onTarget": "On target",
@@ -116,6 +116,7 @@
     },
     "buckets": {
       "title": "Calibration buckets",
+      "subtitle": "Closing and pre-closing prices of the historical series",
       "bucket": "Bucket",
       "meanStated": "Mean stated",
       "observed": "Observed",
@@ -219,7 +220,7 @@
     },
     "historical": {
       "withPrices": "Fixtures with historical prices",
-      "seasons": "Seasons {seasons} · {source}",
+      "seasons": "Seasons {seasons}",
       "snapshots": "snapshots",
       "liveConsensus": "Live consensus",
       "liveConsensusHint": "fixtures with a de-vigged consensus from our captures",
@@ -234,12 +235,12 @@
       },
       "movement": {
         "title": "Pre-closing → closing",
-        "subtitle": "Pinnacle, de-vigged with Shin. How far the price moved between the source's two collections, and which of the two predicted the result better.",
+        "subtitle": "Pinnacle, de-vigged with Shin. How far the price moved between the two collections, and which of the two predicted the result better.",
         "meanShift": "Mean |Δ p(home)|",
         "favouriteShortened": "Favourite shortened",
         "preClosingLogLoss": "Pre-closing log loss",
         "closingLogLoss": "Closing log loss",
-        "note": "The source collects pre-closing prices on Friday or Tuesday afternoons; neither kind has an exact timestamp, so this is movement between two labelled collections, not a line history."
+        "note": "Pre-closing prices are collected on Friday or Tuesday afternoons; neither kind has an exact timestamp, so this is movement between two labelled collections, not a line history."
       }
     }
   },
@@ -274,10 +275,11 @@
     "note": "Shadow picks settled at the captured price: not a betting record, and no money was staked."
   },
   "historicalTables": {
-    "secondSource": "Second source",
+    "series": "Historical series",
+    "about": "Closing and pre-closing prices of a historical series: PrediGol did not capture them. Pre-closing prices are collected on Friday or Tuesday afternoons, and neither kind carries an exact time. MAX and AVG are the highest price and the mean across bookmakers, not real bookmakers.",
     "composite": "composite",
     "fair": "Fair H / D / A (Shin)",
-    "noPrice": "The source has no price for this selection.",
+    "noPrice": "There is no price for this selection.",
     "compositeNotBook": "A best-price composite is not a book: its prices were never offered together.",
     "compositeNotBookShort": "A best-price composite is not a book.",
     "notDevigged": "Not de-vigged: a composite of best prices has no margin to remove.",

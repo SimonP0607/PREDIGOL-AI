@@ -180,7 +180,7 @@ export function Availability({ d }: { d: PlayerDetail }) {
   );
 }
 
-/** «Lesiones y bajas» of Trayectoria: the provider's list, newest first (UX-342). */
+/** «Lesiones y bajas» of Trayectoria: every spell on record, newest first (UX-342). */
 export function Injuries({ d }: { d: PlayerDetail }) {
   const [all, setAll] = useState(false);
   const rows = injuryHistory(d.sidelined?.data ?? []);
@@ -215,10 +215,11 @@ export function Injuries({ d }: { d: PlayerDetail }) {
           {ts("matchsheets.availability.more", { n: rows.length })}
         </button>
       ) : null}
-      <p className="text-caption text-subtle-foreground">
-        {ts("matchsheets.availability.source")}
-        {rows.some((r) => r.start && !r.end) ? ` ${ts("matchsheets.availability.openNote")}` : null}
-      </p>
+      {rows.some((r) => r.start && !r.end) ? (
+        <p className="text-caption text-subtle-foreground">
+          {ts("matchsheets.availability.openNote")}
+        </p>
+      ) : null}
     </>
   );
 }

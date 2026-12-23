@@ -446,7 +446,7 @@ describe("what a user sees once the owner lets users see the summary", () => {
     );
     expect(rows).toEqual(["true", "false", "false", "false"]);
     expect(words).toContain("Man 505");
-    expect(words).toContain("Jugador no informado por el proveedor");
+    expect(words).toContain("Jugador sin identificar");
     expect(words).toContain("90 min · 1 gol · 1 asistencia");
     expect(words).toContain("8,4");
   });
@@ -614,7 +614,7 @@ describe("the marks a result carries", () => {
     );
     expect(out).toContain("Se resolvió en penaltis");
     expect(out).toContain("Campo neutral");
-    expect(out).toContain("Resultado corregido por el proveedor");
+    expect(out).toContain("Resultado corregido");
   });
 
   test("the leg that closed a tie says the aggregate, unless the provider's winner contradicts it", () => {
@@ -752,9 +752,7 @@ describe("the story of the score", () => {
     expect(html).toContain('data-completeness="partial"');
     expect(words).toContain("Parcial");
     expect(words).toContain("Lo que no pudimos confirmar");
-    expect(words).toContain(
-      "Los goles de la lista de eventos del proveedor no suman el resultado.",
-    );
+    expect(words).toContain("Los goles registrados no suman el resultado.");
     expect(words).toContain("Algún evento trae un minuto fuera de lo normal.");
     // a code this page does not know is said once, in plain words
     expect(words).toContain("Hay un dato que no pudimos confirmar.");
@@ -1120,7 +1118,7 @@ describe("the Admin Console's preview", () => {
     const off = render({ status: "success", envelope: envelope(null, "not_available") }, true);
     expect(off).toContain('data-testid="knowledge-none"');
     for (const [code, text] of [
-      ["not_finished", "El partido todavía no terminó para el proveedor."],
+      ["not_finished", "El partido todavía no consta como terminado."],
       ["not_settled_yet", "El postpartido se arma unas horas después del final"],
       ["not_followed", "PrediGol no sigue esta competición"],
       ["no_build_yet", "PrediGol todavía no armó el postpartido de este partido."],
@@ -1168,9 +1166,7 @@ describe("in English", () => {
     expect(completenessLabel("partial")).toBe("Partial");
     expect(
       doubtTexts({ quality: { events_give_the_score: false, doubts: ["sheets_crossed"] } }),
-    ).toEqual([
-      "The provider crossed the line-ups of the two teams, so we do not show the formations.",
-    ]);
+    ).toEqual(["The two teams' line-ups were crossed, so we do not show the formations."]);
   });
 });
 

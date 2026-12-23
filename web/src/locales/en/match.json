@@ -117,10 +117,10 @@
     "scorers": "{team} goals",
     "referee": "Referee: {name}",
     "wait": {
-      "provider_pending": "The provider has not confirmed the final result yet.",
-      "provider_silent": "No word from the provider; we keep asking.",
+      "provider_pending": "The final result is still to be confirmed.",
+      "provider_silent": "The result is not available yet; we keep checking.",
       "jobs_stalled": "We are checking the result.",
-      "provider_conflict": "Provider data under review.",
+      "provider_conflict": "We are checking the result.",
       "result_missing": "We are checking the result."
     }
   },
@@ -133,6 +133,10 @@
     "global": "Aggregate {score}",
     "advances": "{team} go through",
     "champion": "Champions: {team}",
+    "goesUp": "Promoted: {team}",
+    "staysUp": "Stay up: {team}",
+    "takesPlace": "Place goes to: {team}",
+    "takesPosition": "Position goes to: {team}",
     "decides": "Decides {what}",
     "decided": "Decided {what}",
     "theTitle": "the title",
@@ -250,8 +254,8 @@
     "points": "Pts",
     "pointsLong": "Points",
     "updated": "Table updated {ago}.",
-    "stale": "It does not include the last match played yet; it will be asked for again.",
-    "providerLag": "The provider has not updated it since the last match yet.",
+    "stale": "It does not include the last match played yet.",
+    "providerLag": "It does not include the last match played yet.",
     "kind": {
       "full": "Table",
       "group": "Group",
@@ -307,8 +311,8 @@
     },
     "seasonLine": "{apps} apps · {starts} starts",
     "seasonShare": "Started {starts} of {team} matches",
-    "source": "Source: our data provider's absence report, updated {when}.",
-    "sourceNoTime": "Source: our data provider's absence report."
+    "source": "Absence report updated {when}.",
+    "sourceNoTime": "From the latest absence report."
   },
   "lineups": {
     "title": "Line-ups",
@@ -344,7 +348,7 @@
     "subWith": "Substitution with {name}",
     "subIn": "On",
     "subOut": "Off",
-    "unknownPlayer": "Player not given by the provider",
+    "unknownPlayer": "Unidentified player",
     "penaltyShort": "(pen.)",
     "ownGoalShort": "(o.g.)",
     "divider": {
@@ -617,26 +621,26 @@
   },
   "priceStatus": {
     "title": "Without a bookmaker price",
-    "PRICE_PENDING": "Prices not in yet: they are asked for 3 days before kick-off.",
-    "PRICE_UNAVAILABLE": "No bookmaker we receive prices this market.",
-    "NOT_COVERED": "Our odds provider does not cover this competition.",
+    "PRICE_PENDING": "No odds yet: they come out from 3 days before the match.",
+    "PRICE_UNAVAILABLE": "No bookmaker prices this market for now.",
+    "NOT_COVERED": "There are no odds available for this competition.",
     "model": "The model's estimate, not yet proven against the market: {selection} {probability} · PrediGol's odds {fair}.",
     "minOdds": "At {min} or more at your bookmaker, the bet would carry the value our rule asks for.",
     "notAPick": "Not a pick and not a bookmaker's price: no model has beaten the market yet."
   },
   "providerPrediction": {
     "title": "External forecast",
-    "label": "The data provider's own forecast (from goals, form and comparison; no odds). Auxiliary: not PrediGol's model, not the market, never a model input or a pick.",
-    "none": "The provider's prediction has not been read for this match yet (it is asked 48 h, 24 h and 3 h before kick-off).",
+    "label": "An external forecast, from goals, form and comparison; no odds. Auxiliary: not PrediGol's model, not the market, never a model input or a pick.",
+    "none": "The external forecast of this match has not been read yet (it is asked 48 h, 24 h and 3 h before kick-off).",
     "home": "Home",
     "draw": "Draw",
     "away": "Away",
-    "advice": "Provider's advice: {advice}",
-    "winner": "Provider's winner: {team} ({comment})",
-    "underOver": "Provider's goals line: {line}",
+    "advice": "Advice: {advice}",
+    "winner": "Winner expected: {team} ({comment})",
+    "underOver": "Goals line: {line}",
     "versions": "{count} versions kept since {first}",
-    "askedNothing_one": "The provider was asked once and returned no prediction for this match.",
-    "askedNothing_other": "The provider was asked {count} times and returned no prediction for this match."
+    "askedNothing_one": "It was asked once and there is no external forecast of this match.",
+    "askedNothing_other": "It was asked {count} times and there is no external forecast of this match."
   },
   "venue": {
     "capacity": "{n} seats",
@@ -882,14 +886,14 @@
   },
   "knowledge": {
     "title": "After the match",
-    "subtitle": "What happened in this match, put together once the provider has stopped changing it. Facts, not a recommendation.",
+    "subtitle": "What happened in this match, put together once its data have stopped changing. Facts, not a recommendation.",
     "updated": "Updated {when}",
     "empty": "There is nothing to tell about this match yet.",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
-      "not_finished": "The provider has not finished the match yet.",
-      "not_settled_yet": "The after-match summary is put together a few hours after the final whistle, once the provider has stopped changing its data.",
+      "not_finished": "The match is not recorded as finished yet.",
+      "not_settled_yet": "The after-match summary is put together a few hours after the final whistle, once the data have stopped changing.",
       "not_followed": "PrediGol does not follow this competition, so it does not put its after-match summary together.",
       "no_build_yet": "PrediGol has not put this match's after-match summary together yet."
     },
@@ -899,7 +903,7 @@
       "comeback": "{team} came from behind",
       "levelled": "{team} came back to draw",
       "neutral": "Neutral ground",
-      "corrected": "Result corrected by the provider"
+      "corrected": "Result corrected"
     },
     "lead": {
       "ahead": "leading by {n}",
@@ -923,7 +927,7 @@
       "firstDismissal": "First sending-off",
       "goals": "Goals",
       "noGoals": "None in the 90 minutes",
-      "notTold": "The way the score went cannot be told: the provider's list of events does not match the result."
+      "notTold": "The way the score went cannot be told: the goals recorded do not match the result."
     },
     "market": {
       "title": "What the market expected",
@@ -962,14 +966,14 @@
     },
     "doubt": {
       "no_result": "We do not have this match's result confirmed.",
-      "events_do_not_give_the_score": "The goals in the provider's list of events do not add up to the result.",
+      "events_do_not_give_the_score": "The goals recorded do not add up to the result.",
       "events_ht_differ": "The first-half goals in the events do not match the half-time score.",
       "events_et_differ": "The extra-time goals in the events do not match the result.",
       "events_pen_differ": "The shoot-out goals in the events do not match the result.",
       "cards_differ_from_the_statistics": "The cards in the events do not match the statistics.",
-      "sheets_crossed": "The provider crossed the line-ups of the two teams, so we do not show the formations.",
+      "sheets_crossed": "The two teams' line-ups were crossed, so we do not show the formations.",
       "event_words_not_met": "An event carries a description we do not recognise and is counted without interpreting it.",
-      "lines_with_no_player": "The provider gave a goal no player.",
+      "lines_with_no_player": "A goal has no scorer on record.",
       "odd_minutes": "An event carries a minute outside the normal range.",
       "other": "There is a figure we could not confirm."
     },
@@ -983,7 +987,7 @@
       "ownLayers": "Layers 7 to 9 (context, picks and post-mortems) are the admin's: a user never sees them.",
       "notes": "notes",
       "showData": "Show stored data",
-      "finalTitle": "The provider's last prices before kick-off (not probabilities)",
+      "finalTitle": "Last prices before kick-off (not probabilities)",
       "finalLine": "{odds} · {count} bookmakers · {before} before kick-off",
       "chainTitle": "Versions of the match (oldest first)",
       "chainLine": "no. {id} · {built} · {completeness} · {hash}"
@@ -1070,8 +1074,8 @@
     "goals": "Goals",
     "assists": "Assists",
     "cards": "Cards",
-    "source": "Provider data, updated {when}",
-    "none": "The provider has no season statistics for this player in this competition.",
+    "source": "Data updated {when}",
+    "none": "Limited coverage: there are no season statistics for this player in this competition.",
     "thisMatch": "In this match",
     "open": "See {name}'s summary",
     "fullPage": "See the full page",
@@ -1392,7 +1396,7 @@
       "price": "at {odds}",
       "yourPrice": "at your price of {odds}",
       "pending": "It is settled as soon as the result is official.",
-      "corrected": "Settled again after the provider corrected the result."
+      "corrected": "Settled again after the result was corrected."
     },
     "why": {
       "cardTitle": "Why it ended this way",
@@ -1502,7 +1506,7 @@
       "official": "official source",
       "competition": "the competition",
       "club": "the club",
-      "provider": "data provider",
+      "provider": "absence report",
       "journalist": "journalist",
       "media": "news outlet",
       "aggregator": "aggregator",
@@ -1814,7 +1818,7 @@
     "final": "Final · includes this match",
     "live": "Live · includes this match so far",
     "provisionalLive": "Provisional · does not include this match yet",
-    "provisionalAfter": "Provisional · the provider has not updated it after this match"
+    "provisionalAfter": "Provisional · it does not include this match yet"
   },
   "historicPrices": {
     "title": "Reference odds",

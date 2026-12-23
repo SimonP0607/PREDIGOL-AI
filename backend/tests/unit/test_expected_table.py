@@ -66,4 +66,4 @@ def test_a_match_without_both_xg_is_left_out_and_counted() -> None:
 def test_the_switch_is_off_by_default_and_the_label_names_the_provider() -> None:
     assert xt.mode({}) == "off" and xt.mode({"FBI_EXPECTED_TABLE": "0"}) == "off"
     assert xt.mode({"FBI_EXPECTED_TABLE": "1"}) == "on"
-    assert xt.LABEL == "xG de API-Football" and "no un pronóstico" in xt.FORMULA
+    assert xt.LABEL == "xG de cada partido" and "no un pronóstico" in xt.FORMULA

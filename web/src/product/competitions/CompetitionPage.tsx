@@ -194,9 +194,11 @@ export function ProviderTables({
           {t(`competitions.table.venue.note.${shown}`)}
         </p>
       ) : null}
-      <p className="text-caption text-subtle-foreground" data-testid="table-source">
-        {t(table.computed ? "competitions.table.computed" : "competitions.table.source")}
-      </p>
+      {table.computed ? (
+        <p className="text-caption text-subtle-foreground" data-testid="table-source">
+          {t("competitions.table.computed")}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -273,15 +275,7 @@ export function TableTab({
           </SeasonTablesBlock>
         </Card>
       ) : null}
-      <Block
-        // the table PrediGol computes where the provider gives none is not the provider's (IA-514)
-        title={t(
-          standings.data?.data?.computed
-            ? "competitions.table.computedTitle"
-            : "competitions.table.title",
-        )}
-        icon={<ListOrdered className="h-4 w-4" />}
-      >
+      <Block title={t("competitions.table.title")} icon={<ListOrdered className="h-4 w-4" />}>
         {standings.isPending || groupsPending ? (
           <SkeletonCards count={1} />
         ) : standings.data?.data ? (
@@ -473,12 +467,16 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
           );
         })}
       </ol>
-      <p className="text-caption text-subtle-foreground">
-        {shown.matches
-          ? t("competitions.leaders.counted", { count: shown.matches })
-          : t("competitions.leaders.source")}
-        {shown.unnamed ? ` ${t("competitions.leaders.unnamed", { count: shown.unnamed })}` : null}
-      </p>
+      {shown.matches || shown.unnamed ? (
+        <p className="text-caption text-subtle-foreground">
+          {[
+            shown.matches ? t("competitions.leaders.counted", { count: shown.matches }) : null,
+            shown.unnamed ? t("competitions.leaders.unnamed", { count: shown.unnamed }) : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        </p>
+      ) : null}
       {playersHub ? (
         <Link
           to="/teams"

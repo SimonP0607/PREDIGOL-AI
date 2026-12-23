@@ -1,8 +1,9 @@
 /**
  * «Tabla esperada» on a competition's page, tab Tablas (plan PM, PM-09-06; BE-124; lámina I07 «Tablas», approved by the owner on
- * 18-dic-2026; UX-333): the points each team would have from the provider's xG of its matches already played, with its 95 % margin,
- * next to the points it got, from most to fewest expected points. A difference outside the margin goes in bold. The label of
- * whose xG it is, the contract's note (never a forecast nor a signal of value) and its formula are always there.
+ * 18-dic-2026; UX-333): the points each team would have from the xG of its matches already played, with its 95 % margin, next to
+ * the points it got, from most to fewest expected points. A difference outside the margin goes in bold. The label of what the
+ * points come from (never who supplies the xG, UX-401), the contract's note (never a forecast nor a signal of value) and its
+ * formula are always there.
  *
  * On a phone the team stays put and the figures slide inside their box. Drawn only while FBI_EXPECTED_TABLE is on (`/auth/me` →
  * `expected_table`) and only for a league whose xG the matrix grades B or better: otherwise there is no block.
