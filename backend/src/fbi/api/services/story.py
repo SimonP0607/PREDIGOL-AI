@@ -423,8 +423,14 @@ thin story, which no model is sent: the brief chronicle says it in the code's wo
 BRIEF_PROOF: Final = frozenset({"result", "first_leg", "h2h_meeting", RANK_CODE, STAKE_CODE, "stakes_zone", "stakes_pressure"})
 """IA-532: what makes a thin story worth a brief chronicle - a fact a reader can check about the match or about a side: a result, the first
 leg, a meeting of the two, a place in a table, what the match decides. With none of them there is only the fixture list to repeat."""
+GAPS_CODE: Final = "not_known"
+"""IA-533: what PrediGol does not have of the match (``gaps``, in the order of ``GAPS``) - one fact, in the risks, that only the code tells."""
+GAPS: Final = ("news", "absences", "h2h", "table", "stats")
+"""IA-533: ``news`` - no news item of the match a reader may be told; ``absences`` - no absence report from the provider (the packet has none, says
+the provider's was never read for the season - ``absences.checked`` - or the provider says it gives none in the competition - ``coverage``); ``h2h`` - no
+meeting of the two sides in PrediGol's data; ``table`` - a match day with no table of its stage; ``stats`` - no statistics of the sides' matches."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
-                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE})
+                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE, GAPS_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -1151,6 +1157,27 @@ def _proved_too(move: Fact, claim: Fact) -> bool:
     return False
 
 
+def gap_facts(content: Mapping[str, Any], news: Sequence[NewsKey], facts: Sequence[Fact]) -> list[Fact]:
+    """IA-533 (the owner's third axis: «qué información falta»): what PrediGol does not have of the match, from what its packet says it lacks
+    (``missing``, which the reading puts in the content it hands over) and from the story itself. Nothing for a content that does not say
+    what its packet lacks: a gap is told only where it is known to be one."""
+    if not isinstance(content.get("missing"), list):
+        return []
+    missing = {str(m) for m in content["missing"]}
+    h2h = _obj(content.get("h2h"))
+    met = _int(_obj(h2h.get("record")).get("n")) or _int(h2h.get("n")) or 0
+    day = any(f.code == "match_intro" and f.params.get("match_day") for f in facts)
+    found = {"news": not any(n.status in NEWS_STATUSES for n in news),
+             "absences": ("absences" in missing or _obj(content.get("absences")).get("checked") is False
+                          or _obj(content.get("coverage")).get("injuries") is False)
+                         and not any(f.code in ("absence", "key_absences") for f in facts),
+             "h2h": not met and not any(f.code == "h2h_meeting" for f in facts),
+             "table": day and "standings" in missing and not any(f.code == RANK_CODE for f in facts),
+             "stats": "stats" in missing}
+    gaps = [g for g in GAPS if found[g]]
+    return [Fact("P:missing", "risks", GAPS_CODE, {"gaps": gaps})] if gaps else []
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
     proved = stakes_facts(content)
@@ -1164,6 +1191,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
              *calendar_facts(content), *formation_facts(content), *record_facts(content), *result_facts(results),
              *absence_facts(content),
              *meeting_facts(content)]
+    facts += gap_facts(content, news, facts)  # IA-533
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     brief: dict[str, int] = {}
