@@ -43,7 +43,7 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 | `FBI_RESEND_API_KEY`, `FBI_RESEND_WEBHOOK_SECRET` | `app.env`, vacíos hasta que el dueño abre la cuenta de Resend (P2 y P3 del plan UX) | el messenger manda con la clave los correos a los lectores (la API solo mira que esté puesta); la API comprueba con el secreto la firma de los avisos de Resend | con la clave, correos en nombre del dominio de PrediGol y su cuota gastada; con el secreto, falsos avisos de rebote o de spam que dejan a lectores sin correo | «Resend (correo)» |
 | `FBI_AI_KEY_ANTHROPIC` (en la Console, `worker-prod`), `FBI_AI_KEY_ANTHROPIC_LAB` (`worker-lab`), `EXA_API_KEY` | `app.env` | el worker (la IA; la clave del LAB, solo las sondas y pruebas del LAB); la API solo mira que estén puestas | gasto a tu nombre en esos proveedores, acotado por el tope de cada workspace en la Console (190 y 20 USD) | «Claves de Anthropic y de Exa» |
 | `FBI_TELEGRAM_BOT_TOKEN`, `FBI_TELEGRAM_CHAT_ID` | `app.env`, vacíos a propósito | el notificador del producto, si se rellenan | nada, mientras estén vacíos | «Bot de avisos» |
-| `FBI_TELEGRAM_WEBHOOK_SECRET` | `app.env`, vacío hasta que el dueño abre el canal de comunicados (plan UX, 4.3) | la API: va en la dirección del webhook del bot y solo deja pasar a quien la conozca | mandar a la API falsos mensajes del bot, que solo provocan el saludo de bienvenida; no lee nada ni publica nada | «Bot de avisos» |
+| `FBI_TELEGRAM_WEBHOOK_SECRET` | `app.env`, vacío hasta que el dueño abre el canal de comunicados (plan UX, 4.3) | la API: Telegram lo manda en una cabecera con cada aviso y solo pasa quien lo conozca | mandar a la API falsos mensajes del bot, que solo provocan el saludo de bienvenida; no lee nada ni publica nada | «Bot de avisos» |
 | `POSTGRES_ADMIN_PASSWORD` | `predigol.env` | solo el operador, dentro del contenedor de la base | control total de la base (no tiene puerto público) | «Contraseñas de la base» |
 | `POSTGRES_PASSWORD` (el dueño de la base, `fbi`) | `predigol.env` | migraciones, copias y mantenimiento | escribir y cambiar el esquema | «Contraseñas de la base» |
 | `POSTGRES_WORKER_PASSWORD`, `POSTGRES_API_PASSWORD`, `POSTGRES_MESSENGER_PASSWORD` | `predigol.env` | el worker, la API y el mensajero, cada uno la suya | lo que puede hacer ese rol (`db/grants.sql`) | «Contraseñas de la base» |
@@ -75,8 +75,12 @@ línea; recrea **solo el worker** (el único que llama al proveedor; un reinicio
 no imprime ninguna clave. Se elige una hora con pocos partidos en juego, a más de 15 minutos de un comienzo. La API no tiene esta
 clave (SEG-015). La clave nueva se guarda también en el gestor.
 
-**`FBI_AUTH_SECRET_KEY`.** Solo si se filtró. Protege únicamente el segundo factor: los secretos TOTP están cifrados con ella y los códigos
-de recuperación se guardan como un HMAC con ella. Al cambiarla, nadie puede usar su segundo factor ni sus códigos:
+**`FBI_AUTH_SECRET_KEY`.** Solo si se filtró. Protege el segundo factor: los secretos TOTP están cifrados con ella y los códigos de
+recuperación se guardan como un HMAC con ella. Al cambiarla, nadie puede usar su segundo factor ni sus códigos. De ella salen también, y por
+eso cambian a la vez: el enlace de un solo uso de un correo que aún esté en la cola (el lector pide otro; los ya enviados siguen valiendo); los
+de «dejar de recibir» de los correos ya enviados; la huella con la que se reconoce un comprobante de pago ya usado, así que uno anterior al
+cambio **no se detecta como repetido**: durante unas semanas, compara a mano la referencia de cada pago; y los seudónimos de Sentry y de la
+medición de uso, que empiezan de cero. Las sesiones abiertas no dependen de ella: por eso el paso 3 las cierra.
 
 1. `predigolctl accounts mfa-reset --all` (cada cuenta vuelve a configurar su autenticador al entrar);
 2. clave nueva: `openssl rand -base64 32` en `app.env`;
@@ -188,7 +192,7 @@ salen en la siguiente pasada. Con el token se pueden mandar mensajes como el bot
 el bot ya envió.
 
 El secreto del webhook del canal de comunicados (`FBI_TELEGRAM_WEBHOOK_SECRET`, en `app.env`) se cambia aparte: pon otro de 24 caracteres
-aleatorios o más en `app.env`, reinicia la API y registra de nuevo el webhook del bot con la dirección que lleva el secreto nuevo (la guía
+aleatorios o más en `app.env`, reinicia la API y registra de nuevo el webhook del bot con el secreto nuevo en `secret_token` (la guía
 de los comunicados lo explica); el viejo deja de valer en cuanto la API arranca. Nunca lo pegues en el chat.
 
 **URLs de Healthchecks.io.** Son siete (`HC_PING_HEALTH`, `HC_PING_BACKUP`, `HC_PING_RESTORE_TEST`, `HC_PING_RAW_SYNC`, `HC_PING_PITR`,

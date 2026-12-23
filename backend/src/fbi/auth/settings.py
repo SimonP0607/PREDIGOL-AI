@@ -46,7 +46,7 @@ class AuthSettings(BaseSettings):
     """Roles that must use a second factor (comma separated). Any account can be required individually too."""
     mfa_issuer: str = Field(default="PrediGol", min_length=1, max_length=40)
     mfa_max_attempts: int = Field(default=5, ge=1, le=20)
-    """Wrong codes allowed on one staged session before it is revoked."""
+    """Wrong codes on one session before it is revoked - and, from a signed-in one, wrong passwords with them (SEG-028)."""
     lock_threshold: int = Field(default=5, ge=1, le=50)
     """Consecutive failures (wrong password or wrong code) from ONE client IP that lock that IP out of the address for
     lock_minutes (SEG-009, H-AUT-02: until then they locked the address for everybody)."""

@@ -18,11 +18,12 @@ _run_id: ContextVar[str] = ContextVar("run_id", default="-")
 _SECRET_KEYS = {"key", "token", "password", "secret", "apikey", "api_key", "authorization"}
 # Credentials that travel inside strings: a Telegram bot token is part of the
 # URL path, an LLM key has a recognisable prefix, a connection string can
-# carry a password.
+# carry a password, and the address of a calendar feed is its secret.
 _SECRET_PATTERNS = (
     (re.compile(r"/bot\d+:[A-Za-z0-9_-]+"), "/bot[REDACTED]"),
     (re.compile(r"\bsk-[A-Za-z0-9_-]{8,}"), "[REDACTED]"),
     (re.compile(r"(postgres(?:ql)?(?:\+psycopg)?://[^:/@\s]+):[^@\s]+@"), r"\1:[REDACTED]@"),
+    (re.compile(r"(/calendar/feed/)(?!<secreto>)[^/\s?#'\"]+"), r"\1[REDACTED]"),
 )
 
 

@@ -443,6 +443,11 @@ def test_a_client_may_try_five_times_an_hour_and_the_account_cap_pauses_the_door
     assert paused.status_code == 503 and error(paused) == "signup_paused"
     assert rows(fresh, "SELECT 1 FROM auth.users WHERE email = %s", (f"n7@{DOMAIN}",)) == []
     assert user(fresh, f"n0@{DOMAIN}")["status"] == "pending", "the ones already in are untouched"
+    # SEG-028 (H-AUT-04): the pause answers the same to an address that is already in, or it would tell which ones are; and it stays
+    # in the trail (it was taken back with the refusal)
+    known = attempt(c, email=f"n0@{DOMAIN}", nickname="Nick0x")
+    assert (known.status_code, known.json()["error"]["code"]) == (paused.status_code, paused.json()["error"]["code"])
+    assert len(rows(fresh, "SELECT 1 FROM auth.audit_events WHERE action = 'signup.paused'")) == 2
 
 
 # ── confirming ────────────────────────────────────────────────────────────────────────

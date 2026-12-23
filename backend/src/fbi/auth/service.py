@@ -353,10 +353,33 @@ def _wrong_code(conn: psycopg.Connection[Any], principal: Principal, *, kind: st
         store.record_event(conn, "login.locked", target_user_id=principal.user_id, email=address, ip=ip,
                            detail={"streak": streak, "minutes": minutes})
     if attempts >= cfg.mfa_max_attempts or counters["is_locked"]:
-        if principal.stage != "full":
+        # A signed-in session ends as well once its own attempts are spent (SEG-028) - unless it is putting an authenticator on:
+        # that code proves nothing about who is there, and a phone with the wrong time must not sign anybody out.
+        if principal.stage != "full" or (kind != "enroll" and attempts >= cfg.mfa_max_attempts):
             store.revoke_session(conn, principal.session_id, "mfa_attempts_exhausted")
         return AuthError(429, "too_many_attempts", retry_after=_retry_after(counters["locked_until"]))
     return AuthError(401, "invalid_code", extra={"attempts_left": cfg.mfa_max_attempts - attempts})
+
+
+def _signed_in(conn: psycopg.Connection[Any], principal: Principal, *stages: str) -> dict[str, Any]:
+    """The first lines of every action that asks a signed-in account to prove who it is: one at a time per account, and only
+    while its session is alive. A burst of guesses sent at once finds the session closed by the ones before it (SEG-028)."""
+    _lock_streak_of(conn, principal.email)
+    return _staged_session(conn, principal, *(stages or ("full",)))
+
+
+def _wrong_password(conn: psycopg.Connection[Any], principal: Principal, *, action: str, ip: str | None) -> AuthError:
+    """A wrong password typed from a signed-in session (SEG-028, H-AUT-03): recorded, and counted on the session with its
+    wrong codes. The one that spends the session's attempts ends it, so a stolen session has a handful of guesses at the
+    password and not hundreds a minute. The streak of the address is left alone: whoever stole a session must not be able
+    to keep the account's holder from signing in."""
+    attempts = store.bump_mfa_attempts(conn, principal.session_id)
+    store.record_event(conn, action, actor_user_id=principal.user_id, target_user_id=principal.user_id, ip=ip,
+                       detail={"reason": "wrong_password", "attempts": attempts})
+    if attempts < auth_settings().mfa_max_attempts:
+        return AuthError(403, "wrong_password")
+    store.revoke_session(conn, principal.session_id, "password_attempts_exhausted")
+    return AuthError(429, "too_many_attempts", retry_after=60)
 
 
 def verify_mfa(principal: Principal, *, code: str | None, recovery_code: str | None, ip: str | None,
@@ -419,7 +442,7 @@ def start_enrollment(principal: Principal, *, password: str | None, ip: str | No
     refusal: AuthError | None = None
     secret = totp.new_secret()
     with write_connection() as conn:
-        _staged_session(conn, principal, "enroll", "full")
+        _signed_in(conn, principal, "enroll", "full")
         user = store.user_by_id(conn, principal.user_id)
         if user is None:
             raise AuthError(401, "unauthenticated")
@@ -427,9 +450,7 @@ def start_enrollment(principal: Principal, *, password: str | None, ip: str | No
             if user["totp_enabled_at"] is not None:
                 raise AuthError(409, "mfa_already_enabled")
             if not password or not passwords.verify_password(user["password_hash"], password):
-                store.record_event(conn, "mfa.enroll_refused", actor_user_id=principal.user_id,
-                                   target_user_id=principal.user_id, ip=ip, detail={"reason": "wrong_password"})
-                refusal = AuthError(403, "wrong_password")
+                refusal = _wrong_password(conn, principal, action="mfa.enroll_refused", ip=ip)
         if refusal is None:
             store.set_pending_secret(conn, principal.session_id, crypto.seal_totp(principal.user_id, secret))
             store.record_event(conn, "mfa.enroll_started", actor_user_id=principal.user_id,
@@ -489,9 +510,7 @@ def confirm_enrollment(principal: Principal, *, code: str, ip: str | None,
 def _check_password_and_code(conn: psycopg.Connection[Any], principal: Principal, user: dict[str, Any], *,
                              password: str, code: str | None, ip: str | None, action: str) -> AuthError | None:
     if not passwords.verify_password(user["password_hash"], password):
-        store.record_event(conn, f"{action}_refused", actor_user_id=principal.user_id,
-                           target_user_id=principal.user_id, ip=ip, detail={"reason": "wrong_password"})
-        return AuthError(403, "wrong_password")
+        return _wrong_password(conn, principal, action=f"{action}_refused", ip=ip)
     if user["totp_secret"] is not None:
         try:
             secret = crypto.open_totp(principal.user_id, bytes(user["totp_secret"]))
@@ -506,7 +525,7 @@ def _check_password_and_code(conn: psycopg.Connection[Any], principal: Principal
 def disable_mfa(principal: Principal, *, password: str, code: str | None, ip: str | None) -> None:
     refusal: AuthError | None = None
     with write_connection() as conn:
-        _lock_streak_of(conn, principal.email)
+        _signed_in(conn, principal)
         user = store.user_by_id(conn, principal.user_id, for_update=True)
         if user is None:
             raise AuthError(401, "unauthenticated")
@@ -518,8 +537,11 @@ def disable_mfa(principal: Principal, *, password: str, code: str | None, ip: st
                                            action="mfa.disable")
         if refusal is None:
             store.clear_totp(conn, principal.user_id)
+            # Every OTHER session ends, as when it is turned on: what protects the account has changed (SEG-028, H-AUT-09).
+            revoked = store.revoke_user_sessions(conn, principal.user_id, "second_factor_disabled",
+                                                 keep=principal.session_id)
             store.record_event(conn, "mfa.disabled", actor_user_id=principal.user_id,
-                               target_user_id=principal.user_id, ip=ip)
+                               target_user_id=principal.user_id, ip=ip, detail={"other_sessions_revoked": revoked})
             account_mail.notify_change(conn, _who(principal), "mfa_off")
     if refusal is not None:
         raise refusal
@@ -530,7 +552,7 @@ def regenerate_recovery_codes(principal: Principal, *, password: str, code: str 
     refusal: AuthError | None = None
     codes: list[str] = []
     with write_connection() as conn:
-        _lock_streak_of(conn, principal.email)
+        _signed_in(conn, principal)
         user = store.user_by_id(conn, principal.user_id, for_update=True)
         if user is None:
             raise AuthError(401, "unauthenticated")
@@ -552,11 +574,11 @@ def reauthenticate(principal: Principal, *, password: str, code: str | None, ip:
                    per_day: int | None = None) -> None:
     """The account's own password once more - and its second factor's code when it has one - before an action that
     hands over or ends the account's data (plan UX, A4: the export and the deletion request; plan de seguridad, S5).
-    A wrong password or code counts like one at sign-in. ``per_day`` caps how often the action runs in 24 hours
+    A wrong password or code counts, and the session ends when it has no attempts left (SEG-028). ``per_day`` caps how often the action runs in 24 hours
     (counted in the audit trail, so the two API processes share it). The action is recorded under its own name."""
     refusal: AuthError | None = None
     with write_connection() as conn:
-        _lock_streak_of(conn, principal.email)
+        _signed_in(conn, principal)
         user = store.user_by_id(conn, principal.user_id, for_update=True)
         if user is None or user.get("status") != "active":
             raise AuthError(401, "unauthenticated")
@@ -646,13 +668,12 @@ def _new_password_problems(user: dict[str, Any], new_password: str) -> list[str]
 def change_password(principal: Principal, *, current_password: str, new_password: str, ip: str | None) -> None:
     refusal: AuthError | None = None
     with write_connection() as conn:
+        _signed_in(conn, principal)
         user = store.user_by_id(conn, principal.user_id)
         if user is None:
             raise AuthError(404, "user_not_found")
         if not passwords.verify_password(user["password_hash"], current_password):
-            store.record_event(conn, "password.change_refused", actor_user_id=principal.user_id,
-                               target_user_id=principal.user_id, ip=ip, detail={"reason": "wrong_password"})
-            refusal = AuthError(403, "wrong_password")
+            refusal = _wrong_password(conn, principal, action="password.change_refused", ip=ip)
         else:
             problems = _new_password_problems(user, new_password)
             if problems:
@@ -721,16 +742,14 @@ def _confirm_identity(conn: psycopg.Connection[Any], principal: Principal, *, pa
                       code: str | None, ip: str | None, action: str) -> AuthError | None:
     """The account's password, or a code of its second factor - either is enough (ASVS 7.5.2; R25 of the security
     plan): ending the other sessions of an account must not be one stolen session's to do. None when it holds; a wrong
-    password is recorded, a wrong code counts like one at sign-in."""
+    password or code counts, and the session ends when it has no attempts left (SEG-028)."""
     user = store.user_by_id(conn, principal.user_id, for_update=True)
     if user is None or user["status"] != "active":
         return AuthError(401, "unauthenticated")
     if password:
         if passwords.verify_password(user["password_hash"], password):
             return None
-        store.record_event(conn, f"{action}_refused", actor_user_id=principal.user_id,
-                           target_user_id=principal.user_id, ip=ip, detail={"reason": "wrong_password"})
-        return AuthError(403, "wrong_password")
+        return _wrong_password(conn, principal, action=f"{action}_refused", ip=ip)
     if code and user["totp_secret"] is not None:
         try:
             secret = crypto.open_totp(principal.user_id, bytes(user["totp_secret"]))
@@ -754,6 +773,7 @@ def revoke_my_session(principal: Principal, session_prefix: str, *, ip: str | No
     with write_connection() as conn:
         _lock_streak_of(conn, principal.email)
         if not own:
+            _signed_in(conn, principal)
             refusal = _confirm_identity(conn, principal, password=password, code=code, ip=ip, action="session.revoke")
         if refusal is None:
             n = store.revoke_user_session_by_prefix(conn, principal.user_id, session_prefix, "revoked_by_user")
@@ -772,7 +792,7 @@ def revoke_my_other_sessions(principal: Principal, *, ip: str | None, password: 
     refusal: AuthError | None = None
     n = 0
     with write_connection() as conn:
-        _lock_streak_of(conn, principal.email)
+        _signed_in(conn, principal)
         refusal = _confirm_identity(conn, principal, password=password, code=code, ip=ip, action="session.revoke")
         if refusal is None:
             n = store.revoke_user_sessions(conn, principal.user_id, "revoked_by_user", keep=principal.session_id)

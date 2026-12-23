@@ -254,3 +254,20 @@ def test_the_owners_test_error_arrives_every_time_but_inside_the_days_budget() -
     other = {"exception": {"values": [{"type": "ValueError"}]}, "transaction": "/x", "tags": {"request_id": "e5"}}
     again = {**other, "tags": {"request_id": "f6"}}
     assert sentry.event_key(other) == sentry.event_key(again), "any other error is the same error whatever its request"
+
+
+def test_an_address_that_is_a_secret_leaves_in_no_field_of_an_event() -> None:
+    """SEG-028 (H-API-03): a reader's calendar is opened by its address alone. Every field was filtered but the one that names what was
+    running, which is the address itself when the request found no route."""
+    from fbi.customer.calendar_feed import new_token
+
+    secret = new_token()
+    address = f"/api/v1/calendar/feed/{secret}.ics"
+    event = {"event_id": "a" * 32, "transaction": address, "tags": {"path": address},
+             "request": {"method": "GET", "url": f"https://predigolai.com{address}?t={secret}"},
+             "exception": {"values": [{"type": "ValueError", "value": f"could not read {address}"}]}}
+    cleaned = sentry.scrub_event(event)
+    assert cleaned is not None and secret not in json.dumps(cleaned)
+    assert cleaned["transaction"].startswith("/api/v1/calendar/feed/"), "what was running is still told"
+    named = sentry.scrub_event({"transaction": "/api/v1/matches/{fixture_id}/odds-book"})
+    assert named is not None and named["transaction"] == "/api/v1/matches/{fixture_id}/odds-book"

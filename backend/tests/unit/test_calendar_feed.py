@@ -13,6 +13,7 @@ import pytest
 from fbi.api import switches
 from fbi.api.routers import calendar_feed as router
 from fbi.api.services import calendar_feed as ics
+from fbi.core.logging import redact_text
 from fbi.customer import calendar_feed as feeds
 
 AT = datetime(2026, 11, 21, 12, tzinfo=UTC)
@@ -44,6 +45,10 @@ def test_a_secret_never_reaches_a_log_line() -> None:
     token = feeds.new_token()
     assert token not in router.redact(f"/api/v1/calendar/feed/{token}.ics")
     assert router.redact("/api/v1/calendar/feed/x.ics") == "/api/v1/calendar/feed/<secreto>.ics"
+    # SEG-028: whoever writes the line - the one of an unexpected error did not go through redact()
+    line = redact_text(f"/api/v1/calendar/feed/{token}.ics")
+    assert token not in line and line.startswith("/api/v1/calendar/feed/[REDACTED]")
+    assert redact_text(router.redact("/api/v1/calendar/feed/x.ics")) == "/api/v1/calendar/feed/<secreto>.ics"
     assert router.redact("/api/v1/me/calendar-feed") == "/api/v1/me/calendar-feed"
 
 

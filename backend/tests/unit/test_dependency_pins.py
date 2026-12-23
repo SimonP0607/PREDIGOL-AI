@@ -202,3 +202,21 @@ def test_the_image_does_not_install_the_libraries_nothing_in_it_imports() -> Non
     unwanted = {"duckdb", "statsmodels", "pandas", "patsy", "polars", "lightgbm"}
     assert not sorted(unwanted & set(image)), f"the image would install {sorted(unwanted & set(image))}"
     assert {"numpy", "scipy", "pyarrow"} <= set(image), "numpy and scipy stay (the models import them), and pyarrow (the LAB export, OPS-013)"
+
+
+def test_what_builds_the_image_is_pinned_too() -> None:
+    """SEG-028 (H-CI-05): pip builds the project in an environment of its own, and there ``-c constraints.txt`` does not apply: hatchling and
+    the four it asks for were whatever was newest that day, fetched on the server that serves the readers."""
+    wanted = tomllib.loads((BACKEND / "pyproject.toml").read_text(encoding="utf-8"))["build-system"]["requires"]
+    assert all(PIN.match(line) for line in wanted), wanted
+    named = {canonicalize_name(line.split("==")[0]) for line in wanted}
+    assert {"hatchling", "packaging", "pathspec", "pluggy", "trove-classifiers"} <= named
+
+
+def test_the_bun_of_the_ci_is_a_version_and_not_the_newest_of_the_day() -> None:
+    """SEG-028 (H-CI-05). Not the one of web/Dockerfile (1.3.13, which builds what production serves with Node): one test reads a time zone's
+    name from the data bun carries, and that one has not got it."""
+    for name in ("web.yml", "security.yml"):
+        workflow = (BACKEND.parent / ".github" / "workflows" / name).read_text(encoding="utf-8")
+        versions = re.findall(r"bun-version:\s*(\S+)", workflow)
+        assert len(versions) == 1 and re.fullmatch(r"\d+\.\d+\.\d+", versions[0]), (name, versions)
