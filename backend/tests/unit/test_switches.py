@@ -1,7 +1,7 @@
 """SEG-034: the switches of the application, changed without a console of root (deploy/vps/switches.conf, bin/switch-words, bin/switch.sh and bin/predigol-switch).
 
 What the list may hold; what is written in app.env, on real files; the change itself, for real, on a folder that plays the server, with stand-ins for docker, systemd and curl;
-and what the key of the sessions can ask for.
+and what the key of the sessions can ask for. And SEG-038: a key of a provider (deploy/vps/secrets.conf), changed in the same way and never seen.
 """
 
 from __future__ import annotations
@@ -212,7 +212,13 @@ STUBS = {
     for a in "$@"; do shift; case "$a" in StandardOutput=append:*) log="${a#*append:}" ;; --) break ;; esac; done
     touch "@home@/unit"; ( "$@" >> "$log" 2>&1; rm -f "@home@/unit" ) & if [[ -e "@home@/slow" ]]; then exit 0; fi; wait; exit 0""",
     "pgrep": 'n=$(cat "@home@/moving" 2> /dev/null || echo 0); if [[ "$*" == *step_deploy* && $n -gt 0 ]]; then echo $((n - 1)) > "@home@/moving"; echo 1; else exit 1; fi',
-    "curl": """case "$*" in *text=*) echo "${*#*text=}" >> "@home@/told" ;; *) [[ ! -e "@home@/door.down" ]] && echo '{"status": "ok"}' ;; esac""",
+    # Telegram, the front door, and a provider that is asked whether it takes a key (it is told on stdin which one, and answers what the test left written)
+    "curl": """echo "curl $*" >> "@home@/calls"
+    case "$*" in
+      *text=*) cat > "@home@/bot"; echo "${*#*text=}" >> "@home@/told" ;;
+      *http_code*) cat >> "@home@/asked"; echo '{"response": {"subscription": {"active": true}}}' > "$(sed 's/.* -o \\([^ ]*\\) .*/\\1/' <<< "$*")"
+        if [[ -e "@home@/answers" ]]; then head -n 1 "@home@/answers" | tr -d '\\n'; sed -i 1d "@home@/answers"; else printf 200; fi ;;
+      *) [[ ! -e "@home@/door.down" ]] && echo '{"status": "ok"}' ;; esac""",
     "sleep": 'exec @sleep@ 0.05',
 }
 
@@ -487,3 +493,125 @@ def test_the_pieces_say_the_same_of_each_other() -> None:
 def test_the_scripts_are_clean_for_shellcheck() -> None:
     done = subprocess.run(["shellcheck", "-S", "warning", "-x", "-P", str(KIT), str(BIN / "switch.sh"), str(BIN / "predigol-switch")], capture_output=True, text=True, timeout=120, check=False)
     assert done.returncode == 0, done.stdout
+
+
+# --- a key of a provider (SEG-038) -------------------------------------------------------------------------------------------------------------------
+
+KEYS = {row[0]: row[1:] for row in (line.split() for line in (KIT / "secrets.conf").read_text(encoding="utf-8").splitlines()) if row and row[0] != "#"}
+# made up, and in two pieces: written whole, a scanner takes them for real ones
+NEW = {"FBI_APIFOOTBALL_KEY": "ab12" * 8, "FBI_AI_KEY_ANTHROPIC": "sk-" + "ant-" + "a" * 90, "FBI_AI_KEY_ANTHROPIC_LAB": "sk-" + "ant-" + "b" * 90, "EXA_API_KEY": "01234567" + "-89ab" * 3 + "-0123456789ab",
+       "FBI_RESEND_API_KEY": "re" + "_" + "c" * 30, "FBI_TELEGRAM_BOT_TOKEN": "7654321" + ":" + "d" * 35}  # fmt: skip
+GOOD = {"apifootball": "200", "anthropic": "200", "exa": "400", "resend": "422", "telegram": "200"}
+
+
+def _secret(sb: Sandbox, name: str, key: str, **env: str) -> tuple[int, str]:
+    done = subprocess.run(["bash", str(BIN / "switch.sh"), "secret", "set", name], input=key + "\n", env=sb.env(**env), capture_output=True, text=True, timeout=60, check=False)
+    assert len(key) < 8 or key not in done.stdout + done.stderr
+    return done.returncode, done.stdout + done.stderr
+
+
+def test_the_keys_that_can_be_changed_are_the_ones_a_provider_gives() -> None:
+    assert set(KEYS) == set(NEW)
+    script = (BIN / "switch.sh").read_text(encoding="utf-8")
+    for name, (shape, how, where) in KEYS.items():
+        assert re.fullmatch(shape, NEW[name]) and not re.fullmatch(shape, NEW[name][: len(NEW[name]) // 2]) and not re.fullmatch(shape, NEW[name] + "$(id)"), name
+        assert f"    {how}) code=" in script and where.startswith("https://"), name
+    example = (KIT / "app.env.example").read_text(encoding="utf-8")
+    assert not [name for name in KEYS if not re.search(rf"^#? ?{name}=", example, re.M)]
+    assert not set(KEYS) & set(KNOWN), "a key is never a word of the sessions"
+
+
+@pytest.mark.parametrize("name", sorted(NEW))
+def test_a_key_is_tried_put_in_place_and_never_seen(sb: Sandbox, name: str) -> None:
+    how, key = KEYS[name][1], NEW[name]
+    (_home(sb) / "answers").write_text(GOOD[how] + "\n")
+    code, said = _secret(sb, name, key)
+    assert code == 0 and "El proveedor la acepta" in said and said.endswith(f"Hecho. Ahora desactiva la anterior en {KEYS[name][2]}\n"), said
+    assert f"\n{name}={key}\n" in _file(sb) and _starts(sb) == [2, 2, 2]
+    assert key in (_home(sb) / "asked").read_text(), "the provider was asked"
+    assert f"cambio de clave {name}: la de antes -> la nueva. Motivo: La cambió el dueño" in _told(sb)
+    # nowhere else: neither an argument, nor what stays written, nor what is told
+    seen = [p for p in sb.root.rglob("*") if p.is_file() and key in p.read_text(errors="replace")]
+    assert {p.name for p in seen} <= {"app.env", "asked", "docker.json", "bot"}, seen
+    assert key not in (_home(sb) / "calls").read_text() and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
+    row = json.loads((sb.state / "switches.jsonl").read_text())
+    assert (row["how"], row["words"], row["result"], row["code"]) == ("secret", [{"name": name, "from": "(una clave)", "to": "la nueva"}], "ok", 0)
+    listed = {line.split()[0]: line for line in sb.run("switch.sh", "secret", "list").stdout.splitlines()[1:]}
+    assert set(listed) == set(NEW) and row["ended"] in listed[name] and key not in "".join(listed.values())
+
+
+def test_the_bot_tells_it_with_its_new_key(sb: Sandbox) -> None:
+    """The old one died when the owner made the new one: with it, nobody would know."""
+    sb.set_env(PREDIGOL_ALERT_BOT_TOKEN="", PREDIGOL_ALERT_CHAT_ID="")  # as production: the notices go out with the application's bot
+    settings = sb.root / "app.env"
+    settings.write_text(settings.read_text() + "FBI_TELEGRAM_CHAT_ID=77\n")
+    assert _secret(sb, "FBI_TELEGRAM_BOT_TOKEN", NEW["FBI_TELEGRAM_BOT_TOKEN"])[0] == 0
+    assert NEW["FBI_TELEGRAM_BOT_TOKEN"] in (_home(sb) / "bot").read_text() and "cambio de clave FBI_TELEGRAM_BOT_TOKEN" in _told(sb)
+
+
+@pytest.mark.parametrize(("name", "key", "answers", "says"), [
+    ("FBI_AUTH_SECRET_KEY", "x" * 40, "", "no es una de las claves"), ("FBI_HOME_LINES", "on", "", "no es una de las claves"), ("FBI_APIFOOTBALL_KEY", "", "", "no tiene la forma"),
+    ("FBI_APIFOOTBALL_KEY", "corta", "", "no tiene la forma"), ("FBI_APIFOOTBALL_KEY", "zz" * 16, "", "no tiene la forma"), ("FBI_AI_KEY_ANTHROPIC", "ab12" * 8, "", "no tiene la forma"),
+    ("FBI_AI_KEY_ANTHROPIC", NEW["FBI_AI_KEY_ANTHROPIC"], "401\n401\n401\n", "no acepta esa clave"), ("EXA_API_KEY", NEW["EXA_API_KEY"], "401\n401\n401\n", "no acepta esa clave"),
+    ("FBI_RESEND_API_KEY", NEW["FBI_RESEND_API_KEY"], "000\n503\n000\n", "no contesta"),
+])  # fmt: skip
+def test_a_key_that_will_not_do_changes_nothing(sb: Sandbox, name: str, key: str, answers: str, says: str) -> None:
+    (_home(sb) / "answers").write_text(answers)
+    code, said = _secret(sb, name, key)
+    assert code == 1 and says in said, said
+    assert _file(sb) == SETTINGS and _starts(sb) == [1, 1, 1] and not _told(sb) and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
+
+
+def test_one_that_was_made_a_moment_ago_is_tried_again(sb: Sandbox) -> None:
+    (_home(sb) / "answers").write_text("401\n000\n200\n")
+    assert _secret(sb, "FBI_AI_KEY_ANTHROPIC", NEW["FBI_AI_KEY_ANTHROPIC"])[0] == 0
+    (_home(sb) / "answers").write_text("200\n")
+    code, said = _secret(sb, "FBI_AI_KEY_ANTHROPIC", NEW["FBI_AI_KEY_ANTHROPIC"])
+    assert code == 1 and "Es la misma que ya hay" in said
+
+
+def test_a_provider_that_says_200_to_anything_is_listened_to(sb: Sandbox) -> None:
+    stub = sb.stubs / "curl"
+    stub.write_text(stub.read_text().replace('"active": true', '"active": false'))
+    code, said = _secret(sb, "FBI_APIFOOTBALL_KEY", NEW["FBI_APIFOOTBALL_KEY"])
+    assert code == 1 and "no acepta esa clave" in said and _file(sb) == SETTINGS
+
+
+@pytest.mark.parametrize(("trouble", "says"), [("unit", "Ya se está haciendo un cambio"), ("chain", "hay un despliegue en marcha"), ("busy", "a mitad de un trabajo largo")])
+def test_what_could_stop_it_is_looked_at_before_the_owner_makes_the_new_one(sb: Sandbox, trouble: str, says: str) -> None:
+    (_home(sb) / trouble).touch()
+    code, said = _secret(sb, "FBI_APIFOOTBALL_KEY", NEW["FBI_APIFOOTBALL_KEY"])
+    assert code == 1 and says in said and not (_home(sb) / "asked").exists() and _file(sb) == SETTINGS
+
+
+@pytest.mark.parametrize("trouble", ["restless", "no.up"])
+def test_if_the_services_are_not_well_the_key_of_before_goes_back(sb: Sandbox, trouble: str) -> None:
+    (_home(sb) / trouble).touch()
+    code, said = _secret(sb, "FBI_TELEGRAM_BOT_TOKEN", NEW["FBI_TELEGRAM_BOT_TOKEN"])
+    assert code == 3 and "Sigue puesta la clave de antes" in said and _file(sb) == SETTINGS, said
+    assert "cambio de clave DESHECHO" in _told(sb) and not (Path(sb.extra_env["SWITCH_ROOT"]) / "run/predigol-switch").exists()
+
+
+def test_a_service_that_does_not_have_the_new_key_is_said(sb: Sandbox) -> None:
+    (_home(sb) / "forgets").touch()
+    code, said = _secret(sb, "FBI_APIFOOTBALL_KEY", NEW["FBI_APIFOOTBALL_KEY"])
+    assert code == 4 and "MIRAR: worker no tiene FBI_APIFOOTBALL_KEY=la nueva" in said
+
+
+def test_the_key_of_the_sessions_does_not_change_a_key(sb: Sandbox, switch: Change, door: Callable[[str], tuple[int, list[str], str, str]]) -> None:
+    for order in ("secret list", "secret set FBI_APIFOOTBALL_KEY", "secret set FBI_APIFOOTBALL_KEY --why porque sí", "run secret x FBI_APIFOOTBALL_KEY"):
+        code, handed, _, journal = door(order)
+        assert (code, handed) == (2, []) and "REJECTED" in journal
+    for how in ("set", "off"):
+        code, said = switch(how, "FBI_APIFOOTBALL_KEY=ab12", "--why", WHY)
+        assert code == 1 and "is not one of the switches" in said and _file(sb) == SETTINGS
+
+
+def test_a_file_with_the_key_twice_is_not_touched(tmp_path: Path) -> None:
+    file = tmp_path / "app.env"
+    file.write_text("EXA_API_KEY=a\nEXA_API_KEY=b\n")
+    order = [sys.executable, "-I", str(BIN / "switch-words"), "secret", str(KIT / "secrets.conf"), str(file), "EXA_API_KEY"]
+    for key, says in ((NEW["EXA_API_KEY"], "defined twice"), ("otra", "does not look like")):
+        done = subprocess.run(order, input=key + "\n", capture_output=True, text=True, timeout=30, check=False)
+        assert done.returncode == 3 and says in done.stderr and key not in done.stdout + done.stderr
+    assert file.read_text() == "EXA_API_KEY=a\nEXA_API_KEY=b\n"

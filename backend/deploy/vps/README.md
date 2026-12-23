@@ -55,7 +55,7 @@ las alternativas están en `docs/owner/INFRA_DECISION_2026-10-07.md`.
 | Healthchecks.io, UptimeRobot, Sentry Developer, bot de Telegram | avisos | $0 |
 | API-Football Ultra | los datos | ya se renueva sola |
 
-`SECURITY_ACTION: la rotación de la clave de API-Football está en el plan de seguridad (paquete S1.d): se hace con el dueño presente, y no a mano.`
+La clave de API-Football, como las de los demás proveedores, la cambia el dueño con `predigolctl secret set` (§8).
 Cómo se rota cada secreto: `docs/owner/SECRETS_AND_ROTATION.md`.
 
 ## 3. Instalación (≈ 1,5 horas)
@@ -526,6 +526,18 @@ ssh predigol-switch status                                                      
 * **El dueño recibe cada cambio en Telegram, con su motivo.** Queda escrito en `state/switches.jsonl`. De `app.env` no queda ninguna copia.
 * **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes y las de abajo: quien la tenga puede
   mover los interruptores de la lista entre sus palabras, correr los guiones de la otra lista, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
+
+### Una clave de un proveedor (`predigolctl secret`, SEG-038)
+
+La cambia el dueño, nunca una sesión. Se pega en la terminal sin que se vea, se prueba con su proveedor y se pone igual que un interruptor: si los servicios no quedan bien, vuelve la de
+antes. No queda en ninguna línea de órdenes, registro ni copia.
+
+```
+ssh predigol predigolctl secret list                              las seis que hay, dónde se crea cada una y cuándo se cambió
+ssh -t predigol "predigolctl secret set FBI_APIFOOTBALL_KEY"      cambiarla: pide la nueva y tarda unos tres minutos
+```
+
+La lista está en `deploy/vps/secrets.conf`; lo propio de cada una, en `docs/owner/SECRETS_AND_ROTATION.md`.
 
 ### Las cargas y las firmas (`predigolctl task`, SEG-035)
 

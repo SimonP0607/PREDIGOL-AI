@@ -4,6 +4,7 @@
     switch-words list  LIST FILE [NAME...]          one line each: NAME <tab> now <tab> its words <tab> where it goes back
     switch-words plan  LIST FILE [--back] WORD...   what those words would change, a line each: NAME <tab> now <tab> then. Nothing is written
     switch-words write LIST FILE [--back] WORD...   the same, and it is written
+    switch-words secret SECRETS FILE NAME < key     a key of secrets.conf (SEG-038): its line, with what comes on stdin. Nothing is said
 
 WORD is NAME=VALUE; with --back, only a value of its third column (in a range, any lower number), and NAME alone is the first of them.
 Exit: 0 done, 3 refused (why, on stderr; nothing was written), 4 there is nothing to change.
@@ -162,7 +163,28 @@ def write(path: Path, lines: list[str]) -> None:
         os.close(folder)
 
 
+def put_secret(conf: Path, file: Path, name: str, key: str) -> None:
+    """The line of a key. What it is goes from stdin to the file, and into no message."""
+    shapes = dict(line.split()[:2] for line in conf.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#"))
+    if name not in shapes:
+        raise RefusedError("that is not one of the keys of secrets.conf")
+    if not re.fullmatch(shapes[name], key):
+        raise RefusedError(f"that does not look like {name}")
+    known = {name: Switch(name, (), ())}
+    after = changed(read_file(file, known), {name: key})
+    write(file, after)
+    if read_file(file, known) != after:
+        raise RefusedError("the settings read back are not what was written")
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 4 and argv[0] == "secret":
+        try:
+            put_secret(Path(argv[1]), Path(argv[2]), argv[3], sys.stdin.readline().rstrip("\n"))
+        except RefusedError as why:
+            print(why, file=sys.stderr)
+            return 3
+        return 0
     if len(argv) < 3 or argv[0] not in ("list", "plan", "write"):
         print(__doc__, file=sys.stderr)
         return 2
