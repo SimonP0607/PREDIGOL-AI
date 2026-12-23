@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from collections.abc import Iterator
 
 import pytest
 
@@ -11,7 +12,7 @@ from fbi.core.config import reset_cache
 
 
 @pytest.fixture
-def production(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+def production(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     monkeypatch.setenv("FBI_ENV", "production")
     monkeypatch.setenv("FBI_AUTH_SECRET_KEY", base64.b64encode(b"k" * 32).decode())
     for name in ("SECURE", "NAME", "SAMESITE"):
