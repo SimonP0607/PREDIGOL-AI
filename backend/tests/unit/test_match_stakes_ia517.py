@@ -430,8 +430,9 @@ def test_no_model_is_given_the_block_and_the_story_is_the_same_story_without_it(
     bare = {"fixture": content["fixture"]}
     assert views.model_view(content) == bare and "match_stakes" not in views.review_view(content)
     with_block, without = story.story_facts(content, [], []), story.story_facts(bare, [], [])
-    assert [f.code for f in with_block.facts] == [story.STAKE_CODE] and with_block.hash != without.hash
-    assert with_block.unranked == without.unranked == without.hash, "a chronicle already written is carried to it: no call"
+    told = [f.code for f in with_block.facts if f.code != story.UNKNOWN_CODE]  # IA-532: a story with no results says so
+    assert told == [story.STAKE_CODE] and with_block.hash != without.hash
+    assert with_block.unranked == without.unranked, "a chronicle already written is carried to it: no call"
     assert with_block.caps == without.caps and with_block.richness == without.richness
 
 

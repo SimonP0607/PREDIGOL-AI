@@ -114,6 +114,7 @@ def test_a_match_without_the_last_results_of_a_side_has_no_story() -> None:
     one = [r for r in RESULTS if r.side == "home"] + [result("away", 1)]
     s = told(results=one)
     assert s.thin and dict(s.caps) == {}
+    assert dict(s.brief), "IA-532: the code's brief chronicle tells what is known of it (tests/unit/test_chronicle_cover_ia532.py)"
     assert told(results=[]).thin
     assert not told().thin
 
