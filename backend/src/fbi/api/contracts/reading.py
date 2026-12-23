@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract
+from fbi.api.contracts.common import Contract, TeamRef
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 NarrativeKey = Literal["summary", "home", "away", "h2h", "risks"]
@@ -67,6 +67,87 @@ class ReadingNarrative(Contract):
         "results; same sections, same checks (its version is user-narrative-v0). Only with FBI_USER_NARRATIVE_BASIC on."))
 
 
+Standing = Literal["behind", "level", "above"]
+"""Where a rival ends against a side: behind it on points, level with it, or above it."""
+SideResult = Literal["win", "draw", "loss"]
+ResultState = Literal["in", "out", "level", "others"]
+ObjectiveCode = Literal["title", "promotion", "promotion_direct", "stay_up", "stay_up_direct", "advance", "advance_direct", "advance_playoff"]
+PhaseCode = Literal["final", "semi_finals", "quarter_finals", "round_of_16", "round_of_32", "semi_final_groups", "title_group"]
+
+
+class CombinationMatch(Contract):
+    fixture_id: int
+    home: TeamRef
+    away: TeamRef
+    kickoff_at: datetime | None = Field(default=None, description="Its kick-off as the calendar has it now.")
+
+
+class CombinationRival(Contract):
+    team: TeamRef
+    points: int = Field(description="The points it has, before the matches it has left.")
+    left: int = Field(description="The matches it has left in this table: 1 almost always.")
+    match: CombinationMatch | None = Field(description="The one match it has left; null when it has more than one.")
+    if_wins: Standing | None = Field(description="Where it ends if it wins that match, against the side with THIS result of its own. Null with "
+                                                 "more than one match left: then ``level_with`` and ``above_with`` say it.")
+    if_draws: Standing | None
+    if_loses: Standing | None
+    level_with: int | None = Field(description="The points it would take from its matches left to end level (null: it cannot end level).")
+    above_with: int | None = Field(description="The fewest points from its matches left that put it above (null: it can end level at most).")
+
+
+class CombinationResult(Contract):
+    result: SideResult = Field(description="The side's result in this match, the last it has left in the table.")
+    state: ResultState = Field(description=(
+        "in: with this result the objective is reached whatever the others do; out: it is lost whatever they do; level: the side ends level on "
+        "points for the place with clubs that have no match left, so no other result decides it but the regulation's criteria "
+        "(``MatchCombinations.ties``); others: it depends on them, and the fields below say how."))
+    points: int | None = Field(default=None, description="The points the side ends with. Only with ``others``.")
+    behind: int | None = Field(default=None, description=(
+        "At least so many of ``rivals`` have to end BEHIND the side for the objective to be reached for sure, whatever the tie-breaks. "
+        "Null when no combination does it (``certain`` false) - and with ``others`` and no ``rivals``: the engine did not count it exactly, "
+        "and nothing more than «it depends on other results» is said."))
+    not_above: int | None = Field(default=None, description=(
+        "At least so many of ``rivals`` have to end NOT ABOVE the side (behind or level), or the objective is lost. With enough not above and "
+        "not enough behind, clubs end level on points for the place and the regulation's criteria decide (``MatchCombinations.ties``)."))
+    certain: bool | None = Field(default=None, description=(
+        "False: no combination of the matches left puts enough of them behind (two rivals play each other): the most the side can get is to end "
+        "level on points for the place and win on the criteria."))
+    rivals: list[CombinationRival] = Field(default_factory=list, description=(
+        "Every club whose order with the side is still open, most points first. The rest are already above it or behind it for good, and "
+        "``behind`` counts them."))
+
+
+class CombinationObjective(Contract):
+    code: ObjectiveCode = Field(description=(
+        "What finishing within the first ``within`` places gives. The ``_direct`` ones: another way stays open below that line (a play-off); "
+        "advance_playoff: a place in the play-off at least."))
+    phase: PhaseCode | None = Field(description="Of the advance ones: the phase it leads to, when the regulation names it.")
+    within: int
+    es: str = Field(description="The objective as something to reach, in the chronicle's own words: «clasificarse directamente para los octavos "
+                                "de final, sin pasar por el playoff».")
+    en: str
+    results: list[CombinationResult] = Field(description="win, draw, loss - always the three, in this order.")
+
+
+class CombinationSide(Contract):
+    team: TeamRef
+    place: int | None = Field(description="Its place in this table now, by the regulation's criteria.")
+    place_shared: bool = Field(description="Level with another club after every criterion: the place is not decided.")
+    points: int
+    objectives: list[CombinationObjective] = Field(description="Those still open, the tightest first.")
+
+
+class MatchCombinations(Contract):
+    """IA-525 (the owner, 23-dic-2026): what each side's LAST match of its table needs of the other matches, as rows a page can draw."""
+
+    computed_at: datetime = Field(description="When the engine read the season; the table is only given while no result known since changes it.")
+    ties: list[str] = Field(description="The regulation's criteria for clubs level on points, in their order, with the codes of the «Formato» tab "
+                                        "(``goal_difference``, ``h2h_points``).")
+    ties_of_two: list[str] = Field(default_factory=list, description="Its other list when only two clubs are level; empty: the same.")
+    home: CombinationSide | None = Field(description="Null: nothing of this side depends on the others, or it has more than one match left.")
+    away: CombinationSide | None
+
+
 class MatchReading(Contract):
     fixture_id: int
     version: str = Field(description="The rules that chose the facts: reading-v1.")
@@ -90,3 +171,9 @@ class MatchReading(Contract):
         "written again, or it failed its checks) - nothing more is said. insufficient: the match has no story to tell, because a "
         "side lacks its last results, so no chronicle is written for it; it is never shown as one. Null while the readers' "
         "chronicle is off (FBI_USER_NARRATIVE) and for a match with no packet yet (``complete`` false)."))
+    combinations: MatchCombinations | None = Field(default=None, description=(
+        "IA-525 (the owner, 23-dic-2026): the combinations of results, as a table. Only where this match is a side's LAST in its table and "
+        "what it plays for depends on other matches too: for each result of its own, how many of which rivals have to end behind it, and where "
+        "each result of each rival's match leaves it. Counted by the scenarios engine on points, ties against the claim: no probability, and "
+        "nothing where the calendar may not be whole. Null everywhere else, which is nearly always. As the chronicle, it is of before "
+        "kick-off."))

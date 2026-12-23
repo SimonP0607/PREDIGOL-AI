@@ -71,16 +71,17 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     configure_logging("WARNING")
     args = build_parser().parse_args(argv)
-    with psycopg.connect(settings.database.psycopg_url) as conn:
+    # autocommit: each command opens its own transactions, and none stays open while the altitude is read (IA-524)
+    with psycopg.connect(settings.database.psycopg_url, autocommit=True) as conn:
         conn.execute("SET statement_timeout = '15min'")
         if args.command == "fetch":
             qids = sorted({q for qs in store.team_qids(conn).values() for q in qs})
-            conn.rollback()
+            numbers = sorted({n for ns in store.team_numbers(conn).values() for n in ns})
             if not qids:
                 _print({"ok": False, "reason": "no club has a Wikidata item yet (load AD-H01 first)"})
                 return 1
-            digest = wikidata.fetch_snapshot(qids, args.out, batch=args.batch)
-            _print({"snapshot": str(args.out), "sha256": digest, "clubs": len(qids)})
+            digest = wikidata.fetch_snapshot(qids, args.out, transfermarkt=numbers, batch=args.batch)
+            _print({"snapshot": str(args.out), "sha256": digest, "clubs": len(qids), "clubs_by_number": len(numbers)})
             return 0
         if args.command == "load":
             snap = wikidata.read_snapshot(args.snapshot, args.sha256)
@@ -103,10 +104,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             _print(store.retire(conn, args.load_id, actor=ACTOR, note=args.note, apply=args.apply))
         elif args.command == "status":
             _print(store.coverage(conn))
-        if getattr(args, "apply", False):
-            conn.commit()
-        else:
-            conn.rollback()
     return 0
 
 

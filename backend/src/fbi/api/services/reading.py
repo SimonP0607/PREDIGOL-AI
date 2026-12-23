@@ -1136,10 +1136,13 @@ def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | 
         raise ApiError(404, "not_found", "no such fixture")
     if not preview and not users_may_see():
         return unavailable(None, "The structured reading is not shown to users yet.")
+    from fbi.api.services import combinations  # it reads the story, which reads this module
+
     basis = reading_basis(conn, fixture_id, at=at, fixture=fixture)
     narrative = narrative_for(conn, basis, preview=preview)
     body = MatchReading(fixture_id=int(basis.fixture["id"]), version=VERSION, complete=basis.packet_id is not None,
                         data_at=basis.data_at, forecast_at=basis.forecast_at, sections=basis.sections,
-                        narrative=narrative, narrative_state=narrative_state(conn, basis, narrative, preview=preview))
+                        narrative=narrative, narrative_state=narrative_state(conn, basis, narrative, preview=preview),
+                        combinations=combinations.match_combinations(conn, fixture_id, basis.content))
     newest = max((t for t in (basis.data_at, basis.forecast_at) if t is not None), default=None)
     return ok(body, data_as_of=newest)

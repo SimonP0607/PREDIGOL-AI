@@ -19,6 +19,10 @@ IA-518: and THE ONE OTHER MATCH THAT DECIDES WITH A TEAM'S LAST ONE. Where the e
 second match settled its place («it needs a win and for A not to beat B»), the result that match had is looked up and what the engine
 said it would give - in, or out - is checked against the final place; what it left to the regulation's criteria for level clubs
 (``igualado``) is counted apart and held to the final points: the team did end level on points for that place. Zero false, again.
+
+IA-525: and WHAT A TEAM'S LAST MATCH NEEDS OF EVERY OTHER (``con_los_demas``). With the result the team then had, how many of the rivals it
+named did end behind it and how many above is counted on the final points: with enough behind it had to be in, with too many above out, and
+between the two level on points for the place. Where each rival's last result was said to leave it is held to its final points as well.
 Pure: the season in, the report out.
 """
 
@@ -123,7 +127,8 @@ def replay(answer: Answer, matches: Sequence[Match], *, final: Mapping[str, Sequ
         by_day.setdefault(m.kickoff_at.astimezone(UTC).date(), []).append(m)
     final_points = {(t["key"], int(row["team"])): int(row["puntos"]) for t in end["tables"] for row in t["teams"]}
     told = {"match_claims_checked": 0, "match_false_claims": 0, "hands_checked": 0, "hands_false": 0,
-            "combos_checked": 0, "combos_false": 0, "combos_level": 0}
+            "combos_checked": 0, "combos_false": 0, "combos_level": 0,
+            "needs_checked": 0, "needs_false": 0, "needs_level": 0, "needs_rivals": 0, "needs_most": 0}
     played = {m.fixture.id: m.fixture for m in matches if m.fixture.played}
     told_false: list[dict[str, Any]] = []
     read = 0
@@ -176,6 +181,18 @@ def replay(answer: Answer, matches: Sequence[Match], *, final: Mapping[str, Sequ
                                 told_false.append({"day": d.isoformat(), "table": t["key"], "match": int(fid), "team": int(mine["team"]),
                                                    "objetivo": o["objetivo"], "terminar_entre_los": within, "con": word,
                                                    "otro_partido": int(both["fixture"]), "dio": gave, "final": seen[0]})
+                        need = (o.get("con_los_demas") or {}).get(word)
+                        if need is not None:  # IA-525: what its result needed of the others, against how each of them ended
+                            verdict = _needs_held(need, final_points, str(t["key"]), int(mine["team"]), within, seen[0], played)
+                            told["needs_level"] += verdict == "level"
+                            told["needs_checked"] += verdict != "level"
+                            told["needs_rivals"] += len(need["rivales"])
+                            told["needs_most"] = max(told["needs_most"], len(need["rivales"]))
+                            if verdict == "false":
+                                told["needs_false"] += 1
+                                told_false.append({"day": d.isoformat(), "table": t["key"], "match": int(fid), "team": int(mine["team"]),
+                                                   "objetivo": o["objetivo"], "terminar_entre_los": within, "con": word, "necesitaba": need,
+                                                   "final": seen[0]})
                         if o.get("en_su_mano") == "de_si_mismo" and final_points.get((t["key"], int(mine["team"]))) == row["puntos_maximos"]:
                             told["hands_checked"] += 1  # it won every match it had left: the place had to be its own
                             if seen[0] > within:
@@ -213,6 +230,36 @@ def replay(answer: Answer, matches: Sequence[Match], *, final: Mapping[str, Sequ
             "examples": false[:10], **told, "match_examples": told_false[:10], "objectives_decided": len(first),
             "days_before_end_median": leads[len(leads) // 2] if leads else None, "flips": flips, "inexact_rows": inexact,
             "open_after_last_match": still_open, "skipped": [s["reason"] for s in end["skipped"]]}
+
+
+def _needs_held(need: Mapping[str, Any], points: Mapping[tuple[str, int], int], key: str, team: int, within: int, place: int,
+                played: Mapping[int, sc.Fixture]) -> str:
+    """IA-525: what ``con_los_demas`` said of a team's last result, held to the final points of the table: ``ok``, ``level`` (clubs
+    level on points for the place: the regulation's criteria decided, and the points say so) or ``false``."""
+    mine = points.get((key, team))
+    ends = {int(r["team"]): points.get((key, int(r["team"]))) for r in need["rivales"]}
+    if mine != int(need["puntos"]) or any(p is None for p in ends.values()):
+        return "false"
+    for r in need["rivales"]:
+        match, by = r.get("partido"), r.get("si")
+        f = None if match is None else played.get(int(match["fixture"]))
+        if f is None or by is None or f.home_goals is None or f.away_goals is None:
+            continue
+        scored, conceded = (f.home_goals, f.away_goals) if f.home == int(r["team"]) else (f.away_goals, f.home_goals)
+        said = by["victoria" if scored > conceded else "empate" if scored == conceded else "derrota"]
+        end = ends[int(r["team"])]
+        assert end is not None
+        if said != ("detras" if end < mine else "igualado" if end == mine else "por_encima"):
+            return "false"
+    behind = sum(1 for p in ends.values() if p is not None and p < mine)
+    above = sum(1 for p in ends.values() if p is not None and p > mine)
+    if behind >= int(need["detras"]):
+        return "ok" if place <= within and need["seguro"] else "false"
+    if len(ends) - above < int(need["sin_pasarlo"]):
+        return "ok" if place > within else "false"
+    others = [p for (k, u), p in points.items() if k == key and u != team]
+    level = sum(p > mine for p in others) <= within - 1 and sum(p >= mine for p in others) >= within
+    return "level" if level else "false"
 
 
 def _end_of(d: date) -> datetime:

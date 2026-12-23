@@ -19,13 +19,16 @@ into the run's notes. The watch never fails the refresh.
 
 Afterwards it asks for the clubs that have appeared in a match since and that nobody has described: their country, their crest, their ground
 (``fbi.ingestion.new_clubs``, IA-507; one request per club, once), and writes the right name on the clubs the provider still calls by an old one
-(``fbi.ingestion.club_names``, IA-509). Neither costs the day's catalogue: it is already stored.
+(``fbi.ingestion.club_names``, IA-509). And it links the matches of these days that carry no stadium id to the stadium their payload names
+(``fbi.venues.store.link``, IA-524: the rules of IA-076, 0 requests), which was done by hand: how far from home a side plays rests on it.
+None of them costs the day's catalogue: it is already stored.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
+import asyncio
+from datetime import datetime, timedelta
+from typing import Any, Final
 
 import psycopg
 from psycopg.rows import tuple_row
@@ -39,8 +42,11 @@ from fbi.ingestion import club_names, new_clubs
 from fbi.ingestion.details import apply_coverage
 from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.providers.api_football.normalize import iter_league_seasons
+from fbi.venues import store as venues
 
 log = get_logger(__name__)
+LINKED: Final = (timedelta(days=10), timedelta(days=14))
+"""IA-524: the matches linked to their stadium each night, before and after: the ones listed or changed since the last pass."""
 
 
 async def refresh_catalogue(conn: psycopg.Connection, provider: Any, *, at: datetime | None = None) -> RunCounters:
@@ -79,6 +85,8 @@ async def refresh_catalogue(conn: psycopg.Connection, provider: Any, *, at: date
         notes += f"; {clubs}" if clubs else ""
         renamed = name_clubs(conn, counters)
         notes += f"; {renamed}" if renamed else ""
+        linked = await asyncio.to_thread(link_grounds, conn, counters, at=moment)  # seconds of comparing names: not on the live jobs' loop
+        notes += f"; {linked}" if linked else ""
     finally:
         ledger.close(run_id, counters, notes=notes or None)
     return counters
@@ -105,6 +113,19 @@ def name_clubs(conn: psycopg.Connection, counters: RunCounters) -> str:
         return f"names failed: {type(exc).__name__}"
     counters.rows_updated += written
     return f"{written} clubs with their name of today" if written else ""
+
+
+def link_grounds(conn: psycopg.Connection, counters: RunCounters, *, at: datetime) -> str:
+    """IA-524: the stadium of the matches of these days that carry no id, as the ledger's note. A failure is logged and noted, never raised."""
+    try:
+        report = venues.link(conn, since=at - LINKED[0], until=at + LINKED[1], apply=True)
+        conn.commit()
+    except Exception as exc:  # a stadium must never cost the day's catalogue
+        conn.rollback()
+        log.warning("venue_links.failed", error=str(exc)[:300])
+        return f"stadiums failed: {type(exc).__name__}"
+    counters.rows_updated += report.linked
+    return f"{report.linked} matches linked to their stadium" if report.linked else ""
 
 
 def watch_catalogue(conn: psycopg.Connection) -> str:

@@ -13,6 +13,7 @@ from fbi.venues.wikidata import (
     QUERY_VERSION,
     SnapshotError,
     TransientError,
+    build_clubs_query,
     build_query,
     fetch_snapshot,
     read_snapshot,
@@ -63,6 +64,32 @@ def test_fetch_batches_one_request_a_minute_and_the_file_is_pinned(tmp_path: Pat
     assert ranks == {"Q164027": "normal", "Q9999": "deprecated"}
     with pytest.raises(SnapshotError):
         read_snapshot(out, "0" * 64)
+
+
+def test_the_clubs_without_an_item_are_asked_for_by_the_number_wikidata_keeps_of_them(tmp_path: Path) -> None:
+    asked: list[str] = []
+    slept: list[float] = []
+
+    def item(*qids: str) -> dict[str, str]:
+        return {"value": "\u001f".join(f"http://www.wikidata.org/entity/{q}" for q in qids)}
+
+    def post(query: str) -> Mapping[str, Any]:
+        asked.append(query)
+        if "P7223" not in query:
+            return ANSWER
+        return {"results": {"bindings": [{"id": {"value": "418"}, "teams": item("Q8682")},
+                                         {"id": {"value": "999"}, "teams": item("Q70", "Q71")}]}} if '"418"' in query else {
+            "results": {"bindings": []}}
+
+    out = tmp_path / "wd.json"
+    digest = fetch_snapshot(["Q1"], out, transfermarkt=["999", "418", "11", "418"], post=post, club_batch=2, sleep=slept.append)
+    assert len(asked) == 3 and slept == [65.0, 65.0], "two queries for the numbers and one for the homes, a minute apart"
+    assert 'VALUES ?id { "11" "418" }' in asked[0] and '"999"' in asked[1] and "wd:Q1 wd:Q8682" in asked[2]
+    snap = read_snapshot(out, digest)
+    assert snap.by_transfermarkt == {"418": ["Q8682"]}, "a number two items carry says nothing"
+    assert snap.teams_asked == {"Q1", "Q8682"} and "Q164027" in snap.venues
+    with pytest.raises(ValueError):
+        build_clubs_query(['11" } DELETE {'])
 
 
 def test_a_snapshot_of_another_query_version_is_refused(tmp_path: Path) -> None:

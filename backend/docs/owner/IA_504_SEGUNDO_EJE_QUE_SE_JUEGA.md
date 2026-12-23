@@ -1,6 +1,6 @@
-# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520, IA-521, IA-522 e IA-523 · Segundo eje: qué se juega en cada partido
+# IA-504, IA-505, IA-515, IA-517 a IA-525 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013; el 7, el 8 y el 9, a las 3:45 a. m., #1014). El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. El paso 10 (mejores terceros) tiene fecha en el calendario de lecturas: antes de junio de 2027. Una corrección del paso 7 (IA-523, 23-dic): una hoja de titulares que el proveedor guarda en el lado del rival ya no cuenta como una rotación. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013; el 7, el 8 y el 9, a las 3:45 a. m., #1014). El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. El paso 10 (mejores terceros) tiene fecha en el calendario de lecturas: antes de junio de 2027. Una corrección del paso 7 (IA-523, 23-dic): una hoja de titulares que el proveedor guarda en el lado del rival ya no cuenta como una rotación. Las dos cosas que esperaban el sí del dueño, que lo dio el 23-dic: los viajes (IA-524) y la tabla de combinaciones de tres o más partidos (IA-525). Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
@@ -31,6 +31,8 @@ Las frases de abajo las escribe el código, no el modelo: el modelo no recibe es
 | 6 (IA-520) | La carga de partidos | «Es el tercer partido de Blackpool en una semana.» |
 | 6 (IA-520) | Una racha de partidos como local o como visitante | «Es el tercer partido seguido de Folkestone Invicta como local y de Dover como visitante.» |
 | 6 (IA-520) | El próximo partido, si es de otra competición y a 4 días o menos | «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League).» |
+| 6 (IA-524) | A cuánto está de su estadio, desde 1.000 km | «Perth Glory juega a unos 3.600 km de su estadio, en línea recta.» · «Palmeiras juega en campo neutral, a unos 11.900 km de su estadio en línea recta.» |
+| 6 (IA-524) | El partido anterior, si fue así de lejos y hace 4 días o menos | «Getafe jugó 3 días antes a unos 1.500 km de su estadio, en línea recta (UEFA Europa Conference League).» |
 | 7 (IA-521) | Lo que hicieron sus alineaciones con poco descanso, sin decir que rotará | «Leyton Orient juega con 4 días de descanso: en los últimos seis meses, las 15 veces que tuvo 4 días o menos repitió de media 4,8 de los 11 titulares del partido anterior; con más descanso, 8,0.» |
 | 7 (IA-521) | Una formación distinta de la habitual en su último partido | «En su último partido con formación registrada, Sunderland salió con un 3-4-2-1; en 7 de los 8 anteriores usó el 4-2-3-1.» |
 | 8 (IA-521) | Lo que ha hecho ante los equipos que hoy están donde está su rival en la tabla | «Ante los equipos que hoy ocupan los 6 primeros puestos, como Union St. Gilloise, Standard Liege ha sumado 3 puntos en 5 partidos: 1 victoria y 4 derrotas.» |
@@ -138,7 +140,31 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 - **Los playoffs sueltos** (ascenso, permanencia), con su nombre.
 - **La letra del grupo** («cuadrangular B»): hoy se dice «su grupo»; el nombre del sorteo está en cinco reglamentos.
 - **Las tablas que suman fases** (la reclasificación, una tabla anual): no se cuentan.
-- **Combinaciones de tres o más partidos:** no caben en una frase que se pueda comprobar leyendo.
+
+## Paso 4, tercera parte · Las combinaciones de tres o más partidos, como tabla (IA-525)
+
+- **El encargo.** El dueño: «Cuando corresponda, también debe calcular combinaciones de resultados de partidos simultáneos». El 23-dic se le preguntó si quería como tabla en la ficha las que no caben en una frase, y dijo que sí. Los datos los da Intelligence; la tabla la dibuja UX.
+- **Cuándo hay tabla.** En el último partido de un equipo en su tabla, si lo que se juega depende también de otros partidos. El resto de los días, que son casi todos, el dato viene vacío.
+- **Se cuenta, no se enumera.** Con seis partidos a la vez hay 729 combinaciones, y una lista así no se lee. Pero todas las que sirven tienen una sola cosa en común: que terminen por detrás bastantes rivales. Para cada resultado del equipo, la tabla dice:
+  - si con eso ya entra, ya queda fuera o termina igualado con clubes que ya acabaron;
+  - si no, **cuántos de qué rivales tienen que terminar por detrás** para que entre seguro, y cuántos como mínimo no pueden pasarlo;
+  - de cada rival, los puntos que tiene, su partido y dónde lo deja cada resultado: por detrás, igualado o por encima. Si le quedan dos partidos, los puntos que necesita.
+- **Igualados a puntos.** Entre los dos números deciden los criterios de desempate del reglamento, que la tabla trae en su orden. Si ninguna combinación basta sin ellos, también lo dice (`certain: false`), y entonces no da el primer número.
+- **Un ejemplo real:** la última jornada de la fase liga de la Conference League, el 17-dic. El Getafe, 25.º con 4 puntos, necesitaba estar entre los 24 primeros. Ganando llegaba a 7 y tenían que quedar por detrás 5 de estos 10: Midtjylland, Braga y Mjällby (con 7), Hajduk Split (6), Kairat Almaty y Jablonec (5), Hearts, Iberia 1999, Pafos y CSKA Sofia (4). Empatando dependía de los criterios de desempate. Perdiendo, fuera. Ganó 1-2 en Ámsterdam.
+- **Sin probabilidades.** No se dice cuántas combinaciones sirven ni qué parte del total son: se leería como una probabilidad, y no lo es.
+- **Las guardas son las de la crónica.** Solo los objetivos que la crónica sabe nombrar, con sus mismas palabras (ahora viven en un módulo propio, `stake_words`), solo con un calendario que se sabe completo y nunca de una plaza que depende de algo de fuera de la tabla. Y sale de la misma lectura del motor que tomó el paquete del partido: la tabla y la crónica descansan en la misma prueba.
+- **Comprobado contra todos los desenlaces.** En 900 tablas al azar, lo que dicen los dos números se compara con todas las maneras en que pueden terminar todos los partidos.
+- **Comprobado con las temporadas de la base de datos (23-dic, solo lectura).** Las 119 temporadas con reglamento, en los días anteriores a un último partido: 205 casos, con 1.008 rivales. En 118 decidieron los puntos y en 87 hubo igualados por el puesto. **Ninguna afirmación falsa.** La mitad de los casos tiene tres rivales o menos; el que más, 17.
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| Lo que un equipo necesita de los demás | `fbi/competitions/scenarios.py` (`needs_of_the_others`, `with_the_others`, `Needs`, `Rival`); en una lectura, `con_los_demas` (forma 4, `scenario_store.READING`) |
+| La comprobación con temporadas cerradas | `fbi/competitions/scenario_replay.py` (`_needs_held`) |
+| Las palabras de cada objetivo, de la crónica y de la tabla | `fbi/competitions/stake_words.py` |
+| Lo que recibe la ficha | `fbi/api/services/combinations.py`, contrato `MatchReading.combinations` (`fbi/api/contracts/reading.py`), tipo `MatchCombinations` en `web/src/lib/api/v1/types_reading.ts` |
+| Pruebas | `tests/unit/test_combinations_ia525.py`, `tests/integration/test_combinations_ia525.py` |
 
 ## Paso 5 · Rival directo dentro de la misma zona (IA-519)
 
@@ -184,7 +210,7 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 - **Cuáles se quedan cuando hay más de tres.** Por este orden: el próximo partido en otra competición, el descanso, la carga y las rachas. Se escriben en el orden natural: descanso, carga, racha, próximo partido.
 - **Desde IA-521, cada frase en su sitio.** En la crónica que ven los lectores, el descanso de los dos se queda en la entradilla, y la carga, la racha y el próximo partido van al final del párrafo de su equipo, con las frases de los pasos 7 a 9 (tres por equipo como mucho). El límite de tres en la entradilla vale ya solo para la crónica por párrafos (v4).
 - **Medido en producción (23-dic, solo lectura, con el código de este paso sobre los calendarios reales; los 204 partidos de seis días con un paquete de su fecha, 394 de 408 calendarios completos).** 42 partidos llevarían alguna frase, 10 de ellos dos: 15 de descanso, 14 equipos en su tercer partido de la semana y 26 en racha de local o de visitante (la más larga, el quinto seguido). Ninguno tenía otra competición a 4 días o menos: es la semana de Navidad; la anterior, la tenían 119 equipos. Las frases se leyeron una por una; la lectura encontró un «el tercer de» que no es español, corregido («el tercero de»). De los 26 partidos que el paquete marca por descanso, 11 no se cuentan: en todos, el que menos descansa tiene cinco días o más, y en nueve, una semana («7 días contra 10» no es noticia).
-- **Los viajes: no se cuentan.** La tabla de coordenadas de los estadios (`core.venue_geo`) sigue vacía. Cargarla es la tarea PM-07-02 del Plan PM, que espera la decisión DM-09; sin distancias no hay nada comprobado que decir.
+- **Los viajes** se añadieron después, con las coordenadas de los estadios: segunda parte de este paso (IA-524), más abajo.
 
 - **Un paquete es de una fecha (corrección hallada al medir).** Tres partidos de la liga de Emiratos, aplazados de finales de octubre al 29-dic, seguían teniendo como paquete más nuevo el de octubre: su ficha contaba la tabla de octubre y «3,9 días de descanso» para un partido de dos meses después. Un paquete hecho para un saque a más de un día del que el partido tiene ahora ya no se lee (`reading.built_for_another_date`): ni la ficha, ni la lista de Inicio, ni la crónica. El partido queda sin lectura hasta que tiene un paquete de su fecha, como cualquier partido lejano. Un cambio de hora del mismo día no cuenta.
 
@@ -201,6 +227,31 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 ### Qué no cambia
 
 Ni los avisos de descanso de la ficha, ni ningún paquete que lea un modelo: el bloque nuevo no llega a ninguno, así que no compra ninguna revisión ni reescribe ninguna crónica con el modelo. Las frases llegan a una crónica ya escrita sin volver a pedirla. La ficha solo cambia para un partido aplazado cuyo paquete es de otra fecha: deja de contar la de antes.
+
+## Paso 6, segunda parte · Los viajes (IA-524)
+
+- **El encargo.** «Viajes y congestión del calendario cuando existan datos.» No existían: ningún estadio tenía coordenadas. El 23-dic el dueño dijo que sí a cargarlas desde Wikidata, que es de dominio público.
+- **Qué dice.** La distancia en línea recta entre el estadio donde el equipo juega como local y el del partido, desde 1.000 km y a la centena. Y la del partido anterior, si fue así de lejos y se jugó 4 días antes o menos. Van al final del párrafo de cada equipo.
+- **Qué no dice.** Ni «viaje largo», ni cómo viajó, ni cuánto tardó, ni que llegue cansado: eso no lo sabe nadie aquí.
+- **De quién es el viaje.** En un partido normal, del visitante. En campo neutral, de los dos, cada uno en su párrafo. De una selección, de nadie: no tiene un estadio del que salir.
+- **La casa de un equipo es donde juega, no donde lo tiene apuntado el proveedor.** Se toma de sus partidos como local del último año: el estadio de la mayoría, con tres partidos o más. Kharkiv juega de local en Zhytomyr, a 542 km de su estadio.
+- **El identificador de estadio del proveedor no basta.** En los últimos partidos en casa del Dinamo Zagreb apunta al Khalifa International Stadium de Catar, aunque el propio partido dice «Stadion Maksimir, Zagreb»: cada visitante de la liga croata habría «viajado» 4.000 km. Un identificador solo cuenta si el nombre o la ciudad que trae el partido lo confirman.
+- **Y si algo no cuadra, no se dice nada.** Un partido que no es en campo neutral y se juega a más de 100 km de la casa del local; una copa o un amistoso que aún no dicen dónde se juegan; un equipo cuya casa no se sabe.
+- **Los estadios.** Se cargaron el mismo 23-dic, y la carga se mejoró al ver lo que faltaba: `docs/owner/IA_076_ESTADIOS.md`, sección 8.
+- **Cada noche se enlazan solos** los partidos nuevos con su estadio, con la tarea del catálogo. Antes era un mando manual.
+- **Medido en producción (23-dic, solo lectura, con el código de este paso).** De los 3.204 partidos de clubes de treinta días, se conoce la distancia en 1.914, y 201 llevarían la frase. En las grandes ligas se conoce en todos: Premier (86 de 86), LaLiga (54 de 54), Serie A (55 de 55), Bundesliga, Liga MX y Primera A de Colombia (22 de 22); en la Champions, en 32 de 36. Las competiciones con más frases: Conference League (36), Champions (21), Europa League (21), la liga de India (18) y la Champions de Asia (14). Las distancias más largas, revisadas a mano una por una, son correctas. La frase del partido anterior la llevarían 78 partidos de 44 días: Manchester City, Real Madrid, Atlético de Madrid, Brighton, Getafe…
+- **¿Ayuda a pronosticar?** Medido con el mismo método que las demás circunstancias: paso 11.
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| La casa de un equipo, el estadio del partido y de quién es el viaje | `fbi/venues/trips.py` (`trips-v1`: `base_of`, `trips`, `load`) |
+| El bloque que solo lee el código (`calendar_notes`, `calendar-notes-v3`: `trip` y `came`) | `fbi/ai/packet.py` (`_trips`, `_came`) |
+| Los hechos | `fbi/api/services/story.py` (`calendar_trip`, `calendar_came`, `TRIP_KM`, `CAME_WITHIN`) |
+| Las frases | `fbi/narrative/job.py` (`TRIPS_BY_CODE`, `_calendar_trip`, `_calendar_came`) |
+| El enlace de cada noche | `fbi/ingestion/catalogue_refresh.py` (`link_grounds`) |
+| Pruebas | `tests/unit/test_trips_ia524.py`, `tests/integration/test_trips_ia524.py` |
 
 ## Pasos 7, 8 y 9 · Rotaciones y planteamiento, rivales parecidos e importancia (IA-521)
 
@@ -283,7 +334,7 @@ Ningún paquete que lea un modelo: los bloques nuevos no llegan a ninguno, así 
   - **Mismo modelo, mismos partidos, un dato más.** El modelo de resultado de producción con sus ocho datos, contra el mismo modelo con un dato añadido: la circunstancia. Una prueba por circunstancia.
   - **Hacia delante.** Cada bloque de 14 días se pronostica con modelos ajustados solo a partidos cuyo resultado ya se conocía.
   - **La nota** es la pérdida logarítmica del 1X2 (cuanto más baja, mejor). La incertidumbre se calcula remuestreando días enteros.
-  - **Ocho preguntas a la vez**, así que el intervalo que decide es más exigente que el del 95 % (corrección de Bonferroni: 99,4 %).
+  - **Ocho preguntas a la vez (diez desde IA-524)**, así que el intervalo que decide es más exigente que el del 95 % (corrección de Bonferroni: 99,4 % con ocho y 99,5 % con diez).
   - **Veredicto, por aritmética:** *prometedora* (el intervalo entero mejora y la mejora es de 0,0005 o más por partido), *perjudicial* (el intervalo entero empeora) o *sin evidencia* (lo demás; siempre con menos de 2.000 partidos pronosticados o con menos de 200 que lleven la circunstancia).
   - **Al lado, sin ser veredicto:** en los partidos que llevan la circunstancia, los puntos que sumó el equipo que la lleva frente a los que esperaba el modelo.
 - **Qué es cada circunstancia: exactamente lo que cuenta la crónica.** El guion reconstruye, para cada partido ya jugado y con datos de antes del saque, el calendario de cada equipo, sus alineaciones, sus formaciones y su tabla, y le pregunta al código de la crónica qué habría contado. Un partido «lleva» una circunstancia cuando su crónica la habría dicho.
@@ -298,6 +349,8 @@ Ningún paquete que lea un modelo: los bloques nuevos no llegan a ninguno, así 
   | Formación | Salió en su último partido con una formación distinta de la habitual | 7 |
   | Rivales parecidos | Puntos por partido ante el tercio de la tabla de su rival, menos sus puntos por partido en toda la tabla; el del local menos el del visitante | 8 |
   | Rivales de tabla | Los dos equipos a cada lado de una línea, o a 3 puntos de la misma (del partido, no de un equipo) | 5 |
+  | Viaje (IA-524) | Juega a 1.000 km o más de su estadio | 6 |
+  | Viene de lejos (IA-524) | Jugó su partido anterior a 1.000 km o más de su estadio, hace 4 días o menos | 6 |
 
 - **Muestra.** Los partidos terminados desde el 1 de julio de 2026 (la temporada europea en curso y la segunda mitad de las ligas de año natural) con los datos que leyó producción y el calendario completo de los dos equipos. La ventana se fijó antes de correr.
 - **Qué no demuestra.** No es una causa: un equipo con poco descanso es también un equipo que juega en Europa. Una circunstancia que llevan pocos partidos mueve muy poco la nota media, y «sin evidencia» quiere decir «no hay pruebas suficientes», no «no influye»; por eso se da la diferencia mínima que la muestra habría podido ver. Y «prometedora» no enciende nada: usar una circunstancia en un pronóstico o en un pick es del séptimo eje y necesita su propia puerta.
@@ -314,19 +367,22 @@ Ningún paquete que lea un modelo: los bloques nuevos no llegan a ninguno, así 
   | Formación | 716 | +0,00038 (de −0,00018 a +0,00094) | 0,00073 | 1,43 frente a 1,41 (+0,02; de −0,07 a +0,11) | Sin evidencia |
   | Rivales parecidos | 818 | +0,00134 (de −0,00111 a +0,00415) | 0,00344 | 1,67 frente a 1,65 (+0,02; de −0,07 a +0,12) | Sin evidencia |
   | Rivales de tabla | 987 | +0,00016 (de −0,00043 a +0,00079) | 0,00079 | Empates: 25,9 % frente al 25,3 % esperado (+0,6 puntos; de −2,2 a +3,1) | Sin evidencia |
+  | Viaje (IA-524) | 1.222 | +0,00028 (de −0,00044 a +0,00120) | 0,00106 | 1,13 frente a 1,15 (−0,02; de −0,09 a +0,05) | Sin evidencia |
+  | Viene de lejos (IA-524) | 456 | −0,00006 (de −0,00043 a +0,00030) | 0,00048 | 1,72 frente a 1,60 (+0,12; de −0,01 a +0,25) | Sin evidencia |
 
   Un cambio positivo quiere decir que el modelo puntúa peor con el dato. «Lo que la muestra habría visto» es la mejora más pequeña que estos partidos habrían detectado ocho veces de cada diez.
 
-- **Qué quiere decir.** Ninguna de las ocho mejora el pronóstico del resultado. En los partidos que las llevan, los equipos sumaron los puntos que el modelo ya esperaba: la diferencia nunca pasa de 0,04 puntos por partido y el cero queda siempre dentro del intervalo. Lo que el calendario, las alineaciones y la tabla dicen de un partido sirve para contarlo; con esta muestra, no para pronosticarlo mejor. Ninguna entra en ningún pronóstico ni pick.
+- **Las dos de los viajes se añadieron el mismo día (IA-524, protocolo `context-ab-v3`),** sobre la misma muestra de 13.568 partidos, de los que se conoce el viaje en 8.466. Con diez preguntas a la vez, el intervalo que decide sube al 99,5 %; las ocho de antes se repitieron con él y sus veredictos no cambian (en la tabla siguen sus intervalos de la primera medición).
+- **Qué quiere decir.** Ninguna de las diez mejora el pronóstico del resultado. En los partidos que las llevan, los equipos sumaron los puntos que el modelo ya esperaba: en las ocho primeras la diferencia nunca pasa de 0,04 puntos por partido, y el cero queda siempre dentro del intervalo. La mayor, la del equipo que viene de lejos (+0,12, a su favor), sale de 423 partidos y también puede ser cero. Lo que el calendario, las alineaciones y la tabla dicen de un partido sirve para contarlo; con esta muestra, no para pronosticarlo mejor. Ninguna entra en ningún pronóstico ni pick.
 - **La formación, los rivales parecidos y los rivales de tabla tienen una muestra más corta.** Las tablas, los resultados y las actas «como estaban antes del saque» solo existen desde octubre: entre 3.624 y 5.156 partidos pronosticados, frente a 12.059. La medición se repite con la temporada entera, en junio de 2027.
 - **La primera versión del protocolo se corrigió, y queda dicho.** `context-ab-v1` preguntaba a cada modelo por todos los bloques. En su primera corrida dio «perjudicial» a esas tres circunstancias, con pérdidas de 0,04 a 0,06 por partido que un solo dato no puede costar: los modelos se habían ajustado con un puñado de partidos que las llevaban (no había tablas ni actas antes de octubre) y se les preguntó por cientos, mientras que en esos mismos partidos los equipos sumaban lo esperado. La versión 2 (`context-ab-v2`) solo pregunta a un modelo por una circunstancia cuando al ajustarse la ha visto 200 veces o más. La regla sale de ese fallo, no de ningún resultado. Las dos corridas usan la misma muestra de 13.568 partidos; para las cinco circunstancias del calendario, que están en toda la ventana, el resultado es el mismo en las dos.
-- **Cómo se repite.** `python -m scripts.context_ab run --since 2026-07-01 --out resultado.json --observations muestra.jsonl` lee producción y deja la muestra; `python -m scripts.context_ab replay --observations muestra.jsonl` repite las ocho pruebas sobre ella sin leer la base de datos (10 segundos).
+- **Cómo se repite.** `python -m scripts.context_ab run --since 2026-07-01 --out resultado.json --observations muestra.jsonl` lee producción y deja la muestra; `python -m scripts.context_ab replay --observations muestra.jsonl` repite las diez pruebas sobre ella sin leer la base de datos (10 segundos).
 
 ### Dónde está
 
 | Qué | Dónde |
 |---|---|
-| El protocolo, las ocho pruebas y la aritmética del veredicto (puro) | `fbi/research/context_ab.py` (`PROTOCOL`, `CIRCUMSTANCES`, `Protocol`, `run`, `verdict_of`, `carried`) |
+| El protocolo, las diez pruebas y la aritmética del veredicto (puro) | `fbi/research/context_ab.py` (`PROTOCOL`, `CIRCUMSTANCES`, `Protocol`, `run`, `verdict_of`, `carried`) |
 | La reconstrucción de cada partido con el código de la crónica, y el mando | `scripts/context_ab.py` (`content_of`, `inputs_of`, `next_played`): `python -m scripts.context_ab run --since 2026-07-01 --out resultado.json` |
 | Pruebas | `tests/unit/test_context_ab_ia522.py` (mundos inventados donde se sabe qué circunstancia mueve el resultado) |
 | Quién puede leer el calendario y las tácticas | `tests/unit/test_calendar_isolation.py`, `tests/unit/test_context_isolation.py` |
@@ -339,8 +395,7 @@ Solo lee: la conexión es de solo lectura, no entrena ningún modelo que lea pro
 |---|---|---|
 | Del paso 4: el cupo internacional que decide la tabla, el playoff suelto de ascenso o permanencia, los otros grupos de las ligas que se parten y la letra del grupo | En diciembre ninguna liga está en ese punto; las ligas se parten en marzo | Antes del 1 de marzo de 2027: lectura `lo-que-se-juega-resto-2027` del calendario, desde el 1 de febrero |
 | Paso 10: mejores terceros y segundos de varios grupos, y el punto de más por ganar la tanda | Ningún torneo lo usa antes del 19 de junio de 2027 | Antes del 1 de junio de 2027: lectura `mejores-terceros-2027`, desde el 1 de marzo |
-| Del paso 4: las combinaciones de tres o más partidos | No caben en una frase que se pueda comprobar leyendo. Irían como tabla en la ficha del partido | Decisión del dueño; la tabla la dibuja UX |
-| Del paso 6: los viajes | La tabla de coordenadas de los estadios (`core.venue_geo`) sigue vacía. La carga (`scripts/venue_geo`, IA-076) espera la comprobación DM-09 del dueño | Con su sí |
+| Del paso 4: dibujar en la ficha la tabla de combinaciones | El dato ya está en la API (IA-525); el dibujo es de UX | Antes de la última jornada de la fase liga de la Champions, a finales de enero de 2027 |
 | Del paso 7: el cambio de entrenador | Las actas no dicen cuándo cambió | Quinto eje, como noticia con fuente |
 | Del paso 6: el descanso en amistosos de pretemporada | El calendario del proveedor puede no listar todos los amistosos | Tercer eje: medir cuántos faltan |
 | Paso 11: repetir la medición | Tres circunstancias solo tienen datos desde octubre | Junio de 2027, con la temporada entera |

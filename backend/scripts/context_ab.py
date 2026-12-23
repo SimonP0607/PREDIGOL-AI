@@ -1,5 +1,5 @@
 """What each circumstance the chronicle tells adds to the model that would read it - the measurement of the owner's second axis, step 11
-(protocol ``context-ab-v2``, ``fbi.research.context_ab``).
+(protocol ``context-ab-v3``, ``fbi.research.context_ab``).
 
     python -m scripts.context_ab run --since D [--until D] [--out FILE.json] [--observations FILE.jsonl] [--limit N]
                                                  # the test: for every circumstance, does the model that reads it score better?
@@ -9,7 +9,7 @@
 
 For every finished match of the window with the feature set production read and a whole calendar on both sides (``rest-v1``), the
 circumstances are made by the chronicle's OWN code from data as of kick-off: the calendar of each side (``packet._calendar_notes``),
-its line-ups (``PacketBuilder._rotation``), its formations (``fbi.intel.tactics``), the table of the match's stage and the results
+its line-ups (``PacketBuilder._rotation``), how far from its own ground it plays and has just played (``PacketBuilder._trips``), its formations (``fbi.intel.tactics``), the table of the match's stage and the results
 behind it (``PacketBuilder._standings``) - and then the facts the story would tell (``story.calendar_facts``, ``formation_facts``,
 ``record_facts``, ``rival_facts``). A match carries a circumstance exactly when its chronicle would have told it.
 
@@ -51,7 +51,8 @@ from scripts.calendar_features import calendars
 Say = Callable[[str], None]
 SIDES = ("home", "away")
 OF_A_SIDE: Mapping[str, str] = {"busy": story.CALENDAR_BUSY_CODE, "run": story.CALENDAR_RUN_CODE, "next": story.CALENDAR_NEXT_CODE,
-                                "rotation": story.CALENDAR_ROTATION_CODE, "formation": story.FORMATION_CODE}
+                                "rotation": story.CALENDAR_ROTATION_CODE, "formation": story.FORMATION_CODE,
+                                "trip": story.CALENDAR_TRIP_CODE, "came": story.CALENDAR_CAME_CODE}
 """Circumstance -> the fact of the story a side carries it by."""
 
 
@@ -85,6 +86,11 @@ def content_of(conn: psycopg.Connection[Any], builder: packet.PacketBuilder, f: 
             rotation = builder._rotation(int(f[f"{side}_team_id"]), kickoff, kickoff)
             if rotation is not None:
                 notes[side]["rotation"] = rotation
+            previous = cal.previous(kickoff)
+            if previous is not None and (came := builder._came(previous, kickoff)) is not None:
+                notes[side]["came"] = {**came, "days": rest, "competition": previous.competition}
+    for side, trip in builder._trips(int(f["id"]), kickoff).items():
+        notes[side]["trip"] = trip.as_dict()
     schedule["calendar"] = {"complete": True, "home": {"complete": True}, "away": {"complete": True}}
     schedule["flags"] = ctx.rest_flags(schedule["home"]["rest_days"], schedule["away"]["rest_days"])
     content["schedule"], content["calendar_notes"] = schedule, notes

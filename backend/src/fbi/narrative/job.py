@@ -119,6 +119,7 @@ from fbi.api.services.story import Fact
 from fbi.competitions import round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation
 from fbi.competitions.stages import match_day_of
+from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
 
 log = structlog.get_logger(__name__)
 
@@ -2586,9 +2587,15 @@ CALENDAR_CAP: Final = 3
 """IA-520: the most sentences of the calendar the lead of a chronicle carries when it has no paragraph for each side (the paragraph
 chronicle, ``fbi.narrative.v4``). With more to tell, the ones kept are, in this order, a side's next match in another competition,
 the rest of the two sides, what a side's line-ups say of a short rest, the formation of its last match, the matches of the week
-and the runs at home or away (``_CALENDAR_KEPT``); they are written in the story's order."""
+and the runs at home or away (``_CALENDAR_KEPT``); they are written in the story's order. IA-524: after what the line-ups say, how far
+from its own ground a side plays, and how far it has just played."""
 _CALENDAR_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_REST_CODE, story_service.CALENDAR_ROTATION_CODE,
-                         story_service.FORMATION_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_RUN_CODE)
+                         story_service.CALENDAR_TRIP_CODE, story_service.CALENDAR_CAME_CODE, story_service.FORMATION_CODE,
+                         story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_RUN_CODE)
+_CALENDAR_ORDER: Final = (story_service.CALENDAR_REST_CODE, story_service.CALENDAR_TRIP_CODE, story_service.CALENDAR_CAME_CODE,
+                          story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.FORMATION_CODE,
+                          story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
+"""The order those sentences are written in."""
 SIDES_BY_CODE: Final = "IA-521"
 """IA-521 (23-dic-2026, the owner's second axis, 5.2: «rendimiento frente a equipos de características similares», «posibles rotaciones,
 sin afirmarlas como confirmadas», «cambios de entrenador o planteamiento», «importancia relativa de cada competición»): WHAT IS OF ONE
@@ -2616,12 +2623,26 @@ IA-520 wrote it, and is not told the record against a third of the table."""
 SIDE_CAP: Final = 3
 """IA-521: the most sentences the code adds to a side's paragraph. With more to tell, the ones kept are, in this order, its next match,
 what its line-ups say of a short rest, what it has done against the clubs of its rival's third of the table, its matches of the
-week, the formation of its last match and its run (``_SIDE_KEPT``)."""
-_SIDE_CODES: Final = (story_service.RECORD_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE,
-                      story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
+week, the formation of its last match and its run (``_SIDE_KEPT``). IA-524: after its line-ups, how far from its own ground it plays and
+how far it has just played."""
+_SIDE_CODES: Final = (story_service.RECORD_CODE, story_service.CALENDAR_TRIP_CODE, story_service.CALENDAR_CAME_CODE,
+                      story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.FORMATION_CODE,
+                      story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
 """IA-521: what is of one side, in the order it is written in that side's paragraph."""
-_SIDE_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.RECORD_CODE,
-                     story_service.CALENDAR_BUSY_CODE, story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE)
+_SIDE_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.CALENDAR_TRIP_CODE,
+                     story_service.CALENDAR_CAME_CODE, story_service.RECORD_CODE, story_service.CALENDAR_BUSY_CODE,
+                     story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE)
+TRIPS_BY_CODE: Final = "IA-524"
+"""IA-524 (23-dic-2026, the owner's second axis, 5.2: «viajes y congestión del calendario cuando existan datos»; the stadiums' coordinates
+on his yes of that day): HOW FAR FROM ITS OWN GROUND A SIDE PLAYS, from a thousand kilometres on (``story.TRIP_KM``), and how far it played
+its previous match when that was four days before or fewer:
+
+  «Perth Glory juega a unos 3.600 km de su estadio, en línea recta.»
+  «Palmeiras juega en campo neutral, a unos 11.900 km de su estadio en línea recta.»
+  «Getafe jugó 3 días antes a unos 1.500 km de su estadio, en línea recta (UEFA Europa Conference League).»
+
+A distance between two grounds, to the nearest hundred kilometres: never «un viaje largo», how the squad travelled nor what it does to
+a side - where it slept and how long it took nobody has told us."""
 _ARTICLE: Final = re.compile(r"^(?:el|la|los|las|the) ", re.IGNORECASE)
 
 
@@ -2663,6 +2684,33 @@ def _next_round(p: Mapping[str, Any]) -> tuple[str, str] | None:
         return f"jornada {day}", f"matchday {day}"
     named = round_named(label)
     return None if named is None else (_ARTICLE.sub("", named[1]), _ARTICLE.sub("", named[2]))
+
+
+def _kilometres(x: Any) -> tuple[str, str] | None:
+    """«1.900 km» / "1,900 km": the thousands parted as each language writes them."""
+    km = _whole(x)
+    return None if km is None or km < story_service.TRIP_KM else (f"{km:,} km".replace(",", "."), f"{km:,} km")
+
+
+def _calendar_trip(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-524: how far from its own ground a side plays the match (``TRIPS_BY_CODE``)."""
+    team, km, neutral = p.get("team"), _kilometres(p.get("km")), p.get("neutral")
+    if not isinstance(team, str) or not team or km is None or not isinstance(neutral, bool):
+        return None
+    if neutral:
+        return (f"{team} juega en campo neutral, a unos {km[0]} de su estadio en línea recta.",
+                f"{team} play at a neutral ground, about {km[1]} from their own in a straight line.")
+    return f"{team} juega a unos {km[0]} de su estadio, en línea recta.", f"{team} play about {km[1]} from their own ground, in a straight line."
+
+
+def _calendar_came(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-524: how far from its own ground a side played its previous match, a few days before."""
+    team, km, days, competition = p.get("team"), _kilometres(p.get("km")), _whole(p.get("days")), p.get("competition")
+    if not isinstance(team, str) or not team or km is None or days is None or days < 1 or not isinstance(competition, str) or not competition:
+        return None
+    d_es, d_en = _calendar_days(days)
+    return (f"{team} jugó {d_es} antes a unos {km[0]} de su estadio, en línea recta ({competition}).",
+            f"{team} played {d_en} earlier about {km[1]} from their own ground, in a straight line ({competition}).")
 
 
 def _calendar_next(p: Mapping[str, Any]) -> tuple[str, str] | None:
@@ -2791,6 +2839,8 @@ def _calendar_written(facts: Sequence[Fact], *, apart: bool = False) -> dict[str
         return [(*text, [f.ref]) for f in by[code][:most] if (text := words(f.params)) is not None]
 
     return {story_service.CALENDAR_REST_CODE: each(story_service.CALENDAR_REST_CODE, _calendar_rest, 1),
+            story_service.CALENDAR_TRIP_CODE: each(story_service.CALENDAR_TRIP_CODE, _calendar_trip),
+            story_service.CALENDAR_CAME_CODE: each(story_service.CALENDAR_CAME_CODE, _calendar_came),
             story_service.CALENDAR_BUSY_CODE: _calendar_busy(by[story_service.CALENDAR_BUSY_CODE], apart=apart),
             story_service.CALENDAR_ROTATION_CODE: each(story_service.CALENDAR_ROTATION_CODE, _calendar_rotation),
             story_service.FORMATION_CODE: each(story_service.FORMATION_CODE, _formation),
@@ -2824,15 +2874,13 @@ def calendar_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str
     written = _calendar_written(inp.facts)
     if sides_apart:
         return _kept(written, (story_service.CALENDAR_REST_CODE,), (story_service.CALENDAR_REST_CODE,), 1)
-    order = (story_service.CALENDAR_REST_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE,
-             story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
-    return _kept(written, order, _CALENDAR_KEPT, CALENDAR_CAP)
+    return _kept(written, _CALENDAR_ORDER, _CALENDAR_KEPT, CALENDAR_CAP)
 
 
 def side_told(inp: NarrativeInput) -> dict[str, dict[str, list[dict[str, Any]]]]:
-    """IA-521: what the code writes at the end of each side's paragraph - {side: {lang: the sentences}}: its matches of the week, what
-    its line-ups say of a short rest, the formation of its last match, its run at home or away and its next match, ``SIDE_CAP`` at
-    most. Nothing for a version whose model tells the table itself."""
+    """IA-521: what the code writes at the end of each side's paragraph - {side: {lang: the sentences}}: how far from its own ground it
+    plays and has just played (IA-524), its matches of the week, what its line-ups say of a short rest, the formation of its last match,
+    its run at home or away and its next match, ``SIDE_CAP`` at most. Nothing for a version whose model tells the table itself."""
     out: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for side in ("home", "away"):
         mine = [f for f in inp.facts if f.params.get("side") == side and f.code in _SIDE_CODES] if inp.table_by_code else []
@@ -2932,85 +2980,6 @@ them after the table, in the words of what a place gives:
 
 Each is a proof on points with ties against the claim: never a likelihood, and never «asegurado» nor "sure" (``FORBIDDEN``). An objective
 with no words here - a place abroad, a play-off place on its own - is not told (``match_stakes.worded``)."""
-_TARGETS: Final[dict[str | None, tuple[str, str]]] = {
-    None: ("la siguiente fase del torneo", "the next phase of the competition"),
-    "final": ("la final", "the final"), "semi_finals": ("las semifinales", "the semi-finals"),
-    "quarter_finals": ("los cuartos de final", "the quarter-finals"), "round_of_16": ("los octavos de final", "the round of 16"),
-    "round_of_32": ("los dieciseisavos de final", "the round of 32"),
-    "semi_final_groups": ("los cuadrangulares semifinales", "the semi-final groups"),
-    "title_group": ("el grupo por el título", "the championship group"),  # IA-518: the upper group of a league that splits
-}
-"""The phase a line of the table leads to (``match_stakes.TARGETS``), after «para» / "for" or "to"."""
-
-
-@dataclass(frozen=True)
-class StakeWords:
-    """The words of one objective, each (Spanish, English) and with ``{t}`` where the phase it leads to goes: what a side has (``got``,
-    ``got_both`` of the two sides), what a result gives it (``will``, after the side) and what it is to reach it (``to``, an infinitive),
-    what it can no longer do (``lost``, ``lost_both``) and what a result takes from it (``lose``)."""
-
-    got: tuple[str, str]
-    got_both: tuple[str, str]
-    will: tuple[str, str]
-    to: tuple[str, str]
-    lost: tuple[str, str]
-    lost_both: tuple[str, str]
-    lose: tuple[str, str]
-
-
-_OUT: Final = (("ya está eliminado", "is already out"), ("ya están eliminados", "are already out"), ("queda eliminado", "is out"))
-_DOWN: Final = (("ya ha descendido", "has already been relegated"), ("ya han descendido", "have already been relegated"),
-                ("desciende", "is relegated"))
-STAKE_WORDS: Final[dict[str, StakeWords]] = {
-    "champion": StakeWords(
-        ("ya tiene el título", "has already won the title"), ("ya tienen el título", "have already won the title"),
-        ("se lleva el título", "wins the title"), ("llevarse el título", "win the title"),
-        ("ya no puede llevarse el título", "can no longer win the title"), ("ya no pueden llevarse el título", "can no longer win the title"),
-        ("ya no podrá llevarse el título", "can no longer win the title")),
-    "promotion": StakeWords(
-        ("ya ha logrado el ascenso", "has already won promotion"), ("ya han logrado el ascenso", "have already won promotion"),
-        ("asciende", "is promoted"), ("ascender", "win promotion"),
-        ("ya no puede ascender", "can no longer go up"), ("ya no pueden ascender", "can no longer go up"),
-        ("ya no podrá ascender", "can no longer go up")),
-    "promotion_direct": StakeWords(
-        ("ya ha logrado el ascenso directo", "has already won automatic promotion"),
-        ("ya han logrado el ascenso directo", "have already won automatic promotion"),
-        ("asciende directamente", "wins automatic promotion"), ("ascender directamente", "win automatic promotion"),
-        ("ya no puede ascender directamente", "can no longer win automatic promotion"),
-        ("ya no pueden ascender directamente", "can no longer win automatic promotion"),
-        ("ya no podrá ascender directamente", "can no longer win automatic promotion")),
-    "relegation": StakeWords(
-        ("ya no puede descender", "can no longer be relegated"), ("ya no pueden descender", "can no longer be relegated"),
-        ("ya no podrá descender", "can no longer be relegated"), ("evitar el descenso", "avoid relegation"), *_DOWN),
-    "relegation_direct": StakeWords(
-        ("ya no puede descender directamente", "can no longer be relegated automatically"),
-        ("ya no pueden descender directamente", "can no longer be relegated automatically"),
-        ("ya no podrá descender directamente", "can no longer be relegated automatically"),
-        ("evitar el descenso directo", "avoid automatic relegation"), *_DOWN),
-    "next": StakeWords(
-        ("ya está clasificado para {t}", "has already qualified for {t}"), ("ya están clasificados para {t}", "have already qualified for {t}"),
-        ("se clasifica para {t}", "goes through to {t}"), ("clasificarse para {t}", "go through to {t}"),
-        ("ya no puede clasificarse para {t}", "can no longer go through to {t}"),
-        ("ya no pueden clasificarse para {t}", "can no longer go through to {t}"),
-        ("ya no podrá clasificarse para {t}", "can no longer go through to {t}")),
-    "direct": StakeWords(
-        ("ya está clasificado directamente para {t}, sin pasar por el playoff", "has already qualified directly for {t}, without the play-off"),
-        ("ya están clasificados directamente para {t}, sin pasar por el playoff", "have already qualified directly for {t}, without the play-off"),
-        ("se clasifica directamente para {t}, sin pasar por el playoff", "goes straight through to {t}, without the play-off"),
-        ("clasificarse directamente para {t}, sin pasar por el playoff", "go straight through to {t}, without the play-off"),
-        ("ya no puede clasificarse directamente para {t}", "can no longer go straight through to {t}"),
-        ("ya no pueden clasificarse directamente para {t}", "can no longer go straight through to {t}"),
-        ("ya no podrá clasificarse directamente para {t}", "can no longer go straight through to {t}")),
-    "playoff": StakeWords(
-        ("ya tiene, como mínimo, un puesto en el playoff", "already has a play-off place at least"),
-        ("ya tienen, como mínimo, un puesto en el playoff", "already have a play-off place at least"),
-        ("tendrá, como mínimo, un puesto en el playoff", "will have a play-off place at least"),
-        ("tener, como mínimo, un puesto en el playoff", "have a play-off place at least"),
-        ("ya no puede alcanzar el playoff", "can no longer reach the play-off"),
-        ("ya no pueden alcanzar el playoff", "can no longer reach the play-off"),
-        ("ya no podrá alcanzar el playoff", "can no longer reach the play-off")),
-}
-"""The objectives the engine's claims are told of (``match_stakes.worded``), in the chronicle's words."""
 _WHATEVER: Final = (("", ""), (", pase lo que pase en el otro partido", ", whatever happens in the other match"),
                     (", pase lo que pase en los demás partidos", ", whatever happens in the other matches"))
 """… whatever the others do: nothing when the table has no other match left, the other match when it has one."""
@@ -3021,7 +2990,7 @@ def _stake(p: Mapping[str, Any]) -> dict[str, tuple[str, str]] | None:
     ``lost_both``, ``lose``, ``whatever`` - or None when its objective has no words here. A line of the table below which a side is out
     (``out``) is lost as «queda eliminado», whatever it leads to."""
     words = STAKE_WORDS.get(str(p.get("words")))
-    target = _TARGETS.get(p.get("target"))
+    target = TARGET_WORDS.get(p.get("target"))
     if words is None or target is None:
         return None
 
@@ -3031,8 +3000,8 @@ def _stake(p: Mapping[str, Any]) -> dict[str, tuple[str, str]] | None:
     out_of = bool(p.get("out")) and p.get("words") in story_service.STAGE_WORDS
     others = int(p.get("others") or 0)
     return {"got": put(words.got), "both": put(words.got_both), "will": put(words.will), "to": put(words.to),
-            "lost": _OUT[0] if out_of else put(words.lost), "lost_both": _OUT[1] if out_of else put(words.lost_both),
-            "lose": _OUT[2] if out_of else put(words.lose), "whatever": _WHATEVER[min(others, 2)]}
+            "lost": OUT_OF[0] if out_of else put(words.lost), "lost_both": OUT_OF[1] if out_of else put(words.lost_both),
+            "lose": OUT_OF[2] if out_of else put(words.lose), "whatever": _WHATEVER[min(others, 2)]}
 
 
 def _joint(first: str, second: str) -> str:

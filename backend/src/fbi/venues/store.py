@@ -40,10 +40,25 @@ SELECT DISTINCT e.entity_id, e.external_id FROM core.entity_ids_live e
  WHERE e.entity_type = 'team' AND e.system = 'wikidata' AND e.review = 'accepted'"""
 """The Wikidata items of our clubs (AD-H01). Before IA-071 is loaded there are none and nothing is matched."""
 
+TRANSFERMARKT_SQL: Final = """
+SELECT DISTINCT e.entity_id, e.external_id FROM core.entity_ids_live e
+ WHERE e.entity_type = 'team' AND e.system = 'transfermarkt' AND e.review = 'accepted' AND e.external_id ~ '^[0-9]+$'
+   AND NOT EXISTS (SELECT 1 FROM core.entity_ids_live w WHERE w.entity_type = 'team' AND w.entity_id = e.entity_id
+                      AND w.system = 'wikidata' AND w.review = 'accepted')"""
+"""IA-524: the Transfermarkt numbers of our clubs with no accepted item: Wikidata keeps the same number (``wikidata.CLUBS_QUERY``)."""
+
 VENUES_SQL: Final = """
 SELECT v.id, v.name, v.city, v.country, array_agg(DISTINCT t.id) AS team_ids
   FROM core.venues v JOIN core.teams t ON t.venue_id = v.id
  GROUP BY v.id, v.name, v.city, v.country"""
+
+
+ALIASES_SQL: Final = """
+SELECT t.venue_id, f.venue_name, f.venue_city
+  FROM core.teams t JOIN core.fixtures f ON f.home_team_id = t.id AND f.venue_id = t.venue_id
+ WHERE f.venue_name IS NOT NULL AND f.status_group <> 'cancelled' AND f.kickoff_at BETWEEN now() - interval '730 days' AND now()
+ GROUP BY 1, 2, 3 HAVING count(*) >= 2"""
+"""IA-524: what the payloads of a club's own home matches call the ground its stadium id stands for, said at least twice."""
 
 
 def team_qids(conn: psycopg.Connection[Any]) -> dict[int, list[str]]:
@@ -59,15 +74,44 @@ def team_qids(conn: psycopg.Connection[Any]) -> dict[int, list[str]]:
     return out
 
 
+def team_numbers(conn: psycopg.Connection[Any]) -> dict[int, list[str]]:
+    """The Transfermarkt numbers of the clubs with no accepted Wikidata item, by club."""
+    out: dict[int, list[str]] = {}
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('core.entity_ids_live') IS NOT NULL")
+        row = cur.fetchone()
+        if not (row and row[0]):
+            return out
+        cur.execute(TRANSFERMARKT_SQL)
+        for team_id, number in cur.fetchall():
+            out.setdefault(int(team_id), []).append(str(number))
+    return out
+
+
 def our_venues(conn: psycopg.Connection[Any], qids: Mapping[int, Sequence[str]]) -> list[OurVenue]:
     with conn.cursor() as cur:
         cur.execute(VENUES_SQL)
         rows = cur.fetchall()
+        cur.execute(ALIASES_SQL)
+        aliases: dict[int, list[tuple[str | None, str | None]]] = {}
+        for venue_id, called, where in cur.fetchall():
+            aliases.setdefault(int(venue_id), []).append((called, where))
     out: list[OurVenue] = []
     for vid, name, city, country, team_ids in rows:
         q = sorted({x for t in team_ids for x in qids.get(int(t), [])}, key=lambda s: int(s[1:]))
         if q:
-            out.append(OurVenue(int(vid), str(name), city, country, tuple(q)))
+            out.append(OurVenue(int(vid), str(name), city, country, tuple(q), tuple(sorted(aliases.get(int(vid), []), key=str))))
+    return out
+
+
+def items_of(conn: psycopg.Connection[Any], snap: Snapshot) -> dict[int, list[str]]:
+    """The Wikidata items of our clubs: the accepted ones and, for a club with none, the one that carries its Transfermarkt number in the
+    snapshot (IA-524)."""
+    out = team_qids(conn)
+    for team, numbers in team_numbers(conn).items():
+        found = sorted({q for n in numbers for q in snap.by_transfermarkt.get(n, [])}, key=lambda q: int(q[1:]))
+        if found and team not in out:
+            out[team] = found
     return out
 
 
@@ -99,21 +143,23 @@ def _altitudes(matches: Sequence[GeoMatch], reader: dem.DemReader | None) -> dic
 
 def load(conn: psycopg.Connection[Any], snap: Snapshot, *, snapshot_name: str, actor: str, apply: bool = False,
          reader: dem.DemReader | None = None) -> LoadReport:
-    """Match our stadiums to the snapshot, read their altitude and write one load (once per snapshot and rules version)."""
+    """Match our stadiums to the snapshot, read their altitude and write one load (once per snapshot and rules version). The altitude is
+    read BETWEEN two transactions (IA-524): its tiles take minutes, and the server ends a transaction that is idle for sixty seconds."""
     report = LoadReport(applied=apply)
-    with conn.transaction(force_rollback=not apply), conn.cursor() as cur:
+    with conn.transaction(), conn.cursor() as cur:
         cur.execute("SELECT id FROM core.venue_geo_loads WHERE snapshot_sha256 = %s AND rules_version = %s",
                     (snap.sha256, GEO_RULES))
         row = cur.fetchone()
         if row:
             report.already_loaded, report.load_id = True, int(row[0])
             return report
-        venues = our_venues(conn, team_qids(conn))
-        report.venues_considered = len(venues)
-        matches, questions = match_all(venues, snap)
-        alts = _altitudes(matches, reader)
-        if reader is not None:
-            report.dem_tiles_read, report.dem_bytes_read = reader.tiles_read, reader.bytes_read
+        venues = our_venues(conn, items_of(conn, snap))
+    report.venues_considered = len(venues)
+    matches, questions = match_all(venues, snap)
+    alts = _altitudes(matches, reader)
+    if reader is not None:
+        report.dem_tiles_read, report.dem_bytes_read = reader.tiles_read, reader.bytes_read
+    with conn.transaction(force_rollback=not apply), conn.cursor() as cur:
         licenses = {"wikidata": WD_LICENSE}
         if reader is not None:
             licenses.update(dem=dem.LICENSE, dem_notice=dem.NOTICE)

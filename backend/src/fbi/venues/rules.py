@@ -1,10 +1,19 @@
-"""The rules of AD-H04 (IA-076), pure and deterministic: which Wikidata item is one of our stadiums (``venue-geo-v1``) and which
+"""The rules of AD-H04 (IA-076), pure and deterministic: which Wikidata item is one of our stadiums (``venue-geo-v2``) and which
 stadium a match without a provider id is played at (``venue-link-v1``). They read nothing and write nothing.
 
 A NAME NEVER DECIDES ALONE. A Wikidata item is reached through a CLUB (the item of a club whose ground the stadium is, by
 P115); the name or the city then confirms it. A match is linked by what the provider itself said elsewhere (the id it gave
 the same name for the same home club, or for the same name in the same city), by the home club's own ground under the same
 name, or by the only stadium of that name in that city. Everything else goes to a person, with the candidates.
+
+WHAT v2 CHANGED (IA-524, 23-dic-2026: the first load, by v1, left Atlético Nacional, PSV, Freiburg and Monaco without a stadium)
+----------------------------------------------------------------------------------------------------------------------------------
+* A stadium is also confirmed by WHAT THE PAYLOADS CALL IT in the home matches of its own clubs (``OurVenue.aliases``): the provider's
+  table files PSV's ground as «Johan Cruijff ArenA», Amsterdam, and Freiburg's as «Signal Iduna Park», Dortmund, while 23 and 16 of
+  their matches name the Philips Stadion and the Europa-Park-Stadion under that very id. The item still comes only from the club.
+* Two items of one name that lie at the same place (``COORDS_AGREE_KM``) are the stadium and the complex it is in: one place, not a
+  question.
+* A country that differs is a question only when the city does not agree either: the provider files San Diego's stadium in Haiti.
 """
 
 from __future__ import annotations
@@ -18,7 +27,7 @@ from typing import Final, Literal
 from fbi.core.places import cities_agree, cities_compatible, place_key, same_place, split_place
 from fbi.venues.wikidata import HomeStatement, Snapshot, WdVenue
 
-GEO_RULES: Final = "venue-geo-v1"
+GEO_RULES: Final = "venue-geo-v2"
 LINK_RULES: Final = "venue-link-v1"
 COORDS_AGREE_KM: Final = 1.0
 """Two coordinates of one item further apart than this are not one place: the item keeps its QID but no coordinates."""
@@ -55,6 +64,8 @@ class OurVenue:
     country: str | None
     team_qids: tuple[str, ...]
     """The Wikidata items of the clubs whose ground (``core.teams.venue_id``) this stadium is."""
+    aliases: tuple[tuple[str | None, str | None], ...] = ()
+    """v2: (name, city) as the payloads of those clubs' home matches call the ground this id stands for."""
 
 
 GeoMethod = Literal["home_venue_name", "home_venue_city"]
@@ -109,32 +120,46 @@ def match_venue(ours: OurVenue, snap: Snapshot) -> GeoMatch | Question | None:
                 cands.append(q)
     if not cands:
         return None
-    name, city = split_place(ours.name, ours.city)
+    called = [split_place(n, c) for n, c in ((ours.name, ours.city), *ours.aliases)]
+    ours_named, ours_placed = [n for n, _c in called if n], [c for _n, c in called if c]
     ck = country_key(ours.country)
     named, placed, foreign = [], [], []
     for q in cands:
         v = snap.venues.get(q)
         if v is None:
             continue
-        if any(same_place(name, n) for n in v.names):
+        if any(same_place(name, n) for name in ours_named for n in v.names):
             named.append(q)
-        if city and any(cities_agree(city, p) for p in v.places):
+        if any(cities_agree(city, p) for city in ours_placed for p in v.places):
             placed.append(q)
         if ck and v.countries and ck not in {country_key(c) for c in v.countries}:
             foreign.append(q)
     evidence: dict[str, object] = {"candidates": cands, "named": named, "city_agrees": placed, "country_differs": foreign,
-                                   "team_qids": list(ours.team_qids)}
+                                   "team_qids": list(ours.team_qids), "called": [list(a) for a in ours.aliases]}
     if len(named) > 1:
-        return Question("venue_qid", ours.id, "several_named", tuple(named), evidence)
+        one = _one_place([snap.venues[q] for q in named], placed)
+        if one is None:
+            return Question("venue_qid", ours.id, "several_named", tuple(named), evidence)
+        named = [one]
     if len(named) == 1:
         q = named[0]
-        if q in foreign:
+        if q in foreign and q not in placed:
             return Question("venue_qid", ours.id, "country_differs", (q,), evidence)
-        return _geo(ours.id, snap.venues[q], "home_venue_name", 0.95 if q in placed or not city else 0.9, evidence)
+        return _geo(ours.id, snap.venues[q], "home_venue_name", 0.95 if (q in placed or not ours_placed) and q not in foreign else 0.9, evidence)
     if len(cands) == 1 and placed == cands and not foreign:
         return _geo(ours.id, snap.venues[cands[0]], "home_venue_city", 0.8, evidence)
     reason = "several_candidates" if len(cands) > 1 else "unconfirmed_single"
     return Question("venue_qid", ours.id, reason, tuple(cands), evidence)
+
+
+def _one_place(items: Sequence[WdVenue], placed: Sequence[str]) -> str | None:
+    """v2: the item to keep of several that carry the stadium's name when all of them are at one place - the one whose city agrees, then
+    the one with a capacity, then the oldest item; None when they are not one place, or one of them has no coordinates to tell."""
+    at = [_one_coord(v)[0] for v in items]
+    points = [p for p in at if p is not None]
+    if len(points) != len(items) or any(km_between(points[0], p) > COORDS_AGREE_KM for p in points[1:]):
+        return None
+    return min(items, key=lambda v: (v.qid not in placed, not v.capacities, int(v.qid[1:]))).qid
 
 
 def _geo(venue_id: int, v: WdVenue, method: GeoMethod, confidence: float, evidence: dict[str, object]) -> GeoMatch:
@@ -142,7 +167,7 @@ def _geo(venue_id: int, v: WdVenue, method: GeoMethod, confidence: float, eviden
     caps = sorted(v.capacities)
     elevs = sorted(v.elevations)
     ev = dict(evidence, coords=coord_state, capacities=caps, wikidata_elevations=elevs,
-              wikidata_names=sorted(v.names)[:12], wikidata_places=sorted(v.places)[:6])
+              wikidata_names=sorted(v.names)[:40], wikidata_places=sorted(v.places)[:16])
     return GeoMatch(venue_id, v.qid, method, confidence, coords, caps[0] if len(caps) == 1 else None,
                     elevs[0] if len(elevs) == 1 else None, ev)
 

@@ -48,10 +48,11 @@ EVERY_MINUTES: Final = 60
 """IA-517: every hour (it was every six). The chronicle tells what the engine proved only from a reading made from the season as it
 stands (``proofs``), so a reading must follow a result closely. A run in which nothing changed costs eight seconds (109 seasons read on
 23-dic-2026: 104 unchanged); a season that changed is computed once, whatever the cadence."""
-READING: Final = 3
+READING: Final = 4
 """The shape of a reading. 2 (IA-517): ``certified_from``, each table's ``matches_per_team`` and, for each match read one by one,
 ``en_su_mano``. 3 (IA-518): each table's ``zones``, each team's ``jugados`` and ``puesto_compartido`` and, for a side's last match of
-its table, ``con_otro_partido``. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
+its table, ``con_otro_partido``. 4 (IA-525): for that same match, ``con_los_demas`` - what it needs of every other side that decides with
+it. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
 FOCUS_AHEAD: Final = timedelta(days=7)
 """The matches whose three results are read one by one: those that kick off in the next week."""
 RESULT_AVAILABLE_AFTER: Final = timedelta(hours=3)
