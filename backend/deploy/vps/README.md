@@ -494,6 +494,8 @@ ssh predigol-diag measure ps | out MEDICIÓN [--tail 50] | stop MEDICIÓN | rm i
   guardadas del proveedor en `/app/data/raw`; los resultados anteriores en `/prev`; y los ajustes que son palabras (`on`, `shadow`, un número) como los tiene producción.
 * **Su resultado es lo que imprime,** saneado: los últimos 15 MB como mínimo, durante una semana. Las palabras que se le pasan no llevan espacios ni comillas.
 * **No empieza otra** si ya corren tres, si hay un despliegue en marcha o si al servidor le queda poca memoria. Si falta memoria, lo primero que se para es la medición.
+* **Lo que no evita:** quien tenga la llave puede hacer consultas pesadas o retener un cerrojo de aviso de la base mientras dura su medición, y retrasar así un trabajo. No puede
+  leer ni cambiar más. `predigolctl diag off` lo corta en el acto.
 
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
 
