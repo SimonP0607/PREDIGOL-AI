@@ -219,9 +219,10 @@ describe("the lines under the score", () => {
 
     expect(html).toContain('data-testid="match-tie"');
     expect(html).toContain("Global 4–2");
-    expect(html.replace(/<[^>]+>/g, "")).toContain("Pasa Villarreal · por el global");
     // on a phone the line is wider than its column: how it was won goes whole to the next one
-    expect(html).toContain('<span class="whitespace-nowrap">· por el global</span>');
+    expect(html).toContain(
+      'Pasa Villarreal <span class="whitespace-nowrap">· por el global</span>',
+    );
   });
 
   test("render nothing when there is neither", () => {

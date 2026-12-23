@@ -131,8 +131,9 @@ describe("what the match is for, under its teams (UX-397, lámina P18)", () => {
   };
   const label = async (it: MatchItem): Promise<string | null> => {
     const out = await html(<MatchRow item={it} />);
-    const tag = /<span data-testid="match-stake"[^>]*>([\s\S]*?)<\/span>/.exec(out);
-    return tag ? (tag[1] ?? "").replace(/<[^>]+>/g, "").trim() : null;
+    const tag = /<span data-testid="match-stake"[^>]*>([\s\S]*?)<\/span>/.exec(out)?.[1] ?? null;
+    // its words, after the icon when it has one
+    return tag === null ? null : tag.slice(tag.lastIndexOf(">") + 1);
   };
 
   test("the five of its rules, each in the owner's words", async () => {
