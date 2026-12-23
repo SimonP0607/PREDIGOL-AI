@@ -25,6 +25,7 @@ def test_a_clubs_record_and_a_players_seasons(db: psycopg.Connection[Any], world
     w.lineup(final, "home", [SCORER])
     w.lineup(final, "away", [])
     page = catalog.team_detail(db, w.club).data
+    assert page.records is not None and page.lifetime is not None
     assert {(r.competition, r.competition_country) for r in page.records.data} >= {("Super Cup", "Spain"), ("Segunda EA", "Colombia")}
     assert page.lifetime.data is not None and page.lifetime.data.competition_country is None  # every competition: of no country
     him = center.player(db, w.ids[SCORER], at=AT).data
