@@ -5,7 +5,8 @@ season (``load_season``), then computed in memory (``fbi.stats.team``, ``fbi.sta
 Every count comes from ``market.fixture_outcomes`` - the numbers the settlement rules of IA-070 read - so «more than 9.5 corners» means
 the same thing here as in a settled bet. xG, possession and passes, which no rule reads, come from ``core.fixture_team_stats``
 (API-Football). A NULL stays None: never a 0 - except a player's counter on a detailed sheet, which the provider leaves NULL for
-what the player did not do (BE-125, ``zero_filled`` with ``fbi.people.player_sheet``).
+what the player did not do (BE-125, ``zero_filled`` with ``fbi.people.player_sheet``). The goals a goalkeeper let in are never that 0:
+where the provider leaves them NULL they are the rival's in the score (UX-357).
 """
 
 from __future__ import annotations
@@ -78,10 +79,12 @@ SELECT ps.fixture_id, f.kickoff_at, ps.provider_player_id, ps.team_side, ps.minu
        ps.goals, ps.assists, ps.shots_total, ps.shots_on, ps.passes_total, ps.passes_key, ps.passes_accuracy_pct, ps.tackles,
        ps.blocks, ps.interceptions, ps.duels_total, ps.duels_won, ps.dribbles_attempts, ps.dribbles_success, ps.fouls_drawn,
        ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves, ps.goals_conceded,
+       CASE ps.team_side WHEN 'home' THEN r.goals_away ELSE r.goals_home END AS against,
        lp.position AS sheet_position, lp.is_starter, p.id AS player_id, p.name AS player_name, p.position AS profile_position
   FROM core.fixture_player_stats ps
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.players p ON p.provider_player_id = ps.provider_player_id
+  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
   LEFT JOIN core.fixture_lineup_players lp
          ON lp.fixture_id = ps.fixture_id AND lp.team_side = ps.team_side AND lp.source = 'api-football'
         AND lp.provider_player_id = ps.provider_player_id
@@ -141,6 +144,13 @@ class PlayerLine:
     """G, D, M or F from the sheet; None when the sheet did not say."""
     profile_position: str | None
     counts: dict[str, float | None]
+    against: int | None = None
+    """The rival's goals in the final score (extra time included, a shoot-out not); None without a result."""
+
+    @property
+    def keeps_goal(self) -> bool:
+        """He kept goal in this match: by the sheet or, when it did not say, by his file."""
+        return ps.keeps_goal(self.position if self.position is not None else self.profile_position)
 
 
 @dataclass(slots=True)
@@ -182,13 +192,26 @@ EXTRA_COUNTS: Final = ("offsides", "dribbled_past", "penalties_won", "penalties_
 def zero_filled(players: Sequence[PlayerLine]) -> list[PlayerLine]:
     """The season's player lines with API-Football's NULL for what a player did not do read as the 0 it is (BE-125): on a detailed
     sheet, from the first match of the season with that counter; the rule and its measurement are ``fbi.people.player_sheet``'s, the
-    one every reader of a sheet uses. A line with nothing to fill is the same line. Pure."""
+    one every reader of a sheet uses. The goals a goalkeeper let in are not a 0: they are the rival's in the score when the goal was his
+    the whole match, and stay None otherwise (``player_sheet.let_in``, UX-357). A line with nothing to fill is the same line. Pure."""
     detailed = ps.detailed_sides(players)
     first = ps.first_matches(players, detailed)
+    keepers: dict[tuple[int, str], int] = defaultdict(int)
+    longest: dict[tuple[int, str], int] = defaultdict(int)
+    for p in players:
+        side = (p.fixture_id, p.team_side)
+        keepers[side] += p.keeps_goal
+        longest[side] = max(longest[side], p.minutes)
     out: list[PlayerLine] = []
     for p in players:
-        zeros = ps.zeros(p, detailed, first)
-        out.append(replace(p, counts={**p.counts, **zeros}) if zeros else p)
+        filled = ps.zeros(p, detailed, first, keeper=p.keeps_goal)
+        if p.keeps_goal and p.counts.get(ps.CONCEDED) is None:
+            side = (p.fixture_id, p.team_side)
+            conceded = ps.let_in(p.against, minutes=p.minutes, keepers=keepers[side], longest=longest[side], started=p.starter,
+                                 sent_off=(p.counts.get("red_cards") or 0) > 0)
+            if conceded is not None:
+                filled[ps.CONCEDED] = float(conceded)
+        out.append(replace(p, counts={**p.counts, **filled}) if filled else p)
     return out
 
 
@@ -232,5 +255,6 @@ def load_season(conn: psycopg.Connection[Any], season: Season, *, extras: bool =
                               int(r["minutes"]), bool(r["is_starter"]) if r["is_starter"] is not None else not bool(r["substitute"]),
                               r["sheet_position"] if r["sheet_position"] in ("G", "D", "M", "F") else None, r["profile_position"],
                               {**{c: _num(r[c]) for c in PLAYER_COUNTS},
-                               **extra.get((int(r["fixture_id"]), int(r["provider_player_id"])), {})}) for r in cur.fetchall()]
+                               **extra.get((int(r["fixture_id"]), int(r["provider_player_id"])), {})},
+                              None if r["against"] is None else int(r["against"])) for r in cur.fetchall()]
     return SeasonData(season, matches, zero_filled(players))

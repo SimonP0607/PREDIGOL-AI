@@ -3,7 +3,7 @@
 The match centre's Bajas tab (UX-285) worked out in the browser which absences to put first: the first-choice goalkeeper, the absent player
 with most goals and the regular starters, from the season each absence already carries. The rule lives here now, once, so the chronicle, the
 picks and the match centre say the same: each ``Absence`` carries ``importance`` - ``keeper``, ``scorer``, ``starter``, in that order, or
-none. Nothing is guessed: without the provider's season a player gets no mark.
+none. Nothing is guessed: without a season a player gets no mark. Which season it is, ``center._weighed`` says (UX-408).
 """
 
 from __future__ import annotations

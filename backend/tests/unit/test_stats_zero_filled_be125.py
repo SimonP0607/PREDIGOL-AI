@@ -172,4 +172,4 @@ def test_the_last_five_show_a_zero_not_a_dash() -> None:
 
 
 def test_the_version_says_the_calculation_changed() -> None:
-    assert sp.CALC_VERSION == "player-agg-v2"
+    assert sp.CALC_VERSION == "player-agg-v3"
