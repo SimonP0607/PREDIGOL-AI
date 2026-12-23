@@ -680,12 +680,15 @@ def glance(content: Mapping[str, Any]) -> Glance:
 
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name,
-       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season
+       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season,
+       lc.injuries AS covers_injuries
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
+  LEFT JOIN raw.league_coverage lc ON lc.provider = 'api_football' AND lc.provider_league_id = c.provider_league_id
+                                  AND lc.season = cs.season
  WHERE f.id = %(f)s
 """
 
@@ -963,6 +966,10 @@ def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
     if row is not None:
         content = {b: row[b] for b in (*PACKET_BLOCKS, "dossier", "stats", "evidence") if row.get(b) is not None}
         missing = [str(m) for m in row.get("missing") or []]
+        # IA-533: what the packet says it lacks and whether the provider gives absences in this competition (its own flag of the season;
+        # None: not known), for the story (``story.gap_facts``)
+        content["missing"] = sorted(missing)
+        content["coverage"] = {"injuries": fixture.get("covers_injuries")}
     # the names a reader knows, even without a packet
     fx = dict(_obj(content.get("fixture")))
     fx.setdefault("competition", fixture["competition"])

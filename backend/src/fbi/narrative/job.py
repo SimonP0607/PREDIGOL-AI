@@ -3319,6 +3319,51 @@ def divisions_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
                     f"{inp.home} plays in the {en_h} tier and {inp.away} in the {en_a}")
 
 
+GAPS_BY_CODE: Final = "IA-533"
+"""IA-533 (the owner's third axis, 23-dic-2026: «qué información falta, qué no puede concluirse con fiabilidad», of every level): WHAT IS NOT
+KNOWN, SAID. A chronicle told what it had and was silent about what it had not: one written from results alone read like one written with the
+press, the absences and the history of the two - in 14 days, 45 % of the model's chronicles cited no news and 83 % no absence of the
+provider's. Now the story carries what PrediGol does not have of the match (``fbi.api.services.story.gap_facts``) and the code says it in one
+sentence at the end of the risks - a paragraph of its own when the chronicle has none: «De este partido PrediGol no tiene noticias
+verificadas, parte de bajas de su proveedor de datos ni enfrentamientos anteriores entre los dos equipos: no puede saberse quién falta en cada
+equipo.»
+In every chronicle a reader is shown: the model's, the code's (``fbi.narrative.basic``) and the paragraph one. No model is sent the fact."""
+GAP_WORDS: Final[dict[str, tuple[str, str]]] = {
+    "news": ("noticias verificadas", "verified news"),
+    "absences": ("parte de bajas de su proveedor de datos", "absence report from its data provider"),
+    "h2h": ("enfrentamientos anteriores entre los dos equipos", "earlier meeting of the two sides"),
+    "table": ("la tabla de esta fase", "table of this stage"),
+    "stats": ("estadísticas de juego de sus últimos partidos", "match statistics of their latest matches"),
+}
+WHO_IS_OUT: Final = (": no puede saberse quién falta en cada equipo", ": who is missing from each side cannot be known")
+"""… and what cannot be concluded when neither the provider nor the press says who is out."""
+RISKS: Final = "risks"
+
+
+def gaps_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-533: what PrediGol does not have of the match, as the code says it - {lang: sentence} - or None when the story names no gap."""
+    f = next((x for x in inp.facts if x.code == story_service.GAPS_CODE), None)
+    gaps = [] if f is None else [g for g in f.params.get("gaps") or [] if g in GAP_WORDS]
+    if f is None or not gaps:
+        return None
+    out = WHO_IS_OUT if {"news", "absences"} <= set(gaps) else ("", "")
+    es = f"De este partido PrediGol no tiene {_joined([GAP_WORDS[g][0] for g in gaps], 'ni')}{out[0]}."
+    en = f"For this match PrediGol has {_joined([f'no {GAP_WORDS[g][1]}' for g in gaps], 'and')}{out[1]}."
+    return {lang: {"text": text, "refs": [f.ref], "by": BY_CODE} for lang, text in (("es", es), ("en", en))}
+
+
+def _with_gaps(content: dict[str, Any], gaps: Mapping[str, Mapping[str, Any]], sections: Sequence[str]) -> None:
+    """The sentence of what is not known, at the end of the risks; a chronicle with no such paragraph gets it, in its place."""
+    for lang in ("es", "en"):
+        risks = next((sec for sec in content[lang] if sec["key"] == RISKS), None)
+        if risks is None:
+            risks = {"key": RISKS, "sentences": []}
+            after = sections[sections.index(RISKS) + 1:] if RISKS in sections else ()
+            at = next((i for i, sec in enumerate(content[lang]) if sec["key"] in after), len(content[lang]))
+            content[lang].insert(at, risks)
+        risks["sentences"].append(dict(gaps[lang]))
+
+
 RIVALRY_BY_CODE: Final = "IA-531"
 """IA-531 (the owner's third axis, 23-dic-2026): THE NAME OF THE MATCH. A derby or a clásico is one when the written list says so
 (``fbi.competitions.rivalries``) and the chronicle calls it by its name: the model is given the name with the match's kind and writes it into
@@ -8213,6 +8258,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
             for sec in content[lang]:  # IA-521: what is of one side ends that side's paragraph - never a paragraph of the code alone
                 if sec["key"] in theirs and sec["sentences"]:
                     sec["sentences"].extend(dict(x) for x in theirs[sec["key"]][lang])
+        if (gaps := gaps_told(inp)) is not None:
+            _with_gaps(content, gaps, sections)  # IA-533: what is not known of the match, at the end of the risks
     return Verdict(content, problems, translations, dropped)
 
 
