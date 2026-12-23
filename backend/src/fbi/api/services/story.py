@@ -36,6 +36,7 @@ from fbi.ai import match_stakes
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import reading as reading_service
 from fbi.competitions import stages
+from fbi.core.match_state import extra_time_sql
 
 STORY_VERSION: Final = "story-v1"
 SIDES: Final = ("home", "away")
@@ -63,9 +64,9 @@ H2H_CAP: Final = 2
 SIDE_BASE: Final = 2
 SIDE_MAX: Final = 5
 
-RESULTS_SQL: Final = """
+RESULTS_SQL: Final = f"""
 SELECT f.id, f.kickoff_at, f.home_team_id, th.name AS home_name, ta.name AS away_name, r.reg_goals_home, r.reg_goals_away,
-       c.name AS competition
+       r.goals_home, r.goals_away, r.pen_home, r.pen_away, f.status_short, {extra_time_sql("f", "r")} AS extra_time, c.name AS competition
   FROM core.fixtures f
   JOIN core.fixture_results r ON r.fixture_id = f.id
   JOIN core.teams th ON th.id = f.home_team_id
@@ -78,8 +79,9 @@ SELECT f.id, f.kickoff_at, f.home_team_id, th.name AS home_name, ta.name AS away
  ORDER BY f.kickoff_at DESC
  LIMIT %(limit)s
 """
-"""A side's last results settled by the packet's moment, in 90 minutes (the packet's own cut: ``fbi.ai.packet.PAST_SQL``), with
-the opponent and the competition. Regular time: a tie decided in extra time or on penalties shows its score after 90 minutes."""
+"""A side's last results settled by the packet's moment (the packet's own cut: ``fbi.ai.packet.PAST_SQL``), with the opponent and the
+competition, as they ENDED (IA-529): the goals of extra time count, and a match that went to a penalty shoot-out says who won it. Until
+then a tie decided in extra time or on penalties was told by its score after 90 minutes: «un empate 1-1» of a match won 2-1."""
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,10 @@ class Result:
     goals_for: int
     goals_against: int
     competition: str
+    extra_time: bool = False
+    """It is known to have gone to extra time (``fbi.core.match_state.extra_time_sql``); the goals are those it ended with."""
+    shootout: tuple[int, int] | None = None
+    """The penalties each side scored in the shoot-out, the side's own first."""
 
 
 @dataclass(frozen=True)
@@ -256,38 +262,54 @@ def meeting_facts(content: Mapping[str, Any]) -> list[Fact]:
             gh, ga = _int(m.get("final_home_side", gh)), _int(m.get("final_away_side", ga))
         if gh is None or ga is None or days is None or not home or not away:
             continue
+        ph, pa = _int(m.get("shootout_home_side")), _int(m.get("shootout_away_side"))
+        shootout = {} if ph is None or pa is None or ph == pa else {  # IA-529: who won it, never one more goal of the match
+            "shootout": "home" if ph > pa else "away", "shootout_home": ph, "shootout_away": pa}
         out.append(Fact(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", {
             "home": str(home), "away": str(away), "goals_home": gh, "goals_away": ga,
             "winner": "home" if gh > ga else "away" if ga > gh else "draw",
             "home_was": m.get("home_side_was") if m.get("home_side_was") in SIDES else None,
             "months_ago": round(days / 30.4), "competition": str(m["competition"]) if m.get("competition") else None,
-            "after_extra_time": bool(m.get("after_extra_time")) or None}))
+            "after_extra_time": bool(m.get("after_extra_time")) or None, **shootout}))
     return out
 
 
 def recent_results(conn: Conn, *, home_id: int, away_id: int, kickoff: datetime, at: datetime) -> list[Result]:
-    """Each side's last results settled by ``at``, newest first."""
+    """Each side's last results settled by ``at``, newest first, as they ended."""
     out: list[Result] = []
     for side, team in (("home", home_id), ("away", away_id)):
         for r in fetch_all(conn, RESULTS_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": RESULTS_PER_SIDE}):
             at_home = int(r["home_team_id"]) == team
-            gf, ga = (int(r["reg_goals_home"]), int(r["reg_goals_away"]))
-            gf, ga = (gf, ga) if at_home else (ga, gf)
+            ended = r["goals_home"] is not None and r["goals_away"] is not None
+            gf, ga = (int(r["goals_home"]), int(r["goals_away"])) if ended else (int(r["reg_goals_home"]), int(r["reg_goals_away"]))
+            pf, pa = _int(r["pen_home"]), _int(r["pen_away"])
+            shootout = (pf, pa) if r["status_short"] == "PEN" and pf is not None and pa is not None and pf != pa else None
+            if not at_home:
+                gf, ga, shootout = ga, gf, shootout[::-1] if shootout is not None else None
             out.append(Result(side, str(r["home_name"] if at_home else r["away_name"]),
                               str(r["away_name"] if at_home else r["home_name"]), "home" if at_home else "away", gf, ga,
-                              str(r["competition"])))
+                              str(r["competition"]), bool(r["extra_time"]), shootout))
     return out
 
 
 def result_facts(results: Sequence[Result]) -> list[Fact]:
+    """The last results, newest first. IA-529: a match that 90 minutes did not settle also says so - ``after_extra_time``, and ``shootout``
+    (``won`` or ``lost``) with its penalties; the shoot-out is no goal of the match, whose ``outcome`` is its score's. Only such a match
+    carries those keys: the story of every other one is the one it was (``Story.hash``)."""
     out: list[Fact] = []
     seen = {"home": 0, "away": 0}
     for r in results:
         seen[r.side] += 1
-        out.append(Fact(f"P:results.{r.side}.{seen[r.side]}", r.side, "result", {
+        params: dict[str, Any] = {
             "side": r.side, "team": r.team, "opponent": r.opponent, "venue": r.venue, "goals_for": r.goals_for,
             "goals_against": r.goals_against, "outcome": "W" if r.goals_for > r.goals_against else
-            "D" if r.goals_for == r.goals_against else "L", "competition": r.competition, "order": seen[r.side]}))
+            "D" if r.goals_for == r.goals_against else "L", "competition": r.competition, "order": seen[r.side]}
+        if r.extra_time:
+            params["after_extra_time"] = True
+        if r.shootout is not None:
+            scored, conceded = r.shootout
+            params |= {"shootout": "won" if scored > conceded else "lost", "shootout_for": scored, "shootout_against": conceded}
+        out.append(Fact(f"P:results.{r.side}.{seen[r.side]}", r.side, "result", params))
     return out
 
 
