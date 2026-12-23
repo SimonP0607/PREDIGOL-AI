@@ -127,14 +127,24 @@ throwaway() {  # throwaway <pgbackrest restore options...>: restore into a new v
   # "2026-10-08 12:00:00+00" - and pasted it became two words, which pgbackrest refuses: "command does not allow parameters".)
 }
 
+# A restore needs the database's size again on this disk, plus room to breathe (PITR_TEST_MARGIN_GB, default 5): the live database lives on
+# it too, and stops when it is full. The size is what the live one says or, when it does not answer (one restores because it broke), its
+# folder's; on a server that has neither there is nothing to compare with. Leaves $need and $free (KB); false when it does not fit.
+fits() {
+  local bytes
+  bytes="$(sql "SELECT pg_database_size('fbi')" 2> /dev/null)" || bytes=""
+  [[ "$bytes" =~ ^[0-9]+$ ]] || bytes="$(du -s -B1 "$PREDIGOL_DATA/pgdata" 2> /dev/null | cut -f1)" || bytes=""
+  [[ "$bytes" =~ ^[0-9]+$ ]] || bytes=0
+  need=0; (( bytes == 0 )) || need=$(( bytes * 12 / 10 / 1024 + ${PITR_TEST_MARGIN_GB:-5} * 1024 * 1024 ))
+  free=$(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {print $4}')
+  (( free >= need ))
+}
+
 cmd_test() {
   exclusive pitr
   local stamp name before after failures=() started=$SECONDS need free
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"; name="predigol-pitr-test-$stamp"
-  # A restore needs the database's size again on this disk, plus room to breathe (PITR_TEST_MARGIN_GB, default 5).
-  need=$(( $(sql "SELECT pg_database_size('fbi')") * 12 / 10 / 1024 + ${PITR_TEST_MARGIN_GB:-5} * 1024 * 1024 ))
-  free=$(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {print $4}')
-  if (( free < need )); then
+  if ! fits; then
     log "pitr test SKIPPED: $(( free / 1024 / 1024 )) GB free, $(( need / 1024 / 1024 )) GB needed"
     jq -n --arg at "$(date -u +%FT%TZ)" '{tested_at: $at, passed: null, skipped: "not enough disk"}' > "$STATE/pitr-test.json"
     notify "prueba PITR omitida: no hay espacio en disco para restaurar aquí"
@@ -194,6 +204,11 @@ cmd_restore() {
   # would then look at - and tell the owner to remove - the container of `pitr test`, not this one.
   BOX=predigol-pitr-restore
   VOL=predigol-pitr-restore-data
+  exclusive pitr   # a release, whose own restore test needs as much disk again, waits for this one
+  docker rm -f "$BOX" > /dev/null 2>&1 || true   # the copy of an earlier `restore`: this one takes its place, and its room
+  docker volume rm -f "$VOL" > /dev/null 2>&1 || true
+  local need free
+  fits || { log "pitr restore: $(( free / 1024 / 1024 )) GB free, $(( need / 1024 / 1024 )) GB needed: nothing was started, and the live database is as it was"; exit 1; }
   PITR_TEST_PUBLISH="127.0.0.1:55432:5432" throwaway "${target[@]}"
   if wait_promoted 7200; then
     log "restored and promoted: docker exec -it -u postgres $BOX psql -d fbi   (or 127.0.0.1:55432)"

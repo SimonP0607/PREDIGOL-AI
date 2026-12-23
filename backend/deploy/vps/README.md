@@ -188,6 +188,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl sentry-drill` | UN error inventado a Sentry, con los ajustes de la API, para ver llegar el aviso de «excepción nueva»; no imprime el DSN |
 | `predigolctl front-door` | Caddy lee el `Caddyfile` del checkout sin cortar ninguna petición; si no es válido, sigue con el que tenía. El despliegue lo hace solo |
 | `predigolctl diag on [LLAVE.pub]` / `off` / `rotate` / `status` / `verify` | la cuenta de diagnóstico `predigol-diag`: mira el servidor y la base y no puede cambiar nada (§8) |
+| `predigolctl root-door status` / `user NOMBRE LLAVE.pub` / `console-ok` / `close` / `confirm` / `open` | la entrada directa como root por SSH: se cierra desde tu propio usuario y, si no lo confirmas, vuelve sola (§8) |
 | `predigolctl config-baseline [--status]` | toma la línea base del aviso «cambió la configuración» (solo huellas; imprime los nombres de los ficheros que mueve); `--status` no cambia nada |
 | `predigolctl pgstat status\|enable\|top [N]\|reset` | las consultas que más cuestan, de `pg_stat_statements`: `enable` crea la extensión una vez (tras el reinicio de PostgreSQL que carga la biblioteca), `top` lista las N de mayor tiempo total (solo la forma de la consulta, nunca los valores), `reset` pone los contadores a cero; `status` dice qué falta |
 | `predigolctl incident list\|show\|note\|severity\|open\|close …` | el registro de incidentes: la causa, los usuarios afectados, el cierre (`docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`) |
@@ -477,6 +478,23 @@ ssh predigol-diag help                                     todo lo que se le pue
 * **Tras un despliegue** que cambie `predigol-diag-shell` o `diag-sanitize`, `predigolctl diag on` (sin fichero) pone la copia nueva; `verify` avisa si falta.
 * `psql` tiene que estar en el servidor: `apt-get install postgresql-client-16`.
 
+### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
+
+Una sola llave, sin contraseña y compartida, abre una consola de root desde cualquier sitio. Al cerrarla, root solo entra con las llaves que ejecutan una única
+orden (los despliegues y las auditorías de GitHub), y una persona entra con su usuario y su contraseña de `sudo`. Se hace una vez, en este orden:
+
+1. **En tu computador**, una llave nueva **con contraseña**: `ssh-keygen -t ed25519 -a 100 -f ~/.ssh/predigol_admin`. La contraseña la escribes tú y la guardas en tu
+   gestor. No la cargues en el agente de SSH: desde ahí la usaría cualquier programa.
+2. **Tu usuario:** se sube el fichero `.pub` y, en una terminal, `predigolctl root-door user NOMBRE LLAVE.pub`. Pide en ese momento la contraseña de `sudo`.
+3. **La última red:** entra por la consola VNC del panel de Contabo con ese usuario y escribe `sudo predigolctl root-door console-ok`.
+4. **Las sesiones** que solo miran pasan a `predigol-diag`. `predigolctl root-door status` dice quién sigue entrando como root.
+5. **Cerrar:** `ssh` con tu usuario y `sudo predigolctl root-door close`. Sin cerrar esa ventana, abre **otra** y escribe `sudo predigolctl root-door confirm`.
+
+* **No puede dejarte fuera.** `close` no hace nada si falta algo de la lista, y dice qué. Si en 10 minutos no llega la confirmación desde una conexión nueva, o si la
+  máquina se reinicia antes, todo vuelve solo a como estaba. Una ventana que ya estaba abierta no sirve para confirmar: no prueba nada.
+* **No borra nada.** Las líneas de `authorized_keys` quedan como comentario y `sshd` recibe un fichero, `05-predigol-root.conf`.
+* **Volver atrás:** `sudo predigolctl root-door open`, también desde la consola VNC.
+
 ## 9. Reinicios y caídas
 
 * Al arrancar la máquina, Docker devuelve los contenedores y `predigol.service` deja el conjunto en las versiones del
@@ -565,6 +583,7 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/alerts_lib.sh`, `alerts_checks.sh` | los avisos de S3: la máquina de estados (un mensaje por cambio, recordatorio de SEV1, «recuperado», registro de incidentes) y las comprobaciones que el monitor no tenía |
 | `bin/front-door.sh` | Caddy lee el `Caddyfile` del checkout (SEG-022); lo llama el despliegue |
 | `bin/diag-account.sh`, `predigol-diag-shell`, `diag-snapshot.sh`, `diag-sanitize`, `diag-pg-proxy.sh`, `db/readonly-role.sql` | la cuenta de diagnóstico (SEG-025): quien la abre y la cierra, el único programa que puede ejecutar, lo que root le deja leer, el filtro por el que pasa todo, su camino a la base y su usuario allí |
+| `bin/root-door.sh` | cierra la entrada directa como root y la abre otra vez (SEG-027); la vuelta atrás queda lista antes de cerrar nada |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
 | `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy y del diario de `sshd`; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |

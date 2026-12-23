@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
-from fbi.auth import passwords, tokens
+from fbi.auth import passwords, service, tokens
 from fbi.auth.roles import Permission, Role, permissions_for
 from fbi.auth.throttle import FailureWindow
 
@@ -118,3 +120,19 @@ def test_the_wait_runs_from_the_last_failure_in_whole_seconds_rounded_up() -> No
     assert wait_seconds(5, last, last + timedelta(minutes=15), **rule) == 0, "the lock has passed"
     assert wait_seconds(4, last, last, **rule) == 0, "below the threshold nothing waits"
     assert wait_seconds(5, None, last, **rule) == 0
+
+
+@pytest.mark.parametrize(("address", "ok"), [
+    ("ana@example.com", True), ("ana.b+news@mail.example.co.uk", True), ("ñandú@correo.example", True),
+    ("ana@example", False), ("ana@.com", False), ("ana@example..com", False), ("ana@example.com.", False),
+    ("ana@@example.com", False), ("ana b@example.com", False), ("@example.com", False), ("", False),
+])
+def test_an_address_has_one_at_and_no_empty_part(address: str, ok: bool) -> None:
+    assert bool(service.EMAIL_RE.match(address)) is ok
+
+
+def test_an_address_is_read_once_however_long_it_is() -> None:
+    """SEG-030: the old pattern tried every dot again for each one it had passed (the square of the length)."""
+    started = time.perf_counter()
+    assert service.EMAIL_RE.match("!@!." + "!." * 200_000 + "@") is None
+    assert time.perf_counter() - started < 1.0

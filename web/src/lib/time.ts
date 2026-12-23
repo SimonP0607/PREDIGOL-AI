@@ -113,6 +113,15 @@ export function formatDate(
   return d ? dtf({ weekday: "short", day: "numeric", month: "short" }, tz).format(d) : DASH;
 }
 
+/** 4 oct */
+export function formatDay(
+  value: string | number | Date | null | undefined,
+  tz: string = zone,
+): string {
+  const d = guard(value);
+  return d ? dtf({ day: "numeric", month: "short" }, tz).format(d) : DASH;
+}
+
 /** 4 oct 2026 */
 export function formatDateYear(
   value: string | number | Date | null | undefined,
@@ -166,7 +175,7 @@ export function zoneName(tz: string = zone, value: string | number | Date = Date
   };
   const offset = part("shortOffset");
   const name = part("long") ?? part("longGeneric");
-  if (name && offset && !/^(GMT|UTC)[+-−]?[\d:]*$/.test(name)) return `${name} (${offset})`;
+  if (name && offset && !/^(GMT|UTC)[+\-−]?[\d:]*$/.test(name)) return `${name} (${offset})`;
   return offset ?? tz;
 }
 

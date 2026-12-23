@@ -50,9 +50,9 @@ Rutas:
 |---|---|---|
 | El lector comparte o pierde el enlace | Revocación inmediata; la página le enseña la última lectura; el archivo vale poco (qué equipos sigue y sus partidos, que son públicos) | Quien tenga el enlace ve qué equipos sigue el lector hasta que lo revoque |
 | El proveedor del calendario guarda la URL (Google, Apple, Microsoft) | Es la naturaleza del servicio y lo decide el lector; revocar corta las lecturas | El secreto vive en los servidores de ese proveedor. Texto informativo en la página (UX) antes de encender |
-| **El registro de accesos de Caddy** (`/data/access.log`, JSON con la URI completa) | **Pendiente**: filtro de registro (sección 4). Es requisito para encender | Hoy el secreto quedaría en `access.log` (5 × 20 MiB, en el servidor) |
+| **El registro de accesos de Caddy** (`/data/access.log`, JSON con la URI completa) | **Hecho** (SEG-023): el registro escribe `/api/v1/calendar/feed/REDACTED`. Probado con un Caddy que corre | Ninguno: el secreto no llega al fichero |
 | Registros de Cloudflare (si hace de proxy) | Fuera de nuestro control; Cloudflare ve la URL como ve todo el tráfico | Aceptado si el dueño mantiene Cloudflare; anotarlo |
-| Sentry | Las peticiones sin error no se envían; una excepción en esta ruta podría llevar la URL | Pedir a seguridad que confirme el filtro de datos de Sentry (`before_send`) o añadir la ruta |
+| Sentry | Las peticiones sin error no se envían. El filtro (`before_send`) tapaba la dirección en todos los campos menos en uno, `transaction`; ese también desde SEG-028, con una prueba | Ninguno conocido |
 | Inyección en el archivo (nombres de equipo raros del proveedor) | Escape de TEXT de RFC 5545 (barra, punto y coma, coma, saltos), sin caracteres de control, líneas plegadas a 75 octetos | Ninguno conocido |
 | Carga (clientes que leen cada pocas horas) | Una consulta indexada de favoritos y otra de partidos con `LIMIT 400`; `REFRESH-INTERVAL` de 6 h | Si la carga crece: caché en memoria por huella (propuesta, no hecha) |
 | CSRF / IDOR en la gestión | Rutas de gestión con sesión y `same_site_only`; solo actúan sobre la cuenta de la sesión | Ninguno conocido |
@@ -61,25 +61,10 @@ Rutas:
 
 ## 4. Lo que pide a la sesión de seguridad (antes de encender)
 
-1. **Filtro del registro de Caddy** (zona de seguridad y despliegue: no se toca en este PR). Propuesta para el bloque `log` de
-   `deploy/vps/Caddyfile`, a validar con `caddy validate` en la versión instalada:
-
-   ```
-   log {
-   	output file /data/access.log {
-   		roll_size 20MiB
-   		roll_keep 5
-   	}
-   	format filter {
-   		wrap json
-   		fields {
-   			request>uri regexp "^/api/v1/calendar/feed/[A-Za-z0-9_-]+\.ics" "/api/v1/calendar/feed/<secreto>.ics"
-   		}
-   	}
-   }
-   ```
-
-2. Confirmar que Sentry no recibe la URL de esta ruta (o añadir el mismo cambio por `<secreto>` en su `before_send`).
+1. **Filtro del registro de Caddy: hecho por Seguridad** (SEG-023, bloque `log` de `deploy/vps/Caddyfile`). Cubre también la dirección de
+   «dejar de recibir» de los correos. Se comprueba tras el despliegue con una petición inventada a `/api/v1/calendar/feed/` y una lectura
+   de la última línea del registro.
+2. **Sentry: confirmado y corregido** (SEG-028). El secreto no sale en ningún campo de un aviso de error.
 3. Aprobar los requisitos de la sección 2 y el riesgo que queda de la sección 3 (Cloudflare, proveedor del calendario).
 4. Decidir la caducidad por falta de uso (opcional).
 

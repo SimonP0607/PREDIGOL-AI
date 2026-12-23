@@ -38,7 +38,7 @@ function render(d: IntelMarketMatrix): string {
 /** The markup of one row of the table, from its `<tr>` to the next one. */
 function rowHtml(d: IntelMarketMatrix, key: string): string {
   const found = new RegExp(
-    `<tr[^>]*data-testid="intel-market-matrix-row-${key.replace(/\./g, "\\.")}"[^>]*>(.*?)</tr>`,
+    `<tr[^>]*data-testid="intel-market-matrix-row-${key.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}"[^>]*>(.*?)</tr>`,
     "s",
   ).exec(html(d));
   if (!found) throw new Error(`the table has no row ${key}`);

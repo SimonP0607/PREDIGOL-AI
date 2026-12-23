@@ -98,6 +98,39 @@ describe("sections", () => {
     ]);
     expect(defaultSection(sections)).toBe("stage:Apertura");
   });
+
+  test("UX-393: a league that splits opens on its group for the title, whichever half played last", () => {
+    const stage = (name: string, is_current = false) =>
+      table({ key: name, stage: name, phase: name, is_current });
+    const first = (...tables: StandingsTable[]) =>
+      defaultSection(tableSections(competition(tables)));
+    // the K League 1 on 22-dec-2026: the relegation group played the last matchday
+    expect(
+      first(stage("Regular Season"), stage("Championship Group"), stage("Relegation Group", true)),
+    ).toBe("stage:Championship Group");
+    // Ecuador's Liga Pro, its season over
+    expect(
+      first(
+        stage("Regular Season"),
+        stage("Championship Group"),
+        stage("Placement Group"),
+        stage("Relegation Group"),
+      ),
+    ).toBe("stage:Championship Group");
+    // a second division, whose first half goes up
+    expect(first(stage("Promotion Round"), stage("Relegation Round", true))).toBe(
+      "stage:Promotion Round",
+    );
+    // before the split, the table being played; and a relegation group with no other half is what there is
+    expect(first(stage("Regular Season", true))).toBe("stage:Regular Season");
+    expect(first(stage("Regular Season"), stage("Relegation Group", true))).toBe(
+      "stage:Relegation Group",
+    );
+    // Colombia's women's league files its cuadrangulares as a promotion group
+    expect(first(stage("Regular Season"), stage("Promotion Group", true))).toBe(
+      "stage:Promotion Group",
+    );
+  });
 });
 
 describe("home and away", () => {

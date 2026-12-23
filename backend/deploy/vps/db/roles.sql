@@ -53,3 +53,11 @@ END
 $connect$;
 ALTER ROLE predigol_messenger SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE predigol_messenger SET statement_timeout = '30s';
+
+-- PostgreSQL writes down every query that takes two seconds (log_min_duration_statement) and the plan of the ones that take five (auto_explain), with the values
+-- that travelled in it. From the API and the messenger those are an address, an IP or what a reader wrote (SEG-023; H-BD-08): the log keeps the query and leaves its
+-- values out. The worker's - matches, prices - stay: they are what explains a slow one.
+ALTER ROLE predigol_api SET log_parameter_max_length = 0;
+ALTER ROLE predigol_messenger SET log_parameter_max_length = 0;
+ALTER ROLE predigol_api SET auto_explain.log_parameter_max_length = 0;
+ALTER ROLE predigol_messenger SET auto_explain.log_parameter_max_length = 0;

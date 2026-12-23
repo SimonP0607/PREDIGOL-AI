@@ -109,7 +109,7 @@ def test_the_site_wide_headers_skip_the_server_function_path() -> None:
     assert "import security_headers" in wide
     assert wide.count("Content-Security-Policy") == 1 and "default-src 'self'" in wide
     assert code.count("Content-Security-Policy") == 2, "the page policy and the one of the server-function path, no other"
-    site_level = re.findall(r"^\theader([^\n{]*)\{", code, flags=re.M)
+    site_level = re.findall(r"^\theader([^\n{]*)\{", _block(code, r"\{\$PREDIGOL_SITE\}"), flags=re.M)
     assert site_level and all(item.strip().startswith("@") for item in site_level), "no header block at the site's level without a matcher"
 
 
@@ -153,7 +153,7 @@ def test_the_policy_of_a_page_and_the_one_of_everything_else_say_the_same_but_fo
     assert page == default and len(page) == 11
 
 
-def test_both_header_blocks_come_from_the_one_snippet() -> None:
+def test_every_header_block_comes_from_the_one_snippet() -> None:
     code = _code()
     snippet = _block(code, r"\(security_headers\)")
     for name in SECURITY_HEADERS:
@@ -161,7 +161,7 @@ def test_both_header_blocks_come_from_the_one_snippet() -> None:
     for name in ("Server", "Via"):
         assert re.search(rf"^\s*-{name}\s*$", snippet, flags=re.M), "what software answers is not told"
     assert 'Strict-Transport-Security "max-age=31536000; includeSubDomains"' in snippet
-    assert code.count("import security_headers") == 2, "the page block and the server-function block"
+    assert code.count("import security_headers") == 3, "the page block, the server-function block and the redirect of www"
     outside = code.replace(snippet, "")
     for name in SECURITY_HEADERS:
         assert name not in outside, f"{name} is set in one place only"
@@ -188,7 +188,7 @@ def _caddy() -> str | None:
 needs_caddy = pytest.mark.skipif(_caddy() is None, reason="caddy is not installed (set CADDY_BIN to run the tests that read the configuration it builds)")
 
 
-def _site_routes(tmp_path: Path) -> list[dict[str, Any]]:
+def _adapted(tmp_path: Path) -> dict[str, Any]:
     caddy = _caddy()
     assert caddy
     # the Caddyfile imports its TLS snippet from the container's path; point it at the kit's copy
@@ -197,8 +197,12 @@ def _site_routes(tmp_path: Path) -> list[dict[str, Any]]:
     done = subprocess.run([caddy, "adapt", "--config", str(adapted), "--adapter", "caddyfile"], capture_output=True, text=True,
                           env={**os.environ, "HOME": str(tmp_path), **SITE_ENV}, check=False)
     assert done.returncode == 0, done.stderr
-    config = json.loads(done.stdout)
-    for server in config["apps"]["http"]["servers"].values():
+    config: dict[str, Any] = json.loads(done.stdout)
+    return config
+
+
+def _site_routes(tmp_path: Path) -> list[dict[str, Any]]:
+    for server in _adapted(tmp_path)["apps"]["http"]["servers"].values():
         for route in server["routes"]:
             if route.get("match") == [{"host": [SITE_ENV["PREDIGOL_SITE"]]}]:
                 routes: list[dict[str, Any]] = route["handle"][0]["routes"]
@@ -239,6 +243,39 @@ def test_caddy_puts_the_rule_before_the_catch_all_and_builds_what_the_file_says(
     expression = refusal["match"][0]["expression"]["expr"]
     assert [part.strip() for part in expression.split("||")] == list(CONDITIONS)
     assert upstream["handle"][0]["upstreams"] == [{"dial": "web:3000"}]
+
+
+@needs_caddy
+def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secret(tmp_path: Path) -> None:
+    """SEG-023 (H-API-03): the calendar of a reader and the one-click leaving of an e-mail are opened by their address alone, and Caddy writes every address
+    down. The rest of the line stays as it was: the alerts and the owner's guides read it."""
+    config = _adapted(tmp_path)
+    logs = [log for name, log in config["logging"]["logs"].items() if name != "default"]
+    assert len(logs) == 1 and logs[0]["encoder"]["format"] == "filter" and logs[0]["encoder"]["wrap"] == {"format": "json"}
+    rule = logs[0]["encoder"]["fields"]["request>uri"]
+    assert rule["filter"] == "regexp"
+
+    def written(uri: str) -> str:
+        return re.sub(rule["regexp"], rule["value"].replace("${1}", r"\1"), uri)
+
+    secret = "Ab3_" * 10 + "xyz"
+    assert written(f"/api/v1/calendar/feed/{secret}.ics") == "/api/v1/calendar/feed/REDACTED"
+    assert written(f"/api/v1/email/unsubscribe?t={secret}") == "/api/v1/email/unsubscribe?t=REDACTED"
+    assert written(f"/api/v1/email/unsubscribe?a=1&t={secret}&b=2") == "/api/v1/email/unsubscribe?a=1&t=REDACTED&b=2"
+    for uri in ("/api/v1/admin/users?limit=20&offset=40", "/api/v1/matches/12/odds-book", "/picks?date=2026-12-22&sort=t", "/api/v1/me/calendar-feed"):
+        assert written(uri) == uri
+
+
+@needs_caddy
+def test_www_says_that_the_domain_is_only_https_before_it_sends_the_reader_on(tmp_path: Path) -> None:
+    www = f"www.{SITE_ENV['PREDIGOL_DOMAIN']}"
+    route = next(route for server in _adapted(tmp_path)["apps"]["http"]["servers"].values() for route in server["routes"]
+                 if route.get("match") == [{"host": [www]}])
+    kinds = [node["handler"] for node in _walk(route) if node.get("handler") in ("headers", "static_response")]
+    assert kinds == ["headers", "static_response"], "the header goes on the redirect itself"
+    header = next(node for node in _walk(route) if node.get("handler") == "headers")
+    assert header["response"]["set"]["Strict-Transport-Security"] == ["max-age=31536000; includeSubDomains"]
+    assert set(header["response"]["set"]) == set(SECURITY_HEADERS)
 
 
 @needs_caddy
