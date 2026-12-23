@@ -3319,9 +3319,15 @@ def _unnamed(text: str, lang: str, inp: NarrativeInput) -> str:
     return re.sub(rf"\b{re.escape(rivalries.headless(names[lang]))}\b", RIVALRY_NOUN[lang][str(f.params["rivalry"])], text, flags=re.IGNORECASE)
 
 
+ONE_OF_THEM: Final = re.compile(r"\b(?:un|una|otro|otra|an?|another) $")
+"""«Un derbi madrileño», "a Madrid derby": one of several, not the name of the one Real Madrid and Atlético play."""
+
+
 def _rivalry_problem(folded: str, lang: str, cited_news: Sequence[NewsItem], inp: NarrativeInput) -> str | None:
     """IA-531: a derby or a clásico that no fact says the match is, or the name of another one. ``folded``: the sentence without the names of the
-    facts nor the match's own (``_unnamed``)."""
+    facts nor the match's own (``_unnamed``). Of a match that has a name, «derbi» and «clásico» are told freely but for two things: in Spanish,
+    «derbi» of a clásico whose names do not say derby («el derbi» of Real Madrid - Barcelona; in English any such match is called a derby), and
+    «superclásico» of one that is not called so."""
     m = RIVALRY_SAID[lang].search(folded)
     if m is None or any(RIVALRY_SAID["es"].search(c) or RIVALRY_SAID["en"].search(c) for c in (fold(n.claim) for n in cited_news)):
         return None
@@ -3330,12 +3336,15 @@ def _rivalry_problem(folded: str, lang: str, cited_news: Sequence[NewsItem], inp
         return f"calls the match a derby or a clásico ({m.group(0).strip()!r}), and no fact does"
     f, names = own
     said, mine = m.lastgroup, fold(" ".join(names.values()))
-    if said == "derb" and f.params["rivalry"] != "derby" and "derb" not in mine:
+    if lang == "es" and said == "derb" and f.params["rivalry"] != "derby" and "derb" not in mine:
         return f"calls a derby ({m.group(0).strip()!r}) a match that is {names[lang]!r}"
     if said == "super" and "superclasic" not in mine:
         return f"calls {m.group(0).strip()!r} a match that is {names[lang]!r}"
-    other = next((x for x in rivalries.bare_names("es" if lang == "es" else "en") if x in folded), None)
-    return None if other is None else f"calls the match {other!r}, and it is {names[lang]!r}"
+    for other in rivalries.proper_names("es" if lang == "es" else "en"):
+        at = folded.find(other)
+        if at >= 0 and ONE_OF_THEM.search(folded[:at]) is None:
+            return f"calls the match {other!r}, and it is {names[lang]!r}"
+    return None
 
 
 def rivalry_told(inp: NarrativeInput, lead: Mapping[str, Sequence[str]]) -> dict[str, dict[str, Any]]:
@@ -8247,7 +8256,7 @@ def _owner_of(x: Any, inp: NarrativeInput) -> str | None:
 
 def _sides_marked(x: Any, lang: str, inp: NarrativeInput) -> list[tuple[int, str]]:
     """IA-417: where sentence ``x`` names a side (by its name, or as «el local», "the visitors"...): (start, side)."""
-    raw = _clean(x.text)
+    raw = _unnamed(_clean(x.text), lang, inp)  # IA-531: «el derbi de Dundee» names no side
     whole = fold(raw)
     marks = [(a, str(key)) for a, _, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
     marks += [(m.start(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]

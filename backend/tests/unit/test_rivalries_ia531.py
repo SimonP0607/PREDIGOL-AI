@@ -77,7 +77,8 @@ def test_an_entry_that_is_not_whole_is_refused(entries: list[dict[str, Any]], wh
 def test_names_are_folded_as_the_checks_fold_a_sentence() -> None:
     for r in rv.rivalries_file().rivalries:
         assert rv.fold(r.es) == un.fold(r.es) and rv.fold(r.en) == un.fold(r.en)
-    assert "derbi de ostfold" in rv.bare_names("es") and "el clasico" in rv.bare_names("en")
+    assert "derbi de ostfold" in rv.proper_names("es") and "el clasico" in rv.proper_names("en")
+    assert "derbi londinense" not in rv.proper_names("es") and "london derby" not in rv.proper_names("en"), "one of several is no match's own name"
 
 
 def test_the_check_says_which_id_is_another_club_s() -> None:
@@ -193,7 +194,20 @@ def test_a_match_is_called_by_its_own_name_and_by_no_other() -> None:
     assert "superclasico" in str(why("El superclásico se juega en la jornada 9 de La Liga.", CLASICO))
     assert why("El clásico se juega en la jornada 9 de La Liga.", CLASICO) is None
     rosario = named("classic", "el clásico rosarino", "the Rosario derby")
-    assert why("", rosario, en="The derby is on matchday 9 of the Premier League.") is None, "its English name is a derby"
+    assert why("El derbi se juega en la jornada 9 de la Premier League.", rosario) is None, "its English name is a derby"
+    assert why("", CLASICO, en="The two meet in a derby on matchday 9 of La Liga.") is None, "in English any such match is called a derby"
+
+
+def test_one_of_several_is_not_the_name_of_another() -> None:
+    north = named("derby", "el derbi del norte de Londres", "the North London derby")
+    assert why("", north, en="London derby for matchday 9 of the Premier League, with Manchester United at home.") is None
+    assert why("Derbi de Londres por la jornada 9 de la Premier League.", north) is None
+    south = named("derby", "el derbi del sur de Madrid", "the South Madrid derby")
+    assert why("Un derbi madrileño en la jornada 9 de la Premier League.", south) is None
+    assert "derbi madrileno" in str(why("El derbi madrileño se juega en la jornada 9 de la Premier League.", south))
+    dundee = named("derby", "el derbi de Dundee", "the Dundee derby")
+    marked = un._sides_marked(un.SentenceOut(text="Es el derbi de Dundee.", refs=["P:dossier.context"]), "es", inp(facts=(*FACTS, dundee), home="Dundee", away="Dundee Utd"))
+    assert marked == [], "the name of the match names no side"
 
 
 def test_the_name_says_nothing_of_a_side_nor_a_figure() -> None:

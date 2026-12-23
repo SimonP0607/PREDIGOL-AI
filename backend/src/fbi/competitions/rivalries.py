@@ -142,10 +142,16 @@ def headless(name: str) -> str:
     return re.sub(r"^(?:el|la|un|una|the|an?) ", "", name)
 
 
+ONE_OF_SEVERAL: Final = re.compile(r"^(?:un|una|an?) ")
+"""How the name of one match among several of its kind begins: «un derbi londinense», "a London derby"."""
+
+
 @lru_cache(maxsize=2)
-def bare_names(lang: Literal["es", "en"]) -> tuple[str, ...]:
-    """Every name of the list in a language, headless and folded, the longest first: what a sentence may call SOME match of the list."""
-    return tuple(sorted({fold(headless(r.es if lang == "es" else r.en)) for r in rivalries_file().rivalries}, key=lambda x: (-len(x), x)))
+def proper_names(lang: Literal["es", "en"]) -> tuple[str, ...]:
+    """The names of the list that are ONE match's - «el derbi sevillano», "El Clásico", never «un derbi londinense» -, headless and folded, the
+    longest first: what a sentence may not call another match."""
+    names = (r.es if lang == "es" else r.en for r in rivalries_file().rivalries)
+    return tuple(sorted({fold(headless(n)) for n in names if ONE_OF_SEVERAL.match(n) is None}, key=lambda x: (-len(x), x)))
 
 
 def sources(rivalry: Rivalry) -> tuple[str, ...]:
@@ -154,5 +160,5 @@ def sources(rivalry: Rivalry) -> tuple[str, ...]:
     return tuple(pages.get(s, f"https://www.wikidata.org/wiki/{s}") for s in rivalry.source)
 
 
-__all__ = ["KINDS", "RIVALRIES_FILE", "VERSION", "RivalriesFile", "Rivalry", "bare_names", "between", "fold", "headless", "read",
+__all__ = ["KINDS", "RIVALRIES_FILE", "VERSION", "RivalriesFile", "Rivalry", "between", "fold", "headless", "proper_names", "read",
            "rivalries_file", "sources"]
