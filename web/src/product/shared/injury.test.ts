@@ -5,7 +5,7 @@ import { setLocale } from "@/lib/i18n";
 import es from "@/locales/es/matchsheets.json";
 import { currentAbsence, injuryHistory, injuryLabel, readInjury } from "./injury";
 
-/** Every reason the provider wrote for the squads read in production on 21-dic (absences and periods out). */
+/** The reasons the provider wrote for the squads read in production on 21-dic, and the ones of 23-dic written in another way (UX-410). */
 const SEEN = [
   "ACL Knee Injury",
   "Abdominal Strain",
@@ -95,6 +95,10 @@ const SEEN = [
   "Yellow Card",
   "Yellow Cards",
   "injured",
+  "Broken Toe",
+  "Knee Injury - ACL",
+  "Operation",
+  "Surgery",
 ];
 
 describe("the provider's reason, said in the reader's words", () => {
@@ -132,6 +136,13 @@ describe("the provider's reason, said in the reader's words", () => {
     expect(injuryLabel("Knee Injury")).toBe("Knee injury");
     expect(injuryLabel("Sprained ankle")).toBe("Sprained ankle");
     setLocale("es");
+  });
+
+  test("the ligament after the part or before it is the same injury (UX-410)", () => {
+    setLocale("es");
+    expect(injuryLabel("Knee Injury - ACL")).toBe("Lesión del ligamento cruzado anterior");
+    expect(injuryLabel("Knee Injury - ACL")).toBe(injuryLabel("ACL Knee Injury"));
+    expect(injuryLabel("Knee Injury - Something")).toBe("Knee Injury - Something");
   });
 
   test("an unknown text is shown as the provider wrote it, never guessed; nothing for nothing", () => {
@@ -208,6 +219,16 @@ describe("whether he is out NOW: only what the provider says of now (UX-343)", (
       since: null,
       until: null,
     });
+  });
+
+  test("the two lists write the same injury in two ways: the period still says since when (UX-410)", () => {
+    const out = currentAbsence(
+      [miss("2026-12-26T15:00:00Z", "Knee Injury - ACL")],
+      [{ type: "ACL Knee Injury", start: "2026-09-01", end: null }],
+      ["2026-08-30T14:00:00Z"],
+      now,
+    );
+    expect(out).toMatchObject({ state: "out", since: "2026-09-01" });
   });
 
   test("«Questionable» is a doubt", () => {
