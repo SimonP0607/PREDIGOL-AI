@@ -160,6 +160,9 @@ describe("the champion of a final", () => {
     expect(outcome(single, "promotion", "finished", true)).toBe("Asciende: América de Cali");
     expect(outcome(single, "promotion", "finished", false)).toBeNull();
     expect(outcome(single, "stay_up", "finished", true)).toBe("Se salva: América de Cali");
+    expect(outcome(single, "place", "finished", true)).toBe("Se lleva la plaza: América de Cali");
+    // the match for the third place: its round and its score say it
+    expect(outcome(single, "position", "finished", true)).toBeNull();
   });
 
   test("UX-403: the last tie of a play-off over two legs, and one with another round behind it", () => {
@@ -170,8 +173,15 @@ describe("the champion of a final", () => {
     expect(outcome(tie(), "promotion", "finished", false)).toBe("Pasa Once Caldas · en penaltis");
     // nobody said whether anything comes after it: no place is given
     expect(outcome(tie(), "promotion")).toBe("Pasa Once Caldas · en penaltis");
-    // a place or a position keeps its words: the line under the round already says which
-    expect(outcome(tie(), "place", "finished", true)).toBe("Pasa Once Caldas · en penaltis");
+    // nor does anybody «pasa» in the last tie for a place («Playoff por una plaza en la Premier League rusa») or for a position
+    expect(outcome(tie(), "place", "finished", true)).toBe(
+      "Se lleva la plaza: Once Caldas · en penaltis",
+    );
+    expect(outcome(tie(), "place", "finished", false)).toBe("Pasa Once Caldas · en penaltis");
+    expect(outcome(tie(), "position", "finished", true)).toBe(
+      "Se lleva el puesto: Once Caldas · en penaltis",
+    );
+    expect(outcome(tie(), "advance", "finished", true)).toBe("Pasa Once Caldas · en penaltis");
     expect(outcome(tie(), "promotion", "live", true)).toBeNull();
     const contradicted = tie({ outcome: won({ contradicted: true }) });
     expect(outcome(contradicted, "promotion", "finished", true)).toBeNull();
@@ -191,5 +201,11 @@ describe("the champion of a final", () => {
       "Promoted: Once Caldas · on penalties",
     );
     expect(outcome(tie(), "stay_up", "finished", true)).toBe("Stay up: Once Caldas · on penalties");
+    expect(outcome(tie(), "place", "finished", true)).toBe(
+      "Place goes to: Once Caldas · on penalties",
+    );
+    expect(outcome(tie(), "position", "finished", true)).toBe(
+      "Position goes to: Once Caldas · on penalties",
+    );
   });
 });

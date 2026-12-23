@@ -63,6 +63,8 @@ export interface FormatPlaceLine {
 export interface FormatLine {
   name: string;
   details: string[];
+  /** Who is at home in its ties: «La vuelta, en casa del mejor clasificado». */
+  home: string | null;
   /** The days it is played on, as the season's calendar has them, and the ground of a single final: «24 ene – 17 may». */
   when: string | null;
   /** It is being played. */
@@ -239,8 +241,38 @@ function titleOf(x: FormatTournament): string {
   return lead ? stageLabel(lead) : x.name.replace(/\s+\d{4}(?:[/-]\d{2,4})?$/, "");
 }
 
-function detailsOf(step: FormatStep): string[] {
-  if (isKnockout(step)) return step.legs ? [say(`legs.${step.legs}`)] : [];
+/** What all the rounds of a line share; null when one of them says another thing, or nothing. */
+function shared<K extends "pairing" | "home">(
+  parts: readonly FormatStep[],
+  key: K,
+): NonNullable<FormatStep[K]> | null {
+  const [first, ...rest] = parts.map((s) => s[key] ?? null);
+  return first && rest.every((x) => x === first) ? first : null;
+}
+
+/** Who meets whom in the ties of a line. The two clubs of a single tie are the ones the lines before it say. */
+const pairingOf = (step: Phase) => (step.teams === 2 ? null : shared(step.parts, "pairing"));
+
+/**
+ * Who is at home, in the second match of a tie of two (a best of three says nothing). The ground of a final the calendar has says more than
+ * «La organización define la sede».
+ */
+function homeOf(step: Phase): string | null {
+  const side = isKnockout(step) ? shared(step.parts, "home") : null;
+  if (side === null || step.legs === null || step.legs === 3) return null;
+  if (side === "neutral")
+    return step.legs === 1 && step.parts.every((s) => !s.venue) ? say("atHome.1.neutral") : null;
+  return say(`atHome.${step.legs}.${side}`);
+}
+
+function detailsOf(step: Phase): string[] {
+  if (isKnockout(step)) {
+    const pairing = pairingOf(step);
+    return [
+      ...(step.legs ? [say(`legs.${step.legs}`)] : []),
+      ...(pairing ? [say(`pairing.${pairing}`)] : []),
+    ];
+  }
   return [
     step.groups && step.group_size
       ? say("groups", { groups: step.groups, size: step.group_size })
@@ -291,6 +323,7 @@ function crown(lines: FormatLine[], phases: readonly Phase[], lead: string | nul
     lines.push({
       name: left === 4 ? stageLabel("Final") : say("toTheFinal"),
       details: [say("notRead")],
+      home: null,
       when: null,
       now: false,
       places: [],
@@ -311,6 +344,7 @@ function tournamentBlocks(x: FormatTournament, f: CompetitionFormat, today: Date
       return {
         name: nameOf(s, c),
         details: detailsOf(s),
+        home: homeOf(s),
         ...whenOf(s.parts, today),
         places: placesOf(s.places, s, c),
         cup: false,
@@ -323,6 +357,7 @@ function tournamentBlocks(x: FormatTournament, f: CompetitionFormat, today: Date
     lines.push({
       name: say("table.final"),
       details: [say("table.finalOf"), ...(x.table.halves ? [say("table.halves")] : [])],
+      home: null,
       when: null,
       now: false,
       places: placesOf(x.table.places, null, { ...around, alone: false, next: [] }),

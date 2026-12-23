@@ -135,6 +135,8 @@
     "champion": "Campeón: {team}",
     "goesUp": "Asciende: {team}",
     "staysUp": "Se salva: {team}",
+    "takesPlace": "Se lleva la plaza: {team}",
+    "takesPosition": "Se lleva el puesto: {team}",
     "decides": "Decide {what}",
     "decided": "Decidía {what}",
     "theTitle": "el título",

@@ -178,6 +178,28 @@
       "2": "Ida y vuelta",
       "3": "Al mejor de tres partidos"
     },
+    "pairing": {
+      "by_rank": "Cruces según el puesto",
+      "draw": "Cruces por sorteo",
+      "bracket": "Cruces fijados en el cuadro"
+    },
+    "atHome": {
+      "1": {
+        "higher_seed": "En casa del mejor clasificado",
+        "lower_division": "En casa del equipo de la división inferior",
+        "higher_division": "En casa del equipo de la división superior",
+        "draw": "El sorteo define quién es local",
+        "fixed": "El reglamento define quién es local",
+        "neutral": "La organización define la sede"
+      },
+      "2": {
+        "higher_seed": "La vuelta, en casa del mejor clasificado",
+        "lower_division": "La vuelta, en casa del equipo de la división inferior",
+        "higher_division": "La vuelta, en casa del equipo de la división superior",
+        "draw": "El sorteo define quién juega la vuelta en casa",
+        "fixed": "El reglamento define quién juega la vuelta en casa"
+      }
+    },
     "place": "{places}: {gives}",
     "places": {
       "one": "{a}.º",

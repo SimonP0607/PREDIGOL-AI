@@ -178,6 +178,28 @@
       "2": "Home and away",
       "3": "Best of three matches"
     },
+    "pairing": {
+      "by_rank": "Ties by position",
+      "draw": "Ties by draw",
+      "bracket": "Ties fixed in the bracket"
+    },
+    "atHome": {
+      "1": {
+        "higher_seed": "Hosted by the better-placed side",
+        "lower_division": "Hosted by the side from the lower division",
+        "higher_division": "Hosted by the side from the higher division",
+        "draw": "The draw decides the home side",
+        "fixed": "The rules name the home side",
+        "neutral": "The organisers choose the venue"
+      },
+      "2": {
+        "higher_seed": "Second leg hosted by the better-placed side",
+        "lower_division": "Second leg hosted by the side from the lower division",
+        "higher_division": "Second leg hosted by the side from the higher division",
+        "draw": "The draw decides who hosts the second leg",
+        "fixed": "The rules say who hosts the second leg"
+      }
+    },
     "place": "{places}: {gives}",
     "places": {
       "one": "{a}",

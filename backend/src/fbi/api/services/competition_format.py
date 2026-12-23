@@ -246,8 +246,8 @@ def _step(t: rl.Tournament, p: rl.Phase, rules: rl.CompetitionRules, entry: sh.C
         ties=[] if ranking is None else [criterion_code(t) for t in ranking.tiebreakers],
         ties_of_two=[] if ranking is None else [criterion_code(t) for t in ranking.tiebreakers_if_two or ()],
         ties_live=[] if ranking is None else [criterion_code(t) for t in ranking.in_progress or ()], h2h=h2h, h2h_up_to=up_to,
-        legs=None if ko is None else ko.legs, decides=[] if ko is None else list(ko.level), first=first, last=last, now=on,
-        venue=ground(p, calendar))
+        legs=None if ko is None else ko.legs, pairing=None if ko is None else ko.pairing, home=None if ko is None else ko.home,
+        decides=[] if ko is None else list(ko.level), first=first, last=last, now=on, venue=ground(p, calendar))
 
 
 def _place(z: rl.Zone, country: str | None, followed: Mapping[int, FormatCompetition]) -> FormatPlace:

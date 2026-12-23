@@ -67,6 +67,10 @@ export interface FormatStep {
   /** They are not looked at when more teams than this are level. */
   h2h_up_to: number | null;
   legs: 1 | 2 | 3 | null;
+  /** Who meets whom (IA-528): by the places of a table or a ranking, by a draw for the round, or by what was fixed before it. */
+  pairing?: "by_rank" | "draw" | "bracket" | null;
+  /** Who is at home, in the second match of a tie of two; `neutral`: a ground neither chooses; `fixed`: the rules name which. */
+  home?: "higher_seed" | "lower_division" | "higher_division" | "draw" | "neutral" | "fixed" | null;
   decides: string[];
   /** The kick-off of its first and of its last match in the season's calendar; null while it has none. */
   first: string | null;

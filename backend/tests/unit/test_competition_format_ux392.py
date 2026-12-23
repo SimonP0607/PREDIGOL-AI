@@ -161,6 +161,9 @@ def test_every_code_has_its_words_in_the_web(language: str) -> None:
     assert set(get_args(get_args(FormatStep.model_fields["h2h"].annotation)[0])) | {"upTo"} == set(words["h2h"])
     assert set(get_args(get_args(FormatTable.model_fields["adds"].annotation)[0])) == set(words["table"]["adds"])
     assert {"season", "seasons"} == set(words["ties"]["over"]) and {"allowed", "barred"} == set(words["sheet"]["reserves"])
+    pairing, home = (set(get_args(get_args(FormatStep.model_fields[f].annotation)[0])) for f in ("pairing", "home"))
+    assert pairing == set(words["pairing"]) and home == set(words["atHome"]["1"])
+    assert home - {"neutral"} == set(words["atHome"]["2"])  # nobody plays a return at a neutral ground (tests/unit/test_draws_ia528.py)
 
 
 def test_the_regulation_is_the_source_and_not_a_note_beside_it() -> None:
@@ -298,3 +301,20 @@ def test_a_round_is_called_as_the_header_of_its_matches_calls_it() -> None:
         for t in served(league).tournaments:
             for s in t.steps:
                 assert len(s.names) == (len(s.rounds) if s.kind == "knockout" else 0), league
+
+
+@pytest.mark.parametrize(("league", "rounds", "pairing", "home"), [
+    (13, "Round of 16", "draw", "higher_seed"),  # Libertadores: a draw of the first against the second of each group, the return at the first's
+    (13, "Final", None, "neutral"),
+    (PRIMERA_A, "Apertura - Quarter-finals", "draw", "higher_seed"),
+    (128, "Apertura - Quarter-finals", "by_rank", None)])  # Argentina: the final has another rule, so the phase says none
+def test_who_meets_whom_and_who_is_at_home_reach_the_reader(league: int, rounds: str, pairing: str | None, home: str | None) -> None:
+    """UX-406: the codes of IA-528, as the regulation has them."""
+    step = next(s for t in served(league).tournaments for s in t.steps if s.kind == "knockout" and rounds in s.rounds)
+    assert (step.pairing, step.home) == (pairing, home)
+
+
+def test_only_a_knock_out_phase_says_who_meets_whom() -> None:
+    steps = [s for league in CODED for t in served(league).tournaments for s in t.steps]
+    assert not [s for s in steps if s.kind != "knockout" and (s.pairing or s.home)]
+    assert sum(s.pairing is not None for s in steps) > 150 and sum(s.home is not None for s in steps) > 150

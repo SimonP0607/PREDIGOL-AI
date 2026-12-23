@@ -135,6 +135,8 @@
     "champion": "Champions: {team}",
     "goesUp": "Promoted: {team}",
     "staysUp": "Stay up: {team}",
+    "takesPlace": "Place goes to: {team}",
+    "takesPosition": "Position goes to: {team}",
     "decides": "Decides {what}",
     "decided": "Decided {what}",
     "theTitle": "the title",

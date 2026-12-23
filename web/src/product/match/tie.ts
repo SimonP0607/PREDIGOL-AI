@@ -9,7 +9,8 @@
  *
  * UX-397 (the owner's yes of 23-dec-2026): in a final its winner is the champion («Campeón: Once Caldas · en penaltis»), never one who
  * «pasa»; and under the round goes what the tie decides, when the competition's rules say it (`round_name`, IA-504 and IA-519).
- * UX-403: where nothing comes after the tie (`last`, IA-526), a play-off names who goes up, and a play-out who stays up.
+ * UX-403: where nothing comes after the tie (`last`, IA-526) nobody «pasa» either: a play-off names who goes up, a play-out who stays up,
+ * and the tie for a place or a position who takes it.
  */
 import { t } from "@/lib/i18n";
 import type { MatchSummary, RoundName } from "@/lib/api/v1/types";
@@ -83,14 +84,19 @@ function howOf(decidedBy: TieDecidedBy): string | null {
   }
 }
 
-/** What winning the tie gives: the title; the division above or staying in one's own, only where nothing comes after it; else the next round. */
-function prizeOf(
-  round: RoundName | null | undefined,
-): "champion" | "goesUp" | "staysUp" | "advances" {
-  if (round?.decides === "title") return "champion";
-  if (round?.last && round.decides === "promotion") return "goesUp";
-  if (round?.last && round.decides === "stay_up") return "staysUp";
-  return "advances";
+type Prize = "champion" | "goesUp" | "staysUp" | "takesPlace" | "takesPosition" | "advances";
+const PRIZE: Partial<Record<string, Prize>> = {
+  title: "champion",
+  promotion: "goesUp",
+  stay_up: "staysUp",
+  place: "takesPlace",
+  position: "takesPosition",
+};
+
+/** What winning the tie gives: the title; where nothing comes after it, what the tie is for; else the next round. */
+function prizeOf(round: RoundName | null | undefined): Prize {
+  const what = round?.decides;
+  return (what && (what === "title" || round.last) ? PRIZE[what] : null) ?? "advances";
 }
 
 function outcomeOf(
@@ -101,10 +107,10 @@ function outcomeOf(
 ): string | null {
   if (phase !== "finished" || !tie.outcome) return null;
   const prize = prizeOf(round);
-  if (prize === "advances") {
-    // A single match says who won by its own score and its penalties line; the tie matters where it takes several matches.
-    if (tie.format === "single") return null;
-  } else if (tie.outcome.contradicted) {
+  // A single match says who won by its own score and its penalties line, and the round of the one for the third place is the place itself:
+  // the tie matters where it takes several matches.
+  if (tie.format === "single" && (prize === "advances" || prize === "takesPosition")) return null;
+  if (prize !== "advances" && tie.outcome.contradicted) {
     // What came after disagrees with the winner on the pitch (an administrative decision): nobody is given a prize on it.
     return null;
   }
