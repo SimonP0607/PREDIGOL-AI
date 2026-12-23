@@ -166,6 +166,8 @@ def test_it_proves_the_token_sets_the_keys_restarts_postgres_once_and_creates_th
     # PostgreSQL was recreated once, and the stanza made and checked
     assert [up["args"] for up in _ups(sb)] == [["-d", "postgres"]]
     assert sb.docker()["pitr"]["calls"] == ["info", "stanza-create", "check"]
+    # its own change of predigol.env is the new baseline, not a surprise the owner is told of
+    assert (sb.state / "config.sha256").is_file() and "config-baseline: taken" in result.stdout
 
 
 def test_compose_gets_the_new_values_not_the_old_empty_ones_that_lib_sh_had_exported(
@@ -453,6 +455,7 @@ def test_revert_puts_only_the_pitr_keys_back_and_restarts_postgres_without_touch
     assert [up["env"]["PITR_S3_BUCKET"] for up in _ups(sb)] == ["bucket", ""]
     assert len(sb.rclone_calls()) == calls_before, "the repository in the bucket was not touched"
     assert len(_before_files(sb)) == 1
+    assert "config-baseline: taken" in result.stdout
 
 
 def test_revert_without_a_dated_copy_has_nothing_to_go_back_to(sb: Sandbox) -> None:
