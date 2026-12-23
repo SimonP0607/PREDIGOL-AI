@@ -68,7 +68,12 @@ from fbi.statmath import formulas as fx
 FIRSTS_SECONDS: Final = 600
 YOUNG: Final = timedelta(days=30)
 """A season's first matches with each counter are looked for again and again while it is this young. Later they do not change, but for a rare
-counter that had not been seen, and are kept like a settled count (``player_appearances.SETTLED_SECONDS``): they cost the whole season's sheets."""
+counter that had not been seen, and are kept like a settled count (``player_appearances.SETTLED_SECONDS``)."""
+FIRSTS_STEP: Final = 24
+"""How many of a season's matches ``season_firsts`` reads first, and twice as many each time after. Where the provider records every
+counter, each one has its first match in the season's first days: in the Premier League, the Champions League and Brazil's Serie A of 2026,
+all of them by the first match of a man who played from the start (seen on 23-dic-2026). So the sheets of a season are not read to its
+end, as they were: those of every competition of a man's latest matches, each time an API process started (UX-394)."""
 ALL_LIMIT: Final = 10
 """His latest appearances of every competition that ``scope="all"`` gives by default (BE-133)."""
 ALL_LIMIT_MAX: Final = 20
@@ -132,45 +137,64 @@ SELECT k.fixture_id, count(*) FILTER (WHERE g.keeper)::int AS keepers, max(k.min
 """
 """Who kept goal for his side in each of his matches: how many men, the longest anyone of the side played, and whether he was one of them.
 The position is the sheet's or, without one, the player's file's."""
+SETTLED_SQL: Final = """
+SELECT f.id, f.kickoff_at
+  FROM core.fixtures f
+  JOIN market.fixture_outcomes o ON o.fixture_id = f.id AND o.competition_season_id = %(cs)s
+                                AND o.goals_ft_home IS NOT NULL AND o.goals_ft_away IS NOT NULL
+ WHERE f.competition_season_id = %(cs)s
+ ORDER BY f.kickoff_at, f.id
+"""
+"""The matches of a competition season with a settled score - the matches of C-13's pass -, the earliest first."""
 FIRSTS_SQL: Final = f"""
 WITH s AS (
-  SELECT ps.fixture_id, ps.provider_player_id, ps.team_side, f.kickoff_at, {", ".join("ps." + c for c in STATS_COLUMNS)}
+  SELECT ps.fixture_id, ps.provider_player_id, ps.team_side, {", ".join("ps." + c for c in STATS_COLUMNS)}
     FROM core.fixture_player_stats ps
-    JOIN core.fixtures f ON f.id = ps.fixture_id
     JOIN core.players p ON p.provider_player_id = ps.provider_player_id
-    JOIN market.fixture_outcomes o ON o.fixture_id = ps.fixture_id AND o.competition_season_id = %(cs)s
-                                  AND o.goals_ft_home IS NOT NULL AND o.goals_ft_away IS NOT NULL
-   WHERE f.competition_season_id = %(cs)s AND ps.source = 'api-football' AND ps.minutes > 0
+   WHERE ps.fixture_id = ANY(%(ids)s) AND ps.source = 'api-football' AND ps.minutes > 0
 ),
 x AS (
   SELECT DISTINCT ON (e.fixture_id, e.provider_player_id) e.fixture_id, e.provider_player_id, {", ".join("e." + c for c in EXTRA_COLUMNS)}
     FROM core.fixture_player_extras e
-   WHERE e.fixture_id IN (SELECT fixture_id FROM s)
+   WHERE e.fixture_id = ANY(%(ids)s)
    ORDER BY e.fixture_id, e.provider_player_id, e.observed_at DESC
 )
-SELECT s.fixture_id, s.team_side, min(s.kickoff_at) AS kickoff_at,
+SELECT s.fixture_id, s.team_side,
        {", ".join(f"bool_or(s.{c} IS NOT NULL) AS {c}" for c in STATS_COLUMNS)},
        {", ".join(f"bool_or(x.{c} IS NOT NULL) AS {c}" for c in EXTRA_COLUMNS)}
   FROM s LEFT JOIN x ON x.fixture_id = s.fixture_id AND x.provider_player_id = s.provider_player_id
  GROUP BY s.fixture_id, s.team_side
 """
-"""Each team sheet of the season folded into one line (``fbi.people.player_sheet.SideSheet``): the matches of C-13's pass (a settled
-score; minutes > 0 and a known player), so the first matches are the pass's."""
+"""Each team sheet of some matches folded into one line (``fbi.people.player_sheet.SideSheet``): the lines of C-13's pass (minutes > 0 and
+a known player), so the first matches are the pass's."""
 
 
 def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def first_matches(conn: Conn, cs: int, *, step: int = FIRSTS_STEP) -> dict[str, datetime]:
+    """``season_firsts``, read. The sheets of the season's matches go in order, a stretch at a time, until every counter has its first
+    match: a match after them is no counter's first. A counter the season never records is looked for to its end."""
+    matches = [(int(r["id"]), r["kickoff_at"]) for r in fetch_all(conn, SETTLED_SQL, {"cs": cs})]
+    first: dict[str, datetime] = {}
+    start = 0
+    while start < len(matches) and len(first) < len(ps.ZERO_COUNTS):
+        stretch = dict(matches[start:start + step])
+        sides = [ps.SideSheet(int(r["fixture_id"]), str(r["team_side"]), stretch[int(r["fixture_id"])],
+                              {c: (1.0 if r[c] else None) for c in (*STATS_COLUMNS, *EXTRA_COLUMNS)})
+                 for r in fetch_all(conn, FIRSTS_SQL, {"ids": list(stretch)})]
+        for c, at in ps.first_matches(sides, ps.detailed_sides(sides)).items():
+            first[c] = min(at, first.get(c, at))
+        start, step = start + step, step * 2
+    return first
+
+
 def season_firsts(conn: Conn, cs: int) -> dict[str, datetime]:
     """Each counter's first match in the competition season, among its detailed sheets (``fbi.people.player_sheet.first_matches``)."""
-    def read() -> dict[str, datetime]:
-        sides = [ps.SideSheet(int(r["fixture_id"]), str(r["team_side"]), r["kickoff_at"],
-                              {c: (1.0 if r[c] else None) for c in (*STATS_COLUMNS, *EXTRA_COLUMNS)})
-                 for r in fetch_all(conn, FIRSTS_SQL, {"cs": cs})]
-        return ps.first_matches(sides, ps.detailed_sides(sides))
     return kept("season_firsts", cs, None,
-                lambda firsts: SETTLED_SECONDS if firsts and _now() - min(firsts.values()) > YOUNG else FIRSTS_SECONDS, read)
+                lambda firsts: SETTLED_SECONDS if firsts and _now() - min(firsts.values()) > YOUNG else FIRSTS_SECONDS,
+                lambda: first_matches(conn, cs))
 
 
 @dataclass(frozen=True, slots=True)

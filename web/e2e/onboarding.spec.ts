@@ -8,6 +8,8 @@
  *   sees the welcome again;
  * * an account from before A13 (E2E_DATABASE_URL moves its creation back a month) sees one screen of favourites; skipping
  *   keeps the suggested ones, labelled, with the way to choose;
+ * * a link opened before the welcome (UX-396): its page is never drawn - not without the product's frame, not as its own error
+ *   screen - and the welcome keeps where the reader was going;
  * * the picker on a 320 px phone: nothing sideways, every control in a finger's reach - and by keyboard alone;
  * * the guide of Picks, a match, the parlays and Mis picks (plan UX-052): once on the first visit, Escape skips it, never again
  *   after a reload, and the «?» of the header brings it back;
@@ -233,6 +235,34 @@ test("an account from before: one screen of favourites; skipping keeps the sugge
     await expect(page.getByTestId("football-current")).toHaveAttribute("data-suggested", "true");
     await settle(page);
     await assertClean(page, w);
+  } finally {
+    await remove(admin, id, email);
+    await admin.dispose();
+  }
+});
+
+test("a link opened before the welcome: its page is never drawn, and the welcome keeps where the reader was going", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const admin = await owner();
+  const { id, email } = await account(admin, "link");
+  try {
+    // 403 consent_required while the boxes are owed; 401 from the anonymous /auth/me
+    const w = watch(page, { expect401: true, expectStatus: [403] });
+    await signIn(page, email);
+    await quietGuides(page.request); // not about the guides
+    await consents(page);
+    await expect(page).toHaveURL(/\/welcome$/);
+    // The address changes before the page does (UX-396): on the way to the welcome, the page asked for was drawn for a moment
+    // without the product's frame - «useSlip outside SlipProvider» in the console and the page's own error screen on these three.
+    for (const path of ["/picks", "/parlays", "/my-picks"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(new RegExp(`/welcome\\?next=${encodeURIComponent(path)}$`));
+      await expect(page.getByTestId("welcome")).toHaveAttribute("data-step", "football");
+      await settle(page);
+      await assertClean(page, w);
+    }
   } finally {
     await remove(admin, id, email);
     await admin.dispose();

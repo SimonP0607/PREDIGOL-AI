@@ -15,8 +15,9 @@ know (no result in the window) leaves the table without a simulation, said so - 
 row is written to ``models``.
 
 IN SHADOW. ``FBI_SCENARIOS`` is ``off`` by default (and anything unknown means off): the worker's job does nothing. With ``shadow``
-it writes, every few hours, one reading per live coded competition season (not computed when nothing changed since the newest one). No
-reader of the product reads the table; the private view and AD-F01 will, behind their own switches.
+it writes, every hour, one reading per live coded competition season (not computed when nothing changed since the newest one). Since
+IA-517 the readers' chronicle is told what a reading proved of a match (``fbi.ai.match_stakes_store``), and only from a reading made from
+the season as it stands (``proofs``); the private view and AD-F01 read the table behind their own switches.
 """
 
 from __future__ import annotations
@@ -37,13 +38,20 @@ from psycopg.types.json import Jsonb
 
 from fbi.competitions import rules as rl
 from fbi.competitions import scenarios as sc
-from fbi.competitions.season_tables import load_decisions
+from fbi.competitions.season_tables import DECIDED, load_decisions
 from fbi.core.env import environment
 from fbi.models.goals import GoalModel, GoalObs, InvalidCorrectionError, fit_goal_model
 
 SWITCH: Final = "FBI_SCENARIOS"
 MODES: Final = ("off", "shadow")
-EVERY_MINUTES: Final = 360
+EVERY_MINUTES: Final = 60
+"""IA-517: every hour (it was every six). The chronicle tells what the engine proved only from a reading made from the season as it
+stands (``proofs``), so a reading must follow a result closely. A run in which nothing changed costs eight seconds (109 seasons read on
+23-dic-2026: 104 unchanged); a season that changed is computed once, whatever the cadence."""
+READING: Final = 3
+"""The shape of a reading. 2 (IA-517): ``certified_from``, each table's ``matches_per_team`` and, for each match read one by one,
+``en_su_mano``. 3 (IA-518): each table's ``zones``, each team's ``jugados`` and ``puesto_compartido`` and, for a side's last match of
+its table, ``con_otro_partido``. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
 FOCUS_AHEAD: Final = timedelta(days=7)
 """The matches whose three results are read one by one: those that kick off in the next week."""
 RESULT_AVAILABLE_AFTER: Final = timedelta(hours=3)
@@ -154,13 +162,20 @@ SELECT s.id, c.id FROM core.competitions c JOIN core.competition_seasons s ON s.
 
 FIXTURES_SQL: Final = """
 SELECT f.id, f.round, f.home_team_id, f.away_team_id, f.kickoff_at,
-       CASE WHEN f.kickoff_at <= %(at)s THEN r.goals_home END, CASE WHEN f.kickoff_at <= %(at)s THEN r.goals_away END
+       CASE WHEN f.kickoff_at <= %(at)s AND f.status_short = ANY(%(decided)s) THEN r.goals_home END,
+       CASE WHEN f.kickoff_at <= %(at)s AND f.status_short = ANY(%(decided)s) THEN r.goals_away END
   FROM core.fixtures f
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id AND r.settled_at <= %(at)s
  WHERE f.competition_season_id = %(cs)s AND f.created_at <= %(at)s
  ORDER BY f.kickoff_at, f.id
 """
-"""The season as known at ``at``: the fixtures that existed, each with the result recorded by then (none otherwise)."""
+"""The season as known at ``at``: the fixtures that existed, each with the result recorded by then (none otherwise).
+
+IA-518: A STORED SCORE IS A RESULT ONLY OF A MATCH THAT COUNTS (``season_tables.DECIDED``: played to the end, or decided off the pitch).
+A match abandoned or interrupted keeps the score it had when it stopped, and it is no result: on 23-dic-2026 the Northern Premier League
+had one (Regular Season - 21, 28-nov, abandoned at 2-3) that the provider's table and the table the web computes did not count, and the
+engine did - three points and a match more for a club, and every proof of that table made on them. Such a match is one still to be
+played, as its league will say; counted so, no proof can rest on a result that never was."""
 
 TEAMS_SQL: Final = """
 SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t ON t.id IN (f.home_team_id, f.away_team_id)
@@ -169,12 +184,17 @@ SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t 
 """The clubs of the season's sanctions, which the decisions files name by the provider's id (IA-492)."""
 
 PROVIDER_SQL: Final = """
-WITH last AS (SELECT group_key, max(snapshot_at) AS s FROM core.standings
-               WHERE competition_season_id = %(cs)s AND snapshot_at <= %(at)s GROUP BY 1)
 SELECT st.group_key, st.team_id, st.points, st.played
-  FROM core.standings st JOIN last l ON l.group_key = st.group_key AND l.s = st.snapshot_at
+  FROM core.standings st
  WHERE st.competition_season_id = %(cs)s
+   AND st.snapshot_at = (SELECT max(snapshot_at) FROM core.standings WHERE competition_season_id = %(cs)s AND snapshot_at <= %(at)s)
 """
+"""The provider's tables of the season in its newest snapshot taken by ``at`` - the one every page reads.
+
+IA-518: THE NEWEST SNAPSHOT, NOT THE NEWEST OF EACH NAME. For two days (25 and 26-nov-2026) the provider answered the groups of the AFC
+Champions League Two without their names («#2» to «#8») and then gave them back («Group A» to «Group H»). Read by name, the tables of
+26-nov stayed for ever beside the newest ones, with the same clubs: the engine took its groups from them and compared its points with
+tables of that day, and the replay took them as the final ones - 32 «false» claims in a season with none."""
 
 HISTORY_SQL: Final = """
 SELECT f.kickoff_at, f.home_team_id, f.away_team_id, coalesce(r.reg_goals_home, r.goals_home), coalesce(r.reg_goals_away, r.goals_away),
@@ -252,7 +272,7 @@ def season_inputs(conn: psycopg.Connection[Any], league_id: int, season: int, at
         if row is None:
             return None
         cs, comp = int(row[0]), int(row[1])
-        cur.execute(FIXTURES_SQL, {"cs": cs, "at": at})
+        cur.execute(FIXTURES_SQL, {"cs": cs, "at": at, "decided": sorted(DECIDED)})
         fixtures: list[sc.Fixture] = []
         kickoffs: dict[int, datetime] = {}
         for fid, rd, h, a, ko, gh, ga in cur.fetchall():
@@ -297,12 +317,26 @@ def input_hash(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapp
                model: Mapping[str, Any], *, sims: int, seed: int, focus: Sequence[int],
                docked: Mapping[str, Mapping[int, int]] | None = None) -> str:
     """What a reading was computed from: a reading with the same inputs is the same reading (and is not written again)."""
-    doc = {"engine": sc.VERSION, "rules": answer.as_json(), "sims": sims, "seed": seed, "focus": sorted(focus),
+    doc = {"engine": sc.VERSION, "reading": READING, "rules": answer.as_json(), "sims": sims, "seed": seed, "focus": sorted(focus),
            "fixtures": [(f.id, f.round, f.home, f.away, f.home_goals, f.away_goals) for f in sorted(fixtures, key=lambda x: x.id)],
            "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
            "model": {k: v for k, v in model.items() if k in ("model", "spec", "n_train", "train_hash")}}
     if docked:
         doc["sanctions"] = {k: sorted(v.items()) for k, v in sorted(docked.items())}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def proofs(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapping[str, Sequence[sc.ProviderRow]],
+           docked: Mapping[str, Mapping[int, int]] | None = None) -> str:
+    """IA-517: what the PROOFS of a reading are made from - the rules, every match of the season with the result known, the provider's
+    points and the sanctions - and nothing of what only the simulation or the window of matches read one by one depends on (the model,
+    its training results, the seed, which matches kick off this week). Two moments with the same ``proofs`` have the same things proved:
+    a reader of the store (``fbi.ai.match_stakes``) takes a reading only when its ``certified_from`` is the ``proofs`` of the season as
+    it stands, so nothing proved before a result is told after it."""
+    doc = {"engine": sc.VERSION, "reading": READING, "rules": answer.as_json(),
+           "fixtures": [(f.id, f.round, f.home, f.away, f.home_goals, f.away_goals) for f in sorted(fixtures, key=lambda x: x.id)],
+           "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
+           "sanctions": {k: sorted(v.items()) for k, v in sorted((docked or {}).items())}}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -327,6 +361,11 @@ class Prepared:
     sims: int
     seed: int
     hash: str
+
+    @property
+    def proofs(self) -> str:
+        """What its proofs are made from (``proofs``)."""
+        return proofs(self.answer, self.inputs.fixtures, self.inputs.provider, self.docked)
 
 
 def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime, sims: int = sc.DEFAULT_SIMS,
@@ -369,6 +408,7 @@ def compute(p: Prepared) -> dict[str, Any]:
     reading["seed"] = p.seed
     reading["model"] = model
     reading["input_hash"] = p.hash
+    reading["certified_from"] = p.proofs  # IA-517
     return reading
 
 

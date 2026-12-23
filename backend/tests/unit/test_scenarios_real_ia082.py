@@ -42,6 +42,11 @@ def test_a_closed_season_replayed_day_by_day_has_no_false_claim(name: str, step:
     assert report["false_claims"] == 0, report["examples"]
     assert report["flips"] == 0
     assert report["open_after_last_match"] == 0
+    # IA-517: what the engine proved a result of a match would decide, held to the result it had; and a place it said was in a team's
+    # own hands, to the team that went on to win every match it had left
+    assert report["match_false_claims"] == 0 and report["hands_false"] == 0, report["match_examples"]
+    if name == "premier_league_2025.json":
+        assert report["match_claims_checked"] >= 50 and report["hands_checked"] >= 1, report
 
 
 def test_the_premier_league_table_is_held_to_the_providers_final_table() -> None:
