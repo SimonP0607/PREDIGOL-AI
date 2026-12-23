@@ -27,7 +27,8 @@ THE PASS (``sweep``, called by the readers' job at each run while ``FBI_USER_NAR
 that kicks off within three days (``AHEAD``, IA-532; one day until then) and has a packet gets the basic chronicle of the story its packet tells, once for each story, as a row of
 ``ai.user_narratives`` of its own version (``STORED_AS``: the API reads the readers' version and falls back to this one only with the
 switch ``on`` and no chronicle of the story - ``fbi.api.services.reading.narrative_for``). A story that cannot be told leaves a refused
-row with the reasons, so it is not built again until the story changes.
+row with the reasons, so it is not built again until the story changes. IA-537 (``AGAIN``): a story whose row says something else than
+the code writes of it today - its words or its checks changed with a release - is written again, with no call and no cost.
 """
 
 from __future__ import annotations
@@ -422,7 +423,33 @@ SELECT f.id AS fixture_id, f.kickoff_at > %(near)s AS far,
  ORDER BY f.kickoff_at, f.id
 """
 """The matches still to be played that kick off within the job's day and have a packet, the nearest kick-off first."""
-WRITTEN_SQL: Final = "SELECT 1 FROM ai.user_narratives WHERE fixture_id = %s AND version = %s AND reading_hash = %s LIMIT 1"
+SHOWN_SQL: Final = """
+SELECT id, created_at, status, content, packet_id, data_at, input_hash FROM ai.user_narratives
+ WHERE fixture_id = %s AND version = %s AND reading_hash = %s
+ ORDER BY created_at DESC, id DESC LIMIT 1
+"""
+"""The newest row of this story: the basic chronicle a reader is shown for it (the API's own order, ``reading.NARRATIVE_SQL``), the one
+the pass took back, or its refusal."""
+AGAIN: Final = "IA-537"
+"""IA-537 (23-dic-2026): THE CODE'S CHRONICLE IS WRITTEN AGAIN WHEN THE CODE WRITES SOMETHING ELSE. The pass wrote each story once: a row
+of the story was all it looked for, never what the row said. So a wording corrected by a release reached only the stories still to
+come - the chronicles already shown kept the old words until their story changed, up to three days later (``AHEAD``). On 23-dic-2026 a
+release said of the list of absences that it was «de su proveedor de datos», against the owner's rule of that same day (no text a
+reader reads says whose the data are); the next release, seven minutes later, said it right, and one run of the job fell between the
+two: half an hour after, 89 matches of the next three days were still shown the first wording - none of them a chronicle of the
+model's, which the job judges again at each start of the worker (``job.recheck_shown``, IA-340). Now the pass does for the code's
+chronicle what that does for the model's: it writes what the code says of the story today (``told``: pure, no call, no cost) and
+compares it with the story's row (``due``). When they differ, the chronicle is stored again as a new row - the table is append-only -
+that keeps the moment, the packet and the data of the one it replaces (the story is the same: so are its facts) and says which it was
+made from (``job.RECHECKED``); the reader is shown the newest. When today's checks cannot keep the story at all, a row with no text
+takes its place (``job.WITHDRAWN``: the reader keeps the facts), and a story refused before that can be told today gets its chronicle.
+
+ONCE FOR EACH STORY IN A WORKER'S LIFE (``_TOLD``). What the code writes of a story changes only when the worker starts - a release,
+or a switch, which is read when the process starts - so a worker tells each story of a match once: at its first look after it starts,
+or when the story is new. After that a row of the story is all it looks for, as before: no more work at each run, and never more than
+one row stored again for a story by one worker."""
+_TOLD: Final[dict[int, set[str]]] = {}
+"""The worker's own note of the stories of each match it has told and compared with their row."""
 SECONDS: Final = 60.0
 """What one run may spend on basic chronicles; the rest waits for the next run."""
 AHEAD: Final = timedelta(hours=72)
@@ -438,10 +465,41 @@ _DONE: Final[dict[int, int]] = {}
 """The worker's own note of the packet each match was last looked at with: a match is built once for each packet."""
 
 
+def due(last: Mapping[str, Any] | None, verdict: job.Verdict) -> str | None:
+    """IA-537, pure: what the pass does with a story, from its newest row (``SHOWN_SQL``; None: it has none) and what the code writes
+    of it today (``told``, or its refusal). «first» - a row of its own moment: the story has none, or none a reader could be shown
+    and it can be told today; «again» - a reader is shown a chronicle that says something else than today's: the same story, written
+    with today's words and checks; «withdrawn» - a reader is shown a chronicle that today's checks cannot keep; None - nothing to
+    change: the row says what the code writes, or the story was refused and still is."""
+    content = None if last is None else last.get("content")
+    shown = last is not None and last.get("status") == "ok" and isinstance(content, Mapping) and not content.get(job.WITHDRAWN)
+    if not shown:
+        return "first" if last is None or verdict.ok else None
+    if not verdict.ok:
+        return "withdrawn"
+    assert isinstance(content, Mapping) and verdict.content is not None
+    return None if job._text_of(verdict.content) == job._text_of(content) else "again"
+
+
+def _again(conn: psycopg.Connection[Any], inp: job.NarrativeInput, last: Mapping[str, Any], verdict: job.Verdict, *,
+           at: datetime) -> None:
+    """IA-537: the story's chronicle stored again, in the place of ``last``: what the code writes today, or - when today's checks
+    cannot keep it - a row with no text. It keeps the moment, the packet and the data of the row it replaces."""
+    trace = {job.RECHECKED: {"of": int(last["id"]), "at": at.isoformat()}}
+    if verdict.ok:
+        assert verdict.content is not None
+        kept, problems = job.Verdict({**verdict.content, **trace}, [], [], verdict.dropped), verdict.dropped
+    else:
+        kept, problems = job.Verdict({"es": [], "en": [], "sources": [], job.WITHDRAWN: True, **trace}, [], [], []), verdict.problems
+    job._store(conn, inp, at=at, status="ok", verdict=kept, provider=None, model=MODEL, attempts=1, usage=[], cost=Decimal(0),
+               error=None, problems=problems, written_from=last)
+
+
 def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] | None = None,
           clock: Callable[[], float] = time.monotonic, seconds: float = SECONDS) -> Counter[str]:
     """One basic chronicle for each story: each match in a transaction of its own, a match that raises counted and never the end of
-    the pass. Nothing is written for a story that already has its row (accepted or refused)."""
+    the pass. Nothing is written for a story whose row (accepted or refused) says what the code writes of it today; IA-537: one
+    that says something else is written again (``AGAIN``)."""
     counts: Counter[str] = Counter()
     started = clock()
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
@@ -451,6 +509,7 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
         for gone in set(memo) - {int(r["fixture_id"]) for r in rows}:
             del memo[gone]
             _FAR.pop(gone, None)
+            _TOLD.pop(gone, None)
     for r in rows:
         fixture_id, packet = int(r["fixture_id"]), int(r["packet_id"] or 0)
         if memo is not None and memo.get(fixture_id) == packet:
@@ -464,17 +523,25 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
             with conn.transaction():
                 inp = job.build_input(conn, fixture_id, at=at, brief=True)
                 if not isinstance(inp, str):
-                    with conn.cursor() as cur:
-                        cur.execute(WRITTEN_SQL, (fixture_id, STORED_AS, inp.story_hash))
-                        if cur.fetchone() is None:
-                            # IA-532: a story with nothing to check has no chronicle, and its row says why (once for each story)
-                            verdict = told(inp) if inp.insufficient is None else job.Verdict(
-                                None, [job.Problem("story", "", f"insufficient: {inp.insufficient}")], [], [])
-                            job._store(conn, replace(inp, version=STORED_AS, news=(), translate=False), at=at,
-                                       status="ok" if verdict.ok else "rejected", verdict=verdict, provider=None, model=MODEL,
-                                       attempts=1, usage=[], cost=Decimal(0), error=None,
+                    with conn.cursor(row_factory=dict_row) as cur:
+                        cur.execute(SHOWN_SQL, (fixture_id, STORED_AS, inp.story_hash))
+                        last = cur.fetchone()
+                    if last is None or memo is None or inp.story_hash not in _TOLD.get(fixture_id, ()):
+                        # IA-532: a story with nothing to check has no chronicle, and its row says why (once for each story)
+                        verdict = told(inp) if inp.insufficient is None else job.Verdict(
+                            None, [job.Problem("story", "", f"insufficient: {inp.insufficient}")], [], [])
+                        state = due(last, verdict)
+                        stored = replace(inp, version=STORED_AS, news=(), translate=False)
+                        if state == "first":
+                            job._store(conn, stored, at=at, status="ok" if verdict.ok else "rejected", verdict=verdict, provider=None,
+                                       model=MODEL, attempts=1, usage=[], cost=Decimal(0), error=None,
                                        problems=verdict.problems if not verdict.ok else verdict.dropped)
                             counts["basic" if verdict.ok else "basic_refused" if inp.insufficient is None else "insufficient"] += 1
+                        elif state is not None and last is not None:  # IA-537: its row says something else than the code does today
+                            _again(conn, stored, last, verdict, at=at)
+                            counts[f"basic_{state}"] += 1
+                        if memo is not None:
+                            _TOLD.setdefault(fixture_id, set()).add(inp.story_hash)
         except Exception as exc:  # one match must never stop the others
             counts["errors"] += 1
             log.error("user_narrative.basic_failed", fixture_id=fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])
