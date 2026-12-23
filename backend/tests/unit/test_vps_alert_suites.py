@@ -57,7 +57,7 @@ EXPECTED = {
     ),
     "test_diag_shell.sh": (
         "predigol-diag-shell: the forced command of the diagnostic account (SEG-025)",
-        479,
+        532,
     ),
     "test_diag_snapshot.sh": (
         "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 126 when root runs it, with the real groups",

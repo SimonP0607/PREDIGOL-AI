@@ -313,7 +313,7 @@ def folder_from(body: IO[bytes]) -> Iterator[Path]:
         with open(new, "wb") as fh:
             while chunk := body.read(1 << 16):
                 if size == 0 and chunk[:2] != b"\x1f\x8b":
-                    raise RefusedError("the folder must be a tar.gz: tar -cz FILES | ssh ...")
+                    raise RefusedError("the folder must be a tar.gz: tar -cz FILES | ssh ... (in PowerShell, inside cmd /c: its own pipe changes the bytes)")
                 size += len(chunk)
                 if size > MAX_FOLDER:
                     raise RefusedError(f"the folder is over {MAX_FOLDER >> 20} MB")

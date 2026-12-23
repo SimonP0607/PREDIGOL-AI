@@ -465,6 +465,7 @@ ssh predigol-diag status                                   contenedores, reinici
 ssh predigol-diag deploys                                  el despliegue que corre ahora y los últimos
 ssh predigol-diag logs api --since 90m --grep ERROR        el registro de un servicio, saneado
 ssh predigol-diag 'db "SELECT count(*) FROM core.fixtures"'   una consulta de lectura
+ssh predigol-diag db < consulta.sql                        la misma orden con la consulta en un fichero, en las líneas que haga falta
 tar -cz FICHEROS | ssh predigol-diag measure run - medir.py   un guion propio, al lado de producción (abajo)
 ssh predigol-diag help                                     todo lo que se le puede pedir
 ```
@@ -478,6 +479,8 @@ ssh predigol-diag help                                     todo lo que se le pue
   su fichero si cambia algo. Después, `predigolctl diag verify`: una línea PASS o FAIL por promesa.
 * **Cerrarla:** `predigolctl diag off`. En el acto dejan de valer su llave y su usuario de la base, y se cortan sus sesiones y sus mediciones. No borra nada más.
 * **Tras un despliegue** que cambie `predigol-diag-shell`, `diag-sanitize` o `diag-measure`, `predigolctl diag on` (sin fichero) pone la copia nueva; `verify` avisa si falta.
+* **Desde PowerShell,** todo lo que lleve `<` o `|` va dentro de `cmd /c`: su propia tubería cambia los bytes y una carpeta llega rota.
+  `cmd /c "ssh predigol-diag db < consulta.sql"`, `cmd /c "tar -cz src medir.py | ssh predigol-diag measure run - medir.py"`.
 * `psql` tiene que estar en el servidor: `apt-get install postgresql-client-16`.
 
 **Mediciones (`measure`, SEG-033).** Un guion de una sesión corre en un contenedor propio, no dentro de la API. Tiene la imagen de producción, un núcleo, 1,5 GB de memoria

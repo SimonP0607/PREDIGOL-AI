@@ -61,14 +61,14 @@ run() {  # command [stdin file]
   SSH_ORIGINAL_COMMAND="$1" SSH_CONNECTION="10.73.64.2 50000 10.73.64.1 22" "$T/diag-shell" < "${2:-/dev/null}" > "$T/out" 2> "$T/err" || RC=$?
   OUT=$(< "$T/out"); ERR=$(< "$T/err"); JOURNAL=$(< "$T/journal")
 }
-rejected() {  # command reason|any what
-  run "$1"
+rejected() {  # command reason|any what [stdin file]
+  run "$1" "${4:-}"
   eq "$RC" 2 "$3: refused (exit 2)"
   if [[ "$2" == any ]]; then has "$JOURNAL" "REJECTED reason=" "$3: the journal says REJECTED"
   else has "$JOURNAL" "REJECTED reason=$2" "$3: the journal says REJECTED reason=$2"; fi
 }
-usage_err() {  # command what
-  run "$1"
+usage_err() {  # command what [stdin file]
+  run "$1" "${3:-}"
   eq "$RC" 64 "$2: usage error (exit 64)"
   lacks "$JOURNAL" "REJECTED" "$2: a mistake in the arguments is not an alert"
   has "$JOURNAL" "USAGE" "$2: but it is logged"
@@ -199,6 +199,32 @@ rejected "db select $(printf 'a%.0s' $(seq 1 4100))" sql_too_long "a statement o
 usage_err "db" "db without a statement"
 usage_err 'db ""' "db with an empty statement"
 usage_err 'db ;' "db with only a semicolon"
+# the statement in a file, on stdin: the same rules, and nothing that was cut or that is not text
+q=$T/question.sql
+printf -- '-- how many; by day\n\n  -- and by league\nselect day, count(*)\n\tfrom core.fixtures -- the matches\n where league = 39\n group by 1;\n' > "$q"
+run db "$q"
+eq "$RC" 0 "db < file: exit 0"; has "$OUT" "fake-psql-ok" "db < file: the output of psql"
+has "$(< "$T/psql.argv")" $'-c\nselect day, count(*)\n\tfrom core.fixtures -- the matches\n where league = 39\n group by 1' "db < file: every line reaches psql, as one argument, without the comment it began with nor its last ;"
+eq "$(tail -n 1 "$T/psql.argv")" " group by 1" "db < file: and nothing after it"
+has "$JOURNAL" "sql=select day, count(*)  from core.fixtures -- the matches  where league = 39" "db < file: the journal has it on one line"; eq "$(wc -l < "$T/journal")" 1 "db < file: and only one"
+printf '\xef\xbb\xbfselect 1,\r\n 2\r\n' > "$q"; run db "$q"
+eq "$RC" 0 "db < file as Windows writes it (a mark at the start, two characters for each end of line): exit 0"; has "$(< "$T/psql.argv")" $'-c\nselect 1,\n 2' "db < file as Windows writes it: psql gets neither"
+printf 'select 2' > "$q"; run 'db select 1' "$q"; has "$(< "$T/psql.argv")" $'-c\nselect 1' "db with a statement in the command and another on stdin: the one of the command"; lacks "$(< "$T/psql.argv")" "select 2" "db: and the other is not even read"
+for q1 in $'select 1;\nselect 2' $'select 1;\ndrop table x;' $'-- one\n; select 1'; do printf '%s\n' "$q1" > "$q"; rejected db sql_several_statements "db < file, two statements: ${q1//$'\n'/ }" "$q"; done
+for q1 in $'delete\nfrom core.fixtures' $'-- select\ndelete from x' $'/* x */\nselect 1' '-- select 1' $'begin\n'; do printf '%s\n' "$q1" > "$q"; rejected db sql_not_a_read "db < file, not a read: ${q1//$'\n'/ }" "$q"; done
+has "$JOURNAL" "cmd=db begin" "db < file refused: the journal has what it said"
+for q1 in $'select 1\n\\gexec' $'\\! id' $'select 1\n\\copy x to program y'; do printf '%s\n' "$q1" > "$q"; rejected db sql_backslash "db < file, an order of psql: ${q1//$'\n'/ }" "$q"; done
+{ printf 'select a from x where b = 1'; printf ' %.0s' $(seq 1 3990); printf '\n and c = 2\n'; } > "$q"; rejected db sql_too_long "db < file, over 4000 characters" "$q"
+eq "$([[ -e "$T/psql.argv" ]] && echo asked)" "" "db < file, over 4000 characters: its beginning is not asked either"
+printf 'select 1' | iconv -t UTF-16 > "$q"; usage_err db "db < file in UTF-16" "$q"; has "$ERR" "in UTF-8" "db < file in UTF-16: it says what is wrong"
+printf 'select 1\0' > "$q"; usage_err db "db < file with a zero" "$q"
+printf 'select 1\x1b[2J' > "$q"; usage_err db "db < file with an order for the terminal" "$q"
+printf ' \n\t\n' > "$q"; usage_err db "db < file, empty" "$q"
+sed 's/^SQL_SECS=.*/SQL_SECS=1/' "$T/diag-shell" > "$T/diag-shell.slow"; chmod +x "$T/diag-shell.slow"; rm -f "$T/psql.argv"; RC=0
+{ printf 'select 1'; sleep 3; printf ' where false'; } | SSH_ORIGINAL_COMMAND=db SSH_CONNECTION="10.73.64.2 1 10.73.64.1 22" "$T/diag-shell.slow" > "$T/out" 2> "$T/err" || RC=$?
+eq "$RC" 64 "db < half a file: usage error"; has "$(< "$T/err")" "did not finish arriving" "db < half a file: it says so"; eq "$([[ -e "$T/psql.argv" ]] && echo asked)" "" "db < half a file: the half that came is not asked"
+if [[ -n $(find "$T/tmp" -mindepth 1 -print -quit) ]]; then no "db < file: temporary files are left behind"; else ok "db < file: no temporary file is left behind"; fi
+
 touch "$T/psql.fail"; run 'db "select * from auth.users"'
 eq "$RC" 1 "db: psql's failure is the exit status"; has "$OUT" "permission denied for table users" "db: and its error text is shown (so a denied table is visible)"; rm -f "$T/psql.fail"
 echo 5000 > "$T/psql.lines"; run 'db "select 1"'
