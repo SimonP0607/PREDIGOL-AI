@@ -29,18 +29,23 @@ pytestmark = pytest.mark.skipif(not tools_present(), reason="bash, jq, flock and
 
 DOCKER = r'''#!@python@ -I
 """Docker as lab.sh meets it: the gate leaves its socket in the folder it was given."""
-import json, os, pathlib, socket, sys
+import json, os, pathlib, socket, sys, time
 home = pathlib.Path("@home@")
 args = sys.argv[1:]
 with open(home / "calls", "a") as fh: fh.write(json.dumps(args) + "\n")
 if "run" in args and "lab-gate" in args:
-    if (home / "no.start").exists(): sys.exit(1)
-    if not (home / "mute").exists():
+    if (home / "no.start").exists(): print("no hay sitio: por esto", file=sys.stderr); sys.exit(1)
+    if not (home / "mute").exists() and not (home / "dies").exists():
         os.chdir(args[args.index("--volume") + 1].split(":")[0]); socket.socket(socket.AF_UNIX).bind("claude.sock")
     (home / "key").write_text(os.environ.get("FBI_AI_KEY_ANTHROPIC_LAB", "") if "FBI_AI_KEY_ANTHROPIC_LAB" in args else "ninguna")
 elif "psql" in args: print("12 llamadas, 0.43 USD")
-elif args[0] == "ps": print("0123456789ab")
-elif args[0] == "logs": print("Traceback: por esto")
+elif args[0] == "ps":
+    if (home / "busy").exists(): print("0123456789ab")
+elif args[0] == "kill":
+    if not (home / "slow").exists(): (home / "busy").unlink()
+elif args[0] == "logs":
+    print("Traceback: por esto", flush=True)
+    if not (home / "dies").exists(): time.sleep(60)
 '''
 Order = Callable[..., tuple[int, str, str]]
 
@@ -54,7 +59,7 @@ def sb(tmp_path: Path) -> Sandbox:
         (box.stubs / name).chmod(0o755)
     (tmp_path / "app.env").write_text(f"FBI_AI_KEY_ANTHROPIC_LAB={KEY}\n")
     box.set_env(PREDIGOL_DATA=str(box.data), PREDIGOL_ALERT_BOT_TOKEN="1:x", PREDIGOL_ALERT_CHAT_ID="1", POSTGRES_WORKER_PASSWORD=PASSWORD)
-    box.extra_env.update(LAB_UID=str(os.getuid()), LAB_GID=str(os.getgid()), LAB_READY="1")
+    box.extra_env.update(LAB_UID=str(os.getuid()), LAB_GID=str(os.getgid()), LAB_READY="1", LAB_LAST="2")
     return box
 
 
@@ -102,12 +107,16 @@ def test_it_opens_for_so_much_and_for_so_long_and_the_owner_knows(sb: Sandbox, l
     assert f"agent = '{lab_gate.AGENT}' AND at >= '{opening['at']}'" in " ".join(asked) and "SET default_transaction_read_only = on" in asked
     code, said, _ = lab("open", "--usd", "20", "--why", WHY)
     assert code == 1 and "Ya está abierto" in said and len(_book(sb)) == 1, "what was allowed does not change without a new line that says so"
+    (_home(sb) / "busy").touch()
     code, said, _ = lab("close")
     assert code == 0 and said == "Cerrado: 12 llamadas, 0.43 USD\n" and _told(sb)[1].endswith("laboratorio cerrado: 12 llamadas, 0.43 USD")
     [ended] = _calls(sb, "kill")
     assert ended == ["kill", "--signal", "TERM", "0123456789ab"], "the gate that was open writes its last call and goes"
     assert lab("close")[0] == 1 and lab("status")[1].startswith("Cerrado") and [b["order"] for b in _book(sb)] == ["open", "close"]
+    for name in ("busy", "slow"):
+        (_home(sb) / name).touch()
     assert lab("open", "--usd", "1", "--why", WHY)[0] == 0
+    assert lab("close")[1] == "Cerrado: 12 llamadas, 0.43 USD, y una llamada que no ha acabado\n"
     assert datetime.fromisoformat(str(_book(sb)[2]["until"])) - datetime.fromisoformat(str(_book(sb)[2]["at"])) == timedelta(hours=24)
 
 
@@ -150,10 +159,11 @@ def test_the_gate_of_a_measurement_has_the_key_and_what_is_left(sb: Sandbox, lab
     assert "el laboratorio está cerrado" in _gate(lab, other)[1] and lab("status")[1].startswith("Cerrado"), "its time is over"
 
 
-@pytest.mark.parametrize("trouble", ["no.start", "mute"])
+@pytest.mark.parametrize("trouble", ["no.start", "mute", "dies"])
 def test_a_gate_that_does_not_open_leaves_nothing_behind(sb: Sandbox, lab: Order, tmp_path: Path, trouble: str) -> None:
     lab("open", "--usd", "3", "--why", WHY)
     (_home(sb) / trouble).touch()
+    sb.extra_env["LAB_READY"] = "2" if trouble == "mute" else "600"  # one that has died is not waited for
     code, said, why = _gate(lab, tmp_path / "gates" / JOB)
     assert code == 1 and said == "la puerta del laboratorio no se abrió (lo dice el diario del servidor)\n" and "por esto" in why
     assert _calls(sb, "rm") == [["rm", "--force", f"predigol-lab-gate-{JOB}"]]

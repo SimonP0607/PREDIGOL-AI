@@ -513,7 +513,7 @@ def how_it_is(job: str, note: dict[str, Any], state: dict[str, Any] | None) -> s
     took = ""
     with contextlib.suppress(KeyError, ValueError):
         took = f" in {int((datetime.fromisoformat(note['ended']) - since).total_seconds())} s"
-    lab = f", {note['lab'].get('calls')} calls to Claude, {note['lab'].get('usd')} USD" if note.get("lab") else ""
+    lab = f"; Claude: calls {note['lab'].get('calls')}, USD {note['lab'].get('usd')}" if note.get("lab") else ""
     return f"ended with {note.get('code', '?')}{why}{took}{lab}"
 
 

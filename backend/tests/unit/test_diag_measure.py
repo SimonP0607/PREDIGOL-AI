@@ -433,7 +433,7 @@ def test_with_the_lab_it_asks_claude_and_says_what_it_cost(ask: Ask, server: Pat
     code, out, err = ask("run", "--lab", "--minutes", "60", "-", "x.py", "b", "30", folder=tgz(x="1"))
     assert code == 0 and out.splitlines()[:4] == ["first", "x.py", "b", "30"], (out, err)
     job = err.removeprefix("measure: ").split()[0]
-    assert err.rstrip().endswith("12 calls to Claude, 0.4312 USD") and "12 calls to Claude, 0.4312 USD" in ask("ps")[1]
+    assert err.rstrip().endswith("; Claude: calls 12, USD 0.4312") and "; Claude: calls 12, USD 0.4312" in ask("ps")[1]
     gate = server / "measure" / "gates" / job
     assert (server / "docker" / "lab").read_text() == f"gate {job} {gate} 60\n"
     [order] = calls(server, "run")

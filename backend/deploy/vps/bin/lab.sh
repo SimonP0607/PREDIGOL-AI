@@ -22,6 +22,7 @@ GATE=predigol-lab-gate-          # and the measurement it answers to
 APP="${LAB_UID:-1000}"           # who the application is inside its containers
 MINE="${LAB_GID:-0}"
 READY="${LAB_READY:-40}"         # seconds that the gate may take to open
+LAST="${LAB_LAST:-90}"           # and that `close` waits for the last call
 
 usage() { sed -n '4,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 say() { printf '%s\n' "$*"; }
@@ -29,7 +30,8 @@ die() { say "$*"; exit 1; }
 last() { tail -n 1 "$BOOK" | jq -r "$1"; }
 is_open() { [[ -s "$BOOK" ]] && tail -n 1 "$BOOK" | jq -e --arg now "$(date -u +%FT%TZ)" '.order == "open" and .until > $now' > /dev/null; }
 colombia() { TZ=America/Bogota date -d "$1" '+%d-%m a las %H:%M'; }
-spent() { psql_q "SELECT count(*) || ' llamadas, ' || round(COALESCE(sum(cost_usd), 0), 2) || ' USD' FROM ai.usage WHERE agent = 'lab-gate' AND at >= '$1'" || echo "no se pudo leer lo gastado"; }
+spent() { psql_q "SELECT count(*) || CASE count(*) WHEN 1 THEN ' llamada, ' ELSE ' llamadas, ' END || round(COALESCE(sum(cost_usd), 0), 2) || ' USD' FROM ai.usage WHERE agent = 'lab-gate' AND at >= '$1'" || echo "no se pudo leer lo gastado"; }
+gates() { docker ps --quiet --filter "name=^$GATE"; }
 
 cmd_open() {
   local usd="" hours=24 why="" until
@@ -49,13 +51,18 @@ cmd_open() {
   say "Abierto hasta el $(colombia "$until") (hora de Colombia) y hasta $usd USD. Se usa con: ssh predigol-diag measure run --lab ..."
 }
 cmd_close() {
-  local since told
+  local since told left=""
   is_open || die "No está abierto"
   since="$(last .at)"
   jq -nc --arg at "$(date -u +%FT%TZ)" '{order: "close", at: $at}' >> "$BOOK"
   # the calls that are on their way end, and are written: the gate goes by itself
-  docker ps --quiet --filter "name=^$GATE" | xargs -r docker kill --signal TERM > /dev/null 2>&1 || true
-  told="$(spent "$since")"
+  gates | xargs -r docker kill --signal TERM > /dev/null 2>&1 || true
+  for _ in $(seq "$LAST"); do
+    left="$(gates)"
+    [[ -n "$left" ]] || break
+    sleep 1
+  done
+  told="$(spent "$since")${left:+, y una llamada que no ha acabado}"
   notify "laboratorio cerrado: $told"
   say "Cerrado: $told"
 }
@@ -64,7 +71,7 @@ cmd_status() {
   say "Cerrado. Se abre con: lab open --usd N --why TEXTO"
 }
 cmd_gate() {  # job folder minutes
-  local job="$1" folder="$2" minutes="$3"
+  local job="$1" folder="$2" minutes="$3" heard following
   [[ "$job" =~ ^[a-z0-9][a-z0-9_-]{0,39}-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$ && "$folder" == /*/"$job" && "$minutes" =~ ^[1-9][0-9]{0,2}$ ]] || usage
   is_open || die "el laboratorio está cerrado. Lo abre: ssh predigol-switch \"lab open --usd 3 --why 'qué se prueba y para qué'\""
   mkdir -m 0771 "$folder"
@@ -72,12 +79,18 @@ cmd_gate() {  # job folder minutes
   # its value comes from app.env, through lib.sh, and never in an argument
   if COMPOSE_IGNORE_ORPHANS=1 compose --progress quiet --profile ops run --rm --detach --no-deps --name "$GATE$job" --volume "$folder:/gate" -e FBI_AI_KEY_ANTHROPIC_LAB --entrypoint timeout lab-gate \
     --kill-after=320 "$(( minutes * 60 + 120 ))" python -m fbi.ai.lab_gate --socket /gate/claude.sock --since "$(last .at)" --usd "$(last .usd)" < /dev/null > /dev/null; then
+    # a gate that dies takes its words with it (--rm): they are heard while it opens, and if they end before it does, it has died
+    heard="$(mktemp)"
+    docker logs --follow "$GATE$job" > "$heard" 2>&1 &
+    following=$!
     for _ in $(seq "$(( READY * 2 ))"); do
-      [[ ! -S "$folder/claude.sock" ]] || return 0
+      if [[ -S "$folder/claude.sock" ]]; then { kill "$following"; wait "$following"; } 2> /dev/null || true; rm -f "$heard"; return 0; fi
+      kill -0 "$following" 2> /dev/null || break
       sleep 0.5
     done
+    { kill "$following"; wait "$following"; } 2> /dev/null || true
+    tail -n 20 "$heard" >&2; rm -f "$heard"
   fi
-  docker logs "$GATE$job" >&2 || true
   docker rm --force "$GATE$job" > /dev/null 2>&1 || true
   die "la puerta del laboratorio no se abrió (lo dice el diario del servidor)"
 }
