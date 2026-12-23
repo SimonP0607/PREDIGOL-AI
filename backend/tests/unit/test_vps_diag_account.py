@@ -169,7 +169,7 @@ def test_the_pieces_say_the_same_of_each_other() -> None:
     assert 'SOCKET = os.environ.get("PREDIGOL_MEASURE_SOCKET", "/run/predigol-diag-measure/ask")' in measure and "ListenStream=/run/predigol-diag-measure/ask" in asking
     assert "SocketGroup=predigol-diag" in asking and "SocketMode=0660" in asking and "Accept=yes" in asking
     assert '"/var/lib/predigol-diag-measure"' in measure and "StateDirectory=predigol-diag-measure" in answering
-    assert constant(account, "MEASURED") == "/var/lib/predigol-diag-measure/results"
+    assert '--find "$R/var/lib/predigol-diag-measure/results"' in account
     assert f'PG_DIR = "{run}"' in measure and f'PGPASS = "{home}/pgpass"' in measure and "predigol_readonly@/fbi" in measure
     assert 'LABEL = "predigol.measure"' in measure and "--filter label=predigol.measure" in account
     assert 'SANITIZE = os.environ.get("PREDIGOL_DIAG_SANITIZE", "/usr/local/bin/predigol-diag-sanitize")' in measure

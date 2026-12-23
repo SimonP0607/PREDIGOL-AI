@@ -29,7 +29,6 @@ R="${DIAG_ROOT:-}"                      # tests: a folder in the place of /
 HOME_DIR=/var/lib/predigol-diag
 PGPASS="$HOME_DIR/pgpass"
 SOCKET_DIR=/run/predigol-diag
-MEASURED=/var/lib/predigol-diag-measure/results
 KEYS=/etc/ssh/predigol-diag.keys
 DROPIN=/etc/ssh/sshd_config.d/60-predigol-diag.conf
 PROGRAMS=(predigol-diag-shell:predigol-diag-shell diag-sanitize:predigol-diag-sanitize diag-pg-proxy.sh:predigol-diag-pg-proxy diag-measure:predigol-diag-measure)
@@ -257,7 +256,7 @@ cmd_verify() {
   folder="$(mktemp -d)"; printf '%s\n' "$PROBE" > "$folder/probe.py"
   out="$(tar -C "$folder" -cz probe.py | shell_says "measure run - probe.py" || true)"; rm -rf "$folder"
   while IFS= read -r promise; do check "a script of its own: $promise" 'grep -qxF "$promise" <<< "$out"'; done < <(sed -n 's/^    "\(it [^"]*\)": .*/\1/p' <<< "$PROBE")
-  check "nothing it can read holds a secret of the server" '"$HERE/diag-sanitize" --find "$R$HOME_DIR/snapshots" > /dev/null && "$HERE/diag-sanitize" --find "$R$MEASURED" > /dev/null'
+  check "nothing it can read holds a secret of the server" '"$HERE/diag-sanitize" --find "$R$HOME_DIR/snapshots" > /dev/null && "$HERE/diag-sanitize" --find "$R/var/lib/predigol-diag-measure/results" > /dev/null'
   if (( fails == 0 )); then echo "RESULT: all passed"; return 0; fi
   echo "RESULT: $fails FAILED"; return 1
 }
