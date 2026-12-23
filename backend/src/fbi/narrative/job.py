@@ -82,6 +82,7 @@ switching it on); ``on`` - readers see it.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -176,21 +177,14 @@ WRITTEN: Final = ("ok", "rejected", "invalid_output", "failed")
 
 # ── what the model returns ────────────────────────────────────────────────────────────────────────────────────────────
 
-EXTRA_KEYS: Final = "IA-532"
-"""IA-532 (14 days of readers' chronicles to 23-dic-2026): 11 of 2.138 answers were refused whole, after three attempts, for a key the
-contract does not have - «news.0.claim_es», «en.en_placeholder», «news.2.headline_en_check» - beside everything it asks for. A key nobody
-reads is dropped and the answer is judged by what it has: every sentence and every translation is still checked one by one, and what the
-contract asks for and is missing still makes the answer invalid."""
-
-
 class SentenceOut(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
+    model_config = ConfigDict(extra="forbid")
     text: str
     refs: list[str]
 
 
 class LanguageOut(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
+    model_config = ConfigDict(extra="forbid")
     summary: list[SentenceOut]
     home: list[SentenceOut]
     away: list[SentenceOut]
@@ -199,7 +193,7 @@ class LanguageOut(BaseModel):
 
 
 class NewsOut(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
+    model_config = ConfigDict(extra="forbid")
     id: int
     headline_es: str | None = None
     headline_en: str | None = None
@@ -207,10 +201,41 @@ class NewsOut(BaseModel):
 
 
 class NarrativeOut(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
+    model_config = ConfigDict(extra="forbid")
     es: LanguageOut
     en: LanguageOut
     news: list[NewsOut] = []
+
+
+EXTRA_KEYS: Final = "IA-532"
+"""IA-532 (14 days of readers' chronicles to 23-dic-2026): 11 of 2.138 calls ended with no chronicle after three answers, each refused whole
+for a key the contract does not have - «news.0.claim_es», «en.en_placeholder», «news.2.headline_en_check», the answer's own «es» again inside
+«en» - beside everything it asks for. The first such answer is still asked again, told its shape (IA-314: what is misplaced may be what is
+missing). When the answer to that comes with a key too many as well, and nothing else is wrong with its shape, the keys nobody reads are
+dropped and the answer is judged by what it has (``without_extra_keys``): every sentence and every translation is checked one by one, as
+always; an answer that lacks what the contract asks for is still invalid."""
+
+
+def without_extra_keys[OutT: BaseModel](model: type[OutT], data: Any, exc: ValidationError) -> OutT | None:
+    """IA-532 (``EXTRA_KEYS``): the answer without the keys its contract does not have, when those are all that is wrong with its shape;
+    None otherwise. Pure: ``data`` is not touched."""
+    errors = exc.errors()
+    if not errors or any(e["type"] != "extra_forbidden" for e in errors):
+        return None
+    clean = copy.deepcopy(data)
+    for e in sorted(errors, key=lambda e: len(e["loc"]), reverse=True):  # the deepest first: a key inside a key that goes too
+        node: Any = clean
+        *path, last = e["loc"]
+        try:
+            for key in path:
+                node = node[key]
+            del node[last]
+        except (KeyError, IndexError, TypeError):
+            continue  # already gone with the key that held it
+    try:
+        return model.model_validate(clean)
+    except ValidationError:
+        return None
 
 
 def _sentence_schema() -> dict[str, Any]:
@@ -8886,7 +8911,14 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
                 continue
             break
         try:
-            parsed = spec.model.model_validate(call.result.data)
+            try:
+                parsed = spec.model.model_validate(call.result.data)
+            except ValidationError as shape:
+                # IA-532: asked again for its shape already, and all that is wrong with this answer is a key nobody reads
+                kept = without_extra_keys(spec.model, call.result.data, shape) if shape_retry == 1 or not spec.retry_invalid else None
+                if kept is None:
+                    raise
+                parsed = kept
             if spec.normalize is not None:
                 parsed = spec.normalize(parsed)
             parsed = fact_names(parsed, inp)  # IA-474

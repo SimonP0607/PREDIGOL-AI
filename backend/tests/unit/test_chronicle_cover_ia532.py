@@ -92,19 +92,26 @@ def test_a_whole_story_s_basic_chronicle_is_not_brief() -> None:
 def test_an_answer_with_a_key_nobody_reads_is_the_answer_without_it() -> None:
     data = good()
     data["en"]["en_placeholder"] = []
+    data["en"]["es"] = copy.deepcopy(data["es"])
+    data["en"]["es"]["note"] = "a key inside a key that goes too"
     data["news"][0]["claim_es"] = "Lisandro Martínez es baja."
     data["news"][1]["headline_en_check"] = True
     data["es"]["home"][0]["note"] = "x"
-    out = un.NarrativeOut.model_validate(data)
-    assert out.model_dump() == un.NarrativeOut.model_validate(good()).model_dump()
+    with pytest.raises(ValidationError) as refused:
+        un.NarrativeOut.model_validate(data)
+    before = copy.deepcopy(data)
+    out = un.without_extra_keys(un.NarrativeOut, data, refused.value)
+    assert out is not None and out.model_dump() == un.NarrativeOut.model_validate(good()).model_dump() and data == before
     assert un.validate(out, inp()).ok
 
 
 def test_what_the_contract_asks_for_is_still_asked() -> None:
     data = good()
+    data["en"]["en_placeholder"] = []
     del data["en"]["home"]
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as refused:
         un.NarrativeOut.model_validate(data)
+    assert un.without_extra_keys(un.NarrativeOut, data, refused.value) is None, "a key missing is not a key too many"
 
 
 # ── the coverage ─────────────────────────────────────────────────────────────────────────────────────────────────────

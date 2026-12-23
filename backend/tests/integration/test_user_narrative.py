@@ -479,7 +479,7 @@ def test_a_chronicle_lost_to_its_shape_is_tried_once_more_at_its_next_turn_ia322
     fid, _, ids = match(db, world, seed, ko=AT + timedelta(hours=20))
     good = answer(ids)
     wrong = copy.deepcopy(good)
-    wrong["en"]["es"] = copy.deepcopy(wrong["es"])
+    del wrong["en"]["home"]  # a paragraph the contract asks for (a key too many is dropped: IA-532)
     first = run(db, Model(wrong, wrong, wrong))
     assert first.counts["invalid_output"] == 1, first.counts
     assert run(db, Model()).counts["due"] == 0, "not before its next turn"
@@ -495,7 +495,7 @@ def test_an_input_lost_to_its_shape_twice_is_not_paid_for_again_ia322(
     """IA-322: once more, never a loop: an input whose two tries came back with a wrong shape is answered, like a refused one."""
     _, _, ids = match(db, world, seed, ko=AT + timedelta(hours=20))
     wrong = answer(ids)
-    wrong["en"]["es"] = copy.deepcopy(wrong["es"])
+    del wrong["en"]["home"]  # a paragraph the contract asks for (a key too many is dropped: IA-532)
     assert run(db, Model(wrong, wrong, wrong)).counts["invalid_output"] == 1
     turn = un.RECHECK_AFTER + timedelta(minutes=1)
     assert run(db, Model(wrong, wrong, wrong), later=turn).counts["invalid_output"] == 1
@@ -644,7 +644,8 @@ def test_a_v3_answer_with_the_news_inside_es_and_en_is_asked_once_more_ia314(
         db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
     """IA-314: the most common wrong shape of 6-dic-2026 - the news list inside es and en - is refused by the chronicle's own model (the
     output guard is in shadow for the readers' chronicle). It is asked once more with the shape it must have, and that call is one more:
-    two such answers in a row no longer lose the chronicle."""
+    two such answers in a row no longer lose the chronicle. IA-532: the second one is taken without the keys nobody reads - everything
+    the contract asks for is in it - and no third call is paid for."""
     fid, _, ids = match(db, world, seed)
     good = answer(ids)
     wrong = copy.deepcopy(good)
@@ -653,12 +654,12 @@ def test_a_v3_answer_with_the_news_inside_es_and_en_is_asked_once_more_ia314(
     model = Model(wrong, wrong, good)
     report = run(db, model)
     assert report.counts["ok"] == 1, report.counts
-    assert len(model.asked) == 3
+    assert len(model.asked) == 2
     assert "Extra inputs" in model.asked[1].user and "three keys at the top" in model.asked[1].user
     assert model.asked[0].system == un.SYSTEM, "the prompt is the readers' own; only the retry tells the shape"
     row = db.execute("SELECT status, attempts FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
                      (fid, un.VERSION)).fetchone()
-    assert row is not None and row[0] == "ok" and row[1] == 3
+    assert row is not None and row[0] == "ok" and row[1] == 2
 
 
 def test_a_v3_shape_refused_three_times_is_invalid_after_three_calls_ia314(
@@ -666,7 +667,7 @@ def test_a_v3_shape_refused_three_times_is_invalid_after_three_calls_ia314(
     """IA-314: the shape's retry is ONE call more, never a loop: three wrong shapes end as invalid_output after three calls."""
     _, _, ids = match(db, world, seed)
     wrong = answer(ids)
-    wrong["en"]["es"] = copy.deepcopy(wrong["es"])
+    del wrong["en"]["home"]  # a paragraph the contract asks for (a key too many is dropped: IA-532)
     model = Model(wrong, wrong, wrong)
     report = run(db, model)
     assert report.counts["invalid_output"] == 1 and len(model.asked) == 3, report.counts
