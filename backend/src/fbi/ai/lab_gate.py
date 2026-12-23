@@ -316,6 +316,8 @@ class _Caller(BaseHTTPRequestHandler):
             status, body = exc.status, exc.body()
             say(f"refused: {exc}"[:200])
         self.server.write_down()
+        if self.close_connection:
+            headers = headers | {"connection": "close"}  # said, or the caller's next question goes to a door that is closing
         self.send_response(status)
         for name, value in {**headers, "content-type": "application/json", "content-length": str(len(body))}.items():
             self.send_header(name, value)

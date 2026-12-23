@@ -292,6 +292,15 @@ def test_nobody_but_a_question_gets_in(world: World, door: Door) -> None:
     assert "anthropic-beta" not in world.sent[0].headers and world.sent[0].headers["x-api-key"] == KEY
 
 
+def test_a_connection_that_is_going_to_close_says_so(door: Door) -> None:
+    """The caller keeps its connection for the next question: not told, one in ten went to a door that was closing (the CI saw it once)."""
+    with httpx.Client(base_url="http://gate", transport=_client(door)) as http:
+        for refused in (http.post("/v1/models", json=PLAIN), http.post("/v1/messages", content=b"a" * (lab_gate.MAX_BODY + 1)), http.post("/v1/messages", content=iter([b"{}"]))):
+            assert refused.headers["connection"] == "close", refused
+        for _ in range(2):  # and this one stays
+            assert "connection" not in http.post("/v1/messages", json=PLAIN | {"tools": [WEB]}).headers
+
+
 def test_when_it_is_told_to_go_it_waits_for_the_call_on_its_way(world: World, gate: Gate, tmp_path: Path) -> None:
     door = Door(tmp_path / "claude.sock", gate)
     serving = threading.Thread(target=door.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
