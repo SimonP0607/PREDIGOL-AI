@@ -81,6 +81,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: []
           seeding: "4th v 7th and 5th v 6th, at the higher placed club (2025/26 edition, rule 3)"
         note: "Label as the provider used it in 2025/26. Legs, clubs and pairings are those of the 2025/26 edition; the 2026/27 one was not found. What decides a level match is not coded (see the gap)."
@@ -92,6 +94,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: []
           seeding: "2nd v the winner of 5th v 6th, 3rd v the winner of 4th v 7th, at the 2nd and the 3rd (2025/26 edition, rule 3)"
         note: "Label as the provider used it in 2025/26. Legs, clubs and pairings are those of the 2025/26 edition; the 2026/27 one was not found. What decides a level match is not coded (see the gap)."
@@ -103,6 +107,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: []
           seeding: "the two semi-final winners, on a neutral ground chosen by the League's Board (2025/26 edition, rule 2); the winner takes the runner-up's place of EFL reg. 10.1.3(a)"
         note: "Label as the provider used it in 2025/26. Weekend of 8-9 May 2027 (the League's AGM of June 2026). Legs, clubs and pairings are those of the 2025/26 edition; the 2026/27 one was not found. What decides a level match is not coded (see the gap)."

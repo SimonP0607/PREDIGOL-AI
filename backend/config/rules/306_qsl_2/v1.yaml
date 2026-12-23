@@ -66,6 +66,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
           level: [extra_time, penalties]
           seeding: "2nd of QSL 2 v 11th of the Stars League; the ground is not stated (art. 8 (c)-(d))"
         note: "Art. 8 (d): extra time of 30 minutes in two halves, then penalties. Labels expected: the provider lists only the regular season so far, and may file the match under the Stars League."

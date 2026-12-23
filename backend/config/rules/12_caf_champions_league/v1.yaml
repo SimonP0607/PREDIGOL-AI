@@ -69,6 +69,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [aggregate, away_goals, penalties]
           seeding: "draw between seeded and unseeded clubs (III.8), in levels of CAF's five-year club ranking; a non-ranked club drawn against a ranked one is at home in the first leg; the 3 best ranked are exempted, as fewer than 64 clubs entered (III.9; CAF, 06-08-2026)"
         note: "III.10-III.12: goals over the two legs, then away goals, then penalties right after the 90 minutes of the second leg: no extra time. 29 ties, 4-6 and 11-13 September 2026."
@@ -80,6 +82,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
           level: [aggregate, away_goals, penalties]
           seeding: "the 29 winners and the 3 exempted clubs, which are at home in the second leg; pairings fixed by the same draw (CAF, 06-08-2026); the 16 winners go to the group phase (III.13)"
         note: "III.11-III.12, under the heading of both rounds; no extra time. The French III.10 names only the first round where the English says the Preliminary Rounds. 16-18 and 23-25 October 2026."
@@ -126,6 +129,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [aggregate, away_goals, penalties]
           seeding: "group winners drawn against runners-up of other groups, who are at home in the first leg; the draw also gives the pairings of the semifinals and the final (III.18-III.20)"
         note: "III.21-III.23: no extra time. 26-28 February and 5-7 March 2027. Label expected, not yet used by the provider for this season."
@@ -137,6 +142,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
           level: [aggregate, away_goals, penalties]
           seeding: "pairings from the draw held for the quarterfinals (III.19); the regulations do not say who is at home first"
         note: "III.21-III.23: no extra time. 9-11 and 16-18 April 2027. Label expected."

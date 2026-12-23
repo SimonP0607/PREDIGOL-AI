@@ -30,7 +30,7 @@ tournaments:
         format: knockout
         rounds: ["1st Qualifying Round", "2nd Qualifying Round", "3rd Qualifying Round", "Play-offs"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "drawn seeded v unseeded on club coefficients (14.01); main path QR1-QR3, champions path QR3, then play-offs"}
+        knockout: {legs: 2, pairing: draw, level: [aggregate, extra_time, penalties], seeding: "drawn seeded v unseeded on club coefficients (14.01); main path QR1-QR3, champions path QR3, then play-offs"}
         note: "Articles 15.01 and 21.01. The provider's 'Play-offs' are the qualifying play-offs before the league phase."
       - key: league_phase
         name: League phase
@@ -61,14 +61,14 @@ tournaments:
         format: knockout
         rounds: ["Knockout Round Play-offs", "Round of 32", "Round of 16", "Quarter-finals", "Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "play-offs 9/10 v 23/24, 11/12 v 21/22, 13/14 v 19/20, 15/16 v 17/18; round of 16 v pairs 1/2 to 7/8; seeded side hosts the return leg (19.02-19.04)"}
+        knockout: {legs: 2, pairing: by_rank, home: higher_seed, level: [aggregate, extra_time, penalties], seeding: "play-offs 9/10 v 23/24, 11/12 v 21/22, 13/14 v 19/20, 15/16 v 17/18; round of 16 v pairs 1/2 to 7/8; seeded side hosts the return leg (19.02-19.04)"}
         note: "Articles 20.01, 20.03, 21.01. Labels expected, not yet used by the provider for season 2026."
       - key: final
         name: Final
         format: knockout
         rounds: ["Final"]
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "single match at a neutral, predetermined stadium"}
+        knockout: {legs: 1, home: neutral, level: [extra_time, penalties], seeding: "single match at a neutral, predetermined stadium"}
         note: "Article 22.01. Label expected, not yet used by the provider for season 2026."
 gaps:
   - topic: tiebreak

@@ -48,6 +48,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Two pots: amateur teams, with the clubs promoted to the 2. Bundesliga and its 15th (and 16th if it stayed up) of the season before; and the other Bundesliga and 2. Bundesliga teams. The amateur pot is drawn first and is at home; when one pot is empty the rest of the other meet each other."
         note: "32 ties. § 46 Nr. 2.1.1-2.1.2. Amateur teams are those below the 2. Bundesliga."
@@ -59,6 +61,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Two pots by the division of the current season: amateur teams, drawn first and at home, and Bundesliga and 2. Bundesliga; when one pot is empty the rest of the other meet each other, first drawn at home."
         note: "16 ties. § 46 Nr. 2.1.1-2.1.2."
@@ -70,6 +74,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "One pot; the first drawn is at home, but an amateur team is always at home against a licensed one."
         note: "8 ties. § 46 Nr. 2.1.1-2.1.2."
@@ -81,6 +86,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "One pot; the first drawn is at home, but an amateur team is always at home against a licensed one."
         note: "4 ties, 2-3 and 9-10 February 2027. § 46 Nr. 2.1.1-2.1.2."
@@ -92,6 +98,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "One pot; the first drawn is at home, but an amateur team is always at home against a licensed one."
         note: "§ 46 Nr. 2.1.1-2.1.2. Label expected, not yet used by the provider (20-21 April 2027)."
@@ -103,6 +110,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at the venue fixed by DFB GmbH & Co. KG (§ 46 Nr. 2.1.1)."
         note: "§ 46 Nr. 2.3. Label expected, not yet used by the provider (29 May 2027, Berlin)."

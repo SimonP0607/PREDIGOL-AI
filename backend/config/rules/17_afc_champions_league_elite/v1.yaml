@@ -80,6 +80,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "pairings set by the AFC inside each region: clubs seeded by the AFC Club Competitions Ranking, the higher seed against the lowest one possible and at home; clubs of one association kept apart unless unavoidable (6.2.3, 7.1)"
         note: "Up to three rounds by regulation (7.1); this season one, four ties on 11 August 2026. Winners go to the League Stage; the clubs beaten enter the group stage of the AFC Champions League Two 2026/27 (7.3; Entry Regulations 3.4)."
@@ -112,6 +114,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "inside each region by League Stage place: 1st v 8th, 2nd v 7th, 3rd v 6th, 4th v 5th; the better placed at home in the second leg, in principle (9.2)"
         note: "10.1 and Manual 1.4: greater aggregate, then extra time and penalties in the second leg; no away-goals rule is stated. West 1-2 and 15-16 March 2027, East 9-10 and 16-17 March. Label expected, not yet used by the provider for season 2026."
@@ -123,6 +127,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "drawn, always West v East; of the clubs still in, the one of each region best placed in the League Stage is seeded, and those two are in opposite halves: they can meet only in the final (9.3)"
         note: "Finals: single matches at a centralised venue (9.1), 23 April to 1 May 2027. Label expected, not yet used by the provider for season 2026."
@@ -134,6 +139,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (9.4)"
         note: "Centralised venue (9.1). Label expected, not yet used by the provider for season 2026."
@@ -145,6 +151,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "winner SF1 v winner SF2 (9.5), centralised venue"
         note: "1 May 2027 in the AFC calendar. Label expected, not yet used by the provider for season 2026."

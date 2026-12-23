@@ -81,6 +81,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "pairings set by the AFC inside each region: clubs seeded by the AFC Club Competitions Ranking, the higher seed against the lowest one possible and at home; clubs of one association kept apart unless unavoidable (6.2.3, 7.1)"
         note: "Up to three rounds by regulation (7.1); this season one, nine ties (West 5, East 4) in August and September 2026. Winners go to the Group Stage, the clubs beaten are out (7.3)."
@@ -124,6 +126,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "fixed: West, by the group of the best runner-up: 2A v 1B and 1C v 1A, or 2B v 1C and 1A v 1B, or 2C v 1A and 1B v 1C (QF1, QF2); East 2E v 1D, 2D v 1E (QF3, QF4); the second named at home in the second leg, in principle (9.2)"
         note: "10.1 and Manual 1.4: greater aggregate, then extra time and penalties in the second leg; no away-goals rule is stated. This season 2A came through: QF1 2A v 1B, QF2 1C v 1A. 3, 11, 17 and 18 March 2027."
@@ -135,6 +139,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "fixed: winner QF1 v winner QF2 (West), winner QF3 v winner QF4 (East), the first named at home in the first leg, in principle (9.3)"
         note: "7-8 and 14-15 April 2027. Label expected, not yet used by the provider for season 2026."

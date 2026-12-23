@@ -47,21 +47,21 @@ tournaments:
         format: knockout
         rounds: ["Elimination Finals"]
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "3rd v 6th and 4th v 5th, hosted by the 3rd and the 4th"}
+        knockout: {legs: 1, pairing: by_rank, home: higher_seed, level: [extra_time, penalties], seeding: "3rd v 6th and 4th v 5th, hosted by the 3rd and the 4th"}
         note: "Label expected, not yet used by the provider for season 2026."
       - key: semi_finals
         name: Semi Finals
         format: knockout
         rounds: ["Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "1st v the lowest-ranked elimination final winner, 2nd v the highest-ranked; 1st and 2nd choose the leg they host; no away goals rule"}
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, extra_time, penalties], seeding: "1st v the lowest-ranked elimination final winner, 2nd v the highest-ranked; 1st and 2nd choose the leg they host; no away goals rule"}
         note: "Label expected, not yet used by the provider for season 2026."
       - key: grand_final
         name: Grand Final
         format: knockout
         rounds: ["Final"]
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "the higher-placed finalist is the home club"}
+        knockout: {legs: 1, home: higher_seed, level: [extra_time, penalties], seeding: "the higher-placed finalist is the home club"}
         note: "Label expected, not yet used by the provider for season 2026. The winner is the A-League Men Champion."
 gaps:
   - topic: tiebreak

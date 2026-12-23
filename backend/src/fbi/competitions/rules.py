@@ -219,6 +219,18 @@ class Knockout(_Model):
     """What decides a tie, in order (``aggregate`` = goals over the legs; ``points_over_legs`` = points of the legs, Colombia).
     Empty when the source read does not state it: nothing is assumed."""
     seeding: str | None = Field(default=None, max_length=400)
+    """What the regulation says of the draw and of the home side, in prose, with its article."""
+    pairing: Literal["by_rank", "draw", "bracket"] | None = None
+    """IA-528 (asked by UX for «Formato», 23-dic-2026): who meets whom, read from ``seeding``. ``by_rank``: by the places of a table or a ranking (1st v
+    8th; a round re-seeded by them; UEFA's pairs of places, whose draw only says which of the pair); ``draw``: a draw for this round, open or by pots
+    or regions; ``bracket``: fixed before it, by the path (winner A v winner B) or by the place in each group (1A v 2B). None: the text does not say,
+    or it is a final."""
+    home: Literal["higher_seed", "lower_division", "higher_division", "draw", "neutral", "fixed"] | None = None
+    """IA-528: who is at home - over two matches, in the SECOND. ``higher_seed``: the better placed, ranked or seeded; ``lower_division``: the club of
+    the lower division (between two of one, what the prose says); ``higher_division``: of the higher one, in the play-offs between two; ``draw``: the
+    draw says (the club drawn first, a number, the lots); ``neutral``: a ground neither club chooses, neutral or set by the organiser; ``fixed``: the
+    regulation or the bracket names which of the two. None: the text does not say, or says one thing for some rounds of the phase and another for
+    others (Argentina's play-offs: at the better placed, and the final where the league sets it)."""
 
 
 class Halved(_Model):

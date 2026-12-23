@@ -66,6 +66,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "The 19 winners of speeldag 5, the 11 clubs of division 1B and the 2 clubs promoted to 1A (art. B7.55, note 5), drawn on 24 June 2026 with the first five matchdays (art. B7.56)."
         note: "16 ties, 26-27 September 2026: the provider's label says 64, the round has 32 clubs. Art. B7.55: extra time first, then penalties."
@@ -77,6 +78,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "The 16 winners and the other 16 clubs of division 1A, which could not be drawn against each other (Pro League, 28 September 2026)."
         note: "16 ties, 16-18 October 2026. Art. B7.55."
@@ -99,6 +101,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Drawn on 6 December 2026 together with the semi-finals; the club drawn first is at home, whatever its division (art. B7.55)."
         note: "4 ties, 2-4 February 2027. Art. B7.55."
@@ -110,6 +114,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
           level: [aggregate, extra_time, penalties]
           seeding: "Drawn on 6 December 2026: winner of Charleroi v Genk against winner of Zulte Waregem v Union SG; winner of OH Leuven v SK Beveren against winner of La Louvière v Union Rochefortoise."
         note: "Art. B7.25: goals of the two matches, then two periods of 15 minutes in the second, then penalties; no away-goals rule is stated. 2-4 March and 20-22 April 2027. Label expected, not yet used by the provider."
@@ -121,6 +126,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at the King Baudouin Stadium unless the KBVB chooses another ground (art. B7.55)."
         note: "Played after the 1A championship and the 1B promotion play-offs; no date in the documents read. Label expected, not yet used by the provider."

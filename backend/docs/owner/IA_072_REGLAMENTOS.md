@@ -127,6 +127,26 @@ python -m scripts.ia_rules reconstruct --league 39 --season 2025 --phase season.
 4. Marcar la competición `coded` en `coverage.yaml`, pasar `scripts.ia_rules check`, la prueba de reconstrucción, y desplegar;
    después `load`.
 
+### Cómo se emparejan los cruces y quién juega en casa (IA-528, 23-dic-2026)
+
+Pedido por UX para la pestaña «Formato». Cada fase eliminatoria (`knockout`) puede llevar dos códigos cerrados junto a la prosa de `seeding`, de la que salen:
+
+| Campo | Valor | Qué dice |
+|---|---|---|
+| `pairing` | `by_rank` | Por el puesto en una tabla o en un ranking (1.º – 8.º), también si la ronda se vuelve a ordenar |
+| `pairing` | `draw` | Un sorteo para esa ronda, abierto o por bombos o zonas |
+| `pairing` | `bracket` | Fijado antes: por el camino (ganador A – ganador B) o por el puesto en cada grupo (1.º A – 2.º B) |
+| `home` | `higher_seed` | El mejor clasificado o cabeza de serie |
+| `home` | `lower_division` | El de la división inferior |
+| `home` | `higher_division` | El de la división superior (promociones entre dos divisiones) |
+| `home` | `draw` | Lo dice el sorteo |
+| `home` | `neutral` | Un campo que no elige ninguno: neutral o fijado por el organizador |
+| `home` | `fixed` | El reglamento o el cuadro dice cuál de los dos |
+
+- **A dos partidos, `home` es el de la vuelta.**
+- **Vacío** cuando el texto no lo dice, cuando dice una cosa para unas rondas de la fase y otra para otras (los playoffs de Argentina, con la final aparte) y, en `pairing`, en una final.
+- Leídas las 394 fases de los 104 reglamentos con eliminatorias, una por una: 288 con `pairing` y 277 con `home`. La prosa sigue mandando: un código sin texto detrás no pasa las pruebas.
+
 ## 6. Qué no cambia y cómo se revierte
 
 - No cambia ninguna pantalla, prompt, motor, umbral, pick ni probabilidad. `stakes-v5` sigue como está hasta AD-B02.

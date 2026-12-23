@@ -41,6 +41,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [penalties]
           seeding: "7th v 8th (winner 7th seed), 9th v 10th; the loser of 7-8 v the winner of 9-10 (winner 8th seed), at the better placed club (art. 18)"
       - key: liguilla
@@ -48,7 +50,7 @@ tournaments:
         format: knockout
         rounds: ["Apertura - Quarter-finals", "Apertura - Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla de Posición de Fase Final; semi-finals re-seeded"}
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla de Posición de Fase Final; semi-finals re-seeded"}
       - key: final
         name: Final
         format: knockout
@@ -73,7 +75,7 @@ tournaments:
         format: knockout
         rounds: ["Clausura - Quarter-finals", "Clausura - Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5; semi-finals re-seeded"}
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5; semi-finals re-seeded"}
       - key: final
         name: Final
         format: knockout

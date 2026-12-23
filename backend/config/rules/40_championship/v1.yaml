@@ -49,6 +49,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: []
           seeding: "5th v 8th and 6th v 7th, at the higher placed club (reg. 10.1.1 guidance)"
         note: "New from 2026/27; the provider does not list these rounds yet, the labels are the ones expected. How a level match is decided is left to the Board (reg. 10.1.4) and is not coded."
@@ -59,6 +61,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
           level: []
           seeding: "3rd v the lowest ranked quarter-final winner, 4th v the highest ranked (re-seeded; reg. 10.1.1 guidance)"
         note: "The provider does not list these rounds yet; the labels are the ones expected. Tie-deciding rules are left to the Board (reg. 10.1.4) and are not coded."

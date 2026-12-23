@@ -130,7 +130,7 @@ tournaments:
         rounds: ["Play-offs A/B"]
         teams: 8
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the four League A teams, seeded, drawn against the four League B runners-up, who are at home in the first leg (16.01 a, 16.02, 16.04)"}
+        knockout: {legs: 2, pairing: draw, home: higher_seed, level: [aggregate, extra_time, penalties], seeding: "the four League A teams, seeded, drawn against the four League B runners-up, who are at home in the first leg (16.01 a, 16.02, 16.04)"}
         note: "16.03, 18.01: no away-goals rule. The winners play in League A and the losers in League B in 2028/29 (19.03 c). 25 to 30 March 2027."
       - key: playoffs_bc
         name: League B/C play-offs
@@ -138,7 +138,7 @@ tournaments:
         rounds: ["Play-offs B/C"]
         teams: 8
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the four fourth-placed teams of League B, seeded, drawn against the four League C runners-up, who are at home in the first leg (16.01 b, 16.02, 16.04)"}
+        knockout: {legs: 2, pairing: draw, home: higher_seed, level: [aggregate, extra_time, penalties], seeding: "the four fourth-placed teams of League B, seeded, drawn against the four League C runners-up, who are at home in the first leg (16.01 b, 16.02, 16.04)"}
         note: "16.03, 18.01: no away-goals rule. The winners play in League B and the losers in League C in 2028/29 (19.03 d). 25 to 30 March 2027."
       - key: quarter_finals
         name: League A quarter-finals
@@ -146,7 +146,7 @@ tournaments:
         rounds: ["Quarter-finals - League A"]
         teams: 8
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "the four group winners, seeded, drawn against a runner-up of another group, who is at home in the first leg (17.02-17.03)"}
+        knockout: {legs: 2, pairing: draw, home: higher_seed, level: [aggregate, extra_time, penalties], seeding: "the four group winners, seeded, drawn against a runner-up of another group, who is at home in the first leg (17.02-17.03)"}
         note: "17.03, 18.01: no away-goals rule. 25 to 30 March 2027. The winners go to the finals; nobody leaves League A here (19.04 a-b)."
       - key: semi_finals
         name: Finals - semi-finals
@@ -154,7 +154,7 @@ tournaments:
         rounds: ["Semi-finals", "Semi-finals - League A"]
         teams: 4
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "drawn; at stadiums fixed by UEFA; a host that qualifies plays semi-final 1 as team A (17.04-17.06)"}
+        knockout: {legs: 1, pairing: draw, home: neutral, level: [extra_time, penalties], seeding: "drawn; at stadiums fixed by UEFA; a host that qualifies plays semi-final 1 as team A (17.04-17.06)"}
         note: "18.02. 9 and 10 June 2027 (Circular 58/2026). Labels expected, not yet used by the provider for season 2026 (its quarter-finals carry the suffix ' - League A')."
       - key: third_place
         name: Finals - third-place match

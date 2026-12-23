@@ -85,6 +85,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: higher_seed
           level: [points_over_legs]
           seeding: "art. 12: 1st of A v 2nd of B and 1st of B v 2nd of A; the 1st of each group is away in the first leg. Art. 13: level, goal difference, goals for and away goals over Fases I to III"
       - key: final
@@ -95,5 +97,6 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [points_over_legs]
           seeding: "art. 12: away in the first leg the club with more points over Fases I to III"

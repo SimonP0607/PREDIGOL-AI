@@ -91,6 +91,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: higher_seed
           level: [penalties]
           seeding: "Rule 5.1.2(ii): draw in each section; every group winner at home to the runner-up of another group of its section"
         note: "Rule 5.1.2(iv): no extra time. From the week of 7 December 2026; the last tie is on 5 January 2027."
@@ -102,6 +104,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Rule 5.1.3: unseeded draw in each of the two sections, the EFL placing the clubs in them; the club drawn first is at home"
         note: "Rule 5.1.3(iv): no extra time. Week of 11 January 2027."
@@ -113,6 +117,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Rule 5.1.4: unseeded draw in each of the two sections; the club drawn first is at home"
         note: "Rule 5.1.4(iv): no extra time. Label expected, not yet used by the provider (week of 15 February 2027)."
@@ -124,6 +130,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Rule 5.1.5: unseeded draw of the four, no longer by section; the club drawn first is at home"
         note: "Rule 5.1.5(iv): one leg, no extra time. Label expected, not yet used by the provider (week of 8 March 2027)."
@@ -135,6 +143,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at a neutral ground set by the EFL (rules 5.1.6, 6.5)"
         note: "Rule 5.1.6(iii): 30 minutes of extra time, then penalties. Label expected, not yet used by the provider (11 April 2027)."

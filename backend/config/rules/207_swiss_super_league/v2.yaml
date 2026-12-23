@@ -77,6 +77,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: draw
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "11th of the Super League v 2nd of the Challenge League; home order by lot (art. 8 (1)): drawn on 4 September 2026, the Challenge League club is at home in the first leg"
         note: "art. 8 (1)-(2): extra time is 2 x 15 minutes, in the second leg; the winner plays in the Super League next season. Licence required (art. 8 (3)); art. 10 says who plays when a club gives up its place. Between 31 May and 4 June 2027. Label as the provider used it in 2025/26 (2 matches, 18-21 May 2026)."

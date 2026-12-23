@@ -68,6 +68,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
           level: [aggregate, extra_time, penalties]
           seeding: "16th of the Bundesliga v 3rd of the 2. Bundesliga, played under the UEFA club competition rules for knockout ties (§ 3 Nr. 2)"
         note: "The provider labels these two matches 'Final'. The UEFA knockout rules are referred to, not reproduced: aggregate, then extra time and penalties as in the current UEFA rules."

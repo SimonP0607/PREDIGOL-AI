@@ -57,6 +57,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "The 40 clubs of J2 and J3 and the J1 clubs placed 17th to 20th, in groups 3 to 6 of a bracket fixed by the places of 2025; at the club of the lower division, or the lower placed of 2025 within one (art. 2 (3))."
         note: "22 ties, 2 and 9 September 2026: the provider's label says 128. Art. 6 (1): two periods of 15 minutes, then penalties."
@@ -68,6 +70,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "The 22 winners and the 10 J1 clubs placed 7th to 16th, by the same bracket and with the same home rule (art. 2 (3))."
         note: "16 ties, 29 September 2026: the provider's label says 64. Art. 6 (1)."
@@ -79,6 +83,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "The 16 winners, by the same bracket and with the same home rule (art. 2 (3))."
         note: "8 ties, 14 October 2026: the provider's label says 32. Art. 6 (1)."
@@ -90,6 +96,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "The 8 winners by the bracket, and the 3rd to 6th of the clubs in AFC competitions, who enter here and meet each other, 3rd v 6th and 4th v 5th, at the better placed one (art. 2 (3))."
         note: "6 ties, one per group, 3 and 28 October 2026: the provider's label says 16. Art. 6 (1). The six winners go to the Prime Round."
@@ -101,6 +108,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: fixed
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "Bracket drawn on 29 October 2026, once the 1st Round was over (art. 2 (4)); first leg at the club on the right of the bracket."
         note: "11 and 15 November 2026. Art. 7 (1)-(2): the club with more wins over the two matches (the points of the two legs say the same), then goal difference, 30 minutes of extra time after the second match, penalties. Lots end the list: they serve when the second match is only deemed played (J.League Rules art. 64)."
@@ -112,6 +121,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: fixed
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "By the bracket of 29 October 2026: Urawa v Machida and Kashiwa v Kashima, the first named at home in the first leg."
         note: "24 and 28 March 2027. Art. 7 (1)-(2), as in the quarter-finals."
@@ -123,6 +134,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "Neutral ground (art. 2 (4)): MUFG Stadium; the club on the left of the bracket counts as the home side."
         note: "8 May 2027. Art. 7 (3): two periods of 15 minutes, then penalties. Label expected, not yet used by the provider."

@@ -65,6 +65,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "16th of Ligue 1 v winner of the Ligue 2 play-offs (3rd-5th); first leg at the Ligue 2 club, return at the Ligue 1 club (art. 519 ter 2)"
         note: "The provider labelled these matches 'Final' in 2025/26 (v1); expected the same this season. Extra time is two periods of 15 minutes in the return leg."

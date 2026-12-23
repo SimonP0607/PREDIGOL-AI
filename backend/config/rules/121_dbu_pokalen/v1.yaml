@@ -48,6 +48,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "§ 5.3: the 56 clubs of the regional rounds, the 12 of the 3. division, the 12 of the 2. division, places 3-12 of the 1. division and places 11-12 of the Superliga; draw within geographical pools"
         note: "92 clubs, 46 ties (the schema's team count stops at 80): the provider's label says 128. § 5.6: two periods of 15 minutes, then penalties. 1 to 12 August 2026."
@@ -59,6 +60,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "§ 5.3: the 46 winners, places 1-2 of the 1. division and places 7-10 of the Superliga; draw in two geographical halves; Superliga clubs cannot meet"
         note: "26 ties: the provider's label says 64, the round has 52 clubs. § 5.6. 18 August to 3 September 2026."
@@ -81,6 +83,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "§ 5.3: draw of the 16 winners, with no conditions"
         note: "§ 5.6. 21 October to 3 November 2026."
@@ -92,6 +95,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "§ 5.3: draw of the 8 winners; a club that is not in the Superliga is at home in the first leg (§ 5.4)"
         note: "§ 5.3: home and away, decided under the rules of UEFA's club competitions (Champions League arts. 20.03 and 21.01: the goals of both legs, with no away-goals rule); level on points and goal difference after both, two periods of 15 minutes and penalties. 1 to 14 December 2026."
@@ -103,6 +108,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "§ 5.3: draw of the 4 winners; first leg as in the quarter-finals (§ 5.4). Drawn on 14 December 2026: Lyngby v FC Midtjylland and AGF v Brøndby"
         note: "§ 5.3, as in the quarter-finals. 14 February and 3-4 March 2027."
@@ -114,6 +121,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "§ 5.3: the two semi-final winners. Ground set by the Divisionsforeningen (§ 5.5): Parken first, then Brøndby Stadion and Esbjerg Stadion, so that no finalist plays at home if it can be avoided (27 October 2026)"
         note: "One match, § 5.6. On Ascension Day if possible (§ 5.5): 6 May 2027. Label expected, not yet used by the provider."

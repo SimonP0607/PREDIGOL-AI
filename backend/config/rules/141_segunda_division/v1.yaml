@@ -65,6 +65,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, better_league_position]
           seeding: "3rd v 6th and 4th v 5th, first leg at the lower placed (art. 14.B)"
         note: "Art. 14.B: after 30 minutes of extra time in the return leg the better regular-season position goes through; no penalties. Label as the provider used it in 2025/26. The play-off is played from 9 to 20 June 2027 (RFEF)."
@@ -76,6 +78,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [aggregate, extra_time, better_league_position]
           seeding: "the two winners, first leg at the lower placed; the winner is promoted (art. 14.B)"
         note: "Art. 14.B: after 30 minutes of extra time in the return leg the better regular-season position goes through; no penalties. Label as the provider used it in 2025/26."

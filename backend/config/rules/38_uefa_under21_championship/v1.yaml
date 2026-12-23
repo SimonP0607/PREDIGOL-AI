@@ -66,7 +66,7 @@ tournaments:
         rounds: ["Quarter-finals"]
         teams: 8
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "fixed: QF1 winner A v runner-up C, QF2 winner C v runner-up A, QF3 winner B v runner-up D, QF4 winner D v runner-up B (17.03)"}
+        knockout: {legs: 1, pairing: bracket, level: [extra_time, penalties], seeding: "fixed: QF1 winner A v runner-up C, QF2 winner C v runner-up A, QF3 winner B v runner-up D, QF4 winner D v runner-up B (17.03)"}
         note: "19.02. 26 and 27 June 2027. Label expected, not yet used by the provider for season 2027."
       - key: semi_finals
         name: Semi-finals
@@ -74,7 +74,7 @@ tournaments:
         rounds: ["Semi-finals"]
         teams: 4
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (17.04)"}
+        knockout: {legs: 1, pairing: bracket, level: [extra_time, penalties], seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (17.04)"}
         note: "19.02. 30 June 2027. Label expected, not yet used by the provider for season 2027."
       - key: final
         name: Final

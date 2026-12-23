@@ -67,7 +67,7 @@ tournaments:
         rounds: ["Preliminary Round"]
         teams: 12
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, away_goals, penalties], seeding: "the 12 lowest teams of the FIFA ranking: pot 1 (the six best of them) drawn against pot 2, the lower-ranked team at home in the first leg (CAF, 12-01-2026)"}
+        knockout: {legs: 2, pairing: draw, home: higher_seed, level: [aggregate, away_goals, penalties], seeding: "the 12 lowest teams of the FIFA ranking: pot 1 (the six best of them) drawn against pot 2, the lower-ranked team at home in the first leg (CAF, 12-01-2026)"}
         note: "Art. 15: aggregate, then away goals, then penalties; no extra time. The six winners join the 42 best-ranked teams in the groups. March 2026."
       - key: group_stage
         name: Group stage
