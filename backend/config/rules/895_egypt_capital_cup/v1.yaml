@@ -94,6 +94,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [penalties]
           seeding: "The two semi-final losers, that of the second semi-final as team A (art. 14.7), on neutral ground set by the competitions department (art. 14.5)."
         note: "Art. 16.2: penalties straight after 90 minutes, as in every knock-out match but the final. Label expected, not yet used by the provider."
@@ -105,6 +106,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, that of the first semi-final as team A (art. 14.6), on neutral ground set by the competitions department (art. 14.5)."
         note: "Art. 16.4: 30 minutes of extra time in two halves, then penalties, in the final only. Label expected, not yet used by the provider."

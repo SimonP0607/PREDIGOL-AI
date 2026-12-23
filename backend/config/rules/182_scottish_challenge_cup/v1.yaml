@@ -82,6 +82,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Reg. 4.15: 16 seeds (the 10 Championship clubs, by their 2025/26 places, and places 1-6 of the league phase) drawn against places 7-22; the club drawn first is at home, a seed and an unseeded club in turn"
         note: "Reg. 4.6: no extra time. 3 November 2026."
@@ -93,6 +95,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Reg. 4.16: unseeded draw; the club drawn first is at home"
         note: "Reg. 4.6: no extra time. 24 November 2026."
@@ -104,6 +108,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Reg. 4.17: unseeded draw; the club drawn first is at home"
         note: "Reg. 4.6: no extra time. 12 and 13 January 2027."
@@ -115,6 +121,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Reg. 4.18: unseeded draw, the club drawn first at home; already made (SPFL, 27 November 2026): Stenhousemuir or Hamilton v Airdrieonians or Partick Thistle, and Livingston or Dunfermline v Clydebank or Ayr United"
         note: "Reg. 4.6: no extra time. Label expected, not yet used by the provider (9-10 February 2027)."
@@ -126,6 +134,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at a neutral venue set by the SPFL Board or one the finalists agree (reg. 4.19)"
         note: "Reg. 4.6: 30 minutes of extra time, then penalties, in the final only. Label expected, not yet used by the provider (27-28 March or 3-4 April 2027)."

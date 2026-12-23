@@ -50,6 +50,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "Fixed by art. 2(2), with no draw: league champion v cup runner-up and cup winner v league runner-up (art. 2(3) when a club is in both). This edition: Galatasaray v Konyaspor and Trabzonspor v Fenerbahçe (TFF, 30 September 2026); the draw of 7 December only set the cities"
         note: "Art. 2(5): two periods of 15 minutes, then penalties. Neutral grounds (art. 2(1)): Adana on 4 January and İzmir on 5 January 2027."

@@ -47,7 +47,7 @@ tournaments:
         format: knockout
         rounds: ["1st Qualifying Round", "2nd Qualifying Round", "3rd Qualifying Round", "Play-offs"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "drawn seeded v unseeded on club coefficients (14.01); champions path QR1-QR3, league path QR2-QR3, then play-offs on both paths (13.02)"}
+        knockout: {legs: 2, pairing: draw, level: [aggregate, extra_time, penalties], seeding: "drawn seeded v unseeded on club coefficients (14.01); champions path QR1-QR3, league path QR2-QR3, then play-offs on both paths (13.02)"}
         note: "Articles 15.01 and 21.01-21.03: no away-goals rule. The provider's 'Play-offs' are the qualifying play-offs before the league phase. The clubs beaten go on in the Europa League or the Conference League (15.03)."
       - key: league_phase
         name: League phase
@@ -80,12 +80,12 @@ tournaments:
         format: knockout
         rounds: ["Knockout Round Play-offs", "Round of 32", "Round of 16", "Quarter-finals", "Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, extra_time, penalties], seeding: "play-offs 9/10 v 23/24, 11/12 v 21/22, 13/14 v 19/20, 15/16 v 17/18, places 9-16 at home in the return leg (19.02); round of 16: places 1-8 in pairs, at home in the return leg (19.03); quarter-finals: places 1-4, semi-finals: places 1-2 at home in the return leg, a place passing to the club that beats its holder (19.04)"}
+        knockout: {legs: 2, pairing: by_rank, home: higher_seed, level: [aggregate, extra_time, penalties], seeding: "play-offs 9/10 v 23/24, 11/12 v 21/22, 13/14 v 19/20, 15/16 v 17/18, places 9-16 at home in the return leg (19.02); round of 16: places 1-8 in pairs, at home in the return leg (19.03); quarter-finals: places 1-4, semi-finals: places 1-2 at home in the return leg, a place passing to the club that beats its holder (19.04)"}
         note: "Articles 20.01, 20.03, 21.01-21.03. Labels expected, not yet used by the provider for season 2026."
       - key: final
         name: Final
         format: knockout
         rounds: ["Final"]
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "single match at a neutral, predetermined stadium"}
+        knockout: {legs: 1, home: neutral, level: [extra_time, penalties], seeding: "single match at a neutral, predetermined stadium"}
         note: "Article 22.01. Label expected, not yet used by the provider for season 2026."

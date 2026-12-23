@@ -56,6 +56,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [better_league_position]
           seeding: "5th v 12th, 6th v 11th, 7th v 10th, 8th v 9th of the Tabla Acumulada, at the better placed club; 1st-4th go straight to the quarter-finals (art. 10 a)"
         note: "A draw sends the better placed club through: no extra time, no penalties (art. 10). The provider has no 2027 labels yet: these are the ones expected."
@@ -66,6 +68,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [points_over_legs, aggregate, better_league_position]
           seeding: "mirror rule: 1st v the lowest placed preliminary winner, 2nd v the second lowest, 3rd v the third lowest, 4th v the best placed; the better placed hosts the second leg (art. 10 b)"
         note: "Points over the two legs, then goal difference over them, then the better placed in the Tabla Acumulada; no away-goals rule, no extra time (art. 10). Label expected."
@@ -76,6 +80,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "re-seeded by the Tabla Acumulada: best v 4th best, 2nd v 3rd; the better placed hosts the second leg (art. 10 c)"
         note: "Penalties at the end of the second leg; no away-goals rule, no extra time (art. 10). Label expected."
@@ -86,6 +92,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "the two semi-final winners; the better placed in the Tabla Acumulada hosts the second leg (art. 10 d)"
         note: "Winner: Campeón Serie A (Libertadores Ecuador 1); loser: Vicecampeón (Libertadores Ecuador 3) (arts. 12-13). Places 3rd-12th of the final classification follow the Tabla Acumulada, whatever round was reached (art. 12). Label expected."

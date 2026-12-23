@@ -64,6 +64,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: []
           seeding: "at the ground of the higher placed club (FA NLS reg. 5.2); the pairings are not in the regulations read"
         note: "FA NLS reg. 5.2. Label as the provider used it in 2025/26 (2 matches, 28-29 April 2026). How a level match is decided is not in the regulations read."
@@ -75,6 +76,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: []
           seeding: "at the ground of the higher placed club (FA NLS reg. 5.2); the pairings are not in the regulations read"
         note: "FA NLS reg. 5.2. Label as the provider used it in 2025/26 (2 matches, 2 May 2026). How a level match is decided is not in the regulations read."
@@ -86,6 +88,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: []
           seeding: "the two semi-final winners, at the ground of the higher placed club; the winner is promoted to the National League (FA NLS reg. 5.2)"
         note: "FA NLS reg. 5.2. On the weekend of 8-9 May 2027. Label as the provider used it in 2025/26 (1 match, 9 May 2026). How a level match is decided is not in the regulations read."

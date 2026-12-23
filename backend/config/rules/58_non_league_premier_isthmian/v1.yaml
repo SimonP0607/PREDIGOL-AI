@@ -87,6 +87,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: []
           seeding: "4th v 7th and 5th v 6th, at the ground of the higher placed club (NLS reg. 5.2)"
         note: "NLS reg. 5.2; a round new in 2026/27. Label expected, not yet used by the provider: it files this round as 'Qualifying Round' in the National League North and South and as 'Quarter-finals' in the National League. The league calls them eliminators; Premier Division on 21 April 2027. How a level match is decided is not in the documents read."
@@ -98,6 +100,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: []
           seeding: "2nd v the winner of 5th v 6th, 3rd v the winner of 4th v 7th, at the ground of the higher placed club (NLS reg. 5.2)"
         note: "NLS reg. 5.2. Premier Division on 25 April 2027. Label as the provider used it in 2025/26 (2 matches, 29 April 2026). How a level match is decided is not in the documents read."
@@ -109,6 +113,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: []
           seeding: "the two semi-final winners, at the ground of the higher placed club; the winner goes up to Step 2 (NLS reg. 5.2)"
         note: "NLS reg. 5.2. Premier Division on 3 May 2027. Label as the provider used it in 2025/26 (1 match, 4 May 2026). How a level match is decided is not in the documents read."

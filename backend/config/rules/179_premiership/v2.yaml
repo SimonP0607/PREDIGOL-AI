@@ -77,6 +77,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "3rd v 4th of the Championship; the 3rd is at home in the second leg (C25.1)"
         note: "C25.4: extra time is 30 minutes, after the second leg. A Championship club that would not meet the Membership Criteria of the Premiership is replaced by the next one that does (C26). Label as the provider used it in 2025/26 (2 matches, 5-8 May 2026)."
@@ -88,6 +90,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "2nd of the Championship v the winner of the first tie; the 2nd is at home in the second leg (C25.2)"
         note: "C25.4 and C26, as the first tie. Label as the provider used it in 2025/26 (2 matches, 12-15 May 2026)."
@@ -99,6 +103,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "11th of the Premiership v the winner of the second tie; the 11th is at home in the second leg (C25.3)"
         note: "C25.4, as the first tie. The winner plays in the Premiership next season, the losers of the three ties in the Championship (C25.5-C25.6). On 20 and 23 May 2027 in the SPFL's key dates. Label as the provider used it in 2025/26 (2 matches, 21-25 May 2026)."

@@ -46,6 +46,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
           level: [extra_time, penalties]
           seeding: "1A v 8B, 1B v 8A, 2A v 7B ... 4B v 5A, at the better placed club's ground; the final at a venue set by the LPF (art. 8.2-8.5)"
   - key: clausura
@@ -70,6 +71,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
           level: [extra_time, penalties]
           seeding: "as in the Apertura (art. 14.2-14.5)"
         note: "The provider labels the Clausura knock-out rounds without the 'Clausura - ' prefix (seen 16-nov-2026: 'Round of 16')."

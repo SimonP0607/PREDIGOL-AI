@@ -113,6 +113,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Regs 4.15-4.16: eight seeds, the 5 clubs in UEFA competitions and the 3 best group winners (this season Aberdeen, Ayr United and Ross County), each drawn against an unseeded club; the club drawn first is at home."
         note: "Reg. 4.5: 30 minutes of extra time, then penalties. 8 ties, 14-16 August 2026."
@@ -124,6 +126,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Reg. 4.17: unseeded draw; the club drawn first is at home."
         note: "Reg. 4.5. 4 ties, 11-13 September 2026."
@@ -135,6 +139,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: neutral
           level: [extra_time, penalties]
           seeding: "Reg. 4.18: unseeded draw; one match at a neutral venue set by the SPFL Board (Hampden Park this season)."
         note: "Reg. 4.5. 2 ties, 31 October and 1 November 2026."
@@ -146,6 +152,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at a neutral venue set by the SPFL Board (reg. 4.19; Hampden Park this season)."
         note: "Reg. 4.5. 13 December 2026."

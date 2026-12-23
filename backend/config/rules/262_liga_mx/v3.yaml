@@ -50,7 +50,7 @@ tournaments:
         format: knockout
         rounds: ["Apertura - Quarter-finals", "Apertura - Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla General; semi-finals re-seeded (arts. 30-31)"}
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla General; semi-finals re-seeded (arts. 30-31)"}
       - key: final
         name: Final
         format: knockout

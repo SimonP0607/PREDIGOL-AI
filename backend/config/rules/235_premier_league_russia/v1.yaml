@@ -104,6 +104,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
           level: []
           seeding: "13th v 4th of the Pervaya Liga and 14th v 3rd, one match at home and one away in each pair (art. 4.5.3)"
         note: "Arts. 4.5.3-4.5.3.3: the winner of each pair plays in the Premier League next season; with one eligible Pervaya Liga club only the 14th plays, with none nobody does. On 2 and 5 June 2027 (RFS schedule). Label as the provider used it in 2025/26 (4 matches, 20-23 May 2026). What decides a level pair is not in the regulations read (see gaps)."

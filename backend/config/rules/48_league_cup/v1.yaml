@@ -61,6 +61,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: []
           seeding: "Rule 3.2: called by the Management Committee to fit the number of clubs in Round One. In 2026/27 the two clubs promoted from the National League and the 21st and 22nd of League Two 2025/26, drawn at random."
         note: "2 ties. Rule 12.4 (no extra time, then penalties) names rounds one to five only, so what decides a level tie is not coded (see gaps)."
@@ -72,6 +73,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw in a Northern and a Southern section: the 2 preliminary winners and the other 68 EFL clubs; club drawn first at home (rule 3.3)."
         note: "35 ties: the provider's label says 128, the round has 70 clubs. Rule 12.4: no extra time."
@@ -83,6 +86,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw in a Northern and a Southern section: the 35 winners and the 11 Premier League clubs not in UEFA competitions; club drawn first at home (rule 3.3)."
         note: "23 ties: the provider's label says 64, the round has 46 clubs. Rule 12.4: no extra time."
@@ -94,6 +99,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "The 23 winners and the 9 Premier League clubs in UEFA competitions, no longer by region. The 8 of the Champions League and Europa League cannot meet; a pre-draw sets whether each is at home. The other eight ties are drawn freely (EFL, 25 August 2026)."
         note: "16 ties over two weeks. Rule 12.4: no extra time."
@@ -105,6 +112,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 16 winners without conditions (EFL, 25 August 2026); club drawn first at home (rule 3.3)."
         note: "Rule 12.4: no extra time."
@@ -116,6 +125,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 8 winners; club drawn first at home (rule 3.3)."
         note: "Rule 12.4: no extra time in round five either."
@@ -127,6 +138,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "Draw of the 4 winners; first leg at the club drawn first, second leg at the club drawn second (rule 3.4)."
         note: "Rule 12.5: aggregate level after 90 minutes of the second leg, an extra half hour, then penalties; the rules have no away-goals criterion."
@@ -138,6 +151,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at a neutral ground fixed by the Management Committee (rule 3.5)."
         note: "Rule 12.5: an extra half hour, then penalties. Label expected, not yet used by the provider (21 March 2027)."

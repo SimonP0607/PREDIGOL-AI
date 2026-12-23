@@ -43,6 +43,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "national ties: the 4 clubs of each of Bolivia, Chile, Colombia, Ecuador, Paraguay, Peru, Uruguay and Venezuela drawn into 2 ties; the 2 best placed in their association's order at home in the second leg; the 16 winners go to the group stage (2.2.1, 2.2.1.1)"
         note: "2.4.2: level on points over the two legs, then goal difference, then penalties; no away goals, no extra time. The provider's two 2027 labels span 3-10 March, the first and second legs of this phase in the calendar annex (no other phase is played then): both are coded here, to be confirmed against its fixtures."
@@ -80,6 +82,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "fixed: Sudamericana runners-up ranked 9-16 v Libertadores group thirds ranked 17-24 (9 v 24, 10 v 23 ... 16 v 17); the Libertadores thirds at home in the first leg; clubs of one country can meet (2.2.2, 2.2.3.1)"
         note: "2.4.4. The provider filed the 2026 play-offs as 'Round of 32'; for 2027 it has not used a label yet. Calendar annex: 21 and 28 July 2027."
@@ -91,6 +95,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "group winners (pot 1) drawn against the play-off winners (pot 2), who are at home in the first leg (2.2.3.2.1)"
         note: "Up to the semi-finals the club with the lower number in the 1-24 ordering is at home in the second leg (2.2.3.2.1). Label expected, not yet used by the provider for 2027."
@@ -101,6 +107,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "fixed: winner A v winner H, B v G, C v F, D v E (S1-S4), then S1 v S4 and S2 v S3; the lower number in the 1-24 ordering at home in the second leg (2.2.3.3-2.2.3.4)"
         note: "Labels expected, not yet used by the provider for 2027."
@@ -112,6 +120,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "single match at a venue fixed beforehand by CONMEBOL; the club with the lower number in the 1-24 ordering is team A (2.2.3.5)"
         note: "2.4.5: two periods of 15 minutes, then penalties. Calendar annex: Saturday 20 November 2027, dates of the finals subject to change. Label expected."

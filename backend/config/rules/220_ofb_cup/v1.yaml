@@ -50,6 +50,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "First 8 ties between regional clubs, then 12 regional clubs v those of the 2. Liga, both by region (east, west), then 12 v those of the Bundesliga without regions (§ 6 (1); ÖFB, June 2026). A regional club is always at home to a league club; otherwise the club drawn first (§ 5 (1))."
         note: "32 ties, 24-26 July 2026. Cupregeln § 8 (2): two periods of 15 minutes, then penalties."
@@ -61,6 +63,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Pots A (regional clubs), B (2. Liga) and C (Bundesliga): A against C, those left in A or C against B, the rest of a pot among themselves (§ 6 (1) d-f). The club of the lower of these three levels is always at home; within a level, the club drawn first (§ 5 (1))."
         note: "16 ties, 4-6 September 2026. Cupregeln § 8 (2)."
@@ -72,6 +76,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "The three pots and the home rule of the 2. Runde (§§ 5 (1), 6 (1)); the last round with pots."
         note: "8 ties, 27-29 October 2026. Cupregeln § 8 (2)."
@@ -83,6 +89,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "One pot, the club drawn first at home (§§ 5 (1), 6 (2)). Drawn: Rapid v Altach, Hartberg v Austria Lustenau, LASK v Salzburg, WSG Tirol v Hertha Wels."
         note: "4 ties, 9-11 February 2027. Cupregeln § 8 (2)."
@@ -94,6 +102,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "One pot, the club drawn first at home (§§ 5 (1), 6 (2))."
         note: "2 ties, one match each (§ 4 (1)), 2-4 March 2027. Cupregeln § 8 (2). Label expected, not yet used by the provider."
@@ -105,6 +115,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "Ground set by the ÖFB supervisory board (§ 10 (3)); the winner of the semi-final drawn first is the home side (§ 5 (4))."
         note: "1 May 2027. Cupregeln § 8 (2). Label expected, not yet used by the provider."

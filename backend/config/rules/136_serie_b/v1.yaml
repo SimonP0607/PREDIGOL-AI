@@ -57,6 +57,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, better_league_position]
           seeding: "5th v 8th and 6th v 7th, at the higher placed club; no penalties"
         note: "The provider does not list these rounds yet; the labels are the ones expected."
@@ -67,6 +69,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [points_over_legs, aggregate, better_league_position]
           seeding: "3rd v winner of 6th-7th, 4th v winner of 5th-8th; return leg at the 3rd/4th; no extra time"
         note: "The provider does not list these rounds yet; the labels are the ones expected. 'aggregate' here is the goal difference over the two legs."
@@ -77,6 +81,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [points_over_legs, aggregate, better_league_position]
           seeding: "the two semi-final winners; return leg at the better placed club"
         note: "Only if the two finished level on points in the league: the return leg goes to extra time and penalties instead of league position. The provider does not list this round yet; the labels are the ones expected."
@@ -87,6 +92,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [points_over_legs, aggregate, better_league_position]
           seeding: "17th v 16th, first leg at the 17th; the winner stays in Serie B"
         note: "Only if the two finished level on points in the league: the return leg goes to extra time and penalties instead of league position. The provider does not list these matches yet; the labels are the ones expected."

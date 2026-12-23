@@ -70,6 +70,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "4th v 7th and 5th v 6th, at the ground of the 4th and the 5th (statute art. 3.4 b-c)"
         note: "Statute art. 3.4 c. Label as the provider used it in 2025/26 (2 matches, 7 May 2026)."
@@ -81,6 +83,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: higher_seed
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "the two first-round winners; first leg at the club that finished lower (statute art. 3.4 d)"
         note: "Level on wins and draws, the aggregate decides, then extra time after the 2nd leg and penalties (statute art. 3.4 d). Label as the provider used it in 2025/26 (2 matches, 11-15 May 2026)."
@@ -92,6 +96,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: neutral
           level: [extra_time, penalties]
           seeding: "3rd v the second-round winner, on a neutral ground set by the TFF; the winner is the third club promoted (statute art. 3.5)"
         note: "Statute art. 3.5. Label as the provider used it in 2025/26 (1 match, 24 May 2026)."

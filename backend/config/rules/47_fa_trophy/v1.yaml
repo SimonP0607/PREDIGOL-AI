@@ -67,6 +67,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw: the 16 winners of the Preliminary Round and the other 144 clubs of Step 4; club drawn first at home"
         note: "80 ties, 160 clubs (the schema's team count stops at 80). Rule 10(d): penalties straight after 90 minutes. 29 August 2026."
@@ -78,6 +80,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 80 winners; club drawn first at home"
         note: "40 ties. Rule 10(d). 12 September 2026."
@@ -88,6 +92,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw: the 40 winners and the 88 clubs of Step 3, exempt to this round; club drawn first at home"
         note: "64 ties, 128 clubs. Rule 10(d). 26 September 2026."
@@ -99,6 +105,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 64 winners; club drawn first at home"
         note: "32 ties: the provider's label says 1/128, the round has 64 clubs. Rule 10(d). 24 October 2026."
@@ -110,6 +118,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw: the 32 winners and the 48 clubs of Step 2 (National League North and South), exempt to this round; club drawn first at home"
         note: "40 ties: the provider's label says 128, the round has 80 clubs. Rule 10(d). 14 November 2026."
@@ -121,6 +131,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw in a North section (14 ties) and a South section (18): the 40 winners and the 24 clubs of Step 1 (National League), exempt to this round; club drawn first at home"
         note: "32 ties. Rule 10(d). 12 December 2026."
@@ -132,6 +144,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 32 winners (14 December 2026); club drawn first at home"
         note: "16 ties. Rule 10(d). 16 January 2027."
@@ -143,6 +157,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 16 winners; club drawn first at home"
         note: "Rule 10(d). Label expected, not yet used by the provider (6 February 2027)."
@@ -154,6 +170,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 8 winners; club drawn first at home"
         note: "Rule 10(d). Label expected, not yet used by the provider (6 March 2027)."
@@ -165,6 +183,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "Draw of the 4 winners; at the ground of the club drawn first (rule 28(a))"
         note: "One match. Rule 10(d). Label expected, not yet used by the provider (3 April 2027)."
@@ -176,6 +196,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [penalties]
           seeding: "The two semi-final winners, at a ground set by the FA (rule 29(a))"
         note: "Rule 10(d): penalties straight after 90 minutes, unless both clubs agree to 30 minutes of extra time first and the FA approves (10(e)(i); see gaps). Label expected, not yet used by the provider (16 May 2027)."

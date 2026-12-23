@@ -46,6 +46,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "Draw by the KFA (art. 9 (1)), made on 21 May 2026 for every round up to the round of 16."
         note: "4 ties between K5 League clubs, 20 June 2026 (arts. 5, 12). Art. 16 (3)."
@@ -57,6 +58,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "Draw of 21 May 2026 (art. 9 (1)): the 4 winners of the preliminary round, 13 K4 League and 13 K3 League clubs."
         note: "15 ties, 4-5 July 2026: the provider's label says 128, the round has 30 clubs. Art. 16 (3)."
@@ -68,6 +70,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "Draw of 21 May 2026 (art. 9 (1)): the 15 winners of the round before and the 17 clubs of K League 2."
         note: "16 ties, 15 July 2026: the provider's label says 64, the round has 32 clubs. Art. 16 (3)."
@@ -79,6 +82,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "Draw of 21 May 2026 (art. 9 (1)): the 16 winners of the round before and 8 clubs of K League 1."
         note: "12 ties, 29 July 2026: the provider's label says 32, the round has 24 clubs. Art. 16 (3)."
@@ -90,6 +94,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "Draw of 21 May 2026 (art. 9 (1)): the 12 winners of the round before and the 4 clubs in the AFC Champions League Elite or its play-off (Jeonbuk, Daejeon, Pohang, Gangwon)."
         note: "8 ties, 19 August 2026. Art. 16 (3)."
@@ -101,6 +106,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "A separate draw, not yet made on 22 December 2026, fixes the bracket from here to the final (KFA); at a club's ground (art. 5)."
         note: "4 ties, 19 May 2027. Art. 16 (3). Label expected, not yet used by the provider."
@@ -112,6 +118,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "The bracket fixed by the draw of the quarter-finals (KFA); at a club's ground (art. 5)."
         note: "2 ties of one match, 26 May 2027 (arts. 5, 12). Art. 16 (3). Label expected, not yet used by the provider."
@@ -123,6 +130,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, at a ground set by the KFA (art. 5 (1))."
         note: "One match, 5 June 2027. Art. 16 (3). Label expected, not yet used by the provider."

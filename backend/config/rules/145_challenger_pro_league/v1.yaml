@@ -66,6 +66,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "Round 1: 2nd v 5th, 3rd v 4th (non-U23 ranking); round 2 between the winners; the better ranked plays the return at home (P7.96)"
         note: "Expected labels; the provider does not use any yet. The winner promotes. A level tie is settled by B7.25 (goals over the two legs, extra time in the second, penalties), the general rule for separating two teams; away goals are not a criterion."

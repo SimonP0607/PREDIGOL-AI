@@ -79,6 +79,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "2nd (or 3rd) of the MONACObet liga at home first, return at the 11th of the Niké liga; away goals do not count (RS art. 19 A2, ÚLK part art. 12 (f), (k))"
         note: "Two extra periods of 15 minutes in the return leg. The ÚLK sets the dates (ÚLK part art. 12 (f)). Label as the provider used it in 2025/26, under this league (2 matches, 19 and 23 May 2026)."

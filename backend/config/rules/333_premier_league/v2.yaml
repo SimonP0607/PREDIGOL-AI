@@ -50,6 +50,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "13th v 4th of the PFL First League and 14th v 3rd; the UPL Directorate draws which club hosts the first leg"
         note: "art. 5.10.1, 9.2.1: two separate ties; extra time of 2 x 15 minutes in the second match. The UPL Directorate sets the dates (5.10.6); a club excluded during the season moves the places that play it (5.10.3). Label as the provider used it in 2025/26 (4 matches, 5-9 June 2026)."

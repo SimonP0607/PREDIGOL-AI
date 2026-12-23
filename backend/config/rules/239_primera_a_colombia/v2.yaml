@@ -58,6 +58,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "1st and 2nd of Fase I seeded in brackets A and D and at home in the second leg; the rest drawn (art. 10)"
       - key: semifinales
@@ -65,7 +67,7 @@ tournaments:
         format: knockout
         rounds: ["Apertura - Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [points_over_legs, aggregate, penalties], seeding: "winner A v winner B, winner C v winner D (art. 12)"}
+        knockout: {legs: 2, pairing: bracket, level: [points_over_legs, aggregate, penalties], seeding: "winner A v winner B, winner C v winner D (art. 12)"}
       - key: final
         name: Fase IV - Final
         format: knockout
