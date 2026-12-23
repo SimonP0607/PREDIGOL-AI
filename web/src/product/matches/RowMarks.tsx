@@ -115,3 +115,15 @@ export function StakeTag({ stake }: { stake: RoundDecides }) {
     </span>
   );
 }
+
+/** «Derbi sevillano», «Superclásico» (UX-412): the match's own name, whole; a long one goes on to a second line, never cut. */
+export function RivalryTag({ name }: { name: string }) {
+  return (
+    <span
+      data-testid="match-rivalry"
+      className="inline-flex min-h-5 max-w-full items-center rounded-[0.625rem] bg-foreground/[0.07] px-2 py-0.5 text-micro font-semibold leading-tight text-foreground-soft"
+    >
+      {name}
+    </span>
+  );
+}

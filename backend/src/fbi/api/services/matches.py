@@ -14,6 +14,7 @@ from fbi.api.contracts.common import (
     CompetitionRef,
     Lineage,
     ResultWaitCode,
+    RivalryName,
     Score,
     TeamRef,
     VenueRef,
@@ -34,6 +35,7 @@ from fbi.api.envelope import DataStatus, Envelope, listing, section
 from fbi.api.repositories import Conn, Row
 from fbi.api.repositories import fixtures as repo
 from fbi.api.services.round_names import match_round
+from fbi.competitions import rivalries
 from fbi.core import match_state
 from fbi.core.clock import now
 from fbi.core.config import settings
@@ -74,6 +76,13 @@ def jobs_healthy(conn: Conn, at: datetime) -> bool:
     return beat is not None and beat.is_alive(at)
 
 
+def rivalry_name(home: Any, away: Any) -> RivalryName | None:
+    """UX-412: the name of the derby or the clásico two clubs play, by the provider's ids (``fbi.competitions.rivalries``, IA-531: a list a person
+    wrote with its sources, never two grounds in one city); None for an ordinary match."""
+    named = rivalries.between(home, away)
+    return RivalryName(kind=named.kind, es=named.es, en=named.en) if named is not None else None
+
+
 def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forecast: ListForecast | None = None,
             has_pick: bool = False) -> MatchSummary:
     """``forecast`` and ``has_pick`` are the product's list's own (``fbi.api.services.match_list``): every other answer that carries a
@@ -93,6 +102,7 @@ def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forec
         id=row["id"], provider_fixture_id=row["provider_fixture_id"], kickoff_at=row["kickoff_at"],
         status_short=row["status_short"], status_group=row["status_group"], round=row["round"],
         round_name=match_round(row["provider_league_id"], row["season"], row["round"], row["competition_type"]),
+        rivalry=rivalry_name(row["home_provider_id"], row["away_provider_id"]),
         competition=CompetitionRef(
             id=row["competition_id"], name=row["competition_name"], country=row["competition_country"],
             provider_league_id=row["provider_league_id"], season=row["season"],

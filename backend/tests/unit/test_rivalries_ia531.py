@@ -11,7 +11,9 @@ import pytest
 from pydantic import ValidationError
 from scripts.rivalries import wrong_names
 
+from fbi.api.contracts.common import RivalryName
 from fbi.api.services import reading, story
+from fbi.api.services.matches import rivalry_name, summary
 from fbi.competitions import rivalries as rv
 from fbi.intel import dossier
 from fbi.intel.narrative import rules_narrative
@@ -127,9 +129,32 @@ def test_the_reading_says_the_kind_and_the_name() -> None:
     assert kind({"derby": True}) is None, "a packet of before the list: its mark was the city"
 
 
-def test_a_list_of_matches_has_a_line_for_a_derby_and_not_yet_for_a_clasico() -> None:
+def test_a_list_of_matches_has_a_line_for_a_derby_and_for_a_clasico() -> None:
+    """UX-412: the web words both with the match's name; until it did, the list told a clásico's stakes."""
     derby, classic = (reading.headline(content(context(*p))) for p in ((SEVILLA, BETIS), (MADRID, BARCELONA)))
-    assert derby is not None and derby.params["kind"] == "derby" and classic is None
+    assert derby is not None and (derby.params["kind"], derby.params["rivalry_es"]) == ("derby", "el derbi sevillano")
+    assert classic is not None and (classic.params["kind"], classic.params["rivalry_es"]) == ("classic", "el clásico del fútbol español")
+    assert reading.headline(content(context(GETAFE, MADRID))) is None
+
+
+# ── the match the API gives (UX-412) ─────────────────────────────────────────────────────────────────────────────────
+
+def test_a_match_carries_its_name_whichever_side_is_at_home_and_whatever_the_competition() -> None:
+    assert rivalry_name(SEVILLA, BETIS) == rivalry_name(BETIS, SEVILLA) == RivalryName(kind="derby", es="el derbi sevillano", en="the Seville derby")
+    clasico = rivalry_name(MADRID, BARCELONA)
+    assert clasico is not None and (clasico.kind, clasico.es, clasico.en) == ("classic", "el clásico del fútbol español", "El Clásico")
+    assert rivalry_name(GETAFE, MADRID) is None and rivalry_name(None, MADRID) is None
+
+
+def test_the_name_goes_in_every_summary_of_a_match() -> None:
+    row = {"id": 1, "provider_fixture_id": 1, "kickoff_at": AT, "status_short": "NS", "status_group": "scheduled", "round": "Quarter-finals",
+           "provider_league_id": 143, "season": 2026, "competition_type": "domestic_cup", "competition_id": 1, "competition_name": "Copa del Rey",
+           "competition_country": "Spain", "is_tracked": True, "home_id": 1, "home_name": "Sevilla", "home_provider_id": SEVILLA, "away_id": 2,
+           "away_name": "Real Betis", "away_provider_id": BETIS, "odds_snapshots": 0, "odds_bookmakers": 0, "odds_markets": 0, "odds_first_at": None,
+           "odds_last_at": None, "near_close_snapshots": 0, "predictions": 0}
+    named = summary(row, AT)
+    assert named.rivalry is not None and named.model_dump()["rivalry"] == {"kind": "derby", "es": "el derbi sevillano", "en": "the Seville derby"}
+    assert summary({**row, "away_provider_id": GETAFE}, AT).rivalry is None
 
 
 def test_the_owner_s_narrative_names_it() -> None:

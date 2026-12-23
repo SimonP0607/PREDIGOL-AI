@@ -10,7 +10,7 @@
  * written from match.understand, a namespace of its own (its title and note do say «valor») with its own test - no
  * certainty there either - so the guard of match.facts stays as strict as it was.
  */
-import { hasKey, t } from "@/lib/i18n";
+import { getLocale, hasKey, t } from "@/lib/i18n";
 import { formatOdds, fmtPct, localFixed } from "@/lib/i18n/format";
 import type { MatchReading, ReadingFact, ReadingParam } from "@/lib/api/v1/types_reading";
 import { roundLabel } from "@/product/match/model";
@@ -206,9 +206,13 @@ function writers(): Record<string, (p: P) => string | null> {
     },
     match_kind: (p) => {
       const kind = str(p, "kind");
-      return kind && ["final", "second_leg", "knockout", "derby", "friendly"].includes(kind)
-        ? t(`match.facts.match_kind.${kind}`)
-        : null;
+      // a derby or a clásico has the name of the list of those that have one (IA-531): «el derbi sevillano», "El Clásico"
+      const name = str(p, getLocale() === "en" ? "rivalry_en" : "rivalry_es");
+      if (kind === "derby" || kind === "classic")
+        return name ? t("match.facts.match_kind.named", { name }) : null;
+      if (!kind || !["final", "second_leg", "knockout", "friendly"].includes(kind)) return null;
+      const said = t(`match.facts.match_kind.${kind}`);
+      return name ? `${said} ${t("match.facts.match_kind.also", { name })}` : said;
     },
     expected_result: (p) => {
       const o = outcome(p);

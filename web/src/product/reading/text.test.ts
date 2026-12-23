@@ -174,6 +174,38 @@ describe("every code has its sentence", () => {
 });
 
 describe("what the sentences say", () => {
+  test("a derby or a clásico is called by its name, alone or besides what kind of match it is (UX-412)", () => {
+    const derby = {
+      rivalry: "derby",
+      rivalry_es: "el derbi sevillano",
+      rivalry_en: "the Seville derby",
+    };
+    const clasico = {
+      rivalry: "classic",
+      rivalry_es: "el clásico del fútbol español",
+      rivalry_en: "El Clásico",
+    };
+    const kind = (is: string, named = {}) => factText(f("match_kind", { kind: is, ...named }));
+    expect(kind("derby", derby)).toBe(
+      "Es el derbi sevillano: la historia del cruce no cambia las probabilidades.",
+    );
+    expect(kind("classic", clasico)).toBe(
+      "Es el clásico del fútbol español: la historia del cruce no cambia las probabilidades.",
+    );
+    expect(kind("final", clasico)).toBe("Es una final. Además, es el clásico del fútbol español.");
+    expect(kind("friendly", derby)).toBe(
+      "Es un amistoso: rotaciones probables y poco en juego. Además, es el derbi sevillano.",
+    );
+    expect(kind("final")).toBe("Es una final.");
+    // the name is what makes it one: two clubs of a city, without a name in the list, are an ordinary match
+    expect([kind("derby"), kind("classic"), kind("super_cup", derby)]).toEqual([null, null, null]);
+    setLocale("en");
+    expect(kind("classic", clasico)).toBe(
+      "It is El Clásico: the history of the fixture does not change the probabilities.",
+    );
+    expect(kind("knockout", derby)).toBe("It is a knockout match. It is also the Seville derby.");
+  });
+
   test("the round of the match intro reads as the header reads it, never the provider's English", () => {
     const intro = f("match_intro", { competition: "La Liga", round: "Regular Season - 12" });
     expect(factText(intro)).toBe("Partido de La Liga (Jornada 12).");

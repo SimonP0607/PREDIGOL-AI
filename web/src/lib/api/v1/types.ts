@@ -192,6 +192,14 @@ export interface RoundName {
  *  the seventh). `advance`: who goes on to the next round. */
 export type RoundDecides = "title" | "promotion" | "stay_up" | "place" | "position" | "advance";
 
+/** The name of a match that has one (IA-531): a derby or a clásico of a list a person wrote with its sources, never two grounds in one city. */
+export interface RivalryName {
+  kind: "derby" | "classic";
+  /** With its article, as it goes after «Es…»: «el derbi sevillano», «un clásico del fútbol portugués», «El Tráfico». */
+  es: string;
+  en: string;
+}
+
 export interface MatchSummary {
   id: number;
   provider_fixture_id: number;
@@ -201,6 +209,8 @@ export interface MatchSummary {
   round: string | null;
   /** The round by its competition's rules when `round` is not its name: shown instead of it. Absent from an older API. */
   round_name?: RoundName | null;
+  /** The derby or the clásico the match is (UX-412). Null: an ordinary match; absent from an older API. */
+  rivalry?: RivalryName | null;
   competition: CompetitionRef;
   home: TeamRef;
   away: TeamRef;

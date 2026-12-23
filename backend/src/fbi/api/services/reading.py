@@ -636,8 +636,8 @@ def build(content: Mapping[str, Any], missing: Sequence[str], markets: Sequence[
     return r
 
 
-HEADLINE_KINDS: Final = frozenset({"final", "second_leg", "knockout", "derby", "friendly"})
-"""The kinds of match the web has a line for in a list. IA-531: a clásico is not one yet, and until it is, the list tells what is at stake."""
+HEADLINE_KINDS: Final = frozenset({"final", "second_leg", "knockout", "derby", "classic", "friendly"})
+"""The kinds of match the web has a line for in a list. IA-531 left the clásico out until it had one: UX-412 wrote it, with the match's name."""
 
 
 def headline(content: Mapping[str, Any]) -> Fact | None:

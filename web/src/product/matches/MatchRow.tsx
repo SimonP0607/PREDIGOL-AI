@@ -11,10 +11,11 @@ import { cn } from "@/lib/utils";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import type { Why } from "@/product/home/why";
+import { rivalryTag } from "@/product/shared/rivalry";
 import { FixtureLine } from "./FixtureLine";
 import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
 import { rowForecast } from "./rowForecast";
-import { ForecastBar, RowMarks, StakeTag } from "./RowMarks";
+import { ForecastBar, RivalryTag, RowMarks, StakeTag } from "./RowMarks";
 import { rowStake } from "./rowStake";
 import { liveLabel } from "./status";
 
@@ -154,6 +155,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
   const tag = statusTagLabel(group);
   const forecast = rowForecast(item) !== null;
   const stake = rowStake(item);
+  const rivalry = group === "cancelled" ? null : rivalryTag(match);
   const line = (
     <FixtureLine
       home={{ name: match.home.name, logo: match.home.logo_url }}
@@ -186,16 +188,17 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
         <span className="w-[3.25rem] shrink-0 sm:w-14">
           <TimeCell item={item} />
         </span>
-        {why || forecast || stake ? (
+        {why || forecast || stake || rivalry ? (
           // A match shown because of a team the reader follows says so under its teams, on one line (plan UX, B2); the
           // 1·X·2 bar of PrediGol's forecast sits right under the teams (lámina P01, UX-254); and what the match is for - the title,
-          // promotion... - goes before why it is shown (lámina P18, UX-397).
+          // promotion... - goes before why it is shown (lámina P18, UX-397), with the name of a derby or a clásico between them (UX-412).
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             {line}
             {forecast ? <ForecastBar item={item} /> : null}
-            {why || stake ? (
+            {why || stake || rivalry ? (
               <span className="flex min-w-0 flex-wrap items-center gap-1">
                 {stake ? <StakeTag stake={stake} /> : null}
+                {rivalry ? <RivalryTag name={rivalry} /> : null}
                 {why ? <WhyChip why={why} testId="match-why" className="text-micro" /> : null}
               </span>
             ) : null}
