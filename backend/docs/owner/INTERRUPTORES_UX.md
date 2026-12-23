@@ -79,7 +79,7 @@ Los secretos (claves de Resend, de Sentry, VAPID, tokens) se escriben en el serv
 
 | Variable | Valor si falta | Qué controla |
 | --- | --- | --- |
-| `FBI_EVENTS_PURGE` | `dry` | Contar sin borrar; `on` borra a los 90 días (eventos) y 13 meses (totales), también feedback, avisos y estados |
+| `FBI_EVENTS_PURGE` | `dry` | Contar sin borrar; `on` borra a los 90 días (eventos) y 13 meses (totales), también feedback, avisos y estados; y del historial de accesos, lo de más de 12 meses y la dirección IP de las cuentas borradas (SEG-036) |
 | `FBI_LINKS_PURGE` | `dry` | Los enlaces de un solo uso ya vencidos |
 | `FBI_EMAIL_DAILY_CAP` | 90 | Correos por día (Resend gratis envía 100) |
 | `FBI_DIGEST_DAILY_CAP` | 30 | Resúmenes por día |

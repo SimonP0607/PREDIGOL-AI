@@ -168,9 +168,11 @@ class MatchReading(Contract):
     narrative_state: Literal["written", "pending", "insufficient"] | None = Field(default=None, description=(
         "IA-366 (proposed by Intelligence, accepted by UX on 13-dic-2026): whether this match's chronicle can be shown. written: "
         "``narrative`` carries it. pending: the match has a story to tell and its chronicle is not shown (not written yet, being "
-        "written again, or it failed its checks) - nothing more is said. insufficient: the match has no story to tell, because a "
-        "side lacks its last results, so no chronicle is written for it; it is never shown as one. Null while the readers' "
-        "chronicle is off (FBI_USER_NARRATIVE) and for a match with no packet yet (``complete`` false)."))
+        "written again, or it failed its checks) - nothing more is said. insufficient: the match has no story to tell - a side "
+        "lacks its last results and nothing else of the match can be checked (IA-532: with something to check, such a match gets "
+        "a brief chronicle of ``level`` basic that says what is not known) -, so no chronicle is written for it; it is never "
+        "shown as one. Null while the readers' chronicle is off (FBI_USER_NARRATIVE) and for a match with no packet yet "
+        "(``complete`` false)."))
     combinations: MatchCombinations | None = Field(default=None, description=(
         "IA-525 (the owner, 23-dic-2026): the combinations of results, as a table. Only where this match is a side's LAST in its table and "
         "what it plays for depends on other matches too: for each result of its own, how many of which rivals have to end behind it, and where "

@@ -36,7 +36,7 @@ Lo que guarda la base de datos sobre un lector, para qué, cuánto y si la polí
 | Dato | Para qué | Cuánto | ¿Lo dice la política? |
 | --- | --- | --- | --- |
 | Cuenta: correo, alias, idioma, zona horaria y la contraseña como huella (argon2id) | Prestar el servicio | Mientras exista la cuenta | Sí |
-| Sesiones (fecha, navegador y dirección IP) e historial de accesos; verificación en dos pasos si la activa | Seguridad de la cuenta | Sesiones, 90 días después de vencer; accesos, 12 meses | Sí |
+| Sesiones (fecha, navegador y dirección IP) e historial de accesos; verificación en dos pasos si la activa | Seguridad de la cuenta | Sesiones, 90 días después de vencer; accesos, 12 meses. Lo cumple el mantenimiento de cada noche (`scripts/db_maintenance.py`, con `FBI_EVENTS_PURGE=on`), que también quita la dirección IP y el navegador de una cuenta borrada | Sí |
 | Consentimientos: qué aceptó, versión, huella del texto, frase de la casilla, origen y fecha | Prueba de la autorización | Mientras exista la relación | Sí |
 | Membresía: periodos (prueba, pago, cortesía), pagos registrados a mano (monto, moneda, medio y una referencia en palabras; la base rechaza referencias con diez cifras seguidas) y avisos de vencimiento | Prestar y cobrar la membresía | No se borran (los registros solo se añaden) | Sí, desde `draft3`. **Pregunta:** el plazo de conservación |
 | Picks y parlays que guarda, con la cuota que anote (no pide importe ni operador) | «Mis picks» | Mientras exista la cuenta | Sí, desde `draft3` |

@@ -14,7 +14,8 @@ the model's chronicle carries (``job.code_told``: IA-351, IA-339). The same sect
 the same contract serves it; its content says ``level: basic``.
 
 WHAT IT IS NOT. No news (wording a claim needs a writer), no cause, no forecast, no adjective: a fact with nothing plain to say is left
-out, and a story with too few facts has no basic chronicle either - that match stays with «información insuficiente».
+out. IA-532 (``BRIEF``): a story in which a side lacks its last results has a brief one, which says so; only one with nothing to
+check stays with «información insuficiente».
 
 EVERY SENTENCE PASSES THE SAME CHECKS. What is written here is handed to ``job.validate`` like a model's answer: a sentence the checks
 refuse is taken out in both languages, never reworded; if a side is left with no sentence, there is no chronicle. So a wording that
@@ -23,7 +24,7 @@ ever says what a fact does not is stopped by the same tests that stop the model,
 ``written`` and ``told`` are pure: the same input gives the same chronicle - no database, no clock, no model, no cost.
 
 THE PASS (``sweep``, called by the readers' job at each run while ``FBI_USER_NARRATIVE_BASIC`` is ``shadow`` or ``on``): every match
-that kicks off within a day and has a packet gets the basic chronicle of the story its packet tells, once for each story, as a row of
+that kicks off within three days (``AHEAD``, IA-532; one day until then) and has a packet gets the basic chronicle of the story its packet tells, once for each story, as a row of
 ``ai.user_narratives`` of its own version (``STORED_AS``: the API reads the readers' version and falls back to this one only with the
 switch ``on`` and no chronicle of the story - ``fbi.api.services.reading.narrative_for``). A story that cannot be told leaves a refused
 row with the reasons, so it is not built again until the story changes.
@@ -36,7 +37,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
@@ -45,7 +46,7 @@ import structlog
 from psycopg.rows import dict_row
 
 from fbi.api.services import reading as reading_service
-from fbi.api.services.story import Fact
+from fbi.api.services.story import UNKNOWN_CODE, Fact
 from fbi.narrative import job
 
 log = structlog.get_logger(__name__)
@@ -331,6 +332,44 @@ def written(inp: job.NarrativeInput) -> dict[str, list[Pair]]:
     return out
 
 
+BRIEF: Final = "IA-532"
+"""IA-532 (the owner's third axis, 23-dic-2026: «Nivel C… qué información falta, qué no puede concluirse con fiabilidad», and «si ni siquiera
+existen los datos mínimos, entrega un estado explícito de información insuficiente y registra el motivo»). A match in which a side has fewer
+than two results in the competitions PrediGol follows had no chronicle of any level: 16 of the 615 matches of 16 to 23-dic-2026, most of them
+club friendlies and the early rounds of continental cups. Now such a story has a BRIEF chronicle when something of it can be checked
+(``fbi.api.services.story.BRIEF_PROOF``): what the match is, what is known of each side, and - in the code's own words, at the end of that
+side's paragraph - that its last results are not known and what cannot be said for it. A story with nothing to check keeps the state of
+«información insuficiente», and its reason is stored (``sweep``)."""
+UNKNOWN: Final[dict[bool, tuple[str, str]]] = {
+    False: ("PrediGol no tiene resultados recientes de {team} en las competiciones que sigue: no puede decirse cómo llega.",
+            "PrediGol has no recent results of {team} in the competitions it follows: how it arrives cannot be told."),
+    True: ("Es el único resultado reciente de {team} que tiene PrediGol: no alcanza para decir cómo llega.",
+           "It is the only recent result of {team} that PrediGol has: not enough to tell how it arrives."),
+}
+"""What is said of a side whose last results are missing, by whether one of them is known."""
+
+
+def unknown(inp: job.NarrativeInput) -> dict[str, dict[str, dict[str, Any]]]:
+    """IA-532: {side: {lang: sentence}} for each side whose last results are not known - the code's own sentences (``job.BY_CODE``)."""
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    counted = {f.params.get("side") for f in inp.facts if f.code == "form" and isinstance(n := f.params.get("n"), int) and n >= 2}
+    for f in inp.facts:  # a side whose form the packet counted is told by it: nothing is said to be missing
+        if f.code == UNKNOWN_CODE and f.params.get("side") in SIDES and f.params.get("team") and f.params["side"] not in counted:
+            es, en = UNKNOWN[f.params.get("known") == 1]
+            out[str(f.params["side"])] = {lang: {"text": text.format(team=f.params["team"]), "refs": [f.ref], "by": job.BY_CODE}
+                                          for lang, text in (("es", es), ("en", en))}
+    return out
+
+
+def _with_unknown(content: dict[str, Any], missing: Mapping[str, Mapping[str, Mapping[str, Any]]]) -> None:
+    """The sentences of what is not known, at the end of each side's paragraph - a paragraph of its own when nothing else is known of it."""
+    for lang in ("es", "en"):
+        by_key = {sec["key"]: sec for sec in content[lang]}
+        for side, said in missing.items():
+            by_key.setdefault(side, {"key": side, "sentences": []})["sentences"].append(dict(said[lang]))
+        content[lang] = [by_key[k] for k in job.SECTIONS if k in by_key]
+
+
 def _answer(pairs: Mapping[str, Sequence[Pair]], sections: Sequence[str]) -> job.NarrativeOut:
     def language(lang: str) -> dict[str, list[dict[str, Any]]]:
         return {s: [{"text": job.tidy(p[0] if lang == "es" else p[1], lang), "refs": list(p[2])} for p in pairs.get(s, ())]
@@ -343,7 +382,8 @@ def told(inp: job.NarrativeInput) -> job.Verdict:
     the reasons when it cannot be told. Sections it has nothing for are not part of it (the head-to-head of two sides that never met;
     the risks, which are news); a side with no sentence, or no lead, leaves no chronicle."""
     pairs = {s: list(v) for s, v in written(inp).items()}
-    limits = {s: inp.caps[s] for s in ("summary", "home", "away", "h2h") if s in inp.caps and (pairs.get(s) or s != "h2h")}
+    missing = unknown(inp)  # IA-532: of a thin story, the sides whose results are not known - their paragraph may be the code's alone
+    limits = {s: inp.caps[s] for s in ("summary", "home", "away", "h2h") if s in inp.caps and (pairs.get(s) or s not in ("h2h", *missing))}
     basic = replace(inp, caps=limits, asked=None, news=(), translate=False, version=STORED_AS)
     for s in limits:
         pairs[s] = pairs.get(s, [])[:limits[s]]
@@ -353,7 +393,8 @@ def told(inp: job.NarrativeInput) -> job.Verdict:
         if verdict.ok:
             assert verdict.content is not None
             verdict.content["level"] = LEVEL
-            verdict.content["basic"] = {"v": VERSION}
+            verdict.content["basic"] = {"v": VERSION} | ({"brief": True} if any(f.code == UNKNOWN_CODE for f in inp.facts) else {})
+            _with_unknown(verdict.content, missing)
             return job.Verdict(verdict.content, [], [], refused)
         gone = {(m.group("section"), int(m.group("i"))) for p in verdict.problems if (m := job._INDEXED.match(p.where)) is not None}
         if not gone:
@@ -371,7 +412,7 @@ def told(inp: job.NarrativeInput) -> job.Verdict:
 # ── the pass: one basic chronicle for each story of the matches about to be played ─────────────────────────────────────────
 
 DUE_SQL: Final = """
-SELECT f.id AS fixture_id,
+SELECT f.id AS fixture_id, f.kickoff_at > %(near)s AS far,
        (SELECT pk.id FROM ai.match_packets pk WHERE pk.fixture_id = f.id AND pk.as_of <= %(at)s
          ORDER BY pk.as_of DESC, pk.id DESC LIMIT 1) AS packet_id
   FROM core.fixtures f
@@ -383,6 +424,15 @@ SELECT f.id AS fixture_id,
 WRITTEN_SQL: Final = "SELECT 1 FROM ai.user_narratives WHERE fixture_id = %s AND version = %s AND reading_hash = %s LIMIT 1"
 SECONDS: Final = 60.0
 """What one run may spend on basic chronicles; the rest waits for the next run."""
+AHEAD: Final = timedelta(hours=72)
+"""IA-532 (the owner's third axis: «controla que las crónicas estén listas con anticipación»): the code's chronicle is written three days
+before kick-off, not one. The model's comes once Intelligence has analysed the match - half of them eight hours before or less (14 days to
+23-dic-2026), 8 % with under three - and until then a reader of tomorrow's matches had the figures alone, though the packet is there four
+days before. It costs no call."""
+FAR_EVERY: Final = timedelta(hours=2)
+"""A match further than the model's own day (``job.AHEAD``) is looked at again every two hours, not at each packet: its market moves all day
+and its story seldom does."""
+_FAR: Final[dict[int, datetime]] = {}
 _DONE: Final[dict[int, int]] = {}
 """The worker's own note of the packet each match was last looked at with: a match is built once for each packet."""
 
@@ -394,35 +444,42 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
     counts: Counter[str] = Counter()
     started = clock()
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(DUE_SQL, {"at": at, "until": at + job.AHEAD})
+        cur.execute(DUE_SQL, {"at": at, "until": at + AHEAD, "near": at + job.AHEAD})
         rows = cur.fetchall()
     if memo is not None:
         for gone in set(memo) - {int(r["fixture_id"]) for r in rows}:
             del memo[gone]
+            _FAR.pop(gone, None)
     for r in rows:
         fixture_id, packet = int(r["fixture_id"]), int(r["packet_id"] or 0)
         if memo is not None and memo.get(fixture_id) == packet:
             continue
+        if memo is not None and r["far"] and (seen := _FAR.get(fixture_id)) is not None and at - seen < FAR_EVERY:
+            continue  # IA-532: a match days away, read not long ago
         if clock() - started > seconds:
             counts["basic_left"] += 1
             continue
         try:
             with conn.transaction():
-                inp = job.build_input(conn, fixture_id, at=at)
+                inp = job.build_input(conn, fixture_id, at=at, brief=True)
                 if not isinstance(inp, str):
                     with conn.cursor() as cur:
                         cur.execute(WRITTEN_SQL, (fixture_id, STORED_AS, inp.story_hash))
                         if cur.fetchone() is None:
-                            verdict = told(inp)
+                            # IA-532: a story with nothing to check has no chronicle, and its row says why (once for each story)
+                            verdict = told(inp) if inp.insufficient is None else job.Verdict(
+                                None, [job.Problem("story", "", f"insufficient: {inp.insufficient}")], [], [])
                             job._store(conn, replace(inp, version=STORED_AS, news=(), translate=False), at=at,
                                        status="ok" if verdict.ok else "rejected", verdict=verdict, provider=None, model=MODEL,
                                        attempts=1, usage=[], cost=Decimal(0), error=None,
                                        problems=verdict.problems if not verdict.ok else verdict.dropped)
-                            counts["basic" if verdict.ok else "basic_refused"] += 1
+                            counts["basic" if verdict.ok else "basic_refused" if inp.insufficient is None else "insufficient"] += 1
         except Exception as exc:  # one match must never stop the others
             counts["errors"] += 1
             log.error("user_narrative.basic_failed", fixture_id=fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])
             continue
         if memo is not None:
             memo[fixture_id] = packet
+            if r["far"]:
+                _FAR[fixture_id] = at
     return counts
