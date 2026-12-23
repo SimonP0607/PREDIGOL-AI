@@ -2184,7 +2184,8 @@ def _side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str], 
         used.insert(0, z)
     elif rank is not None and head is not None:  # a side of a «title» zone that is not the first, a pair ``TABLE_ZONES`` does not
         # have, a side in no zone
-        head_es, head_en = f"{team} es {rank}.º en la tabla", f"{team} is {ordinal_en(rank)} in the table"
+        where_es, where_en = ("su grupo", "its group") if head.params.get("group") is True else ("la tabla", "the table")  # IA-518
+        head_es, head_en = f"{team} es {rank}.º en {where_es}", f"{team} is {ordinal_en(rank)} in {where_en}"
         used.insert(0, head)
     else:
         head_es = head_en = ""
@@ -2573,6 +2574,8 @@ them after the table, in the words of what a place gives:
   the two at once          «Si gana, Muaither se clasifica para …, pase lo que pase en los demás partidos; si pierde, queda eliminado.»
   the run-in               «A Brighton le bastan 4 puntos en los 3 partidos que le quedan para …»
                            «Aun ganando, Getafe necesita otros resultados para evitar el descenso.»
+  its last match and the   IA-518, the owner's «necesitan combinar su resultado con lo que ocurra en el otro partido del grupo»:
+  one other that decides   «Bucaramanga necesita ganar y que Junior no gane a Tolima para clasificarse para la final.»
 
 Each is a proof on points with ties against the claim: never a likelihood, and never «asegurado» nor "sure" (``FORBIDDEN``). An objective
 with no words here - a place abroad, a play-off place on its own - is not told (``match_stakes.worded``)."""
@@ -2580,7 +2583,9 @@ _TARGETS: Final[dict[str | None, tuple[str, str]]] = {
     None: ("la siguiente fase del torneo", "the next phase of the competition"),
     "final": ("la final", "the final"), "semi_finals": ("las semifinales", "the semi-finals"),
     "quarter_finals": ("los cuartos de final", "the quarter-finals"), "round_of_16": ("los octavos de final", "the round of 16"),
+    "round_of_32": ("los dieciseisavos de final", "the round of 32"),
     "semi_final_groups": ("los cuadrangulares semifinales", "the semi-final groups"),
+    "title_group": ("el grupo por el título", "the championship group"),  # IA-518: the upper group of a league that splits
 }
 """The phase a line of the table leads to (``match_stakes.TARGETS``), after «para» / "for" or "to"."""
 
@@ -2682,11 +2687,70 @@ def _joint(first: str, second: str) -> str:
     return f"{first} {'e' if re.match(r'h?i(?![aeo])', second, re.IGNORECASE) else 'y'} {second}"
 
 
+_THEIRS: Final[dict[tuple[str, ...], tuple[str, str, str, str]]] = {
+    ("home",): ("{x} gane a {y}", "{x} gana a {y}", "{x} to beat {y}", "{x} beats {y}"),
+    ("away",): ("{y} gane a {x}", "{y} gana a {x}", "{y} to beat {x}", "{y} beats {x}"),
+    ("draw",): ("{xy} empaten", "{xy} empatan", "{x} and {y} to draw", "{x} and {y} draw"),
+    ("home", "draw"): ("{y} no gane a {x}", "{y} no gana a {x}", "{y} not to beat {x}", "{y} does not beat {x}"),
+    ("draw", "away"): ("{x} no gane a {y}", "{x} no gana a {y}", "{x} not to beat {y}", "{x} does not beat {y}"),
+    ("home", "away"): ("{xy} no empaten", "{xy} no empatan", "{x} and {y} not to draw", "{x} and {y} do not draw"),
+}
+"""IA-518: some results of ANOTHER match (``match_stakes.OTHER``: its home side ``{x}`` wins, a draw, its away side ``{y}`` wins), as
+what a side needs of it - after «y que» / "and for", and after «si» / "if"."""
+
+
+def _theirs(results: Any, other: Any) -> tuple[str, str, str, str] | None:
+    """IA-518: those results of the other match in words - (Spanish after «que», Spanish after «si», English after "for", English
+    after "if") - or None when they are not some of them, or its sides have no names."""
+    words = _THEIRS.get(tuple(str(r) for r in results)) if isinstance(results, list | tuple) else None
+    if words is None or not isinstance(other, list | tuple) or len(other) != 2 or not all(other):
+        return None
+    x, y = str(other[0]), str(other[1])
+    return tuple(s.format(x=x, y=y, xy=_joint(x, y)) for s in words)  # type: ignore[return-value]
+
+
+def _stake_combo(team: str, p: Mapping[str, Any], w: Mapping[str, tuple[str, str]]) -> tuple[str, str] | None:
+    """IA-518: the sentence of a side's last match and the ONE other that decides with it - (Spanish, English) - or None:
+
+      nothing but a win reaches it  «Bucaramanga necesita ganar y que Junior no gane a Tolima para clasificarse para la final.»
+      a draw may reach it too       «Si gana, Bucaramanga se clasifica para la final siempre que Junior no gane a Tolima.»
+      the win is enough on its own  «Con un empate, Bucaramanga se clasifica para la final si Junior no gana a Tolima.»
+      a draw is enough on its own   «Aun perdiendo, Bucaramanga se clasifica para la final si Junior no gana a Tolima.»
+
+    The results of that match that would leave it level on points for the place follow after «;»: the regulation's criteria would
+    decide, and they are not read here."""
+    when = _theirs(p.get("when"), p.get("other"))
+    if when is None:
+        return None
+    result = p.get("result")
+    # «…, sin pasar por el playoff, siempre que…»: what a result gives may end in an aside of its own, which is closed before the condition
+    will_es, will_en = (f"{text}," if ", sin pasar" in text or ", without the" in text else text for text in w["will"])
+    if result == "win" and p.get("needs_win"):
+        es, en = f"{team} necesita ganar y que {when[0]} para {w['to'][0]}", f"{team} needs a win and for {when[2]} to {w['to'][1]}"
+    elif result == "win":
+        es, en = f"Si gana, {team} {will_es} siempre que {when[0]}", f"With a win, {team} {will_en} provided that {when[3]}"
+    elif result == "draw":
+        es, en = f"Con un empate, {team} {will_es} si {when[1]}", f"With a draw, {team} {will_en} if {when[3]}"
+    elif result == "loss":
+        es, en = f"Aun perdiendo, {team} {will_es} si {when[1]}", f"Even with a defeat, {team} {will_en} if {when[3]}"
+    else:
+        return None
+    if p.get("level"):
+        level = _theirs(p.get("level"), p.get("other"))
+        if level is None:
+            return None
+        es = f"{es}; si {level[1]}, terminaría igualado a puntos y decidirían los criterios de desempate"
+        en = f"{en}; if {level[3]}, it would finish level on points and the tie-breakers would decide"
+    return f"{es}.", f"{en}."
+
+
 def _stake_one(team: str, p: Mapping[str, Any], w: Mapping[str, tuple[str, str]], also: Mapping[str, Any] | None = None,
                also_w: Mapping[str, tuple[str, str]] | None = None) -> tuple[str, str] | None:
     """IA-517: the sentence of one claim of one side - (Spanish, English) - or None. ``also``: the claim of what a result LOSES on the same
     line of the table, told in the same sentence as what a win reaches («Si gana, …; si pierde, …»)."""
     kind, left = p.get("type"), int(p.get("left") or 0)
+    if kind == "combo":
+        return _stake_combo(team, p, w)
     if kind == "got":
         return f"{team} {w['got'][0]}.", f"{team} {w['got'][1]}."
     if kind == "lost":

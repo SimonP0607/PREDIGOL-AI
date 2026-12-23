@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import itertools
 import zlib
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -637,6 +638,75 @@ def in_own_hands(board: Board, team: int, n: int) -> Hands | None:
     return None
 
 
+Fate = Literal["dentro", "fuera", "igualado"]
+SWING_LIMIT: Final = 5
+"""The other matches left that can still move a team across the line of an objective, at most, for the one that settles it to be looked
+for: every result of them is counted one by one, 3 ** 5 at most."""
+
+
+def settled_by_one_match(board: Board, team: int, n: int) -> tuple[tuple[int, int], dict[str, Fate]] | None:
+    """IA-518: for a ``team`` with NO match left on ``board``, THE ONE OTHER MATCH THAT SETTLES whether it ends within the first ``n``
+    places - whatever every other match left gives - with what each of its results (``OUTCOMES``) makes of it. None when no single
+    match does: nothing left can change it, two or more matches have a say, there are too many to count, or a match is missing from
+    the calendar.
+
+    The team's points are final. Another member can still end level with it or above only if it has a match left and its points now
+    are not above the team's and its most are not below (``swing``): the matches of those are the only ones that count, and every
+    result of them is played out. With all of them given a result the points that matter are final too: ``dentro`` when fewer than
+    ``n`` other members end level with the team or above (no criterion for level clubs can take the place from it), ``fuera`` when at
+    least ``n`` end strictly above, ``igualado`` when the place is between clubs level on points and the regulation's criteria decide,
+    which are not read here. A match settles it when each of its results gives one and the same of those three whatever the rest give,
+    and not the same for the three - and then no other match can: it would have to give one answer while this one changes it."""
+    if board.left(team) or any(board.phantom.values()) or not 0 < n < len(board.members):
+        return None
+    mine = board.points[team]
+    swing = {u for u in board.members if u != team and board.left(u) and board.points[u] <= mine <= board.max_points(u)}
+    live = [m for m in board.pending if m[0] in swing or m[1] in swing]
+    if not live or len(live) > SWING_LIMIT or len(set(live)) != len(live):
+        return None
+    s = board.scheme
+    gains: dict[str, tuple[int, int]] = {"home": (s.win, s.loss), "draw": (s.draw, s.draw), "away": (s.loss, s.win)}
+    base = {u: board.points[u] for u in board.members if u != team}
+    fates: dict[tuple[str, ...], Fate] = {}
+    for combo in itertools.product(OUTCOMES, repeat=len(live)):
+        final = dict(base)
+        for (h, a), outcome in zip(live, combo, strict=True):
+            for u, gain in ((h, gains[outcome][0]), (a, gains[outcome][1])):
+                if u in final:
+                    final[u] += gain
+        level = sum(1 for p in final.values() if p >= mine)
+        above = sum(1 for p in final.values() if p > mine)
+        fates[combo] = "dentro" if level <= n - 1 else "fuera" if above >= n else "igualado"
+    found: list[tuple[tuple[int, int], dict[str, Fate]]] = []
+    for k, match in enumerate(live):
+        by = {o: {fate for combo, fate in fates.items() if combo[k] == o} for o in OUTCOMES}
+        if all(len(v) == 1 for v in by.values()) and len({next(iter(v)) for v in by.values()}) > 1:
+            found.append((match, {o: next(iter(by[o])) for o in OUTCOMES}))
+    return found[0] if len(found) == 1 else None
+
+
+def with_one_other_match(boards: Sequence[Board], match: tuple[int, int], team: int, n: int
+                         ) -> dict[str, tuple[tuple[int, int], dict[str, Fate]] | None] | None:
+    """IA-518: A TEAM'S LAST MATCH AND THE ONE OTHER THAT DECIDES WITH IT - the owner's «necesitan combinar su resultado con lo que
+    ocurra en el otro partido del grupo». For each result of ``match`` for ``team`` (``victoria``, ``empate``, ``derrota``), the one
+    other match left that then settles whether it ends within the first ``n`` places, with what each of its results gives
+    (``settled_by_one_match``) - or None for that result. None altogether unless ``match`` is the only one ``team`` has left and some
+    result of it has such a match; a result is None too when the versions of the points (ours, the provider's where they differ) do not
+    say the same."""
+    home, away = match
+    if team not in match:
+        return None
+    out: dict[str, tuple[tuple[int, int], dict[str, Fate]] | None] = {}
+    for outcome in OUTCOMES:
+        rows = []
+        for board in boards:
+            if board.left(team) != 1 or match not in board.pending:
+                return None
+            rows.append(settled_by_one_match(board.fixed(home, away, outcome), team, n))
+        out[_outcome_name("home" if team == home else "away", outcome)] = rows[0] if all(r == rows[0] for r in rows) else None
+    return out if any(v is not None for v in out.values()) else None
+
+
 # ── the reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -835,9 +905,10 @@ def _objective_json(o: Objective, cert: Certificate, decided_ok: bool, board: Bo
 
 
 def _now_places(spec: TableSpec, points: Points, adjustments: Mapping[int, int] | None
-                ) -> tuple[dict[int, int], dict[int, tuple[int, int]] | None]:
+                ) -> tuple[dict[int, int], dict[int, tuple[int, int]] | None, frozenset[int]]:
     """Each member's place now and, when every match of the table is played, the span of places it ends in (its own place, or the
-    places of a tie the regulation's criteria leave open: lots, a play-off, fair play not given)."""
+    places of a tie the regulation's criteria leave open: lots, a play-off, fair play not given). Third value (IA-518): the members
+    whose place now is shared - level with another after every criterion that could be applied, their order not decided."""
     played = [_result(f) for f in spec.fixtures if f.played]
     complete = all(f.played for f in spec.fixtures)
     table = rk.rank(played, spec.ranking, points=points, teams=spec.members, complete=complete, legs=spec.legs, zones=spec.zones,
@@ -845,14 +916,15 @@ def _now_places(spec: TableSpec, points: Points, adjustments: Mapping[int, int] 
                     external=spec.external, scopes=spec.scopes([f for f in spec.fixtures if f.played], played),
                     scope_adjustments=spec.scope_adjustments)
     places = {p.team: p.position for p in table.places}
+    shared = frozenset(p.team for p in table.places if p.shared_with)
     if not complete:
-        return places, None
+        return places, None, shared
     spans: dict[int, tuple[int, int]] = {}
     for p in table.places:
         group = (p.team, *p.shared_with)
         lo = min(places[t] for t in group)
         spans[p.team] = (lo, lo + len(group) - 1)
-    return places, spans
+    return places, spans, shared
 
 
 def _final(span: tuple[int, int], within: int) -> Certificate:
@@ -878,10 +950,15 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
     sim = simulate(spec, points, board, scores or {}, sims=sims, seed=seed, adjustments=adjustments) if scores is not None else \
         Simulation("desactivada")
     objectives = objectives_of(spec)
-    places, spans = _now_places(spec, points, adjustments)
+    places, spans, shared = _now_places(spec, points, adjustments)
     final = spans is not None and not any(board.phantom.values()) and not differences
     contradictions: list[dict[str, Any]] = []
     teams: list[dict[str, Any]] = []
+    played_by: dict[int, int] = {}
+    for g in spec.fixtures:
+        if g.played:
+            for t in (g.home, g.away):
+                played_by[t] = played_by.get(t, 0) + 1
     for t in spec.members:
         rows: list[dict[str, Any]] = []
         for o in objectives:
@@ -892,11 +969,15 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
             if withdrawn:
                 contradictions.append({"team": t, "objetivo": o.name, "estado": cert.state, "probabilidad": share})
             rows.append(_objective_json(o, cert, decided_ok, board, t, sim, withdrawn))
-        teams.append({"team": t, "puesto": places.get(t), "puntos": board.points[t], "partidos_restantes": board.left(t),
+        teams.append({"team": t, "puesto": places.get(t), "puesto_compartido": t in shared, "puntos": board.points[t],
+                      "jugados": played_by.get(t, 0), "partidos_restantes": board.left(t),
                       "puntos_minimos": board.min_points(t), "puntos_maximos": board.max_points(t), "objetivos": rows})
     matches: dict[str, Any] = {}
     focus_ids = set(focus)
     pending_by_id = {f.id: f for f in spec.fixtures if not f.played}
+    pairs = Counter((g.home, g.away) for g in pending_by_id.values())
+    by_pair = {(g.home, g.away): {"fixture": g.id, "home": g.home, "away": g.away} for g in pending_by_id.values()
+               if pairs[(g.home, g.away)] == 1}
     for fid in sorted(focus_ids & set(pending_by_id)):
         f = pending_by_id[fid]
         sides: dict[str, Any] = {}
@@ -912,12 +993,20 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
                     row[_outcome_name(side, outcome)] = {"estado": after.state, "probabilidad": sim.share(t, o.within, mask)}
                 hands = {in_own_hands(b, t, o.within) for b in boards}  # IA-517: proved on every version of the points, or not said
                 row["en_su_mano"] = next(iter(hands)) if len(hands) == 1 and decided_ok and not o.conditional else None
+                row["con_otro_partido"] = None  # IA-518: its last match and the one other that decides with it, result by result
+                found = with_one_other_match(boards, (f.home, f.away), t, o.within) if decided_ok and not o.conditional else None
+                if found is not None and all(hit is None or hit[0] in by_pair for hit in found.values()):
+                    row["con_otro_partido"] = {name: None if hit is None else {**by_pair[hit[0]], "si": hit[1]}
+                                               for name, hit in found.items()}
                 per.append(row)
             sides[side] = {"team": t, "objetivos": per}
         matches[str(fid)] = sides
     return {
         "key": spec.key, "name": spec.name, "kind": spec.kind, "group": spec.group, "size": spec.size,
         "matches_per_team": spec.matches_per_team,  # IA-517: None - the calendar is trusted as it is listed, with nothing to check it against
+        # IA-518: every line of the table, the ones nobody can miss too - a league that splits sends its lower half to a next phase as well
+        "zones": [{"zona": z.kind, "puestos": [pos.start, pos.stop - 1], "destino": z.target, "condicional": z.conditional}
+                  for z in spec.zones if (pos := z.positions(spec.size))],
         "played": sum(1 for f in spec.fixtures if f.played), "pending": len(pending_by_id),
         "phantom": dict(sorted((str(k), v) for k, v in board.phantom.items())), "complete": not pending_by_id and not any(board.phantom.values()),
         "flags": flags, "provider_differences": differences,

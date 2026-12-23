@@ -135,7 +135,8 @@ asegura—; Nürnberg (Frauen-Bundesliga), FC Cajamarca (Perú), Chipre (Nations
   (`backend/docs/owner/IA_504_SEGUNDO_EJE_QUE_SE_JUEGA.md`, paso 4); con el interruptor apagado no hay lecturas y no se cuenta nada. Apagar: volver a `off` (o quitar la línea) y reiniciar el worker; lo escrito se queda.
 - **Migración 0147**: crea `intel.scenario_readings` y su función de rechazo; no escribe datos. Bajarla borra la tabla.
 - **A mano, solo lectura**: `python -m scripts.ia_scenarios read --league 239 --season 2026`,
-  `... compare --since 2026-11-14 --until 2026-11-20`, `... replay --league 39 --season 2025`.
+  `... compare --since 2026-11-14 --until 2026-11-20`, `... replay --league 39 --season 2025`
+  (con `--last-rounds`, IA-518, solo los días anteriores a un último partido de una tabla: segundos en vez de minutos).
 - **Vuelta atrás**: dejar de leer `scenarios-v2` devuelve todo a `scenarios-v1`/`stakes-v5`, que no se han tocado. La retirada de
   `stakes-v5` es posterior y la decide usted cuando AD-F01 y C-01 entrega 2 lean este motor.
 
@@ -148,3 +149,11 @@ asegura—; Nürnberg (Frauen-Bundesliga), FC Cajamarca (Perú), Chipre (Nations
   falsa y al final de cada temporada todo quedó decidido.
 - La simulación hereda los límites del modelo de goles (no sabe de lesiones ni de rotaciones); por eso nunca decide nada.
 - El calendario es el que existía en el momento (un partido creado después no está), y los resultados, los registrados hasta entonces.
+- **Solo cuenta el marcador de un partido que cuenta (IA-518).** Un partido abandonado o interrumpido guarda el marcador que llevaba
+  al pararse, y eso no es un resultado. Hasta IA-518 el motor lo contaba: el 23-dic-2026 la Northern Premier League tenía uno
+  (jornada 21, 28-nov, abandonado con 2-3) que ni la tabla del proveedor ni la que calcula la web contaban, y el motor sí: tres puntos
+  y un partido de más para un club. Ahora solo cuentan los partidos terminados o decididos en los despachos (`FT`, `AET`, `PEN`, `AWD`,
+  `WO`, los mismos de `fbi.competitions.season_tables`); el otro queda como un partido por jugar.
+- **La lectura lleva más (IA-518, forma 3):** cada línea de la tabla (`zones`), los partidos jugados de cada club y si comparte su
+  puesto, y, en el último partido de un equipo en su tabla, el otro partido que decide con el suyo (`con_otro_partido`). Detalle en
+  `backend/docs/owner/IA_504_SEGUNDO_EJE_QUE_SE_JUEGA.md`, paso 4.

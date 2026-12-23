@@ -314,6 +314,15 @@ def _risky(facts: Sequence[Fact], news: Sequence[NewsKey]) -> bool:
 
 
 RANK_CODE: Final = "table_rank"
+_NOT_A_GROUP: Final = re.compile(r"conferenc|\bzon[ae]\b|division|división", re.IGNORECASE)
+"""IA-518: a part of a phase that is not told as «its group»: a conference, a zone, a division."""
+
+
+def _in_group(label: Any) -> bool:
+    """IA-518: whether the table of the engine's block is one GROUP of its phase (``match_stakes.group``: its label)."""
+    return isinstance(label, str) and bool(label.strip()) and not _NOT_A_GROUP.search(label)
+
+
 def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
     """IA-352: EACH SIDE'S POSITION IN ITS TABLE - a fact of the story, not of the structured reading: the sentence the code writes
     of a side's table starts with it (``fbi.narrative.job.side_table``); no model is sent it. The reading gives a position only to a
@@ -331,7 +340,21 @@ def rank_facts(content: Mapping[str, Any]) -> list[Fact]:
         if reading_service.part_ranked_anew(_obj(standings.get(side)), rank):
             continue
         out.append(Fact(f"P:stakes.{side}.rank", side, RANK_CODE, {"side": side, "team": str(team), "rank": rank}))
-    return out
+    # IA-518: a side with no table of the provider's at all - the competitions whose table PrediGol computes (IA-514) - has its place
+    # in the table the scenarios engine ranks with the same regulation (``match_stakes``), once it has played a match of it and unless
+    # it shares the place
+    proved = _obj(content.get("match_stakes"))
+    in_group = _in_group(proved.get("group"))
+    for side in SIDES:
+        mine, team = _obj(proved.get(side)), _obj(fixture.get(side)).get("name")
+        place, played = _int(mine.get("place")), _int(mine.get("played"))
+        if _obj(standings.get(side)) or _obj(stakes.get(side)) or place is None or place < 1 or not played or not team:
+            continue
+        if mine.get("place_shared") is not False:
+            continue  # level with another club after every criterion: the place is of the two, and the web numbers them one after the other
+        out.append(Fact(f"P:match_stakes.{side}.place", side, RANK_CODE,
+                        {"side": side, "team": str(team), "rank": place, "group": in_group}))
+    return sorted(out, key=lambda f: SIDES.index(f.section))
 
 
 MOVE_CODE: Final = "table_move"
@@ -532,14 +555,44 @@ def last_facts(content: Mapping[str, Any]) -> list[Fact]:
     reference of its matches left (``P:stakes.<side>.remaining``)."""
     stakes, fixture = _obj(content.get("stakes")), _obj(content.get("fixture"))
     words = stage_words(fixture.get("round"))
-    if words is None:
-        return []
     out: list[Fact] = []
     for side in SIDES:
         s, team = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
-        if _int(s.get("remaining")) != 1 or s.get("settled") is None or not team or reading_service.not_started(content, side):
-            return []
+        if words is None or _int(s.get("remaining")) != 1 or s.get("settled") is None or not team or \
+                reading_service.not_started(content, side):
+            return _last_by_the_engine(content)
         out.append(Fact(f"P:stakes.{side}.remaining", side, LAST_CODE,
+                        {"side": side, "team": str(team), "remaining": 1, "stage_es": words[0], "stage_en": words[1]}))
+    return out
+
+
+THEIR_GROUP: Final = ("su grupo", "their group")
+THIS_PHASE: Final = ("esta fase del torneo", "this phase of the competition")
+
+
+def _last_by_the_engine(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-518: THE LAST MATCH OF BOTH SIDES IN THEIR TABLE, BY THE SCENARIOS ENGINE - where the provider's table does not say it: a
+    competition it gives no table of (the ones PrediGol computes, IA-514), a stage whose name has no words here (Colombia's
+    «Quadrangular»). From the packet's ``match_stakes``: each side has one match left in the table of the match's own phase, this one,
+    counted on a calendar that is whole - the regulation says how many matches each club plays, a person read the organiser's schedule,
+    or the packet's own check knows the stage whole (the rule of ``stakes_facts``). Told with the words of the stage when its label
+    has them (``stage_words``); else of «su grupo» when the table is one group of its phase, and of «esta fase del torneo» otherwise.
+    The provider's «Group Stage» of a phase that is ONE table by its rules (the QSL Cup's first stage, 19 clubs) is not «la fase de
+    grupos»: «esta fase del torneo». Both sides or none; one fact a side (``P:match_stakes.<side>.left``)."""
+    block, fixture, games = _obj(content.get("match_stakes")), _obj(content.get("fixture")), _obj(content.get("table_games"))
+    stakes = _obj(content.get("stakes"))
+    in_group = _in_group(block.get("group"))
+    words = stage_words(fixture.get("round"))
+    if words is None or (words == LAST_STAGES["group stage"] and not in_group):
+        words = THEIR_GROUP if in_group else THIS_PHASE
+    out: list[Fact] = []
+    for side in SIDES:
+        mine, team = _obj(block.get(side)), _obj(fixture.get(side)).get("name")
+        whole = block.get("calendar") in ("fixed", "schedule") or _int(_obj(games.get(side)).get("matches")) is not None
+        counted = _int(_obj(stakes.get(side)).get("remaining"))  # the provider's table counts otherwise: nothing is said
+        if _int(mine.get("left")) != 1 or not _int(mine.get("played")) or not team or not whole or counted not in (None, 1):
+            return []
+        out.append(Fact(f"P:match_stakes.{side}.left", side, LAST_CODE,
                         {"side": side, "team": str(team), "remaining": 1, "stage_es": words[0], "stage_en": words[1]}))
     return out
 
@@ -694,13 +747,20 @@ STAGE_WORDS: Final = frozenset({"next", "direct", "playoff"})
 the provider's table."""
 
 
+def _named(names: Mapping[str, Any], claim: Mapping[str, Any]) -> list[str] | None:
+    """IA-518: the sides of the other match a claim is about (``match``: home, away), by name - or None when one of them has none."""
+    other = [names.get(str(t)) for t in claim.get("match", [])]
+    return [str(n) for n in other] if len(other) == 2 and all(isinstance(n, str) and n.strip() for n in other) else None
+
+
 def stakes_facts(content: Mapping[str, Any]) -> list[Fact]:
     """IA-517: WHAT THE MATCH DECIDES FOR EACH SIDE, PROVED - facts of the story for sentences the code writes
     (``fbi.narrative.job.stakes_told``); no model is sent them. From the packet's ``match_stakes`` (``fbi.ai.match_stakes``: the scenarios
     engine's certificates, taken only from a reading made from the season as it stands): what a side has already reached or lost, what
-    a result of this match reaches or loses whatever the others do, the points that are enough and whether its place is in its own
-    hands (``match_stakes.claims``, three a side at most). One fact a claim, with the reference of its side's block and its line of the
-    table (``P:match_stakes.<side>.<claim>.<places>``).
+    a result of this match reaches or loses whatever the others do, the points that are enough, whether its place is in its own
+    hands and - IA-518 - the one other match that decides with its last one, by its sides' names (``match_stakes.claims``, three a
+    side at most). One fact a claim, with the reference of its side's block and its line of the table
+    (``P:match_stakes.<side>.<claim>.<places>``).
 
     A CALENDAR THAT MAY NOT BE WHOLE PROVES NOTHING: of a table whose regulation does not say how many matches each club plays and whose
     calendar nobody read whole (``calendar`` other than ``fixed`` or ``schedule``), a side is told only when the packet's own check
@@ -714,7 +774,13 @@ def stakes_facts(content: Mapping[str, Any]) -> list[Fact]:
             continue
         if block.get("calendar") not in ("fixed", "schedule") and _int(_obj(games.get(side)).get("matches")) is None:
             continue
-        for claim in match_stakes.claims(mine, pending):
+        names = _obj(block.get("names"))
+        told = match_stakes.claims(mine, pending)
+        if any(c["type"] == "combo" and _named(names, c) is None for c in told):
+            told = match_stakes.claims(mine, pending, with_other=False)  # the other match cannot be named: what was told without it
+        for claim in told:
+            if claim["type"] == "combo":
+                claim = {**claim, "other": _named(names, claim)}
             out.append(Fact(f"P:match_stakes.{side}.{claim['type']}.{claim['within']}", side, STAKE_CODE,
                             {"side": side, "team": str(team), **claim}))
     return out

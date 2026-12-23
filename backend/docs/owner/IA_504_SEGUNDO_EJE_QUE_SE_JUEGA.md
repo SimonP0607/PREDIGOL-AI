@@ -1,6 +1,6 @@
-# IA-504, IA-505, IA-515 e IA-517 · Segundo eje: qué se juega en cada partido
+# IA-504, IA-505, IA-515, IA-517 e IA-518 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 3 del orden que aprobó el dueño, desplegados; el paso 4 (IA-517), en su primera parte. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 3 del orden que aprobó el dueño, desplegados; el paso 4 (IA-517 e IA-518), en un solo PR. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
@@ -19,6 +19,13 @@ Las frases de abajo van al final de la entradilla. Las escribe el código, no el
 | 4 (IA-517) | Lo que le da cada resultado, pase lo que pase en los demás partidos | «Si gana, Al-Rayyan SC se clasifica para los cuartos de final, pase lo que pase en los demás partidos.» · «A Lusail City le basta un empate para…» |
 | 4 (IA-517) | Lo que pierde con cada resultado | «Si pierde, Qatar SC queda eliminado.» · «Al-Gharafa necesita ganar: con un empate o una derrota queda eliminado.» |
 | 4 (IA-517) | Si depende de otros | «Aun ganando, Al-Gharafa necesita otros resultados para clasificarse para los cuartos de final.» |
+| 4 (IA-518) | El otro partido que decide con el suyo, en su último partido de la tabla | «Bucaramanga necesita ganar y que Junior no gane a Tolima para clasificarse para la final.» |
+| 4 (IA-518) | Un resultado que lo dejaría igualado a puntos | «…; si Junior gana a Tolima, terminaría igualado a puntos y decidirían los criterios de desempate.» |
+| 4 (IA-518) | El puesto en una tabla que el proveedor no da | «Lusail City es 1.º en la tabla.» · «X es 2.º en su grupo.» |
+| 4 (IA-518) | El último partido de los dos, donde lo dice el reglamento | «Es el último partido de los dos equipos en esta fase del torneo.» · «…en su grupo.» |
+| 4 (IA-518) | Una liga que se parte en dos grupos | «Si gana, X se clasifica para el grupo por el título, pase lo que pase en los demás partidos.» |
+
+Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hecho deportivo confirmado), son ilustrativos. Los demás salen de lo medido en producción.
 
 ## Paso 1 · Rondas con su nombre y lo que deciden (IA-504)
 
@@ -81,11 +88,46 @@ Las frases de abajo van al final de la entradilla. Las escribe el código, no el
 | Frases | `fbi/narrative/job.py` (`stakes_told`, `STAKE_WORDS`) |
 | La comprobación con temporadas cerradas | `fbi/competitions/scenario_replay.py`, `python -m scripts.ia_scenarios replay` |
 
+## Paso 4, segunda parte · El otro partido que decide, las tablas que calcula PrediGol y las ligas que se parten (IA-518)
+
+- **El problema.** El ejemplo del dueño: «Ambos conservan opciones de alcanzar la final, pero necesitan combinar su resultado con lo que ocurra en el otro partido del grupo». La primera parte solo sabía decir «necesita otros resultados», sin decir cuáles.
+- **Qué hace el motor.** En el último partido de un equipo en su tabla, y para cada resultado suyo, busca el **único** otro partido que entonces decide su puesto, pase lo que pase en los demás (`scenarios.with_one_other_match`). Juega uno por uno todos los desenlaces de los partidos que aún pueden moverlo (cinco como mucho: 243 desenlaces). De cada resultado de ese otro partido dice una de tres cosas: dentro, fuera o igualado a puntos.
+- **No solo en un grupo de cuatro.** Vale para el último día de una liga cuando el título, el descenso o un cupo se deciden entre dos partidos. Si dos o más partidos tienen algo que decir, no se nombra ninguno y se cuenta lo de antes («necesita otros resultados»).
+- **Cuatro frases.** «X necesita ganar y que A no gane a B para…» cuando solo le vale ganar; «Si gana, X… siempre que A no gane a B» cuando un empate también podría valerle; «Con un empate, X… si…» cuando ganar le basta por sí solo; «Aun perdiendo, X… si…» cuando le basta el empate.
+- **Igualado a puntos.** Si un resultado del otro partido lo dejaría igualado a puntos por el puesto, se dice y se deja al reglamento: «terminaría igualado a puntos y decidirían los criterios de desempate». Nunca se da por clasificado ni por eliminado en ese caso.
+- **El puesto en las tablas que calcula PrediGol.** Un equipo sin tabla del proveedor (IA-514) lleva el puesto de la tabla del motor, que ordena con el mismo reglamento: «es 2.º en su grupo» o «en la tabla». No se dice si comparte el puesto con otro club tras todos los criterios, ni antes de su primer partido. El motor no lee las dos copas que dan un punto más por los penaltis (EFL Trophy y Copa de la Liga escocesa): de esas no hay puesto.
+- **El último partido de los dos.** Donde la tabla del proveedor no lo dice —una competición sin tabla, o una fase sin palabras propias, como los cuadrangulares de Colombia—, lo dice el motor si el reglamento fija cuántos partidos juega cada club: «Es el último partido de los dos equipos en su grupo».
+- **Las ligas que se parten.** Trece ligas mandan a su mitad baja a otra fase (Austria, Suiza, Escocia, Dinamarca, Egipto…). El motor guarda una sola línea, la de arriba. La primera parte la habría contado como «la siguiente fase del torneo», y «ya no puede clasificarse para la siguiente fase» sería falso de un club que la juega en el otro grupo. Ahora solo se cuenta el grupo de arriba, y solo donde su reglamento lo nombra como el que juega por el título: «el grupo por el título». Del resto no se dice nada.
+- **Dos correcciones de lo que lee el motor.**
+  - Un partido abandonado o interrumpido guarda el marcador que llevaba, y el motor lo contaba como resultado. Ya no: solo cuentan los partidos terminados o decididos en los despachos, como en la tabla que calcula la web. El 23-dic había dos en la base de datos (Northern Premier League, 28-nov, abandonado con 2-3; Primera División de Chile, 31-ago, interrumpido con 0-1).
+  - Las tablas del proveedor son las de su instantánea más nueva, como en el resto de la web, y no la más nueva de cada nombre. El 25 y el 26-nov el proveedor dio los grupos de la AFC Champions League Two sin nombre («#2» a «#8»); esas tablas se quedaron para siempre junto a las nuevas, y el motor comparaba sus puntos con una tabla del 26-nov. La repetición las tomaba por las finales: 32 afirmaciones «falsas» en una temporada que no tiene ninguna.
+- **Dos fases con su nombre.** «Los dieciseisavos de final» y los octavos de la Copa Colombia, que el reglamento escribe «Fase II - Octavos de final».
+- **Comprobado contra todos los desenlaces.** `with_one_other_match` se compara con la cuenta a mano de todas las maneras en que pueden terminar todos los partidos, en 640 tablas al azar. Y `scenario_replay` compara lo que el motor dijo del otro partido con el puesto final, con el resultado que ese partido tuvo; un «igualado a puntos» se compara con los puntos finales.
+- **Comprobado con las temporadas de la base de datos (23-dic, solo lectura).** Las 119 temporadas con reglamento, leídas en los días anteriores a un último partido de una tabla: 3.793 afirmaciones de objetivo, 1.130 de partido, 273 de «depende de sí mismo», 28 del otro partido y 18 de «igualado a puntos». Ninguna falsa. Las 46 del otro partido salen de 13 temporadas: la AFC Champions League Two, las Nations League de la UEFA y de la Concacaf, la Liga Femenina, la Primera A, la Primera B y la Copa Colombia, Argentina, Brasil, la Liga MX y su Expansión, la Bundesliga 2025/26 y la Premier League 2025/26.
+- **Así habría contado la última fecha de los cuadrangulares de diciembre de 2026** (la temporada leída seis horas antes de la jornada):
+  - América de Cali – Bucaramanga: «America de Cali necesita ganar y que Deportivo Cali gane a Millonarios para clasificarse para la final; si Millonarios y Deportivo Cali empatan, terminaría igualado a puntos y decidirían los criterios de desempate.» «Si gana, Bucaramanga se clasifica para la final siempre que Millonarios no gane a Deportivo Cali; si Millonarios gana a Deportivo Cali, terminaría igualado a puntos y decidirían los criterios de desempate.» Bucaramanga ganó 1-2 y Millonarios empató 2-2: Bucaramanga jugó la final.
+  - Santa Fe – Independiente Medellín: «Si gana, Santa Fe se clasifica para la final, pase lo que pase en el otro partido; con un empate o una derrota, ya no podrá clasificarse para la final.» «A Independiente Medellin le basta un empate para clasificarse para la final, pase lo que pase en el otro partido.» Santa Fe ganó 2-0.
+- **Medido en producción (23-dic, solo lectura).** De los 333 partidos de los próximos siete días, ninguno tiene un único otro partido que decida: esta semana no sale ninguna frase del otro partido. Los nueve de la QSL Cup llevarían además el puesto de cada equipo («Lusail City es 1.º en la tabla») y «Es el último partido de los dos equipos en esta fase del torneo». El puesto del motor se comparó con la tabla que calcula la web en 24 temporadas: iguales en todas, salvo un puesto compartido de la QSL Cup, que no se cuenta.
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| El otro partido que decide | `fbi/competitions/scenarios.py` (`settled_by_one_match`, `with_one_other_match`, `SWING_LIMIT`) |
+| Lo nuevo de una lectura (forma 3) | `fbi/competitions/scenarios.py` (`read_table`: `zones`, `jugados`, `puesto_compartido`, `con_otro_partido`), `scenario_store.READING` |
+| Solo cuenta el marcador de un partido que cuenta | `fbi/competitions/scenario_store.py` (`FIXTURES_SQL`) |
+| El bloque: el otro partido de cada objetivo, sus equipos por nombre, si la tabla se parte | `fbi/ai/match_stakes.py` (`combo_of`, `splits`, `other_teams`), `fbi/ai/match_stakes_store.py` |
+| Hechos de la historia | `fbi/api/services/story.py` (`stakes_facts`, `rank_facts`, `last_facts`) |
+| Frases | `fbi/narrative/job.py` (`_stake_combo`, `side_table`, `last_told`) |
+| La comprobación, solo de las últimas jornadas | `fbi/competitions/scenario_replay.py` (`last_rounds`), `python -m scripts.ia_scenarios replay --last-rounds` |
+
 ### Qué falta del paso 4
 
-- Las combinaciones con el otro partido del grupo en la última jornada («si gana y el otro empata…»).
-- Las plazas internacionales y los playoffs sueltos, con su nombre.
-- La tabla en la crónica de las nueve competiciones que calcula PrediGol.
+- **Las plazas internacionales.** De las 43 líneas de plaza internacional de los reglamentos, 37 dependen de algo de fuera de la tabla (el campeón de copa, el coeficiente): el motor no las afirma, y no se cuentan.
+- **Los playoffs sueltos** (ascenso, permanencia), con su nombre.
+- **La letra del grupo** («cuadrangular B»): hoy se dice «su grupo»; el nombre del sorteo está en cinco reglamentos.
+- **Las tablas que suman fases** (la reclasificación, una tabla anual): no se cuentan.
+- **Combinaciones de tres o más partidos:** no caben en una frase que se pueda comprobar leyendo.
 
 ## Lo que falta del eje
 

@@ -83,16 +83,28 @@ def test_the_packet_carries_what_is_proved_and_no_model_is_given_it(db: psycopg.
     assert (block["version"], block["basis"], block["reading"], block["table"], block["pending"], block["calendar"]) == (
         match_stakes.VERSION, match_stakes.BASIS, reading, "season.league", 2, "fixed")
     # the leader, 6 points: through with a draw whatever the 4th does; the 2nd, 3 points, is level with it on 6 with a win - not proved
-    assert block["home"] == {"team": lg.team[1], "place": 1, "left": 1, "zones": ["eliminated", "next_phase"], "aims": [
+    # IA-518: … and even a defeat leaves it through unless the 4th wins the other match (3 v 4) and the three end level on 6
+    other = {"fixture": games[3][1], "home": lg.team[3], "away": lg.team[4]}
+    assert block["home"] == {"team": lg.team[1], "place": 1, "place_shared": False, "played": 2, "left": 1,
+                             "zones": ["eliminated", "next_phase"], "split": False, "aims": [
         {"kind": "next_phase", "sense": "lograr", "within": 2, "target": None, "now": "abierto", "win": "conseguido", "draw": "conseguido",
-         "loss": "abierto", "hands": "de_si_mismo", "points": 1, "or_out": True}]}
+         "loss": "abierto", "hands": "de_si_mismo", "points": 1, "or_out": True,
+         "combo": {"win": None, "draw": None, "loss": {**other, "if": {"home": "dentro", "draw": "dentro", "away": "igualado"}}}}]}
     assert [(a["win"], a["draw"], a["loss"], a["hands"]) for a in block["away"]["aims"]] == [("abierto", "abierto", "abierto", None)]
+    assert block["away"]["aims"][0]["combo"]["win"] == {**other, "if": {"home": "dentro", "draw": "dentro", "away": "igualado"}}
+    assert block["group"] is None and block["names"] == {str(lg.team[3]): f"Side {LEAGUE}-3", str(lg.team[4]): f"Side {LEAGUE}-4"}
     assert {"block": "match_stakes", "table": "intel.scenario_readings", "as_of": block["computed_at"], "reading": reading,
             "version": match_stakes.VERSION} in got.sources
     name, rival = (got.content["fixture"][s]["name"] for s in ("home", "away"))
-    assert lines(got, fid) == [f"{name} es 1.º en la tabla.", f"{rival} es 2.º en la tabla.",
-                               f"A {name} le basta un empate para clasificarse para la siguiente fase del torneo, pase lo que pase en el otro "
-                               "partido."]
+    third, fourth = f"Side {LEAGUE}-3", f"Side {LEAGUE}-4"
+    level = f"si {fourth} gana a {third}, terminaría igualado a puntos y decidirían los criterios de desempate."
+    assert lines(got, fid) == [
+        f"{name} es 1.º en la tabla.", f"{rival} es 2.º en la tabla.",
+        # IA-518: the regulation says each club plays three matches: it is the last one, whatever the provider's calendar knows
+        "Es el último partido de los dos equipos en la fase regular.",
+        f"A {name} le basta un empate para clasificarse para la siguiente fase del torneo, pase lo que pase en el otro partido.",
+        f"Aun perdiendo, {name} se clasifica para la siguiente fase del torneo si {fourth} no gana a {third}; {level}",
+        f"Si gana, {rival} se clasifica para la siguiente fase del torneo siempre que {fourth} no gane a {third}; {level}"]
     # NO MODEL IS GIVEN THE BLOCK: the pick reviewer reads the packet it read, with the hash it had; the brief, the same
     bare = {k: v for k, v in got.content.items() if k != "match_stakes"}
     without = packets.Packet(got.fixture_id, got.as_of, bare, got.sources, got.missing, got.quality)
@@ -169,5 +181,6 @@ def test_a_calendar_nobody_can_vouch_for_tells_nothing(db: psycopg.Connection[An
     monkeypatch.setitem(match_stakes.WHOLE_BY_SCHEDULE, (LEAGUE, 2026, "season.league"), "the organiser's schedule, read for this test")
     got = built(db, fid, KO)
     assert got.content["match_stakes"]["calendar"] == "schedule"
-    assert lines(got, fid)[-1].endswith("le basta un empate para clasificarse para la siguiente fase del torneo, pase lo que pase en el otro partido.")
+    assert any(line.endswith("le basta un empate para clasificarse para la siguiente fase del torneo, pase lo que pase en el otro partido.")
+               for line in lines(got, fid))
 

@@ -148,7 +148,7 @@ def test_a_reading_carries_what_its_proofs_were_made_from() -> None:
 def block_of(table: dict[str, Any], fid: int, home: int, away: int) -> dict[str, Any] | None:
     return ms.from_table(table["key"], table["kind"], table["flags"], table["pending"], table["provider_differences"],
                          table["matches"].get(str(fid)), [r for r in table["teams"] if r["team"] in (home, away)], home, away,
-                         per_team=table["matches_per_team"])
+                         per_team=table["matches_per_team"], group=table["group"], zones=table["zones"])
 
 
 def test_the_block_keeps_one_objective_a_line_with_what_each_result_proves() -> None:
@@ -159,8 +159,10 @@ def test_the_block_keeps_one_objective_a_line_with_what_each_result_proves() -> 
     home = got["home"]
     assert (home["team"], home["left"], home["zones"]) == (1, 1, ["eliminated", "next_phase"])
     # the next phase's places end where the eliminated ones begin: ONE objective, the one to reach, that says a side below it is out
-    assert home["aims"] == [{"kind": "next_phase", "sense": "lograr", "within": 2, "target": None, "now": "abierto", "win": "conseguido",
-                             "draw": "conseguido", "loss": "abierto", "hands": "de_si_mismo", "points": 1, "or_out": True}]
+    assert {k: v for k, v in home["aims"][0].items() if k != "combo"} == {
+        "kind": "next_phase", "sense": "lograr", "within": 2, "target": None, "now": "abierto", "win": "conseguido",
+        "draw": "conseguido", "loss": "abierto", "hands": "de_si_mismo", "points": 1, "or_out": True}
+    assert len(home["aims"]) == 1
     assert [a["within"] for a in got["away"]["aims"]] == [2] and got["away"]["aims"][0]["win"] == "abierto"
     # nothing of a table that adds up several phases, of a calendar with more matches than its phase allows, or of a match not read
     assert ms.from_table("table.final", "aggregate", [], 2, [], table["matches"]["5"], table["teams"], 1, 2) is None

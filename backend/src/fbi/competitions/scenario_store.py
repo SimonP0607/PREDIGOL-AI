@@ -38,7 +38,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.competitions import rules as rl
 from fbi.competitions import scenarios as sc
-from fbi.competitions.season_tables import load_decisions
+from fbi.competitions.season_tables import DECIDED, load_decisions
 from fbi.core.env import environment
 from fbi.models.goals import GoalModel, GoalObs, InvalidCorrectionError, fit_goal_model
 
@@ -48,9 +48,10 @@ EVERY_MINUTES: Final = 60
 """IA-517: every hour (it was every six). The chronicle tells what the engine proved only from a reading made from the season as it
 stands (``proofs``), so a reading must follow a result closely. A run in which nothing changed costs eight seconds (109 seasons read on
 23-dic-2026: 104 unchanged); a season that changed is computed once, whatever the cadence."""
-READING: Final = 2
+READING: Final = 3
 """The shape of a reading. 2 (IA-517): ``certified_from``, each table's ``matches_per_team`` and, for each match read one by one,
-``en_su_mano``. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
+``en_su_mano``. 3 (IA-518): each table's ``zones``, each team's ``jugados`` and ``puesto_compartido`` and, for a side's last match of
+its table, ``con_otro_partido``. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
 FOCUS_AHEAD: Final = timedelta(days=7)
 """The matches whose three results are read one by one: those that kick off in the next week."""
 RESULT_AVAILABLE_AFTER: Final = timedelta(hours=3)
@@ -161,13 +162,20 @@ SELECT s.id, c.id FROM core.competitions c JOIN core.competition_seasons s ON s.
 
 FIXTURES_SQL: Final = """
 SELECT f.id, f.round, f.home_team_id, f.away_team_id, f.kickoff_at,
-       CASE WHEN f.kickoff_at <= %(at)s THEN r.goals_home END, CASE WHEN f.kickoff_at <= %(at)s THEN r.goals_away END
+       CASE WHEN f.kickoff_at <= %(at)s AND f.status_short = ANY(%(decided)s) THEN r.goals_home END,
+       CASE WHEN f.kickoff_at <= %(at)s AND f.status_short = ANY(%(decided)s) THEN r.goals_away END
   FROM core.fixtures f
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id AND r.settled_at <= %(at)s
  WHERE f.competition_season_id = %(cs)s AND f.created_at <= %(at)s
  ORDER BY f.kickoff_at, f.id
 """
-"""The season as known at ``at``: the fixtures that existed, each with the result recorded by then (none otherwise)."""
+"""The season as known at ``at``: the fixtures that existed, each with the result recorded by then (none otherwise).
+
+IA-518: A STORED SCORE IS A RESULT ONLY OF A MATCH THAT COUNTS (``season_tables.DECIDED``: played to the end, or decided off the pitch).
+A match abandoned or interrupted keeps the score it had when it stopped, and it is no result: on 23-dic-2026 the Northern Premier League
+had one (Regular Season - 21, 28-nov, abandoned at 2-3) that the provider's table and the table the web computes did not count, and the
+engine did - three points and a match more for a club, and every proof of that table made on them. Such a match is one still to be
+played, as its league will say; counted so, no proof can rest on a result that never was."""
 
 TEAMS_SQL: Final = """
 SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t ON t.id IN (f.home_team_id, f.away_team_id)
@@ -176,12 +184,17 @@ SELECT DISTINCT t.provider_team_id, t.id FROM core.fixtures f JOIN core.teams t 
 """The clubs of the season's sanctions, which the decisions files name by the provider's id (IA-492)."""
 
 PROVIDER_SQL: Final = """
-WITH last AS (SELECT group_key, max(snapshot_at) AS s FROM core.standings
-               WHERE competition_season_id = %(cs)s AND snapshot_at <= %(at)s GROUP BY 1)
 SELECT st.group_key, st.team_id, st.points, st.played
-  FROM core.standings st JOIN last l ON l.group_key = st.group_key AND l.s = st.snapshot_at
+  FROM core.standings st
  WHERE st.competition_season_id = %(cs)s
+   AND st.snapshot_at = (SELECT max(snapshot_at) FROM core.standings WHERE competition_season_id = %(cs)s AND snapshot_at <= %(at)s)
 """
+"""The provider's tables of the season in its newest snapshot taken by ``at`` - the one every page reads.
+
+IA-518: THE NEWEST SNAPSHOT, NOT THE NEWEST OF EACH NAME. For two days (25 and 26-nov-2026) the provider answered the groups of the AFC
+Champions League Two without their names («#2» to «#8») and then gave them back («Group A» to «Group H»). Read by name, the tables of
+26-nov stayed for ever beside the newest ones, with the same clubs: the engine took its groups from them and compared its points with
+tables of that day, and the replay took them as the final ones - 32 «false» claims in a season with none."""
 
 HISTORY_SQL: Final = """
 SELECT f.kickoff_at, f.home_team_id, f.away_team_id, coalesce(r.reg_goals_home, r.goals_home), coalesce(r.reg_goals_away, r.goals_away),
@@ -259,7 +272,7 @@ def season_inputs(conn: psycopg.Connection[Any], league_id: int, season: int, at
         if row is None:
             return None
         cs, comp = int(row[0]), int(row[1])
-        cur.execute(FIXTURES_SQL, {"cs": cs, "at": at})
+        cur.execute(FIXTURES_SQL, {"cs": cs, "at": at, "decided": sorted(DECIDED)})
         fixtures: list[sc.Fixture] = []
         kickoffs: dict[int, datetime] = {}
         for fid, rd, h, a, ko, gh, ga in cur.fetchall():
