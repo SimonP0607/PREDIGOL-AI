@@ -58,13 +58,10 @@ def _first() -> ModuleType:
 
 def _swap(entries: str, indexes: tuple[str, ...], comment: str) -> None:
     """Builds the view of ``entries`` beside the one there is, with its indexes and permissions, and gives it the name. ``entries`` and ``indexes`` name
-    the view ``core.search_entries`` and end ``WITH NO DATA``."""
-    populated = op.get_bind().exec_driver_sql(f"SELECT relispopulated FROM pg_class WHERE oid = '{VIEW}'::regclass").scalar()
-    built = entries.replace(VIEW, f"{VIEW}_next", 1)
-    assert built.rstrip().endswith("WITH NO DATA")
-    op.execute(built.rstrip().removesuffix("WITH NO DATA") + ("WITH DATA" if populated else "WITH NO DATA"))
-    for index in indexes:
-        name = index.split(" INDEX ", 1)[1].split(" ", 1)[0]
+    the view ``core.search_entries``, and ``entries`` ends ``WITH NO DATA``: it is filled here, when the old one was."""
+    names = [index.split(" INDEX ", 1)[1].split(" ", 1)[0] for index in indexes]
+    op.execute(entries.replace(VIEW, f"{VIEW}_next", 1))
+    for name, index in zip(names, indexes, strict=True):
         op.execute(index.replace(f" INDEX {name} ON {VIEW} ", f" INDEX {name}_next ON {VIEW}_next ", 1))
     op.execute(f"""
         DO $do$
@@ -74,15 +71,16 @@ def _swap(entries: str, indexes: tuple[str, ...], comment: str) -> None:
                           WHERE c.oid = '{VIEW}'::regclass AND a.grantee <> c.relowner LOOP
                 EXECUTE format('GRANT %s ON {VIEW}_next TO %I', given.privilege_type, given.rolname);
             END LOOP;
+            IF (SELECT c.relispopulated FROM pg_class c WHERE c.oid = '{VIEW}'::regclass) THEN
+                REFRESH MATERIALIZED VIEW {VIEW}_next;
+                ANALYZE {VIEW}_next;
+            END IF;
         END $do$""")
     op.execute(f"DROP MATERIALIZED VIEW {VIEW}")
     op.execute(f"ALTER MATERIALIZED VIEW {VIEW}_next RENAME TO search_entries")
-    for index in indexes:
-        name = index.split(" INDEX ", 1)[1].split(" ", 1)[0]
+    for name in names:
         op.execute(f"ALTER INDEX core.{name}_next RENAME TO {name}")
     op.execute(f"COMMENT ON MATERIALIZED VIEW {VIEW} IS '{comment}'")
-    if populated:
-        op.execute(f"ANALYZE {VIEW}")
 
 
 COMMENT = """AD-I01 (IA-078, IA-530): one row per (kind, entity, name key) - every name of every team (kind team or national_team), player, competition,
