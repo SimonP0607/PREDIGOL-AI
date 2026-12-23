@@ -252,6 +252,8 @@ def meeting_facts(content: Mapping[str, Any]) -> list[Fact]:
     out: list[Fact] = []
     for i, m in enumerate([x for x in h2h.get("meetings") or [] if isinstance(x, Mapping)][:MEETINGS], start=1):
         gh, ga, days = _int(m.get("goals_home_side")), _int(m.get("goals_away_side")), _int(m.get("days_ago"))
+        if m.get("after_extra_time"):  # IA-527: as it ended. «Empataron 1-1 tras la prórroga» of one won 2-1 in it is false
+            gh, ga = _int(m.get("final_home_side", gh)), _int(m.get("final_away_side", ga))
         if gh is None or ga is None or days is None or not home or not away:
             continue
         out.append(Fact(f"P:h2h.meeting.{i}", "h2h", "h2h_meeting", {

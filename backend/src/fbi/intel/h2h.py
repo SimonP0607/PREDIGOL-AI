@@ -74,12 +74,12 @@ Side = Literal["home", "away"]
 Ground = Literal["same", "reversed", "neutral"]
 Scope = Literal["same_competition", "same_kind", "other_official", "friendly"]
 
-MEETINGS_SQL: Final = """
+MEETINGS_SQL: Final = f"""
 SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home, ta.name AS away,
        c.id AS competition_id, c.name AS competition, c.provider_league_id, c.competition_type AS competition_kind,
        (f.is_neutral OR c.neutral_venue OR COALESCE(k.neutral, false)) AS neutral,
        r.goals_home, r.goals_away, r.reg_goals_home, r.reg_goals_away, r.pen_home, r.pen_away,
-       (r.et_goals_home IS NOT NULL OR r.et_goals_away IS NOT NULL OR f.status_short = ANY(%(extra_time)s)) AS extra_time
+       {match_state.extra_time_sql("f", "r")} AS extra_time
   FROM core.fixtures f
   JOIN core.fixture_results r ON r.fixture_id = f.id
   JOIN core.teams th ON th.id = f.home_team_id
@@ -93,7 +93,7 @@ SELECT f.id AS fixture_id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name
  ORDER BY f.kickoff_at DESC, f.id DESC LIMIT %(limit)s
 """
 """The meetings: played to a result (the stored states ``FT`` / ``AET`` / ``PEN``), before the match, with their result recorded
-by ``at``. The same rows for the packet and for the page."""
+by ``at``. The same rows for the packet and for the page. ``extra_time``: only where it is known (IA-527)."""
 
 BENCH_OF_MEETINGS_SQL: Final = """
 SELECT DISTINCT ON (l.fixture_id, l.team_side) l.fixture_id, l.team_side, l.provider_coach_id, l.coach_name
@@ -179,6 +179,7 @@ class Meeting:
     reg_goals_home: int
     reg_goals_away: int
     extra_time: bool
+    """Whether it is known to have gone to extra time (``match_state.extra_time_sql``): a shoot-out alone does not say it."""
     pen_home: int | None
     pen_away: int | None
     coach_home: Coach | None = None
@@ -214,6 +215,9 @@ class Weighed:
     coach_changed_away: bool | None
     goals_home_side: int
     goals_away_side: int
+    final_home_side: int
+    """As it ended, extra time in and the shoot-out out: the same as the 90 minutes in nearly every meeting."""
+    final_away_side: int
     result: Literal["W", "D", "L"]
     w_recency: float
     w_scope: float
@@ -252,6 +256,7 @@ def weigh_one(m: Meeting, now: Situation) -> Weighed:
     home_side_was: Literal["home", "away", "neutral"] = "neutral" if m.neutral else "home" if same_ground else "away"
     ground: Ground = "same" if now.neutral else "neutral" if m.neutral else "same" if same_ground else "reversed"
     gh, ga = (m.reg_goals_home, m.reg_goals_away) if same_ground else (m.reg_goals_away, m.reg_goals_home)
+    fh, fa = (m.goals_home, m.goals_away) if same_ground else (m.goals_away, m.goals_home)
     # the coach of each CURRENT side then, against the one it has now
     then_home = m.coach_home if same_ground else m.coach_away
     then_away = m.coach_away if same_ground else m.coach_home
@@ -261,7 +266,7 @@ def weigh_one(m: Meeting, now: Situation) -> Weighed:
     return Weighed(
         meeting=m, age_days=age, scope=scope, ground=ground, home_side_was=home_side_was,
         coach_changed_home=changed_home, coach_changed_away=changed_away, goals_home_side=gh, goals_away_side=ga,
-        result="W" if gh > ga else "D" if gh == ga else "L",
+        final_home_side=fh, final_away_side=fa, result="W" if gh > ga else "D" if gh == ga else "L",
         w_recency=0.5 ** (age / HALF_LIFE_DAYS), w_scope=SCOPE_WEIGHT[scope], w_ground=GROUND_WEIGHT[ground],
         w_coach=_side_weight(changed_home) * _side_weight(changed_away))
 
@@ -365,6 +370,8 @@ class HeadToHead:
                 "fixture_id": r.meeting.fixture_id, "days_ago": r.age_days, "competition": r.meeting.competition,
                 "scope": r.scope, "home_side_was": r.home_side_was, "goals_home_side": r.goals_home_side,
                 "goals_away_side": r.goals_away_side, "after_extra_time": r.meeting.extra_time,
+                **({"final_home_side": r.final_home_side, "final_away_side": r.final_away_side}  # IA-527: decided in extra time
+                   if r.meeting.extra_time and (r.final_home_side, r.final_away_side) != (r.goals_home_side, r.goals_away_side) else {}),
                 "coach_changed": {"home": r.coach_changed_home, "away": r.coach_changed_away},
                 "weight": round(r.weight, 2)} for r in self.rows],
             "weights": WEIGHTS, "weights_note": NOTE_DESCRIPTIVE,
@@ -373,12 +380,14 @@ class HeadToHead:
 
     def as_api(self) -> list[dict[str, Any]]:
         """The rows of the match page's head-to-head: the meeting as it was played (``goals_*`` is the final score, extra time in),
-        the 90 minutes, how it was decided, and what the meeting weighs for this match."""
+        the 90 minutes, how it was decided, and what the meeting weighs for this match. ``after_extra_time`` is here «it was not decided in the 90
+        minutes»: the page writes the shoot-out where there was one, and extra time only where there was none (IA-527)."""
         return [{
             "fixture_id": r.meeting.fixture_id, "kickoff_at": r.meeting.kickoff_at, "competition": r.meeting.competition,
             "home": r.meeting.home, "away": r.meeting.away, "goals_home": r.meeting.goals_home,
             "goals_away": r.meeting.goals_away, "regulation_goals_home": r.meeting.reg_goals_home,
-            "regulation_goals_away": r.meeting.reg_goals_away, "after_extra_time": r.meeting.extra_time,
+            "regulation_goals_away": r.meeting.reg_goals_away,
+            "after_extra_time": r.meeting.extra_time or r.meeting.pen_home is not None,
             "penalties_home": r.meeting.pen_home, "penalties_away": r.meeting.pen_away, "scope": r.scope,
             "home_side_was": r.home_side_was, "weight": round(r.weight, 2)} for r in self.rows]
 
@@ -405,8 +414,7 @@ def head_to_head(conn: psycopg.Connection[Any], *, home_team_id: int, away_team_
     off before the match and had their result recorded by ``at``, each weighed against the match."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(MEETINGS_SQL, {"a": home_team_id, "b": away_team_id, "kickoff": kickoff, "at": at, "limit": limit,
-                                   "rule": rule, "finished": sorted(match_state.FINISHED),
-                                   "extra_time": sorted(match_state.AFTER_EXTRA_TIME)})
+                                   "rule": rule, "finished": sorted(match_state.FINISHED)})
         rows = [dict(r) for r in cur.fetchall()]
         benches: dict[tuple[int, str], Coach | None] = {}
         if rows:
