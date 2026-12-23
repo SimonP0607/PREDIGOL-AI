@@ -242,7 +242,8 @@ def test_0198_a_refresh_writes_only_what_changed_and_a_short_query_reads_the_ind
             assert before and c.execute(f"SELECT {COLUMNS} FROM core.search_entries ORDER BY 1, 2, 7").fetchall() == before, "the same rows"
             columns = [r[0] for r in c.execute("SELECT attname FROM pg_attribute WHERE attrelid = 'core.search_entries'::regclass AND attnum > 0 "
                                                "ORDER BY attnum")]
-            assert columns == [x.strip() for x in COLUMNS.split(",")]
+            assert columns == [*(x.strip() for x in COLUMNS.split(",")), "indexed_at"]
+            assert c.execute("SELECT count(*) FROM core.search_entries WHERE indexed_at IS NOT NULL").fetchone() == (0,), "for the code of before"
             assert c.execute("SELECT has_table_privilege('search_reader_ia530', 'core.search_entries', 'SELECT')").fetchone() == (True,)
             assert {r[0] for r in c.execute("SELECT indexname FROM pg_indexes WHERE tablename = 'search_entries'")} == {
                 "search_entries_key", "search_entries_prefix", "search_entries_words", "search_entries_trgm"}

@@ -10,9 +10,10 @@ log goes out to the external copy since the point-in-time recovery is on, and th
 
 WHAT CHANGES
 ------------
-The same view, with the same rows and columns, but for ``indexed_at``, which is gone: a nightly refresh writes the rows whose name, label or popularity
-changed and leaves the rest where they are. When it was last refreshed is the moment of the ``ANALYZE`` the refresh ends with
-(``pg_stat_all_tables.last_analyze``, ``scripts.search_index``).
+The same view, with the same rows and columns, but ``indexed_at`` is empty: a nightly refresh writes the rows whose name, label or popularity changed and
+leaves the rest where they are. When it was last refreshed is the moment of the ``ANALYZE`` the refresh ends with (``pg_stat_all_tables.last_analyze``,
+``scripts.search_index``). The column stays because the code of before reads it: between this migration and the restart of the API, and after going back to
+that code, a search answers as always.
 
 The index of the first pass (names that begin with the query) carries the rest of the row (INCLUDE): a short query is answered from it alone, whose
 entries ARE in the order of the names. The other three indexes are the ones there were.
@@ -87,8 +88,8 @@ COMMENT = """AD-I01 (IA-078, IA-530): one row per (kind, entity, name key) - eve
 coach, referee (active) and stadium: own names, core.team_aliases, core.referee_aliases and core.entity_aliases_live (IA-071). label/sublabel are what a
 hit shows; popularity = matches in tracked competitions (400 days back, 60 ahead) of the entity, of the current team of a player or coach, or 1000 for a
 tracked competition; alias_rank orders official < full/short < code/nickname < transliteration/localized < rest. Refreshed by python -m
-scripts.search_index refresh (CONCURRENTLY after the first time), which ends with an ANALYZE: pg_stat_all_tables.last_analyze is when. Read only by GET
-/api/v1/search/v2 (C-10)."""
+scripts.search_index refresh (CONCURRENTLY after the first time), which ends with an ANALYZE: pg_stat_all_tables.last_analyze is when, and indexed_at is
+always empty. Read only by GET /api/v1/search/v2 (C-10)."""
 
 
 def upgrade() -> None:
@@ -98,7 +99,7 @@ def upgrade() -> None:
     entries: str = first.ENTRIES_SQL
     assert entries.count(STAMP) == 1
     head, body = entries.split(f"CREATE MATERIALIZED VIEW {VIEW} AS\n", 1)
-    body = body.replace(STAMP, "           ::smallint AS alias_rank\n").strip().removesuffix("WITH NO DATA")
+    body = body.replace(STAMP, STAMP.replace("now()", "NULL::timestamptz")).strip().removesuffix("WITH NO DATA")
     ordered = f"{head}CREATE MATERIALIZED VIEW {VIEW} AS\nSELECT x.* FROM (\n{body}\n) x\n ORDER BY x.name_key COLLATE \"C\"\nWITH NO DATA"
     prefix = f"CREATE INDEX search_entries_prefix ON {VIEW} (name_key text_pattern_ops) INCLUDE ({KEPT})"
     _swap(ordered, tuple(prefix if " search_entries_prefix " in i else i for i in first.INDEXES), COMMENT)

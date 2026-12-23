@@ -186,7 +186,7 @@ pocas. Tres consecuencias:
 
 **Qué cambia** (migración 0198):
 
-- La vista ya no lleva `indexed_at`. El refresco escribe solo las filas cuyo nombre, etiqueta o popularidad cambió. La hora del último refresco es la del `ANALYZE` con
+- La columna `indexed_at` queda vacía (sigue ahí para el código de antes). El refresco escribe solo las filas cuyo nombre, etiqueta o popularidad cambió. La hora del último refresco es la del `ANALYZE` con
   que termina (`pg_stat_all_tables.last_analyze`): la leen `search_index status` y la ruta privada, como antes.
 - El índice de la primera pasada (nombres que empiezan por lo escrito) lleva el resto de la fila. Una búsqueda corta se contesta con él, que sí está en el orden de los
   nombres, sin leer la tabla. El refresco termina con un `VACUUM`, que es lo que lo permite.
