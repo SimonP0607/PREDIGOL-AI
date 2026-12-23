@@ -338,7 +338,7 @@ def test_a_measurement_writes_no_row_of_its_own(monkeypatch: pytest.MonkeyPatch)
     def no(*_: Any, **__: Any) -> Any:
         raise AssertionError("it tried to write")
 
-    monkeypatch.setattr(usage.psycopg, "connect", no)
+    monkeypatch.setattr(psycopg, "connect", no)
     row: dict[str, Any] = {"at": datetime.now(UTC), "purpose": "other", "tier": "bulk", "provider": "anthropic", "model": MODEL, "usage": None, "cost": Decimal(0), "status": "ok"}
     hit: dict[str, Any] = {"at": datetime.now(UTC), "provider": "anthropic", "workspace": "PREDIGOL-LAB", "key_label": None, "kind": "workspace_limit", "http_status": 400}
     monkeypatch.setenv("FBI_AI_LEDGER", "gate")
