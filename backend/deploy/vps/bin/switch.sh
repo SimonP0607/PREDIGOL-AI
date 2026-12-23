@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# The switches of the application, changed without a console of root (SEG-034; S4, piece P6b). Only the ones of switches.conf, each with the words it may take there.
+#
+#   predigolctl switch list [NAME...]                     how each one is, the words it may take and where it goes back
+#   predigolctl switch try NAME=VALUE...                  what `set` would change and whether it could be done now; changes nothing
+#   predigolctl switch set NAME=VALUE... --why TEXT       change them, and put everything back if the services are not well afterwards
+#   predigolctl switch off NAME[=VALUE]... --why TEXT     take them back AT ONCE: only to where switches.conf says, and then without waiting for a quiet server
+#   predigolctl switch status                             the change that is being made, or how the last one ended
+#   predigolctl switch log [N]                            the last changes: when, what, why and how they ended
+#   predigolctl switch key on KEY.pub | off | status      the key of the sessions, whose only order is bin/predigol-switch: these orders, without this last one
+#
+# WHAT A CHANGE IS. The words in app.env, the services that read them (api, worker, messenger: if any other would move, nothing is done) started again with the version
+# that runs, and a look at them: healthy, still the same a minute later, and with the words inside. If they are not, the file goes back to what it was and they start again.
+# The owner is told of every change (Telegram) and it stays written: what, why and how it ended.
+#
+# WHO WAITS FOR WHOM. `set` is not done while a release goes on, and waits for a server where nobody is in the middle of a long write, as a release does. `off` waits only for the
+# minutes in which a release changes the services themselves; and a release that arrives at that point while a switch is being changed waits for it (lib.sh, exclusive).
+# The change runs in a unit of its own, so it goes on if the connection falls. The copy of app.env it could go back to lives in memory (/run) and goes with the change.
+# Exit: 0 done (or it was already so), 1 refused and nothing changed, 2 usage, 3 it was not well and everything was put back, 4 done, with something to look at,
+# 5 still going when this connection stopped waiting.
+set -Eeuo pipefail
+HERE="$(dirname "$(readlink -f "$0")")"
+# shellcheck source=bin/lib.sh
+. "$HERE/lib.sh"
+umask 077
+
+LIST="${SWITCH_LIST:-$KIT/switches.conf}"
+SETTINGS="$PREDIGOL_APP_ENV_FILE"
+RELEASES="${RELEASES:-/root/releases}"
+R="${SWITCH_ROOT:-}"                     # tests: a folder in the place of /
+KEEP="$R/run/predigol-switch"            # memory: the settings as they were, while a change is not over
+DIR="$STATE/switch"                      # last.log and last.json: the change that is being made, or the last one
+LEDGER="$STATE/switches.jsonl"
+UNIT=predigol-switch
+READERS=" api worker messenger "
+WAIT="${SWITCH_WAIT:-150}"               # how long a connection stays with a change
+QUIET_TRIES="${SWITCH_QUIET_TRIES:-20}"
+SETTLE="${SWITCH_SETTLE:-60}"            # after they are healthy, how long they must stay so; `off` looks for a quarter of it
+HEALTHY_SECS="${SWITCH_HEALTHY:-240}"
+KEYS="$R/root/.ssh/authorized_keys"
+GATE=/usr/local/sbin/predigol-switch
+export QUIET_GAP="${QUIET_GAP:-60}"
+
+usage() { sed -n '4,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+say() { printf '%s\n' "$*"; }
+die() { say "$*"; exit 1; }
+words() { "$HERE/switch-words" "$1" "$LIST" "$SETTINGS" "${@:2}"; }
+# compose, with the settings as they are now on the disk and not as they were when this began
+fresh() { env -i HOME=/root PATH="$PATH" PREDIGOL_ENV_FILE="$PREDIGOL_ENV_FILE" PREDIGOL_APP_ENV_FILE="$SETTINGS" bash -c '. "$1/bin/lib.sh"; shift; compose "$@"' _ "$KIT" "$@"; }
+hashes() { fresh config --hash '*' 2> /dev/null | sort; }
+
+# What moves, in words: "FBI_X: off -> on"
+told() { awk -F'\t' '{ printf "%s%s: %s -> %s", (NR > 1 ? ", " : ""), $1, ($2 == "absent" ? "(no estaba)" : $2 ~ /^\(/ ? "(otro valor)" : $2), $3 }' <<< "$1"; }
+
+# --- a release that goes on ---------------------------------------------------------------------------------------------------------------------------------
+releasing() {  # the chain of a release, from its copy to its last check. (The follow-ups that come later only look.)
+  [[ -n "$(systemctl list-units --plain --no-legend --state=active,activating,deactivating '*-chain.service' 2> /dev/null)" ]] || pgrep -f '(^|/)(chain|step_[a-z]+|deploy_with_retries|post_deploy_reads)\.sh' > /dev/null
+}
+moving() { pgrep -f '(^|/)(step_deploy|step_smoke|step_roles|step_verify|post_deploy_reads)\.sh' > /dev/null || deploying; }   # and the part of it in which the services change
+
+# --- the change, in its unit ----------------------------------------------------------------------------------------------------------------------------------
+STAGE=before MOVES="" HOW="" WHY="" BEGAN="" CHANGED=()
+note() {  # result code: how it ended, for `status`, and for ever
+  local line
+  line="$(jq -nc --arg began "$BEGAN" --arg ended "$(date -u +%FT%TZ)" --arg how "$HOW" --arg why "$WHY" --arg moves "$MOVES" --arg result "$1" --argjson code "$2" \
+    '{began: $began, ended: $ended, how: $how, why: $why, words: [$moves | split("\n")[] | select(. != "") | split("\t") | {name: .[0], from: .[1], to: .[2]}], result: $result, code: $code}')"
+  printf '%s\n' "$line" > "$DIR/last.json"
+  [[ "$1" == refused ]] || printf '%s\n' "$line" >> "$LEDGER"
+}
+starts() { docker inspect -f '{{.Name}} {{.State.Status}} {{.State.Restarting}} {{.State.StartedAt}} {{.RestartCount}}' "${CHANGED[@]/#/predigol-}" 2> /dev/null || true; }
+healthy() {  # within so many seconds: the services that changed run, the API says it is well, and so does the front door
+  local until=$(( $(date +%s) + $1 )) one good
+  local -a door=(curl -fsS -m 10 --resolve "$PREDIGOL_DOMAIN:443:127.0.0.1")
+  if uses_local_ca; then door+=(--cacert "$LOCAL_CA"); fi
+  while :; do
+    good=1
+    for one in "${CHANGED[@]}"; do [[ "$(docker inspect -f '{{.State.Status}} {{.State.Restarting}}' "predigol-$one" 2> /dev/null)" == "running false" ]] || good=0; done
+    [[ "$(docker inspect -f '{{.State.Health.Status}}' predigol-api 2> /dev/null)" == healthy ]] || good=0
+    if (( good )) && "${door[@]}" "https://$PREDIGOL_DOMAIN/health" 2> /dev/null | jq -e '.status == "ok" or .status == "degraded"' > /dev/null 2>&1; then return 0; fi
+    (( $(date +%s) < until )) || return 1
+    sleep 3
+  done
+}
+settled() {  # healthy, and still the same ones after a while
+  local before
+  healthy "$HEALTHY_SECS" || return 1
+  before="$(starts)"
+  sleep "$1"
+  [[ -n "$before" && "$(starts)" == "$before" ]] && healthy 30
+}
+start_again() { fresh up -d --no-build --no-deps "${CHANGED[@]}" >> "$DIR/last.compose.log" 2>&1; }
+put_back() {  # the settings as they were; and the services, if they had been started with the new ones
+  cat "$KEEP/before" > "$SETTINGS.back.$$" && chmod --reference="$SETTINGS" "$SETTINGS.back.$$" && chown --reference="$SETTINGS" "$SETTINGS.back.$$" && mv -f "$SETTINGS.back.$$" "$SETTINGS" || return 1
+  if [[ "$STAGE" == started ]]; then start_again && healthy "$HEALTHY_SECS"; fi
+}
+finish() {  # however it ends
+  local rc=$? how_it_is="todo está como antes"
+  trap - EXIT
+  set +e
+  if [[ "$STAGE" == written || "$STAGE" == started ]]; then
+    put_back || how_it_is="NO SE PUDO DESHACER DEL TODO: predigolctl status"
+    say "No quedó bien: $how_it_is."
+    note reverted 3
+    notify "interruptor DESHECHO, no quedó bien ($how_it_is). Era $(told "$MOVES"). Motivo: $WHY"
+    "$HERE/config-baseline.sh" > /dev/null 2>&1
+    rc=3
+  elif [[ "$STAGE" == before ]]; then note refused 1; rc=1; fi
+  rm -rf "$KEEP" "$STATE/deploy.lock.switch"
+  exit "$rc"
+}
+
+cmd_run() {  # set|off why words...
+  local before after moved one tries=0 look=0 name want back=() waited=0
+  HOW="$1" WHY="$2"; shift 2
+  [[ "$HOW" != off ]] || back=(--back)
+  BEGAN="$(date -u +%FT%TZ)"
+  trap finish EXIT
+  trap '' HUP PIPE INT
+  MOVES="$(words plan "${back[@]}" "$@" 2>&1)" || die "No se cambia: $MOVES"
+  say "$BEGAN  $(told "$MOVES")"
+  if [[ "$HOW" == off ]]; then
+    while moving; do (( waited++ )) || say "Un despliegue está cambiando los servicios: espero a que acabe"; (( waited < 360 )) || die "No se cambia: el despliegue no ha acabado en media hora"; sleep 5; done
+  else
+    ! releasing || die "No se cambia: hay un despliegue en marcha. Se repite cuando acabe, o se vuelve atrás algo con: switch off"
+  fi
+  printf '%s\n' "$BEGAN" > "$STATE/deploy.lock.switch"   # a release that finds the lock taken by this waits for it instead of giving up (lib.sh, exclusive)
+  exclusive deploy
+  if [[ "$HOW" != off ]]; then
+    # shellcheck source=/dev/null
+    . "$KIT/../release/templates/server/quiet.sh"
+    until quiet_check; do (( ++tries < QUIET_TRIES )) || die "No se cambia: el servidor no se ha quedado tranquilo"; sleep 40; done
+  fi
+
+  install -d -m 0700 "$KEEP"; cat "$SETTINGS" > "$KEEP/before"
+  before="$(hashes)"
+  for one in api worker messenger postgres web caddy; do grep -qE "^$one [0-9a-f]{64}$" <<< "$before" || die "No se cambia: no pude leer cómo están los servicios"; done
+  STAGE=written
+  words write "${back[@]}" "$@" > /dev/null || { STAGE=before; die "No se cambia: los ajustes no se dejaron escribir"; }
+  after="$(hashes)"
+  moved="$(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after") | cut -d' ' -f1)"
+  for one in $moved; do [[ "$READERS" == *" $one "* ]] || { say "Movería también $one"; exit 1; }; done
+  read -r -a CHANGED <<< "$(tr '\n' ' ' <<< "$moved")"
+  (( ${#CHANGED[@]} )) || { say "Ningún servicio lee eso"; exit 1; }
+  STAGE=started
+  say "Arrancan de nuevo: ${CHANGED[*]}"
+  start_again || { say "No arrancaron"; exit 1; }
+  if [[ "$HOW" == off ]]; then settled $(( SETTLE / 4 )) || exit 1; else settled "$SETTLE" || exit 1; fi
+
+  STAGE=over
+  while IFS=$'\t' read -r name _ want; do
+    for one in "${CHANGED[@]}"; do [[ "$(docker exec "predigol-$one" printenv "$name" < /dev/null 2> /dev/null | tr -d '\r\n')" == "$want" ]] || { say "MIRAR: $one no tiene $name=$want"; look=4; }; done
+  done <<< "$MOVES"
+  one="$(for one in "${CHANGED[@]}"; do docker logs --since "$BEGAN" "predigol-$one" 2>&1 < /dev/null; done | grep -ciE '"level": *"(error|critical)"|traceback|unhandled' || true)"
+  say "Bien. Líneas de error desde el arranque: ${one:-0}"
+  "$HERE/config-baseline.sh" > /dev/null || say "La línea base de la configuración no se anotó: predigolctl config-baseline"
+  note ok "$look"
+  notify "interruptor $(told "$MOVES"). Motivo: $WHY"
+  exit "$look"
+}
+
+# --- the orders --------------------------------------------------------------------------------------------------------------------------------------------------
+running() { [[ "$(systemctl is-active "$UNIT.service" 2> /dev/null || true)" =~ ^(active|activating|deactivating)$ ]]; }
+follow() {  # its lines as they come, until it ends or this connection has waited enough
+  local shown=0 lines until=$(( $(date +%s) + WAIT )) going=1
+  while (( going )); do
+    running || going=0
+    lines="$(wc -l < "$DIR/last.log")"
+    if (( lines > shown )); then sed -n "$((shown + 1)),${lines}p" "$DIR/last.log"; shown=$lines; fi
+    (( going )) || break
+    if (( $(date +%s) >= until )); then say "Sigue en marcha: switch status"; return 5; fi
+    sleep 2
+  done
+  return "$(jq -r '.code // 1' "$DIR/last.json" 2> /dev/null || echo 1)"
+}
+cmd_change() {  # set|off words... --why text
+  local how="$1" why="" moves back=() names=()
+  shift
+  while (( $# )); do if [[ "$1" == --why ]]; then why="${2:-}"; shift "$(( $# > 1 ? 2 : 1 ))"; else names+=("$1"); shift; fi; done
+  (( ${#names[@]} )) || usage
+  [[ "$why" =~ ^[^[:cntrl:]]{8,300}$ ]] || die "Falta el motivo: --why y una frase de 8 a 300 letras (quién lo decidió y para qué)"
+  ! running || die "Ya se está haciendo un cambio: switch status"
+  [[ "$how" != off ]] || back=(--back)
+  local rc=0
+  moves="$(words plan "${back[@]}" "${names[@]}" 2>&1)" || rc=$?
+  if (( rc == 4 )); then say "Ya está así: nada que cambiar"; return 0; fi
+  (( rc == 0 )) || die "No se cambia: $moves"
+  install -d -m 0700 "$DIR"
+  : > "$DIR/last.log"; : > "$DIR/last.compose.log"; rm -f "$DIR/last.json"
+  # (without --expand-environment=no, systemd would put the value of a variable in the place of a $WORD of the reason)
+  systemd-run --quiet --collect --expand-environment=no --unit="$UNIT" --description="PrediGol: a switch is being changed" -p StandardOutput="append:$DIR/last.log" -p StandardError="append:$DIR/last.log" \
+    -- "$HERE/switch.sh" run "$how" "$why" "${names[@]}" || die "No se pudo empezar (systemd-run)"
+  follow
+}
+cmd_try() {
+  local moves rc=0
+  moves="$(words plan "$@" 2>&1)" || rc=$?
+  if (( rc == 4 )); then say "Ya está así: nada que cambiar"; return 0; fi
+  (( rc == 0 )) || die "No se cambiaría: $moves"
+  say "Cambiaría: $(told "$moves")"
+  if running; then say "Ahora no: se está haciendo otro cambio"; return 1; fi
+  if releasing; then say "Ahora no: hay un despliegue en marcha"; return 1; fi
+  say "No hay ningún despliegue en marcha: se puede hacer ahora"
+}
+cmd_status() {
+  if running; then say "Se está haciendo un cambio:"; cat "$DIR/last.log"; return 0; fi
+  [[ -s "$DIR/last.json" ]] || { say "Todavía no se ha hecho ningún cambio con esto"; return 0; }
+  say "El último:"; show_changes < "$DIR/last.json"; sed 's/^/  /' "$DIR/last.log"
+}
+show_changes() {
+  jq -r '"\(.ended)  " + ({ok: "hecho", reverted: "DESHECHO, no quedó bien", refused: "no se hizo"}[.result]) + (if .code == 4 then ", con algo que mirar" else "" end) + "  "
+    + ([.words[] | "\(.name) \(.from) -> \(.to)"] | join(", ")) + "  (\(.how)) \(.why)"'
+}
+cmd_log() {
+  [[ "${1:-20}" =~ ^[1-9][0-9]{0,2}$ ]] || usage
+  if [[ -s "$LEDGER" ]]; then tail -n "${1:-20}" "$LEDGER" | show_changes; else say "Todavía no se ha hecho ningún cambio con esto"; fi
+}
+
+# --- the key of the sessions ----------------------------------------------------------------------------------------------------------------------------------------
+key_lines() { grep -E "^[^#]*command=\"$GATE\"" "$KEYS" 2> /dev/null || true; }
+without_key() {  # authorized_keys without its line: all of it or nothing, so that a full disk leaves the file as it was
+  if { grep -vE "^[^#]*command=\"$GATE\"" "$KEYS" || true; printf '%s' "${1:-}"; } > "$KEYS.switch" && [[ -s "$KEYS.switch" ]]; then chmod 0600 "$KEYS.switch"; mv -f "$KEYS.switch" "$KEYS"; else rm -f "$KEYS.switch"; return 1; fi
+}
+cmd_key() {
+  local file line print mine
+  case "${1:-}" in
+    on)
+      file="${2:-}"
+      [[ $# -eq 2 && -r "$file" && "$(grep -cvE '^[[:space:]]*(#|$)' "$file")" == 1 ]] || die "Hace falta un fichero con una sola llave pública: switch key on LLAVE.pub"
+      line="$(grep -vE '^[[:space:]]*(#|$)' "$file" | tr -d '\r')"
+      [[ "$line" =~ ^(ssh-ed25519|sk-ssh-ed25519@openssh.com)[[:space:]]+[A-Za-z0-9+/=]+([[:space:]]+[A-Za-z0-9@._-]+)?$ ]] || die "Eso no es una llave PÚBLICA ed25519 en una línea y sin opciones"
+      print="$(ssh-keygen -lf /dev/stdin <<< "$line" 2> /dev/null | awk '{ print $2 }')"
+      [[ -n "$print" ]] || die "ssh-keygen no lee esa llave"
+      while IFS= read -r mine; do
+        [[ "$(ssh-keygen -lf /dev/stdin <<< "$mine" 2> /dev/null | awk '{ print $2 }')" != "$print" ]] || die "Esa llave ya abre otra cosa: esto necesita una suya"
+      done < <(grep -hvE '^[[:space:]]*(#|$)' "$KEYS" "$R/etc/ssh/predigol-diag.keys" 2> /dev/null | grep -vF "command=\"$GATE\"" || true)
+      install -m 0755 "$HERE/predigol-switch" "$R$GATE"
+      without_key "restrict,command=\"$GATE\" $line"$'\n' || die "No se pudo escribir la llave: nada ha cambiado"
+      say "La llave $print ya puede cambiar los interruptores de switches.conf, y nada más"
+      ;;
+    off)
+      [[ -n "$(key_lines)" ]] || die "No hay ninguna llave que cerrar"
+      without_key || die "No se pudo quitar la llave: nada ha cambiado"
+      say "Cerrada: nadie cambia ya un interruptor con esa llave"
+      ;;
+    status)
+      if [[ -n "$(key_lines)" ]]; then say "Abierta: $(ssh-keygen -lf /dev/stdin <<< "$(key_lines)" 2> /dev/null | awk '{ print $2, $3 }')"; else say "Cerrada: ninguna llave cambia interruptores"; fi
+      cmp -s "$HERE/predigol-switch" "$R$GATE" || [[ -z "$(key_lines)" ]] || say "El programa de la llave no es el de esta versión: switch key on LLAVE.pub lo pone al día"
+      ;;
+    *) usage ;;
+  esac
+}
+
+[[ $EUID -eq 0 || -n "$R" ]] || { echo "run as root" >&2; exit 2; }
+case "${1:-}" in
+  list) shift; { printf 'INTERRUPTOR\tAHORA\tPUEDE SER\tVUELVE A\n'; words list "$@"; } | awk -F'\t' '{ if ($2 == "absent") $2 = "(no está)"; if ($2 ~ /^.another/) $2 = "(otro valor)"; printf "%-32s %-14s %-16s %s\n", $1, $2, $3, $4 }' ;;
+  try) shift; (( $# )) || usage; cmd_try "$@" ;;
+  set | off) cmd_change "$@" ;;
+  status) (( $# == 1 )) || usage; cmd_status ;;
+  log) (( $# <= 2 )) || usage; cmd_log "${2:-}" ;;
+  key) shift; cmd_key "$@" ;;
+  run) shift; (( $# >= 3 )) || usage; cmd_run "$@" ;;
+  *) usage ;;
+esac

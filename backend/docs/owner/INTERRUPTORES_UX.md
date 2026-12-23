@@ -7,6 +7,9 @@ que una variable de esta tabla falte en la plantilla o desaparezca del código.*
 
 ## Cómo se cambia uno
 
+Si está en `deploy/vps/switches.conf`, con una orden (SEG-034): `sudo predigolctl switch set FBI_MY_BOOKS=1 --why El motivo`, y `switch off FBI_MY_BOOKS --why El motivo`
+para volver atrás. Hace los dos primeros pasos de esta lista y, si algo no queda bien, los deshace. Los demás, a mano:
+
 1. Editar la línea en `/etc/predigol/app.env` (con la copia fechada y el candado de siempre).
 2. Recrear lo que la lee, según la columna «Lo lee»: `predigolctl up` recrea lo que cambió. Cada guía dice qué contenedores.
 3. Comprobar en la app (con la cuenta del dueño) que se ve lo que debe y anotarlo en el estado del plan.
