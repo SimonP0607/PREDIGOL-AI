@@ -571,7 +571,8 @@ def _seasons(man: player_appearances.Man) -> list[PlayerSeason]:
     for his in groups.values():
         s, r, tells = man.season(his[0]) or player_appearances.summed(his), his[0].row, man.whole(his[0])
         rows.append(PlayerSeason(
-            competition=str(r["competition"]), season=int(r["season"]), team=r["team"], national=bool(r["national"]), starts=s.starts if tells else None,
+            competition=str(r["competition"]), competition_country=r["country"], season=int(r["season"]), team=r["team"],
+            national=bool(r["national"]), starts=s.starts if tells else None,
             yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s, tells)))
     return sorted(rows, key=lambda x: (-x.season, -(x.apps or 0)))
 
@@ -585,7 +586,8 @@ def _last_teams(window: Sequence[player_appearances.Appearance]) -> dict[str, in
 
 def _match_of(a: player_appearances.Appearance) -> PlayerMatch:
     return PlayerMatch(
-        fixture_id=a.fixture_id, kickoff_at=a.kickoff_at, competition=str(a.row["competition"]), team=a.row["team"], opponent=a.row["opponent"],
+        fixture_id=a.fixture_id, kickoff_at=a.kickoff_at, competition=str(a.row["competition"]), competition_country=a.row["country"],
+        team=a.row["team"], opponent=a.row["opponent"],
         minutes=a.minutes, rating=None if a.rating is None else round(Decimal(a.rating), 2), goals=a.figures["goals"], assists=a.figures["assists"],
         substitute=None if a.started is None else not a.started)
 

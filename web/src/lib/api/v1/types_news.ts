@@ -114,6 +114,8 @@ export interface TodayNewsMatch {
   home: string;
   away: string;
   competition: string;
+  /** The country of the competition: with it «Super Cup» is «Supercopa de España» (`nations.ts`, UX-415). Absent from an older API. */
+  competition_country?: string | null;
   /** The teams' ids and the crests the provider published, as stored (UX-274); absent from an older API, null when not told. */
   home_id?: number | null;
   away_id?: number | null;

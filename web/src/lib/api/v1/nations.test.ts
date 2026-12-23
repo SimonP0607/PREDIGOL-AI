@@ -288,6 +288,41 @@ describe("a country's competition named with a common noun", () => {
     ] as never);
   });
 
+  test("in a club's record, a player's seasons, the past meetings and the news, that say the country beside (UX-415)", () => {
+    const row = (competition: string, competition_country: string | null) => ({
+      competition,
+      competition_country,
+    });
+    const answer = {
+      records: {
+        data: [row("Cup", "Belgium"), row("FA Cup", "Scotland"), row("Serie A", "Italy")],
+      },
+      lifetime: { data: { competition: null, competition_country: null, played: 9 } },
+      seasons: {
+        data: [{ ...row("Super Cup", "United-Arab-Emirates"), season: 2026, team: "Al Ain" }],
+      },
+      h2h: { data: [{ ...row("Copa Do Brasil", "Brazil"), home: "Flamengo", away: "Santos" }] },
+      match: { ...row("League Cup", "Egypt"), home: "Zamalek SC", away: "Al Ahly" },
+      older: { competition: "Super Cup" },
+    };
+    const said = nationsInWords(structuredClone(answer));
+    expect(said.records.data.map((r) => r.competition)).toEqual([
+      "Copa de Bélgica",
+      "Copa de Escocia",
+      "Serie A",
+    ]);
+    expect(said.lifetime).toEqual(answer.lifetime);
+    expect(said.seasons.data[0]).toEqual({
+      ...row("Supercopa de EAU", "United-Arab-Emirates"),
+      season: 2026,
+      team: "Al Ain",
+    });
+    expect(said.h2h.data[0]?.competition).toBe("Copa do Brasil");
+    expect(said.match.competition).toBe("Copa de la Liga de Egipto");
+    // an older API does not say the country: the noun stays as it came
+    expect(said.older.competition).toBe("Super Cup");
+  });
+
   test("one with a name of its own keeps it, and so does the noun without its country", () => {
     const rows = [
       { name: "FA Cup", country: "England" },

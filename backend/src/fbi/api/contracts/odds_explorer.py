@@ -21,7 +21,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract
+from fbi.api.contracts.common import COMPETITION_COUNTRY, Contract
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 
 Subject = Literal["match", "home", "away", "player", "keeper"]
@@ -220,6 +220,7 @@ class OddsStatusMatch(Contract):
     home: str
     away: str
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
 
 
 class OddsStatusBook(Contract):

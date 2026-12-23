@@ -165,7 +165,7 @@ def test_a_match_without_news_says_so_and_the_owner_can_turn_them_off(
 
 def test_home_news_are_a_summary_of_the_suggested_matches_not_yet_over(
         db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
-    db.execute("UPDATE core.competitions SET is_tracked = true WHERE id = %s", (seed.competition_id,))
+    db.execute("UPDATE core.competitions SET is_tracked = true, country = 'England' WHERE id = %s", (seed.competition_id,))
     home = seed.home_team_id
     soon = fixture(db, seed, NOW + timedelta(hours=4))
     evidence(db, soon, home, status="RUMOR", player="Rumoured", tier="aggregator", source="besoccer.com",
@@ -202,8 +202,8 @@ def test_home_news_are_a_summary_of_the_suggested_matches_not_yet_over(
         "three at most, two per match; the confirmed one by an official source first, the one-outlet «confirmed» as probable, "
         "no room for the rumour")
     match = items[1]["match"]
-    assert (match["home"], match["away"], match["competition"], match["status_group"]) == (
-        "Manchester United", "Liverpool", "Premier League", "scheduled")
+    assert (match["home"], match["away"], match["competition"], match["competition_country"], match["status_group"]) == (
+        "Manchester United", "Liverpool", "Premier League", "England", "scheduled")
 
 
 def test_home_news_say_one_rumour_when_there_is_room_and_scope_general_is_the_suggested_ones(

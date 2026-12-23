@@ -292,6 +292,13 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
         .trim(),
     );
 
+  test("the score beside a goal or a kick goes whole to the next line, never «6–» and «0» apart (UX-414)", () => {
+    const html = renderToStaticMarkup(<EventsBlock ctx={ctx} />);
+    const scores = [...html.matchAll(/<span class="([^"]*)">· (\d+)–(\d+)<\/span>/g)];
+    expect(scores.length).toBe(11); // ten kicks and one goal
+    expect(scores.every((m) => (m[1] ?? "").includes("whitespace-nowrap"))).toBe(true);
+  });
+
   test("the newest first: the whistle, the kicks from the last to the first, the mark of the shoot-out, and then the match", () => {
     const out = lines(renderToStaticMarkup(<EventsBlock ctx={ctx} />));
     expect(out.slice(0, 13)).toEqual([

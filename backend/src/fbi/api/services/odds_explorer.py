@@ -647,6 +647,6 @@ def status(conn: Conn, *, at: datetime | None = None) -> Envelope[OddsStatus]:
     body = OddsStatus(by_book=status_books(conn, fixtures, moment, points, tol),
         last_read_at=max(read) if read else None, by_horizon=horizons,
         without_price=[OddsStatusMatch(fixture_id=int(f["id"]), kickoff_at=f["kickoff_at"], home=f["home"], away=f["away"],
-                                       competition=f["competition"]) for f in bare[:WITHOUT_PRICE_SHOWN]],
+                                       competition=f["competition"], competition_country=f["competition_country"]) for f in bare[:WITHOUT_PRICE_SHOWN]],
         without_price_total=len(bare), schedule_minutes=sorted(points, reverse=True), tolerance_minutes=tol)
     return ok(body, data_as_of=max(read) if read else None)
