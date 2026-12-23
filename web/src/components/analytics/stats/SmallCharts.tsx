@@ -125,7 +125,7 @@ export function StateBar({ states }: { states: GameStates }) {
     states.minutes_leading + states.minutes_level + states.minutes_trailing,
   );
   const share = (v: number) => (100 * v) / total;
-  const p = (v: number) => `${Math.round(share(v))} %`;
+  const p = (v: number) => `${Math.round(share(v))}\u00a0%`;
   return (
     <div className="space-y-2">
       <div className="flex h-4 overflow-hidden rounded-full" aria-hidden>

@@ -35,6 +35,7 @@ import type {
   ReadingSection,
 } from "@/lib/api/v1/types_reading";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import { useUsefulMoment } from "@/product/feedback/moments";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
@@ -136,7 +137,7 @@ function FactList({ facts, testId }: { facts: ReadingFact[]; testId?: string }) 
           data-ref={fact.ref}
           className="text-sm leading-relaxed text-foreground/90"
         >
-          {text}
+          {whole(text)}
         </li>
       ))}
     </ul>
@@ -249,7 +250,7 @@ function Paragraph({ section }: { section: NarrativeSection }) {
       {section.sentences.map((s, i) => (
         <span key={i} data-testid="narrative-sentence" data-refs={s.refs.join(" ")}>
           {i > 0 ? " " : ""}
-          {s.text}
+          {whole(s.text)}
         </span>
       ))}
     </p>
@@ -632,7 +633,7 @@ function FactParagraph({ facts, lead }: { facts: ReadingFact[]; lead?: ReactNode
           data-ref={fact.ref}
         >
           {i > 0 ? " " : ""}
-          {text}
+          {whole(text)}
         </span>
       ))}
     </p>

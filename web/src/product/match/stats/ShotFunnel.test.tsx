@@ -164,12 +164,21 @@ describe("the cards", () => {
     expect(html).toContain('data-review="completa"');
     expect(html).toContain("1 partido; estadísticas del partido");
     expect(html).toContain("Fuente: estadísticas del partido · 1 partido.");
-    for (const s of ["Tiros", "A puerta", "Goles", "100 %", "38 %", "13 %", "33 %", "11 %"]) {
+    for (const s of [
+      "Tiros",
+      "A puerta",
+      "Goles",
+      "100\u00a0%",
+      "38\u00a0%",
+      "13\u00a0%",
+      "33\u00a0%",
+      "11\u00a0%",
+    ]) {
       expect(html).toContain(s);
     }
     expect(html).toContain("Ver como tabla");
     expect(html).toContain("<table");
-    expect(html).toContain("6 (38 %)");
+    expect(html).toContain("6 (38\u00a0%)");
     expect(html).toContain("Atlético Cordillera: 16 tiros, 6 a puerta, 2 goles");
     expect(html).not.toContain("shot-funnel-own-goals");
     expect(html).not.toContain("shot-funnel-from-score");

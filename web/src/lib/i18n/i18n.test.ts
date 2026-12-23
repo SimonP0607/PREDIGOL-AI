@@ -139,6 +139,13 @@ describe("translate", () => {
     expect(translate("common.updated", { when: "ahora" }, "es")).toBe("Actualizado ahora");
   });
 
+  test("a figure and its «%» are one piece, written in the text or filled in (UX-421)", () => {
+    expect(translate("stats.implied", { pct: 52 }, "es")).toBe("impl. 52\u00a0%");
+    expect(translate("stats.streaksSub", undefined, "es")).toStartWith(
+      "El tramo claro es el intervalo de Wilson al 95\u00a0%: ",
+    );
+  });
+
   test("a leaf whose own name has dots (an audit action) is found", () => {
     expect(translate("profile.securityPanel.action.login.succeeded", undefined, "es")).toBe(
       "Inicio de sesión",

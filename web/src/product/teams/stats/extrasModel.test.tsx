@@ -113,8 +113,8 @@ describe("the blocks", () => {
     const out = renderToStaticMarkup(<PlayerExtrasView body={keeper} level="A" />);
     expect(out).toContain("Bajo los palos");
     expect(out).toContain("Con el balón");
-    expect(out).toContain("77,8 %");
-    expect(out).toContain("liga 70,1 %");
+    expect(out).toContain("77,8\u00a0%");
+    expect(out).toContain("liga 70,1\u00a0%");
     expect(out).toContain("Penaltis parados");
     expect(out).toContain("Muestra: 16 partidos y 1440 minutos");
     expect(out).toContain(

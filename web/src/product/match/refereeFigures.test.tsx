@@ -140,7 +140,7 @@ describe("the block", () => {
     expect(out).toContain("Tarjetas por partido");
     expect(out).toContain("Partidos con roja");
     expect(out).toContain("Partidos con penalti");
-    expect(out).toContain("Intervalo del 95 %: 3,1 a 4,8 · su liga (4,2) queda dentro");
+    expect(out).toContain("Intervalo del 95\u00a0%: 3,1 a 4,8 · su liga (4,2) queda dentro");
     expect(out).toContain("Muestra: 23 de sus partidos · su liga, 409 partidos");
     expect(out).toContain(RULE);
     expect(out).not.toContain("Muestra corta");
@@ -169,7 +169,7 @@ describe("the block", () => {
     const out = renderToStaticMarkup(<RefereeView block={shown.block} figures={shown.figures} />);
     expect(out).toContain("Appointed referee");
     expect(out).toContain("23 matches refereed in the last 400 days");
-    expect(out).toContain("95 % interval: 3.1 to 4.8 · his league (4.2) is inside");
+    expect(out).toContain("95\u00a0% interval: 3.1 to 4.8 · his league (4.2) is inside");
     setLocale("es");
   });
 });

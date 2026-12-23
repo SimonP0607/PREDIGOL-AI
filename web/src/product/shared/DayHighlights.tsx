@@ -24,7 +24,7 @@ function forecastLine(h: Highlight): string | null {
       : t("home.atStake.wins", {
           team: f.outcome === "home" ? h.stake.home.name : h.stake.away.name,
         });
-  return `${pct} % ${who}`;
+  return `${pct}\u00a0% ${who}`;
 }
 
 export function DayHighlightsView({

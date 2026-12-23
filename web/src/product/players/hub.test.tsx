@@ -399,7 +399,7 @@ const row = (id: number, over: Partial<SeasonPlayerRow> = {}): SeasonPlayerRow =
 describe("«Explorar»: every player of the season", () => {
   test("a cell: whole figures, the share in percent, the rating with one decimal and «—» for what nobody measured", () => {
     expect(cellText(row(1), "minutes", "es-CO")).toBe("1.604");
-    expect(cellText(row(1), "shots_on_target_pct", "es-CO")).toBe("48 %");
+    expect(cellText(row(1), "shots_on_target_pct", "es-CO")).toBe("48\u00a0%");
     expect(cellText(row(1), "rating", "es-CO")).toBe("7,4");
     expect(cellText(row(1), "dribbles_success", "es-CO")).toBe("—");
     expect(cellText(row(1, { goals: 0 }), "goals", "es-CO")).toBe("0");

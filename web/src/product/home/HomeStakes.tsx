@@ -293,7 +293,7 @@ export function AtStakeBlock({
                       </span>
                       <span className="block text-caption">
                         <span className="numeric font-semibold text-primary">
-                          {Math.round(share * 100)} %
+                          {Math.round(share * 100)}&nbsp;%
                         </span>{" "}
                         <span className="text-muted-foreground">{forecastLabel(x, f)}</span>
                         {f.calibrated ? null : (

@@ -219,7 +219,7 @@ export function PriceRow({
             title={prob.preliminary ? t("match.prices.probPreliminary") : undefined}
           >
             <span className="text-sm font-semibold">
-              {prob.pct} %{prob.preliminary ? "*" : ""}
+              {prob.pct}&nbsp;%{prob.preliminary ? "*" : ""}
             </span>
             <span className="text-micro text-subtle-foreground">{t("match.prices.probLabel")}</span>
           </span>

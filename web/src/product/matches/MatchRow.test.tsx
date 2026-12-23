@@ -14,7 +14,9 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import type { MatchSummary, RoundDecides } from "@/lib/api/v1/types";
+import { setDisplay } from "@/lib/display";
 import { setLocale } from "@/lib/i18n";
+import { getTimeZone, setTimeZone } from "@/lib/time";
 import { AppliedFilters } from "./Filters";
 import { MatchRow } from "./MatchRow";
 import type { MatchItem } from "./model";
@@ -86,6 +88,23 @@ describe("a row of the list", () => {
     expect(chip).toContain("Cuotas de 8 casas de apuestas");
     expect(chip).toContain("Ver sus cuotas en Mercados");
     expect(chip).toContain("tap ");
+  });
+
+  test("with the 12-hour clock the half of the day goes under the hour, inside its column (UX-419)", async () => {
+    setLocale("es");
+    const zone = getTimeZone();
+    setTimeZone("America/Bogota");
+    const hours = async () => (await html(<MatchRow item={item(0)} />)).replace(/<!-- -->/g, "");
+    expect(await hours()).toContain(">13:00</span>");
+    setDisplay({ time_format: "12h" });
+    try {
+      expect(await hours()).toContain(
+        '>1:00 <span class="block text-micro font-medium leading-tight">pm</span></span>',
+      );
+    } finally {
+      setDisplay(null);
+      setTimeZone(zone);
+    }
   });
 
   test("no chip without bookmakers; a postponed match still says so inside the row's link", async () => {

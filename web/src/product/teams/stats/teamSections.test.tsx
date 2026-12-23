@@ -48,8 +48,8 @@ describe("the team's charts in the reader's language", () => {
     expect(at).toBeGreaterThan(-1);
     expect(at).toBeLessThan(html.indexOf('data-testid="stats-performance"'));
     expect(html).toContain(`Forma: ${body.team.name} ha jugado ${body.record.matches} partidos`);
-    expect(html).toContain("Punto fuerte: xG a favor, mejor que el 90 % de su liga.");
-    expect(html).toContain("Punto débil: xG en contra, peor que el 90 % de su liga.");
+    expect(html).toContain("Punto fuerte: xG a favor, mejor que el 90\u00a0% de su liga.");
+    expect(html).toContain("Punto débil: xG en contra, peor que el 90\u00a0% de su liga.");
   });
 
   test("a chart with no figures is not drawn: the reason is said instead", () => {
