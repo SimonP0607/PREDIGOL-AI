@@ -1,5 +1,6 @@
 /** The tie a match is a leg of, under the score in the header: the aggregate and, once it is over, who went through. */
-import type { TieView } from "./tie";
+import { cn } from "@/lib/utils";
+import { UNDER_SCORE, type TieView } from "./tie";
 
 export function TieLines({ view }: { view: TieView }) {
   if (!view.score && !view.outcome) return null;
@@ -16,15 +17,12 @@ export function TieLines({ view }: { view: TieView }) {
         </span>
       ) : null}
       {view.outcome ? (
-        <span
-          className="max-w-[12rem] break-words text-caption leading-snug text-muted-foreground"
-          data-testid="tie-outcome"
-        >
+        <span className={cn(UNDER_SCORE, "break-words")} data-testid="tie-outcome">
           {who}
           {how.length ? (
             <>
               {" "}
-              <span className="whitespace-nowrap">· {how.join(" · ")}</span>
+              <span className="inline-block">· {how.join(" · ")}</span>
             </>
           ) : null}
         </span>

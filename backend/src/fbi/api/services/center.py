@@ -486,9 +486,24 @@ def players(conn: Conn, *, q: str | None, team_id: int | None, limit: int, offse
         rows = _squad(conn, team_id, at)[offset:offset + limit]
         empty = "No squad is stored for this team, nor an appearance in the last 400 days."
     else:
-        rows = fetch_all(conn, repo.PLAYERS_ACTIVE, {**params, "recent": moment - ACTIVE_WINDOW, "at": moment})
+        rows = (most_active(conn, at)[offset:offset + limit] if offset + limit <= ACTIVE_KEPT
+                else fetch_all(conn, repo.PLAYERS_ACTIVE, {**params, "recent": moment - ACTIVE_WINDOW, "at": moment}))
         empty = "No player statistics were stored for matches in the last 30 days."
     return listing([PlayerSummary(**r) for r in rows], empty_reason=empty, limit=limit, offset=offset)
+
+
+ACTIVE_SECONDS: Final = 1800
+ACTIVE_KEPT: Final = 200
+
+
+@shared(ACTIVE_SECONDS)
+def most_active(conn: Conn, at: datetime | None = None) -> list[Row]:
+    """The most productive players of the last 30 days, the first ``ACTIVE_KEPT``, kept half an hour (``fbi.api.warm`` keeps them ready): adding
+    up everybody's matches took the console's list from 4 to 10 s in production on 23-dic-2026, and one of them ran out of the ten seconds a query has
+    (UX-405). Only this one may take longer."""
+    conn.execute("SET LOCAL statement_timeout = '30s'")
+    moment = at or now()
+    return fetch_all(conn, repo.PLAYERS_ACTIVE, {"recent": moment - ACTIVE_WINDOW, "at": moment, "limit": ACTIVE_KEPT, "offset": 0})
 
 
 SQUAD_SECONDS: Final = 300
