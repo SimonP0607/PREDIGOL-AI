@@ -11,14 +11,18 @@ SEARCH refreshes the index the search box reads (``scripts.search_index``): only
 a player, a club or a referee that arrives, and a name that is corrected, are not found: on 22-dec-2026 the index was of 24-nov and 33,000
 names were missing (IA-502). Readers keep the previous rows until the new ones are ready; since IA-530 only the rows that changed are written.
 
-RETENTION removes ONLY operational leftovers that nothing reads and that are not history (FASE 10):
+RETENTION removes ONLY operational leftovers that nothing reads and that are not history (FASE 10), and what the privacy text says that is
+not kept (section 7 of fbi/customer/texts/es/privacy.json; SEG-036, H-BD-10):
 
   auth.sessions            revoked or expired more than 90 days ago (the audit trail keeps every sign-in)
+  auth.audit_events        the address (IP) and the browser of an account that was erased, the same night; the history of accesses older than
+                           12 months; and of the other lines that old, the address and the browser: the line stays, with who and what.
+                           Only with FBI_EVENTS_PURGE=on, the owner's word for the retention of the readers' data; without it, only counted
   raw.provider_minute_usage  per-minute request counters older than 35 days (the daily totals stay in
                            raw.provider_quota)
 
 It never touches fixtures, results, statistics, features, models, predictions, picks, pre-match prices,
-near-close prices, RAW payloads or any audit table. Every removal is counted first, recorded in
+near-close prices, RAW payloads or any other audit table. Every removal is counted first, recorded in
 audit.storage_cleanups with the rows removed, and refused when the newest verified backup is older than 26 hours
 (--backups DIR, default /backups as mounted in the ops container).
 
@@ -37,9 +41,11 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
+from fbi.auth.store import AUDIT_FAMILIES
 from fbi.core.clock import today
 from fbi.core.config import settings
 from fbi.core.version import code_version
+from fbi.customer import events
 from fbi.odds.partitions import ensure_partitions
 from scripts import search_index
 
@@ -49,11 +55,25 @@ class Rule:
     table: str
     where: str
     why: str
+    blank: str | None = None
+    """What an UPDATE sets: the line stays and loses only this. None: the line goes."""
+    readers: bool = False
+    """The readers' own data: it waits for the owner's switch of their retention (``fbi.customer.events.purge_mode``), as what the messenger deletes does."""
 
+
+TRACE = "(ip IS NOT NULL OR detail ? 'user_agent')"
+NO_TRACE = "ip = NULL, detail = detail - 'user_agent'"
+ACCESSES = f"action LIKE ANY (ARRAY[{', '.join(repr(a) for a in AUDIT_FAMILIES['access'])}])"
+YEAR_OLD = "at < now() - interval '12 months'"
 
 RULES = (
     Rule("auth.sessions", "coalesce(revoked_at, expires_at) < now() - interval '90 days'",
          "sessions revoked or expired more than 90 days ago; the sign-in history is in auth.audit_events"),
+    # whose address it is: who did it, or the account somebody tried to enter. (The console's own lines about that account carry the owner's.)
+    Rule("auth.audit_events", f"{TRACE} AND coalesce(actor_user_id, target_user_id) IN (SELECT id FROM auth.users WHERE status = 'deleted')",
+         "the address and the browser of an account that was erased", NO_TRACE, readers=True),
+    Rule("auth.audit_events", f"{YEAR_OLD} AND {ACCESSES}", "the history of accesses older than 12 months", readers=True),
+    Rule("auth.audit_events", f"{YEAR_OLD} AND {TRACE}", "the address and the browser of any other line older than 12 months", NO_TRACE, readers=True),
     Rule("raw.provider_minute_usage", "minute < now() - interval '35 days'",
          "per-minute request counters older than 35 days; daily totals are kept"),
 )
@@ -98,8 +118,10 @@ def cmd_retention(conn: psycopg.Connection, *, confirm: bool, backups: Path) -> 
             continue
         found = conn.execute(f"SELECT count(*) FROM {rule.table} WHERE {rule.where}").fetchone()
         plan.append((rule, int(found[0]) if found else 0))
+    waits = events.purge_mode() != "on"
     for rule, n in plan:
-        print(f"retention: {rule.table}: {n} row(s) - {rule.why}")
+        print(f"retention: {rule.table}: {n} row(s) - {rule.why}{' (only counted: FBI_EVENTS_PURGE is not on)' if waits and rule.readers else ''}")
+    plan = [(rule, n) for rule, n in plan if not (waits and rule.readers)]
     if not confirm:
         print("retention: dry run, nothing removed (add --confirm)")
         return 0
@@ -110,17 +132,17 @@ def cmd_retention(conn: psycopg.Connection, *, confirm: bool, backups: Path) -> 
     if newest is None or datetime.now(UTC) - newest > BACKUP_MAX_AGE:
         print(f"retention: REFUSED - no verified backup in the last 26 h in {backups}", file=sys.stderr)
         return 1
-    removed: dict[str, int] = {}
+    removed: list[str] = []
     with conn.transaction():
         for rule, _ in plan:
-            cur = conn.execute(f"DELETE FROM {rule.table} WHERE {rule.where}")
-            removed[rule.table] = cur.rowcount
+            cur = conn.execute(f"UPDATE {rule.table} SET {rule.blank} WHERE {rule.where}" if rule.blank else f"DELETE FROM {rule.table} WHERE {rule.where}")
+            removed.append(f"{rule.table} {cur.rowcount}{' (blanked)' if rule.blank else ''}")
             conn.execute(
                 "INSERT INTO audit.storage_cleanups (kind, subject, rows, backup_label, verified, details, "
                 "code_version) VALUES ('retention', %s, %s, %s, true, %s, %s)",
                 (rule.table, cur.rowcount, f"newest backup {newest.isoformat()}",
-                 Jsonb({"where": rule.where, "why": rule.why}), code_version()))
-    print(f"retention: removed {removed} (recorded in audit.storage_cleanups)")
+                 Jsonb({"where": rule.where, "why": rule.why, **({"blank": rule.blank} if rule.blank else {})}), code_version()))
+    print(f"retention: removed {', '.join(removed)} (recorded in audit.storage_cleanups)")
     return 0
 
 
