@@ -123,7 +123,13 @@ ping_hc() {
 exclusive() {
   local fd="${2:-9}"
   eval "exec $fd> \"\$STATE/\$1.lock\""
-  flock -n "$fd" || { log "another $1 is running (lock $STATE/$1.lock)"; exit 1; }
+  flock -n "$fd" && return 0
+  # A switch that is being changed (bin/switch.sh, SEG-034) has the deploy's lock for two or three minutes, and a release may get here in them: it waits for the switch.
+  if [[ "$1" == deploy && -e "$STATE/deploy.lock.switch" ]]; then
+    log "a switch is being changed: waiting for it"
+    if flock -w "${SWITCH_LOCK_SECS:-600}" "$fd"; then return 0; fi
+  fi
+  log "another $1 is running (lock $STATE/$1.lock)"; exit 1
 }
 
 # True while a deploy, a rollback or an import runs: the monitor then leaves the containers alone.
