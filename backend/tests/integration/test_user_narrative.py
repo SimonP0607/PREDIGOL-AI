@@ -33,6 +33,7 @@ from fbi.api.services import forecast as forecast_service
 from fbi.api.services import news as news_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
+from fbi.competitions import side_division
 from fbi.core.clock import FrozenClock, SystemClock, set_clock
 from fbi.narrative import job as un
 from tests.integration.conftest import Seed
@@ -1052,9 +1053,11 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     content = {**STORY, "fixture": {**STORY["fixture"], "round": "Semi-finals"},
                "phase": {"tie": {"format": "two_legged", "leg": 1, "legs": 2, "outlook": {"kind": "first_leg"}}}}
     fid, _, ids = match(db, world, seed, content=content)
+    of_competition(db, seed, league=48, season=2026, kind="cup")  # a cup with semi-finals of two legs: its label is their name (IA-504)
     db.execute("UPDATE core.fixtures SET round = 'Semi-finals' WHERE id = %s", (fid,))
     inp = un.build_input(db, fid, at=RUN_AT)
-    assert not isinstance(inp, str) and inp.tie == {"kind": "first_leg", "round_size": 1}
+    assert not isinstance(inp, str) and (inp.tie["kind"], inp.tie["round_size"]) == ("first_leg", 1)
+    assert inp.tie["rule"].legs == 2 and inp.tie["next"] == ("la final", "the final"), "… and what the rules say of it (IA-505)"
     intro = next(f for f in inp.body()["facts"] if f["code"] == "match_intro")["params"]
     assert (intro["tie_es"], intro["tie_en"]) == un.TIE_SAID["first_leg"]
     assert (intro["round_es"], intro["round_en"]) == ("las semifinales", "the semi-finals")
@@ -1063,7 +1066,7 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
                    "(SELECT id FROM core.fixtures WHERE competition_season_id = %s AND id <> %s ORDER BY id LIMIT 4)",
                    (seed.season_id, seed.season_id, fid))
         crowded = un.build_input(db, fid, at=RUN_AT)
-        assert not isinstance(crowded, str) and crowded.tie == {"kind": "first_leg", "round_size": 5}
+        assert not isinstance(crowded, str) and (crowded.tie["kind"], crowded.tie["round_size"]) == ("first_leg", 5)
         named = next(f for f in crowded.body()["facts"] if f["code"] == "match_intro")["params"]
         assert named["round_es"] == un.ROUND_NOT_KNOWN.format(n=5), "a label that cannot be the round's name names no round"
     wrong, right = answer(ids), answer(ids)
@@ -1087,6 +1090,78 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
                            (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchone()
     assert basic_row is not None and basic_row[0]["es"][0]["sentences"][0]["text"] == \
         "Manchester United recibe a Liverpool en la ida de las semifinales de Premier League."
+
+
+def of_competition(db: psycopg.Connection[Any], seed: Seed, *, league: int, season: int, kind: str) -> None:
+    """The seed's competition and season, filed by the provider as another one's."""
+    db.execute("UPDATE core.competitions SET provider_league_id = %s, type = %s WHERE id = (SELECT competition_id FROM core.competition_seasons "
+               "WHERE id = %s)", (league, kind, seed.season_id))
+    db.execute("UPDATE core.competition_seasons SET season = %s WHERE id = %s", (season, seed.season_id))
+
+
+def test_a_tie_is_called_and_decides_what_its_competitions_rules_say_ia504(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-504: the provider files the final of England's second-division promotion play-offs as «Final» of the league. The model is given the
+    tie's own name, an answer that tells the league's final is refused and asked again, and the code says what the tie decides."""
+    content = {**STORY, "fixture": {**STORY["fixture"], "round": "Final"},
+               "phase": {"tie": {"format": "single", "leg": 1, "legs": 1, "outlook": {"kind": "single_match"}}}}
+    fid, _, ids = match(db, world, seed, content=content)
+    db.execute("UPDATE core.fixtures SET round = 'Final' WHERE id = %s", (fid,))
+    with db.transaction(force_rollback=True):  # Italy's: two legs by its rules, and the provider has filed only one match
+        of_competition(db, seed, league=136, season=2026, kind="league")
+        half = un.build_input(db, fid, at=RUN_AT)
+        assert not isinstance(half, str) and "kind" not in half.tie and half.tie["told"].legs == 2
+    with db.transaction(force_rollback=True):  # a league with no rulebook for the season
+        of_competition(db, seed, league=72, season=2026, kind="league")
+        unsaid = un.build_input(db, fid, at=RUN_AT)
+        assert not isinstance(unsaid, str) and unsaid.tie["told"].words is None
+    of_competition(db, seed, league=40, season=2026, kind="league")
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str) and inp.tie["told"].phase == "season.playoff_final" and inp.tie["kind"] == "single_match"
+    wrong, right = answer(ids), answer(ids)
+    wrong["es"]["summary"][0] = S("El Manchester United y el Liverpool se enfrentan en la final de la Premier League.", "P:fixture")
+    wrong["en"]["summary"][0] = S("Manchester United and Liverpool meet in the Premier League final.", "P:fixture")
+    right["es"]["summary"][0] = S("El Manchester United y el Liverpool se enfrentan en la final del playoff de ascenso.", "P:fixture")
+    right["en"]["summary"][0] = S("Manchester United and Liverpool meet in the final of the promotion play-offs.", "P:fixture")
+    model = Model(wrong, right)
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
+    assert '"round_es": "la final del playoff de ascenso"' in model.asked[0].user and '"round": "Final"' not in model.asked[0].user
+    assert "without saying of what" in model.asked[1].user
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None
+    lead = [s["text"] for s in shown["es"][0]["sentences"]]
+    assert lead[0] == "El Manchester United y el Liverpool se enfrentan en la final del playoff de ascenso."
+    assert lead[-1] == "El partido decide una plaza en la Premier League la próxima temporada."
+
+
+def test_a_cup_tie_says_the_divisions_what_it_decides_and_what_a_draw_does_ia505(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-505: a round of 16 of the Copa del Rey between a side of the third division and one of the first."""
+    content = {**STORY, "fixture": {**STORY["fixture"], "round": "Round of 16"},
+               "phase": {"tie": {"format": "single", "leg": 1, "legs": 1, "outlook": {"kind": "single_match"}}}}
+    fid, _, ids = match(db, world, seed, content=content)
+    db.execute("UPDATE core.fixtures SET round = 'Round of 16' WHERE id = %s", (fid,))
+    of_competition(db, seed, league=143, season=2026, kind="cup")
+    db.execute("UPDATE core.competitions SET competition_type = 'domestic_cup' WHERE provider_league_id = 143")
+    monkeypatch.setattr(side_division, "of_sides", lambda *a, **k: (3, 1))
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str) and "told" not in inp.tie, "a round of a cup: its label is its name"
+    assert inp.tie["divisions"] == (3, 1) and inp.tie["next"] == ("los cuartos de final", "the quarter-finals")
+    assert inp.tie["rule"].level == ("extra_time", "penalties")
+    told = answer(ids)
+    told["es"]["summary"][0] = S("El Manchester United recibe al Liverpool en los octavos de final de la Premier League.", "P:fixture")
+    told["en"]["summary"][0] = S("Manchester United host Liverpool in the round of 16 of the Premier League.", "P:fixture")
+    report = run(db, Model(told))
+    assert report.counts["ok"] == 1, report.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None
+    assert [s["text"] for s in shown["es"][0]["sentences"]][-2:] == [
+        "Manchester United juega en la tercera categoría y Liverpool, en la primera.",
+        "El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penaltis."]
+    monkeypatch.setattr(side_division, "of_sides", lambda *a, **k: (1, 1))
+    same = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(same, str) and "divisions" not in same.tie, "two sides of the same division: nothing to tell"
 
 
 def test_the_coverage_of_the_day_counts_who_was_told_and_why_the_rest_was_not_ia341(

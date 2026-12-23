@@ -360,7 +360,8 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
     # table, that it is the last match of the stage, that a side is already through to the next phase and what its last match must
     # give a side to go through are the code's alone
     assert never_sent == {story.RANK_CODE, story.MOVE_CODE, story.LAST_CODE, story.SECURED_CODE, story.ENOUGH_CODE,
-                          story.RIVALS_CODE}  # IA-484: and that the two sides are on either side of a line of their table
+                          story.RIVALS_CODE,  # IA-484: and that the two sides are on either side of a line of their table
+                          story.GAMES_CODE, story.PLAYED_CODE, story.LEFT_CODE}  # IA-515: the matches played and the matches left
     # - no model is sent them, no prompt explains them
     assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
     assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \
@@ -399,6 +400,9 @@ def test_the_money_goes_first_to_a_match_with_a_pick_then_the_first_tier_then_wh
     order = [r["fixture_id"] for r in sorted(rows, key=un.priority)]
     assert order == [4, 6, 3, 2, 5, 7, 1], order
     assert un.priority(row(8, tier=9, absences=50, web=50))[1] == -(8 + 8), "what a match can claim is capped"
+    # the same kick-off and as much to say: the query gives them in no order, and the run takes them in one
+    for level in ([row(12, tier=3), row(11, tier=3)], [row(11, tier=3), row(12, tier=3)]):
+        assert [r["fixture_id"] for r in sorted(level, key=un.priority)] == [11, 12]
 
 
 @pytest.mark.parametrize(("raw", "mode"), [(None, "off"), ("", "off"), ("0", "off"), ("off", "off"), ("maybe", "off"),

@@ -62,7 +62,7 @@ NOT_PLAYED_STATES: Final = frozenset({"cancelled", "postponed"})
 
 FOLLOWED_SQL = """
 SELECT f.provider_fixture_id, f.kickoff_at, f.status_group, (f.home_team_id = %(team)s) AS home,
-       o.name AS opponent, c.name AS competition, c.country AS country, c.competition_type, cs.season, f.round,
+       o.name AS opponent, c.name AS competition, c.country AS country, c.competition_type, c.provider_league_id AS league_id, cs.season, f.round,
        CASE WHEN f.home_team_id = %(team)s THEN r.goals_home ELSE r.goals_away END AS goals_for,
        CASE WHEN f.home_team_id = %(team)s THEN r.goals_away ELSE r.goals_home END AS goals_against
   FROM core.fixtures f
@@ -86,7 +86,7 @@ WITH seen AS (
      ORDER BY m.provider_fixture_id, (m.observed_at <= %(at)s) DESC, m.observed_at DESC)
 SELECT s.provider_fixture_id, s.kickoff_at, s.status_group, (s.home_provider_team_id = %(tp)s) AS home,
        CASE WHEN s.home_provider_team_id = %(tp)s THEN s.away_name ELSE s.home_name END AS opponent,
-       s.league_name AS competition, s.league_country AS country, c.competition_type, s.season, s.round,
+       s.league_name AS competition, s.league_country AS country, c.competition_type, s.provider_league_id AS league_id, s.season, s.round,
        CASE WHEN s.home_provider_team_id = %(tp)s THEN s.goals_home ELSE s.goals_away END AS goals_for,
        CASE WHEN s.home_provider_team_id = %(tp)s THEN s.goals_away ELSE s.goals_home END AS goals_against
   FROM seen s
@@ -122,6 +122,8 @@ class Match:
     round: str | None
     goals_for: int | None
     goals_against: int | None
+    league_id: int | None = None
+    """The provider's id of the competition (IA-504: what its rules call the round)."""
 
     @property
     def played(self) -> bool:
@@ -218,7 +220,8 @@ def _match(row: dict[str, Any], *, followed: bool) -> Match:
         opponent=row["opponent"], competition=str(row["competition"]), country=row["country"],
         competition_type=row["competition_type"], season=None if row["season"] is None else int(row["season"]),
         round=row["round"], goals_for=None if row["goals_for"] is None else int(row["goals_for"]),
-        goals_against=None if row["goals_against"] is None else int(row["goals_against"]))
+        goals_against=None if row["goals_against"] is None else int(row["goals_against"]),
+        league_id=None if row["league_id"] is None else int(row["league_id"]))
 
 
 def load(conn: psycopg.Connection[Any], *, team_id: int, at: datetime, kickoff: datetime, back: timedelta = BACK,

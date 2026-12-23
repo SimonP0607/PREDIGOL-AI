@@ -22,6 +22,8 @@ NAMES_THE_TABLES = {
     "ingestion/team_calendar.py": "the writer: the only module that inserts (the feed's normalizer)",
     "competitions/team_calendar.py": "the reader: the calendar of a team as of a moment, for whoever may know it",
     "intel/leakage.py": "the nightly proof: the rule calendar_known holds a stored packet to these tables (it reads, it never writes)",
+    "competitions/side_division.py": "the division of each side of a cup tie (IA-505): only which league a club plays near the match, for the chronicle "
+                                     "to tell; nothing that trains, predicts or decides reads it",
 }
 
 IMPORTS_THE_READER = {

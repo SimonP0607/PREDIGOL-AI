@@ -338,7 +338,10 @@ LAST_CODE: Final = "stage_last_match"
 SECURED_CODE: Final = "next_phase_secured"
 ENOUGH_CODE: Final = "next_phase_enough"
 RIVALS_CODE: Final = "table_rivals"
-CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE})
+GAMES_CODE: Final = "table_games"
+PLAYED_CODE: Final = "table_played"
+LEFT_CODE: Final = "stage_matches_left"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -538,6 +541,108 @@ def last_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+MAX_GAMES: Final = 8
+"""IA-515: the most matches of difference that are told. More than that is no game in hand: it is a table that does not read as one
+(two phases under one name, a club that joined late), and nothing is said of it. Read on production on 23-dic-2026 (the 730 sides of
+the 365 matches of eight days with a table): 518 differences of one match, 91 of two, 39 of three, 7 of four, 9 of five and one of
+seven - the English non-league in winter, where a club had played 17 matches and another 24."""
+ZONE_LINES: Final = frozenset({"above", "below"})
+"""IA-515: the clubs that mark the line of a zone (``fbi.ai.context.GAMES_LINES`` without the leader and the second, whom a sentence names)."""
+LEFT_MAX: Final = 5
+"""IA-515: «le quedan N partidos» is told from the last ``LEFT_MAX`` matches of a side in its stage - and never before the second half
+of them (``left_facts``): three matches left of a group of six are the run-in, five are not."""
+
+
+def games_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-515 (the owner's second axis, 5.1; error 4 of its review of 22-dic-2026): THE MATCHES A SIDE HAS PLAYED AGAINST THOSE OF THE
+    CLUBS ITS DISTANCES ARE MEASURED TO - a fact of the story for what the code writes next to a distance (``fbi.narrative.job.side_table``:
+    «a 3 puntos de los puestos de ascenso directo con un partido menos»); no model is sent it. From the packet's ``table_games``
+    (``fbi.ai.context.Stakes.games``: the very rows the stakes took each distance from): how many matches MORE than the side the last
+    club of the zone above, the first of the zone below, the leader and (for the leader) the second have played. Only the differences
+    that are not zero and not above ``MAX_GAMES``; a side with none has no fact. ``rival``: which of those clubs is the other side of
+    the match. Its matches are told once: when the club that marks a ZONE's line (``above``, ``below``) is the other side and the
+    sentence of the two sides tells their matches (``played_facts``), that difference is left to it - «Getafe ha jugado un partido
+    menos que Levante» names who; and a difference with the leader or the second, whom the side's own sentence names («del líder»), is
+    told there and not again (``fbi.narrative.job.played_told``). Never of a side with no match and no point in its table, nor in a
+    lower part of a split league counted from 1 (as ``rank_facts``). One fact a side, with the reference of its block
+    (``P:table_games.<side>``)."""
+    block, stakes, fixture, standings = (_obj(content.get(k)) for k in ("table_games", "stakes", "fixture", "standings"))
+    of_the_two = bool(played_facts(content))
+    out: list[Fact] = []
+    for side in SIDES:
+        g, team, rank = _obj(block.get(side)), _obj(fixture.get(side)).get("name"), _int(_obj(stakes.get(side)).get("rank"))
+        if not g or not team or rank is None or rank < 1 or reading_service.not_started(content, side) \
+                or reading_service.part_ranked_anew(_obj(standings.get(side)), rank):
+            continue
+        listed = g.get("rival")
+        rival = [k for k in ctx.GAMES_LINES if isinstance(listed, list) and k in listed]
+        more = {k: n for k in ctx.GAMES_LINES if (n := _int(g.get(k))) is not None and 0 < abs(n) <= MAX_GAMES
+                and not (of_the_two and k in ZONE_LINES and k in rival)}
+        if more:
+            out.append(Fact(f"P:table_games.{side}", side, GAMES_CODE,
+                            {"side": side, "team": str(team), **more, "rival": [k for k in rival if k in more]}))
+    return out
+
+
+def played_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-515: THE TWO SIDES OF THE MATCH HAVE NOT PLAYED THE SAME MATCHES, AND IT CHANGES HOW THEIR POINTS READ - a fact of the story for a
+    sentence the code writes (``fbi.narrative.job.played_told``); no model is sent it. On 22-dic-2026 the two sides of 136 of 455 league
+    chronicles had played a different number of matches (30 of them two or more apart) and none said so. From the packet's ``standings``
+    (each side's points and matches played) and only where the arithmetic of the match is offered (``table_moves``: the own stage, both
+    sides in one table whose ranks follow its points, three points a win), as ``rival_facts``:
+
+      the side with FEWER matches has no more points than the other, and at most three fewer for each match of difference - with its
+      matches in hand it could draw level with the other side or pass it.
+
+    A side ahead on points that has also played fewer matches is not told: the table already reads as it is. Nothing above ``MAX_GAMES``
+    matches of difference. One fact, on the side with fewer matches, with the reference of its matches played
+    (``P:standings.<side>.played``): how many fewer (``games``) and how many points behind (``gap``, 0 when level)."""
+    standings, stakes, fixture = _obj(content.get("standings")), _obj(content.get("stakes")), _obj(content.get("fixture"))
+    if not _obj(content.get("table_moves")):
+        return []
+    read: dict[str, tuple[str, int, int]] = {}
+    for side in SIDES:
+        row, team, rank = _obj(standings.get(side)), _obj(fixture.get(side)).get("name"), _int(_obj(stakes.get(side)).get("rank"))
+        played, points = _int(row.get("played")), _int(row.get("points"))
+        if not team or rank is None or rank < 1 or played is None or points is None or reading_service.not_started(content, side) \
+                or reading_service.part_ranked_anew(row, rank):
+            return []
+        read[side] = (str(team), played, points)
+    if _obj(standings.get("home")).get("group") != _obj(standings.get("away")).get("group") or read["home"][1] == read["away"][1]:
+        return []
+    fewer, other = ("home", "away") if read["home"][1] < read["away"][1] else ("away", "home")
+    (team, played, points), (rival, rival_played, rival_points) = read[fewer], read[other]
+    games, gap = rival_played - played, rival_points - points
+    if games > MAX_GAMES or not 0 <= gap <= 3 * games:
+        return []
+    return [Fact(f"P:standings.{fewer}.played", fewer, PLAYED_CODE,
+                 {"side": fewer, "team": team, "rival": rival, "games": games, "gap": gap})]
+
+
+def left_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-515: THE MATCHES EACH SIDE HAS LEFT IN ITS STAGE, IN ITS LAST STRETCH - facts of the story for a sentence the code writes
+    (``fbi.narrative.job.left_told``); no model is sent them. As ``last_facts`` (IA-372), which keeps the case of one match left for both:
+    each side's matches of the stage from this one on (the packet's ``stakes.<side>.remaining``, postponed ones included), counted on a
+    calendar known to be the whole stage (``settled`` known), of a stage whose words are known (``stage_words``). Told only in the run-in:
+    both sides have at most ``LEFT_MAX`` matches left, and at most half of their matches of the stage (the packet's ``table_games``:
+    ``matches``). Both sides or none; nothing when both have one left (that is ``last_facts``'). One fact a side, with the reference of
+    its matches left (``P:stakes.<side>.remaining``)."""
+    stakes, fixture, games = _obj(content.get("stakes")), _obj(content.get("fixture")), _obj(content.get("table_games"))
+    words = stage_words(fixture.get("round"))
+    if words is None:
+        return []
+    out: list[Fact] = []
+    for side in SIDES:
+        s, team = _obj(stakes.get(side)), _obj(fixture.get(side)).get("name")
+        left, matches = _int(s.get("remaining")), _int(_obj(games.get(side)).get("matches"))
+        if left is None or left < 1 or matches is None or left > min(LEFT_MAX, matches // 2) or s.get("settled") is None \
+                or not team or reading_service.not_started(content, side):
+            return []
+        out.append(Fact(f"P:stakes.{side}.remaining", side, LEFT_CODE,
+                        {"side": side, "team": str(team), "remaining": left, "stage_es": words[0], "stage_en": words[1]}))
+    return [] if all(f.params["remaining"] == 1 for f in out) else out
+
+
 def secured_facts(content: Mapping[str, Any]) -> list[Fact]:
     """IA-376: A SIDE THAT CAN NO LONGER FINISH OUTSIDE THE PLACES OF THE COMPETITION'S OWN NEXT PHASE - a fact of the story for a
     sentence the code writes (``fbi.narrative.job.secured_told``); no model is sent it. From the packet's ``table_secured``
@@ -583,8 +688,9 @@ def enough_facts(content: Mapping[str, Any]) -> list[Fact]:
 
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *rank_facts(content), *move_facts(content), *rival_facts(content), *last_facts(content), *secured_facts(content),
-             *enough_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+    facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *move_facts(content), *rival_facts(content),
+             *played_facts(content), *last_facts(content), *left_facts(content), *secured_facts(content), *enough_facts(content),
+             *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}

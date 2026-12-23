@@ -18,6 +18,7 @@ from fbi.api.contracts.match_calendar import CalendarMatch, MatchCalendar, TeamC
 from fbi.api.envelope import Envelope, ok, unavailable
 from fbi.api.errors import ApiError
 from fbi.api.repositories import Conn, fetch_one
+from fbi.api.services.round_names import round_name
 from fbi.api.switches import user_switch
 from fbi.competitions import team_calendar as tc
 from fbi.core.clock import now
@@ -45,7 +46,8 @@ def _entry(m: tc.Match, kickoff: datetime, *, ahead: bool) -> CalendarMatch:
     delta: timedelta = (m.kickoff_at - kickoff) if ahead else (kickoff - m.kickoff_at)
     return CalendarMatch(
         provider_fixture_id=m.provider_fixture_id, kickoff_at=m.kickoff_at, days=round(delta.total_seconds() / 86400, 1),
-        competition=m.competition, competition_type=m.competition_type, country=m.country, round=m.round, home=m.home,
+        competition=m.competition, competition_type=m.competition_type, country=m.country, round=m.round,
+        round_name=round_name(m.league_id, m.season, m.round, m.competition_type), home=m.home,
         opponent=m.opponent, result=m.result() if not ahead else None, followed=m.followed)
 
 

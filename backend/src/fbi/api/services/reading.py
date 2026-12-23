@@ -667,7 +667,7 @@ def glance(content: Mapping[str, Any]) -> Glance:
 
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name,
-       c.name AS competition
+       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
@@ -676,12 +676,13 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
  WHERE f.id = %(f)s
 """
 
-PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "form",
-                        "schedule", "h2h", "absences", "lineups", "market", "quality")
+PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
+                        "form", "schedule", "h2h", "absences", "lineups", "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
-(``fbi.api.services.story.secured_facts``), and IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``)."""
+(``fbi.api.services.story.secured_facts``), IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``) and IA-515 ``table_games``
+(``fbi.api.services.story.games_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)

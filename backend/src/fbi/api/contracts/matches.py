@@ -12,6 +12,7 @@ from fbi.api.contracts.common import (
     Lineage,
     MatchPhase,
     ResultWaitCode,
+    RoundName,
     Score,
     StatusGroup,
     TeamRef,
@@ -55,6 +56,9 @@ class MatchSummary(Contract):
     score: Score | None
     odds: OddsSummary
     predictions: int
+    round_name: RoundName | None = Field(
+        default=None, description="The round by its competition's rules, when ``round`` (the provider's label) is not its name: shown instead of "
+                                  "it (IA-504). Null: the label says it.")
     awaiting_result: bool = Field(
         description="Kicked off and the row has not moved on: still scheduled 15 minutes after kick-off, "
                     "or still live 3.5 hours after it. A match being played is live, not awaiting."

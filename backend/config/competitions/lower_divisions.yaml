@@ -1,0 +1,26 @@
+# The division of the leagues PrediGol does not follow whose clubs play the cups it does (IA-505): a reader of a cup tie is told that one side is
+# of the third division and the other of the first (fbi.competitions.side_division). The division of a league it follows is in sheets.yaml.
+# Men's leagues only. `ids` are the provider's, one per group. A league that is not here and is not followed has no division: nothing is told.
+schema: lower-divisions/1
+checked_at: 2026-12-22
+review_by: 2027-07-31
+leagues:
+  - {country: Spain, name: Primera Federación, division: 3, ids: [435, 436], source: "https://en.wikipedia.org/wiki/Spanish_football_league_system"}
+  - {country: Spain, name: Segunda Federación, division: 4, ids: [875, 876, 877, 878, 879], source: "https://en.wikipedia.org/wiki/Spanish_football_league_system"}
+  - {country: Spain, name: Tercera Federación, division: 5, ids: [439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456], source: "https://en.wikipedia.org/wiki/Spanish_football_league_system"}
+  - {country: France, name: Ligue 3, division: 3, ids: [63], source: "https://www.fff.fr/article/16799-n2-n3-nouvelles-appellations.html"}
+  - {country: France, name: "National 1 (el National 2 hasta 2025/26, como aún lo llama el proveedor)", division: 4, ids: [67, 68, 69], source: "https://www.fff.fr/article/16799-n2-n3-nouvelles-appellations.html"}
+  - {country: Portugal, name: Liga 3, division: 3, ids: [865], source: "https://en.wikipedia.org/wiki/Portuguese_football_league_system"}
+  - {country: Portugal, name: Campeonato de Portugal, division: 4, ids: [458, 459], source: "https://en.wikipedia.org/wiki/Portuguese_football_league_system"}
+  - {country: Netherlands, name: Tweede Divisie, division: 3, ids: [492], source: "https://en.wikipedia.org/wiki/Dutch_football_league_system"}
+  - {country: Netherlands, name: Derde Divisie, division: 4, ids: [92], source: "https://en.wikipedia.org/wiki/Dutch_football_league_system"}
+  - {country: Belgium, name: Belgian Division 1, division: 3, ids: [487], source: "https://en.wikipedia.org/wiki/Belgian_football_league_system"}
+  - {country: Germany, name: Regionalliga, division: 4, ids: [84, 85], source: "https://en.wikipedia.org/wiki/German_football_league_system"}
+  - {country: Denmark, name: 2. division, division: 3, ids: [122], source: "https://en.wikipedia.org/wiki/Danish_football_league_system"}
+  - {country: Scotland, name: League Two, division: 4, ids: [184], source: "https://en.wikipedia.org/wiki/Scottish_football_league_system"}
+  - {country: Scotland, name: Lowland League, division: 5, ids: [731], source: "https://en.wikipedia.org/wiki/Scottish_football_league_system"}
+  - {country: Scotland, name: Highland League, division: 5, ids: [730], source: "https://en.wikipedia.org/wiki/Scottish_football_league_system"}
+  - {country: Turkey, name: 2. Lig, division: 3, ids: [205], source: "https://en.wikipedia.org/wiki/Turkish_football_league_system"}
+  - {country: Turkey, name: 3. Lig, division: 4, ids: [552, 553, 554], source: "https://en.wikipedia.org/wiki/Turkish_football_league_system"}
+  - {country: Brazil, name: Série C, division: 3, ids: [75], source: "https://en.wikipedia.org/wiki/Brazilian_football_league_system"}
+  - {country: Brazil, name: Série D, division: 4, ids: [76], source: "https://en.wikipedia.org/wiki/Brazilian_football_league_system"}

@@ -2,7 +2,8 @@
  * A competition's phases and rounds in the reader's words, from the provider's English. The Match Center, the profiles and the
  * competition's page read the same ones (UX-351): the profiles had their own shorter list, and wrote «Championship Grupo».
  */
-import { t, translateOr } from "@/lib/i18n";
+import type { RoundName } from "@/lib/api/v1/types";
+import { getLocale, t, translateOr } from "@/lib/i18n";
 import { plain, tournamentName } from "@/product/matches/country";
 
 function slug(s: string): string {
@@ -88,4 +89,16 @@ export function roundLabel(round: string | null, competition?: string): string |
     return `${stageLabel(staged[1])} · ${t("match.round.matchday", { n: staged[2] })}`;
   }
   return stageLabel(r);
+}
+
+/**
+ * What a match's round is called: the name its competition's rules give it when the provider's label is not its name (a league files
+ * its promotion play-off as «Final»: «Final del playoff de ascenso»), and the label in the reader's words for every other (IA-504).
+ */
+export function matchRound(
+  m: { round: string | null; round_name?: RoundName | null },
+  competition?: string,
+): string | null {
+  if (m.round_name) return getLocale() === "en" ? m.round_name.en : m.round_name.es;
+  return roundLabel(m.round, competition);
 }
