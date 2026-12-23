@@ -172,7 +172,8 @@ export interface ListForecast {
   known_at: Iso;
 }
 
-/** What a knock-out round is called when the provider's label is not its name, by the competition's own rules (IA-504). */
+/** What a knock-out round is called when the provider's label is not its name, by the competition's own rules (IA-504); and the final or
+ *  the third-place match whose label is its name, in this page's words for it, with its code (IA-526). */
 export interface RoundName {
   es: string;
   en: string;
@@ -181,9 +182,12 @@ export interface RoundName {
   decides_en: string | null;
   /** IA-519: what the tie is for, as a code for the page to word. Absent from an older API; null when its rules do not say. */
   decides?: RoundDecides | null;
+  /** IA-526: nothing comes after the tie: its winner gets what `decides` says (promotion: goes up; stay_up: stays), not another round.
+   *  False: a round on the way. Null or absent: not known. */
+  last?: boolean | null;
 }
 
-/** `promotion`: any round of a play-off to the division above. `stay_up`: a play-out between clubs of one division. `place`: a place
+/** `title`: only the final that gives one, in both of its matches when it has two. `promotion`: any round of a play-off to the division above. `stay_up`: a play-out between clubs of one division. `place`: a place
  *  somewhere `decides_es` names (a division, a competition abroad, the next stage or edition). `position`: a final place (the third,
  *  the seventh). `advance`: who goes on to the next round. */
 export type RoundDecides = "title" | "promotion" | "stay_up" | "place" | "position" | "advance";

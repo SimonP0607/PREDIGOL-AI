@@ -31,7 +31,8 @@ class TeamRef(Contract):
 
 class RoundName(Contract):
     """What a knock-out round is called for the reader when the provider's label is not its name (IA-504): the promotion play-off a league
-    files as «Final», the preliminary round a cup files as «Round of 32». By the competition's own rules (``fbi.competitions.round_words``)."""
+    files as «Final», the preliminary round a cup files as «Round of 32». By the competition's own rules (``fbi.competitions.round_words``). And
+    the final or the third-place match whose label IS its name, in the page's own words for it, so that its code comes with it (IA-526)."""
 
     es: str = Field(description="«Final del playoff de ascenso»; «Eliminatoria» when no rulebook says what the tie is.")
     en: str
@@ -39,10 +40,15 @@ class RoundName(Contract):
                                                              "próxima temporada»). Null when its rules do not say.")
     decides_en: str | None = None
     decides: Literal["title", "promotion", "stay_up", "place", "position", "advance"] | None = Field(
-        default=None, description="IA-519: what the tie is for, as a code for the page to word: the competition's title; promotion (any round "
+        default=None, description="IA-519: what the tie is for, as a code for the page to word: title (only the final that gives one, in both "
+                                  "of its matches when it has two; never a round on the way to it); promotion (any round "
                                   "of a play-off to the division above); stay_up (a play-out between clubs of one division); place (a place "
                                   "somewhere decides_es names: a division, a competition abroad, the next stage or edition); position (a final "
                                   "place: the third, the seventh); advance (who goes on to the next round). Null when its rules do not say.")
+    last: bool | None = Field(
+        default=None, description="IA-526 (asked by UX, 23-dic-2026): nothing comes after the tie, so its winner gets what ``decides`` says and not a "
+                                  "match of another round: with promotion it goes up, with stay_up it stays and the other goes down. False: a round on "
+                                  "the way. Null: nobody says what the tie is, or it is no tie.")
 
 
 class CompetitionRef(Contract):
