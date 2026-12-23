@@ -3393,17 +3393,18 @@ KNOWN, SAID. A chronicle told what it had and was silent about what it had not: 
 press, the absences and the history of the two - in 14 days, 45 % of the model's chronicles cited no news and 83 % no absence of the
 provider's. Now the story carries what PrediGol does not have of the match (``fbi.api.services.story.gap_facts``) and the code says it in one
 sentence at the end of the risks - a paragraph of its own when the chronicle has none: «De este partido PrediGol no tiene noticias
-verificadas, parte de bajas de su proveedor de datos ni enfrentamientos anteriores entre los dos equipos: no puede saberse quién falta en cada
-equipo.»
+verificadas, la lista de bajas de cada equipo ni enfrentamientos anteriores entre los dos equipos: no puede saberse quién falta.» (The words
+are PrediGol's own: by the owner's rule of 23-dic-2026 no text a reader is given says whose the data are, nor puts on a provider what is
+missing - UX-401.)
 In every chronicle a reader is shown: the model's, the code's (``fbi.narrative.basic``) and the paragraph one. No model is sent the fact."""
 GAP_WORDS: Final[dict[str, tuple[str, str]]] = {
     "news": ("noticias verificadas", "verified news"),
-    "absences": ("parte de bajas de su proveedor de datos", "absence report from its data provider"),
+    "absences": ("la lista de bajas de cada equipo", "list of each side's absences"),
     "h2h": ("enfrentamientos anteriores entre los dos equipos", "earlier meeting of the two sides"),
     "table": ("la tabla de esta fase", "table of this stage"),
     "stats": ("estadísticas de juego de sus últimos partidos", "match statistics of their latest matches"),
 }
-WHO_IS_OUT: Final = (": no puede saberse quién falta en cada equipo", ": who is missing from each side cannot be known")
+WHO_IS_OUT: Final = (": no puede saberse quién falta", ": who is missing cannot be known")
 """… and what cannot be concluded when neither the provider nor the press says who is out."""
 RISKS: Final = "risks"
 

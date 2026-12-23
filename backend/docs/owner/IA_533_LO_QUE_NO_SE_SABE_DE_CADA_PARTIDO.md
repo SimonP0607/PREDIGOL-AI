@@ -18,18 +18,19 @@ La crónica contaba lo que tenía y callaba lo que no tenía. Una escrita solo c
 
 Cada crónica termina su párrafo de riesgos con **una frase que escribe el código** con lo que PrediGol no tiene de ese partido. Si la crónica no tenía párrafo de riesgos, lo gana.
 
-> De este partido PrediGol no tiene noticias verificadas ni parte de bajas de su proveedor de datos: no puede saberse quién falta en cada equipo.
+> De este partido PrediGol no tiene noticias verificadas ni la lista de bajas de cada equipo: no puede saberse quién falta.
 
 | Qué puede faltar | Cuándo se dice |
 |---|---|
 | Noticias verificadas | No hay ninguna noticia del partido que se le pueda contar a un lector |
-| Parte de bajas | El proveedor no lo da en esa competición, o no se había consultado, y la crónica no nombra ninguna baja suya |
+| La lista de bajas | PrediGol no la tiene de esa competición, o no se había consultado, y la crónica no nombra ninguna baja de esa lista |
 | Enfrentamientos anteriores | PrediGol no tiene ninguno entre los dos equipos |
 | La tabla | Es una jornada de liga y no hay tabla de esa fase |
 | Estadísticas de juego | Ninguno de los dos equipos tiene estadísticas de sus últimos partidos |
 
 - **Si no falta nada, no se dice nada.** La frase solo aparece cuando hay un hueco comprobado.
-- **«No puede saberse quién falta en cada equipo»** solo se añade cuando no hay ni noticias ni parte de bajas.
+- **«No puede saberse quién falta»** solo se añade cuando no hay ni noticias ni lista de bajas.
+- **La frase habla en nombre de PrediGol.** No dice de quién son los datos ni carga lo que falta a nadie más (regla del dueño del 23-dic-2026).
 - **Vale para los tres niveles:** la crónica del modelo, la básica del código y la nueva por párrafos (la v4, todavía en laboratorio).
 - **Al modelo no se le envía.** No cambia lo que escribe ni lo que cuesta.
 
@@ -39,7 +40,7 @@ Cada crónica termina su párrafo de riesgos con **una frase que escribe el cód
 |---|---|
 | Partidos de los próximos tres días con crónica | 171 |
 | … sin noticias verificadas todavía | 163 |
-| … sin parte de bajas (el proveedor no lo da en esa competición) | 140 |
+| … sin lista de bajas de esa competición | 140 |
 | … sin enfrentamientos anteriores | 46 |
 | … sin tabla de su fase | 3 |
 | Crónicas del modelo que hoy ve un lector (próximas 26 h) | 10 |
