@@ -42,6 +42,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "20 clubs of the PGL (from provinces with no professional club) and 20 of the 3. Lig (art. 1(2) a-b); regional draw without seeds, the lower number drawn at home (art. 3(1))"
         note: "Art. 2(2): two periods of 15 minutes, then penalties. 20 clubs go through."
@@ -53,6 +55,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "the 20 winners, 33 clubs of the 3. Lig and 9 of the 2. Lig (art. 1(2) c-ç); regional draw, 31 seeds v the other 31, the lower number drawn at home (art. 3(2))"
         note: "Art. 2(2). 31 clubs go through."
@@ -64,6 +68,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "the 31 winners, 26 clubs of the 2. Lig, 9 of the 1. Lig and 6 of the Süper Lig (art. 1(2) d, e, g); 36 seeds v the other 36, the lower number drawn at home (art. 3(3))"
         note: "Art. 2(2). 36 clubs go through."
@@ -75,6 +81,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "the 36 winners, 11 clubs of the 1. Lig and 7 of the Süper Lig (art. 1(2) f, h); 27 seeds v the other 27, the lower number drawn at home (art. 3(4))"
         note: "Art. 2(2). 27 clubs go through."
@@ -86,6 +94,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "the 27 winners, the 2025/26 cup winner and the 4 Süper Lig clubs with a UEFA place by the 2025/26 table (art. 1(2) ı); 16 seeds v the other 16, the lower number drawn at home (art. 3(5))"
         note: "Art. 2(2). 16 clubs go through."
@@ -97,6 +107,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "8 seeds v the other 8, the lower number drawn at home (art. 3(6))"
         note: "Art. 2(2). Label expected, not yet used by the provider."
@@ -108,6 +120,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "4 seeds v the other 4, pairings and home side by draw (art. 4(1))"
         note: "Art. 2(2). Label expected, not yet used by the provider."
@@ -119,6 +133,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "pairings drawn together with the quarter-finals (art. 4(2))"
         note: "Art. 2(3): level in wins or in draws over the two matches, then the goals of both, then extra time after the second match and penalties; no away-goals rule is stated. Label expected, not yet used by the provider."
@@ -130,6 +145,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "neutral ground set by the TFF (art. 4(3))"
         note: "Art. 4(4). Label expected, not yet used by the provider."

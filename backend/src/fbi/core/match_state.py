@@ -56,6 +56,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from typing import Final
 
 
 class Phase(StrEnum):
@@ -77,7 +78,6 @@ IN_PLAY = frozenset({"1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT", "SUSP"})
 BREAKS = frozenset({"HT", "BT", "INT", "SUSP"})
 """In play, but the ball is not rolling."""
 FINISHED = frozenset({"FT", "AET", "PEN"})
-AFTER_EXTRA_TIME = frozenset({"AET", "PEN"})
 POSTPONED = frozenset({"PST"})
 CANCELLED = frozenset({"CANC"})
 ABANDONED = frozenset({"ABD"})
@@ -87,6 +87,22 @@ OVER = FINISHED | CANCELLED | ABANDONED | NOT_PLAYED
 ENDED = OVER | POSTPONED | frozenset({"SUSP"})
 """Codes after which a bet on the match can be decided or must go to a human: what triggers settlement."""
 KNOWN = SCHEDULED | IN_PLAY | FINISHED | POSTPONED | CANCELLED | ABANDONED | NOT_PLAYED
+
+EXTRA_TIME_EVENTS: Final = 2
+"""The events after the 90th minute, the shoot-out's left out, that show an extra time was played (``extra_time_sql``)."""
+
+
+def extra_time_sql(f: str = "f", r: str = "r") -> str:
+    """IA-527: the SQL of «this finished match is KNOWN to have gone to extra time», for a query that calls the match ``f`` and its result ``r``.
+
+    ``PEN`` does not say it. Many competitions go straight to penalties after 90 minutes (the EFL Cup and the EFL Trophy, the FA Trophy, the Copa
+    Libertadores, the Copa Colombia), and of those the provider leaves extra time empty or writes 0-0, exactly as it writes a goalless one. Of the
+    413 matches that ended ``PEN`` in 185 days (23-dic-2026), 123 show an extra time: goals in it, or two events after the 90th minute that are not
+    of the shoot-out. One alone is a slip of the feed: 45 of the 21,948 matches that ended ``FT`` have some. Of the rest nobody knows, and nobody
+    says there was one (the readers' chronicles did, until then)."""
+    return (f"({f}.status_short = 'AET' OR COALESCE({r}.et_goals_home, 0) + COALESCE({r}.et_goals_away, 0) > 0 OR ({f}.status_short = 'PEN' AND "
+            f"(SELECT count(*) FROM core.fixture_events e WHERE e.fixture_id = {f}.id AND e.minute BETWEEN 91 AND 119 "
+            f"AND COALESCE(e.comments, '') !~* 'shootout') >= {EXTRA_TIME_EVENTS}))")
 
 START_GRACE = timedelta(minutes=15)
 """Still scheduled this long after kick-off: the start is late or our copy is stale."""

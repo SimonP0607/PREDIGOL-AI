@@ -38,6 +38,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: fixed
           level: [extra_time, penalties]
           seeding: "Two levels: the 16 best ranked clubs of the Saudi Pro League before the season, and the other 16. Each tie is a draw of one of the second level, at home, against one of the first (art. 3 (5))."
         note: "16 ties, from 16 August 2026. Art. 3 (4)."
@@ -49,6 +51,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Open draw of pairings and home sides once the round before is over (art. 3 (6))."
         note: "8 ties, 11-12 January 2027 (new dates of 9 November 2026). Art. 3 (4)."
@@ -60,6 +64,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Open draw of pairings and home sides once the round before is over (art. 3 (6))."
         note: "4 ties, 1-2 February 2027. Art. 3 (4). Label expected, not yet used by the provider."
@@ -71,6 +77,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Open draw of pairings and home sides once the round before is over; it also names the home side of the final (art. 3 (6)-(7))."
         note: "2 ties, 4-5 May 2027. Art. 3 (4). Label expected, not yet used by the provider."
@@ -82,6 +90,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners; SAFF sets the ground and the date later (art. 3 (7))."
         note: "Art. 3 (4). Label expected, not yet used by the provider."

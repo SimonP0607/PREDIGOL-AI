@@ -53,6 +53,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [penalties]
           seeding: "Pairings fixed by art. 17, with no draw: Real Sociedad v Real Madrid and FC Barcelona v Atlético de Madrid"
         note: "Art. 16.2: level after 90 minutes, penalties, no extra time. Istanbul (neutral): Barcelona v Atlético on 2 February and Real Sociedad v Real Madrid on 3 February 2027 (RFEF, 17 September 2026)."

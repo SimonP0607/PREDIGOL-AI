@@ -62,6 +62,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "Art. 10.A: the 20 regional-category clubs drawn in four pots by territory (Copas A-D); first leg at the club drawn first. The ten winners go to the first round."
         note: "Arts. 8 and 10.A set two legs; art. 7.1.G says a single match (see gaps). Art. 8.B: aggregate, extra time of 30 minutes, penalties. Scheduled for 26-27 September and 3-4 October 2026."
@@ -72,6 +74,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Art. 10.B: draw by geographical proximity, lower category against higher as far as possible; at home the club of the lower category, or the one drawn first when both are of the same. The four Supercopa clubs are exempt."
         note: "56 ties, 112 clubs. Art. 8.A: extra time of 30 minutes, then penalties."
@@ -83,6 +87,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Art. 10.C: the 56 winners, drawn as in the first round (proximity, lower against higher category); home as in the first round."
         note: "28 ties: the provider's label says 64, the round has 56 clubs."
@@ -94,6 +100,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Art. 10.D: the 28 winners and the 4 Supercopa clubs, which are paired first with the clubs of the lowest category; the rest lower against higher. A Conference League club cannot meet a Champions or Europa League club. Home as before."
         note: "16 ties, no longer by proximity (art. 10.D)."
@@ -105,6 +113,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Art. 10.E: drawn lower against higher category as far as possible; the Supercopa clubs still in keep their condition of the round before. Home as before."
         note: "8 ties; 6 January 2027 in the RFEF calendar."
@@ -116,6 +126,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "Art. 10.F: drawn lower against higher category as far as possible. Home as before."
         note: "Label expected, not yet used by the provider (13 January 2027)."
@@ -127,6 +139,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "Art. 10.G: open draw of the 4 winners; first leg at the club drawn first."
         note: "Art. 8.B. Both winners also enter the Supercopa de España (art. 10.G). Label expected, not yet used by the provider (10 February and 3 March 2027)."
@@ -138,6 +152,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners, on the date and at the stadium set by the RFEF (art. 10.H)."
         note: "Label expected, not yet used by the provider (24 April 2027)."

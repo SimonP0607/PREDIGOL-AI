@@ -17,7 +17,7 @@ import { Card, EmptyState } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { AbsencesBlock } from "./ContextBlocks";
 import { PressAbsences } from "@/product/news/PressAbsences";
-import { bench, eventKind, minuteText, pitchSpots, starters, subDirection } from "./model";
+import { bench, eventKind, inPlay, minuteText, pitchSpots, starters, subDirection } from "./model";
 import { momentsByPlayer } from "./playerCard";
 import { useMatchVizSwitches } from "@/lib/auth/AuthProvider";
 import { LineupLayers } from "./LineupLayers";
@@ -246,7 +246,8 @@ function ratingMap(players: PlayerLine[]): Map<number, number> {
 export function LineupsTab({ ctx }: { ctx: MatchCtx }) {
   const { match: m, center } = ctx;
   const c = center.data;
-  const events = c?.events.status === "ok" ? c.events.data : [];
+  // a kick of the shoot-out is no goal of the match (UX-398): a player took it, he did not score in the game
+  const events = c?.events.status === "ok" ? inPlay(c.events.data) : [];
   const players = c?.players.status === "ok" ? c.players.data : [];
   const hasAbsences = c?.absences.status === "ok" && c.absences.data.length > 0;
   // plan PM, PM-10-04 (lámina I02): the data layers, behind FBI_LINEUP_LAYERS and player statistics of level B or better

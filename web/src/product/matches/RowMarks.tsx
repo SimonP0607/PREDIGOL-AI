@@ -5,7 +5,8 @@
  * page shows, and a match with no forecast (or an incomplete one) shows neither bar nor number - never a gap filled in.
  * Colour never says it alone: the bar is decoration, and its words are read (sr-only) with the three shares.
  */
-import { Crown } from "lucide-react";
+import { Crown, Trophy } from "lucide-react";
+import type { RoundDecides } from "@/lib/api/v1/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { pct } from "@/lib/format";
@@ -98,5 +99,19 @@ export function RowMarks({ item }: { item: MatchItem }) {
         </span>
       ) : null}
     </>
+  );
+}
+
+/** «Por el título», «Por el ascenso»... under the teams (UX-397, lámina P18). The page of the match says it whole. */
+export function StakeTag({ stake }: { stake: RoundDecides }) {
+  return (
+    <span
+      data-testid="match-stake"
+      data-stake={stake}
+      className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full bg-foreground/[0.07] px-2 text-micro font-semibold text-foreground-soft"
+    >
+      {stake === "title" ? <Trophy aria-hidden className="h-3 w-3 shrink-0" /> : null}
+      {t(`matches.row.stake.${stake}`)}
+    </span>
   );
 }

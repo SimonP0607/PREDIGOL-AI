@@ -12,8 +12,9 @@
  */
 import { hasKey, t } from "@/lib/i18n";
 import { formatOdds, fmtPct, localFixed } from "@/lib/i18n/format";
-import type { ReadingFact, ReadingParam } from "@/lib/api/v1/types_reading";
+import type { MatchReading, ReadingFact, ReadingParam } from "@/lib/api/v1/types_reading";
 import { roundLabel } from "@/product/match/model";
+import { domesticName } from "@/product/matches/country";
 import { selectionLabel } from "@/product/shared/markets";
 import CODES from "./codes.json";
 import { placeWords } from "./places";
@@ -183,8 +184,12 @@ function letters(sequence: string): string {
 function writers(): Record<string, (p: P) => string | null> {
   return {
     match_intro: (p) => {
-      const competition = str(p, "competition");
-      if (!competition) return null;
+      const name = str(p, "competition");
+      if (!name) return null;
+      // UX-399: a country's competition the provider calls by a common noun («Cup», of Egypt; «Emir Cup») is named as the header of
+      // the match names it («Copa de Egipto», «Copa del Emir»). The fact does not say the country: the page of the match does
+      // (`inItsCountry`). Without it, or for a competition with a name of its own, the name stays as it came.
+      const competition = domesticName(name, str(p, "competition_country")) ?? name;
       // The provider's own words («Regular Season - 12») read as the header reads them («Jornada 12»). IA-294: a matchday
       // comes as `match_day` (with its `stage` when there is one: «Clausura · Jornada 5»); `round` stays for the rounds that
       // are not one (a cup's, a playoff's).
@@ -520,6 +525,26 @@ function howMany(p: P, key: string): string | null {
 let cached: Record<string, (p: P) => string | null> | null = null;
 
 /** The fact in the reader's words, or null: a code this page does not know is left out, never shown raw. */
+/**
+ * A reading with the country of its match's competition on the fact that names the competition (UX-399), so that `match_intro`
+ * can name it in the reader's language. The same reading when there is nothing to add; never a change to the answer it was given.
+ */
+export function inItsCountry(reading: MatchReading, country: string | null): MatchReading {
+  if (!country) return reading;
+  const named = (f: ReadingFact): boolean =>
+    f.code === "match_intro" && f.params["competition_country"] === undefined;
+  if (!reading.sections.some((s) => s.facts.some(named))) return reading;
+  return {
+    ...reading,
+    sections: reading.sections.map((s) => ({
+      ...s,
+      facts: s.facts.map((f) =>
+        named(f) ? { ...f, params: { ...f.params, competition_country: country } } : f,
+      ),
+    })),
+  };
+}
+
 export function factText(fact: ReadingFact): string | null {
   cached ??= writers();
   const write = cached[fact.code];

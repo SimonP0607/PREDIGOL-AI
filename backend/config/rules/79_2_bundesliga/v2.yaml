@@ -82,6 +82,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "16th of the 2. Bundesliga v 3rd of the 3. Liga; the return leg at the club with fewer match-free days before the first leg by the calendar of the season just played, lots if equal (§ 3 Nr. 5)"
         note: "§ 3 Nr. 5 refers to the UEFA club competitions' rules for knock-out ties, read in the Champions League's of 2026/27 (arts. 20-21): total goals, extra time in the return leg, penalties; no away goals. Label as the provider used it in 2025/26. First leg on 27 or 28 May, return on 31 May or 1 June 2027."

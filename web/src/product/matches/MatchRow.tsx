@@ -14,7 +14,8 @@ import type { Why } from "@/product/home/why";
 import { FixtureLine } from "./FixtureLine";
 import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
 import { rowForecast } from "./rowForecast";
-import { ForecastBar, RowMarks } from "./RowMarks";
+import { ForecastBar, RowMarks, StakeTag } from "./RowMarks";
+import { rowStake } from "./rowStake";
 import { liveLabel } from "./status";
 
 /** The pulsing live mark of a list row - the compact sibling of the shared LiveMinute pill. */
@@ -152,6 +153,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
   const off = group === "postponed" || group === "cancelled";
   const tag = statusTagLabel(group);
   const forecast = rowForecast(item) !== null;
+  const stake = rowStake(item);
   const line = (
     <FixtureLine
       home={{ name: match.home.name, logo: match.home.logo_url }}
@@ -184,15 +186,17 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
         <span className="w-[3.25rem] shrink-0 sm:w-14">
           <TimeCell item={item} />
         </span>
-        {why || forecast ? (
+        {why || forecast || stake ? (
           // A match shown because of a team the reader follows says so under its teams, on one line (plan UX, B2); the
-          // 1·X·2 bar of PrediGol's forecast sits right under the teams (lámina P01, UX-254).
+          // 1·X·2 bar of PrediGol's forecast sits right under the teams (lámina P01, UX-254); and what the match is for - the title,
+          // promotion... - goes before why it is shown (lámina P18, UX-397).
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             {line}
             {forecast ? <ForecastBar item={item} /> : null}
-            {why ? (
-              <span className="flex min-w-0">
-                <WhyChip why={why} testId="match-why" className="text-micro" />
+            {why || stake ? (
+              <span className="flex min-w-0 flex-wrap items-center gap-1">
+                {stake ? <StakeTag stake={stake} /> : null}
+                {why ? <WhyChip why={why} testId="match-why" className="text-micro" /> : null}
               </span>
             ) : null}
           </span>

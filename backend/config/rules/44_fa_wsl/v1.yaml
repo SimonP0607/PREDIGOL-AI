@@ -81,6 +81,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: neutral
           level: [extra_time, penalties]
           seeding: "13th of the WSL v winner of Play-Off Match 1 (WSL2 2nd v 3rd); venue set each year by the Executive Operational Committee (Rule 8.8)"
         note: "Rule 8.8.1. Label as the provider used it in 2025/26. Weekend of 29-30 May 2027. The winner plays in Tier 1 in 2027/28. No match if two or more of the WSL2 1st-3rd do not seek or meet the Tier 1 requirements (Pyramid reg. 5.7)."

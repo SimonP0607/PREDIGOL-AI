@@ -90,6 +90,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "art. 12 par. 1-2: away in the first leg the club with more points over Fases I and II; level, the criteria of the cuadrangulares and lots"
   - key: torneo_ii
@@ -139,6 +140,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [points_over_legs, aggregate, penalties]
           seeding: "art. 12 par. 1-2, as in tournament I"
         note: "The provider's label is «Final», without Clausura (fixtures 1651240 and 1651241: Quindío v the club it names Popayán, Boca Juniors de Cali)."

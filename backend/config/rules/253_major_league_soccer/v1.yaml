@@ -50,7 +50,7 @@ tournaments:
         format: knockout
         rounds: ["Round of 32"]
         schedule: ties
-        knockout: {legs: 1, level: [], seeding: "8th v 9th of each conference, hosted by the higher seed"}
+        knockout: {legs: 1, pairing: by_rank, home: higher_seed, level: [], seeding: "8th v 9th of each conference, hosted by the higher seed"}
         note: "The provider's 'Round of 32' holds the two Wild Card matches (two fixtures). The format page does not state the tie procedure of this match explicitly; see gaps."
       - key: round_one
         name: Round One
@@ -63,7 +63,7 @@ tournaments:
         format: knockout
         rounds: ["Quarter-finals", "Semi-finals", "Final"]
         schedule: ties
-        knockout: {legs: 1, level: [extra_time, penalties], seeding: "single match hosted by the higher seed"}
+        knockout: {legs: 1, home: higher_seed, level: [extra_time, penalties], seeding: "single match hosted by the higher seed"}
         note: "The provider's labels of these rounds were not yet seen in production (16-nov-2026); the patterns are to be confirmed when they appear."
 tables:
   - key: supporters_shield

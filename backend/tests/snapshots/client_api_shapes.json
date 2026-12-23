@@ -131,6 +131,10 @@
   {
    "date": "2026-12-22",
    "reason": "UX-384: the season of a player in GET /matches/{id}/center is counted from his team's matches, as his page counts it; same fields, new description"
+  },
+  {
+   "date": "2026-12-23",
+   "reason": "IA-527: H2HMatch.after_extra_time says it was not decided in the 90 minutes (a shoot-out straight after them too), and extra time only where it is known; the type does not change"
   }
  ],
  "routes": {
@@ -4007,7 +4011,7 @@
      "description": "One earlier meeting of the two sides, as it was played and as it weighs for this match (``fbi.intel.h2h``, plan F6).",
      "properties": {
       "after_extra_time": {
-       "description": "True when it went to extra time (and, maybe, penalties).",
+       "description": "True when it was not decided in the 90 minutes: a shoot-out (``penalties_*``), with an extra time before it or straight after the 90, or an extra time known to have been played (IA-527).",
        "title": "After Extra Time",
        "type": "boolean"
       },

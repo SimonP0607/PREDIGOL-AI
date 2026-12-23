@@ -83,6 +83,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: draw
           level: [aggregate, extra_time, penalties]
           seeding: "next eligible club of places 2-4 of the 2. Liga v the club going down from the ADMIRAL Bundesliga; home order by lot (Richtlinien Relegations-Bewerb § 2 (1), (5))"
         note: "Played only if the first of the 2. Liga may not go up (RL § 3 (6)). Expected labels: the provider uses none yet and may list the tie in league 218."

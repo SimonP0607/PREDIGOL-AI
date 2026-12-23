@@ -34,6 +34,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "amateur clubs only: 4 of the Tweede Divisie (by lot), 36 of the Derde Divisie and 24 from the district cups; free draw (art. 4A)"
         note: "Art. 9: two periods of 15 minutes, then penalties. 1-2 September 2026."
@@ -45,6 +46,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 32 winners and the 8 Tweede Divisie clubs with a bye; free draw (art. 4B)"
         note: "Art. 9. 22-23 September 2026."
@@ -56,6 +58,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "the 20 winners, the champion and the 3 period champions of the Tweede Divisie 2025/26 and the 28 professional clubs not in UEFA competitions; drawn, an amateur club always at home to a professional one (art. 5A)"
         note: "Art. 9. The provider's label says 64; the round has at most 52 clubs. 27-29 October 2026."
@@ -67,6 +71,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the winners and the professional clubs in UEFA competitions, exempt from the 1e ronde (arts. 5A-5B); free draw (art. 3)"
         note: "Art. 9. 1-3 and 15-17 December 2026."
@@ -78,6 +83,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "free draw (arts. 3, 5B)"
         note: "Art. 9. 12-14 January 2027."
@@ -89,6 +95,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "free draw (arts. 3, 5B)"
         note: "Art. 9. Label expected, not yet used by the provider. 2-4 or 6-7 February 2027 (annex I)."
@@ -100,6 +107,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "free draw (arts. 3, 5B)"
         note: "Art. 9; one match, 2-4 March 2027 (annex I). Label expected, not yet used by the provider."
@@ -111,6 +119,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "Stadion Feijenoord, Rotterdam; the winner of the semi-final drawn first is the home side (art. 6)"
         note: "Art. 9. 18 April 2027. Label expected, not yet used by the provider."

@@ -133,6 +133,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, away_goals, extra_time, penalties]
           seeding: "12.12: the best 5th of League A v the best runner-up of League C, the other 5th v the third best winner of League C, the best 6th v the second best winner, the other 6th v the best winner; the League A team at home in the second leg (Concacaf, 09-10-2026)"
         note: "12.13-12.14: goals over the two legs, away goals, extra time of two periods of 15 minutes (away goals no longer count double), penalties. The four winners go to the 2027 Gold Cup Prelims (12.11). 12-17 November 2026."
@@ -144,6 +146,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, away_goals, extra_time, penalties]
           seeding: "12.10: the 4th of the Concacaf Ranking v the best group winner, the 3rd v the other group winner, the 2nd v the best runner-up, the 1st v the other runner-up; the better ranked team at home in the second leg (Concacaf, 09-10-2026)"
         note: "12.13-12.14, as the Play-In. Winners to the League A Finals and to the 2027 Gold Cup, losers to the Gold Cup Prelims (12.9). 12-17 November 2026."
@@ -155,6 +159,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: neutral
           level: [penalties]
           seeding: "1 v 4 and 2 v 3 in each league: League A by the quarterfinals only (points, goal difference, goals, away goals, cards, lots; 12.16-12.17), League B by the group stage (12.24-12.25), League C the best winner v the best runner-up and the other two winners (12.32-12.33); centralised venues"
         note: "12.19, 12.27, 12.35: level after 90 minutes, penalties at once, no extra time. League A 25 March, League B 26 March, League C 9 June 2027 (Concacaf, 18-11-2026)."

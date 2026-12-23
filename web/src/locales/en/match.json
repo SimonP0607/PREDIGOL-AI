@@ -132,6 +132,10 @@
     "first": "First leg {score}",
     "global": "Aggregate {score}",
     "advances": "{team} go through",
+    "champion": "Champions: {team}",
+    "decides": "Decides {what}",
+    "decided": "Decided {what}",
+    "theTitle": "the title",
     "by": {
       "extraTime": "after extra time",
       "penalties": "on penalties",
@@ -346,6 +350,7 @@
     "divider": {
       "ht": "Half-time",
       "et": "Extra time",
+      "pens": "Penalty shoot-out",
       "ft": "Full time"
     },
     "comment": {
@@ -387,6 +392,8 @@
       "penalty": "Penalty goal by {name}",
       "ownGoal": "Own goal by {name}",
       "missedPenalty": "Penalty missed by {name}",
+      "kickScored": "{name} scores",
+      "kickMissed": "{name} misses",
       "yellow": "Yellow card for {name}",
       "red": "Red card for {name}",
       "secondYellow": "Second yellow for {name}",

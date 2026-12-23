@@ -49,6 +49,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [penalties]
           seeding: "Art. 9, by the places of 2025/26, the first named at home: tie 1, 1st of the Liga 1 v 2nd of the Liga 2; tie 2, 2nd v 1st of the Liga 2; tie 3, 3rd v 6th; tie 4, 4th v 5th"
         note: "Art. 11.2: level after 90 minutes, penalties, no extra time. 27 to 29 October 2026."
@@ -60,6 +62,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: fixed
           level: [penalties]
           seeding: "Arts. 10.2-10.3: winner of tie 1 v winner of tie 3 and winner of tie 2 v winner of tie 4, the first named as the home side"
         note: "Art. 11.2: no extra time. Neutral or neutralised ground set each season (art. 10.5): Leiria, 5 and 6 January 2027."
@@ -71,6 +75,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: fixed
           level: [penalties]
           seeding: "Art. 10.4: winner of semi-final 1, as the home side, v winner of semi-final 2"
         note: "Art. 11.2 is the same for the final: no extra time. Leiria, 9 January 2027. Label expected, not yet used by the provider."

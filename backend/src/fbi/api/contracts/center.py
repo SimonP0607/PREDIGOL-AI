@@ -241,7 +241,8 @@ class H2HMatch(Contract):
     regulation_goals_home: int = Field(
         description="The 90 minutes: what the head-to-head record counts and what every market settles on.")
     regulation_goals_away: int
-    after_extra_time: bool = Field(description="True when it went to extra time (and, maybe, penalties).")
+    after_extra_time: bool = Field(description="True when it was not decided in the 90 minutes: a shoot-out (``penalties_*``), with an extra time "
+                                              "before it or straight after the 90, or an extra time known to have been played (IA-527).")
     penalties_home: int | None = Field(default=None, description="The shoot-out, when there was one.")
     penalties_away: int | None = None
     scope: Literal["same_competition", "same_kind", "other_official", "friendly"] = Field(
@@ -844,7 +845,7 @@ class LeaderList(Contract):
 class SeasonRound(Contract):
     ordinal: int
     round: str
-    round_name: RoundName | None = Field(default=None, description="The round by its competition's rules, when the label is not its name (IA-504).")
+    round_name: RoundName | None = Field(default=None, description="As ``MatchSummary.round_name`` (IA-504, IA-526).")
     stage: str
     phase: str
     dates: list[date]

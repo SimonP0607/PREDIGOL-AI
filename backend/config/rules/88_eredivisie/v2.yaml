@@ -88,6 +88,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "highest v lowest and second highest v second lowest of the four in the final league table, at the higher placed club (POET arts. 3.3, 4.1)"
         note: "POET arts. 2-4. The 4th to 7th; the 5th to 8th, or the 8th instead of the cup winner, depending on the KNVB Beker winner (art. 2.2-2.4); a club without a UEFA licence is replaced by the next one (art. 8). Provisionally 27 May 2027. Label as the provider used it in 2025/26."
@@ -99,6 +101,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "the two semi-final winners, at the higher placed club; the winner enters the UEFA Conference League second qualifying round 2027/28 (POET arts. 1.5, 3.3, 5)"
         note: "POET arts. 3 and 5. Provisionally 30 May 2027. Label as the provider used it in 2025/26."

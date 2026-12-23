@@ -13,7 +13,7 @@ import { MatchBell } from "@/product/push/MatchBell";
 import { MatchCoverageChip } from "./MatchCoverageChip";
 import { venueFacts, venuePlace } from "@/product/shared/venue";
 import type { MatchCtx } from "./context";
-import { tieView } from "./tie";
+import { decidesText, tieView } from "./tie";
 import { TieLines } from "./TieLines";
 import {
   ageLevel,
@@ -257,7 +257,17 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const { match: m, venue, phase, live, score } = ctx;
   const round = matchRound(m, m.competition.name);
   const center = ctx.center.data;
-  const tie = tieView(center?.tie, phase, score, { home: m.home.name, away: m.away.name });
+  const tie = tieView(
+    center?.tie,
+    phase,
+    score,
+    { home: m.home.name, away: m.away.name },
+    m.round_name?.decides ?? null,
+  );
+  // UX-397: what the tie decides, under its round, when the competition's rules say it. A finished match waits for its tie: until
+  // then nobody knows whether it still decides.
+  const decides =
+    phase === "finished" && ctx.center.loading ? null : decidesText(m, phase, center?.tie);
   const played = phase === "live" || phase === "finished" || phase === "awaiting";
   const events = played && center?.events.status === "ok" ? center.events.data : [];
   const goals = scorers(events, score);
@@ -303,6 +313,15 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           </>
         ) : null}
       </div>
+
+      {decides ? (
+        <p
+          className="relative break-words px-4 pt-1 text-caption font-medium text-foreground sm:px-5"
+          data-testid="match-decides"
+        >
+          {decides}
+        </p>
+      ) : null}
 
       {/* Plan PM, lámina I04 (UX-243): the level C-16 gives the competition - draws nothing while its switches are off */}
       <MatchCoverageChip competitionId={m.competition.id} />

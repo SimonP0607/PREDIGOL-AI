@@ -44,6 +44,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "the Ligue 2 clubs enter here (5.1); groups made by the federal commission (CFCF), pairings drawn inside each group (5.2 a)"
         note: "7.4.2: no extra time. Up to the semi-finals, if the shoot-out cannot be held the match is replayed on a date set by the commission. Calendar: 14 November 2026, some ties from 31 October."
@@ -54,6 +55,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "groups made by the CFCF, pairings drawn inside each group (5.2 a)"
         note: "7.4.2: no extra time. Calendar: 28 November 2026."
@@ -65,6 +67,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "the Ligue 1 clubs enter here, with the club in the Europa League through the cup if it is not in Ligue 1 (5.1); groups made by the CFCF, pairings drawn inside each group (5.2 b)"
         note: "7.4.2: no extra time. Calendar: 20 December 2026."
@@ -76,6 +79,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "one open draw, no groups (5.2 b)"
         note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 9 January 2027."
@@ -87,6 +91,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "one open draw (5.2 b)"
         note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 3 February 2027."
@@ -98,6 +103,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "one open draw (5.2 b)"
         note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 3 March 2027."
@@ -109,6 +115,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [penalties]
           seeding: "one open draw (5.2 b)"
         note: "7.4.2: no extra time. Label expected, not yet used by the provider. Calendar: 21 April 2027."
@@ -120,6 +127,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "ground set by the FFF Comité Exécutif (6.2)"
         note: "7.4.3-7.4.4: the only round with extra time (two periods of 15 minutes), then penalties; if the shoot-out cannot be held, the Comité Exécutif decides whether to replay. Label expected, not yet used by the provider. Calendar: 15 May 2027."

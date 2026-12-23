@@ -105,7 +105,7 @@ tournaments:
         rounds: ["Semi-finals", "Conference League Play-offs - 1st Round"]
         teams: 2
         schedule: ties
-        knockout: {legs: 1, level: [], seeding: "at the better placed club"}
+        knockout: {legs: 1, home: higher_seed, level: [], seeding: "at the better placed club"}
         note: "The 1st and the 2nd of the play-out. The labels are the provider's of 2023/24 and 2025/26."
       - key: conference_final
         name: Play-off for the Conference League, final
@@ -113,7 +113,7 @@ tournaments:
         rounds: ["Final", "Conference League Play-offs - Final"]
         teams: 2
         schedule: ties
-        knockout: {legs: 1, level: [], seeding: "at the club of the play-off"}
+        knockout: {legs: 1, home: fixed, level: [], seeding: "at the club of the play-off"}
         note: "The 3rd of the play-off against the winner of the first match."
       - key: relegation_playoff
         name: Relegation play-off

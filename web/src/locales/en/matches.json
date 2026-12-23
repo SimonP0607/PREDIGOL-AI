@@ -77,7 +77,14 @@
     "oddsHelp_other": "Odds from {count} bookmakers",
     "oddsOpen": "See its odds in Markets",
     "pick": "Pick",
-    "top": "Most likely: {what} ({pct})"
+    "top": "Most likely: {what} ({pct})",
+    "stake": {
+      "title": "For the title",
+      "promotion": "For promotion",
+      "stay_up": "To stay up",
+      "place": "For a place",
+      "position": "Placement tie"
+    }
   },
   "empty": {
     "dayTitle": "No matches on this day",

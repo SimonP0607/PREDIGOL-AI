@@ -65,6 +65,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [penalties]
           seeding: "Round 1: 4th v 5th at the 4th; round 2: that winner at the 3rd. Single matches; level after normal time goes straight to penalties (art. 519 ter 1)"
         note: "Label as the provider used it in 2025/26, one for the two matches. 25 and 28 May 2027 (LFP calendar). The winner plays the Ligue 1 barrage (3 and 6 June 2027), which the provider files under Ligue 1 ('Final')."
@@ -76,6 +78,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "16th of Ligue 2 v winner of the Ligue 3 accession play-off (3rd to 6th, single matches; FFF annexe 3 bis); first leg at the Ligue 3 club, return at the Ligue 2 club (arts. 519 bis, 519 ter 2)"
         note: "Label expected, not yet used by the provider: that of 2025/26 is not among its labels of Ligue 2; 'Final' is the one it gives the barrage of Ligue 1. 1 and 6 June 2027 (LFP calendar, which still says the 3rd of Ligue 3). Extra time is two periods of 15 minutes in the return leg."

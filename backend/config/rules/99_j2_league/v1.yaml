@@ -69,6 +69,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [better_league_position]
           seeding: "Semi-finals 3rd v 6th and 4th v 5th, then a final; every match at the higher-placed J2 club (art. 3(1))."
         note: "Labels expected, not yet used by the provider for this season. 90 minutes, no extra time: a draw goes to the higher-placed J2 club (art. 6). Fewer eligible clubs: byes as in art. 3(2)-(4); if neither top-two club holds a J1 licence, both semi-final winners go up (art. 3(5))."

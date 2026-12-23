@@ -10,7 +10,8 @@ import enMatch from "@/locales/en/match.json";
 import esMatch from "@/locales/es/match.json";
 import type { ReadingFact } from "@/lib/api/v1/types_reading";
 import CODES from "./codes.json";
-import { factText as written, READING_CODES, writtenCodes } from "./text";
+import type { MatchReading } from "@/lib/api/v1/types_reading";
+import { factText as written, inItsCountry, READING_CODES, writtenCodes } from "./text";
 
 /** Intl writes «52 %» with a no-break space: compared as a plain one. */
 const factText = (fact: ReadingFact): string | null =>
@@ -190,6 +191,40 @@ describe("what the sentences say", () => {
     ).toBe("Partido de Liga BetPlay (Clausura · Jornada 5).");
     setLocale("en");
     expect(factText(intro)).toBe("A La Liga match (Matchday 12).");
+  });
+
+  test("a country's cup is named as the header of its match names it, once its country is known (UX-399)", () => {
+    // as production sent them on 23-dec-2026: «Emir Cup» (Qatar), «Cup» (Egypt) and «Super Cup» (Saudi Arabia)
+    const emir = f("match_intro", { competition: "Emir Cup", round: null, neutral: null });
+    expect(factText(emir)).toBe("Partido de Emir Cup.");
+    const reading = {
+      fixture_id: 7158472,
+      sections: [
+        { key: "summary", facts: [emir, f("forecast_missing", { reason: "no_forecast_yet" })] },
+        { key: "risks", facts: [f("no_context_yet", {})] },
+      ],
+    } as unknown as MatchReading;
+    const named = inItsCountry(reading, "Qatar");
+    expect(factText(named.sections[0]!.facts[0]!)).toBe("Partido de Copa del Emir.");
+    // only the fact that names the competition changes, and the answer it was given stays as it came
+    expect(named.sections[0]!.facts[1]).toBe(reading.sections[0]!.facts[1]!);
+    expect(named.sections[1]).toEqual(reading.sections[1]!);
+    expect(emir.params).toEqual({ competition: "Emir Cup", round: null, neutral: null });
+    expect(inItsCountry(reading, null)).toBe(reading);
+    expect(
+      inItsCountry({ ...reading, sections: [reading.sections[1]!] }, "Qatar").sections,
+    ).toEqual([reading.sections[1]!]);
+    const of = (competition: string, country: string, more: ReadingFact["params"] = {}) =>
+      factText(f("match_intro", { competition, competition_country: country, ...more }));
+    expect(of("Cup", "Egypt")).toBe("Partido de Copa de Egipto.");
+    expect(of("Super Cup", "Saudi-Arabia", { round: "Final" })).toBe(
+      "Partido de Supercopa de Arabia Saudí (Final).",
+    );
+    // a competition with a name of its own keeps it, and so does one whose country the dictionary does not have
+    expect(of("Premier League", "England")).toBe("Partido de Premier League.");
+    expect(of("Cup", "Atlantis")).toBe("Partido de Cup.");
+    setLocale("en");
+    expect(of("Emir Cup", "Qatar")).toBe("A Amir Cup match.");
   });
 
   test("the result PrediGol expects, labelled when uncalibrated", () => {

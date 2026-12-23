@@ -102,3 +102,15 @@ export function matchRound(
   if (m.round_name) return getLocale() === "en" ? m.round_name.en : m.round_name.es;
   return roundLabel(m.round, competition);
 }
+
+/**
+ * What a match's knock-out decides, as it goes after «Decide…» (UX-397): the words its competition's rules give (IA-504: «quién juega
+ * los octavos de final», «una plaza en la Premier League la próxima temporada»), or «el título» for a final that comes with its code
+ * alone (IA-519). Null when the rules do not say: nothing is guessed from the name of a round.
+ */
+export function roundDecides(m: { round_name?: RoundName | null }): string | null {
+  const name = m.round_name;
+  if (!name) return null;
+  const words = getLocale() === "en" ? name.decides_en : name.decides_es;
+  return words || (name.decides === "title" ? t("match.tie.theTitle") : null);
+}

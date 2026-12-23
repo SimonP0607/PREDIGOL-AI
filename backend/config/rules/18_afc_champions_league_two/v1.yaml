@@ -80,6 +80,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "pairings set by the AFC inside each region: clubs seeded by the AFC Club Competitions Ranking, the higher seed against the lowest one possible and at home; clubs of one association kept apart unless unavoidable (6.2.3, 7.1)"
         note: "Up to three rounds by regulation (7.1); this season one, three ties on 12 and 31 August 2026. Winners go to the Group Stage; the clubs beaten enter the group stage of the AFC Challenge League 2026/27 (7.3; Entry Regulations 3.5)."
@@ -115,6 +117,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "drawn inside each region: a group winner v the runner-up of another group, the winner at home in the second leg, in principle (6.2.3, 9.2)"
         note: "10.1 and Manual 1.4: greater aggregate, then extra time and penalties in the second leg; no away-goals rule is stated. Drawn on 17 December 2026; 9-11 and 16-18 February 2027."
@@ -126,6 +130,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "fixed: winners R16-1 v R16-2, R16-3 v R16-4 (West), R16-5 v R16-6, R16-7 v R16-8 (East), the first named at home in the first leg, in principle (9.3)"
         note: "2-3, 10-11 and 16-18 March 2027. Label expected, not yet used by the provider for season 2026."
@@ -137,6 +143,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "fixed: winner QF1 v winner QF2 (West), winner QF3 v winner QF4 (East), the first named at home in the first leg, in principle (9.4)"
         note: "6-7 and 13-14 April 2027. Label expected, not yet used by the provider for season 2026."

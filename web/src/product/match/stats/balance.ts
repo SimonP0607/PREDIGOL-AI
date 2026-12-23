@@ -15,7 +15,9 @@ import {
   chronological,
   eventKind,
   goalCredit,
+  inPlay,
   isScoring,
+  isShootout,
   type Goals,
   type StatRow,
 } from "../model";
@@ -78,10 +80,6 @@ function period(e: MatchEvent): "1H" | "2H" | "ET" {
   return "ET";
 }
 
-function shootout(e: MatchEvent): boolean {
-  return (e.comments ?? "").toLowerCase().includes("shootout");
-}
-
 /**
  * Who was ahead over the 90 minutes, from the match's events. Null without events, or when the goals do not add up to the final
  * score (`goalCredit` cannot tell who each one counts for): a picture must never say more than the numbers.
@@ -92,7 +90,7 @@ export function scoreState(
   reachedExtraTime = false,
 ): ScoreState | null {
   if (!events || !score) return null;
-  const play = events.filter((e) => !shootout(e));
+  const play = inPlay(events);
   const { credit, reliable } = goalCredit(play, score);
   if (!reliable) return null;
   const goals = chronological(play).flatMap((e) => {
@@ -101,7 +99,7 @@ export function scoreState(
     return [{ period: period(e), minute: e.minute, side }];
   });
   const minutes = leadMinutes(leadTimeline(goals));
-  const beyond90 = reachedExtraTime || events.some((e) => e.minute > 90 || shootout(e));
+  const beyond90 = reachedExtraTime || events.some((e) => e.minute > 90 || isShootout(e));
   return { drawing: storyDrawing({ minutes }, goals), beyond90, goals: goals.length };
 }
 

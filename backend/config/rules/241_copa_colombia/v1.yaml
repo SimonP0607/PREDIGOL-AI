@@ -68,6 +68,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: lower_division
           level: [points_over_legs, aggregate, penalties]
           seeding: "art. 12: the 8 of the Liga I 2026 quarter-finals against the 8 of the Torneo I 2026 cuadrangulares by Fase I place (L8-T1, L6-T3, L4-T5, L2-T7, L1-T8, L3-T6, L5-T4, L7-T2); the Torneo club is at home in the second leg"
       - key: octavos
@@ -77,6 +79,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: lower_division
           level: [penalties]
           seeding: "art. 16: the bracket of the regulation (winner of 1B tie A v D2, B v B2, C v D1, D v B1, E v A1, F v C1, G v A2, H v C2); same division, at home the better placed in its reclasificación at the end of the first half of the year; different divisions, the Torneo club"
         note: "Art. 17: a draw goes straight to penalties (no extra time). V5 had two legs here."
@@ -87,6 +91,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: lower_division
           level: [penalties]
           seeding: "art. 16: winners 1-2, 3-4, 5-6, 7-8 of the bracket; home as in Fase II"
         note: "Art. 17: a draw goes straight to penalties (no extra time). V5 had two legs here."
@@ -97,6 +103,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: lower_division
           level: [points_over_legs, aggregate, penalties]
           seeding: "art. 16: same division, the better placed in its reclasificación at the end of the first half is at home in the second leg; different divisions, the Torneo club"
       - key: final
@@ -106,6 +113,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: lower_division
           level: [points_over_legs, aggregate, penalties]
           seeding: "art. 16, as in Fase IV"
         note: "Not on the provider's calendar on 20-nov-2026: the label 'Final' is to be confirmed when it appears."

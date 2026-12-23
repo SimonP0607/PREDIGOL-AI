@@ -62,6 +62,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "The 40 Criterion-3 clubs lowest in the RNC 2027, 2026 state champions excluded; 20 ties drawn by geographic proximity, no two clubs of the same state; home side drawn (art. 13)."
         note: "The provider's label for the 20 phase-1 matches (base date 6 January 2027). Art. 22 I: a draw goes straight to penalties."
@@ -73,6 +75,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "20 phase-1 winners and the other 60 Criterion-3 clubs (2026 state champions included); proximity draw, no ties between clubs of the same state nor between Série B 2027 clubs; home side drawn (art. 14)."
         note: "Labels expected, not yet used by the provider (base date 27 January 2027)."
@@ -84,6 +88,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: fixed
           level: [penalties]
           seeding: "40 phase-2 winners and the 8 clubs of art. 2 § 2 (six 2026 regional-cup, Série C and Série D champions; the two best Série B 2026 clubs not promoted), who do not meet each other and play at home; proximity draw (art. 15)."
         note: "Labels expected, not yet used by the provider (base date 3 February 2027)."
@@ -95,6 +101,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [penalties]
           seeding: "The 24 phase-3 winners; proximity draw; home side drawn (art. 16)."
         note: "Labels expected, not yet used by the provider (base date 10 February 2027)."
@@ -106,6 +114,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [points_over_legs, aggregate, penalties]
           seeding: "12 phase-4 winners and the 20 Série A 2027 clubs; Bloco I (1st-16th of them in the RNC 2027) drawn against Bloco II (17th-32nd), home order drawn (art. 17)."
         note: "Labels expected, not yet used by the provider. Art. 22 II: points of the two legs, then the better goal difference over them, then penalties; no extra time, no away goals."
@@ -117,6 +127,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [points_over_legs, aggregate, penalties]
           seeding: "Open draw of the 16, home order drawn (art. 18)."
         note: "Labels expected, not yet used by the provider."
@@ -128,6 +140,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [points_over_legs, aggregate, penalties]
           seeding: "Open draw of the 8, home order drawn (art. 19)."
         note: "Label expected, not yet used by the provider."
@@ -139,6 +153,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: draw
           level: [points_over_legs, aggregate, penalties]
           seeding: "Open draw of the 4 quarter-final winners, home order drawn (art. 20); unlike 2026 (REC 2026 art. 20), the bracket is not set at the quarter-final draw."
         note: "Label expected, not yet used by the provider."
@@ -150,6 +166,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [penalties]
           seeding: "Single match at a stadium set by the CBF (art. 24); base date 5 December 2027 (Tabela Básica)."
         note: "Label expected, not yet used by the provider. Art. 22 I: a draw goes straight to penalties."

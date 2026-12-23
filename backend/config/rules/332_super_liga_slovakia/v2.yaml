@@ -97,6 +97,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
           level: [extra_time, penalties]
           seeding: "Semi-finals 4th v 7th and 5th v 6th of the final table, then a final; home team of the final by the final table (Rozpis art. 12(b), (e); SP art. 17(4))"
         note: "Played only if the Slovak Cup winner finishes 1st-3rd of the championship group; not played in 2025/26 (the cup winner finished 4th). Label expected, not yet used by the provider."
@@ -107,6 +108,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "2nd (or 3rd) of the Monacobet liga at home first, return at the 11th of the Niké liga; away goals do not count (Rozpis art. 12(f), (k))"
         note: "Rozpis art. 12(f): dates set by the league. In 2025/26 the provider filed this tie under league 506 with the label 'Final' (19 and 23 May 2026), not here. Label expected, not yet used by the provider in this league."

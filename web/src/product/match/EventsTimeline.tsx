@@ -3,6 +3,9 @@
  * D2 del dueño, 5-dic-2026): the minute, what happened in words with the score after a goal, and the side's crest. Half-time,
  * extra time, the final whistle and the kick-off are rows of their own. It replaces the two-sided timeline: one list, no
  * duplicate of the same events.
+ *
+ * The shoot-out is a stretch of its own (UX-398): its mark with the result, and each kick with who took it and the count after it -
+ * never a «Gol de penalti» at 120+3'.
  */
 import { ArrowLeftRight, CircleDot, Flag, MonitorPlay, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,7 +17,7 @@ import {
   eventKind,
   halfTimeFromStates,
   minuteText,
-  reachedExtraTime,
+  playedExtraTime,
   reachedHalfTime,
   subDirection,
   timeline,
@@ -112,7 +115,12 @@ function eventText(
   }
 }
 
-const MARK_MINUTE: Record<"ht" | "et" | "ft", string> = { ht: "45'", et: "90'", ft: "90'" };
+/** The minute each mark is filed at: the shoot-out has none, and the final whistle is at 120' once extra time was played. */
+function markMinute(label: "ht" | "et" | "pens" | "ft", extraTime: boolean): string {
+  if (label === "ht") return "45'";
+  if (label === "pens") return "";
+  return label === "ft" && extraTime ? "120'" : "90'";
+}
 
 function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
   const { match: m, phase, center } = ctx;
@@ -127,11 +135,16 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
   const items = timeline(events, {
     score: ctx.score,
     halfTime,
+    shootout:
+      m.score && m.score.pen_home !== null && m.score.pen_away !== null
+        ? { home: m.score.pen_home, away: m.score.pen_away }
+        : null,
     reachedHalfTime: reachedHalfTime(phase, status),
-    reachedExtraTime: reachedExtraTime(m, status),
+    reachedExtraTime: playedExtraTime(m, status),
     finished: phase === "finished",
     newestFirst: true,
   });
+  const extraTime = items.some((it) => it.kind === "divider" && it.label === "et");
   const sideTeam = { home: m.home, away: m.away };
 
   return (
@@ -149,7 +162,9 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
               className="grid grid-cols-[2.75rem_1.25rem_minmax(0,1fr)] items-center gap-2 py-2.5 text-sm text-muted-foreground"
               data-testid="events-mark"
             >
-              <span className="numeric text-caption font-semibold">{MARK_MINUTE[it.label]}</span>
+              <span className="numeric text-caption font-semibold">
+                {markMinute(it.label, extraTime)}
+              </span>
               <Flag aria-hidden className="h-3.5 w-3.5 text-subtle-foreground" />
               <span className="numeric">
                 {t(`match.events.divider.${it.label}`)}
@@ -160,6 +175,35 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
         }
         const e = it.event;
         const team = e.side ? sideTeam[e.side] : null;
+        if (it.kind === "kick") {
+          const name = e.player ?? t("match.events.unknownPlayer");
+          return (
+            <li
+              key={e.seq}
+              className="grid grid-cols-[2.75rem_1.25rem_minmax(0,1fr)_auto] items-center gap-2 py-2.5"
+              data-testid="events-kick"
+              data-scored={it.scored ? "true" : "false"}
+            >
+              <span />
+              <Glyph kind={it.scored ? "penalty" : "missedPenalty"} />
+              <span
+                className={cn(
+                  "min-w-0 break-words text-sm leading-snug",
+                  it.scored ? "font-semibold" : "text-muted-foreground",
+                )}
+              >
+                {t(it.scored ? "match.events.list.kickScored" : "match.events.list.kickMissed", {
+                  name,
+                })}
+                <span className="numeric font-normal">
+                  {" "}
+                  · {it.running.home}–{it.running.away}
+                </span>
+              </span>
+              {team ? <TeamLogo src={team.logo_url} name={team.name} size={20} /> : <span />}
+            </li>
+          );
+        }
         const text = eventText(e, team?.name ?? "", lineups);
         const scoring = it.running !== null;
         return (
