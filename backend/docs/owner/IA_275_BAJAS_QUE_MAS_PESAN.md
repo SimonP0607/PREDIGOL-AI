@@ -14,7 +14,15 @@ La pestaña Bajas (UX-285) decidía en el navegador qué ausencias mostrar prime
 - `scorer`: el ausente con más goles de su lado (si son más de cero; un empate lo da a cada uno);
 - `starter`: titular habitual, con al menos la mitad de los partidos terminados del equipo en la competición como titular.
 
-Sin la temporada del proveedor, no hay marca: nunca se adivina.
+Sin temporada, no hay marca: nunca se adivina.
+
+## Qué temporada lee (UX-408, 23-dic-2026)
+
+La que dice la línea de esa baja en la pestaña: contada de los partidos de su club en la competición (UX-384), que no se deja los que el proveedor no reparte por jugador. Es la misma en la pestaña, en la lectura, en la crónica y en los picks (`center._weighed`). La regla de arriba no cambia.
+
+Donde menos del 80 % de los partidos del club dicen quién jugó, la marca es la de antes: lee el total del proveedor, entero.
+
+Medido en producción el 23-dic-2026, en los 367 partidos de los siete días siguientes: de 125 bajas cambian 3 (dos jugadores de la League One que pasan a «titular habitual»); ninguna pierde su marca.
 
 ## Para UX
 
@@ -22,7 +30,7 @@ El campo es aditivo. UX puede leer `importance` en vez de calcularlo. Una lista 
 
 ## Lo que falta
 
-Alinear la marca de la crónica y de los picks, que hoy usan `key` del paquete (otra regla, `fbi.ai.context.importance`). Es la segunda parte.
+Nada: la crónica y los picks leen la misma marca desde IA-282.
 
 ## Vuelta atrás
 

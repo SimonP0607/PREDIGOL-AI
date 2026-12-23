@@ -172,3 +172,25 @@ a cada una, 875 en total. Se buscan con las mismas tres pasadas que el índice y
 migración ni refresco: un nombre nuevo en la ficha vale desde que se despliega.
 
 Medido en producción el 22-dic, en solo lectura: de 13 a 24 ms más por búsqueda, 33 a 69 en total.
+
+## 10. Un refresco que solo escribe lo que cambia (IA-530, 23-dic-2026)
+
+Lo vio UX el 22-dic: la primera búsqueda de dos letras, en frío, tardaba.
+
+**Por qué.** Cada fila llevaba la hora del refresco (`indexed_at`), así que cada noche se escribían de nuevo todas, 1.076.022 el 23-dic, aunque solo cambiaran unas
+pocas. Tres consecuencias:
+
+- El refresco tardaba tres minutos.
+- Esas filas salían cada noche en la copia continua de la base.
+- Las filas quedaban sin ningún orden. Los 27.265 nombres que empiezan por «ma» estaban repartidos en 12.324 páginas de disco.
+
+**Qué cambia** (migración 0198):
+
+- La columna `indexed_at` queda vacía (sigue ahí para el código de antes). El refresco escribe solo las filas cuyo nombre, etiqueta o popularidad cambió. La hora del último refresco es la del `ANALYZE` con
+  que termina (`pg_stat_all_tables.last_analyze`): la leen `search_index status` y la ruta privada, como antes.
+- El índice de la primera pasada (nombres que empiezan por lo escrito) lleva el resto de la fila. Una búsqueda corta se contesta con él, que sí está en el orden de los
+  nombres, sin leer la tabla. El refresco termina con un `VACUUM`, que es lo que lo permite.
+- Los resultados, su orden y el contrato son los mismos.
+
+La migración construye la vista nueva al lado de la vieja, con sus índices y permisos, y le da el nombre al final: el buscador contesta mientras tanto con las filas de
+antes. Vuelta atrás: la de la migración, que hace lo mismo al revés.

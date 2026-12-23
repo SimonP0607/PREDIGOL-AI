@@ -92,11 +92,12 @@ def keeps_goal(position: str | None) -> bool:
     return (position or "").strip().upper() in _GOALKEEPER
 
 
-def let_in(against: int | None, *, minutes: int, keepers: int, longest: int) -> int | None:
+def let_in(against: int | None, *, minutes: int, keepers: int, longest: int, started: bool = True, sent_off: bool = False) -> int | None:
     """The goals a goalkeeper let in where the provider leaves them NULL: the rival's in the score, when the goal was his the whole match -
-    the only goalkeeper of his side to play (``keepers``), and nobody of his side played longer than he did (``longest``, in minutes).
-    None when there is no score, when two shared the goal or when he left it: not measured, never a 0."""
-    if against is None or keepers != 1 or minutes < longest:
+    he started it (``started``), he was not sent off, he is the only goalkeeper of his side to play (``keepers``) and nobody of his side
+    played longer than he did (``longest``, in minutes). None when there is no score, when two shared the goal or when he left it: not
+    measured, never a 0. The score is the one of the time played: extra time counts, a shoot-out does not."""
+    if against is None or keepers != 1 or minutes < longest or not started or sent_off:
         return None
     return against
 

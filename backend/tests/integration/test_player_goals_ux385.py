@@ -180,7 +180,7 @@ def test_a_live_match_waits_for_its_end(db: psycopg.Connection[Any], world: Worl
     assert scorers(w, w.second)[w.ids[SCORER]] == 3
 
 
-def test_the_marks_of_who_weighs_do_not_change(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
+def test_the_tab_and_the_reading_mark_the_same(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
     fixture = next_match(world, seed)
     assert absent(db, fixture)[SCORER].importance == center.absence_marks(db, fixture)["home"][SCORER]
     assert RIVAL in absent(db, fixture)
