@@ -69,7 +69,7 @@ def test_on_the_table_of_a_league_with_its_xg_in_b(db: psycopg.Connection[Any], 
     mean2, _ = xt.expected_points(2.2, 0.4)
     assert alfa["team"]["name"] == "Alfa" and alfa["matches"] == 2 and alfa["points"] == 6
     assert alfa["xpts"] == pytest.approx(round(mean1 + mean2, 2))
-    assert data["label"] == "xG de API-Football" and "no un pronóstico ni una señal de valor" in data["note"]
+    assert data["label"] == xt.LABEL and "no un pronóstico ni una señal de valor" in data["note"]
     assert client(db).get(ROUTE.format(c=competition_of(db, cs)) + "?season=2026").json()["data"]["competition_season_id"] == cs
 
 

@@ -125,8 +125,14 @@ describe("«Decide…», under the round", () => {
 });
 
 describe("the champion of a final", () => {
-  const outcome = (t: MatchTie, stake: RoundName["decides"], phase: Phase = "finished") =>
-    tieView(t, phase, { home: 1, away: 0 }, NAMES, stake ?? null)?.outcome ?? null;
+  const outcome = (
+    t: MatchTie,
+    decides: RoundName["decides"],
+    phase: Phase = "finished",
+    last: boolean | null = null,
+  ) =>
+    tieView(t, phase, { home: 1, away: 0 }, NAMES, { ...FA_CUP, decides, last } as RoundName)
+      ?.outcome ?? null;
 
   test("«Campeón: X», and how, instead of «Pasa X»", () => {
     expect(outcome(tie(), "title")).toBe("Campeón: Once Caldas · en penaltis");
@@ -150,6 +156,35 @@ describe("the champion of a final", () => {
     expect(outcome(single, "title")).toBe("Campeón: América de Cali");
     expect(outcome(single, "promotion")).toBeNull();
     expect(outcome(single, null)).toBeNull();
+    // UX-403: the final of a play-off gives the place; a semi-final of the same play-off does not (`last`, IA-526)
+    expect(outcome(single, "promotion", "finished", true)).toBe("Asciende: América de Cali");
+    expect(outcome(single, "promotion", "finished", false)).toBeNull();
+    expect(outcome(single, "stay_up", "finished", true)).toBe("Se salva: América de Cali");
+    expect(outcome(single, "place", "finished", true)).toBe("Se lleva la plaza: América de Cali");
+    // the match for the third place: its round and its score say it
+    expect(outcome(single, "position", "finished", true)).toBeNull();
+  });
+
+  test("UX-403: the last tie of a play-off over two legs, and one with another round behind it", () => {
+    expect(outcome(tie(), "promotion", "finished", true)).toBe(
+      "Asciende: Once Caldas · en penaltis",
+    );
+    expect(outcome(tie(), "stay_up", "finished", true)).toBe("Se salva: Once Caldas · en penaltis");
+    expect(outcome(tie(), "promotion", "finished", false)).toBe("Pasa Once Caldas · en penaltis");
+    // nobody said whether anything comes after it: no place is given
+    expect(outcome(tie(), "promotion")).toBe("Pasa Once Caldas · en penaltis");
+    // nor does anybody «pasa» in the last tie for a place («Playoff por una plaza en la Premier League rusa») or for a position
+    expect(outcome(tie(), "place", "finished", true)).toBe(
+      "Se lleva la plaza: Once Caldas · en penaltis",
+    );
+    expect(outcome(tie(), "place", "finished", false)).toBe("Pasa Once Caldas · en penaltis");
+    expect(outcome(tie(), "position", "finished", true)).toBe(
+      "Se lleva el puesto: Once Caldas · en penaltis",
+    );
+    expect(outcome(tie(), "advance", "finished", true)).toBe("Pasa Once Caldas · en penaltis");
+    expect(outcome(tie(), "promotion", "live", true)).toBeNull();
+    const contradicted = tie({ outcome: won({ contradicted: true }) });
+    expect(outcome(contradicted, "promotion", "finished", true)).toBeNull();
   });
 
   test("nobody is champion before the end, nor when what came after contradicts it", () => {
@@ -162,5 +197,15 @@ describe("the champion of a final", () => {
   test("in English", () => {
     setLocale("en");
     expect(outcome(tie(), "title")).toBe("Champions: Once Caldas · on penalties");
+    expect(outcome(tie(), "promotion", "finished", true)).toBe(
+      "Promoted: Once Caldas · on penalties",
+    );
+    expect(outcome(tie(), "stay_up", "finished", true)).toBe("Stay up: Once Caldas · on penalties");
+    expect(outcome(tie(), "place", "finished", true)).toBe(
+      "Place goes to: Once Caldas · on penalties",
+    );
+    expect(outcome(tie(), "position", "finished", true)).toBe(
+      "Position goes to: Once Caldas · on penalties",
+    );
   });
 });

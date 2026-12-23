@@ -564,7 +564,7 @@ describe("what a decision did not know", () => {
     expect(needName("referee")).toBe("El árbitro designado");
     expect(needName("lineups")).toBe("Las alineaciones confirmadas");
     expect(needStateName("PARTIAL")).toBe("en parte");
-    expect(sourceName("provider")).toBe("lo trae el proveedor");
+    expect(sourceName("provider")).toBe("viene con los datos del partido");
     expect(factorName("rest_congestion")).toBe("Descanso y congestión");
     expect(factorStandingName("VALIDATED")).toBe("validado");
     expect(unservedName("family_shadow")).toBe("No se sirve: las familias están en sombra");
@@ -586,12 +586,12 @@ describe("what a decision did not know", () => {
     expect(factorStandingName("x")).toBe("x");
   });
 
-  test("the cost: nothing open costs nothing and says nothing, the provider alone costs no search, one is singular", () => {
+  test("the cost: nothing open costs nothing and says nothing, what comes with the match costs no search, one is singular", () => {
     setLocale("es");
     expect(searchesText(asked())).toBeNull();
     expect(searchesText(asked({ searches: 3 }))).toBeNull();
     expect(searchesText(asked({ open: ["referee"], searches: 0 }))).toBe(
-      "Sin búsquedas: solo lo trae el proveedor",
+      "Sin búsquedas: viene con los datos del partido",
     );
     expect(searchesText(asked({ open: ["context"], searches: 1 }))).toBe(
       "1 búsqueda si se sirviera",
@@ -607,7 +607,7 @@ describe("what a decision did not know", () => {
       "2 searches if it were served",
     );
     expect(searchesText(asked({ open: ["lineups"], searches: 0 }))).toBe(
-      "No searches: only the provider can bring it",
+      "No searches: it comes with the match's data",
     );
   });
 

@@ -395,14 +395,13 @@ function HistoricalMarketLive() {
   if (!d) return <TableSkeleton rows={6} cols={6} />;
   return (
     <div className="space-y-4">
-      <WarningBanner tone="info">{d.note}</WarningBanner>
+      <WarningBanner tone="info">{t("analytics.historicalTables.about")}</WarningBanner>
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
           label={t("analytics.odds.historical.withPrices")}
           value={int(d.fixtures_with_prices)}
           hint={t("analytics.odds.historical.seasons", {
             seasons: d.seasons.map((y) => seasonLabel(y)).join(", ") || "—",
-            source: d.source,
           })}
         />
         <MetricCard

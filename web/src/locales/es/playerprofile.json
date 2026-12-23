@@ -30,7 +30,7 @@
     "savePct": "% de paradas",
     "cleanSheets": "porterías a cero"
   },
-  "ratingNote": "Valoración: media de la que publica el proveedor, de 1 a 10.",
+  "ratingNote": "Valoración media, de 1 a 10.",
   "form": "Forma",
   "formHowMany": "Cuántos partidos",
   "lastN": "Últimos {n}",
@@ -49,7 +49,7 @@
   "fromBench": "desde el banquillo",
   "assistsN_one": "{count} asistencia",
   "assistsN_other": "{count} asistencias",
-  "matchesHint": "Cifras del proveedor tras cada partido; el número de color es su valoración, de 1 a 10.",
+  "matchesHint": "Cifras de cada partido; el número de color es su valoración, de 1 a 10.",
   "careerAll": "Toda",
   "byCompetition": "Temporada por competición",
   "col": {
@@ -103,8 +103,8 @@
     "bench": "Desde el banquillo",
     "open": "Ver sus cifras de este partido",
     "seeMatch": "Ver el partido",
-    "detailNote": "Cifras del proveedor al terminar el partido.",
-    "noDetail": "El proveedor no dio cifras por jugador de este partido: solo los minutos.",
+    "detailNote": "Cifras al terminar el partido.",
+    "noDetail": "Cobertura limitada: de este partido solo hay minutos.",
     "more_one": "Ver {count} partido más",
     "more_other": "Ver {count} partidos más",
     "noneVenue": "Sin partidos en este campo.",
@@ -225,6 +225,6 @@
     },
     "shortSample": "muestra corta",
     "divNote": "Por 90 minutos. Con menos de {min} minutos, en gris: un solo partido las mueve mucho y sirven de contexto, no para comparar.",
-    "empty": "El proveedor no da cifras por jugador en esta competición: solo los minutos."
+    "empty": "Cobertura limitada: en esta competición solo hay minutos."
   }
 }

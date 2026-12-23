@@ -29,16 +29,16 @@
     "sin_datos": "Sin datos esta temporada",
     "sin_cobertura": "Pocos partidos con el dato: no se muestra",
     "muestra_insuficiente": "Muestra insuficiente",
-    "no_entregado": "El proveedor no lo entrega",
+    "no_entregado": "Dato no disponible",
     "aun_no_disponible": "Aún no disponible"
   },
   "sample": "Muestra: {n} partidos y {minutes} minutos en esta competición.",
   "thinSubject": "Datos del jugador en esta competición",
   "partialSubject": "los datos de jugador de esta competición",
   "goalsPrevented": "Goles evitados",
-  "goalsPreventedWhy": "El dato del proveedor no pasó la comprobación de calidad: no se muestra hasta que la pase.",
+  "goalsPreventedWhy": "El dato no pasó nuestra comprobación de calidad: no se muestra hasta que la pase.",
   "sourceMixed": "Fuente: estadísticas por jugador de cada partido (PrediGol) y penaltis parados según los datos del partido.",
   "sourcePredigol": "Fuente: estadísticas por jugador de cada partido; la liga es la de los porteros de esta competición.",
   "sourceProvider": "Dato medido en el partido: PrediGol no lo recalcula.",
-  "blockMissing": "Pocos partidos de esta competición traen estos datos ({matches} como mucho): no se muestran."
+  "blockMissing": "Cobertura limitada: pocos partidos de esta competición tienen estos datos ({matches} como mucho), así que no se muestran."
 }

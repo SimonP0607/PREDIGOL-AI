@@ -163,7 +163,7 @@ def test_the_table_orders_filters_and_pages(db: psycopg.Connection[Any], seed: S
     data = api.get(route).json()["data"]
     assert data["sort"] == "shots_on_target" and [t["id"] for t in data["teams"]] == sorted({played[-1][2], away}, key=lambda t: next(x["name"] for x in data["teams"] if x["id"] == t))
     assert data["nationalities"] == [{"name": "Colombia", "players": 3}, {"name": "Norway", "players": 3}]
-    assert data["rule"].startswith("Una cifra que el proveedor deja vacía") and data["min_minutes"] == 450
+    assert data["rule"].startswith("Una cifra vacía") and data["min_minutes"] == 450
     assert api.get(route + "?sort=salary").status_code == 422 and api.get(route + "?limit=51").status_code == 422
     leaders = api.get(route.replace("season-players", "player-leaders") + "?nationality=Norway&limit=3").json()["data"]["lists"]
     shots = next(x for x in leaders if x["metric"] == "shots_total" and x["mode"] == "total")

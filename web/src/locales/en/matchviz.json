@@ -1,7 +1,7 @@
 {
   "source": {
     "api_football": "match statistics",
-    "football_data": "match statistics from football-data.co.uk"
+    "football_data": "match statistics"
   },
   "table": {
     "show": "Show as a table",
@@ -17,12 +17,12 @@
     "note": "The percentage is the part of each team's shots that reached that step.",
     "ownGoals": "Own goals do not come from a shot of the team: they are not counted here ({count}).",
     "goalsFromScore": "Goals taken from the score: the match events do not tell own goals apart.",
-    "method": "Shots, shots on target and goals of each team in this match, as the provider delivers them. Each step is compared with the same team's shots. Goals come from the match events; if they do not add up to the score, from the score.",
+    "method": "Shots, shots on target and goals of each team in this match. Each step is compared with the same team's shots. Goals come from the match events; if they do not add up to the score, from the score.",
     "aria": "{team}: {shots} shots, {onTarget} on target, {goals} goals"
   },
   "zones": {
     "title": "Shot zone · 2 zones",
-    "subtitle": "Inside or outside the box: the two zones the provider delivers.",
+    "subtitle": "Shots from inside and outside the box.",
     "subject": "Shots inside and outside the box of {home} and {away}",
     "inside": "inside",
     "outside": "outside",
@@ -32,8 +32,8 @@
     "xg": "Match xG",
     "xgPerShot": "xG per shot",
     "xgSource": "xG from the match data.",
-    "honest": "These are the two zones the provider delivers. This is not a shot map: where each shot was taken is not known.",
-    "method": "The provider counts each team's shots inside and outside the box; the percentage is the part of that team's shots in each zone. It does not give where each shot was taken, so there is no map: only these two zones.",
+    "honest": "This is not a shot map: all that is known is whether each shot was taken inside or outside the box.",
+    "method": "Each team's shots inside and outside the box; the percentage is the part of that team's shots in each zone. Where each shot was taken is not known, so there is no map: only these two zones.",
     "aria": "{team}: {inside} shots inside the box ({insidePct} %) and {outside} outside ({outsidePct} %)"
   },
   "footer": "Source: {source} · {n} match.",
@@ -46,7 +46,7 @@
     "shotsInsideBox": "Shots in the box",
     "corners": "Corners",
     "note": "It shares out the match's totals between the two sides. It does not measure where on the pitch the match was played.",
-    "method": "Each bar is each side's part of the match's total of that figure (possession, shots, shots inside the box and corners), as the provider delivers it. It says who had more of each, not where it was played: hence an approximate dominance and not a «field tilt», which would need to know where each action happened.",
+    "method": "Each bar is each side's part of the match's total of that figure (possession, shots, shots inside the box and corners). It says who had more of each, not where it was played: hence an approximate dominance and not a «field tilt», which would need to know where each action happened.",
     "aria": "{label}: {home} {homeValue} and {away} {awayValue}"
   },
   "scoreState": {
@@ -67,7 +67,7 @@
     "cards": "Cards",
     "goalsAssists": "Goals and assists",
     "nominal": "Nominal position of the formation, not the real position on the pitch. It is the box the team sheet declares; starters only.",
-    "bestNote": "Gold edge: the team's highest rating. The provider's scale, 1 to 10.",
+    "bestNote": "Gold edge: the team's highest rating, 1 to 10.",
     "subject": "Rating, minutes, cards and goals with assists of the starters of {home} and {away}",
     "source": "player statistics and match events",
     "tableTitle": "The four layers, as a table",
@@ -82,7 +82,7 @@
     "redLong": "red",
     "cardsLegend": "«Y» is yellow and «R», red.",
     "teamFormation": "{team} · {formation}",
-    "method": "Each starter stands at the box the match's team sheet declares (the formation), not where he played. The chosen layer puts on his marker a figure of his match as the provider delivers it: the rating (1 to 10), the minutes, the card, or the goals and assists. Substitutes have no box in the formation."
+    "method": "Each starter stands at the box the match's team sheet declares (the formation), not where he played. The chosen layer puts on his marker a figure of his match: the rating (1 to 10), the minutes, the card, or the goals and assists. Substitutes have no box in the formation."
   },
   "coverage": {
     "facts": "Match sheet facts",
@@ -122,10 +122,10 @@
     "total": "Match",
     "h1": "1st half",
     "h2": "2nd half",
-    "source": "the provider's statistics by half",
-    "method": "Each figure is the one the provider gives for that half; nothing is added or shared out by us. Only the statistics this competition delivers by half in nearly every match are shown (at least 90 % of those asked, minimum five). A figure the provider did not send is shown as «—», never as zero.",
-    "note": "Figures of each half as the provider delivers them.",
-    "noMatch": "The two halves do not add up to the match total in at least one figure: the provider gives both separately and we do not reconcile them.",
+    "source": "statistics by half",
+    "method": "Each figure is the one recorded in that half; nothing is added or shared out by us. Only the statistics this competition has by half in nearly every match are shown (at least 90 %, minimum five). A figure that is not available is shown as «—», never as zero.",
+    "note": "Figures recorded in each half.",
+    "noMatch": "The two halves do not add up to the match total in at least one figure: they are recorded separately and we do not reconcile them.",
     "subjectNone": "the statistics by half",
     "subjectPending": "Statistics by half of this match",
     "aria": "{label}, {period}: {home} {homeValue} and {away} {awayValue}"

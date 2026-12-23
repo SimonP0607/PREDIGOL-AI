@@ -530,7 +530,7 @@
     "clock": {
       "title": "Price clock",
       "subtitle": "Every price the API returned before the match, with its exact minute",
-      "explain": "It is structured from the raw /odds bodies that are already stored (RAW), without asking the provider for anything new. Reading only: it changes no pick, no probability and not the SHADOW mode. A new price is recorded the first time it was seen with that value, not every time it was asked.",
+      "explain": "It is structured from the raw /odds bodies that are already stored (RAW), without asking for anything new. Reading only: it changes no pick, no probability and not the SHADOW mode. A new price is recorded the first time it was seen with that value, not every time it was asked.",
       "empty": "No body has been structured yet. The job runs in the worker every 10 minutes, a few hundred bodies per round.",
       "extractor": "Reader version",
       "rawBodies": "Raw /odds bodies",
@@ -601,14 +601,14 @@
       "providerFixture": "Match (API)",
       "detail": "Detail",
       "unclassified": "New unclassified markets",
-      "unclassifiedHelp": "The provider sent these bet types and the taxonomy does not know them yet. Nothing is lost: their prices are still in RAW.",
+      "unclassifiedHelp": "The taxonomy does not know these bet types yet. Nothing is lost: their prices are still in RAW.",
       "runs": "Latest job runs",
       "rows": "Prices written"
     },
     "matrix": {
       "title": "Market matrix by family",
       "subtitle": "What each kind of bet can become: its price, its results, its model and the verdict",
-      "explain": "For each kind of bet: whether the provider offers it, whether we store its price and the figure that would settle it, whether a model exists yet and the verdict that earns. It is read from the newest stored matrix, as it was measured at the time shown. Reading only: it changes no pick, no probability and not the SHADOW mode.",
+      "explain": "For each kind of bet: whether there are odds for it, whether we store its price and the figure that would settle it, whether a model exists yet and the verdict that earns. It is read from the newest stored matrix, as it was measured at the time shown. Reading only: it changes no pick, no probability and not the SHADOW mode.",
       "empty": "No matrix has been stored yet: one is built every week (or with python -m scripts.markets matrix --store).",
       "stale": "Matrix from an earlier version ({version}; the current one is {current}): it is renewed by the weekly run.",
       "generated": "Generated (Bogotá time)",
@@ -617,7 +617,7 @@
       "keysHint": "{followed} followed, {modelled} modelled",
       "rules": "Settlement rules",
       "rulesHint": "{n} can grade",
-      "definitions": "Provider bets",
+      "definitions": "Bet types",
       "definitionsHint": "{extracted} with a stored price, {withRule} with a settlement rule",
       "verdict": {
         "ready": "Ready",
@@ -642,7 +642,7 @@
         "H": "Futures",
         "Z": "Other"
       },
-      "howToRead": "Bets: with a stored price / total the provider offers. Price: matches with a price in the last {price} days, median number of houses per match and coverage (the share of matches with any price that have this market's). Results: finished matches of the followed competitions in the last {results} days that carry the figure that would settle the market, and their share of the total.",
+      "howToRead": "Bets: with a stored price / total there is. Price: matches with a price in the last {price} days, median number of houses per match and coverage (the share of matches with any price that have this market's). Results: finished matches of the followed competitions in the last {results} days that have the figure that would settle the market, and their share of the total.",
       "cols": {
         "market": "Market",
         "verdict": "Verdict",
@@ -681,7 +681,7 @@
         "thin_price": "fewer than 2 houses: the price cannot be measured",
         "after_parent": "measured after the total",
         "not_extracted": "the platform does not store its prices yet",
-        "not_offered": "the provider does not offer it",
+        "not_offered": "there are no odds for it",
         "no_period_data": "no per-half data: it cannot be settled",
         "player_level": "settled on one player's figures",
         "out_of_scope": "outside the plan (timing, specials, other sports)",

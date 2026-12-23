@@ -2,7 +2,7 @@
   "groupOf": "Grupo de {team}",
   "after_one": "Tras {count} partido",
   "after_other": "Tras {count} partidos",
-  "unresolved": "El proveedor publica juntos los grupos de esta fase y todavía no podemos separar el de {team}. Preferimos no mostrar una tabla que no es la suya.",
+  "unresolved": "Todavía no podemos separar el grupo de {team} de los demás de esta fase. Preferimos no mostrar una tabla que no es la suya.",
   "won": "G",
   "drawn": "E",
   "lost": "P",
@@ -43,10 +43,10 @@
     "sortBy": "Ordenar por {col}",
     "count": "{n} jugadores",
     "shirt": "Dorsal {n}",
-    "none": "El proveedor no da la plantilla de este equipo.",
-    "note": "Plantilla actual según el proveedor. Las cifras son de esta temporada con el equipo, sin amistosos. La valoración es la media del proveedor, de 1 a 10.",
-    "noteNames": "Plantilla actual según el proveedor, que no da cifras por jugador de esta competición.",
-    "notePlayed": "Quienes han jugado con el equipo en los últimos 400 días, con sus cifras en esos partidos. La valoración es la media del proveedor, de 1 a 10.",
+    "none": "La plantilla de este equipo no está disponible.",
+    "note": "Plantilla actual. Las cifras son de esta temporada con el equipo, sin amistosos. La valoración es la media de sus partidos, de 1 a 10.",
+    "noteNames": "Plantilla actual. Cobertura limitada: no hay cifras por jugador de esta competición.",
+    "notePlayed": "Quienes han jugado con el equipo en los últimos 400 días, con sus cifras en esos partidos. La valoración es la media, de 1 a 10.",
     "wide": {
       "apps": "Partidos",
       "minutes": "Minutos",
@@ -58,7 +58,7 @@
   "absences": {
     "title": "Bajas y sancionados",
     "none": "Nadie figura en el parte de bajas para el próximo partido.",
-    "source": "Parte de bajas del proveedor para el próximo partido, revisado {when}.",
+    "source": "Parte de bajas para el próximo partido, revisado {when}.",
     "hint": "Toca un jugador para ver el motivo en su perfil."
   },
   "state": {

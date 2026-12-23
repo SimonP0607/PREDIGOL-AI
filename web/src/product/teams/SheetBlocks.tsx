@@ -816,7 +816,7 @@ export function SheetStats({
       {split ? <Families split={split} position={position} mode={shown} /> : null}
       <DivisionsTable out={out} position={position} />
       <p className="text-caption text-muted-foreground">
-        {[out.rule, out.rating_label, out.source].filter(Boolean).join(" ")}
+        {[out.rule, out.rating_label].filter(Boolean).join(" ")}
       </p>
     </section>
   );

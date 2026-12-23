@@ -111,12 +111,12 @@
     "goals_1h": "Goles de la 1.ª parte: el marcador al descanso.",
     "goals_2h": "Goles de la 2.ª parte: los goles a los 90 minutos menos el marcador al descanso.",
     "goals_halves": "Las dos mitades: el marcador al descanso y los goles de la 2.ª parte (descanso/final, mitad con más goles).",
-    "corners_ft": "Córners del partido (sin dato tras la prórroga: el proveedor no dice si su total incluye la media hora extra).",
+    "corners_ft": "Córners del partido (sin dato tras la prórroga: no se sabe si el total incluye la media hora extra).",
     "cards_lines_ft": "Cada tarjeta mostrada cuenta uno: cada amarilla y cada roja, y la roja que sigue a una segunda amarilla cuenta como la roja que es.",
     "yellow_ft": "Solo tarjetas amarillas: cuenta la primera amarilla de un par; la roja que le sigue, no."
   },
   "ruleNote": {
-    "cards_lines_ft": "El proveedor no dice qué convención usan las casas detrás de «Tarjetas más/menos»."
+    "cards_lines_ft": "No se sabe qué convención usan las casas detrás de «Tarjetas más/menos»."
   },
   "what": {
     "goals": "Goles",
@@ -231,12 +231,12 @@
       "MISSING": "falta"
     },
     "source": {
-      "provider": "lo trae el proveedor",
+      "provider": "viene con los datos del partido",
       "search": "una búsqueda"
     },
     "searches_one": "1 búsqueda si se sirviera",
     "searches_other": "{count} búsquedas si se sirviera",
-    "noSearches": "Sin búsquedas: solo lo trae el proveedor",
+    "noSearches": "Sin búsquedas: viene con los datos del partido",
     "unserved": {
       "family_shadow": "No se sirve: las familias están en sombra"
     },

@@ -251,7 +251,7 @@ function sheet(matches: SheetMatch[], over: Partial<PlayerMatchesOut> = {}): Pla
     ],
     min_minutes: 450,
     rule: "Una cifra que el proveedor deja vacía en un partido con estadísticas por jugador cuenta como 0.",
-    rating_label: "Valoración del proveedor, de 1 a 10.",
+    rating_label: "Valoración, de 1 a 10.",
     source: "Datos del proveedor.",
     ...over,
   };
@@ -450,11 +450,9 @@ describe("UX-335 · lámina J03, Partidos", () => {
     expect(html).not.toContain("Fueras de juego");
     expect(html).toContain('href="/matches/3"');
     expect(html).toContain("Ver el partido");
-    expect(html).toContain("Titular · Cifras del proveedor al terminar el partido.");
+    expect(html).toContain("Titular · Cifras al terminar el partido.");
     expect(html).toContain(">Minutos<");
-    expect(html).toContain(
-      "El proveedor no dio cifras por jugador de este partido: solo los minutos.",
-    );
+    expect(html).toContain("Cobertura limitada: de este partido solo hay minutos.");
   });
 
   test("by venue, ten at first with a button for the rest, a goalkeeper's columns, the old list without sheets", async () => {
@@ -562,7 +560,7 @@ describe("UX-335 · lámina J04, Estadísticas", () => {
       ratios: s.ratios.map((r) => ({ ...r, value: null })),
     }));
     const none = await renderPage(<SheetStats playerId="4168" position="Attacker" />, seed(empty));
-    expect(none).toContain("El proveedor no da cifras por jugador en esta competición");
+    expect(none).toContain("Cobertura limitada: en esta competición solo hay minutos.");
   });
 
   test("English", async () => {

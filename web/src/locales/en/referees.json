@@ -1,6 +1,6 @@
 {
   "title": "Referees",
-  "description": "Referees as people: the rules place every spelling the provider used; what they doubt waits here for a decision.",
+  "description": "Referees as people: the rules place every spelling of a name; what they doubt waits here for a decision.",
   "tabs": {
     "people": "People",
     "queue": "Doubts"
@@ -76,7 +76,7 @@
     "force": "Merge anyway",
     "undo": "Undo",
     "pending": "Saving…",
-    "conflict": "They have matches at the same time, so they may be two men. Merge only if the provider's data is wrong.",
+    "conflict": "They have matches at the same time, so they may be two men. Merge only if the data are wrong.",
     "names": {
       "merge": "Merge",
       "undo": "Undo",
@@ -99,7 +99,7 @@
     },
     "aliases": {
       "title": "Spellings",
-      "subtitle": "Every string the provider wrote for him. Select the ones that belong to another man to split them out.",
+      "subtitle": "Every way his name is written. Select the ones that belong to another man to split them out.",
       "headers": {
         "display": "Spelling",
         "basis": "Why it is his",

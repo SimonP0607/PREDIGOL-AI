@@ -46,7 +46,7 @@
     "detail": {
       "title": "Details",
       "select": "Select a competition to see its seasons and teams.",
-      "providerLeague": "provider league {id}",
+      "providerLeague": "external id {id}",
       "tracked": "Tracked",
       "currentSeason": "Current season",
       "noCurrentSeason": "No season is marked current.",
@@ -126,7 +126,7 @@
     "detail": {
       "title": "Team",
       "select": "Select a team to see its record and fixtures.",
-      "providerTeam": "provider team {id}",
+      "providerTeam": "external id {id}",
       "record": {
         "played": "Played",
         "won": "Won",
@@ -191,7 +191,7 @@
         "position": "Position",
         "height": "Height",
         "weight": "Weight",
-        "providerId": "Provider id",
+        "providerId": "External id",
         "club": "Club",
         "clubFromSquad": "{team} (squad)",
         "clubFromApps": "{team} (last club match)",
@@ -283,26 +283,26 @@
     "asked": "asked {at}",
     "open": "no end date",
     "transfers": {
-      "title": "Transfers (provider)"
+      "title": "Transfers"
     },
     "sidelined": {
-      "title": "Periods out (provider)",
+      "title": "Periods out",
       "out": "Out"
     },
     "trophies": {
-      "title": "Trophies (provider)"
+      "title": "Trophies"
     },
     "leaders": {
       "title": "Season leaders",
-      "description": "Counted over the season's matches; the appearances and the rating are the provider's.",
+      "description": "Counted over the season's matches; the appearances and the rating come from the season's record.",
       "topscorers": "Scorers",
       "topassists": "Assists",
       "topyellowcards": "Yellow cards",
       "topredcards": "Red cards",
-      "ratingTitle": "The provider's rating (its own metric)",
-      "unrated_one": "The provider played him in {count} match of this season without rating him (rating 0) and averages it as 0",
-      "unrated_other": "The provider played him in {count} matches of this season without rating him (rating 0) and averages them as 0",
-      "unratedNote": "* The provider's season rating counts the matches it did not rate as 0; on PrediGol's pages a 0 is not a rating.",
+      "ratingTitle": "Season rating, 1 to 10",
+      "unrated_one": "{count} match of this season has no rating and counts as 0 in the mean",
+      "unrated_other": "{count} matches of this season have no rating and count as 0 in the mean",
+      "unratedNote": "* The season rating counts the matches without a rating as 0; on PrediGol's pages a 0 is not a rating.",
       "figure": {
         "topscorers": "Goals",
         "topassists": "Ast.",
@@ -312,23 +312,23 @@
     },
     "rounds": {
       "title": "Round calendar",
-      "description": "Every round of the season with its dates (provider).",
-      "current": "Current round per the provider: {rounds}"
+      "description": "Every round of the season with its dates.",
+      "current": "Current round: {rounds}"
     },
     "providerSeasons": {
-      "title": "Season statistics (provider)",
-      "description": "API-Football's aggregate per team and competition, as sent; its rating is the provider's own metric. The table above is PrediGol's, computed match by match: they can differ.",
+      "title": "Season statistics (aggregate)",
+      "description": "The aggregate per team and competition. The table above is computed by PrediGol match by match: they can differ.",
       "headers": {
         "lineups": "Starts"
       }
     },
     "career": {
-      "title": "Career (provider)",
+      "title": "Career",
       "national": "national team",
       "club": "club",
       "seasons_one": "{count} season",
       "seasons_other": "{count} seasons",
-      "noSeasons": "seasons not given by the provider"
+      "noSeasons": "seasons not available"
     }
   }
 }

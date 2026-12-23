@@ -27,13 +27,11 @@
     "leaders": "the leaders"
   },
   "table": {
-    "title": "Provider's table",
+    "title": "Table",
     "none": "This competition has no stored table (cups and friendlies usually have none).",
     "stage": "Stage of the season",
     "other": "Other tables",
-    "source": "Source: the table the data provider sends, by stage.",
-    "computedTitle": "Table",
-    "computed": "Calculated by PrediGol from the results and the competition's regulation: the data provider gives no table of it.",
+    "computed": "Calculated by PrediGol from the results and the competition's regulation.",
     "groups_one": "One group",
     "groups_other": "{count} groups: each side plays the others in its group.",
     "groupLabel": "{table} · group {n} of {count}",
@@ -46,8 +44,8 @@
       "home": "Home",
       "away": "Away",
       "note": {
-        "home": "Home games only. The provider gives no points by venue: a win counts 3 and a draw 1. Ordered by points, goal difference and goals scored (still level, as in the overall table), without the regulation's tiebreakers.",
-        "away": "Away games only. The provider gives no points by venue: a win counts 3 and a draw 1. Ordered by points, goal difference and goals scored (still level, as in the overall table), without the regulation's tiebreakers."
+        "home": "Home games only: 3 points for a win and 1 for a draw. Ordered by points, goal difference and goals scored (still level, as in the overall table), without the regulation's tiebreakers.",
+        "away": "Away games only: 3 points for a win and 1 for a draw. Ordered by points, goal difference and goals scored (still level, as in the overall table), without the regulation's tiebreakers."
       }
     }
   },
@@ -123,7 +121,7 @@
     "pending": "Provisional table: {n} matches that count in it are still to be played.",
     "averageNote": "The average is ranked by the exact quotient; it is shown cut to three decimals, as the published tables show it.",
     "unverified": "Includes {n} results decided off the pitch, not yet verified by PrediGol.",
-    "source": "Computed by PrediGol from the provider's results and the competition's regulation (version {version} of its rules). Not a forecast."
+    "source": "Computed by PrediGol from the results and the competition's regulation (version {version} of its rules). Not a forecast."
   },
   "calendar": {
     "upcoming": "Upcoming matches",
@@ -135,18 +133,17 @@
   "leaders": {
     "title": "Leaders",
     "choose": "Ranking",
-    "none": "This competition's matches do not come with complete enough data to give its leaders.",
+    "none": "Limited coverage: this competition does not have complete data to show its leaders.",
     "kind": {
       "topscorers": "Scorers",
       "topassists": "Assists",
       "topyellowcards": "Yellow cards",
       "topredcards": "Red cards"
     },
-    "source": "Source: the leaders the data provider publishes.",
     "counted_one": "Counted by PrediGol over the match played this season.",
     "counted_other": "Counted by PrediGol over the {count} matches played this season.",
-    "unnamed_one": "The data provider names no scorer for {count} goal.",
-    "unnamed_other": "The data provider names no scorer for {count} goals.",
+    "unnamed_one": "{count} goal has no scorer on record.",
+    "unnamed_other": "{count} goals have no scorer on record.",
     "allPlayers": "More leaders in Players: shots, key passes, dribbles and rating"
   },
   "format": {
@@ -180,6 +177,28 @@
       "1": "Single match",
       "2": "Home and away",
       "3": "Best of three matches"
+    },
+    "pairing": {
+      "by_rank": "Ties by position",
+      "draw": "Ties by draw",
+      "bracket": "Ties fixed in the bracket"
+    },
+    "atHome": {
+      "1": {
+        "higher_seed": "Hosted by the better-placed side",
+        "lower_division": "Hosted by the side from the lower division",
+        "higher_division": "Hosted by the side from the higher division",
+        "draw": "The draw decides the home side",
+        "fixed": "The rules name the home side",
+        "neutral": "The organisers choose the venue"
+      },
+      "2": {
+        "higher_seed": "Second leg hosted by the better-placed side",
+        "lower_division": "Second leg hosted by the side from the lower division",
+        "higher_division": "Second leg hosted by the side from the higher division",
+        "draw": "The draw decides who hosts the second leg",
+        "fixed": "The rules say who hosts the second leg"
+      }
     },
     "place": "{places}: {gives}",
     "places": {
@@ -412,7 +431,7 @@
   },
   "coverage": {
     "title": "What data PrediGol has",
-    "intro": "The level measures the data that actually arrived this season, not the quality of the league. Each section is shown by the level of its own data.",
+    "intro": "The level measures the data available this season, not the quality of the league. Each section is shown by the level of its own data.",
     "family": {
       "base": "Events and line-ups",
       "team_stats": "Team statistics",
@@ -430,7 +449,7 @@
       "MI": "Insufficient sample: fewer than 10 matches"
     },
     "unmeasured": "Not measured yet",
-    "note": "Recomputed every night with what arrived this season."
+    "note": "Recomputed every night with this season's data."
   },
   "directory": {
     "closed": "The directory of competitions is not open yet.",
@@ -465,7 +484,7 @@
     "seeAll": "See the {n} of {region}",
     "none": "No competition matches your search.",
     "clear": "Clear filters",
-    "note": "The level is measured on what actually arrived this season, not on what the provider announces, and is recomputed every night. It measures the data available, not the quality of the league."
+    "note": "The level is measured on the data available this season and is recomputed every night. It measures the data, not the quality of the league."
   },
   "whatIf": {
     "title": "What if…?",
@@ -485,6 +504,6 @@
     "down": "down {n}",
     "same": "no change",
     "clear": "Clear results",
-    "disclaimer": "Your own calculation on the regulation, not a forecast: it uses no model and publishes no probability. It adds the points of each result you choose and never invents a score. Source: the provider's results and the competition's regulation."
+    "disclaimer": "Your own calculation on the regulation, not a forecast: it uses no model and publishes no probability. It adds the points of each result you choose and never invents a score. It starts from the results already played and the competition's regulation."
   }
 }

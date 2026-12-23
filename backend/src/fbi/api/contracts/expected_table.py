@@ -1,8 +1,8 @@
 """The expected table of a competition for readers (plan PM, PM-09-06; ``fbi.competitions.expected_table``, BE-083 and BE-124).
 
 Version 1.0.0: ``GET /competitions/{id}/expected-table`` answers it while ``FBI_EXPECTED_TABLE`` is on (DM-14 signed by the owner on
-17-dic-2026). The points each team would have from the provider's xG of its matches already played, with a 95 % margin, next to the points
-it got. It is never a forecast nor a signal of value: ``note`` says so, and ``label`` names the provider of the xG.
+17-dic-2026). The points each team would have from the xG of its matches already played, with a 95 % margin, next to the points it got.
+It is never a forecast nor a signal of value: ``note`` says so. No text names the provider of the xG (the owner's rule, UX-401).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pydantic import Field
 from fbi.api.contracts.common import Contract
 
 EXPECTED_TABLE_VERSION = "1.0.0"
-NOTE_ES = "Es lo que dice el xG del proveedor de los partidos ya jugados, no un pronóstico ni una señal de valor."
+NOTE_ES = "Es lo que dice el xG de los partidos ya jugados, no un pronóstico ni una señal de valor."
 Visibility = Literal["visible", "sin_cobertura", "sin_medir", "no_es_liga"]
 
 
@@ -40,7 +40,7 @@ class ExpectedRow(Contract):
 
 class ExpectedTableOut(Contract):
     version: Literal["expected-table-v1"]
-    label: str = Field(description="«xG de API-Football»: whose xG it is.")
+    label: str = Field(description="«xG de cada partido»: what the points come from.")
     formula: str = Field(description="The formula as Metodología publishes it.")
     note: str = Field(description="«" + NOTE_ES + "»")
     competition_id: int

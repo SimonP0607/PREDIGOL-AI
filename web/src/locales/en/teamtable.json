@@ -2,7 +2,7 @@
   "groupOf": "{team}'s group",
   "after_one": "After {count} match",
   "after_other": "After {count} matches",
-  "unresolved": "The provider publishes this stage's groups together and we cannot yet separate {team}'s. We would rather not show a table that is not theirs.",
+  "unresolved": "We cannot yet separate {team}'s group from the others of this stage. We would rather not show a table that is not theirs.",
   "won": "W",
   "drawn": "D",
   "lost": "L",
@@ -43,10 +43,10 @@
     "sortBy": "Sort by {col}",
     "count": "{n} players",
     "shirt": "No. {n}",
-    "none": "The provider does not give this team's squad.",
-    "note": "The squad today, from the provider. The figures are of this season for the team, friendlies apart. The rating is the provider's mean, from 1 to 10.",
-    "noteNames": "The squad today, from the provider, which gives no figures per player in this competition.",
-    "notePlayed": "Who has played for the team in the last 400 days, with their figures in those matches. The rating is the provider's mean, from 1 to 10.",
+    "none": "This team's squad is not available.",
+    "note": "The squad today. The figures are of this season for the team, friendlies apart. The rating is the mean of their matches, from 1 to 10.",
+    "noteNames": "The squad today. Limited coverage: there are no figures per player for this competition.",
+    "notePlayed": "Who has played for the team in the last 400 days, with their figures in those matches. The rating is the mean, from 1 to 10.",
     "wide": {
       "apps": "Matches",
       "minutes": "Minutes",
@@ -58,7 +58,7 @@
   "absences": {
     "title": "Injured and suspended",
     "none": "Nobody is on the report of absences for the next match.",
-    "source": "The provider's report of absences for the next match, checked {when}.",
+    "source": "Absence report for the next match, checked {when}.",
     "hint": "Tap a player to see why on his page."
   },
   "state": {

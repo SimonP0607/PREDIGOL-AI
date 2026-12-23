@@ -58,10 +58,10 @@ export interface PlayerLeadersOut {
   unnamed?: number;
   lists: ComputedLeaderList[];
   min_minutes: number;
-  /** Must be shown: the rule for the provider's empty figure. */
+  /** Must be shown: the rule for an empty figure. */
   rule: string;
-  /** Must be shown: «Valoración del proveedor, de 1 a 10.» */
+  /** Must be shown: «Valoración, de 1 a 10.» */
   rating_label: string;
-  /** Must be shown: the data's source. */
+  /** What the figures come from. Not shown: a reader's screen does not say whose the data are (the owner's rule, UX-401). */
   source: string;
 }

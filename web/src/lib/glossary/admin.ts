@@ -33,7 +33,7 @@ export const glossary = {
   hypotheticalBetting:
     "A backtest simulation: flat one-unit stakes at the historical source's closing price, by a rule fixed before the test season. It is not a record of bets and not a forecast of returns.",
   historicalClosing:
-    "Closing and pre-closing prices as published by Football-Data.co.uk. They are the source's labels, not prices this platform captured, and they carry no exact timestamp.",
+    "Closing and pre-closing prices of a historical series. PrediGol did not capture them and they carry no exact time.",
   nearClose:
     "Price captured close to kickoff (T-12m). It is not validated as an official closing price and must not be reported as closing line value.",
   pickLineValue:

@@ -145,7 +145,7 @@
     "settlement": {
       "name": "Settlement",
       "short": "When the match ends, PrediGol decides each pick's result from the 90-minute score and the odds on record.",
-      "long": "Your pick settles at the odds you gave or, if you gave none, at the ones shown when you saved it. If the data provider corrects a score, it is settled again and what it said before is kept."
+      "long": "Your pick settles at the odds you gave or, if you gave none, at the ones shown when you saved it. If a score is corrected, it is settled again and what it said before is kept."
     },
     "push": {
       "name": "Refunded",
@@ -245,7 +245,7 @@
     "xg": {
       "name": "xG (expected goals)",
       "short": "The goals you would expect from the chances a team had, given how hard each shot was. It says how much it deserved to score.",
-      "long": "A penalty is worth far more than a shot from distance. Adding those values gives the match's xG: a team scoring far above its xG has usually been lucky or unusually sharp. It is the data provider's estimate, not a result."
+      "long": "A penalty is worth far more than a shot from distance. Adding those values gives the match's xG: a team scoring far above its xG has usually been lucky or unusually sharp. It is an estimate, not a result."
     },
     "goalPulse": {
       "name": "Goal pulse",
