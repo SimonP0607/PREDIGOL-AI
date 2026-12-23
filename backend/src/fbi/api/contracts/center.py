@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from fbi.api.contracts.common import Contract, RoundName
+from fbi.api.contracts.common import COMPETITION_COUNTRY, Contract, RoundName
 from fbi.api.envelope import Section
 
 Side = Literal["home", "away"]
@@ -53,9 +53,10 @@ class MatchEvent(Contract):
     minute: int
     extra_minute: int | None
     side: Side | None
-    player: str | None
+    player: str | None = Field(description="Who the event is about. In a substitution, who goes off (UX-413).")
     player_id: int | None = Field(description="core.players id when the provider's player is known to us.")
-    assist: str | None
+    assist: str | None = Field(description="Who gave the assist. In a substitution, who comes on.")
+    assist_id: int | None = Field(default=None, description="core.players id of ``assist`` when he is known to us.")
     type: str
     detail: str | None
     comments: str | None
@@ -234,6 +235,7 @@ class H2HMatch(Contract):
     fixture_id: int
     kickoff_at: datetime
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     home: str
     away: str
     goals_home: int = Field(description="The final score, extra time in, shoot-out out.")
@@ -480,6 +482,7 @@ class PlayerSummary(Contract):
 
 class PlayerSeason(Contract):
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     season: int
     team: str | None
     national: bool | None = None
@@ -498,6 +501,7 @@ class PlayerMatch(Contract):
     fixture_id: int
     kickoff_at: datetime
     competition: str
+    competition_country: str | None = Field(default=None, description=COMPETITION_COUNTRY)
     team: str | None
     opponent: str | None
     minutes: int | None

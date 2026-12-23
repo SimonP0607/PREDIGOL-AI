@@ -198,9 +198,9 @@ export function PushSectionView({
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">
-                    {name}
+                    {name}{" "}
                     {d.id === hereId ? (
-                      <span className="ml-1.5 rounded-full border border-primary/40 px-1.5 py-0.5 text-micro text-primary">
+                      <span className="ml-0.5 rounded-full border border-primary/40 px-1.5 py-0.5 text-micro text-primary">
                         {t("push.profile.here")}
                       </span>
                     ) : null}

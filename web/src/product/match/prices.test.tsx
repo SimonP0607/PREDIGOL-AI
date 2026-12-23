@@ -45,8 +45,8 @@ describe("PriceRow · PrediGol's probability beside the price (second audit)", (
       </ul>,
     );
     expect(html.match(/data-testid="row-prob"/g)).toHaveLength(2);
-    expect(html).toContain("54 %*");
-    expect(html).toContain("26 %");
+    expect(html).toContain("54\u00a0%*");
+    expect(html).toContain("26\u00a0%");
     expect(html).not.toContain("26 %*");
   });
 });

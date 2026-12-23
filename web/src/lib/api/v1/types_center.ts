@@ -34,9 +34,13 @@ export interface MatchEvent {
   minute: number;
   extra_minute: number | null;
   side: Side | null;
+  /** Who the event is about; in a substitution, who goes off (UX-413). */
   player: string | null;
   player_id: number | null;
+  /** Who gave the assist; in a substitution, who comes on. */
   assist: string | null;
+  /** Absent from an older API. */
+  assist_id?: number | null;
   type: string;
   detail: string | null;
   comments: string | null;
@@ -212,6 +216,8 @@ export interface H2HMatch {
   fixture_id: number;
   kickoff_at: Iso;
   competition: string;
+  /** The country of the competition: with it «Super Cup» is «Supercopa de España» (`nations.ts`, UX-415). Absent from an older API. */
+  competition_country?: string | null;
   home: string;
   away: string;
   /** The final score, extra time in, shoot-out out. */
@@ -469,6 +475,8 @@ export interface PlayerSummary {
 
 export interface PlayerSeason {
   competition: string;
+  /** The country of the competition: with it «Super Cup» is «Supercopa de España» (`nations.ts`, UX-415). Absent from an older API. */
+  competition_country?: string | null;
   season: number;
   team: string | null;
   /** Null, like his starts and his minutes, when too many matches of his team do not tell who played (UX-385). */
@@ -486,6 +494,8 @@ export interface PlayerMatch {
   fixture_id: number;
   kickoff_at: Iso;
   competition: string;
+  /** The country of the competition: with it «Super Cup» is «Supercopa de España» (`nations.ts`, UX-415). Absent from an older API. */
+  competition_country?: string | null;
   team: string | null;
   opponent: string | null;
   minutes: number | null;

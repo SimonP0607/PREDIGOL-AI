@@ -279,11 +279,11 @@ export function CalibrationBars({ cal, data }: { cal: PicksCalibration; data: Tr
           <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
             <span>
               {t("transparency.estimate.said")}{" "}
-              <strong className="numeric">{percentOf(b.predicted)} %</strong>
+              <strong className="numeric">{percentOf(b.predicted)}&nbsp;%</strong>
             </span>
             <span className="text-muted-foreground">
               {t("transparency.estimate.picks", { count: b.n })} · {t("transparency.estimate.hit")}{" "}
-              <strong className="numeric text-foreground">{percentOf(b.observed)} %</strong>
+              <strong className="numeric text-foreground">{percentOf(b.observed)}&nbsp;%</strong>
             </span>
           </p>
           <div aria-hidden className="relative h-2 rounded-full bg-elevated">

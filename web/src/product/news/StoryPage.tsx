@@ -180,8 +180,8 @@ export function StoryBody({ story }: { story: StoryDetail }) {
                     when: formatDateTime(e.known_at),
                     source: e.source,
                   })}
-                </span>
-                <span className="ml-2 align-middle">
+                </span>{" "}
+                <span className="ml-1 align-middle">
                   <LevelChip level={present(e.level)} />
                 </span>
               </li>

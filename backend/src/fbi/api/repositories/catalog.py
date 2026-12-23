@@ -116,7 +116,7 @@ def list_teams(
 TEAM_RECORDS = """
 -- One row per competition-season of the team's recorded results (final score, extra time included).
 WITH games AS (
-    SELECT cs.id AS cs_id, c.name AS competition, c.type AS competition_type, cs.season, f.kickoff_at,
+    SELECT cs.id AS cs_id, c.name AS competition, c.country AS competition_country, c.type AS competition_type, cs.season, f.kickoff_at,
            CASE WHEN f.home_team_id = %(t)s THEN r.goals_home ELSE r.goals_away END AS gf,
            CASE WHEN f.home_team_id = %(t)s THEN r.goals_away ELSE r.goals_home END AS ga
       FROM core.fixtures f JOIN core.fixture_results r ON r.fixture_id = f.id
@@ -124,10 +124,10 @@ WITH games AS (
       JOIN core.competitions c ON c.id = cs.competition_id
      WHERE %(t)s IN (f.home_team_id, f.away_team_id) AND r.goals_home IS NOT NULL AND r.goals_away IS NOT NULL
 )
-SELECT competition, competition_type, season, count(*) AS played, count(*) FILTER (WHERE gf > ga) AS won,
+SELECT competition, competition_country, competition_type, season, count(*) AS played, count(*) FILTER (WHERE gf > ga) AS won,
        count(*) FILTER (WHERE gf = ga) AS drawn, count(*) FILTER (WHERE gf < ga) AS lost,
        sum(gf) AS goals_for, sum(ga) AS goals_against, min(kickoff_at) AS first, max(kickoff_at) AS last
-  FROM games GROUP BY cs_id, competition, competition_type, season
+  FROM games GROUP BY cs_id, competition, competition_country, competition_type, season
  ORDER BY max(kickoff_at) DESC
 """
 

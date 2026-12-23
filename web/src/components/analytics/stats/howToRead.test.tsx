@@ -50,11 +50,11 @@ const said = (r: { sentence: string }) => r.sentence;
 describe("the place in its league, in words", () => {
   test("better, worse and the middle", () => {
     setLocale("es");
-    expect(placeInWords(63)).toBe("mejor que el 63 % de su liga");
-    expect(placeInWords(20)).toBe("peor que el 80 % de su liga");
+    expect(placeInWords(63)).toBe("mejor que el 63\u00a0% de su liga");
+    expect(placeInWords(20)).toBe("peor que el 80\u00a0% de su liga");
     expect(placeInWords(50)).toBe("justo en la mitad de su liga");
     setLocale("en");
-    expect(placeInWords(63)).toBe("better than 63 % of its league");
+    expect(placeInWords(63)).toBe("better than 63\u00a0% of its league");
   });
 
   test("the bins of the pulse are said as minutes, the added time as added time", () => {
@@ -135,7 +135,7 @@ describe("the sentences of the team's charts come from the contract", () => {
   test("the trends name what differs most from the league, with its sample", () => {
     setLocale("es");
     const r = trendsReading(name, body.trends.items, body.record.matches);
-    if (r) expect(r.sentence).toMatch(/de \d+ partidos; en su liga, el \d+ %/);
+    if (r) expect(r.sentence).toMatch(/de \d+ partidos; en su liga, el \d+\u00a0%/);
   });
 });
 
@@ -205,7 +205,7 @@ describe("the sentences of a player's charts and of the comparisons", () => {
         10,
         5,
       )!.sentence,
-    ).toBe("A: 3,5 tiros por 90 minutos y 42 % a puerta; B: 1,0 y 42 %.");
+    ).toBe("A: 3,5 tiros por 90 minutos y 42\u00a0% a puerta; B: 1,0 y 42\u00a0%.");
   });
 
   test("a figure's place is null when the server sent no percentile", () => {

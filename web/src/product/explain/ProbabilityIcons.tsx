@@ -117,14 +117,14 @@ export function MythOrFact() {
             <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
               <span
                 className={cn(
-                  "mr-1.5 inline-flex rounded-full border px-2 py-0.5 text-micro font-semibold",
+                  "mr-0.5 inline-flex rounded-full border px-2 py-0.5 text-micro font-semibold",
                   m.verdict === "fact"
                     ? "border-positive/40 bg-positive-soft text-positive"
                     : "border-border-strong bg-elevated text-foreground",
                 )}
               >
                 {t(`probicons.myth.${m.verdict}`)}
-              </span>
+              </span>{" "}
               {t(`probicons.myth.${m.id}.why`)}
             </p>
           </li>

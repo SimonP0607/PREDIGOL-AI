@@ -7,11 +7,14 @@
 #   predigolctl switch off NAME[=VALUE]... --why TEXT     take them back AT ONCE: only to where switches.conf says, and then without waiting for a quiet server
 #   predigolctl switch status                             the change that is being made, or how the last one ended
 #   predigolctl switch log [N]                            the last changes: when, what, why and how they ended
-#   predigolctl switch key on KEY.pub | off | status      the key of the sessions, whose only order is bin/predigol-switch: these orders, without this last one
+#   predigolctl switch key on KEY.pub | off | status      the key of the sessions, whose only order is bin/predigol-switch: these orders, without this last one, `task` and `lab`
+#   predigolctl secret list | set NAME                    a key that a provider gives (secrets.conf): the new one is typed here without being seen, or comes on stdin
 #
 # WHAT A CHANGE IS. The words in app.env, the services that read them (api, worker, messenger: if any other would move, nothing is done) started again with the version
 # that runs, and a look at them: healthy, still the same a minute later, and with the words inside. If they are not, the file goes back to what it was and they start again.
 # The owner is told of every change (Telegram) and it stays written: what, why and how it ended.
+# A KEY (SEG-038) is changed in the same way, by the owner and never by the sessions: their door does not offer it. Its provider is asked first whether it takes the new one. It is
+# never an argument, nor printed, nor told: it goes through memory (/run) to app.env, and what is looked at inside the services is that it is the same.
 #
 # WHO WAITS FOR WHOM. `set` is not done while a release goes on, and waits for a server where nobody is in the middle of a long write, as a release does. `off` waits only for the
 # minutes in which a release changes the services themselves; and a release that arrives at that point while a switch is being changed waits for it (lib.sh, exclusive).
@@ -25,6 +28,7 @@ HERE="$(dirname "$(readlink -f "$0")")"
 umask 077
 
 LIST="${SWITCH_LIST:-$KIT/switches.conf}"
+SECRETS="$KIT/secrets.conf"
 SETTINGS="$PREDIGOL_APP_ENV_FILE"
 RELEASES="${RELEASES:-/root/releases}"
 R="${SWITCH_ROOT:-}"                     # tests: a folder in the place of /
@@ -41,7 +45,7 @@ KEYS="$R/root/.ssh/authorized_keys"
 GATE=/usr/local/sbin/predigol-switch
 export QUIET_GAP="${QUIET_GAP:-60}"
 
-usage() { sed -n '4,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '4,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 say() { printf '%s\n' "$*"; }
 die() { say "$*"; exit 1; }
 words() { "$HERE/switch-words" "$1" "$LIST" "$SETTINGS" "${@:2}"; }
@@ -50,7 +54,7 @@ fresh() { env -i HOME=/root PATH="$PATH" PREDIGOL_ENV_FILE="$PREDIGOL_ENV_FILE" 
 hashes() { fresh config --hash '*' 2> /dev/null | sort; }
 
 # What moves, in words: "FBI_X: off -> on"
-told() { awk -F'\t' '{ printf "%s%s: %s -> %s", (NR > 1 ? ", " : ""), $1, ($2 == "absent" ? "(no estaba)" : $2 ~ /^\(/ ? "(otro valor)" : $2), $3 }' <<< "$1"; }
+told() { awk -F'\t' '{ printf "%s%s: %s -> %s", (NR > 1 ? ", " : ""), $1, ($2 == "absent" ? "(no estaba)" : $2 == "(una clave)" ? "la de antes" : $2 ~ /^\(/ ? "(otro valor)" : $2), $3 }' <<< "$1"; }
 
 # --- a release that goes on ---------------------------------------------------------------------------------------------------------------------------------
 releasing() {  # the chain of a release, from its copy to its last check. (The follow-ups that come later only look.)
@@ -59,7 +63,7 @@ releasing() {  # the chain of a release, from its copy to its last check. (The f
 moving() { pgrep -f '(^|/)(step_deploy|step_smoke|step_roles|step_verify|post_deploy_reads)\.sh' > /dev/null || deploying; }   # and the part of it in which the services change
 
 # --- the change, in its unit ----------------------------------------------------------------------------------------------------------------------------------
-STAGE=before MOVES="" HOW="" WHY="" BEGAN="" CHANGED=()
+STAGE=before MOVES="" HOW="" WHY="" BEGAN="" KIND="interruptor" CHANGED=()
 note() {  # result code: how it ended, for `status`, and for ever
   local line
   line="$(jq -nc --arg began "$BEGAN" --arg ended "$(date -u +%FT%TZ)" --arg how "$HOW" --arg why "$WHY" --arg moves "$MOVES" --arg result "$1" --argjson code "$2" \
@@ -101,7 +105,7 @@ finish() {  # however it ends
     put_back || how_it_is="NO SE PUDO DESHACER DEL TODO: predigolctl status"
     say "No quedó bien: $how_it_is."
     note reverted 3
-    notify "interruptor DESHECHO, no quedó bien ($how_it_is). Era $(told "$MOVES"). Motivo: $WHY"
+    notify "$KIND DESHECHO, no quedó bien ($how_it_is). Era $(told "$MOVES"). Motivo: $WHY"
     "$HERE/config-baseline.sh" > /dev/null 2>&1
     rc=3
   elif [[ "$STAGE" == before ]]; then note refused 1; rc=1; fi
@@ -109,14 +113,19 @@ finish() {  # however it ends
   exit "$rc"
 }
 
-cmd_run() {  # set|off why words...
+put_words() { if [[ "$HOW" == secret ]]; then "$HERE/switch-words" secret "$SECRETS" "$SETTINGS" "$1" < "$KEEP/new"; else words write "$@"; fi; }
+has_it() {  # service name word: whether that service started with it
+  if [[ "$HOW" == secret ]]; then docker exec "predigol-$1" printenv "$2" < /dev/null 2> /dev/null | tr -d '\r' | cmp -s - "$KEEP/new"
+  else [[ "$(docker exec "predigol-$1" printenv "$2" < /dev/null 2> /dev/null | tr -d '\r\n')" == "$3" ]]; fi
+}
+cmd_run() {  # set|off|secret why words...
   local before after moved one tries=0 look=0 name want back=() waited=0
   HOW="$1" WHY="$2"; shift 2
   [[ "$HOW" != off ]] || back=(--back)
   BEGAN="$(date -u +%FT%TZ)"
   trap finish EXIT
   trap '' HUP PIPE INT
-  MOVES="$(words plan "${back[@]}" "$@" 2>&1)" || die "No se cambia: $MOVES"
+  if [[ "$HOW" == secret ]]; then KIND="cambio de clave" MOVES="$1"$'\t(una clave)\tla nueva'; else MOVES="$(words plan "${back[@]}" "$@" 2>&1)" || die "No se cambia: $MOVES"; fi
   say "$BEGAN  $(told "$MOVES")"
   if [[ "$HOW" == off ]]; then
     while moving; do (( waited++ )) || say "Un despliegue está cambiando los servicios: espero a que acabe"; (( waited < 360 )) || die "No se cambia: el despliegue no ha acabado en media hora"; sleep 5; done
@@ -135,7 +144,7 @@ cmd_run() {  # set|off why words...
   before="$(hashes)"
   for one in api worker messenger postgres web caddy; do grep -qE "^$one [0-9a-f]{64}$" <<< "$before" || die "No se cambia: no pude leer cómo están los servicios"; done
   STAGE=written
-  words write "${back[@]}" "$@" > /dev/null || { STAGE=before; die "No se cambia: los ajustes no se dejaron escribir"; }
+  put_words "${back[@]}" "$@" > /dev/null || { STAGE=before; die "No se cambia: los ajustes no se dejaron escribir"; }
   after="$(hashes)"
   moved="$(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after") | cut -d' ' -f1)"
   for one in $moved; do [[ "$READERS" == *" $one "* ]] || { say "Movería también $one"; exit 1; }; done
@@ -148,13 +157,16 @@ cmd_run() {  # set|off why words...
 
   STAGE=over
   while IFS=$'\t' read -r name _ want; do
-    for one in "${CHANGED[@]}"; do [[ "$(docker exec "predigol-$one" printenv "$name" < /dev/null 2> /dev/null | tr -d '\r\n')" == "$want" ]] || { say "MIRAR: $one no tiene $name=$want"; look=4; }; done
+    for one in "${CHANGED[@]}"; do has_it "$one" "$name" "$want" || { say "MIRAR: $one no tiene $name=$want"; look=4; }; done
   done <<< "$MOVES"
   one="$(for one in "${CHANGED[@]}"; do docker logs --since "$BEGAN" "predigol-$one" 2>&1 < /dev/null; done | grep -ciE '"level": *"(error|critical)"|traceback|unhandled' || true)"
   say "Bien. Líneas de error desde el arranque: ${one:-0}"
   "$HERE/config-baseline.sh" > /dev/null || say "La línea base de la configuración no se anotó: predigolctl config-baseline"
   note ok "$look"
-  notify "interruptor $(told "$MOVES"). Motivo: $WHY"
+  # the key may be the one of the bot that tells it
+  # shellcheck disable=SC1090
+  if [[ "$HOW" == secret ]]; then set -a; . "$SETTINGS"; set +a; fi
+  notify "$KIND $(told "$MOVES"). Motivo: $WHY"
   exit "$look"
 }
 
@@ -184,13 +196,82 @@ cmd_change() {  # set|off words... --why text
   moves="$(words plan "${back[@]}" "${names[@]}" 2>&1)" || rc=$?
   if (( rc == 4 )); then say "Ya está así: nada que cambiar"; return 0; fi
   (( rc == 0 )) || die "No se cambia: $moves"
+  begin "$how" "$why" "${names[@]}" || die "No se pudo empezar (systemd-run)"
+  follow
+}
+begin() {  # how why words...: the change, in a unit of its own
   install -d -m 0700 "$DIR"
   : > "$DIR/last.log"; : > "$DIR/last.compose.log"; rm -f "$DIR/last.json"
   # (without --expand-environment=no, systemd would put the value of a variable in the place of a $WORD of the reason)
   systemd-run --quiet --collect --expand-environment=no --unit="$UNIT" --description="PrediGol: a switch is being changed" -p StandardOutput="append:$DIR/last.log" -p StandardError="append:$DIR/last.log" \
-    -- "$HERE/switch.sh" run "$how" "$why" "${names[@]}" || die "No se pudo empezar (systemd-run)"
-  follow
+    -- "$HERE/switch.sh" run "$@"
 }
+
+# --- a key of a provider ----------------------------------------------------------------------------------------------------------------------------------------------
+ask_with() { curl -sS -m 20 --retry 2 -o "$1" -w '%{http_code}' -K - 2> /dev/null || true; }   # its settings on stdin: a key is never on a command line
+takes_it() {  # how key: 0 its provider takes it, 1 it does not, 2 it does not answer. Nothing is bought, sent or counted (looked at on 23-dec-2026)
+  local said code good
+  said="$(mktemp)"
+  case "$1" in
+    apifootball) code="$(printf 'url = "https://v3.football.api-sports.io/status"\nheader = "x-apisports-key: %s"\n' "$2" | ask_with "$said")" good=200
+      if [[ "$code" == 200 ]] && ! jq -e '.response.subscription.active == true' "$said" > /dev/null 2>&1; then code=401; fi ;;   # it says 200 to any key
+    anthropic) code="$(printf 'url = "https://api.anthropic.com/v1/models?limit=1"\nheader = "x-api-key: %s"\nheader = "anthropic-version: 2023-06-01"\n' "$2" | ask_with "$said")" good=200 ;;
+    theoddsapi) code="$(printf 'url = "https://api.the-odds-api.com/v4/sports/?apiKey=%s"\n' "$2" | ask_with "$said")" good=200 ;;   # its list of sports costs no credit
+    # these two are asked for something that is missing what it needs: the key is looked at before that is
+    exa) code="$(printf 'url = "https://api.exa.ai/search"\nheader = "x-api-key: %s"\nheader = "content-type: application/json"\ndata = "{}"\n' "$2" | ask_with "$said")" good=400 ;;
+    resend) code="$(printf 'url = "https://api.resend.com/emails"\nheader = "authorization: Bearer %s"\nheader = "content-type: application/json"\ndata = "{}"\n' "$2" | ask_with "$said")" good=422 ;;
+    telegram) code="$(printf 'url = "https://api.telegram.org/bot%s/getMe"\n' "$2" | ask_with "$said")" good=200 ;;
+    *) code=000 good=200 ;;
+  esac
+  rm -f "$said"
+  case "$code" in "$good") return 0 ;; 400 | 401 | 403 | 404 | 422) return 1 ;; *) return 2 ;; esac
+}
+changed_on() {  # when it was changed with this, if it was
+  { cat "$LEDGER" 2> /dev/null || true; } | jq -r --arg n "$1" 'select(.how == "secret" and .result == "ok" and .words[0].name == $n) | .ended' | tail -n 1 | grep . || echo "sin cambiar con esto"
+}
+cmd_secret() {  # list | set NAME
+  local name shape how where key rc=0
+  if [[ "${1:-}" == list && $# -eq 1 ]]; then
+    printf '%-26s %-22s %s\n' "CLAVE" "CAMBIADA" "DÓNDE SE HACE Y SE DESACTIVA"
+    grep -E '^[A-Z]' "$SECRETS" | while read -r name _ _ where; do printf '%-26s %-22s %s\n' "$name" "$([[ -n "${!name:-}" ]] && changed_on "$name" || echo "no está puesta")" "$where"; done
+    return 0
+  fi
+  [[ "${1:-}" == set && $# -eq 2 ]] || usage
+  read -r name shape how where < <(awk -v n="$2" '$1 == n' "$SECRETS") || true
+  [[ -n "$name" ]] || die "Esa no es una de las claves que se cambian con esto: secret list"
+  # all that could stop it is looked at before the owner makes the new one: with some providers the old one dies in that moment
+  ! running || die "Ya se está haciendo un cambio: switch status"
+  ! releasing || die "Ahora no: hay un despliegue en marcha. Se repite cuando acabe"
+  [[ ! -t 0 ]] || say "Miro si se puede hacer ahora: un minuto"
+  # shellcheck source=/dev/null
+  if ! (. "$KIT/../release/templates/server/quiet.sh"; quiet_check > /dev/null); then die "Ahora no: el servidor está a mitad de un trabajo largo. Se repite en unos minutos"; fi
+  if [[ -t 0 ]]; then
+    printf 'Todo listo. Crea la clave nueva de %s en:\n  %s\nPégala aquí y pulsa Enter (no se verá): ' "$name" "$where" >&2
+    IFS= read -rs key; echo >&2
+  else IFS= read -r key || true; fi
+  key="${key//[[:space:]]/}"
+  [[ "$key" =~ ^($shape)$ ]] || die "Eso no tiene la forma de una clave de $name: no se ha cambiado nada"
+  [[ "$key" != "${!name:-}" ]] || die "Es la misma que ya hay: no se ha cambiado nada"
+  for _ in 1 2 3; do   # a key that has just been made may take a few seconds to be good
+    rc=0; takes_it "$how" "$key" || rc=$?
+    (( rc )) || break
+    sleep 10
+  done
+  (( rc != 1 )) || die "El proveedor no acepta esa clave: no se ha cambiado nada"
+  (( rc != 2 )) || die "El proveedor no contesta, y sin probarla no se pone: no se ha cambiado nada"
+  say "El proveedor la acepta. Se pone en el servidor: unos tres minutos"
+  install -d -m 0700 "$KEEP"
+  printf '%s\n' "$key" > "$KEEP/new"
+  unset key
+  begin secret "La cambió el dueño" "$name" || { rm -rf "$KEEP"; die "No se pudo empezar (systemd-run): no se ha cambiado nada"; }
+  WAIT="${SWITCH_WAIT:-900}" follow || rc=$?
+  case "$rc" in
+    0 | 4) say "Hecho. Ahora desactiva la anterior en $where" ;;
+    1 | 3) say "Sigue puesta la clave de antes: la nueva no se ha guardado en ningún sitio. Se puede repetir con ella" ;;
+  esac
+  return "$rc"
+}
+
 cmd_try() {
   local moves rc=0
   moves="$(words plan "$@" 2>&1)" || rc=$?
@@ -235,7 +316,7 @@ cmd_key() {
       done < <(grep -hvE '^[[:space:]]*(#|$)' "$KEYS" "$R/etc/ssh/predigol-diag.keys" 2> /dev/null | grep -vF "command=\"$GATE\"" || true)
       install -m 0755 "$HERE/predigol-switch" "$R$GATE"
       without_key "restrict,command=\"$GATE\" $line"$'\n' || die "No se pudo escribir la llave: nada ha cambiado"
-      say "La llave $print ya puede cambiar los interruptores de switches.conf, y nada más"
+      say "La llave $print ya puede cambiar los interruptores de switches.conf, correr los guiones de tasks.conf y abrir el laboratorio, y nada más"
       ;;
     off)
       [[ -n "$(key_lines)" ]] || die "No hay ninguna llave que cerrar"
@@ -258,6 +339,7 @@ case "${1:-}" in
   status) (( $# == 1 )) || usage; cmd_status ;;
   log) (( $# <= 2 )) || usage; cmd_log "${2:-}" ;;
   key) shift; cmd_key "$@" ;;
+  secret) shift; cmd_secret "$@" ;;
   run) shift; (( $# >= 3 )) || usage; cmd_run "$@" ;;
   *) usage ;;
 esac

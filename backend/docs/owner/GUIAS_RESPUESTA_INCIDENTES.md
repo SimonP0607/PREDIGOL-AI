@@ -418,9 +418,9 @@ momento, y hay que ponerlo enseguida o te quedas sin avisos.
 
 | Secreto | Revocar en | Qué se rompe mientras tanto | Cómo se repone | Dónde ver el uso |
 | --- | --- | --- | --- | --- |
-| Token del bot de Telegram | @BotFather → `/revoke` y eliges el bot | Los avisos | El nuevo, en `predigol.env` (`PREDIGOL_ALERT_BOT_TOKEN`), y `predigolctl alert-test` (SECRETS_AND_ROTATION.md, «Bot de avisos») | No se ve; mira el chat por mensajes que no enviaste |
-| Clave de API-Football | Panel del proveedor → Account → My Access → Regenerate (la vieja muere al instante) | La ingesta, unos 5–8 min | Paquete S1.d, con el dueño presente | El mismo panel (peticiones por día) |
-| Claves de Anthropic y de Exa | Su consola → API keys → desactivar la de Claude (Disable; nunca Delete) y revocar la de Exa | La IA | `app.env` y recrear API y worker (SECRETS_AND_ROTATION.md, «Claves de Anthropic y de Exa») | Su consola de uso y costes |
+| Token del bot de Telegram | @BotFather → `/revoke` y eliges el bot | Los avisos | `predigolctl secret set FBI_TELEGRAM_BOT_TOKEN` y `predigolctl alert-test` (SECRETS_AND_ROTATION.md, «Bot de avisos») | No se ve; mira el chat por mensajes que no enviaste |
+| Clave de API-Football | Panel del proveedor → Account → My Access → Regenerate (la vieja muere al instante) | La ingesta, unos 3 min | `predigolctl secret set FBI_APIFOOTBALL_KEY`, y se lanza **antes** de regenerarla (SECRETS_AND_ROTATION.md, «API-Football») | El mismo panel (peticiones por día) |
+| Claves de Anthropic y de Exa | Su consola → API keys → desactivar la de Claude (Disable; nunca Delete) y revocar la de Exa | La IA | `predigolctl secret set` con su nombre (SECRETS_AND_ROTATION.md, «Claves de Anthropic y de Exa») | Su consola de uso y costes |
 | DSN de Sentry | Sentry → Settings → Projects → el proyecto → Client Keys → desactivar esa clave | Los avisos de errores de la aplicación | SECRETS_AND_ROTATION.md, «Sentry» | Sentry: el proyecto, por eventos que no esperabas |
 | Tokens de R2 (copias, PITR, lectura) | Cloudflare → R2 → Manage API tokens → revocar | Copias o PITR hasta tener el nuevo | SECRETS_AND_ROTATION.md, «Tokens de R2» | Cloudflare: métricas del cubo y registro de auditoría de la cuenta |
 | Contraseñas de la base | No se revocan: se cambian en la base | La base, cerca de un minuto, y la API unos segundos más | `predigolctl rotate-db-passwords`, las cuatro a la vez (SECRETS_AND_ROTATION.md, «Contraseñas de la base») | La base no tiene puerto público: solo importa si hubo acceso al servidor (Guía 5) |

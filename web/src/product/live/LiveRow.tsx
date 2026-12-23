@@ -6,10 +6,10 @@ import { Link } from "@tanstack/react-router";
 import { Clock, Target } from "lucide-react";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
-import { formatTime } from "@/lib/time";
 import { FixtureLine } from "@/product/matches/FixtureLine";
 import { RowClock } from "@/product/matches/MatchRow";
 import { liveLabel, phaseOf, shortStatus } from "@/product/matches/status";
+import { Hour } from "@/product/shared/Hour";
 
 /**
  * A row's mark for the matches PrediGol has picks on: the count under the minute, in the row's own flow. Laid over
@@ -47,7 +47,7 @@ export function LiveRow({ m, picks }: { m: LiveMatch; picks: number }) {
       <span className="flex w-[3.25rem] shrink-0 flex-col items-start gap-1 sm:w-14">
         {pre ? (
           <span className="numeric text-xs font-medium text-muted-foreground">
-            {formatTime(m.kickoff_at)}
+            <Hour at={m.kickoff_at} />
           </span>
         ) : (
           <RowClock label={liveLabel(m.status, m.elapsed, m.extra)} />

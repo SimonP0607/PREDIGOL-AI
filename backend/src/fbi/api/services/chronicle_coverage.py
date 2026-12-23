@@ -80,8 +80,9 @@ WITH m AS (
                     AND x.status = 'rejected' AND x.created_at <= m.kickoff_at) AS refused,
            EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(version)s
                     AND x.status IN ('invalid_output', 'failed') AND x.created_at <= m.kickoff_at) AS invalid,
-           EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(basic)s
-                    AND x.status = 'ok' AND x.created_at <= m.kickoff_at) AS basic,
+           coalesce((SELECT NOT coalesce(x.content ? 'withdrawn', false) FROM ai.user_narratives x
+                      WHERE x.fixture_id = m.id AND x.version = %(basic)s AND x.status = 'ok' AND x.created_at <= m.kickoff_at
+                      ORDER BY x.created_at DESC, x.id DESC LIMIT 1), false) AS basic,
            (SELECT (x.content->'es')::text LIKE '%%"E:%%' FROM ai.user_narratives x
              WHERE x.fixture_id = m.id AND x.version = %(version)s AND x.status = 'ok' AND x.created_at <= m.kickoff_at
              ORDER BY x.created_at DESC, x.id DESC LIMIT 1) AS press,
@@ -101,7 +102,8 @@ SELECT m.id, m.day, m.competition, m.country,
  ORDER BY m.day, m.id
 """
 """One row per match. A side's results are counted only for a match never tried (what tells «no story» from «never tried»).
-``basic`` (IA-343): the match had the chronicle the code writes from its facts (``fbi.narrative.basic``) before kick-off. IA-532:
+``basic`` (IA-343): the match had the chronicle the code writes from its facts (``fbi.narrative.basic``) before kick-off - IA-537: the
+newest of them, and not one the pass took back (``told``'s own rule: a chronicle nobody could be shown is never counted). IA-532:
 ``press`` - the chronicle of the model's a reader had at kick-off cites a news item; ``model_hours`` and ``any_hours`` - how long before
 kick-off the first chronicle of the model's, and the first of any level, was accepted."""
 LEVELS: Final = ("advanced", "contextual", "basic", "insufficient", "none")

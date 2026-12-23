@@ -65,11 +65,9 @@ function FormList({ chips }: { chips: readonly FormChip[] }) {
           className="grid grid-cols-[minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 text-caption"
         >
           <span className="min-w-0 break-words text-muted-foreground">
-            {c.opponent}
+            {c.opponent}{" "}
             {c.venue ? (
-              <span className="ml-1 text-subtle-foreground">
-                ({t(`match.form.venue.${c.venue}`)})
-              </span>
+              <span className="text-subtle-foreground">({t(`match.form.venue.${c.venue}`)})</span>
             ) : null}
           </span>
           <span className="numeric font-semibold">
@@ -191,9 +189,9 @@ function TableCaption({ rows, competition }: { rows: StandingLine[]; competition
   return (
     <div className="mb-2 space-y-0.5" data-testid="table-caption">
       <p className="text-caption text-muted-foreground">
-        {t("match.standings.tableOf", { table: labels.join(" · ") })}
+        {t("match.standings.tableOf", { table: labels.join(" · ") })}{" "}
         {labels.length > 1 ? (
-          <span className="ml-1 text-subtle-foreground">{t("match.standings.eachGroup")}</span>
+          <span className="text-subtle-foreground">{t("match.standings.eachGroup")}</span>
         ) : null}
       </p>
       {reason ? <p className="text-caption text-subtle-foreground">{reason}</p> : null}
@@ -412,11 +410,11 @@ function TableFreshness({ rows }: { rows: StandingLine[] }) {
   const state = rows.find((r) => r.table_state && r.table_state !== "FRESH")?.table_state;
   return (
     <p className="mt-2 text-caption text-subtle-foreground" data-testid="table-freshness">
-      {t("match.standings.updated", { ago: formatRelative(newest) })}
+      {t("match.standings.updated", { ago: formatRelative(newest) })}{" "}
       {state === "STALE" ? (
-        <span className="ml-1 text-warning">{t("match.standings.stale")}</span>
+        <span className="text-warning">{t("match.standings.stale")}</span>
       ) : state === "UNAVAILABLE" ? (
-        <span className="ml-1">{t("match.standings.providerLag")}</span>
+        <span>{t("match.standings.providerLag")}</span>
       ) : null}
     </p>
   );
@@ -496,9 +494,9 @@ function H2HBody({ ctx, rows: all }: { ctx: MatchCtx; rows: H2HMatch[] }) {
                   {r.home}
                 </span>
                 <span className="numeric rounded-md bg-elevated px-2 py-0.5 text-xs font-semibold">
-                  {r.goals_home}–{r.goals_away}
+                  {r.goals_home}–{r.goals_away}{" "}
                   {r.after_extra_time ? (
-                    <span className="ml-1 font-normal text-subtle-foreground">
+                    <span className="font-normal text-subtle-foreground">
                       {r.penalties_home !== null && r.penalties_away !== null
                         ? t("match.h2h.pens", { home: r.penalties_home, away: r.penalties_away })
                         : t("match.h2h.aet")}

@@ -114,7 +114,7 @@ describe("the console of the provider's requests", () => {
     const words = text(html);
     expect(html.match(/data-testid="usage-lane"/g)?.length).toBe(2);
     expect(words).toContain("vital");
-    expect(html).toContain('aria-label="Directo: 20,7 % del techo"');
+    expect(html).toContain('aria-label="Directo: 20,7\u00a0% del techo"');
     expect(html.match(/data-testid="usage-day"/g)?.length).toBe(14); // two weeks at a time
     expect(words).toContain("/players/teams");
     expect(words).toContain("Primera A");

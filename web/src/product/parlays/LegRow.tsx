@@ -64,9 +64,9 @@ export function LegRow({
             {legLabel(leg)}
           </div>
           <div className="mt-0.5 text-caption text-muted-foreground">
-            {leg.home.name} – {leg.away.name}
+            {leg.home.name} – {leg.away.name}{" "}
             {leg.score ? (
-              <b className="numeric ml-1 text-foreground">
+              <b className="numeric text-foreground">
                 {leg.score.home}–{leg.score.away}
               </b>
             ) : null}{" "}

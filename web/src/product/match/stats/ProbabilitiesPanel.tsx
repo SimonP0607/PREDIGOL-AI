@@ -118,8 +118,8 @@ function SelectionRow({
   );
   const label = [
     name,
-    model ? `${t("stats.triModel")} ${model.pct} %` : null,
-    shadow ? `${t("stats.shadowLabel")} ${shadow.pct} %` : null,
+    model ? `${t("stats.triModel")} ${model.pct}\u00a0%` : null,
+    shadow ? `${t("stats.shadowLabel")} ${shadow.pct}\u00a0%` : null,
     implied ? t("stats.implied", { pct: implied.pct }) : null,
     history ? t("stats.history", { hits: history.hits, n: history.n }) : null,
   ]
@@ -134,9 +134,9 @@ function SelectionRow({
         <TriMark s={s} owner={owner} />
         <span className="numeric w-11 shrink-0 text-right text-sm font-semibold">
           {model ? (
-            `${model.pct} %`
+            `${model.pct}\u00a0%`
           ) : shadow ? (
-            <span className="text-warning">{shadow.pct} %</span>
+            <span className="text-warning">{shadow.pct}&nbsp;%</span>
           ) : (
             "—"
           )}
@@ -149,7 +149,7 @@ function SelectionRow({
         {history ? (
           <span className="numeric text-gold">
             {t("stats.history", { hits: history.hits, n: history.n })} ({history.wilson_low}–
-            {history.wilson_high} %)
+            {history.wilson_high}&nbsp;%)
           </span>
         ) : null}
         {model ? <Seal p={model} /> : null}
@@ -202,9 +202,11 @@ function MarksTable({
                 <th scope="row" className="py-1.5 pr-2 font-normal text-muted-foreground">
                   {name}
                 </th>
-                <td className="numeric py-1.5 pr-2 text-right">{model ? `${model.pct} %` : "—"}</td>
                 <td className="numeric py-1.5 pr-2 text-right">
-                  {implied ? `${implied.pct} %` : "—"}
+                  {model ? `${model.pct}\u00a0%` : "—"}
+                </td>
+                <td className="numeric py-1.5 pr-2 text-right">
+                  {implied ? `${implied.pct}\u00a0%` : "—"}
                 </td>
                 <td className="numeric py-1.5 text-right">
                   {history ? `${history.hits}/${history.n}` : "—"}

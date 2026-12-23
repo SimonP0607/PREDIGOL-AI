@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +16,7 @@ UserStatus = Literal["RECOMMENDED", "CAUTION", "NOT_RECOMMENDED", "EVALUATION"]
 StatusReason = Literal["approved", "value", "not_reviewed", "downgraded", "rejected", "no_value_now", "evaluation"]
 """Why a pick's visible state is the one it is (StatusReason of fbi/picks/user_status.py)."""
 Outcome1x2 = Literal["Home", "Draw", "Away"]
+COMPETITION_COUNTRY: Final = "The country of the competition, as stored: a page calls a «Super Cup» or a «Cup» by its name with it (UX-415)."
 
 
 class Contract(BaseModel):

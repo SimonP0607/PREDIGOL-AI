@@ -231,7 +231,10 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).toContain("Redactado con IA y validado contra los datos de PrediGol");
     expect(html).not.toContain("Lectura automática con los datos de PrediGol");
     expect(html).toContain("Escrito con datos de");
-    expect(html).toContain("Nacional viene de ganar 2-1 al Junior.");
+    // a score never ends a line in half (UX-421)
+    expect(html).toContain(
+      'Nacional viene de ganar <span class="whitespace-nowrap">2-1</span> al Junior.',
+    );
     expect(html).toContain('data-refs="P:results.home.1"');
     const chronicle = html.slice(
       html.indexOf('data-testid="reading-narrative"'),
@@ -293,7 +296,9 @@ describe("the chronicle (A11, UX-025)", () => {
       <ReadingView load={ok({ ...READING, narrative: NARRATIVE })} teams={TEAMS} />,
     );
     expect(html).toContain("Written with AI and checked against PrediGol&#x27;s data");
-    expect(html).toContain("Nacional come off a 2-1 win over Junior.");
+    expect(html).toContain(
+      'Nacional come off a <span class="whitespace-nowrap">2-1</span> win over Junior.',
+    );
     expect(html).toContain("What could go wrong");
     expect(html).toContain("Sources: Win Sports, rumores.example.");
     expect(html).not.toContain("viene de ganar");
@@ -558,7 +563,9 @@ describe("the Resumen's one reading (plan Partidos y Match Center, R2)", () => {
     const narrative = { ...NARRATIVE!, es: NARRATIVE!.es.slice(1), en: NARRATIVE!.en.slice(1) };
     const html = renderToStaticMarkup(<ReadingLeadView load={ok({ ...READING, narrative })} />);
     expect(html).toContain('data-section="home"');
-    expect(html).toContain("Nacional viene de ganar 2-1 al Junior.");
+    expect(html).toContain(
+      'Nacional viene de ganar <span class="whitespace-nowrap">2-1</span> al Junior.',
+    );
     setLocale("en");
     const en = renderToStaticMarkup(
       <ReadingLeadView load={ok({ ...READING, narrative: NARRATIVE })} />,

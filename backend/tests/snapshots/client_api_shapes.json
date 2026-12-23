@@ -135,6 +135,14 @@
   {
    "date": "2026-12-23",
    "reason": "IA-527: H2HMatch.after_extra_time says it was not decided in the 90 minutes (a shoot-out straight after them too), and extra time only where it is known; the type does not change"
+  },
+  {
+   "date": "2026-12-23",
+   "reason": "UX-413: an event says who the assist is by our number too (assist_id), and in a substitution player goes off and assist comes on"
+  },
+  {
+   "date": "2026-12-23",
+   "reason": "UX-415: the past meetings, a club's record and a player's seasons and matches say the country of their competition (competition_country), to call a «Super Cup» by its name"
   }
  ],
  "routes": {
@@ -2724,7 +2732,20 @@
          "type": "null"
         }
        ],
+       "description": "Who gave the assist. In a substitution, who comes on.",
        "title": "Assist"
+      },
+      "assist_id": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "core.players id of ``assist`` when he is known to us.",
+       "title": "Assist Id"
       },
       "comments": {
        "anyOf": [
@@ -2772,6 +2793,7 @@
          "type": "null"
         }
        ],
+       "description": "Who the event is about. In a substitution, who goes off (UX-413).",
        "title": "Player"
       },
       "player_id": {
@@ -4023,6 +4045,18 @@
        "title": "Competition",
        "type": "string"
       },
+      "competition_country": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The country of the competition, as stored: a page calls a «Super Cup» or a «Cup» by its name with it (UX-415).",
+       "title": "Competition Country"
+      },
       "fixture_id": {
        "title": "Fixture Id",
        "type": "integer"
@@ -4605,7 +4639,20 @@
          "type": "null"
         }
        ],
+       "description": "Who gave the assist. In a substitution, who comes on.",
        "title": "Assist"
+      },
+      "assist_id": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "core.players id of ``assist`` when he is known to us.",
+       "title": "Assist Id"
       },
       "comments": {
        "anyOf": [
@@ -4653,6 +4700,7 @@
          "type": "null"
         }
        ],
+       "description": "Who the event is about. In a substitution, who goes off (UX-413).",
        "title": "Player"
       },
       "player_id": {

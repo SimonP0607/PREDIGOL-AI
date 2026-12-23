@@ -21,9 +21,9 @@ export function MembershipPlan({ plan }: { plan: Plan }) {
       <h3 className="text-sm font-semibold">{t("profile.membership.plan.title")}</h3>
       {price ? (
         <p className="text-sm" data-testid="membership-price">
-          <span className="numeric font-semibold">{price}</span>
+          <span className="numeric font-semibold">{price}</span>{" "}
           {plan.prices.length > 1 ? (
-            <span className="ml-2 text-xs text-muted-foreground">
+            <span className="ml-1 text-xs text-muted-foreground">
               {t("profile.membership.plan.priceHelp")}
             </span>
           ) : null}

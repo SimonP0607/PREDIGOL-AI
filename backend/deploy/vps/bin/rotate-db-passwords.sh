@@ -103,7 +103,7 @@ if (( playing > 0 )); then
   [[ -n "${ROTATE_ALLOW_LIVE:-}" ]] || { say "$playing match(es) in play; it waits (ROTATE_ALLOW_LIVE=<reason> to override)"; exit 1; }
   say "$playing match(es) in play - going on because ROTATE_ALLOW_LIVE says: $ROTATE_ALLOW_LIVE"
 fi
-busy="$(docker ps --format '{{.Names}}' < /dev/null | grep -E -- '-(ops|experiments)-run-|^predigol-(ops|experiments)' | paste -sd' ' - || true)"
+busy="$(docker ps --format '{{.Names}}' < /dev/null | grep -E -- '-(ops|experiments|task|lab-gate)-run-|^predigol-(ops|experiments|task|lab-gate)' | paste -sd' ' - || true)"
 [[ -z "$busy" ]] || { say "a one-off command is using the database ($busy): run this when it ends"; exit 1; }
 had="$(verifiers)"
 while IFS='|' read -r role value; do [[ -z "$role" ]] || OLD_VERIFIER[$role]=$value; done <<< "$had"

@@ -14,7 +14,7 @@ export function num(v: Maybe<number> | null | undefined, digits = 2): string {
 
 export function pct(v: Maybe<number> | null | undefined, digits = 0): string {
   if (v === null || v === undefined || isMissing(v)) return "—";
-  return `${localFixed(v, digits)} %`;
+  return `${localFixed(v, digits)}\u00a0%`;
 }
 
 /** Why a value is missing, in words. */

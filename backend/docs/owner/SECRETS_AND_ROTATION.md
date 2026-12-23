@@ -2,8 +2,6 @@
 
 Fecha: 26 oct 2026 (plan de seguridad, fase S3). Aplica al servidor (`deploy/vps`), al portátil del dueño y a las cuentas de los proveedores.
 
-`SECURITY_ACTION: la rotación de la clave de API-Football está en el plan de seguridad (paquete S1.d): se hace con el dueño presente, y no a mano.`
-
 Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un valor**. Si un secreto se ha filtrado, empieza por la Guía 6 de
 `GUIAS_RESPUESTA_INCIDENTES.md` (qué revocar primero y dónde mirar el uso). Aquí está el cómo se repone cada uno.
 
@@ -21,7 +19,7 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
   teclea ni las ve en pantalla. Las dos que no existen en ninguna otra copia, `PITR_CIPHER_PASS` y `FBI_AUTH_SECRET_KEY`, salen del
   servidor en el fichero cifrado de `predigolctl secrets-export` (más abajo, «Copia de los secretos»).
 * Un valor que da un proveedor (token, clave, URL) se crea en su panel y se copia al servidor sin pasar por un chat ni por una captura.
-  Los paquetes de rotación lo leen de un fichero (modo 600) y solo dicen «sí» o «no»: nunca el valor ni su huella.
+  `predigolctl secret set` lo pide en la terminal sin enseñarlo y solo dice «sí» o «no»: nunca el valor ni su huella.
 * Ficheros temporales con secretos, que se borran en cuanto se usan: `/root/r2.env` (los tokens de R2, solo mientras dura un alta o una
   rotación); `/root/secrets-<fecha>.tar.age`, cuando ya está copiado al portátil; `/root/predigol-credentials/<correo>.txt` (la contraseña
   temporal de una cuenta nueva); la carpeta `incoming/` de un paquete de rotación (su `step_cleanup.sh` sobrescribe y borra lo que haya).
@@ -42,7 +40,8 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 | `FBI_VAPID_PRIVATE_KEY` | `app.env`, vacía hasta la acción P12 del plan UX | el messenger firma con ella los avisos a los dispositivos; la API solo deriva de ella la clave pública que da a los navegadores | mandar avisos en nombre de PrediGol a los dispositivos que los activaron (no lee nada) | «Clave VAPID de los avisos» |
 | `FBI_RESEND_API_KEY`, `FBI_RESEND_WEBHOOK_SECRET` | `app.env`, vacíos hasta que el dueño abre la cuenta de Resend (P2 y P3 del plan UX) | el messenger manda con la clave los correos a los lectores (la API solo mira que esté puesta); la API comprueba con el secreto la firma de los avisos de Resend | con la clave, correos en nombre del dominio de PrediGol y su cuota gastada; con el secreto, falsos avisos de rebote o de spam que dejan a lectores sin correo | «Resend (correo)» |
 | `FBI_AI_KEY_ANTHROPIC` (en la Console, `worker-prod`), `FBI_AI_KEY_ANTHROPIC_LAB` (`worker-lab`), `EXA_API_KEY` | `app.env` | el worker (la IA; la clave del LAB, solo las sondas y pruebas del LAB); la API solo mira que estén puestas | gasto a tu nombre en esos proveedores, acotado por el tope de cada workspace en la Console (190 y 20 USD) | «Claves de Anthropic y de Exa» |
-| `FBI_TELEGRAM_BOT_TOKEN`, `FBI_TELEGRAM_CHAT_ID` | `app.env`, vacíos a propósito | el notificador del producto, si se rellenan | nada, mientras estén vacíos | «Bot de avisos» |
+| `FBI_THEODDSAPI_KEY` | `app.env` | nadie todavía: el conector está escrito y ninguna tarea lo llama (`docs/proyecto/GUIA_THE_ODDS_API.md`) | gasto de los 500 créditos gratuitos del mes | «The Odds API» |
+| `FBI_TELEGRAM_BOT_TOKEN`, `FBI_TELEGRAM_CHAT_ID` | `app.env` | los avisos al dueño (los del servidor también, si no tiene bot propio) y el canal de comunicados | mandar mensajes como el bot (falsos avisos) y leer lo que alguien le escriba | «Bot de avisos» |
 | `FBI_TELEGRAM_WEBHOOK_SECRET` | `app.env`, vacío hasta que el dueño abre el canal de comunicados (plan UX, 4.3) | la API: Telegram lo manda en una cabecera con cada aviso y solo pasa quien lo conozca | mandar a la API falsos mensajes del bot, que solo provocan el saludo de bienvenida; no lee nada ni publica nada | «Bot de avisos» |
 | `POSTGRES_ADMIN_PASSWORD` | `predigol.env` | solo el operador, dentro del contenedor de la base | control total de la base (no tiene puerto público) | «Contraseñas de la base» |
 | `POSTGRES_PASSWORD` (el dueño de la base, `fbi`) | `predigol.env` | migraciones, copias y mantenimiento | escribir y cambiar el esquema | «Contraseñas de la base» |
@@ -66,14 +65,22 @@ Siempre: copia antes (`predigolctl backup`), fuera de partidos en vivo, con avis
 contenedor, y una línea en el registro de cambios del dueño (qué, cuándo, por qué). Después, `predigolctl secrets-export` (ver «Copia de
 los secretos»), para que el fichero cifrado lleve el valor nuevo.
 
-**API-Football.** Está empaquetada y ensayada (paquete S1.d del plan de seguridad: `step_precheck.sh`, `step_apply.sh` con su `--dry-run`,
-`step_verify.sh`, `step_cleanup.sh` y `step_revert.sh`); no se hace a mano. El proveedor guarda **una** clave por cuenta: «Regenerate»
-(API-Football → Account → My Access) crea la nueva y mata la anterior en ese instante. Lo delicado no es cambiar el fichero sino los 5–8
-minutos entre el clic del dueño y el worker nuevo con la clave nueva, en los que el worker no puede pedir datos (la API no se entera).
-El paquete, antes de tocar nada, comprueba que el proveedor acepta la clave nueva; guarda una copia fechada de `app.env`; cambia **una**
-línea; recrea **solo el worker** (el único que llama al proveedor; un reinicio no basta, porque el contenedor lee `app.env` al crearse); y
-no imprime ninguna clave. Se elige una hora con pocos partidos en juego, a más de 15 minutos de un comienzo. La API no tiene esta
-clave (SEG-015). La clave nueva se guarda también en el gestor.
+**Las claves que da un proveedor** (API-Football, las dos de Claude, Exa, The Odds API, Resend y el bot de Telegram). Se cambian de una en una, con un
+solo mandato (SEG-038):
+
+1. `ssh -t predigol "predigolctl secret set NOMBRE"`. Mira si se puede hacer en ese momento (que no haya un despliegue ni un trabajo largo) y
+   dice en qué página se crea;
+2. crea la clave nueva en esa página, pégala en la terminal y pulsa Enter: **no se ve**;
+3. espera unos tres minutos. Cuando diga «Hecho», desactiva la anterior en la misma página.
+
+Antes de tocar nada le pregunta al proveedor si acepta la clave, con una petición que ni compra, ni envía, ni gasta cuota. Después cambia **una**
+línea de `app.env`, arranca de nuevo solo a quien la lee, mira que quede bien y, si no, vuelve a poner la de antes. La clave no pasa por
+ninguna línea de órdenes, ningún registro ni ninguna copia; el dueño recibe un aviso con el nombre y nada más. `predigolctl secret list` dice
+cuáles hay y cuándo se cambió cada una. Las sesiones no pueden hacerlo: su llave no lo ofrece. Lo propio de cada una:
+
+**API-Football.** El proveedor guarda **una** clave por cuenta: «Regenerate» (API-Football → Account → My Access) crea la nueva y mata la
+anterior en ese instante. Hasta que el worker arranca con la nueva, unos tres minutos, no puede pedir datos (la API no se entera): se elige
+una hora con pocos partidos en juego. Por eso el mandato mira si se puede **antes** de pedirla. La clave nueva se guarda también en el gestor.
 
 **`FBI_AUTH_SECRET_KEY`.** Solo si se filtró. Protege el segundo factor: los secretos TOTP están cifrados con ella y los códigos de
 recuperación se guardan como un HMAC con ella. Al cambiarla, nadie puede usar su segundo factor ni sus códigos. De ella salen también, y por
@@ -176,20 +183,19 @@ La privada antigua se guarda mientras haya copias cifradas con ella: 13 meses (l
 que se filtró fue la privada, las copias ya subidas no se pueden volver a cifrar (están bloqueadas): solo importa para quien además llegue
 al cubo (Guía 6).
 
-**Bot de avisos (Telegram).** Hay dos bots posibles y hoy solo se usa el primero. El **del servidor** (`PREDIGOL_ALERT_BOT_TOKEN` y
-`PREDIGOL_ALERT_CHAT_ID` en `predigol.env`) manda todos los avisos del plan de seguridad; ningún contenedor lo recibe. El **de la
-aplicación** (`FBI_TELEGRAM_BOT_TOKEN` y `FBI_TELEGRAM_CHAT_ID` en `app.env`) se deja vacío a propósito: si se rellenara, el notificador
-del producto mandaría a ese chat los miles de avisos de picks que tiene en cola. Si el del servidor no está completo (el token **y** su
-chat), los scripts prueban con el de la aplicación; si tampoco, no mandan nada y reintentan en su siguiente pasada. Para cambiar el token:
+**Bot de avisos (Telegram).** Hay dos bots posibles. El **del servidor** (`PREDIGOL_ALERT_BOT_TOKEN` y `PREDIGOL_ALERT_CHAT_ID` en
+`predigol.env`), que ningún contenedor recibe, y el **de la aplicación** (`FBI_TELEGRAM_BOT_TOKEN` y `FBI_TELEGRAM_CHAT_ID` en `app.env`). Si el
+del servidor no está completo (el token **y** su chat), los scripts usan el de la aplicación; si tampoco, no mandan nada y reintentan en su
+siguiente pasada. **En producción los avisos salen con el de la aplicación** (comprobado el 23-dic-2026); `predigolctl alert-test` dice cuál es.
 
-1. en Telegram, @BotFather → `/revoke` → eliges el bot: te da el token nuevo en el momento y **el viejo deja de valer al instante** (es la
-   excepción de «revocar primero»: no hay avisos hasta el paso 3);
-2. copia fechada de `predigol.env` y el token nuevo en `PREDIGOL_ALERT_BOT_TOKEN` (el chat no cambia);
-3. `predigolctl alert-test`: tiene que decir que el bot del servidor tomó el mensaje, y el mensaje tiene que llegar a tu móvil.
+1. En Telegram, @BotFather → `/revoke` → eliges el bot: te da el token nuevo en el momento y **el viejo deja de valer al instante** (es la
+   excepción de «revocar primero»: no hay avisos hasta el paso 2);
+2. el de la aplicación, con `predigolctl secret set FBI_TELEGRAM_BOT_TOKEN` (arriba): el aviso de que ha cambiado llega ya con el nuevo. El del
+   servidor, en su línea de `predigol.env`, con copia fechada antes; no hay que reiniciar nada;
+3. `predigolctl alert-test`: el mensaje tiene que llegar a tu móvil.
 
-No hay que reiniciar nada: los scripts y los temporizadores leen `predigol.env` en cada ejecución, y los avisos que se quedaron esperando
-salen en la siguiente pasada. Con el token se pueden mandar mensajes como el bot y leer lo que alguien le escriba, pero no los mensajes que
-el bot ya envió.
+Los avisos que se quedaron esperando salen en la siguiente pasada. Con el token se pueden mandar mensajes como el bot y leer lo que alguien le
+escriba, pero no los mensajes que el bot ya envió.
 
 El secreto del webhook del canal de comunicados (`FBI_TELEGRAM_WEBHOOK_SECRET`, en `app.env`) se cambia aparte: pon otro de 24 caracteres
 aleatorios o más en `app.env`, reinicia la API y registra de nuevo el webhook del bot con el secreto nuevo en `secret_token` (la guía
@@ -221,9 +227,8 @@ al copiarla), pone el correo y la contraseña nuevos en `app.env` (copia fechada
 verde, se cierra la cuenta antigua (`predigolctl accounts disable --email <correo-antiguo> --confirm`).
 
 **Resend (correo).** Si las líneas están vacías en `app.env`, no hay nada que rotar. La clave (`FBI_RESEND_API_KEY`) se crea en
-Resend → API Keys, con permiso solo de envío y solo para el dominio de PrediGol, y va a `app.env` sin que se vea en pantalla, con copia
-fechada antes; `predigolctl up` recrea la API y el messenger (unos segundos de 502 en la API); en Admin → Mensajes se comprueba que el
-siguiente correo sale, y después se borra la clave antigua en Resend. El secreto de los avisos (`FBI_RESEND_WEBHOOK_SECRET`) es el de
+Resend → API Keys, con permiso solo de envío y solo para el dominio de PrediGol, y se pone con `predigolctl secret set FBI_RESEND_API_KEY`
+(arriba); en Admin → Mensajes se comprueba que el siguiente correo sale, y después se borra la clave antigua en Resend. El secreto de los avisos (`FBI_RESEND_WEBHOOK_SECRET`) es el de
 firma del endpoint de PrediGol en Resend → Webhooks: se crea otro endpoint con la misma dirección y los mismos eventos, su secreto va a
 `app.env` igual, `predigolctl up`, y se borra el endpoint viejo; un aviso firmado con el secreto viejo se rechaza (la API responde 401 y
 Resend lo reintenta). El alta y la prueba real están en `docs/owner/EMAIL_MENSAJERIA_UX_A5.md`.
@@ -236,13 +241,14 @@ root, sin que pase por la pantalla, con los pasos 1 a 6 de `docs/owner/AVISOS_UX
 
 **Claves de Anthropic y de Exa.** Si la línea está vacía en `app.env`, no hay nada que rotar. La clave nueva de Claude
 (`FBI_AI_KEY_ANTHROPIC`, `FBI_AI_KEY_ANTHROPIC_LAB`) se crea en la Console, dentro de su workspace (`worker-prod` en PREDIGOL,
-`worker-lab` en PREDIGOL-LAB), y se pone en `app.env` sin que se vea en pantalla (`IA_ACCIONES_MANUALES.md`, acciones 5 a 7), con copia
-fechada de `app.env` antes; la de Exa (`EXA_API_KEY`) se crea en su panel y se pone igual. `predigolctl up` recrea la API y el worker
-(unos segundos de 502 en la API); en Usage se comprueba que la clave nueva suma peticiones y en `predigolctl logs worker`, el primer ciclo
-de IA. A las 48 horas, con la antigua en 0 peticiones, se **desactiva** (Disable); nunca se borra (Delete), porque la archiva para siempre
+`worker-lab` en PREDIGOL-LAB), y se pone con `predigolctl secret set` (arriba); la de Exa (`EXA_API_KEY`) se crea en su panel y se pone
+igual. En Usage se comprueba que la clave nueva suma peticiones y en `predigolctl logs worker`, el primer ciclo de IA. A las 48 horas, con la antigua en 0 peticiones, se **desactiva** (Disable); nunca se borra (Delete), porque la archiva para siempre
 y no tiene vuelta. Si el motivo es una filtración, la antigua se desactiva en cuanto la nueva funciona, sin esperar las 48 horas. Pon
 también en la consola de cada proveedor un límite de gasto mensual: si la clave se filtra, es lo que acota el daño; el presupuesto de la
 aplicación no lo ve quien use la clave por fuera. El libro de la IA guarda solo el *nombre* de la clave y del workspace, nunca la clave.
+
+**The Odds API.** Es la de un plan gratuito, y nada la usa todavía. La nueva sale del panel de la cuenta (https://dash.the-odds-api.com/); si el panel
+no la da, se pide a su soporte. Se pone con `predigolctl secret set FBI_THEODDSAPI_KEY` (arriba).
 
 **Certificado de origen de Cloudflare.** Solo con `PREDIGOL_TLS_MODE=origin`. En Cloudflare → SSL/TLS → Origin Server se crea otro
 certificado; `cert.pem` y `key.pem` nuevos van a `/etc/predigol/origin/` (600), se reinicia Caddy (`docker restart predigol-caddy`,
@@ -274,7 +280,7 @@ Perfil → Seguridad, y el dueño las de cualquiera en Admin → Usuarios.
 | Qué | Cuándo |
 |---|---|
 | Claves de Claude | una vez al año, al cambiar quién tiene acceso al servidor o ante una sospecha de filtración; la antigua se desactiva a las 48 h (de inmediato si hubo filtración) |
-| API-Football | la primera vez, con el paquete S1.d (el dueño regenera la clave en el panel); después, una vez al año o al renovar el plan |
+| API-Football | una vez al año, o al renovar el plan (el dueño regenera la clave en el panel) |
 | Contraseñas de la base, tokens de R2, bot de avisos, URLs de Healthchecks.io, DSN de Sentry, clave de Exa, clave y secreto de Resend | una vez al año, o al cambiar quién tiene acceso |
 | Clave `age` | cada 2 años |
 | `FBI_AUTH_SECRET_KEY`, `PITR_CIPHER_PASS`, `FBI_VAPID_PRIVATE_KEY` | solo si hay sospecha de filtración |

@@ -113,7 +113,7 @@ function TeamsBody({ entities }: { entities: StatsEntity[] }) {
     const s = statesOf(x);
     if (!s) return "—";
     const total = s.minutes_leading + s.minutes_level + s.minutes_trailing;
-    return `${Math.round((100 * s.minutes_leading) / Math.max(1, total))} %`;
+    return `${Math.round((100 * s.minutes_leading) / Math.max(1, total))}\u00a0%`;
   };
   const rows: [string, string, string][] = [
     [

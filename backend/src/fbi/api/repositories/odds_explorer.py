@@ -192,7 +192,7 @@ SELECT f.id, f.kickoff_at,
 one's book."""
 
 STATUS_FIXTURES_SQL = """
-SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away, c.name AS competition,
+SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away, c.name AS competition, c.country AS competition_country,
        (SELECT min(b.checked_at) FROM market.book_current b WHERE b.fixture_id = f.id) AS checked_at
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id

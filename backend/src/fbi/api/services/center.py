@@ -70,7 +70,7 @@ from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as repo
 from fbi.api.repositories import search_v2 as search_index
 from fbi.api.services import absence_importance as importance
-from fbi.api.services import center_tie, computed_standings, player_appearances
+from fbi.api.services import center_tie, computed_standings, match_events, player_appearances
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
 from fbi.api.services.round_names import match_round
@@ -166,9 +166,9 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     not_yet = "The match has not started: nothing of this kind exists before kick-off."
 
     stats = [TeamStatLine(**_clean(r, ("goals_prevented",))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
-    events = [MatchEvent(**r) for r in fetch_all(conn, repo.EVENTS, f)]
     lineup_rows = fetch_all(conn, repo.LINEUPS, f)
     lineup_players = fetch_all(conn, repo.LINEUP_PLAYERS, f)
+    events = match_events.told(fetch_all(conn, repo.EVENTS, f), {r["provider_player_id"] for r in lineup_players if r["starter"]})
     absence_rows = fetch_all(conn, repo.ABSENCES, {
         "f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
         "current_only": fx["status_group"] in ("scheduled", "live")})
@@ -571,7 +571,8 @@ def _seasons(man: player_appearances.Man) -> list[PlayerSeason]:
     for his in groups.values():
         s, r, tells = man.season(his[0]) or player_appearances.summed(his), his[0].row, man.whole(his[0])
         rows.append(PlayerSeason(
-            competition=str(r["competition"]), season=int(r["season"]), team=r["team"], national=bool(r["national"]), starts=s.starts if tells else None,
+            competition=str(r["competition"]), competition_country=r["country"], season=int(r["season"]), team=r["team"],
+            national=bool(r["national"]), starts=s.starts if tells else None,
             yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s, tells)))
     return sorted(rows, key=lambda x: (-x.season, -(x.apps or 0)))
 
@@ -585,7 +586,8 @@ def _last_teams(window: Sequence[player_appearances.Appearance]) -> dict[str, in
 
 def _match_of(a: player_appearances.Appearance) -> PlayerMatch:
     return PlayerMatch(
-        fixture_id=a.fixture_id, kickoff_at=a.kickoff_at, competition=str(a.row["competition"]), team=a.row["team"], opponent=a.row["opponent"],
+        fixture_id=a.fixture_id, kickoff_at=a.kickoff_at, competition=str(a.row["competition"]), competition_country=a.row["country"],
+        team=a.row["team"], opponent=a.row["opponent"],
         minutes=a.minutes, rating=None if a.rating is None else round(Decimal(a.rating), 2), goals=a.figures["goals"], assists=a.figures["assists"],
         substitute=None if a.started is None else not a.started)
 

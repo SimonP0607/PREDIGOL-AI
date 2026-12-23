@@ -76,8 +76,8 @@ function ByTeam({ items, now }: { items: NewsItem[]; now?: number | undefined })
           <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
             {g.side === "general"
               ? t("match.news.byTeam.general")
-              : (g.team ?? t(`match.news.byTeam.${g.side}`))}
-            <span className="numeric ml-1.5 text-subtle-foreground">{g.items.length}</span>
+              : (g.team ?? t(`match.news.byTeam.${g.side}`))}{" "}
+            <span className="numeric ml-0.5 text-subtle-foreground">{g.items.length}</span>
           </h3>
           <ol className="relative space-y-2.5 border-l border-border pl-4">
             {g.items.map((item) => (
@@ -230,8 +230,8 @@ export function NewsView({
           );
           const title = (
             <>
-              {t(`match.news.group.${group}`)}
-              <span className="numeric ml-1.5 text-subtle-foreground">{shown.length}</span>
+              {t(`match.news.group.${group}`)}{" "}
+              <span className="numeric ml-0.5 text-subtle-foreground">{shown.length}</span>
             </>
           );
           if (folded && (group === "rumor" || group === "outdated")) {

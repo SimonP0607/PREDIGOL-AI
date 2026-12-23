@@ -55,7 +55,7 @@ las alternativas están en `docs/owner/INFRA_DECISION_2026-10-07.md`.
 | Healthchecks.io, UptimeRobot, Sentry Developer, bot de Telegram | avisos | $0 |
 | API-Football Ultra | los datos | ya se renueva sola |
 
-`SECURITY_ACTION: la rotación de la clave de API-Football está en el plan de seguridad (paquete S1.d): se hace con el dueño presente, y no a mano.`
+La clave de API-Football, como las de los demás proveedores, la cambia el dueño con `predigolctl secret set` (§8).
 Cómo se rota cada secreto: `docs/owner/SECRETS_AND_ROTATION.md`.
 
 ## 3. Instalación (≈ 1,5 horas)
@@ -494,10 +494,12 @@ tar -cz src medir.py | ssh predigol-diag measure run - medir.py 2026-12-23    la
 tar -cz src medir.py | ssh predigol-diag measure put ia525                    una carpeta que se queda una semana, para medir varias veces
 ssh predigol-diag measure start --minutes 90 ia525 medir.py                   sin esperar: contesta con el nombre de la medición
 ssh predigol-diag measure ps | out MEDICIÓN [--tail 50] | stop MEDICIÓN | rm ia525
+ssh predigol-diag measure run -m scripts.competition_tables show --league 239 un guion del paquete, el que tiene producción, sin carpeta: mira y no puede escribir
 ```
 
 * **Lo que encuentra el guion:** la base en `settings.database.psycopg_url`, con el mismo usuario de lectura; su `src/` por delante del paquete instalado; las respuestas
   guardadas del proveedor en `/app/data/raw`; los resultados anteriores en `/prev`; y los ajustes que son palabras (`on`, `shadow`, un número) como los tiene producción.
+* **Con `--lab` habla además con Claude,** mientras el laboratorio esté abierto (`predigolctl lab`, abajo).
 * **Su resultado es lo que imprime,** saneado: los últimos 15 MB como mínimo, durante una semana. Las palabras que se le pasan no llevan espacios ni comillas.
 * **No empieza otra** si ya corren tres, si hay un despliegue en marcha o si al servidor le queda poca memoria. Si falta memoria, lo primero que se para es la medición.
 * **Lo que no evita:** quien tenga la llave puede hacer consultas pesadas o retener un cerrojo de aviso de la base mientras dura su medición, y retrasar así un trabajo. No puede
@@ -522,8 +524,61 @@ ssh predigol-switch status                                                      
   y por eso no espera más que a los minutos en que un despliegue cambia los servicios: menos de un minuto.
 * **Si los servicios no quedan bien, todo vuelve solo a como estaba,** también si alguien lo para a mitad. Si se corta la conexión, el cambio sigue.
 * **El dueño recibe cada cambio en Telegram, con su motivo.** Queda escrito en `state/switches.jsonl`. De `app.env` no queda ninguna copia.
-* **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes: quien la tenga puede mover los
-  interruptores de la lista entre sus palabras, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
+* **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes y las de abajo: quien la tenga puede
+  mover los interruptores de la lista entre sus palabras, correr los guiones de la otra lista, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
+
+### Una clave de un proveedor (`predigolctl secret`, SEG-038)
+
+La cambia el dueño, nunca una sesión. Se pega en la terminal sin que se vea, se prueba con su proveedor y se pone igual que un interruptor: si los servicios no quedan bien, vuelve la de
+antes. No queda en ninguna línea de órdenes, registro ni copia.
+
+```
+ssh predigol predigolctl secret list                              las seis que hay, dónde se crea cada una y cuándo se cambió
+ssh -t predigol "predigolctl secret set FBI_APIFOOTBALL_KEY"      cambiarla: pide la nueva y tarda unos tres minutos
+```
+
+La lista está en `deploy/vps/secrets.conf`; lo propio de cada una, en `docs/owner/SECRETS_AND_ROTATION.md`.
+
+### Las cargas y las firmas (`predigolctl task`, SEG-035)
+
+Lo que una sesión escribe a mano en la base (una carga de estadios, una firma del dueño) era un `docker exec` como root dentro del worker. Ahora es una orden, con la misma
+llave que los interruptores.
+
+```
+ssh predigol-switch task list                                                              los guiones que hay y para qué es cada uno
+ssh predigol-switch "task run venue_geo link --apply --why Lo aprobó el dueño el 23-dic"   correr uno y esperar a lo que imprime
+ssh predigol-switch task status | stop | log 20 | out TAREA                                el que está corriendo, pararlo, los últimos, lo que imprimió uno
+cmd /c "ssh predigol-switch task put wd.json < wd.json"                                    un fichero para el guion, que lo ve en /task/wd.json (files, get, rm)
+```
+
+* **La lista es cerrada:** `deploy/vps/tasks.conf`. Son guiones del paquete, los que producción tiene desplegados: ninguno es de la sesión ni toca cuentas, datos de lectores,
+  contraseñas o la estructura de la base. Uno nuevo es una línea de ese fichero en el PR que lo trae.
+* **Dónde corre:** en un contenedor propio (`task`, en `docker-compose.yml`), con los permisos del worker sobre la base, un núcleo, 1,8 GB y los minutos que dice la lista. No tiene
+  más claves que la del laboratorio, y solo los guiones que la lista marca con `lab`.
+* **Una frase va entre comillas** (`--reason 'FIRMO...'`) y nada de ella se ejecuta. Un fichero solo puede ser de `/task`.
+* **Una tarea cada vez,** y ninguna mientras un despliegue cambia los servicios. Si se corta la conexión, sigue. Pararla deshace lo que no hubiera confirmado todavía en la base.
+* **El dueño recibe cada una en Telegram con su motivo y cómo acabó.** Queda escrito en `state/tasks.jsonl`.
+* **Para mirar con un guion del paquete no hace falta esto:** `ssh predigol-diag measure run -m scripts.NOMBRE`.
+
+### El laboratorio, con el código de una rama (`predigolctl lab`, SEG-037)
+
+Probar la crónica de una rama contra el modelo de verdad, antes de fusionarla, era copiar la rama dentro del worker como root, con todas las claves a su lado: dieciocho veces en dos
+días, el 16 y el 17-dic-2026. Ahora ese guion corre donde cualquier medición, sin red y sin claves, y habla con Claude por una puerta que está abierta mientras alguien lo haya dicho.
+
+```
+ssh predigol-switch "lab open --usd 3 --why Muestra de la v4 antes de fusionar"         abrirlo: hasta 3 USD y durante 24 horas (--hours, hasta 72)
+tar -cz src v4lab.py | ssh predigol-diag measure start --lab --minutes 60 - v4lab.py    medir con él; out, ps y stop, como siempre
+ssh predigol-switch lab status | close                                                  lo que lleva gastado, y cerrarlo
+```
+
+* **El guion no cambia:** llama a Claude con el código de siempre (`call_json(..., lab=True)`), con los modelos que tiene producción. `ps` y el final de la medición dicen cuántas
+  llamadas hizo y lo que costaron. No puede escribir en la base: el resultado es lo que imprime.
+* **La puerta** es el paquete de producción en otro contenedor (`lab-gate`; `fbi.ai.lab_gate`), que dura lo que la medición. Pone la clave del LAB, que el guion no ve, y apunta cada
+  llamada en `ai.usage`, con el nombre `lab-gate`. Solo deja pasar preguntas: ni búsqueda web, ni ficheros, ni direcciones, ni lotes.
+* **El dinero:** no hace una llamada que pueda pasar de lo que dice `--usd`, ni cuando el LAB ha gastado su mes. Es el mismo presupuesto del LAB de siempre.
+* **Varias a la vez,** hasta las tres mediciones de siempre, para comparar variantes: todas gastan de la misma apertura, que solo puede pasarse en lo que cuesten las llamadas que ya
+  estaban en camino. Al cerrarlo, esas terminan y se apuntan.
+* **El dueño recibe en Telegram** cuándo se abre, para qué, con qué tope, y lo gastado al cerrarlo. Queda escrito en `state/lab.jsonl`.
 
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
 
@@ -534,7 +589,7 @@ orden (los despliegues y las auditorías de GitHub), y una persona entra con su 
    gestor. No la cargues en el agente de SSH: desde ahí la usaría cualquier programa.
 2. **Tu usuario:** se sube el fichero `.pub` y, en una terminal, `predigolctl root-door user NOMBRE LLAVE.pub`. Pide en ese momento la contraseña de `sudo`.
 3. **La última red:** entra por la consola VNC del panel de Contabo con ese usuario y escribe `sudo predigolctl root-door console-ok`.
-4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
+4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores, hacen las cargas y abren el laboratorio con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
 5. **Cerrar:** `ssh` con tu usuario y `sudo predigolctl root-door close`. Sin cerrar esa ventana, abre **otra** y escribe `sudo predigolctl root-door confirm`.
 
 * **No puede dejarte fuera.** `close` no hace nada si falta algo de la lista, y dice qué. Si en 10 minutos no llega la confirmación desde una conexión nueva, o si la

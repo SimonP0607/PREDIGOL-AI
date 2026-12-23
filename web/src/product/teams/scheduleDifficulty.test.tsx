@@ -151,7 +151,7 @@ describe("UX-332: the block", () => {
     expect(out).toContain("Fuerza media de los rivales, tal como se les enfrenta");
     expect(out).toContain("Rivales valorados por encima de la media de su liga: +50 puntos.");
     expect(out).toContain(
-      "Intervalo del 95 %: 1543 a 1580 · la media de la Liga Andina (1512) queda por debajo",
+      "Intervalo del 95\u00a0%: 1543 a 1580 · la media de la Liga Andina (1512) queda por debajo",
     );
     expect(out).toContain("Como local");
     expect(out).toContain("1465");

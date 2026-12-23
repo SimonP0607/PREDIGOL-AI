@@ -76,6 +76,13 @@ def test_the_rest_is_told_when_the_packet_flags_it_and_a_side_has_four_days_or_f
     one = content(side(1.2), side(4.4), flags=["home_short_rest", "home_rest_disadvantage"])
     assert told(one) == [f"{HOME} llega con 1 día de descanso y {AWAY}, con 4."]
     assert told(one, "en") == [f"{HOME} come into the match on 1 day's rest and {AWAY} on 4."]
+    # IA-536: over two weeks since a side's last match, the sentence says what PrediGol has of its calendar and does not call it rest
+    long = content(side(3.8, 2, 3), side(32.0), flags=["home_rest_disadvantage"])
+    assert told(long)[0] == f"{HOME} llega con 4 días de descanso; el último partido de {AWAY} que PrediGol tiene es de hace 32 días."
+    assert told(long, "en")[0] == f"{HOME} come into the match on 4 days' rest; the last match of {AWAY} that PrediGol has was 32 days ago."
+    edge = content(side(3.8, 2, 3), side(14.2), flags=["home_rest_disadvantage"])
+    assert told(edge)[0] == f"{HOME} llega con 4 días de descanso y {AWAY}, con 14." and un.LONG_REST == 14
+    assert "de descanso y" not in told(content(side(3.8, 2, 3), side(15.0), flags=["home_rest_disadvantage"]))[0]
     none = content(side(0.4), side(4.4), flags=["home_short_rest", "home_rest_disadvantage"])
     assert facts(none) != [] and told(none) == [], "less than half a day after its last match: a calendar that does not read as one"
 

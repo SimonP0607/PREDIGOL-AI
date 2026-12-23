@@ -210,7 +210,9 @@ describe("the icons (lámina I09)", () => {
     expect(out).toContain("terminan en empate");
     expect(out).toContain("Dicho al revés: Atlético Cordillera no gana 44 de cada 100.");
     expect(out).toContain("No es una certeza.");
-    expect(out).toContain("Es la misma cifra de las barras (56 %, entre 48 % y 63 %)");
+    expect(out).toContain(
+      "Es la misma cifra de las barras (56\u00a0%, entre 48\u00a0% y 63\u00a0%)",
+    );
     expect(out).toContain("no añade ningún cálculo");
     expect(out).not.toContain("prob-icons-adjusted");
   });

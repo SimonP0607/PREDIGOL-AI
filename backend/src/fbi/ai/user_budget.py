@@ -91,6 +91,8 @@ class UserUsageLedger(UsageLedger):
         # and the key, a Batch's ids, an agent's run): call_json passes them to every ledger. Every call of this one is the
         # readers' narrative - real time, the production workspace, no agent - and ai.user_usage keeps its own columns.
         del purpose, workspace, key_label, batch_id, custom_id, run_id, agent
+        if self.written_elsewhere:
+            return 0
         u = usage or LlmUsage()
         with self._connect() as conn, conn.cursor(row_factory=tuple_row) as cur:
             cur.execute(

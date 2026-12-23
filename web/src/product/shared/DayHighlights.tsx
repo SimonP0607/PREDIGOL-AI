@@ -24,7 +24,7 @@ function forecastLine(h: Highlight): string | null {
       : t("home.atStake.wins", {
           team: f.outcome === "home" ? h.stake.home.name : h.stake.away.name,
         });
-  return `${pct} % ${who}`;
+  return `${pct}\u00a0% ${who}`;
 }
 
 export function DayHighlightsView({
@@ -89,9 +89,9 @@ export function DayHighlightsView({
                         <span className="text-subtle-foreground">
                           {t("home.dayHighlights.forecast")}:{" "}
                         </span>
-                        <span className="numeric font-semibold text-primary">{line}</span>
+                        <span className="numeric font-semibold text-primary">{line}</span>{" "}
                         {h.forecast?.calibrated === false ? (
-                          <span className="ml-1 font-semibold text-warning">
+                          <span className="font-semibold text-warning">
                             · {t("intelligence.calibration.uncalibrated")}
                           </span>
                         ) : null}

@@ -2731,6 +2731,15 @@ def _calendar_days(n: int) -> tuple[str, str]:
     return f"{n} {'día' if n == 1 else 'días'}", f"{n} {'day' if n == 1 else 'days'}"
 
 
+LONG_REST: Final = 14
+"""IA-536 (the item of the owner's second axis left for the third: «el descanso en amistosos de pretemporada»): from more than this many
+days since a side's last match, the sentence does not call them rest - it says how long ago the last match PrediGol HAS of that side
+was. A side that comes from its holidays, or whose warm-up matches nobody listed, has not «rested» thirty-two days as far as anybody
+knows. Read on production on 23-dic-2026: of the club friendlies since June that PrediGol had before they were played (204), one in
+four entered the calendar less than 26 hours before kick-off (50); of the league matches of the competitions it follows, 1.5 % (97 of
+6,506). How many warm-up matches are never listed nobody can count: so the sentence says what PrediGol has, and no more."""
+
+
 def _calendar_rest(p: Mapping[str, Any]) -> tuple[str, str] | None:
     team, rival, days, theirs = p.get("team"), p.get("rival"), _whole(p.get("days")), _whole(p.get("rival_days"))
     if not isinstance(team, str) or not isinstance(rival, str) or not team or not rival or days is None or theirs is None \
@@ -2740,6 +2749,9 @@ def _calendar_rest(p: Mapping[str, Any]) -> tuple[str, str] | None:
     d_en = f"{d_en}'s" if days == 1 else f"{d_en}'"  # "1 day's rest", "3 days' rest"
     if days == theirs:
         return f"Los dos equipos llegan con {d_es} de descanso.", f"Both sides come into the match on {d_en} rest."
+    if theirs > LONG_REST:  # IA-536: what PrediGol has of its calendar, never «32 días de descanso»
+        return (f"{team} llega con {d_es} de descanso; el último partido de {rival} que PrediGol tiene es de hace {theirs} días.",
+                f"{team} come into the match on {d_en} rest; the last match of {rival} that PrediGol has was {theirs} days ago.")
     return (f"{team} llega con {d_es} de descanso y {rival}, con {theirs}.",
             f"{team} come into the match on {d_en} rest and {rival} on {theirs}.")
 
@@ -9427,8 +9439,9 @@ def run_job(conn: psycopg.Connection[Any], *, at: datetime | None = None, settin
     report = RunReport("failed")
     try:
         report = run(conn, settings or AiSettings.from_env(), at=at or now(), memo=_STANDING)
-        counters.rows_inserted = sum(report.counts[k] for k in ("ok", "rejected", "invalid_output", "failed", "rechecked", "withdrawn",
-                                                                "carried", "basic", "basic_refused")) + report.counts["translations"]
+        counters.rows_inserted = sum(report.counts[k] for k in (
+            "ok", "rejected", "invalid_output", "failed", "rechecked", "withdrawn", "carried", "basic", "basic_refused", "insufficient",
+            "basic_again", "basic_withdrawn")) + report.counts["translations"]  # IA-537: every row the basic pass stores
         counters.errors.extend(["a match raised (see the log: user_narrative.match_failed)"] * report.counts["errors"])
     finally:
         notes = ", ".join(f"{k} {v}" for k, v in sorted(report.counts.items()))

@@ -21,7 +21,8 @@
 #                                         from stdin, in as many lines as it takes, and is held to the same rules
 #   schema [SCHEMA.TABLE]                 the tables that role can read, or the columns of one
 #   measure put|run|start|ps|out|stop|rm  a script of the session, with the backend's image and that same role, in a container of its own: no network, no secret, no
-#                                         disk, a limit of memory and time (bin/diag-measure, SEG-033). The folder it comes in arrives on stdin; root never opens it
+#                                         disk, a limit of memory and time (bin/diag-measure, SEG-033). The folder it comes in arrives on stdin; root never opens it.
+#                                         With --lab, and only while the LAB is open (SEG-037), it can ask Claude through a gate that has the key and the money
 #
 # Anything else is REFUSED and written to the journal as `REJECTED reason=...` (tag predigol-diag-shell, from this user); `access` says how many there were in the last
 # day. A known command with a mistake in its arguments is only a usage error (exit 64). Exit codes: 0 done, 1 the command failed, 2 refused, 64 usage.
@@ -105,6 +106,8 @@ predigol-diag-shell: what this account can ask for (everything else is refused a
   schema [SCHEMA.TABLE]            the tables that role can read, or the columns of one
   measure run [--minutes N] - FILE.py [WORD...]   a script of yours beside production, with the folder on stdin: tar -cz FILES | ssh ... measure run - FILE.py
   measure put NAME | run NAME FILE.py | start NAME FILE.py | ps | out JOB [--tail N] | stop JOB | rm NAME   the same with a folder that stays, and without waiting
+  measure run [--minutes N] -m scripts.NAME [WORD...]    a script of the package, as production has it; it can look, and write nothing
+  measure run --lab ...            the same, and it can ask Claude as the LAB (lab=True), while it is open: ssh predigol-switch "lab open --usd N --why TEXT"
       it reads the database as predigol_readonly (settings.database.psycopg_url), your src/ before the installed package, and /prev (the results before it); it prints
 EOF
 }
