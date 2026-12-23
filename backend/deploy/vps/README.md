@@ -499,6 +499,7 @@ ssh predigol-diag measure run -m scripts.competition_tables show --league 239 un
 
 * **Lo que encuentra el guion:** la base en `settings.database.psycopg_url`, con el mismo usuario de lectura; su `src/` por delante del paquete instalado; las respuestas
   guardadas del proveedor en `/app/data/raw`; los resultados anteriores en `/prev`; y los ajustes que son palabras (`on`, `shadow`, un número) como los tiene producción.
+* **Con `--lab` habla además con Claude,** mientras el laboratorio esté abierto (`predigolctl lab`, abajo).
 * **Su resultado es lo que imprime,** saneado: los últimos 15 MB como mínimo, durante una semana. Las palabras que se le pasan no llevan espacios ni comillas.
 * **No empieza otra** si ya corren tres, si hay un despliegue en marcha o si al servidor le queda poca memoria. Si falta memoria, lo primero que se para es la medición.
 * **Lo que no evita:** quien tenga la llave puede hacer consultas pesadas o retener un cerrojo de aviso de la base mientras dura su medición, y retrasar así un trabajo. No puede
@@ -547,6 +548,25 @@ cmd /c "ssh predigol-switch task put wd.json < wd.json"                         
 * **El dueño recibe cada una en Telegram con su motivo y cómo acabó.** Queda escrito en `state/tasks.jsonl`.
 * **Para mirar con un guion del paquete no hace falta esto:** `ssh predigol-diag measure run -m scripts.NOMBRE`.
 
+### El laboratorio, con el código de una rama (`predigolctl lab`, SEG-037)
+
+Probar la crónica de una rama contra el modelo de verdad, antes de fusionarla, era copiar la rama dentro del worker como root, con la clave del LAB a su lado. Ahora ese guion corre
+donde cualquier medición, sin red y sin claves, y habla con Claude por una puerta que está abierta mientras alguien lo haya dicho.
+
+```
+ssh predigol-switch "lab open --usd 3 --why Muestra de la v4 antes de fusionar"         abrirlo: hasta 3 USD y durante 24 horas (--hours, hasta 72)
+tar -cz src v4lab.py | ssh predigol-diag measure start --lab --minutes 60 - v4lab.py    medir con él; out, ps y stop, como siempre
+ssh predigol-switch lab status | close                                                  lo que lleva gastado, y cerrarlo
+```
+
+* **El guion no cambia:** llama a Claude con el código de siempre (`call_json(..., lab=True)`), con los modelos que tiene producción. `ps` y el final de la medición dicen cuántas
+  llamadas hizo y lo que costaron. No puede escribir en la base: el resultado es lo que imprime.
+* **La puerta** es el paquete de producción en otro contenedor (`lab-gate`; `fbi.ai.lab_gate`), que dura lo que la medición. Pone la clave del LAB, que el guion no ve, y apunta cada
+  llamada en `ai.usage`, con el nombre `lab-gate`. Solo deja pasar preguntas: ni búsqueda web, ni ficheros, ni direcciones, ni lotes.
+* **El dinero:** no hace una llamada que pueda pasar de lo que dice `--usd`, ni cuando el LAB ha gastado su mes. Es el mismo presupuesto del LAB de siempre.
+* **Una medición con el laboratorio cada vez.** Al cerrarlo, la llamada que esté en camino termina y se apunta.
+* **El dueño recibe en Telegram** cuándo se abre, para qué, con qué tope, y lo gastado al cerrarlo. Queda escrito en `state/lab.jsonl`.
+
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
 
 Una sola llave, sin contraseña y compartida, abre una consola de root desde cualquier sitio. Al cerrarla, root solo entra con las llaves que ejecutan una única
@@ -556,7 +576,7 @@ orden (los despliegues y las auditorías de GitHub), y una persona entra con su 
    gestor. No la cargues en el agente de SSH: desde ahí la usaría cualquier programa.
 2. **Tu usuario:** se sube el fichero `.pub` y, en una terminal, `predigolctl root-door user NOMBRE LLAVE.pub`. Pide en ese momento la contraseña de `sudo`.
 3. **La última red:** entra por la consola VNC del panel de Contabo con ese usuario y escribe `sudo predigolctl root-door console-ok`.
-4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores y hacen las cargas con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
+4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores, hacen las cargas y abren el laboratorio con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
 5. **Cerrar:** `ssh` con tu usuario y `sudo predigolctl root-door close`. Sin cerrar esa ventana, abre **otra** y escribe `sudo predigolctl root-door confirm`.
 
 * **No puede dejarte fuera.** `close` no hace nada si falta algo de la lista, y dice qué. Si en 10 minutos no llega la confirmación desde una conexión nueva, o si la

@@ -26,6 +26,7 @@ from fbi.ai.lab_gate import Door, Gate, RefusedError, understood
 from fbi.ai.pricing import token_cost
 from fbi.ai.providers.anthropic import AnthropicProvider, build_body, limit_kind
 from fbi.ai.providers.base import JsonRequest, ProviderError
+from fbi.ai.user_budget import UserUsageLedger
 
 KEY = "clave-inventada-del-laboratorio"
 MODEL = "claude-opus-5-5"
@@ -341,9 +342,9 @@ def test_a_measurement_writes_no_row_of_its_own(monkeypatch: pytest.MonkeyPatch)
     row: dict[str, Any] = {"at": datetime.now(UTC), "purpose": "other", "tier": "bulk", "provider": "anthropic", "model": MODEL, "usage": None, "cost": Decimal(0), "status": "ok"}
     hit: dict[str, Any] = {"at": datetime.now(UTC), "provider": "anthropic", "workspace": "PREDIGOL-LAB", "key_label": None, "kind": "workspace_limit", "http_status": 400}
     monkeypatch.setenv("FBI_AI_LEDGER", "gate")
-    assert usage.UsageLedger().record(**row) == 0
+    assert usage.UsageLedger().record(**row) == 0 and UserUsageLedger().record(**row) == 0
     usage.UsageLedger().record_limit_hit(**hit)
     monkeypatch.delenv("FBI_AI_LEDGER")
-    for write in (lambda: usage.UsageLedger().record(**row), lambda: usage.UsageLedger().record_limit_hit(**hit)):
+    for write in (lambda: usage.UsageLedger().record(**row), lambda: usage.UsageLedger().record_limit_hit(**hit), lambda: UserUsageLedger().record(**row)):
         with pytest.raises(AssertionError, match="it tried to write"):
             write()

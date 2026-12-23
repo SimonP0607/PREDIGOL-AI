@@ -195,6 +195,8 @@ def test_the_script_finds_claude_at_an_address_of_its_own_container(dm: ModuleTy
     class Claude(http.server.BaseHTTPRequestHandler):
         def do_POST(self) -> None:
             asked = self.rfile.read(int(self.headers["content-length"]))
+            if self.path == "/cae":  # it goes without answering
+                return
             answer = f"{self.path} {len(asked)} ".encode() + bytes(500_000)
             self.send_response(200)
             self.send_header("content-length", str(len(answer)))
@@ -207,14 +209,16 @@ def test_the_script_finds_claude_at_an_address_of_its_own_container(dm: ModuleTy
     claude = socketserver.ThreadingUnixStreamServer(str(gate / "claude.sock"), Claude)
     threading.Thread(target=claude.serve_forever, daemon=True).start()
     (tmp_path / "x.py").write_text(f"""
-import concurrent.futures, os, sys, urllib.request
-def ask(n):
-    with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:{port}/v1/messages", data=bytes(300_000 + n)), timeout=20) as answer: said = answer.read()
+import concurrent.futures, os, sys, time, urllib.request
+def ask(n, path="/v1/messages"):
+    with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:{port}" + path, data=bytes(300_000 + n)), timeout=20) as answer: said = answer.read()
     return said[:20].decode().split()[:2], len(said)
 with concurrent.futures.ThreadPoolExecutor(8) as many: print(sys.argv[1:], [one for one in many.map(ask, range(8))])
-os.unlink("{gate}/claude.sock")
-try: ask(0)
-except OSError as exc: print("nobody:", type(exc).__name__)
+for path in ("/cae", "/v1/messages"):
+    began = time.monotonic()
+    try: print("answered", ask(0, path))
+    except OSError as exc: print("nobody", "at once" if time.monotonic() - began < 10 else "late")
+    if path == "/cae": os.unlink("{gate}/claude.sock")
 """)
     start = dm.START.replace("/folder.tgz", str(tmp_path / "none.tgz")).replace("/gate", str(gate)).replace("8787", str(port))
     with open(tmp_path / "said", "w") as said:
@@ -226,9 +230,9 @@ except OSError as exc: print("nobody:", type(exc).__name__)
     claude.shutdown()
     claude.server_close()
     shutil.rmtree(gate)
-    first, second = (tmp_path / "said").read_text().splitlines()
+    first, *others = (tmp_path / "said").read_text().splitlines()
     assert first.startswith("['dos palabras', '7'] ") and first.count("'/v1/messages'") == 8 and all(f"'{300_000 + n}'" in first for n in range(8)), first
-    assert second.startswith("nobody: "), second
+    assert others == ["nobody at once"] * 2, "neither when the gate goes half way nor when it is not there does it wait"
 
 
 def test_of_the_settings_only_the_plain_words_go(dm: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

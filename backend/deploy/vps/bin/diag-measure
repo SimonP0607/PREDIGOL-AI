@@ -303,7 +303,6 @@ def collect(job: str, state: dict[str, Any]) -> None:
     code = int(state.get("ExitCode", 1))
     write_note(job, {**note_of(job), "ended": str(state.get("FinishedAt", ""))[:19] + "Z", "code": code, "why": why.get(code, ""), "lab": spent_by(job)})
     docker("rm", "--force", PREFIX + job)
-    close_gate(job)
     (FOLDERS / f"{job}.tgz").unlink(missing_ok=True)  # the folder that came with the question
     say(f"measure: ended job={job} code={code} {why.get(code, '')}".rstrip())
 
@@ -347,7 +346,7 @@ def tidy() -> None:
             collect(job, state)
 
     for folder in GATES.iterdir():
-        if folder.name not in running:  # whoever was starting it died half way
+        if folder.name not in running:  # its measurement ended, or whoever was starting it died half way
             close_gate(folder.name)
 
     def older(path: Path, seconds: float) -> bool:

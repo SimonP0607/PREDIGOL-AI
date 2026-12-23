@@ -372,6 +372,10 @@ class UsageLedger:
     def __init__(self, connect: Connect = ledger_connection) -> None:
         self._connect = connect
 
+    @property
+    def written_elsewhere(self) -> bool:
+        return self._connect is ledger_connection and written_by_the_gate()
+
     def record(self, *, at: datetime, purpose: Purpose, tier: str, provider: str, model: str,
                usage: LlmUsage | None, cost: Decimal, status: str, prompt_version: str | None = None,
                fixture_id: int | None = None, latency_ms: int | None = None, error: str | None = None,
@@ -381,7 +385,7 @@ class UsageLedger:
         """One call, priced. ``workspace`` and ``key_label`` are NAMES (never a key): they say whose money it was - the
         LAB's or production's - and a search has none (it is Exa's). A result of a Batch carries its ``batch_id`` and
         ``custom_id``: the database refuses to record the same result twice. Returns the row's id (0 where the gate writes it)."""
-        if self._connect is ledger_connection and written_by_the_gate():
+        if self.written_elsewhere:
             return 0
         u = usage or LlmUsage()
         with self._connect() as conn, conn.cursor(row_factory=tuple_row) as cur:
@@ -404,7 +408,7 @@ class UsageLedger:
                          http_status: int, request_id: str | None = None, purpose: str | None = None) -> None:
         """The provider said a spend limit is spent (``ai.limit_hits``, append-only): the budget treats the workspace as
         exhausted for a while and asks again later, once - never in a loop."""
-        if self._connect is ledger_connection and written_by_the_gate():
+        if self.written_elsewhere:
             return
         kind = kind if kind in ("workspace_limit", "tier_cap") else "workspace_limit"
         with self._connect() as conn, conn.cursor(row_factory=tuple_row) as cur:
