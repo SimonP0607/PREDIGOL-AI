@@ -96,7 +96,12 @@
       "lumbar": "Lesión lumbar",
       "finger": "Lesión en un dedo de la mano",
       "toe": "Lesión en un dedo del pie",
-      "ribs": "Lesión en las costillas"
+      "ribs": "Lesión en las costillas",
+      "eye": "Lesión en un ojo",
+      "tooth": "Lesión dental",
+      "disciplinary": "Motivos disciplinarios",
+      "doping": "Suspensión por dopaje",
+      "contract": "Cláusula de su contrato"
     },
     "part": {
       "ankle": "tobillo",
@@ -127,7 +132,13 @@
       "face": "cara",
       "abdominal": "abdomen",
       "adductor": "aductor",
-      "gluteal": "glúteo"
+      "gluteal": "glúteo",
+      "collarbone": "clavícula",
+      "nose": "nariz",
+      "fibula": "peroné",
+      "tibia": "tibia",
+      "jaw": "mandíbula",
+      "pelvis": "pelvis"
     },
     "at": {
       "ankle": "el tobillo",
@@ -158,7 +169,13 @@
       "face": "la cara",
       "abdominal": "el abdomen",
       "adductor": "el aductor",
-      "gluteal": "el glúteo"
+      "gluteal": "el glúteo",
+      "collarbone": "la clavícula",
+      "nose": "la nariz",
+      "fibula": "el peroné",
+      "tibia": "la tibia",
+      "jaw": "la mandíbula",
+      "pelvis": "la pelvis"
     },
     "shape": {
       "injury": "Lesión de {parts}",

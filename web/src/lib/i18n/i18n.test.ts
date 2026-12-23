@@ -26,6 +26,7 @@ import "@/product/news/storyText";
 import "@/product/news/frontText";
 import "@/product/news/itemText";
 import "@/product/match/marketsV3Text";
+import "@/product/match/needs/needsText";
 import "@/live/pipelineText";
 import "@/product/competitions/text";
 import "@/product/match/stats/matchvizText";

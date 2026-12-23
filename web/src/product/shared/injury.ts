@@ -45,6 +45,14 @@ const PARTS: Record<string, BodyPart> = {
   adductor: "adductor",
   gluteal: "gluteal",
   "lower back": "lowerBack",
+  collarbone: "collarbone",
+  nose: "nose",
+  fibula: "fibula",
+  calfbone: "fibula",
+  shinbone: "tibia",
+  jawbone: "jaw",
+  jaw: "jaw",
+  pelvis: "pelvis",
 };
 export type BodyPart =
   | "ankle"
@@ -75,7 +83,13 @@ export type BodyPart =
   | "face"
   | "abdominal"
   | "adductor"
-  | "gluteal";
+  | "gluteal"
+  | "collarbone"
+  | "nose"
+  | "fibula"
+  | "tibia"
+  | "jaw"
+  | "pelvis";
 
 /** The provider's whole phrases → our key. */
 const WORDS: Record<string, string> = {
@@ -101,6 +115,8 @@ const WORDS: Record<string, string> = {
   "toe injury": "toe",
   "rib injury": "ribs",
   "ribs injury": "ribs",
+  "eye injury": "eye",
+  "tooth injury": "tooth",
   "acl knee injury": "acl",
   "lcl knee injury": "lcl",
   "mcl knee injury": "mcl",
@@ -128,6 +144,9 @@ const WORDS: Record<string, string> = {
   suspended: "suspended",
   suspension: "suspended",
   "personal reasons": "personal",
+  "disciplinary reasons": "disciplinary",
+  doping: "doping",
+  "escape clause": "contract",
   "coach's decision": "coach",
   fitness: "fitness",
   "lack of fitness": "fitness",

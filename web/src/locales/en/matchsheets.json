@@ -96,7 +96,12 @@
       "lumbar": "Lower back injury",
       "finger": "Finger injury",
       "toe": "Toe injury",
-      "ribs": "Rib injury"
+      "ribs": "Rib injury",
+      "eye": "Eye injury",
+      "tooth": "Tooth injury",
+      "disciplinary": "Disciplinary reasons",
+      "doping": "Doping suspension",
+      "contract": "Contract clause"
     },
     "part": {
       "ankle": "ankle",
@@ -127,7 +132,13 @@
       "face": "face",
       "abdominal": "abdominal",
       "adductor": "adductor",
-      "gluteal": "gluteal"
+      "gluteal": "gluteal",
+      "collarbone": "collarbone",
+      "nose": "nose",
+      "fibula": "fibula",
+      "tibia": "shinbone",
+      "jaw": "jaw",
+      "pelvis": "pelvis"
     },
     "at": {
       "ankle": "ankle",
@@ -158,7 +169,13 @@
       "face": "face",
       "abdominal": "abdominal",
       "adductor": "adductor",
-      "gluteal": "gluteal"
+      "gluteal": "gluteal",
+      "collarbone": "collarbone",
+      "nose": "nose",
+      "fibula": "fibula",
+      "tibia": "shinbone",
+      "jaw": "jaw",
+      "pelvis": "pelvis"
     },
     "shape": {
       "injury": "{parts} injury",

@@ -5,7 +5,7 @@ import { setLocale } from "@/lib/i18n";
 import es from "@/locales/es/matchsheets.json";
 import { currentAbsence, injuryHistory, injuryLabel, readInjury } from "./injury";
 
-/** The reasons the provider wrote for the squads read in production on 21-dic, and the ones of 23-dic written in another way (UX-410). */
+/** Every reason the provider wrote for the squads read in production on 21-dic and for the 452 matches read on 23-dic (UX-410, UX-411). */
 const SEEN = [
   "ACL Knee Injury",
   "Abdominal Strain",
@@ -95,10 +95,22 @@ const SEEN = [
   "Yellow Card",
   "Yellow Cards",
   "injured",
+  "Broken calfbone",
+  "Broken Collarbone",
+  "Broken Fibula",
+  "Broken jawbone",
+  "Broken Nose",
+  "Broken Shinbone",
   "Broken Toe",
+  "Disciplinary Reasons",
+  "Doping",
+  "Escape Clause",
+  "Eye Injury",
   "Knee Injury - ACL",
   "Operation",
+  "Pelvis Injury",
   "Surgery",
+  "Tooth Injury",
 ];
 
 describe("the provider's reason, said in the reader's words", () => {
@@ -136,6 +148,23 @@ describe("the provider's reason, said in the reader's words", () => {
     expect(injuryLabel("Knee Injury")).toBe("Knee injury");
     expect(injuryLabel("Sprained ankle")).toBe("Sprained ankle");
     setLocale("es");
+  });
+
+  test("the bones, and what is no injury at all (UX-411)", () => {
+    setLocale("es");
+    expect(injuryLabel("Broken Collarbone")).toBe("Fractura en la clavícula");
+    expect(injuryLabel("Broken Nose")).toBe("Fractura en la nariz");
+    expect(injuryLabel("Broken Fibula")).toBe("Fractura en el peroné");
+    expect(injuryLabel("Broken calfbone")).toBe("Fractura en el peroné");
+    expect(injuryLabel("Broken Shinbone")).toBe("Fractura en la tibia");
+    expect(injuryLabel("Broken jawbone")).toBe("Fractura en la mandíbula");
+    expect(injuryLabel("Pelvis Injury")).toBe("Lesión de pelvis");
+    expect(injuryLabel("Eye injury")).toBe("Lesión en un ojo");
+    expect(injuryLabel("Tooth Injury")).toBe("Lesión dental");
+    expect(injuryLabel("Operation")).toBe("Operación");
+    expect(injuryLabel("Disciplinary Reasons")).toBe("Motivos disciplinarios");
+    expect(injuryLabel("Doping")).toBe("Suspensión por dopaje");
+    expect(injuryLabel("Escape Clause")).toBe("Cláusula de su contrato");
   });
 
   test("the ligament after the part or before it is the same injury (UX-410)", () => {
