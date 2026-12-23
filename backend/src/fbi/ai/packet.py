@@ -31,8 +31,8 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
+from fbi.ai import as_ended, match_stakes, match_stakes_store, minutes_facts
 from fbi.ai import context as ctx
-from fbi.ai import match_stakes, match_stakes_store, minutes_facts
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.calendar import local_day
 from fbi.ai.evidence import STALE_AFTER
@@ -122,6 +122,9 @@ CORE_KEYS: tuple[tuple[str, str, Decimal], ...] = (
 )
 MODELS = ("dixon_coles", "poisson", "elo_ologit")
 FORM_N = 6
+PAST_N = 10
+"""IA-529: the past matches read of each side: the form counts the first ``FORM_N`` and ``fbi.ai.as_ended`` the ones the dossier does
+(``fbi.intel.dossier.N``)."""
 STATS_N = 10
 PRICE_LOOKBACK = timedelta(hours=36)
 P = 3
@@ -335,7 +338,8 @@ SELECT (cs.id = %(season)s) AS now, f.round, f.home_team_id, f.away_team_id, f.k
 ``ctx.whole_calendar``) and who plays whom in it (IA-348, ``ctx.own_group``). A cancelled match is no part of a calendar."""
 
 PAST_SQL = """
-SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, r.reg_goals_home, r.reg_goals_away, c.name AS competition
+SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, r.reg_goals_home, r.reg_goals_away, r.goals_home, r.goals_away,
+       c.name AS competition
   FROM core.fixtures f
   JOIN core.fixture_results r ON r.fixture_id = f.id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
@@ -778,12 +782,12 @@ class PacketBuilder:
             content["scenarios"] = block
             sources.append({"block": "scenarios", "derived_from": ["standings", "phase"], "as_of": _ts(at),
                             "version": scenarios.VERSION})
-        content["form"] = {}
+        content["form"], past = {}, {}
         for side, team in (("home", home), ("away", away)):
-            past = _rows(conn, PAST_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": FORM_N})
+            past[side] = _rows(conn, PAST_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": PAST_N})
             content["form"][side] = ctx.form(team, [ctx.PastMatch(r["kickoff_at"], r["home_team_id"], r["away_team_id"],
                                                                    int(r["reg_goals_home"]), int(r["reg_goals_away"]))
-                                                     for r in past])
+                                                     for r in past[side][:FORM_N]])
         if not content["form"]["home"].get("n") and not content["form"]["away"].get("n"):
             missing.append("form")
         else:
@@ -822,6 +826,11 @@ class PacketBuilder:
         except psycopg.Error as exc:
             content["dossier"] = {"version": DOSSIER_VERSION, "error": type(exc).__name__}
             missing.append("dossier")
+        ended = as_ended.block({"home": home, "away": away}, {side: as_ended.played(rows) for side, rows in past.items()}, form_n=FORM_N,
+                               dossier=content["dossier"])
+        if ended is not None:  # IA-529: the figures a reader is told of a side whose matches went to extra time
+            content["as_ended"] = ended
+            sources.append({"block": "as_ended", "table": "core.fixture_results", "as_of": _ts(at), "version": as_ended.VERSION})
         content["stats"] = {}
         for side, team in (("home", home), ("away", away)):
             s = _row(conn, TEAM_STATS_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": STATS_N}) or {}

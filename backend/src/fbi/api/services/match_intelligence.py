@@ -38,6 +38,7 @@ from typing import Any, Final, cast, get_args
 
 import structlog
 
+from fbi.ai import as_ended
 from fbi.api.contracts.intelligence.base import (
     Freshness,
     ItemList,
@@ -323,11 +324,10 @@ def stakes(content: Mapping[str, Any], fx: Mapping[str, Any], known_at: datetime
 
 
 def form(content: Mapping[str, Any], fx: Mapping[str, Any], known_at: datetime) -> list[SideForm]:
-    """Each side's last results from the packet's ``form`` block, as the structured reading tells them. Pure."""
-    block = _obj(content.get("form"))
+    """Each side's last results from the packet's ``form`` block, as the structured reading tells them: as they ended (IA-529). Pure."""
     out: list[SideForm] = []
     for side in SIDES:
-        f = _obj(block.get(side))
+        f = as_ended.form_of(content, side)
         n, sequence = _int(f.get("n")), str(f.get("sequence") or "")
         if not n or n < 1 or not sequence or set(sequence) - set("WDL"):
             continue

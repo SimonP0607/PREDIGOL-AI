@@ -42,6 +42,7 @@ from typing import Any, Final, Literal
 import structlog
 from pydantic import ValidationError
 
+from fbi.ai import as_ended
 from fbi.ai import context as ctx
 from fbi.ai.context import PLACE_CODES
 from fbi.api.contracts.forecast import ForecastMarket
@@ -471,17 +472,16 @@ def _marked(listed: Sequence[Mapping[str, Any]], marks: Mapping[int, Sequence[st
 
 
 def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> None:
-    form = _obj(content.get("form"))
     teams = _obj(_obj(content.get("dossier")).get("teams"))
     for side in SIDES:
         team = _team(content, side)
-        f = _obj(form.get(side))
+        f = as_ended.form_of(content, side)  # IA-529: as they ended, extra time and all, like the record and the runs below
         n = _int(f.get("n"))
         if n and f.get("sequence"):
             r.add("data", "form", f"packet:form.{side}", side=side, team=team, sequence=str(f["sequence"])[-6:], n=n,
                   ppg=_num(f.get("ppg")), goals_for=_num(f.get("gf_pg")), goals_against=_num(f.get("ga_pg")))
         d = _obj(teams.get(side))
-        venue = _obj(d.get(side))
+        venue = as_ended.venue_of(content, side)
         vn = _int(venue.get("n"))
         if vn:
             r.add("data", "venue_record", f"packet:dossier.teams.{side}", side=side, team=team, n=vn,
@@ -495,7 +495,7 @@ def data(r: Reading, content: Mapping[str, Any], marks: Marks | None = None) -> 
                 and with_xg >= XG_MIN_MATCHES and 2 * with_xg >= with_stats:
             r.add("data", "xg", f"packet:dossier.teams.{side}", side=side, team=team, xg_for=xg_for,
                   xg_against=xg_against, n=with_xg)
-        streaks = _obj(d.get("streaks"))
+        streaks = as_ended.streaks_of(content, side)
         if (unbeaten := _int(streaks.get("unbeaten")) or 0) >= STREAK_MIN:
             r.add("data", "streak_unbeaten", f"packet:dossier.teams.{side}", side=side, team=team, n=unbeaten)
         elif (winless := _int(streaks.get("winless")) or 0) >= STREAK_MIN:
@@ -677,14 +677,15 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "table_record", "match_stakes", "form", "schedule", "calendar_notes", "h2h", "absences", "lineups", "market",
-                        "quality")
+                        "table_record", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h", "absences", "lineups",
+                        "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
 (``fbi.api.services.story.secured_facts``), IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``), IA-515 ``table_games``
 (``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``), IA-520
-``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``)."""
+``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``).
+IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
@@ -771,12 +772,12 @@ def glances(conn: Conn, fixture_ids: list[int], *, at: datetime | None = None) -
 
 
 LEG_SQL = """
-SELECT w.i - 1 AS leg, w.id AS fixture_id, p.fixture, p.stakes, p.absences, p.dossier
+SELECT w.i - 1 AS leg, w.id AS fixture_id, p.fixture, p.stakes, p.absences, p.as_ended, p.dossier
   FROM unnest(%(ids)s::bigint[], %(ats)s::timestamptz[]) WITH ORDINALITY AS w(id, at, i)
   JOIN core.fixtures f ON f.id = w.id
   CROSS JOIN LATERAL (
     SELECT p.content->'fixture' AS fixture, p.content->'stakes' AS stakes, p.content->'absences' AS absences,
-           jsonb_build_object('teams', p.content->'dossier'->'teams') AS dossier
+           p.content->'as_ended' AS as_ended, jsonb_build_object('teams', p.content->'dossier'->'teams') AS dossier
       FROM ai.match_packets p
      WHERE p.fixture_id = w.id AND p.as_of <= LEAST(w.at, f.kickoff_at)
      ORDER BY p.as_of DESC, p.id DESC
@@ -853,7 +854,7 @@ def leg_reasons(conn: Conn, legs: Sequence[tuple[Any, ...]], *, at: datetime | N
     default = at or now()
     ids = [int(leg[0]) for leg in legs]
     ats = [leg[3] if len(leg) > 3 and leg[3] is not None else default for leg in legs]
-    packets = {int(r["leg"]): {k: r[k] for k in ("fixture", "stakes", "absences", "dossier") if r.get(k) is not None}
+    packets = {int(r["leg"]): {k: r[k] for k in ("fixture", "stakes", "absences", "as_ended", "dossier") if r.get(k) is not None}
                for r in fetch_all(conn, LEG_SQL, {"ids": ids, "ats": ats})}
     marks: dict[int, Marks] = {}
     if absence_marks_mode() == "on":

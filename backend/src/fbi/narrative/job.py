@@ -291,8 +291,9 @@ GLOSSARY: Final[dict[str, str]] = {
     "h2h": "the head-to-head in 90 minutes: [n] meetings, [home_wins] wins of [home], [draws] draws, [away_wins] wins of "
            "[away]",
     "result": "one of the team's last results, [when] it was played ([order] 1 is the LATEST match, 5 the OLDEST): against [opponent] "
-              "[venue home|away] in [competition], [goals_for] goals for the team and [goals_against] against after 90 minutes, "
-              "[outcome W win, D draw, L loss]",
+              "[venue home|away] in [competition], [goals_for] goals for the team and [goals_against] against when it ended, "
+              "[outcome W win, D draw, L loss]. [decided_es] / [decided_en], only of a match that 90 minutes did not settle, say how it "
+              "was settled: ALWAYS tell it with the score, in those words",
     "absence": "a player of the team who is not available: [player], [status out|doubtful], the provider's [reason] (may be "
                "absent) and its [kind injury|suspension|illness|fitness|other]; [key] true when he is a regular starter or a "
                "main contributor",
@@ -301,7 +302,8 @@ GLOSSARY: Final[dict[str, str]] = {
                    "means [away] won it, NOT that it was won away) and [played_at] whose ground it was played at ([home_was]: where "
                    "[home] played it): say «en casa» / «como visitante» / at home / away only as [played_at] gives it, and nothing of the "
                    "ground when it is not known. NAME the team that won it ([won_by]): never «el local», «el visitante», «the hosts», "
-                   "«the visitors» of a past meeting - today's visitor may have been at home then. Write its score as "
+                   "«the visitors» of a past meeting - today's visitor may have been at home then. [decided_es] / [decided_en], only of a "
+                   "meeting that 90 minutes did not settle: ALWAYS tell it with the score, in those words. Write its score as "
                    "[score_that_day] gives it, the goals of the side that hosted it first, or after the name of the team that won "
                    "(«X ganó 2-1»): «terminó 1-2 en el campo de X» of a match X won 2-1 reads as X's defeat",
 }
@@ -770,7 +772,9 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
         return {} if by_rules is None or (by_rules.words is not None and by_rules.words.title) else {"kind": "knockout"}
     if f.code == "result":
         order = p.get("order")
-        return {"when": RESULT_WHEN[order - 1]} if isinstance(order, int) and 1 <= order <= len(RESULT_WHEN) else {}
+        settled = settled_said(p)
+        return ({"when": RESULT_WHEN[order - 1]} if isinstance(order, int) and 1 <= order <= len(RESULT_WHEN) else {}) | (
+            {"decided_es": settled[0], "decided_en": settled[1]} if settled is not None else {})
     if f.code == "h2h_meeting":
         at = {"home": home, "away": away}.get(str(p.get("home_was")))
         out = {"played_at": f"the ground of {at}" if at else "not known",
@@ -778,6 +782,8 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
         gh, ga = p.get("goals_home"), p.get("goals_away")
         if at and isinstance(gh, int) and isinstance(ga, int):
             out["score_that_day"] = f"{home} {gh}-{ga} {away}" if at == home else f"{away} {ga}-{gh} {home}"
+        if (settled := settled_said(p, home, away)) is not None:  # IA-529
+            out["decided_es"], out["decided_en"] = settled
         return out
     if f.code == "venue_record" and p.get("side") in ("home", "away"):
         return {"where": "at home" if p["side"] == "home" else "away"}
@@ -6330,11 +6336,12 @@ SCORE_PAIRS: Final = (("goals_for", "goals_against"), ("goals_home", "goals_away
 ``goals_away``) and the first leg of a tie (``home_goals``, ``away_goals``)."""
 
 
-def _scores_cited(cited: Sequence[Fact]) -> set[tuple[int, int]]:
-    """IA-380: the scores of the matches a sentence cites, each both ways round."""
+def _scores_cited(cited: Sequence[Fact], *, shootouts: bool = False) -> set[tuple[int, int]]:
+    """IA-380: the scores of the matches a sentence cites, each both ways round. ``shootouts`` (IA-529): the penalties of a cited result's
+    shoot-out too - in a sentence that speaks of one (``SHOOTOUT``), never as the score of the match."""
     out: set[tuple[int, int]] = set()
     for f in cited:
-        for a, b in SCORE_PAIRS:
+        for a, b in (*SCORE_PAIRS, *SHOOTOUT_PAIRS) if shootouts else SCORE_PAIRS:
             x, y = f.params.get(a), f.params.get(b)
             if isinstance(x, int) and isinstance(y, int) and not isinstance(x, bool) and not isinstance(y, bool):
                 out |= {(x, y), (y, x)}
@@ -6345,7 +6352,7 @@ def _score_pair_problem(whole: str, cited: Sequence[Fact], news: Sequence[str] =
     """IA-380: a score (``SCORELINE``) of a sentence that cites at least one match must be one of the scores of the matches it cites
     (``_scores_cited``), whichever side's goals come first; who won it and at whose ground are judged by IA-336 and IA-342. A score a cited
     news item writes in its own words is that item's to tell (``news``: its claims, folded)."""
-    known = _scores_cited(cited)
+    known = _scores_cited(cited, shootouts=any(rx.search(whole) is not None for rx in SHOOTOUT.values()))
     if not known:
         return None
     for m in SCORELINE.finditer(whole):
@@ -6378,6 +6385,120 @@ def _extra_time_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | N
     if m is None or not played or any(f.params.get("after_extra_time") for f in played):
         return None
     return f"tells an extra time that no match it cites is known to have gone to ({m.group(0)!r})"
+
+
+# ── IA-529: the last results as they ended ─────────────────────────────────────────────────────────────────────────────
+
+AS_THEY_ENDED: Final = "IA-529"
+"""IA-529: a past match is told as it ENDED, and one that went to penalties says who won them. Until then the facts gave the score after 90
+minutes: in the 45 days to 23-dic-2026, 372 of 2,530 readers' chronicles had a match that they did not settle among a side's last five; 383 of
+the model's sentences told one, and four of them spoke of penalties. «Su último resultado fue un empate 1-1 como visitante ante el Antequera en
+la Copa del Rey» of the match in which Villarreal went out, 4-2 on penalties; «empató 2-2 como visitante con el Sestao River en la Copa del
+Rey» of the one Espanyol lost 4-3 in extra time.
+
+The facts now give the final score (``fbi.api.services.story.recent_results``, ``meeting_facts``) and, of a match 90 minutes did not settle, how it
+was settled, in the words to tell it with (``settled_said``). ``_shootout_problem`` refuses the three ways of telling a shoot-out wrong: one that
+no match cited is known to have had, the wrong side as its winner, and the match told without it."""
+SHOOTOUT_PAIRS: Final = (("shootout_for", "shootout_against"), ("shootout_home", "shootout_away"))
+SHOOTOUT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:en|por|desde|tras|a|mediante|hasta) (?:los |la (?:tanda|definicion) (?:de |por |desde )(?:los )?)?(?:penaltis|penales)\b"
+                     r"|\btandas?\b"),
+    "en": re.compile(r"\b(?:on|via|after|in|by|to|from) (?:the |a )?(?:penalties|penalty kicks|spot[- ]kicks)\b|\bshoot-?outs?\b"),
+}
+"""A penalty shoot-out in a folded sentence, and not a penalty of the match («marcó de penalti», «falló un penalti»)."""
+SHOOTOUT_WON: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:gano|ganaron|ganar|ganando|vencio|vencieron|vencer|paso|pasaron|avanzo|avanzaron|supero|superaron|superar|se impuso"
+                     r"|se impusieron|imponerse|se clasifico|se clasificaron|elimino|eliminaron|eliminar|se llevo|victoria|triunfo)\b"),
+    "en": re.compile(r"\b(?:won|wins?|winning|went through|go through|advanced|progressed|prevailed|beat|beating|qualified|knocked out|edged"
+                     r"|victory|triumph)\b"),
+}
+SHOOTOUT_LOST: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:perdio|perdieron|perder|perdiendo|cayo|cayeron|caer|cayendo|derrota|se despidio|se despidieron|fuera"
+                     r"|(?<!lo )(?<!la )(?<!los )(?<!las )eliminad[oa]s?)\b"),
+    "en": re.compile(r"\b(?:lost|loses?|losing|went out|going out|(?:was|were|been|being) (?:knocked out|eliminated|beaten)|eliminated|beaten|fell"
+                     r"|defeat|loss)\b"),
+}
+SHOOTOUT_TOOK_OUT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:l[oae]s? (?:elimino|supero|vencio|dejo fuera|derroto)|(?:eliminad|superad|vencid|derrotad)[oa]s? por)\b"),
+    "en": re.compile(r"\b(?:(?:knocked|put) (?:it|them) out|(?:beat|eliminated) (?:it|them)|(?:beaten|eliminated|knocked out)(?: on penalties)? by)\b"),
+}
+"""«El Antequera lo eliminó en los penaltis», «eliminado por el Antequera»: the side the sentence is about is the one that lost it."""
+NAME_AFTER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\s+(?:(?:el|la|los|las)\s+)?"),
+    "en": re.compile(r"(?:\s+on penalties)?\s+by\s+(?:the\s+)?"),
+}
+"""«lo ganó el Betis», "won by Betis": the name written after the verb is the winner's; «ganó al Betis», "beat Betis", the other one's."""
+
+
+def settled_said(p: Mapping[str, Any], home: str | None = None, away: str | None = None) -> tuple[str, str] | None:
+    """IA-529: how a past match that 90 minutes did not settle was settled, in the words the chronicle tells it with - (es, en), or None. Of a
+    result, from its side's point of view; of a meeting (``home``, ``away``: today's sides), with the name of the side that won it."""
+    late, won = p.get("after_extra_time") is True, p.get("shootout")
+    said: tuple[str, str] | None = None
+    if won in ("won", "lost"):
+        kicks = f"{p.get('shootout_for')}-{p.get('shootout_against')}"
+        said = f"{'ganó' if won == 'won' else 'cayó'} en los penaltis ({kicks})", f"{won} on penalties ({kicks})"
+    elif won in ("home", "away") and home and away:
+        a, b = (p.get("shootout_home"), p.get("shootout_away"))[:: 1 if won == "home" else -1]
+        who = home if won == "home" else away
+        said = f"lo ganó {who} en los penaltis ({a}-{b})", f"{who} won it on penalties ({a}-{b})"
+    if said is None:
+        return ("tras la prórroga", "after extra time") if late else None
+    return (f"tras la prórroga, y {said[0]}", f"after extra time, and {said[1]}") if late else (f"y {said[0]}", f"and {said[1]}")
+
+
+def _shootout_winner(whole: str, lang: str, at: re.Match[str], names: Mapping[Any, str], own: Any, raw: str | None, played_in: Any) -> Any:
+    """IA-529: which of the two (the keys of ``names``) the sentence tells as the winner of the shoot-out at ``at``, or None when nobody can be sure.
+    ``own``: the side a sentence that names nobody is about, or None."""
+    first, second = tuple(names)
+    lo, hi = _clause(whole, lang, at.start())
+    marks = _name_marks(whole, names, raw=raw, competitions=[str(played_in)] if played_in else [])
+    verbs = [(m, kind) for kind, rx in (("out", SHOOTOUT_TOOK_OUT), ("won", SHOOTOUT_WON), ("lost", SHOOTOUT_LOST))
+             for m in rx[lang].finditer(whole, lo, max(hi, at.end()))]
+    if not verbs:
+        return None
+    # the verb nearest to the shoot-out; the longer reading of the same words first («lo eliminó» before «eliminó»)
+    verb, kind = min(verbs, key=lambda v: (min(abs(at.start() - v[0].end()), abs(v[0].start() - at.end())), -len(v[0].group(0))))
+    if kind == "out":
+        return None if own is None else second if own == first else first
+    after = next((key for pos, _, key in marks if pos >= verb.end() and NAME_AFTER[lang].fullmatch(whole[verb.end():pos]) is not None), None)
+    side = after if kind == "won" and after is not None else _told_of(whole, lang, marks, lo, verb.start(), verb.end()) or own
+    if side not in names:
+        return None
+    return side if kind == "won" else second if side == first else first
+
+
+def _shootout_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInput, raw: str | None = None) -> str | None:
+    """IA-529 (``AS_THEY_ENDED``): a past match's shoot-out told as it was not. ``whole`` is folded. The one that would settle TODAY's match is the
+    code's to tell and cites no past match."""
+    played = [f for f in cited if f.code in PAST_MATCHES]
+    if not played:
+        return None
+    had = [f for f in played if f.params.get("shootout") is not None]
+    m = SHOOTOUT[lang].search(whole)
+    if m is not None and not had:
+        return f"tells a penalty shoot-out that no match it cites is known to have had ({m.group(0)!r})"
+    if m is None:
+        for f in had:
+            scores = _scores_cited([f])
+            told = next((s for s in SCORELINE.finditer(whole) if (int(s.group(1)), int(s.group(2))) in scores), None)
+            if told is not None or len(played) == 1:
+                es, en = settled_said(f.params, inp.home, inp.away) or ("", "")
+                return (f"tells a match that was settled on penalties without saying so ({told.group(0) if told else ''!r}): "
+                        f"«{es if lang == 'es' else en}»")
+        return None
+    if len(had) != 1:
+        return None
+    p = had[0].params
+    if had[0].code == "result":
+        names: dict[Any, str] = {"own": str(p.get("team")), "other": str(p.get("opponent"))}
+        winner, own = "own" if p["shootout"] == "won" else "other", "own"
+    else:
+        names, winner, own = {"home": inp.home, "away": inp.away}, str(p["shootout"]), None
+    told_as = _shootout_winner(whole, lang, m, names, own, raw, p.get("competition"))
+    if told_as is not None and told_as != winner:
+        return f"tells the wrong winner of a shoot-out: {names[winner]} won it"
+    return None
 
 
 # ── IA-381: the meetings told as they are ──────────────────────────────────────────────────────────────────────────────
@@ -7598,6 +7719,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-380
     if not cited_news and (why := _extra_time_problem(fold(text), lang, cited)) is not None:
         return why  # IA-527
+    if not cited_news and (why := _shootout_problem(fold(text), lang, cited, inp, text)) is not None:
+        return why  # IA-529
     if not cited_news and (why := _total_meetings_problem(fold(text), lang)) is not None:
         return why  # IA-381
     if (why := _latest_meeting_problem(fold(text), lang, refs, cited)) is not None:

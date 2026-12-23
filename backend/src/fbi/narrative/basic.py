@@ -188,10 +188,17 @@ def _latest(facts: Sequence[Fact]) -> Pair | None:
     if not isinstance(gf, int) or not isinstance(ga, int) or outcome is None or not p.get("opponent") or venue not in ("home", "away"):
         return None
     if (gf > ga, gf == ga, gf < ga) != (p["outcome"] == "W", p["outcome"] == "D", p["outcome"] == "L"):
-        return None  # a score and an outcome that do not agree (extra time, a provider's quirk): not told
+        return None  # a score and an outcome that do not agree (a provider's quirk): not told
     where = ("en casa", "at home") if venue == "home" else ("como visitante", "away")
-    return (f"Su último partido fue {outcome[0]} {gf}-{ga} {where[0]} ante {p['opponent']}.",
-            f"Its latest match was a {gf}-{ga} {outcome[1]} {where[1]} against {p['opponent']}.", [f.ref])
+    late = p.get("after_extra_time") is True
+    if p.get("shootout") in ("won", "lost"):  # IA-529: who won the shoot-out, with the match
+        won, kicks = p["shootout"] == "won", f"{p.get('shootout_for')}-{p.get('shootout_against')}"
+        return (f"Su último partido, {gf}-{ga} {where[0]} ante {p['opponent']}{' tras la prórroga' if late else ''}, lo "
+                f"{'ganó' if won else 'perdió'} en los penaltis ({kicks}).",
+                f"Its latest match, {gf}-{ga} {where[1]} against {p['opponent']}{' after extra time' if late else ''}, was "
+                f"{'won' if won else 'lost'} on penalties ({kicks}).", [f.ref])
+    return (f"Su último partido fue {outcome[0]} {gf}-{ga} {where[0]} ante {p['opponent']}{', tras la prórroga' if late else ''}.",
+            f"Its latest match was a {gf}-{ga} {outcome[1]} {where[1]} against {p['opponent']}{', after extra time' if late else ''}.", [f.ref])
 
 
 def _venue(team: str, side: str, facts: Sequence[Fact]) -> Pair | None:
@@ -275,7 +282,7 @@ def _meeting(inp: job.NarrativeInput, facts: Sequence[Fact], *, alone: bool = Fa
     """The latest meeting, with the side that hosted it first: who won it and where, or a draw. ``alone`` (IA-351): no sentence of the
     head-to-head stands before it - «El más reciente» would be the most recent of nothing, so it is «Su último enfrentamiento»."""
     f = next((x for x in facts if x.code == "h2h_meeting" and x.ref.endswith(".1")), None)
-    if f is None or f.params.get("after_extra_time"):
+    if f is None:
         return None
     p = f.params
     gh, ga, months, was = p.get("goals_home"), p.get("goals_away"), p.get("months_ago"), p.get("home_was")
@@ -287,12 +294,19 @@ def _meeting(inp: job.NarrativeInput, facts: Sequence[Fact], *, alone: bool = Fa
     when_es, when_en = (f"hace {months} meses", f"{months} months ago") if months != 1 else ("hace 1 mes", "1 month ago")
     at_es, at_en = (f" en el campo de {host}", f" at the ground of {host}") if host else ("", "")
     it_es, it_en = ("Su último enfrentamiento", "Their latest meeting") if alone else ("El más reciente", "The latest")
+    late_es, late_en = (" tras la prórroga", " after extra time") if p.get("after_extra_time") is True else ("", "")  # IA-529
+    if p.get("shootout") in SIDES:
+        by, kicks = {"home": inp.home, "away": inp.away}[p["shootout"]], [p.get("shootout_home"), p.get("shootout_away")]
+        a, b = kicks if p["shootout"] == "home" else kicks[::-1]
+        score = f"{ga}-{gh}" if was == "away" else f"{gh}-{ga}"  # the goals of its host first (IA-342)
+        return (f"{it_es}, {when_es}{at_es}, terminó {score}{late_es} y lo ganó {by} en los penaltis ({a}-{b}).",
+                f"{it_en}, {when_en}{at_en}, ended {score}{late_en} and {by} won it on penalties ({a}-{b}).", [f.ref])
     if gh == ga:
-        return (f"{it_es}, {when_es}{at_es}, terminó en empate {gh}-{ga}.",
-                f"{it_en}, {when_en}{at_en}, ended in a {gh}-{ga} draw.", [f.ref])
+        return (f"{it_es}, {when_es}{at_es}, terminó en empate {gh}-{ga}{late_es}.",
+                f"{it_en}, {when_en}{at_en}, ended in a {gh}-{ga} draw{late_en}.", [f.ref])
     winner = inp.home if gh > ga else inp.away
-    return (f"{it_es}, {when_es}{at_es}, lo ganó {winner} {max(gh, ga)}-{min(gh, ga)}.",
-            f"{it_en}, {when_en}{at_en}, was won {max(gh, ga)}-{min(gh, ga)} by {winner}.", [f.ref])
+    return (f"{it_es}, {when_es}{at_es}, lo ganó {winner} {max(gh, ga)}-{min(gh, ga)}{late_es}.",
+            f"{it_en}, {when_en}{at_en}, was won {max(gh, ga)}-{min(gh, ga)} by {winner}{late_en}.", [f.ref])
 
 
 def written(inp: job.NarrativeInput) -> dict[str, list[Pair]]:
