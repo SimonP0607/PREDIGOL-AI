@@ -118,6 +118,7 @@ from fbi.api.services.news import TITLE_MIN, reads_as_spanish
 from fbi.api.services.story import Fact
 from fbi.competitions import round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation
+from fbi.competitions.stages import match_day_of
 
 log = structlog.get_logger(__name__)
 
@@ -2582,11 +2583,46 @@ _CALENDAR_SPANS: Final[dict[int, tuple[str, str]]] = {7: ("una semana", "a week"
 """IA-520: the spans of ``calendar_busy`` in words: three matches from one Saturday to the next are «en una semana» however their
 days are counted."""
 CALENDAR_CAP: Final = 3
-"""IA-520: the most sentences of the calendar a chronicle carries. With more to tell, the ones kept are, in this order, a side's
-next match in another competition, the rest of the two sides, the matches of the week and the runs at home or away
-(``_CALENDAR_KEPT``); they are written in the story's order."""
-_CALENDAR_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_REST_CODE, story_service.CALENDAR_BUSY_CODE,
-                         story_service.CALENDAR_RUN_CODE)
+"""IA-520: the most sentences of the calendar the lead of a chronicle carries when it has no paragraph for each side (the paragraph
+chronicle, ``fbi.narrative.v4``). With more to tell, the ones kept are, in this order, a side's next match in another competition,
+the rest of the two sides, what a side's line-ups say of a short rest, the formation of its last match, the matches of the week
+and the runs at home or away (``_CALENDAR_KEPT``); they are written in the story's order."""
+_CALENDAR_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_REST_CODE, story_service.CALENDAR_ROTATION_CODE,
+                         story_service.FORMATION_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_RUN_CODE)
+SIDES_BY_CODE: Final = "IA-521"
+"""IA-521 (23-dic-2026, the owner's second axis, 5.2: «rendimiento frente a equipos de características similares», «posibles rotaciones,
+sin afirmarlas como confirmadas», «cambios de entrenador o planteamiento», «importancia relativa de cada competición»): WHAT IS OF ONE
+SIDE IS TOLD IN THAT SIDE'S PARAGRAPH. IA-520 wrote every sentence of the calendar at the end of the lead; with what this adds - what
+a side has done against the clubs that are today where its rival is in the table, what its own line-ups say of a short rest, the
+formation of its last match sheet, the round of its next match - a lead would carry what belongs to one side six sentences after
+the table. In a chronicle with a paragraph for each side (the readers' and the basic one: ``sides_apart``), the lead keeps what is
+of the MATCH - the rest of the two sides - and each side's paragraph ends with its own (``side_told``), ``SIDE_CAP`` at most:
+
+  «Ante los equipos que hoy ocupan los 6 primeros puestos, como Huddersfield, Blackpool ha sumado 4 puntos en 6 partidos: 1
+   victoria, 1 empate y 4 derrotas.»
+  «Es el tercer partido de Leyton Orient en una semana.»
+  «Leyton Orient juega con 4 días de descanso: en los últimos seis meses, las 15 veces que tuvo 4 días o menos repitió de media 4,8
+   de los 11 titulares del partido anterior; con más descanso, 8,0.»
+  «En su último partido con formación registrada, Sunderland salió con un 3-4-2-1; en 7 de los 8 anteriores usó el 4-2-3-1.»
+  «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League, octavos de final).»
+
+Matches and how they ended, never «se le dan bien». What a side's line-ups did after a short rest is a regularity of its history,
+told as that: no sentence says it will rotate. A formation is what the provider's match sheet says, never why it changed. The round
+of the next match is what its competition's rules call it (``_next_round``): the reader sees what comes three days later, and nobody
+ranks one competition over another (the written rule: ``docs/owner/IA_504_SEGUNDO_EJE_QUE_SE_JUEGA.md``, step 9).
+
+A chronicle with no paragraph for each side (the paragraph chronicle, ``fbi.narrative.v4``) keeps the calendar in its lead, as
+IA-520 wrote it, and is not told the record against a third of the table."""
+SIDE_CAP: Final = 3
+"""IA-521: the most sentences the code adds to a side's paragraph. With more to tell, the ones kept are, in this order, its next match,
+what its line-ups say of a short rest, what it has done against the clubs of its rival's third of the table, its matches of the
+week, the formation of its last match and its run (``_SIDE_KEPT``)."""
+_SIDE_CODES: Final = (story_service.RECORD_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE,
+                      story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
+"""IA-521: what is of one side, in the order it is written in that side's paragraph."""
+_SIDE_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.RECORD_CODE,
+                     story_service.CALENDAR_BUSY_CODE, story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE)
+_ARTICLE: Final = re.compile(r"^(?:el|la|los|las|the) ", re.IGNORECASE)
 
 
 def _calendar_days(n: int) -> tuple[str, str]:
@@ -2606,23 +2642,119 @@ def _calendar_rest(p: Mapping[str, Any]) -> tuple[str, str] | None:
             f"{team} come into the match on {d_en} rest and {rival} on {theirs}.")
 
 
+def _next_round(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-521: what the round of a side's next match is called, without its article («octavos de final», «jornada 7»): by its
+    competition's rules when they name it (``round_words.told``: a league's «Final» that is its promotion play-off), by the match day
+    its label ends with, by the label when it is a round's name (``round_named``); None when nobody can call it by a name - a tie of
+    a league whose rules do not name it, or of a competition of a kind nobody knows."""
+    label, league, season = p.get("round"), _whole(p.get("league")), _whole(p.get("season"))
+    if not isinstance(label, str) or not label.strip():
+        return None
+    # a competition nobody knows the kind of is read as a league: its «Final» may be a play-off for promotion, and is not named
+    kind = "cup" if p.get("type") not in (None, "domestic_league") else "league"
+    if league is not None and season is not None:
+        told = round_words.told(league, season, label, kind=kind)
+        if told is not None:
+            return None if told.words is None else (_ARTICLE.sub("", told.words.es), _ARTICLE.sub("", told.words.en))
+    elif kind == "league" and round_words.is_tie(label):
+        return None
+    day = match_day_of(label)
+    if day is not None:
+        return f"jornada {day}", f"matchday {day}"
+    named = round_named(label)
+    return None if named is None else (_ARTICLE.sub("", named[1]), _ARTICLE.sub("", named[2]))
+
+
 def _calendar_next(p: Mapping[str, Any]) -> tuple[str, str] | None:
     team, days, competition, home, opponent = p.get("team"), _whole(p.get("days")), p.get("competition"), p.get("home"), p.get("opponent")
     if not isinstance(team, str) or not team or days is None or days < 1 or not isinstance(competition, str) or not competition \
             or not isinstance(home, bool):
         return None
     d_es, d_en = _calendar_days(days)
+    stage = _next_round(p)
+    of_es, of_en = (competition, competition) if stage is None else (f"{competition}, {stage[0]}", f"{competition}, {stage[1]}")
     if isinstance(opponent, str) and opponent:
-        return (f"{team} vuelve a jugar {d_es} después, como {'local' if home else 'visitante'} ante {opponent} ({competition}).",
-                f"{team} play again {d_en} later, {'at home' if home else 'away'} to {opponent} ({competition}).")
-    return f"{team} vuelve a jugar {d_es} después ({competition}).", f"{team} play again {d_en} later ({competition})."
+        return (f"{team} vuelve a jugar {d_es} después, como {'local' if home else 'visitante'} ante {opponent} ({of_es}).",
+                f"{team} play again {d_en} later, {'at home' if home else 'away'} to {opponent} ({of_en}).")
+    return f"{team} vuelve a jugar {d_es} después ({of_es}).", f"{team} play again {d_en} later ({of_en})."
 
 
-def _calendar_busy(facts: Sequence[story_service.Fact]) -> list[tuple[str, str, list[str]]]:
-    """«Es el tercer partido de Blackpool en una semana.» - one sentence for the two sides when both are on the same count."""
+def _one_decimal(x: Any) -> tuple[str, str] | None:
+    if not isinstance(x, (int, float)) or isinstance(x, bool):
+        return None
+    return f"{x:.1f}".replace(".", ","), f"{x:.1f}"
+
+
+def _calendar_rotation(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-521: what a side's own line-ups say of a short rest - a regularity of its history, never a line-up announced."""
+    team, days, short = p.get("team"), _whole(p.get("days")), _whole(p.get("short"))
+    kept, longer = _one_decimal(p.get("repeated_short")), _one_decimal(p.get("repeated_longer"))
+    if not isinstance(team, str) or not team or days is None or days < 1 or short is None or short < story_service.ROTATION_PAIRS \
+            or kept is None or longer is None:
+        return None
+    d_es, d_en = _calendar_days(days)
+    d_en = f"{d_en}'s" if days == 1 else f"{d_en}'"
+    return (f"{team} juega con {d_es} de descanso: en los últimos seis meses, las {short} veces que tuvo 4 días o menos repitió de media "
+            f"{kept[0]} de los 11 titulares del partido anterior; con más descanso, {longer[0]}.",
+            f"{team} play on {d_en} rest: in the last six months, the {short} times they had 4 days or fewer they kept {kept[1]} of the "
+            f"previous match's 11 starters on average; with more rest, {longer[1]}.")
+
+
+def _formation(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-521: the formation of a side's last match sheet against the one it uses most - what the sheets say, never why. The count is
+    of the sheets BEFORE the last one («en 7 de los 8 anteriores»): the last one, with another formation, is not one of them."""
+    team, last, main, count, n = p.get("team"), p.get("last"), p.get("main"), _whole(p.get("main_count")), _whole(p.get("n"))
+    if not isinstance(team, str) or not team or not isinstance(last, str) or not isinstance(main, str) or not last or not main \
+            or last == main or count is None or n is None or not 0 < count < n:
+        return None
+    before = n - 1
+    of_es, of_en = (f"en los {before} anteriores", f"in the {before} before it") if count == before else \
+        (f"en {count} de los {before} anteriores", f"in {count} of the {before} before it")
+    return (f"En su último partido con formación registrada, {team} salió con un {last}; {of_es} usó el {main}.",
+            f"In their last match with a recorded formation, {team} lined up in a {last}; {of_en} they used a {main}.")
+
+
+_RECORD_PARTS: Final = (("wins", "victoria", "victorias", "win", "wins"), ("draws", "empate", "empates", "draw", "draws"),
+                        ("losses", "derrota", "derrotas", "defeat", "defeats"))
+
+
+def _record(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-521: what a side has done against the clubs that are today where its rival is in the table - matches and how they ended:
+
+      «Ante los equipos que hoy ocupan los 6 primeros puestos, como Huddersfield, Blackpool ha sumado 4 puntos en 6 partidos: 1
+       victoria, 1 empate y 4 derrotas.»
+      «Ante los otros equipos que hoy ocupan los 8 últimos puestos, como Dundee, St Mirren ha sumado…»  (the side is one of them)
+      «Ante los equipos que hoy van del 7.º al 14.º puesto, como…»"""
+    team, rival, third = p.get("team"), p.get("rival"), p.get("third")
+    first, last, played, points = (_whole(p.get(k)) for k in ("first", "last", "played", "points"))
+    counts = {k: _whole(p.get(k)) for k, *_ in _RECORD_PARTS}
+    if not isinstance(team, str) or not isinstance(rival, str) or not team or not rival or first is None or last is None \
+            or played is None or points is None or any(c is None for c in counts.values()) or played < story_service.RECORD_MIN \
+            or sum(c for c in counts.values() if c is not None) != played or third not in story_service.RECORD_THIRDS:
+        return None
+    size = last - first + 1
+    others_es, others_en = ("otros ", "other ") if p.get("own") is True else ("", "")
+    if third == "top":
+        where_es, where_en = f"hoy ocupan los {size} primeros puestos", f"now in the top {size} places"
+    elif third == "bottom":
+        where_es, where_en = f"hoy ocupan los {size} últimos puestos", f"now in the bottom {size} places"
+    else:
+        where_es, where_en = f"hoy van del {first}.º al {last}.º puesto", f"now between {ordinal_en(first)} and {ordinal_en(last)} place"
+    parts_es = [f"{n} {one if n == 1 else many}" for k, one, many, _, _ in _RECORD_PARTS if (n := counts[k])]
+    parts_en = [f"{n} {one if n == 1 else many}" for k, _, _, one, many in _RECORD_PARTS if (n := counts[k])]
+    pts_es, pts_en = _points(points)
+    return (f"Ante los {others_es}equipos que {where_es}, como {rival}, {team} ha sumado {pts_es} en {played} partidos: "
+            f"{_joined(parts_es, 'y')}.",
+            f"Against the {others_en}sides {where_en}, such as {rival}, {team} have taken {pts_en} from {played} matches: "
+            f"{_joined(parts_en, 'and')}.")
+
+
+def _calendar_busy(facts: Sequence[story_service.Fact], *, apart: bool = False) -> list[tuple[str, str, list[str]]]:
+    """«Es el tercer partido de Blackpool en una semana.» - one sentence for the two sides when both are on the same count, unless each
+    is told in its own paragraph (``apart``)."""
     read = [(f, _CALENDAR_NTH.get(_whole(f.params.get("nth")) or 0), _CALENDAR_SPANS.get(_whole(f.params.get("days")) or 0)) for f in facts]
     told = [(f, nth, span) for f, nth, span in read if nth is not None and span is not None and isinstance(f.params.get("team"), str)]
-    if len(told) == 2 and told[0][1:] == told[1][1:]:
+    if not apart and len(told) == 2 and told[0][1:] == told[1][1:]:
         (f, nth, span), (g, _, _) = told
         return [(f"Es el {nth[0]} partido de los dos equipos en {span[0]}.", f"It is the {nth[1]} match in {span[1]} for both sides.",
                  [f.ref, g.ref])]
@@ -2630,13 +2762,14 @@ def _calendar_busy(facts: Sequence[story_service.Fact]) -> list[tuple[str, str, 
              [f.ref]) for f, nth, span in told]
 
 
-def _calendar_run(facts: Sequence[story_service.Fact]) -> list[tuple[str, str, list[str]]]:
+def _calendar_run(facts: Sequence[story_service.Fact], *, apart: bool = False) -> list[tuple[str, str, list[str]]]:
     """«Es el tercer partido seguido de Dover como visitante.» - one sentence for the home side's run at home and the away side's
-    away: «…de Folkestone Invicta como local y de Dover como visitante», «…y el cuarto de Dover como visitante»."""
+    away: «…de Folkestone Invicta como local y de Dover como visitante», «…y el cuarto de Dover como visitante» -, unless each is
+    told in its own paragraph (``apart``)."""
     told = [(f, nth) for f in facts if (nth := _CALENDAR_NTH.get(_whole(f.params.get("nth")) or 0)) is not None
             and isinstance(f.params.get("team"), str) and isinstance(f.params.get("home"), bool)]
     words = {True: ("local", "home"), False: ("visitante", "away")}
-    if len(told) == 2 and told[0][0].params["home"] is not told[1][0].params["home"]:
+    if not apart and len(told) == 2 and told[0][0].params["home"] is not told[1][0].params["home"]:
         (f, nth), (g, other) = told
         (f_es, f_en), (g_es, g_en) = words[f.params["home"]], words[g.params["home"]]
         # «el tercero de …»: «tercer» is the form before its noun only
@@ -2649,30 +2782,61 @@ def _calendar_run(facts: Sequence[story_service.Fact]) -> list[tuple[str, str, l
             for f, nth in told]
 
 
-def calendar_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
-    """IA-520: the sentences of the calendar, as the code writes them - {lang: the sentences}: the rest of the two sides, each side's
-    matches of the week, its run at home or away and its next match (``story.CALENDAR_CODES``), ``CALENDAR_CAP`` at most. Nothing for
-    a version whose model tells the table itself."""
+def _calendar_written(facts: Sequence[Fact], *, apart: bool = False) -> dict[str, list[tuple[str, str, list[str]]]]:
+    """Every sentence the facts of the calendar and of the formation give - {the fact's code: (Spanish, English, references)}."""
+    by: dict[str, list[Fact]] = {code: [f for f in facts if f.code == code]
+                                 for code in (*story_service.CALENDAR_CODES, story_service.FORMATION_CODE, story_service.RECORD_CODE)}
+
+    def each(code: str, words: Callable[[Mapping[str, Any]], tuple[str, str] | None], most: int | None = None) -> list[tuple[str, str, list[str]]]:
+        return [(*text, [f.ref]) for f in by[code][:most] if (text := words(f.params)) is not None]
+
+    return {story_service.CALENDAR_REST_CODE: each(story_service.CALENDAR_REST_CODE, _calendar_rest, 1),
+            story_service.CALENDAR_BUSY_CODE: _calendar_busy(by[story_service.CALENDAR_BUSY_CODE], apart=apart),
+            story_service.CALENDAR_ROTATION_CODE: each(story_service.CALENDAR_ROTATION_CODE, _calendar_rotation),
+            story_service.FORMATION_CODE: each(story_service.FORMATION_CODE, _formation),
+            story_service.CALENDAR_RUN_CODE: _calendar_run(by[story_service.CALENDAR_RUN_CODE], apart=apart),
+            story_service.CALENDAR_NEXT_CODE: each(story_service.CALENDAR_NEXT_CODE, _calendar_next),
+            story_service.RECORD_CODE: each(story_service.RECORD_CODE, _record)}
+
+
+def _kept(written: Mapping[str, Sequence[tuple[str, str, list[str]]]], order: Sequence[str], kept: Sequence[str], cap: int
+          ) -> dict[str, list[dict[str, Any]]]:
+    """The first ``cap`` sentences by the order of ``kept``, written in the order of ``order``."""
     out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
-    if not inp.table_by_code:
-        return out
-    by: dict[str, list[story_service.Fact]] = {code: [f for f in inp.facts if f.code == code] for code in story_service.CALENDAR_CODES}
-    written: dict[str, list[tuple[str, str, list[str]]]] = {
-        story_service.CALENDAR_REST_CODE: [(*text, [f.ref]) for f in by[story_service.CALENDAR_REST_CODE][:1]
-                                           if (text := _calendar_rest(f.params)) is not None],
-        story_service.CALENDAR_BUSY_CODE: _calendar_busy(by[story_service.CALENDAR_BUSY_CODE]),
-        story_service.CALENDAR_RUN_CODE: _calendar_run(by[story_service.CALENDAR_RUN_CODE]),
-        story_service.CALENDAR_NEXT_CODE: [(*text, [f.ref]) for f in by[story_service.CALENDAR_NEXT_CODE]
-                                           if (text := _calendar_next(f.params)) is not None]}
-    room = CALENDAR_CAP
-    kept: dict[str, int] = {}
-    for code in _CALENDAR_KEPT:
-        kept[code] = min(room, len(written[code]))
-        room -= kept[code]
-    for code in story_service.CALENDAR_CODES:
-        for es, en, refs in written[code][:kept[code]]:
+    room, share = cap, {}
+    for code in kept:
+        share[code] = min(room, len(written.get(code, ())))
+        room -= share[code]
+    for code in order:
+        for es, en, refs in list(written.get(code, ()))[:share.get(code, 0)]:
             out["es"].append({"text": es, "refs": refs, "by": BY_CODE})
             out["en"].append({"text": en, "refs": refs, "by": BY_CODE})
+    return out
+
+
+def calendar_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str, list[dict[str, Any]]]:
+    """IA-520: the sentences of the calendar the code writes in the lead - {lang: the sentences}. ``sides_apart`` (IA-521): the chronicle
+    has a paragraph for each side, which carries what is of that side (``side_told``), and the lead keeps what is of the match: the
+    rest of the two sides. Without it, every one of them (``story.CALENDAR_CODES`` and the formation), ``CALENDAR_CAP`` at most.
+    Nothing for a version whose model tells the table itself."""
+    if not inp.table_by_code:
+        return {"es": [], "en": []}
+    written = _calendar_written(inp.facts)
+    if sides_apart:
+        return _kept(written, (story_service.CALENDAR_REST_CODE,), (story_service.CALENDAR_REST_CODE,), 1)
+    order = (story_service.CALENDAR_REST_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE,
+             story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
+    return _kept(written, order, _CALENDAR_KEPT, CALENDAR_CAP)
+
+
+def side_told(inp: NarrativeInput) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """IA-521: what the code writes at the end of each side's paragraph - {side: {lang: the sentences}}: its matches of the week, what
+    its line-ups say of a short rest, the formation of its last match, its run at home or away and its next match, ``SIDE_CAP`` at
+    most. Nothing for a version whose model tells the table itself."""
+    out: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for side in ("home", "away"):
+        mine = [f for f in inp.facts if f.params.get("side") == side and f.code in _SIDE_CODES] if inp.table_by_code else []
+        out[side] = _kept(_calendar_written(mine, apart=True), _SIDE_CODES, _SIDE_KEPT, SIDE_CAP)
     return out
 
 
@@ -3136,14 +3300,15 @@ def divisions_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
                     f"{inp.home} plays in the {en_h} tier and {inp.away} in the {en_a}")
 
 
-def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
+def code_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
     last match of the stage (IA-372) or the matches each has left in its run-in (IA-515), which of them is already through to the next
     phase (IA-376), what its last match must give a side to go through whatever the others do (IA-389), what the match decides for each
     side, proved (IA-517), what the match would change in the table (IA-354), two sides on either side of a line (IA-484) or that
     share one (IA-519) or that have not played the same matches (IA-515), what each side's calendar says of the match (IA-520), the
     divisions of the sides of a cup tie (IA-505), what a tie decides and what a draw does (IA-504, IA-505), what each result of a second
-    leg is worth (IA-339) and what a level aggregate leads to (IA-505)."""
+    leg is worth (IA-339) and what a level aggregate leads to (IA-505). ``sides_apart`` (IA-521): the chronicle has a paragraph for
+    each side, where what is of one side is written (``side_told``); the lead keeps what is of the match."""
     out = table_told(inp)
     last = last_told(inp) or left_told(inp)  # IA-515: or, in the run-in, the matches each side has left
     if last is not None:
@@ -3170,7 +3335,7 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     if played is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(played[lang]))
-    calendar = calendar_told(inp)  # IA-520: each side's rest, its next match, its matches of the week and its run at home or away
+    calendar = calendar_told(inp, sides_apart=sides_apart)  # IA-520: the rest of the two sides; without a paragraph for each, all of it
     for lang in ("es", "en"):
         out[lang].extend(calendar[lang])
     for told in (divisions_told(inp), decides_told(inp), tie_told(inp), level_told(inp)):
@@ -7713,10 +7878,24 @@ ExtraCheck = Callable[[SentenceOut, str, str, NarrativeInput], str | None]
 """IA-268: a check a later prompt adds to ``check_sentence`` (sentence, language, section, input) - never one it takes away."""
 
 
+SIDE_SECTIONS: Final = ("home", "away")
+"""IA-521: the paragraphs of a chronicle that are of one side."""
+
+
+def sides_apart(inp: NarrativeInput, sections: Sequence[str]) -> bool:
+    """IA-521: whether a chronicle of these paragraphs has one for each side - where what is of one side is written (``side_told``).
+    Both sides or neither: with one paragraph missing the lead tells the calendar whole, as a chronicle without them does."""
+    return all(side in sections and side in inp.sections for side in SIDE_SECTIONS)
+
+
 def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTIONS, extra: ExtraCheck | None = None) -> Verdict:
     """Every check of the module's docstring. The narrative stands only when nothing is refused; each translation on its own.
     ``sections`` and ``extra`` (IA-268) are the paragraph plan of a later prompt and its own added checks; v3 passes neither."""
     problems: list[Problem] = []
+    apart = sides_apart(inp, sections)
+    own = code_told(inp, sides_apart=apart)  # IA-351, IA-339: each side's place in the table and what each result of a second leg is
+    # worth, written by the code at the end of the lead; IA-521: and what is of one side, at the end of that side's paragraph
+    theirs = side_told(inp) if apart else {}
     for lang in ("es", "en"):
         body = getattr(out, lang)
         before: list[SentenceOut] = []  # IA-434: what the reader reads before each paragraph, in order (the code's sentences end the lead)
@@ -7744,9 +7923,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
                 if why is not None:
                     problems.append(Problem(f"{where}[{i}]", s.text, why))
             before.extend(sentences)
-            if section == sections[0]:
-                before.extend(SentenceOut.model_construct(text=str(x.get("text", "")), refs=list(x.get("refs") or []))
-                              for x in code_told(inp)[lang])
+            ends = own[lang] if section == sections[0] else theirs.get(section, {}).get(lang, [])  # IA-521: a side's paragraph too
+            before.extend(SentenceOut.model_construct(text=str(x.get("text", "")), refs=list(x.get("refs") or [])) for x in ends)
     for section in sections:
         es: list[SentenceOut] = getattr(out.es, section)
         en: list[SentenceOut] = getattr(out.en, section)
@@ -7781,15 +7959,16 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
         content["sources"] = [{"name": name} for name in sources_of(content["es"], inp)]
         if inp.edition is not None:
             content["edition"] = inp.edition
-        own = code_told(inp)  # IA-351, IA-339: each side's place in the table and what each result of a second leg is worth,
-        for lang in ("es", "en"):  # written by the code at the end of the lead
-            if not own[lang]:
-                continue
-            lead = next((sec for sec in content[lang] if sec["key"] == sections[0]), None)
-            if lead is None:  # IA-340: a lead left with no sentence of the model keeps the code's own (``_without_emptied``)
-                lead = {"key": sections[0], "sentences": []}
-                content[lang].insert(0, lead)
-            lead["sentences"].extend(dict(x) for x in own[lang])
+        for lang in ("es", "en"):
+            if own[lang]:
+                lead = next((sec for sec in content[lang] if sec["key"] == sections[0]), None)
+                if lead is None:  # IA-340: a lead left with no sentence of the model keeps the code's own (``_without_emptied``)
+                    lead = {"key": sections[0], "sentences": []}
+                    content[lang].insert(0, lead)
+                lead["sentences"].extend(dict(x) for x in own[lang])
+            for sec in content[lang]:  # IA-521: what is of one side ends that side's paragraph - never a paragraph of the code alone
+                if sec["key"] in theirs and sec["sentences"]:
+                    sec["sentences"].extend(dict(x) for x in theirs[sec["key"]][lang])
     return Verdict(content, problems, translations, dropped)
 
 
@@ -8205,7 +8384,8 @@ def _without_emptied(out: Any, inp: NarrativeInput, refused: Verdict, *, section
     told = [s for s in sections if s in inp.sections]
     total = sum(len(getattr(out.es, s)) for s in told)
     emptied = [s for s in told if len(drop.get(s, ())) >= max(len(getattr(out.es, s)), len(getattr(out.en, s)))]
-    may_go = may_go | ({sections[0]} if code_told(inp)["es"] else frozenset())  # IA-432: a lead the code writes in (v3 and v4)
+    may_go = may_go | ({sections[0]} if code_told(inp, sides_apart=sides_apart(inp, sections))["es"] else frozenset())  # IA-432: a lead the
+    # code writes in (v3 and v4)
     if (not emptied or not set(emptied) <= may_go or len(emptied) == len(told)
             or sum(len(v) for k, v in drop.items() if k in told) * SALVAGE_SHARE > total):
         return refused
