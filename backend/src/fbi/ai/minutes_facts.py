@@ -1,4 +1,4 @@
-"""The minutes of the usual starters and the probable rotation of a side, said as calculated context facts (plan RP-4.3, second tranche, ``minutes-facts-v1``).
+"""The minutes of the usual starters and the probable rotation of a side, said as calculated context facts (plan RP-4.3, second tranche, ``minutes-facts-v2``).
 
 They ride on the switch of the first tranche (``FBI_CALENDAR_FACTS``, ``fbi.ai.calendar_facts``): nothing new to turn on and no new scheduler hook. Both are
 PRIVATE and enter no probability: their effect is unproven (the registry of factors holds them as descriptive, RP-4.5).
@@ -15,6 +15,16 @@ WHAT IS SAID, for a side, from the line-ups and the player statistics PrediGol h
 
 A side with nothing to say produces no fact: the absence is counted by the caller and never filled in. Only matches with ``status_group = 'finished'`` that
 kicked off before the moment asked are read, so the numbers are those of the moment (no leak). 0 requests.
+
+A SHEET FILED ON THE WRONG SIDE (IA-523, ``minutes-facts-v2``). The provider sometimes files the two line-up sheets of a match, and its player statistics,
+under the other team: on 23-dic-2026, 11 of the 16,608 finished matches of 185 days with line-ups (ten of the EFL Trophy, one of Ireland's Premier
+Division). Read as filed, such a match gives the team the eleven of its rival, so it "repeats" no starter from the match before nor into the match after:
+two pairs of the rotation history counted as nought. Two sides the chronicle was about to be told of (Wycombe, Mansfield Town) had such a match among theirs.
+``straightened`` reads the match from the other sheet when the team's own matches say whose it is: of the eleven filed under the team, ``REVERSED_OWN`` or
+fewer started one of its ``WITNESSES`` matches before or after, and ``REVERSED_THEIRS`` or more of those filed under its rival did. In the 11 matches the
+team's own sheet shared NO starter with them. A real change of the whole eleven shares few with both sheets and is left alone; so is a match with fewer
+than two full line-ups around it. Every witness is a match of the same history, finished before the moment asked: nothing later is read. It is this
+module's own reading until the corrections of ``sides-v2`` (Plan PM) are stored for every reader of a line-up; then it reads those.
 """
 
 from __future__ import annotations
@@ -22,7 +32,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Any, Final
@@ -30,9 +40,9 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
-VERSION: Final = "minutes-facts-v1"
+VERSION: Final = "minutes-facts-v2"
 TABLES: Final = ("core.fixtures", "core.fixture_lineup_players", "core.fixture_player_stats")
-SOURCE_NAME: Final = "PrediGol · alineaciones y minutos registrados (minutes-facts-v1)"
+SOURCE_NAME: Final = "PrediGol · alineaciones y minutos registrados (minutes-facts-v2)"
 FULL_LINEUP: Final = 11
 RECENT_MATCHES: Final = 5
 MIN_LINEUPS: Final = 3
@@ -45,21 +55,28 @@ MIN_PAIRS: Final = 3
 DROP: Final = 1.5
 """How many starters fewer of the previous match the team repeats, on average, after a short rest for the history to count as a rotation pattern."""
 MAX_CLAIM: Final = 560
+WITNESSES: Final = 3
+"""IA-523: how many of the team's matches before a match, and how many after it, say whose line-up sheet it is (``straightened``)."""
+REVERSED_OWN: Final = 2
+REVERSED_THEIRS: Final = 6
+"""IA-523: a sheet is the rival's when at most ``REVERSED_OWN`` of its eleven started one of those matches and at least ``REVERSED_THEIRS`` of the eleven
+filed under the rival did (measured: 0 and 6 to 11 in the 11 matches found)."""
 RULE: Final = ("Minutos de los titulares habituales en los 14 días anteriores y rotación probable según el historial propio del equipo: hechos y "
                "regularidades calculados, no una alineación anunciada ni un juicio sobre el estado físico.")
 
 APPEARANCES_SQL: Final = """
-SELECT f.id AS fixture_id, f.kickoff_at, lp.provider_player_id AS player, bool_or(lp.is_starter) AS starter, max(ps.minutes) AS minutes
+SELECT f.id AS fixture_id, f.kickoff_at, lp.provider_player_id AS player, bool_or(lp.is_starter) AS starter, max(ps.minutes) AS minutes,
+       (lp.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END) AS own
   FROM core.fixtures f
   JOIN core.fixture_lineup_players lp ON lp.fixture_id = f.id
-   AND lp.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END
   LEFT JOIN core.fixture_player_stats ps ON ps.fixture_id = lp.fixture_id AND ps.team_side = lp.team_side
    AND ps.provider_player_id = lp.provider_player_id
  WHERE (f.home_team_id = %(team)s OR f.away_team_id = %(team)s) AND f.status_group = 'finished'
    AND f.kickoff_at < %(before)s AND f.kickoff_at >= %(since)s
- GROUP BY f.id, f.kickoff_at, lp.provider_player_id
+ GROUP BY f.id, f.kickoff_at, lp.team_side, lp.provider_player_id
  ORDER BY f.kickoff_at, f.id
 """
+"""Both sheets of every match of the team: ``own`` says which rows the provider filed under the team (IA-523, ``straightened``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +88,11 @@ class Game:
     starters: frozenset[int]
     minutes: Mapping[int, int]
     """The minutes of each player with a statistics row; a player with no row is absent (unknown, not zero)."""
+    theirs: frozenset[int] = frozenset()
+    """IA-523: the starters the provider filed under the OTHER team of the match (what a sheet on the wrong side is told by)."""
+    their_minutes: Mapping[int, int] = field(default_factory=dict)
+    swapped: bool = False
+    """IA-523: the sheet filed under the team was its rival's, and the match is read from the other one (``straightened``)."""
 
     @property
     def full(self) -> bool:
@@ -94,22 +116,40 @@ class Derived:
 
 
 def games_of(rows: Iterable[Mapping[str, Any]]) -> list[Game]:
-    """The rows of ``APPEARANCES_SQL`` grouped by match, in kick-off order. Pure."""
-    by: dict[int, tuple[datetime, set[int], dict[int, int]]] = {}
+    """The rows of ``APPEARANCES_SQL`` grouped by match, in kick-off order, each sheet as the provider filed it (a row that does not say whose sheet it is
+    of is of the team's own). Pure."""
+    by: dict[int, tuple[datetime, tuple[set[int], dict[int, int]], tuple[set[int], dict[int, int]]]] = {}
     for r in rows:
-        _, starters, minutes = by.setdefault(int(r["fixture_id"]), (r["kickoff_at"], set(), {}))
+        _, mine, other = by.setdefault(int(r["fixture_id"]), (r["kickoff_at"], (set(), {}), (set(), {})))
+        starters, minutes = mine if r.get("own", True) is not False else other
         if r["starter"]:
             starters.add(int(r["player"]))
         if r["minutes"] is not None:
             minutes[int(r["player"])] = int(r["minutes"])
-    return [Game(fid, k, frozenset(s), dict(m)) for fid, (k, s, m) in sorted(by.items(), key=lambda kv: (kv[1][0], kv[0]))]
+    return [Game(fid, k, frozenset(mine[0]), dict(mine[1]), frozenset(other[0]), dict(other[1]))
+            for fid, (k, mine, other) in sorted(by.items(), key=lambda kv: (kv[1][0], kv[0]))]
+
+
+def straightened(games: Sequence[Game]) -> list[Game]:
+    """IA-523: the matches with a sheet the provider filed on the wrong side, read from the other one (see the module). ``games`` in kick-off order, as
+    ``games_of`` gives them; the witnesses of a match are the sheets filed under the team in its matches around it. Pure."""
+    out: list[Game] = []
+    for i, g in enumerate(games):
+        if g.starters and len(g.theirs) >= REVERSED_THEIRS:
+            around = [x.starters for x in (*games[max(0, i - WITNESSES):i], *games[i + 1:i + 1 + WITNESSES]) if x.full]
+            known = frozenset().union(*around)
+            if len(around) >= 2 and len(g.starters & known) <= REVERSED_OWN and len(g.theirs & known) >= REVERSED_THEIRS:
+                g = Game(g.fixture_id, g.kickoff_at, g.theirs, g.their_minutes, g.starters, g.minutes, swapped=True)
+        out.append(g)
+    return out
 
 
 def load(conn: psycopg.Connection[Any], *, team_id: int, at: datetime, kickoff: datetime) -> list[Game]:
-    """The team's finished matches that kicked off in the 180 days before the match (and before the moment asked), with their line-ups."""
+    """The team's finished matches that kicked off in the 180 days before the match (and before the moment asked), with their line-ups: each from the
+    sheet that is the team's (``straightened``)."""
     with conn.cursor(row_factory=dict_row) as cur:
         rows = cur.execute(APPEARANCES_SQL, {"team": team_id, "before": min(at, kickoff), "since": kickoff - HISTORY}).fetchall()
-    return games_of(rows)
+    return straightened(games_of(rows))
 
 
 def _comma(value: float) -> str:
@@ -148,16 +188,23 @@ def minutes_fact(games: Sequence[Game], kickoff: datetime, name: str) -> Derived
     return Derived("schedule", "SCHEDULE", "minutes", claim[:MAX_CLAIM], calculation)
 
 
-def rotation_fact(games: Sequence[Game], kickoff: datetime, rest_days: float | None, name: str) -> Derived | None:
-    """A probable rotation, or None: the rest before the match is 4 days or less and the team's own history shows the pattern (see the module)."""
-    if rest_days is None or rest_days > SHORT_REST.total_seconds() / 86400:
-        return None
+def rotation_pairs(games: Sequence[Game], kickoff: datetime) -> tuple[list[int], list[int]]:
+    """The starters a team repeated from one match to the next, for every two matches in a row with a full line-up before ``kickoff``:
+    those played 4 days or less after the previous one, and the others. Pure."""
     full = [g for g in games if g.full and g.kickoff_at < kickoff]
     short: list[int] = []
     longer: list[int] = []
     for prev, cur in pairwise(full):
         repeated = len(prev.starters & cur.starters)
         (short if cur.kickoff_at - prev.kickoff_at <= SHORT_REST else longer).append(repeated)
+    return short, longer
+
+
+def rotation_fact(games: Sequence[Game], kickoff: datetime, rest_days: float | None, name: str) -> Derived | None:
+    """A probable rotation, or None: the rest before the match is 4 days or less and the team's own history shows the pattern (see the module)."""
+    if rest_days is None or rest_days > SHORT_REST.total_seconds() / 86400:
+        return None
+    short, longer = rotation_pairs(games, kickoff)
     if len(short) < MIN_PAIRS or len(longer) < MIN_PAIRS:
         return None
     mean_short, mean_long = sum(short) / len(short), sum(longer) / len(longer)
@@ -177,5 +224,5 @@ def facts_of(games: Sequence[Game], kickoff: datetime, rest_days: float | None, 
     return [f for f in (minutes_fact(games, kickoff, name), rotation_fact(games, kickoff, rest_days, name)) if f is not None]
 
 
-__all__ = ["APPEARANCES_SQL", "SOURCE_NAME", "TABLES", "VERSION", "Derived", "Game", "facts_of", "games_of", "load", "minutes_fact", "rotation_fact",
-           "usual_starters"]
+__all__ = ["APPEARANCES_SQL", "REVERSED_OWN", "REVERSED_THEIRS", "SOURCE_NAME", "TABLES", "VERSION", "WITNESSES", "Derived", "Game", "facts_of",
+           "games_of", "load", "minutes_fact", "rotation_fact", "rotation_pairs", "straightened", "usual_starters"]

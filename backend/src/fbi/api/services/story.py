@@ -370,11 +370,16 @@ CALENDAR_NEXT_CODE: Final = "calendar_next"
 CALENDAR_REST_CODE: Final = "calendar_rest"
 CALENDAR_BUSY_CODE: Final = "calendar_busy"
 CALENDAR_RUN_CODE: Final = "calendar_run"
-CALENDAR_CODES: Final = (CALENDAR_REST_CODE, CALENDAR_BUSY_CODE, CALENDAR_RUN_CODE, CALENDAR_NEXT_CODE)
+CALENDAR_ROTATION_CODE: Final = "calendar_rotation"
+CALENDAR_CODES: Final = (CALENDAR_REST_CODE, CALENDAR_BUSY_CODE, CALENDAR_ROTATION_CODE, CALENDAR_RUN_CODE, CALENDAR_NEXT_CODE)
 """IA-520: the facts of the calendar the code tells (``calendar_facts``), in the order they are told: the rest each side comes with,
-its matches of the week, its run at home or away, its next match."""
+its matches of the week, what its line-ups say of a short rest (IA-521), its run at home or away, its next match."""
+FORMATION_CODE: Final = "tactics_formation"
+"""IA-521: a side's last match sheet has another formation than the one it uses most (``formation_facts``)."""
+RECORD_CODE: Final = "table_record"
+"""IA-521: what a side has done against the clubs of the third of the table its rival is in (``record_facts``)."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
-                              STAKE_CODE, *CALENDAR_CODES})
+                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -843,6 +848,20 @@ RUN_MIN: Final = 3
 NTH_MAX: Final = 7
 """IA-520: the longest count the sentences of the calendar have a word for («séptimo»); beyond it nothing is said - it is a calendar
 that does not read as one."""
+ROTATION_REST: Final = 4.0
+"""IA-521: what a side's line-ups say of a short rest is told when it comes to the match this many days or fewer after its previous
+one - the rest those line-ups are counted by (``fbi.ai.minutes_facts.SHORT_REST``)."""
+ROTATION_PAIRS: Final = 5
+"""IA-521: the times a side must have played after a short rest, and after a longer one, in six months, for what its line-ups did
+to be told to a reader - the plan's private fact takes three (``fbi.ai.minutes_facts.MIN_PAIRS``); a reader is told of five or more
+(the owner's rule: no pattern from a small sample), and the sentence says how many."""
+ROTATION_DROP: Final = 1.5
+"""IA-521: how many starters fewer a side must have repeated after a short rest, on average, for it to be told
+(``fbi.ai.minutes_facts.DROP``)."""
+FORMATION_MIN: Final = 6
+"""IA-521: the match sheets with a formation, of a side's last ten matches, that a usual formation needs."""
+FORMATION_SHARE: Final = 0.7
+"""IA-521: the share of those sheets the usual formation must have for another one in the last match to be a change."""
 
 
 def _whole_days(x: Any) -> int | None:
@@ -864,6 +883,10 @@ def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
                          less has fewer than ``REST_TOLD_BELOW`` days. Both calendars whole. One fact, on the side with less rest;
       ``calendar_busy``  the side has played ``BUSY_WEEK`` matches in the 7 days before this one (it is its third in a week), or else
                          ``BUSY_FORTNIGHT`` in the 14 days before (its fifth in two weeks);
+      ``calendar_rotation``  (IA-521) the side comes to the match ``ROTATION_REST`` days or fewer after its previous one, and in the
+                         last six months it played ``ROTATION_PAIRS`` times or more after such a rest and as many after a longer one,
+                         repeating on average ``ROTATION_DROP`` starters fewer after the short one: the days, the times, the two
+                         means. What its own line-ups did, never what it will do;
       ``calendar_run``   this is at least the side's ``RUN_MIN``-th match in a row as the home side, or as the away side, of the
                          fixture list - a run that ends on a match on the other side, never one as long as the calendar read;
       ``calendar_next``  a side's next match is in ANOTHER competition and at most ``NEXT_WITHIN`` days after this one: the days, the
@@ -887,10 +910,13 @@ def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
         days, competition = _whole_days(ahead.get("days")), ahead.get("competition")
         if noted and ahead.get("other") is True and days is not None and days >= 1 and float(ahead["days"]) <= NEXT_WITHIN \
                 and isinstance(competition, str) and competition.strip() and isinstance(ahead.get("home"), bool):
-            opponent = ahead.get("opponent")
+            opponent, label = ahead.get("opponent"), ahead.get("round")
             found[CALENDAR_NEXT_CODE].append(Fact(f"P:calendar_notes.{side}.next", side, CALENDAR_NEXT_CODE, {
                 "side": side, "team": team, "days": days, "competition": competition.strip(), "home": ahead["home"],
-                "opponent": opponent.strip() if isinstance(opponent, str) and opponent.strip() else None}))
+                "opponent": opponent.strip() if isinstance(opponent, str) and opponent.strip() else None,
+                # IA-521: what its competition's rules call the round of that match (``job._next_round``)
+                "round": label.strip() if isinstance(label, str) and label.strip() else None,
+                "league": _int(ahead.get("league")), "season": _int(ahead.get("season")), "type": ahead.get("type")}))
         if whole[side]:
             week, fortnight = _int(mine.get("matches_last_7d")), _int(mine.get("matches_last_14d"))
             busy = (week + 1, 7, "matches_last_7d") if week is not None and week >= BUSY_WEEK else \
@@ -898,6 +924,18 @@ def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
             if busy is not None and busy[0] <= NTH_MAX:
                 found[CALENDAR_BUSY_CODE].append(Fact(f"P:schedule.{side}.{busy[2]}", side, CALENDAR_BUSY_CODE,
                                                       {"side": side, "team": team, "nth": busy[0], "days": busy[1]}))
+        turn = _obj(note.get("rotation"))
+        few, many, kept_few, kept_many = (_int(turn.get(k)) for k in ("short", "longer", "kept_short", "kept_longer"))
+        came = mine.get("rest_days")
+        since = float(came) if isinstance(came, (int, float)) and not isinstance(came, bool) else None
+        told_days = _whole_days(since)
+        if noted and since is not None and told_days is not None and told_days >= 1 and since <= ROTATION_REST \
+                and few is not None and many is not None and kept_few is not None and kept_many is not None \
+                and min(few, many) >= ROTATION_PAIRS and 0 <= kept_few <= 11 * few and 0 <= kept_many <= 11 * many \
+                and kept_many / many - kept_few / few >= ROTATION_DROP:
+            found[CALENDAR_ROTATION_CODE].append(Fact(f"P:calendar_notes.{side}.rotation", side, CALENDAR_ROTATION_CODE, {
+                "side": side, "team": team, "days": told_days, "short": few, "longer": many,
+                "repeated_short": round(kept_few / few, 1), "repeated_longer": round(kept_many / many, 1)}))
         run = _obj(note.get("run"))
         before = _int(run.get("before"))
         if noted and run.get("bounded") is True and run.get("home") is (side == "home") and before is not None \
@@ -916,6 +954,61 @@ def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
                 "side": short, "team": str(names[short]), "rival": str(names[other]), "days": _whole_days(exact[short]),
                 "rival_days": _whole_days(exact[other])}))
     return [f for code in CALENDAR_CODES for f in found[code]]
+
+
+def formation_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-521 (the owner's second axis, 5.2: «cambios de entrenador o planteamiento»): A SIDE'S LAST MATCH SHEET HAS ANOTHER FORMATION THAN
+    THE ONE IT USES MOST - a fact of the story for a sentence the code writes (``fbi.narrative.job.side_told``); no model is sent
+    it. From the packet's ``dossier.tactics`` (``fbi.intel.tactics``: the formations of the side's last ten matches, as the provider's
+    match sheets give them; a sheet with no formation is counted as none): the side has ``FORMATION_MIN`` sheets with a formation,
+    one formation fills ``FORMATION_SHARE`` of them or more, and the newest sheet has another. What the sheets say, never why: no
+    «cambió de sistema», no coach. One fact a side, with the reference of its formations (``P:dossier.tactics.<side>.formations``)."""
+    tactics, fixture = _obj(_obj(content.get("dossier")).get("tactics")), _obj(content.get("fixture"))
+    out: list[Fact] = []
+    for side in SIDES:
+        forms, team = _obj(_obj(tactics.get(side)).get("formations")), _obj(fixture.get(side)).get("name")
+        n, main, count, last = _int(forms.get("n")), forms.get("main"), _int(forms.get("main_count")), forms.get("last")
+        if not isinstance(team, str) or not team.strip() or n is None or count is None or n < FORMATION_MIN \
+                or not isinstance(main, str) or not isinstance(last, str) or not main.strip() or not last.strip() or main == last \
+                or not 0 < count < n or count < FORMATION_SHARE * n:
+            continue
+        out.append(Fact(f"P:dossier.tactics.{side}.formations", side, FORMATION_CODE,
+                        {"side": side, "team": team, "last": last.strip(), "main": main.strip(), "main_count": count, "n": n}))
+    return out
+
+
+RECORD_MIN: Final = 5
+"""IA-521: the matches a side must have played against the clubs of a third of the table for what it did in them to be told - the
+sentence says how many (the owner's rule: no pattern from a small sample)."""
+RECORD_THIRDS: Final = ("top", "middle", "bottom")
+
+
+def record_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-521 (the owner's second axis, 5.2: «nivel y rendimiento del rival», «rendimiento frente a equipos de características
+    similares»): WHAT A SIDE HAS DONE AGAINST THE CLUBS THAT ARE TODAY WHERE ITS RIVAL IS IN THE TABLE - a fact of the story for a
+    sentence the code writes (``fbi.narrative.job.side_told``); no model is sent it. From the packet's ``table_record``
+    (``fbi.ai.packet.TABLE_RECORD``: the third of the table the rival is in, and the side's matches of this stage against the clubs of
+    that third, only when its stored results are win for win the matches its row of the table counts): told from ``RECORD_MIN``
+    matches. Matches and how they ended, never a reading: no «se le dan bien», no «sufre ante». One fact a side, with the reference of
+    its block (``P:table_record.<side>``); the points are three a win and one a draw, which the packet has checked the table counts."""
+    block, fixture = _obj(content.get("table_record")), _obj(content.get("fixture"))
+    names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
+    if not all(isinstance(n, str) and n.strip() for n in names.values()):
+        return []
+    out: list[Fact] = []
+    for side in SIDES:
+        mine = _obj(block.get(side))
+        first, last, teams, played, wins, draws, losses = (_int(mine.get(k)) for k in ("first", "last", "teams", "played", "wins",
+                                                                                         "draws", "losses"))
+        if mine.get("third") not in RECORD_THIRDS or first is None or last is None or teams is None or played is None \
+                or wins is None or draws is None or losses is None or min(wins, draws, losses) < 0 \
+                or played != wins + draws + losses or played < RECORD_MIN or not 1 <= first <= last <= teams:
+            continue
+        out.append(Fact(f"P:table_record.{side}", side, RECORD_CODE, {
+            "side": side, "team": str(names[side]), "rival": str(names["away" if side == "home" else "home"]),
+            "third": mine["third"], "first": first, "last": last, "own": mine.get("own") is True, "played": played, "wins": wins,
+            "draws": draws, "losses": losses, "points": 3 * wins + draws}))
+    return out
 
 
 STAGE_WORDS: Final = frozenset({"next", "direct", "playoff"})
@@ -991,7 +1084,9 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
     facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *moves, *rival_facts(content),
              *played_facts(content), *last_facts(content), *left_facts(content),
              *(f for f in (*secured_facts(content), *enough_facts(content)) if f.section not in told), *proved,
-             *calendar_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+             *calendar_facts(content), *formation_facts(content), *record_facts(content), *result_facts(results),
+             *absence_facts(content),
+             *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}

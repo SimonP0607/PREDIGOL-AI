@@ -400,14 +400,17 @@ def coach_key(coach_id: Any, name: Any) -> str | None:
     return f"name:{text}" if text else None
 
 
-def played_by(conn: psycopg.Connection[Any], team: int, *, kickoff: datetime, at: datetime, n: int = N) -> list[Played]:
-    """The last ``n`` matches of ``team`` before ``kickoff`` as known at ``at``, newest first, with what the provider's lists say."""
+def played_by(conn: psycopg.Connection[Any], team: int, *, kickoff: datetime, at: datetime, n: int = N,
+              with_events: bool = True) -> list[Played]:
+    """The last ``n`` matches of ``team`` before ``kickoff`` as known at ``at``, newest first, with what the provider's lists say.
+    ``with_events=False`` (IA-522, a measurement that reads the formations of thousands of matches): the events are not read, and
+    every match comes with none - its sheets, formations and elevens are the same."""
     matches = _rows(conn, MATCHES_SQL, {"team": team, "kickoff": kickoff, "window": WINDOW, "at": at, "n": n})
     if not matches:
         return []
     fixtures = [int(m["id"]) for m in matches]
     events: dict[int, list[Ev]] = defaultdict(list)
-    for r in _rows(conn, EVENTS_SQL, {"fixtures": fixtures, "at": at}):
+    for r in _rows(conn, EVENTS_SQL, {"fixtures": fixtures, "at": at}) if with_events else ():
         events[int(r["fixture_id"])].append(Ev(int(r["minute"]), r["team_side"], str(r["event_type"]), r["detail"], r["comments"]))
     sheets = {(int(r["fixture_id"]), str(r["team_side"])): r for r in _rows(conn, SHEETS_SQL, {"fixtures": fixtures, "at": at})}
     crossed = crossed_sheets(conn, fixtures, at=at)

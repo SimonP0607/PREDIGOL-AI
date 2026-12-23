@@ -32,7 +32,7 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai import context as ctx
-from fbi.ai import match_stakes, match_stakes_store
+from fbi.ai import match_stakes, match_stakes_store, minutes_facts
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.calendar import local_day
 from fbi.ai.evidence import STALE_AFTER
@@ -42,6 +42,7 @@ from fbi.competitions import context as phase_context
 from fbi.competitions import standing_order
 from fbi.competitions import team_calendar as tc
 from fbi.competitions.confederation import confederation
+from fbi.competitions.season_tables import DECIDED
 from fbi.competitions.stages import match_day_of, stage_of
 from fbi.competitions.tables import match_tables
 from fbi.core.env import environment
@@ -198,7 +199,7 @@ TABLE_GAMES: Final = "table-games-v1"
 story reads it for what the code writes next to a distance («con un partido menos»), of two sides that have not played the same
 matches and of the matches a side has left (``fbi.api.services.story.games_facts``, ``played_facts``, ``left_facts``). The packet's
 version is what it was: a packet with no such block reads as before."""
-CALENDAR_NOTES: Final = "calendar-notes-v1"
+CALENDAR_NOTES: Final = "calendar-notes-v2"
 """IA-520: the packet's ``calendar_notes`` block - for each side, from the same calendar ``schedule`` is read from (every competition the
 provider lists for the team, as known at the packet's moment): whether that calendar is whole (``whole``), the matches in a row it has
 just played on the same side of the fixture list as this one - at home when it is the home side, away when it is the away side -
@@ -207,7 +208,36 @@ longer) and its next match within the week (``next``: the days after this one, t
 the opponent, and ``other``: it is another competition than this match's). A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``),
 like ``table_games``: no model is given it and it is no fact of the structured reading; the chronicle's story reads it for sentences
 the code writes (``fbi.api.services.story.calendar_facts``). It describes the calendar and no experiment has shown it predicts
-anything. The packet's version is what it was: a packet with no such block reads as before."""
+anything. The packet's version is what it was: a packet with no such block reads as before.
+
+v2 (IA-521): ``next`` also carries the provider's label of the next match's round and the competition's provider id and season
+(``round``, ``league``, ``season``: what its rules call the round, ``fbi.competitions.round_words``); and a side that comes to the
+match ``ROTATION_REST`` days or fewer after its previous one, with a whole calendar, carries what its own line-ups of the last 180
+days say of the starters it repeats after a short rest (``rotation``: ``fbi.ai.minutes_facts.rotation_pairs`` - how many times it
+played four days or fewer after its previous match and how many with more rest, ``short`` and ``longer``, and the starters of the
+previous match it repeated in all of each, ``kept_short`` and ``kept_longer``: whole numbers, so that a mean is rounded once, by who
+tells it). What that history says is the story's to decide (``fbi.api.services.story.calendar_facts``)."""
+TABLE_RECORD: Final = "table-record-v1"
+"""IA-521 (the owner's second axis, 5.2: «rendimiento frente a equipos de características similares»): the packet's ``table_record`` block
+- for each side, what it has done in this stage against the clubs that are TODAY in the third of the table its rival is in (``third``:
+``top``, ``middle`` or ``bottom``; the ranks it goes from and to, ``first`` and ``last``; the rows of the table, ``teams``; whether the
+side itself is in that third, ``own``): the matches played against them (``played``) and how they ended (``wins``, ``draws``,
+``losses``), the rival's own match of this stage among them when they have already met. Thirds are whole ranks: the first
+``teams // 3``, the last ``teams // 3`` and the ones between (``table_third``), in a table of ``RECORD_TEAMS`` rows or more.
+
+Only from what squares: the table of the match's OWN stage with both sides in it, ranks that run from one to its size, three points
+a win (``three_points_a_win``), the matches of that stage decided by the packet's moment (``fbi.competitions.season_tables.DECIDED``:
+played to the end or decided off the pitch) - and a side whose stored results are not, win for win, the matches its row of the table
+counts has no record (``record_against``): a result that is missing, or one of another stage, is never added up.
+
+A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``), like ``table_games``: no model is given it and it is no fact of the
+structured reading; the chronicle's story reads it for a sentence the code writes (``fbi.api.services.story.record_facts``). It
+describes what a side has done and no experiment has shown it predicts anything. The packet's version is what it was: a packet with
+no such block reads as before."""
+RECORD_TEAMS: Final = 9
+"""IA-521: the rows a table needs for its thirds to be told (three clubs each at least)."""
+ROTATION_REST: Final = 4.0
+"""IA-521: the rest, in days, at or under which a side's history of rotation is read (``fbi.ai.minutes_facts.SHORT_REST``)."""
 MAX_ODD_ROWS: Final = 2
 """IA-354: the rows of a table whose points may differ from three a win and one a draw (a deduction) before the table is taken
 for one that counts points another way - and never more than one row in four."""
@@ -274,6 +304,17 @@ SELECT f.round FROM core.fixtures f
 stage still has: the Clausura matches already scheduled are not points the Apertura table can still give. IA-347: a postponed match
 is still to be played, whatever its first date was - 65 matches of the sixty days to 11-dic-2026 stood postponed, each of them three
 points the side could still gain and the count did not have (La Liga, the Eredivisie and League One read a match short)."""
+
+RECORD_SQL = """
+SELECT f.round, f.home_team_id, f.away_team_id, r.goals_home, r.goals_away
+  FROM core.fixtures f
+  JOIN core.fixture_results r ON r.fixture_id = f.id AND r.settled_at <= %(at)s
+ WHERE f.competition_season_id = %(season)s AND f.kickoff_at < %(kickoff)s AND f.status_short = ANY(%(decided)s)
+   AND r.goals_home IS NOT NULL AND r.goals_away IS NOT NULL
+   AND (f.home_team_id = ANY(%(teams)s) OR f.away_team_id = ANY(%(teams)s))
+"""
+"""IA-521: the matches of the season the two sides have played and that count (``season_tables.DECIDED``), with the result stored by
+the packet's moment - by their round, so that only those of the table's own stage are read (``record_against``)."""
 
 STAGE_SQL = """
 SELECT (cs.id = %(season)s) AS now, f.round, f.home_team_id, f.away_team_id, f.kickoff_at, f.status_group
@@ -526,6 +567,49 @@ def _default(o: Any) -> Any:
     return str(o)
 
 
+def table_third(rank: int, teams: int) -> tuple[str, int, int] | None:
+    """IA-521: the third of a table of ``teams`` rows a rank is in, with the ranks it goes from and to - the first ``teams // 3`` rows
+    (``top``), the last ``teams // 3`` (``bottom``) and the ones between (``middle``); None in a table of fewer than ``RECORD_TEAMS``
+    rows or for a rank that is not one of it. Pure."""
+    if teams < RECORD_TEAMS or not 1 <= rank <= teams:
+        return None
+    size = teams // 3
+    if rank <= size:
+        return "top", 1, size
+    if rank > teams - size:
+        return "bottom", teams - size + 1, teams
+    return "middle", size + 1, teams - size
+
+
+def record_against(team: int, rival: int, ranks: Mapping[int, int], results: Sequence[tuple[int, int, int, int]],
+                   row: Mapping[str, Any]) -> dict[str, Any] | None:
+    """IA-521: what ``team`` has done against the clubs of the third of the table ``rival`` is in (``TABLE_RECORD``), or None.
+    ``ranks`` is the table (club: rank), ``results`` the decided matches of the table's stage the team played (home, away, goals of
+    each), ``row`` its row of the table. None when the ranks do not run from one to the table's size, when a side is not in it, when
+    the results are not win for win the matches the row counts, or when it has played none of those clubs. Pure."""
+    teams = len(ranks)
+    if sorted(ranks.values()) != list(range(1, teams + 1)) or team not in ranks or rival not in ranks or team == rival:
+        return None
+    third = table_third(ranks[rival], teams)
+    counts = [row.get(k) for k in ("home_wins", "away_wins", "home_draws", "away_draws", "home_losses", "away_losses")]
+    if third is None or any(c is None for c in counts):
+        return None
+    name, first, last = third
+    played = [(a if h == team else h, (gh, ga) if h == team else (ga, gh)) for h, a, gh, ga in results if team in (h, a) and h != a]
+
+    def tally(scores: Sequence[tuple[int, int]]) -> tuple[int, int, int]:
+        return sum(1 for f, g in scores if f > g), sum(1 for f, g in scores if f == g), sum(1 for f, g in scores if f < g)
+
+    hw, aw, hd, ad, hl, al = (int(c) for c in counts if c is not None)
+    if tally([score for _, score in played]) != (hw + aw, hd + ad, hl + al):
+        return None  # the results stored are not the matches the table counts: nothing is added up
+    wins, draws, losses = tally([score for other, score in played if first <= ranks.get(other, 0) <= last])
+    if not wins + draws + losses:
+        return None
+    return {"third": name, "first": first, "last": last, "teams": teams, "own": first <= ranks[team] <= last,
+            "played": wins + draws + losses, "wins": wins, "draws": draws, "losses": losses}
+
+
 def _stage_size(matches: list[dict[str, Any]]) -> tuple[int | None, int]:
     """IA-347: the rounds a stage's matches hold - the highest match day their labels number - and how many sides play them."""
     days = [d for d in (match_day_of(x["round"]) for x in matches) if d is not None]
@@ -583,7 +667,8 @@ def _calendar_notes(played: Sequence[tc.Match], nxt: tc.Match | None, kickoff: d
     if nxt is not None:
         other = nxt.league_id != league if nxt.league_id is not None and league is not None else nxt.competition != competition
         ahead = {"days": round((nxt.kickoff_at - kickoff).total_seconds() / 86400, 1), "competition": nxt.competition,
-                 "type": nxt.competition_type, "home": nxt.home, "opponent": nxt.opponent, "other": bool(other)}
+                 "type": nxt.competition_type, "home": nxt.home, "opponent": nxt.opponent, "other": bool(other),
+                 "round": nxt.round, "league": nxt.league_id, "season": nxt.season}
     return {"whole": whole, "run": {"home": at_home, "before": before, "bounded": before < len(played)}, "next": ahead}
 
 
@@ -656,7 +741,8 @@ class PacketBuilder:
                             "as_of": _ts(changes[-1]["observed_at"])})
 
         content["phase"], tie = self._phase(fixture_id, at, sources, missing)
-        content["standings"], content["stakes"], table_effect, moves, certain, enough, games = self._standings(f, at, sources, missing)
+        (content["standings"], content["stakes"], table_effect, moves, certain, enough, games,
+         record) = self._standings(f, at, sources, missing)
         if moves is not None:  # IA-354: what each result of this match alone would make of each side's place in the table
             content["table_moves"] = moves
             sources.append({"block": "table_moves", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_MOVES})
@@ -669,6 +755,10 @@ class PacketBuilder:
         if games is not None:  # IA-515: the matches played by each side and by the clubs its distances are measured to
             content["table_games"] = games
             sources.append({"block": "table_games", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_GAMES})
+        if record is not None:  # IA-521: what each side has done against the clubs of the third of the table its rival is in
+            content["table_record"] = record
+            sources.append({"block": "table_record", "derived_from": ["standings"], "table": "core.fixture_results", "as_of": _ts(at),
+                            "version": TABLE_RECORD})
         proved = self._match_stakes(f, fixture_id, at)
         if proved is not None:  # IA-517: what each result of the match decides for each side, proved by the scenarios engine
             content["match_stakes"] = proved
@@ -796,12 +886,32 @@ class PacketBuilder:
             }
             notes[side] = _calendar_notes(cal.played_before(kickoff), nxt, kickoff, at_home=side == "home", whole=state.complete,
                                           league=f.get("provider_league_id"), competition=f.get("competition"))
+            rest = out[side]["rest_days"]
+            if state.complete and rest is not None and rest <= ROTATION_REST:  # IA-521: what its line-ups say of a short rest
+                rotation = self._rotation(int(f[f"{side}_team_id"]), kickoff, at)
+                if rotation is not None:
+                    notes[side]["rotation"] = rotation
         out["calendar"] = ctx.calendar_scope(states["home"], states["away"])
         rests = (out["home"]["rest_days"], out["away"]["rest_days"])
         out["flags"] = ctx.rest_flags(*rests) if out["calendar"]["complete"] else ctx.rest_flags_recorded(*rests)
         sources.append({"block": "schedule", "tables": list(tc.TABLES), "as_of": _ts(at), "version": tc.VERSION,
                         "fetched_at": {side: s["fetched_at"] for side, s in states.items()}})
         return out, notes
+
+    def _rotation(self, team: int, kickoff: datetime, at: datetime) -> dict[str, Any] | None:
+        """IA-521: what the side's own line-ups of the last 180 days say of the starters it repeats after a short rest
+        (``fbi.ai.minutes_facts.rotation_pairs``), or None when it has no two matches in a row with a full line-up. In a savepoint:
+        what cannot be read is not told."""
+        try:
+            with self.conn.transaction():
+                games = minutes_facts.load(self.conn, team_id=team, at=at, kickoff=kickoff)
+        except psycopg.Error:
+            return None
+        short, longer = minutes_facts.rotation_pairs(games, kickoff)
+        if not short and not longer:
+            return None
+        return {"version": minutes_facts.VERSION, "short": len(short), "longer": len(longer), "kept_short": sum(short),
+                "kept_longer": sum(longer)}
 
     def _phase(self, fixture_id: int, at: datetime, sources: list[dict[str, Any]], missing: list[str]
                ) -> tuple[dict[str, Any] | None, phase_context.TieAsOf | None]:
@@ -834,7 +944,7 @@ class PacketBuilder:
 
     def _standings(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
                    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,
-                              dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+                              dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
         """Each side's row in the table of the match's own stage, from the newest snapshot taken by ``at``
         (``fbi.competitions.tables``: the mapping the match page uses, cut at this moment). A match whose stage has no table
         says so: it is never described with another stage's table. What a position is worth (``stakes``) is computed only
@@ -846,7 +956,8 @@ class PacketBuilder:
         (``ctx.next_phase_secured``) - only from the match's own stage, a calendar known to be whole and a table of three points a
         win. The sixth (IA-389): for a side playing its last match of the stage that has not secured them, the least result of this
         match that would put it there whatever the others give (``ctx.next_phase_with``), under the same conditions. The seventh
-        (IA-515): the matches each side with stakes has played and those of the clubs its distances are measured to (``TABLE_GAMES``)."""
+        (IA-515): the matches each side with stakes has played and those of the clubs its distances are measured to (``TABLE_GAMES``).
+        The eighth (IA-521): what each side has done against the clubs of the third of the table its rival is in (``TABLE_RECORD``)."""
         home, away = int(f["home_team_id"]), int(f["away_team_id"])
         try:
             with self.conn.transaction():
@@ -856,7 +967,7 @@ class PacketBuilder:
             found = None
         if found is None or not found.choice.keys:
             missing.append("standings")
-            return None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None
         keys = sorted(set(found.choice.keys.values()))
         rows = standing_order.reorder(  # IA-495: the official order of level clubs where the provider's is known not to be it
             self.conn, _rows(self.conn, STANDINGS_SQL, {"season": f["season_id"], "snapshot": found.snapshot_at, "keys": keys}),
@@ -938,7 +1049,7 @@ class PacketBuilder:
             stakes[side] = None if st is None else st.as_json()
         if not out:
             missing.append("standings")
-            return None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None
         sources.append({"block": "standings", "table": "core.standings", "as_of": _ts(found.snapshot_at),
                         "tables": keys, "selection": found.choice.reason})
         effect = None
@@ -958,7 +1069,31 @@ class PacketBuilder:
         certain = {"version": TABLE_SECURED, "basis": "whole_calendar", **secured} if any(secured.values()) else None
         least = {"version": TABLE_ENOUGH, "basis": "whole_calendar", **enough} if enough else None
         played = {"version": TABLE_GAMES, **games} if games else None
-        return out, stakes, effect, moves, certain, least, played
+        record = None
+        if own and shared is not None and shared == found.choice.keys.get(away) and any(x.team_id == away for x in groups.get("home", ())):
+            record = self._table_record(f, at, groups["home"], [x for x in rows if x["group_key"] == shared], found.maps[shared].stage)
+        return out, stakes, effect, moves, certain, least, played, record
+
+    def _table_record(self, f: dict[str, Any], at: datetime, table: Sequence[ctx.TableRow], rows: Sequence[Mapping[str, Any]],
+                      stage: Any) -> dict[str, Any] | None:
+        """IA-521: the ``table_record`` block of a match whose two sides are in one table of its own stage (``TABLE_RECORD``), or None
+        when neither side has a record that squares. In a savepoint: what cannot be read is not told."""
+        home, away = int(f["home_team_id"]), int(f["away_team_id"])
+        if len(table) < RECORD_TEAMS or not three_points_a_win(rows):
+            return None
+        try:
+            with self.conn.transaction():
+                found = _rows(self.conn, RECORD_SQL, {"season": f["season_id"], "kickoff": f["kickoff_at"], "at": at,
+                                                      "decided": sorted(DECIDED), "teams": [home, away]})
+        except psycopg.Error:
+            return None
+        results = [(int(x["home_team_id"]), int(x["away_team_id"]), int(x["goals_home"]), int(x["goals_away"]))
+                   for x in found if stage_of(x["round"]) == stage]
+        ranks = {x.team_id: x.rank for x in table}
+        mine = {int(x["team_id"]): x for x in rows}
+        out = {side: got for side, team, rival in (("home", home, away), ("away", away, home))
+               if team in mine and (got := record_against(team, rival, ranks, results, mine[team])) is not None}
+        return {"version": TABLE_RECORD, **out} if out else None
 
     def _elo(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
              ) -> dict[str, Any] | None:

@@ -1,7 +1,10 @@
 """IA-520: WHAT EACH SIDE'S CALENDAR SAYS OF THE MATCH, WRITTEN BY THE CODE. The story keeps as facts the rest of the two sides, a side's
 matches of the week, its run of matches at home or away and its next match in another competition (``story.calendar_facts``: from the
 packet's ``schedule`` and ``calendar_notes``, only of a calendar that is whole), and the code writes them after the table
-(``job.calendar_told``), three at most. Facts - days and matches -, never what they would do to a side. Pure: no database, no model."""
+(``job.calendar_told``), three at most. Facts - days and matches -, never what they would do to a side. Pure: no database, no model.
+
+Since IA-521 a chronicle with a paragraph for each side writes what is of one side in that side's paragraph
+(``tests/unit/test_side_told_ia521.py``); what is shown here is the lead of a chronicle without them, and the facts themselves."""
 
 from __future__ import annotations
 
@@ -159,7 +162,8 @@ def test_the_two_runs_of_a_match_share_the_sentence() -> None:
 def test_the_next_match_in_another_competition_within_four_days() -> None:
     c = content(notes={"home": note(at_home=True, ahead=nxt(3.0))})
     assert facts(c) == [(story.CALENDAR_NEXT_CODE, "P:calendar_notes.home.next",
-                         {"days": 3, "competition": "UEFA Champions League", "home": False, "opponent": "Liverpool"})]
+                         {"days": 3, "competition": "UEFA Champions League", "home": False, "opponent": "Liverpool", "round": None,
+                          "league": None, "season": None, "type": "continental"})]
     assert told(c) == [f"{HOME} vuelve a jugar 3 días después, como visitante ante Liverpool (UEFA Champions League)."]
     assert told(c, "en") == [f"{HOME} play again 3 days later, away to Liverpool (UEFA Champions League)."]
     at_home = content(notes={"away": note(at_home=False, ahead=nxt(3.6, "FA Cup", home=True, opponent="Leeds"))})
@@ -209,7 +213,7 @@ def test_three_sentences_at_most_and_what_is_kept_first() -> None:
 
 def test_they_are_facts_only_the_code_tells_and_the_lead_carries_them_after_the_table() -> None:
     assert set(story.CALENDAR_CODES) <= story.CODE_ONLY and set(story.CALENDAR_CODES) <= un.NOT_SENT
-    assert set(un._CALENDAR_KEPT) == set(story.CALENDAR_CODES)
+    assert set(un._CALENDAR_KEPT) == {*story.CALENDAR_CODES, story.FORMATION_CODE}
     assert "calendar_notes" in views.CODE_BLOCKS and "calendar_notes" in reading.PACKET_BLOCKS
     assert "calendar_notes" not in views.model_view({"calendar_notes": {}, "schedule": {}})
     c = content(side(3.8, 2, 3), side(7.1, 0, 2), flags=["home_rest_disadvantage"])
@@ -260,7 +264,7 @@ def test_the_block_counts_the_run_on_this_matchs_side_and_reads_the_next_match()
     away = packet._calendar_notes(played, ahead, kickoff, at_home=False, whole=True, league=1, competition="League")
     assert away == {"whole": True, "run": {"home": False, "before": 2, "bounded": True},
                     "next": {"days": 3.5, "competition": "FA Cup", "type": "domestic_league", "home": True, "opponent": "Leeds",
-                             "other": True}}
+                             "other": True, "round": None, "league": 45, "season": 2026}}
     home = packet._calendar_notes(played, None, kickoff, at_home=True, whole=False, league=1, competition="League")
     assert home == {"whole": False, "run": {"home": True, "before": 0, "bounded": True}, "next": None}
     every = packet._calendar_notes(played[:2], None, kickoff, at_home=False, whole=True, league=1, competition="League")
