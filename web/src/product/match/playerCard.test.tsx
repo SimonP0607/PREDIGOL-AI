@@ -185,29 +185,35 @@ describe("the rating of the match", () => {
 });
 
 describe("what the events name him for", () => {
-  const lineups: TeamLineup[] = [
-    { side: "home", formation: "4-3-3", coach: null, players: [player(9), player(20, false)] },
-  ];
-
   test("each player's own, in the order of the match, with the minute", () => {
-    const got = momentsByPlayer(
-      [
-        event({}),
-        event({ minute: 45, extra_minute: 2, type: "Card", detail: "Yellow Card" }),
-        event({ minute: 82, type: "subst", detail: "Substitution 1" }),
-        event({ minute: 60, type: "subst", detail: "Substitution 2", player_id: 20 }),
-        event({ minute: 70, type: "Goal", detail: "Missed Penalty" }),
-        event({ player_id: null }),
-      ],
-      lineups,
-    );
+    const got = momentsByPlayer([
+      event({}),
+      event({ minute: 45, extra_minute: 2, type: "Card", detail: "Yellow Card" }),
+      event({ minute: 70, type: "Goal", detail: "Missed Penalty" }),
+      event({ minute: 82, type: "subst", detail: "Substitution 1", assist_id: 20 }),
+      event({ player_id: null }),
+    ]);
     expect(got.get(9)).toEqual([
       { kind: "goal", at: "34′" },
       { kind: "yellow", at: "45+2′" },
       { kind: "subOut", at: "82′" },
     ]);
-    expect(got.get(20)).toEqual([{ kind: "subIn", at: "60′" }]);
+    expect(got.get(20)).toEqual([{ kind: "subIn", at: "82′" }]);
     expect(got.size).toBe(2);
+  });
+
+  test("a substitute who goes off again says the two, and a man without a number is left out (UX-413)", () => {
+    const got = momentsByPlayer([
+      event({ minute: 24, type: "subst", player_id: 9, assist_id: 20 }),
+      event({ minute: 80, type: "subst", player_id: 20, assist_id: null }),
+      // an older API says nothing of who comes on
+      event({ minute: 85, type: "subst", player_id: 7 }),
+    ]);
+    expect(got.get(20)).toEqual([
+      { kind: "subIn", at: "24′" },
+      { kind: "subOut", at: "80′" },
+    ]);
+    expect([...got.keys()]).toEqual([9, 20, 7]);
   });
 
   test("they read as J05 writes them", () => {

@@ -34,7 +34,6 @@ import {
   scorerName,
   shownScore,
   statRows,
-  subDirection,
   timeline,
   visibleRows,
 } from "./model";
@@ -430,23 +429,6 @@ describe("events", () => {
     ]);
     const second = items[2];
     expect(second?.kind === "event" ? second.running : null).toEqual({ home: 1, away: 1 });
-  });
-
-  test("a substitution's direction comes from the line-ups", () => {
-    const lineups: TeamLineup[] = [
-      {
-        side: "home",
-        formation: "4-4-2",
-        coach: null,
-        players: [
-          player({ player_id: 10, starter: true }),
-          player({ player_id: 20, starter: false }),
-        ],
-      },
-    ];
-    expect(subDirection({ player_id: 20 }, lineups)).toBe("playerIn");
-    expect(subDirection({ player_id: 10 }, lineups)).toBe("playerOut");
-    expect(subDirection({ player_id: 99 }, lineups)).toBeNull();
   });
 });
 

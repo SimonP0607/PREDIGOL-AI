@@ -34,9 +34,13 @@ export interface MatchEvent {
   minute: number;
   extra_minute: number | null;
   side: Side | null;
+  /** Who the event is about; in a substitution, who goes off (UX-413). */
   player: string | null;
   player_id: number | null;
+  /** Who gave the assist; in a substitution, who comes on. */
   assist: string | null;
+  /** Absent from an older API. */
+  assist_id?: number | null;
   type: string;
   detail: string | null;
   comments: string | null;
