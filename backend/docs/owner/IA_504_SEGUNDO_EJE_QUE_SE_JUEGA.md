@@ -1,6 +1,6 @@
-# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520 e IA-521 · Segundo eje: qué se juega en cada partido
+# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520, IA-521 e IA-522 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 6 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013); los pasos 7, 8 y 9 (IA-521), en un solo PR. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, fusionados; del 1 al 6, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013); el 7, el 8 y el 9 (#1014), fusionados a las 2:51 a. m. El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
@@ -247,6 +247,63 @@ Ni los avisos de descanso de la ficha, ni ningún paquete que lea un modelo: el 
 
 Ningún paquete que lea un modelo: los bloques nuevos no llegan a ninguno, así que no compran ninguna revisión ni reescriben ninguna crónica con el modelo. Las frases llegan a una crónica ya escrita sin volver a pedirla, y las frases del modelo no se tocan: las del código van detrás, marcadas como suyas. La ficha del partido no cambia.
 
+## Paso 11 · Medir qué aporta cada circunstancia (IA-522)
+
+- **El encargo.** «No conviertas estas circunstancias automáticamente en una ventaja predictiva: mide si realmente aportan información.» Las frases de los pasos 5 a 9 son hechos y se cuentan aporten o no; esto mide si, además, ayudarían a acertar el resultado.
+- **Cómo se mide** (protocolo `context-ab-v1`, escrito antes de mirar ningún resultado; es el mismo método con que el plan midió el descanso real, `rest-ab-v1`):
+  - **Mismo modelo, mismos partidos, un dato más.** El modelo de resultado de producción con sus ocho datos, contra el mismo modelo con un dato añadido: la circunstancia. Una prueba por circunstancia.
+  - **Hacia delante.** Cada bloque de 14 días se pronostica con modelos ajustados solo a partidos cuyo resultado ya se conocía.
+  - **La nota** es la pérdida logarítmica del 1X2 (cuanto más baja, mejor). La incertidumbre se calcula remuestreando días enteros.
+  - **Ocho preguntas a la vez**, así que el intervalo que decide es más exigente que el del 95 % (corrección de Bonferroni: 99,4 %).
+  - **Veredicto, por aritmética:** *prometedora* (el intervalo entero mejora y la mejora es de 0,0005 o más por partido), *perjudicial* (el intervalo entero empeora) o *sin evidencia* (lo demás; siempre con menos de 2.000 partidos pronosticados o con menos de 200 que lleven la circunstancia).
+  - **Al lado, sin ser veredicto:** en los partidos que llevan la circunstancia, los puntos que sumó el equipo que la lleva frente a los que esperaba el modelo.
+- **Qué es cada circunstancia: exactamente lo que cuenta la crónica.** El guion reconstruye, para cada partido ya jugado y con datos de antes del saque, el calendario de cada equipo, sus alineaciones, sus formaciones y su tabla, y le pregunta al código de la crónica qué habría contado. Un partido «lleva» una circunstancia cuando su crónica la habría dicho.
+
+  | Circunstancia | Qué es | Paso |
+  |---|---|---|
+  | Menos descanso | El equipo del que se cuenta el descanso: llega con menos que su rival | 6 |
+  | Carga | Su tercer partido en una semana, o el quinto en dos | 6 |
+  | Racha de local o visitante | Al menos el tercero seguido en ese lado | 6 |
+  | Próximo partido | Vuelve a jugar a 4 días o menos en otra competición | 6 |
+  | Rotación | Llega con 4 días o menos y su historial muestra que entonces repite menos titulares | 7 |
+  | Formación | Salió en su último partido con una formación distinta de la habitual | 7 |
+  | Rivales parecidos | Puntos por partido ante el tercio de la tabla de su rival, menos sus puntos por partido en toda la tabla; el del local menos el del visitante | 8 |
+  | Rivales de tabla | Los dos equipos a cada lado de una línea, o a 3 puntos de la misma (del partido, no de un equipo) | 5 |
+
+- **Muestra.** Los partidos terminados desde el 1 de julio de 2026 (la temporada europea en curso y la segunda mitad de las ligas de año natural) con los datos que leyó producción y el calendario completo de los dos equipos. La ventana se fijó antes de correr.
+- **Qué no demuestra.** No es una causa: un equipo con poco descanso es también un equipo que juega en Europa. Una circunstancia que llevan pocos partidos mueve muy poco la nota media, y «sin evidencia» quiere decir «no hay pruebas suficientes», no «no influye»; por eso se da la diferencia mínima que la muestra habría podido ver. Y «prometedora» no enciende nada: usar una circunstancia en un pronóstico o en un pick es del séptimo eje y necesita su propia puerta.
+
+- **Resultado (23-dic-2026; la muestra se sacó de producción, en solo lectura, a las 3:25 a. m. en Colombia).** 24.242 partidos terminados desde el 1 de julio; 18.702 con los datos que leyó producción; 13.568 con el calendario completo de los dos equipos; 12.059 pronosticados en 11 bloques. La pérdida logarítmica del modelo en ellos, 0,9995.
+
+  | Circunstancia | Partidos que la llevan | Cambio en la nota del modelo al darle el dato (intervalo que decide) | Lo que la muestra habría visto | En esos partidos: puntos por partido del equipo que la lleva, frente a los que esperaba el modelo | Veredicto |
+  |---|---|---|---|---|---|
+  | Menos descanso | 2.548 | +0,00016 (de −0,00020 a +0,00053) | 0,00047 | 1,60 frente a 1,56 (+0,04; de −0,01 a +0,09) | Sin evidencia |
+  | Carga | 2.079 | +0,00028 (de −0,00004 a +0,00064) | 0,00044 | 1,53 frente a 1,51 (+0,02; de −0,03 a +0,07) | Sin evidencia |
+  | Racha de local o visitante | 1.961 | +0,00011 (de −0,00023 a +0,00049) | 0,00048 | 1,44 frente a 1,44 (0,00; de −0,07 a +0,06) | Sin evidencia |
+  | Próximo partido | 1.519 | +0,00026 (de −0,00026 a +0,00098) | 0,00081 | 1,58 frente a 1,56 (+0,02; de −0,04 a +0,08) | Sin evidencia |
+  | Rotación | 1.142 | +0,00031 (de −0,00001 a +0,00071) | 0,00047 | 1,59 frente a 1,55 (+0,03; de −0,04 a +0,11) | Sin evidencia |
+  | Formación | 716 | +0,00038 (de −0,00018 a +0,00094) | 0,00073 | 1,43 frente a 1,41 (+0,02; de −0,07 a +0,11) | Sin evidencia |
+  | Rivales parecidos | 818 | +0,00134 (de −0,00111 a +0,00415) | 0,00344 | 1,67 frente a 1,65 (+0,02; de −0,07 a +0,12) | Sin evidencia |
+  | Rivales de tabla | 987 | +0,00016 (de −0,00043 a +0,00079) | 0,00079 | Empates: 25,9 % frente al 25,3 % esperado (+0,6 puntos; de −2,2 a +3,1) | Sin evidencia |
+
+  Un cambio positivo quiere decir que el modelo puntúa peor con el dato. «Lo que la muestra habría visto» es la mejora más pequeña que estos partidos habrían detectado ocho veces de cada diez.
+
+- **Qué quiere decir.** Ninguna de las ocho mejora el pronóstico del resultado. En los partidos que las llevan, los equipos sumaron los puntos que el modelo ya esperaba: la diferencia nunca pasa de 0,04 puntos por partido y el cero queda siempre dentro del intervalo. Lo que el calendario, las alineaciones y la tabla dicen de un partido sirve para contarlo; con esta muestra, no para pronosticarlo mejor. Ninguna entra en ningún pronóstico ni pick.
+- **La formación, los rivales parecidos y los rivales de tabla tienen una muestra más corta.** Las tablas, los resultados y las actas «como estaban antes del saque» solo existen desde octubre: entre 3.624 y 5.156 partidos pronosticados, frente a 12.059. La medición se repite con la temporada entera, en junio de 2027.
+- **La primera versión del protocolo se corrigió, y queda dicho.** `context-ab-v1` preguntaba a cada modelo por todos los bloques. En su primera corrida dio «perjudicial» a esas tres circunstancias, con pérdidas de 0,04 a 0,06 por partido que un solo dato no puede costar: los modelos se habían ajustado con un puñado de partidos que las llevaban (no había tablas ni actas antes de octubre) y se les preguntó por cientos, mientras que en esos mismos partidos los equipos sumaban lo esperado. La versión 2 (`context-ab-v2`) solo pregunta a un modelo por una circunstancia cuando al ajustarse la ha visto 200 veces o más. La regla sale de ese fallo, no de ningún resultado. Las dos corridas usan la misma muestra de 13.568 partidos; para las cinco circunstancias del calendario, que están en toda la ventana, el resultado es el mismo en las dos.
+- **Cómo se repite.** `python -m scripts.context_ab run --since 2026-07-01 --out resultado.json --observations muestra.jsonl` lee producción y deja la muestra; `python -m scripts.context_ab replay --observations muestra.jsonl` repite las ocho pruebas sobre ella sin leer la base de datos (10 segundos).
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| El protocolo, las ocho pruebas y la aritmética del veredicto (puro) | `fbi/research/context_ab.py` (`PROTOCOL`, `CIRCUMSTANCES`, `Protocol`, `run`, `verdict_of`, `carried`) |
+| La reconstrucción de cada partido con el código de la crónica, y el mando | `scripts/context_ab.py` (`content_of`, `inputs_of`, `next_played`): `python -m scripts.context_ab run --since 2026-07-01 --out resultado.json` |
+| Pruebas | `tests/unit/test_context_ab_ia522.py` (mundos inventados donde se sabe qué circunstancia mueve el resultado) |
+| Quién puede leer el calendario y las tácticas | `tests/unit/test_calendar_isolation.py`, `tests/unit/test_context_isolation.py` |
+
+Solo lee: la conexión es de solo lectura, no entrena ningún modelo que lea producción y no cambia ninguna crónica, pick ni página.
+
 ## Lo que falta del eje
 
-Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios), el cambio de entrenador como noticia con fuente (quinto eje) y los pasos 10 y 11: mejores terceros, y la medición de qué aporta cada circunstancia. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.
+Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios), el cambio de entrenador como noticia con fuente (quinto eje), repetir la medición del paso 11 con la temporada entera (junio de 2027) y el paso 10: los mejores terceros de varios grupos, que ninguna competición usa antes de junio de 2027. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.

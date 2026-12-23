@@ -34,6 +34,10 @@ IMPORTS_THE_READER = {
                                  "itself (research/rest_ab.py) takes the numbers and never sees the calendar",
     "scripts/calendar_features.py": "the experiments' command (F4.4): loads the calendars, reports how much of them there is, exports and "
                                     "runs the pre-registered test; it reads and trains nothing production reads",
+    "scripts/context_ab.py": "the measurement of the owner's second axis (IA-522, protocol context-ab-v1): loads the calendars and makes, "
+                             "with the chronicle's own code, the circumstances it tells of each finished match; the experiment itself "
+                             "(research/context_ab.py) takes one number a circumstance and never sees the calendar; it reads and trains "
+                             "nothing production reads",
     "ai/calendar_facts.py": "the schedule facts of a match (RP-4.3): rest, the fortnight and the next match of each side from the team's whole "
                                       "calendar as of a moment, said as calculated context facts (off by default; none is an argument of a forecast)",
     "intel/factors.py": "the registry of context factors (F6): the VERSION of the reader, which a validation of rest and congestion is "
@@ -88,7 +92,8 @@ def test_only_the_experiments_command_imports_the_rest_features() -> None:
     """The rest and congestion numbers are for experiments: no model, pick, page or packet takes them as an input (the packet and the page
     read the calendar itself, as it was, to say it - not to compute with it)."""
     importing = {rel(p) for p in python_files(SRC, SCRIPTS) if any(name.startswith("fbi.research.rest_features") for name in imports_of(p))}
-    assert importing == {"scripts/calendar_features.py"}, sorted(importing)
+    # IA-522: and the command of the second axis's measurement, which asks only whether a calendar is whole looking back
+    assert importing == {"scripts/calendar_features.py", "scripts/context_ab.py"}, sorted(importing)
 
 
 def test_only_the_feed_imports_the_writer() -> None:
