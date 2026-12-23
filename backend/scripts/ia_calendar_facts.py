@@ -1,5 +1,5 @@
 """Rest, congestion, the next match, the minutes of the usual starters and the probable rotation of each side of the coming matches, as calculated facts (RP-4.3,
-``calendar-facts-v1`` and ``minutes-facts-v1``). Reading only: it writes nothing.
+``calendar-facts-v1`` and ``minutes-facts-v2``). Reading only: it writes nothing.
 
     python -m scripts.ia_calendar_facts                      # the next 3 days: how many sides have a fact, how many with a whole calendar
     python -m scripts.ia_calendar_facts --days 7 --sheet 20  # plus the sentences of 20 matches

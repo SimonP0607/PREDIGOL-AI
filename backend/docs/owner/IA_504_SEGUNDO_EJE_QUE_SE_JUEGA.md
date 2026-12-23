@@ -1,6 +1,6 @@
-# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520, IA-521 e IA-522 · Segundo eje: qué se juega en cada partido
+# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520, IA-521, IA-522 e IA-523 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013; el 7, el 8 y el 9, a las 3:45 a. m., #1014). El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. El paso 10 (mejores terceros) tiene fecha en el calendario de lecturas: antes de junio de 2027. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013; el 7, el 8 y el 9, a las 3:45 a. m., #1014). El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. El paso 10 (mejores terceros) tiene fecha en el calendario de lecturas: antes de junio de 2027. Una corrección del paso 7 (IA-523, 23-dic): una hoja de titulares que el proveedor guarda en el lado del rival ya no cuenta como una rotación. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
@@ -247,6 +247,35 @@ Ni los avisos de descanso de la ficha, ni ningún paquete que lea un modelo: el 
 
 Ningún paquete que lea un modelo: los bloques nuevos no llegan a ninguno, así que no compran ninguna revisión ni reescriben ninguna crónica con el modelo. Las frases llegan a una crónica ya escrita sin volver a pedirla, y las frases del modelo no se tocan: las del código van detrás, marcadas como suyas. La ficha del partido no cambia.
 
+## Corrección del paso 7 · Una hoja de titulares guardada en el lado del rival (IA-523)
+
+**Qué pasaba.** El proveedor guarda a veces las dos hojas de titulares de un partido, y las estadísticas de sus jugadores, en el equipo contrario. El 23-dic-2026 eran 11 de los 16.608 partidos terminados de 185 días con hoja: diez del EFL Trophy (seis del 6 de octubre, uno del 3 de noviembre y tres del 10 de noviembre) y UCD – Drogheda United (7 de noviembre, Premier Division de Irlanda). Leído como está guardado, el equipo sale esa noche con los once de su rival: «no repite» a nadie del partido anterior ni hacia el siguiente, y dos pares de su historial de rotación cuentan cero.
+
+**A quién tocaba.** A dos de los cinco equipos de los que la crónica iba a contar la rotación esa semana: Wycombe (un partido al revés) y Mansfield Town (dos). Sus crónicas se escriben el 25 de diciembre: ningún lector vio las cifras erróneas. Se encontró al contestar a PM, que había medido el mismo error del proveedor en el historial de los jugadores (`sides-v2`).
+
+**La regla (`fbi.ai.minutes_facts.straightened`, `minutes-facts-v2`).** De cada partido se leen las dos hojas. La del equipo es la del otro lado cuando sus propios partidos lo dicen: de los once guardados en su lado, 2 o menos fueron titulares en alguno de sus tres partidos anteriores o siguientes con once titulares, y 6 o más de los guardados en el lado del rival sí. En los 11 partidos hallados, la hoja guardada en el lado del equipo no compartía ningún titular con ellos.
+
+- Un cambio real de los once (una noche de copa con los suplentes) comparte pocos con las dos hojas y no se toca.
+- Un partido con menos de dos alineaciones completas alrededor tampoco: no hay con qué decidir.
+- Todos los testigos son partidos del mismo historial, terminados antes del momento en que se hace el paquete. Nada posterior se lee.
+
+**Medido en producción con la rama (23-dic, 5:53 a. m. en Colombia; 36 equipos con 4 días o menos de descanso en seis días):**
+
+| Equipo | Partidos leídos del otro lado | Antes: con poco descanso y con más | Después | La frase |
+|---|---|---|---|---|
+| Wycombe | 1 | 5,2 y 6,8 | 5,5 y 7,1 | Sigue, con las cifras corregidas |
+| Mansfield Town | 2 | 5,3 y 6,8 | 6,3 y 7,4 | Deja de decirse: la diferencia ya no llega a 1,5 |
+| Leicester | 1 | 6,9 y 7,2 | 7,0 y 7,6 | No se decía ni se dice |
+| Leyton Orient, Barnet, Olympiakos | 0 | — | Igual | Sigue |
+
+**Lo que no cubre, a propósito.** Es la lectura de este módulo, no una corrección de los datos: la formación, el banquillo y los goles por jugador siguen leyendo la hoja como está guardada. La corrección para todos los lectores es `sides-v2`, de Plan PM, con una tabla de partidos corregidos; cuando esté en `main`, este módulo lee esa tabla y deja su regla. La medición del paso 11 se hizo con `minutes-facts-v1`: 11 partidos entre 16.608 no cambian su veredicto, y la repetición de junio de 2027 ya usa la lectura nueva.
+
+| Qué | Dónde |
+|---|---|
+| Las dos hojas de cada partido y la regla | `fbi/ai/minutes_facts.py` (`APPEARANCES_SQL`, `Game.theirs`, `straightened`, `REVERSED_OWN`, `REVERSED_THEIRS`, `WITNESSES`) |
+| Pruebas | `tests/unit/test_minutes_facts.py`, `tests/integration/test_reversed_sheets_ia523.py` |
+| La medición en producción (solo lectura) | `/root/ia351/sides_rot.py` (los 11 partidos) y `measure523.py` (antes y después) |
+
 ## Paso 11 · Medir qué aporta cada circunstancia (IA-522)
 
 - **El encargo.** «No conviertas estas circunstancias automáticamente en una ventaja predictiva: mide si realmente aportan información.» Las frases de los pasos 5 a 9 son hechos y se cuentan aporten o no; esto mide si, además, ayudarían a acertar el resultado.
@@ -306,6 +335,16 @@ Solo lee: la conexión es de solo lectura, no entrena ningún modelo que lea pro
 
 ## Lo que falta del eje
 
-Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios), el cambio de entrenador como noticia con fuente (quinto eje), repetir la medición del paso 11 con la temporada entera (junio de 2027) y el paso 10: los mejores terceros de varios grupos, que ninguna competición usa antes de junio de 2027. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.
+| Qué | Por qué queda | Cuándo |
+|---|---|---|
+| Del paso 4: el cupo internacional que decide la tabla, el playoff suelto de ascenso o permanencia, los otros grupos de las ligas que se parten y la letra del grupo | En diciembre ninguna liga está en ese punto; las ligas se parten en marzo | Antes del 1 de marzo de 2027: lectura `lo-que-se-juega-resto-2027` del calendario, desde el 1 de febrero |
+| Paso 10: mejores terceros y segundos de varios grupos, y el punto de más por ganar la tanda | Ningún torneo lo usa antes del 19 de junio de 2027 | Antes del 1 de junio de 2027: lectura `mejores-terceros-2027`, desde el 1 de marzo |
+| Del paso 4: las combinaciones de tres o más partidos | No caben en una frase que se pueda comprobar leyendo. Irían como tabla en la ficha del partido | Decisión del dueño; la tabla la dibuja UX |
+| Del paso 6: los viajes | La tabla de coordenadas de los estadios (`core.venue_geo`) sigue vacía. La carga (`scripts/venue_geo`, IA-076) espera la comprobación DM-09 del dueño | Con su sí |
+| Del paso 7: el cambio de entrenador | Las actas no dicen cuándo cambió | Quinto eje, como noticia con fuente |
+| Del paso 6: el descanso en amistosos de pretemporada | El calendario del proveedor puede no listar todos los amistosos | Tercer eje: medir cuántos faltan |
+| Paso 11: repetir la medición | Tres circunstancias solo tienen datos desde octubre | Junio de 2027, con la temporada entera |
 
-**El paso 10 tiene fecha y no depende de que nadie se acuerde.** Está en el calendario de lecturas (`config/competitions/review_calendar.yaml`, `mejores-terceros-2027`): el mensaje de la mañana «Competiciones por revisar» lo dice desde el 1 de marzo de 2027, todos los días, hasta que un cambio lo cierre; se necesita antes del 1 de junio, porque la Copa de África empieza el 19 (CAF). Los torneos que lo usan: la Copa de África (cuatro mejores terceros de seis grupos), la League Cup de Escocia (tres mejores segundos de ocho grupos, en julio), la Copa Asiática (diciembre de 2027) y la AFC Challenge League. Hasta entonces esas plazas siguen como hoy: la crónica dice el puesto y nunca que alguien se clasifica como mejor tercero.
+El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.
+
+**Las dos primeras filas tienen fecha y no dependen de que nadie se acuerde.** Están en el calendario de lecturas (`config/competitions/review_calendar.yaml`). La del paso 10 (`mejores-terceros-2027`): el mensaje de la mañana «Competiciones por revisar» lo dice desde el 1 de marzo de 2027, todos los días, hasta que un cambio lo cierre; se necesita antes del 1 de junio, porque la Copa de África empieza el 19 (CAF). Los torneos que lo usan: la Copa de África (cuatro mejores terceros de seis grupos), la League Cup de Escocia (tres mejores segundos de ocho grupos, en julio), la Copa Asiática (diciembre de 2027) y la AFC Challenge League. Hasta entonces esas plazas siguen como hoy: la crónica dice el puesto y nunca que alguien se clasifica como mejor tercero.

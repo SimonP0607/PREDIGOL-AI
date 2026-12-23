@@ -129,3 +129,83 @@ def test_no_fact_names_a_player_or_judges_the_condition_of_the_team() -> None:
     for fact in (minutes, rotation):
         assert len(fact.claim) <= mf.MAX_CLAIM and "player" not in str(fact.calculation.keys())
         assert not any(w in fact.claim.lower() for w in ("cansad", "fatiga", "lesion", "lesión", "probabilidad de ganar"))
+
+
+# ── IA-523: a line-up sheet the provider filed under the other team ─────────────────────────────────────────────────────────────────
+
+RIVAL = tuple(range(101, 112))
+RESERVES = tuple(range(201, 212))
+
+
+def filed(fid: int, days_before: float, own: tuple[int, ...], theirs: tuple[int, ...], *, minutes: int = 90) -> mf.Game:
+    """A match as the provider filed it: the eleven under the team, the eleven under its rival, and the minutes of each."""
+    return mf.Game(fid, KICKOFF - timedelta(days=days_before), frozenset(own), dict.fromkeys(own, minutes), frozenset(theirs), dict.fromkeys(theirs, minutes - 1))
+
+
+def test_the_rows_say_which_sheet_each_player_was_filed_under() -> None:
+    at = KICKOFF - timedelta(days=3)
+    rows = [{"fixture_id": 7, "kickoff_at": at, "player": p, "starter": True, "minutes": 90, "own": True} for p in XI]
+    rows += [{"fixture_id": 7, "kickoff_at": at, "player": p, "starter": p != 111, "minutes": None, "own": False} for p in RIVAL]
+    (got,) = mf.games_of(rows)
+    assert got.starters == frozenset(XI) and got.theirs == frozenset(RIVAL) - {111} and got.full and not got.swapped
+    assert got.minutes == dict.fromkeys(XI, 90) and got.their_minutes == {}, "a player without a statistics row has no minutes, on either sheet"
+    (old,) = mf.games_of([{"fixture_id": 7, "kickoff_at": at, "player": 1, "starter": True, "minutes": 90}])
+    assert old.starters == {1} and old.theirs == frozenset(), "a row that does not say whose sheet it is of is of the team's own"
+
+
+def test_a_sheet_filed_under_the_rival_is_read_from_the_other_one() -> None:
+    """Wycombe - Bristol Rovers, EFL Trophy, 6-oct-2026: the eleven filed under Wycombe was Bristol Rovers'."""
+    mine = (*XI[:9], 301, 302)
+    games = [filed(1, 20, XI, RESERVES), filed(2, 13, XI, RESERVES), filed(3, 10, RIVAL, mine), filed(4, 6, XI, RESERVES), filed(5, 2, XI, RESERVES)]
+    assert mf.rotation_pairs(games, KICKOFF) == ([0, 0, 11], [11]), "as filed: no starter repeated into the match, none out of it"
+    got = mf.straightened(games)
+    assert [g.swapped for g in got] == [False, False, True, False, False]
+    assert got[2].starters == frozenset(mine) and got[2].theirs == frozenset(RIVAL) and got[2].fixture_id == 3
+    assert got[2].minutes == dict.fromkeys(mine, 89) and got[2].their_minutes == dict.fromkeys(RIVAL, 90), "the minutes go with their sheet"
+    assert mf.rotation_pairs(got, KICKOFF) == ([9, 9, 11], [11]), "nine of its eleven had started the match before, and nine started the next"
+    assert [g for i, g in enumerate(got) if i != 2] == [g for i, g in enumerate(games) if i != 2], "no other match is touched"
+
+
+def test_a_real_change_of_the_whole_eleven_is_left_alone() -> None:
+    """A cup night with the reserves: nobody of the usual eleven on either sheet."""
+    games = [filed(1, 20, XI, RIVAL), filed(2, 13, XI, RIVAL), filed(3, 10, RESERVES, tuple(range(401, 412))), filed(4, 6, XI, RIVAL)]
+    assert mf.straightened(games) == games
+    assert mf.rotation_pairs(mf.straightened(games), KICKOFF) == ([0, 0], [11])
+
+
+def test_a_sheet_is_only_the_rivals_with_both_halves_of_the_evidence() -> None:
+    around = [filed(1, 20, XI, RESERVES), filed(2, 13, XI, RESERVES), filed(4, 6, XI, RESERVES)]
+
+    def third(own: tuple[int, ...], theirs: tuple[int, ...]) -> bool:
+        return mf.straightened([*around[:2], filed(3, 10, own, theirs), around[2]])[2].swapped
+
+    assert third(RIVAL, XI) and third((*RIVAL[:9], 1, 2), (*XI[:6], *range(501, 506)))
+    assert not third((*RIVAL[:8], 1, 2, 3), XI), "three of the eleven filed under the team are its own: not a sheet of the rival"
+    assert not third(RIVAL, (*XI[:5], *range(501, 507))), "five of the other sheet are the team's: not enough to call it the team's"
+    assert not third(XI, RIVAL) and not third(XI, XI)
+    assert mf.REVERSED_OWN == 2 and mf.REVERSED_THEIRS == 6 and mf.WITNESSES == 3
+
+
+def test_a_match_needs_two_full_line_ups_around_it_and_they_may_be_the_ones_after() -> None:
+    wrong = filed(1, 20, RIVAL, XI)
+    assert not mf.straightened([wrong, filed(2, 13, XI, RESERVES)])[0].swapped, "one match around it says too little"
+    assert mf.straightened([wrong, filed(2, 13, XI, RESERVES), filed(3, 10, XI, RESERVES)])[0].swapped, "the first match of the history, told by the next two"
+    short = filed(2, 13, XI[:9], RESERVES)
+    assert not mf.straightened([wrong, short, filed(3, 10, XI, RESERVES)])[0].swapped, "a line-up that is not of eleven is no witness"
+    far = [wrong, *(filed(i, 20 - i, RESERVES, RIVAL) for i in range(2, 5)), filed(5, 3, XI, RESERVES), filed(6, 1, XI, RESERVES)]
+    assert not mf.straightened(far)[0].swapped, "only the three matches after it are asked"
+
+
+def test_two_matches_on_the_wrong_side_are_both_read_right() -> None:
+    """Mansfield Town had two (6-oct and 10-nov-2026): each is told by the matches around it, as they were filed."""
+    games = [filed(1, 40, XI, RESERVES), filed(2, 37, RIVAL, XI), filed(3, 33, XI, RESERVES), filed(4, 30, XI, RESERVES), filed(5, 27, RESERVES, XI),
+             filed(6, 23, XI, RIVAL), filed(7, 20, XI, RIVAL)]
+    got = mf.straightened(games)
+    assert [g.swapped for g in got] == [False, True, False, False, True, False, False]
+    assert mf.rotation_pairs(games, KICKOFF) == ([0, 0, 11, 0, 0, 11], [])
+    assert mf.rotation_pairs(got, KICKOFF) == ([11] * 6, [])
+
+
+def test_the_version_says_the_reading_changed() -> None:
+    assert mf.VERSION == "minutes-facts-v2" and "minutes-facts-v2" in mf.SOURCE_NAME and "team_side" in mf.APPEARANCES_SQL
+    assert "AS own" in mf.APPEARANCES_SQL and "AND lp.team_side = CASE" not in mf.APPEARANCES_SQL, "both sheets are read"
