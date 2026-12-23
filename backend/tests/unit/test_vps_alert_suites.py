@@ -65,7 +65,7 @@ EXPECTED = {
     ),
     "test_root_door.sh": (
         "root-door.sh: root's own way in by SSH closes to the keys that open a shell, and goes back by itself if nobody confirms (SEG-027)",
-        190,
+        202,
     ),
     "test_audits_gate.sh": (
         "predigol-audits: the forced command of the read-only audits key (plan PICKS, F1/F2/F6)",
