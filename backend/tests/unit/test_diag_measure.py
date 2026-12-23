@@ -464,20 +464,19 @@ def test_when_there_is_no_lab_nothing_starts(ask: Ask, server: Path) -> None:
     assert len(told) == 2 and left == [], "a gate without a measurement goes"
 
 
-def test_one_at_a_time_with_the_lab_and_its_gate_goes_when_it_is_stopped(ask: Ask, server: Path) -> None:
+def test_each_measurement_has_its_own_gate_and_it_goes_when_that_one_is_stopped(ask: Ask, server: Path) -> None:
     ask("put", "ia525", folder=tgz(x="1"))
-    job = ask("start", "--lab", "ia525", "x.py", "lasts", "300")[1].strip()
-    assert f"there is one with the LAB already: {job}" in ask("start", "--lab", "ia525", "x.py")[2]
-    assert ask("run", "ia525", "x.py")[0] == 0 and gates(server) == ([], [job]), "the others go on, and leave it alone"
+    job, other = (ask("start", "--lab", "ia525", "x.py", "lasts", "300")[1].strip() for _ in range(2))
+    assert ask("run", "ia525", "x.py")[0] == 0 and (gates(server)[0], set(gates(server)[1])) == ([], {job, other}), "one that ends leaves the others alone"
     assert ask("stop", job)[0] == 0
     for _ in range(100):
-        if gates(server)[1] == []:
+        if gates(server)[1] == [other]:
             break
         time.sleep(0.05)
-    assert gates(server) == ([f"predigol-lab-gate-{job}"], [])
+    assert gates(server) == ([f"predigol-lab-gate-{job}"], [other])
     (server / "measure" / "gates" / "ia525-20261223T142501Z-9f3a").mkdir()  # of a server that died half way
     ask("ps")
-    assert gates(server) == ([f"predigol-lab-gate-{job}", "predigol-lab-gate-ia525-20261223T142501Z-9f3a"], [])
+    assert gates(server) == ([f"predigol-lab-gate-{job}", "predigol-lab-gate-ia525-20261223T142501Z-9f3a"], [other])
 
 
 def test_without_the_sanitizer_nothing_is_shown(ask: Ask, server: Path, monkeypatch: pytest.MonkeyPatch) -> None:

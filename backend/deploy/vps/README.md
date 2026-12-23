@@ -550,8 +550,8 @@ cmd /c "ssh predigol-switch task put wd.json < wd.json"                         
 
 ### El laboratorio, con el código de una rama (`predigolctl lab`, SEG-037)
 
-Probar la crónica de una rama contra el modelo de verdad, antes de fusionarla, era copiar la rama dentro del worker como root, con la clave del LAB a su lado. Ahora ese guion corre
-donde cualquier medición, sin red y sin claves, y habla con Claude por una puerta que está abierta mientras alguien lo haya dicho.
+Probar la crónica de una rama contra el modelo de verdad, antes de fusionarla, era copiar la rama dentro del worker como root, con todas las claves a su lado: dieciocho veces en dos
+días, el 16 y el 17-dic-2026. Ahora ese guion corre donde cualquier medición, sin red y sin claves, y habla con Claude por una puerta que está abierta mientras alguien lo haya dicho.
 
 ```
 ssh predigol-switch "lab open --usd 3 --why Muestra de la v4 antes de fusionar"         abrirlo: hasta 3 USD y durante 24 horas (--hours, hasta 72)
@@ -564,7 +564,8 @@ ssh predigol-switch lab status | close                                          
 * **La puerta** es el paquete de producción en otro contenedor (`lab-gate`; `fbi.ai.lab_gate`), que dura lo que la medición. Pone la clave del LAB, que el guion no ve, y apunta cada
   llamada en `ai.usage`, con el nombre `lab-gate`. Solo deja pasar preguntas: ni búsqueda web, ni ficheros, ni direcciones, ni lotes.
 * **El dinero:** no hace una llamada que pueda pasar de lo que dice `--usd`, ni cuando el LAB ha gastado su mes. Es el mismo presupuesto del LAB de siempre.
-* **Una medición con el laboratorio cada vez.** Al cerrarlo, la llamada que esté en camino termina y se apunta.
+* **Varias a la vez,** hasta las tres mediciones de siempre, para comparar variantes: todas gastan de la misma apertura, que solo puede pasarse en lo que cuesten las llamadas que ya
+  estaban en camino. Al cerrarlo, esas terminan y se apuntan.
 * **El dueño recibe en Telegram** cuándo se abre, para qué, con qué tope, y lo gastado al cerrarlo. Queda escrito en `state/lab.jsonl`.
 
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)

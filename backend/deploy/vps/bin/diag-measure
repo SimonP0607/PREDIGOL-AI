@@ -11,7 +11,7 @@ settings that are plain words as production has them, one core, MEMORY and its m
 WHAT IT HAS NOT. A network (there is none: the database comes through a socket), a secret of the server, a disk to write on (/work and /tmp are memory), a
 privilege, or a way to outlast its time. When the server is short of memory, it is the first to go.
 AND WITH --lab, Claude (SEG-037): the package of a branch asks the real model before anybody merges it. Only while the LAB is open (`predigolctl lab open`,
-bin/lab.sh), one at a time, and through a gate that has the key, answers for the money and lets nothing else through (backend/src/fbi/ai/lab_gate.py). The script finds
+bin/lab.sh), and through a gate of its own that has the key, answers for the money and lets nothing else through (backend/src/fbi/ai/lab_gate.py). The script finds
 it where it always looks for Claude (FBI_AI_BASE_URL_ANTHROPIC), and asks as the LAB (`lab=True`).
 
 WHO TALKS TO WHOM. The account predigol-diag runs `ask` (through predigol-diag-shell, the only program its key opens): it hands its words and the folder to a socket
@@ -309,8 +309,6 @@ def collect(job: str, state: dict[str, Any]) -> None:
 
 def open_gate(job: str, minutes: int) -> Path:
     """Claude for one measurement: the folder where its gate answers. bin/lab.sh says whether the LAB is open, and starts it. Called alone()."""
-    if other := [folder.name for folder in GATES.iterdir()]:
-        raise FailedError(f"there is one with the LAB already: {other[0]}")
     done = subprocess.run([LAB, "gate", job, str(GATES / job), str(minutes)], capture_output=True, text=True, timeout=150, stdin=subprocess.DEVNULL, check=False)
     if done.returncode != 0:
         say(f"measure: the gate of the LAB: {done.stderr.strip()[-600:]}")

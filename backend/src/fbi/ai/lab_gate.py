@@ -1,7 +1,7 @@
 """The gate of the LAB, for code that production does not have yet (SEG-037; S4, piece P6d).
 
-WHY. The laboratory of the chronicles tries the package of a BRANCH against the real model before anybody merges it. In December that was a copy of
-the branch put inside the worker, as root, with the LAB's key at its hand. Now that script runs where any measurement does
+WHY. The laboratory of the chronicles tries the package of a BRANCH against the real model before anybody merges it: eighteen times in two days of
+December 2026, each one a copy of the branch put inside the worker, as root, with every key at its hand. Now that script runs where any measurement does
 (``ssh predigol-diag measure run --lab``: no network, no key, nothing it can write) and finds Claude at an address of its own container. This program is
 what answers there: production's own package, in a container beside it, for as long as the measurement lasts. It puts the key, and it answers for the money.
 
@@ -12,7 +12,7 @@ of the script's. And what is checked is what is sent: the question is written ag
 WHAT IT COSTS. Each call leaves its row in the ledger as any other of the application (``ai.usage``: the LAB's workspace, agent ``lab-gate``), written here
 and never by the script. A call is not made when it could go over what this opening may spend (``predigolctl lab open --usd N``), nor when the LAB has no
 envelope left (``usage.lab_may_spend``). A call that got no answer counts as if it had cost the most it could. And if a row cannot be written, that
-was the last call.
+was the last call. (Each measurement has its own gate: of the others it counts what is written, not the calls they have on their way.)
 
     python -m fbi.ai.lab_gate --socket /gate/claude.sock --since 2026-12-23T18:00:00Z --usd 3
 
