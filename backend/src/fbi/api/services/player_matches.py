@@ -125,7 +125,9 @@ SELECT DISTINCT ON (fixture_id) fixture_id, {", ".join(EXTRA_COLUMNS)}
 """
 GOAL_SQL: Final = """
 SELECT k.fixture_id, count(*) FILTER (WHERE g.keeper)::int AS keepers, max(k.minutes)::int AS longest,
-       bool_or(g.keeper AND k.provider_player_id = me.provider_player_id) AS his
+       bool_or(g.keeper AND k.provider_player_id = me.provider_player_id) AS his,
+       bool_or(k.provider_player_id = me.provider_player_id AND NOT COALESCE(k.is_substitute, false)) AS started,
+       bool_or(k.provider_player_id = me.provider_player_id AND COALESCE(k.red_cards, 0) > 0) AS sent_off
   FROM core.fixture_player_stats me
   JOIN core.fixture_player_stats k ON k.fixture_id = me.fixture_id AND k.team_side = me.team_side AND k.source = me.source AND k.minutes > 0
   LEFT JOIN core.fixture_lineup_players l ON l.fixture_id = k.fixture_id AND l.team_side = k.team_side AND l.source = k.source
@@ -135,8 +137,8 @@ SELECT k.fixture_id, count(*) FILTER (WHERE g.keeper)::int AS keepers, max(k.min
  WHERE me.provider_player_id = ANY(%(numbers)s) AND me.source = 'api-football' AND me.fixture_id = ANY(%(ids)s)
  GROUP BY k.fixture_id
 """
-"""Who kept goal for his side in each of his matches: how many men, the longest anyone of the side played, and whether he was one of them.
-The position is the sheet's or, without one, the player's file's."""
+"""Who kept goal for his side in each of his matches: how many men, the longest anyone of the side played, whether he was one of them, and
+whether he started and was sent off. The position is the sheet's or, without one, the player's file's."""
 SETTLED_SQL: Final = """
 SELECT f.id, f.kickoff_at
   FROM core.fixtures f
@@ -199,10 +201,13 @@ def season_firsts(conn: Conn, cs: int) -> dict[str, datetime]:
 
 @dataclass(frozen=True, slots=True)
 class Goal:
-    """He kept goal in a match: how many of his side did, and the longest anyone of his side played (``GOAL_SQL``)."""
+    """He kept goal in a match: how many of his side did, the longest anyone of his side played, and whether he started and was sent off
+    (``GOAL_SQL``)."""
 
     keepers: int
     longest: int
+    started: bool = True
+    sent_off: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,7 +239,8 @@ def figures_of(row: Mapping[str, Any], extras: Mapping[str, Any] | None, detaile
     side = {(sheet.fixture_id, sheet.team_side)} if detailed else set()
     counts.update(ps.zeros(sheet, side, first, keeper=goal is not None))
     if goal is not None and counts[ps.CONCEDED] is None:
-        counts[ps.CONCEDED] = ps.let_in(_score(row)[1], minutes=int(row["minutes"]), keepers=goal.keepers, longest=goal.longest)
+        counts[ps.CONCEDED] = ps.let_in(_score(row)[1], minutes=int(row["minutes"]), keepers=goal.keepers, longest=goal.longest,
+                                        started=goal.started, sent_off=goal.sent_off)
     out: dict[str, float | None] = {FIELD_OF.get(c, c): v for c, v in counts.items() if c != "passes_accuracy_pct"}
     for c in EXTRA_COLUMNS:
         out.setdefault(c, None)
@@ -321,7 +327,7 @@ def goals_kept(conn: Conn, player: Mapping[str, Any], fixtures: Sequence[int], n
     number he has in each."""
     if player["position"] is not None and not ps.keeps_goal(player["position"]):
         return {}
-    return {int(r["fixture_id"]): Goal(int(r["keepers"]), int(r["longest"]))
+    return {int(r["fixture_id"]): Goal(int(r["keepers"]), int(r["longest"]), bool(r["started"]), bool(r["sent_off"]))
             for r in fetch_all(conn, GOAL_SQL, {"numbers": sorted(set(numbers)), "ids": list(fixtures)}) if r["his"]}
 
 
