@@ -1,6 +1,6 @@
 # IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520, IA-521 e IA-522 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, fusionados; del 1 al 6, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013); el 7, el 8 y el 9 (#1014), fusionados a las 2:51 a. m. El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 9 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013; el 7, el 8 y el 9, a las 3:45 a. m., #1014). El paso 11, la medición (IA-522), hecho y corrido: ninguna circunstancia mejora el pronóstico. El paso 10 (mejores terceros) tiene fecha en el calendario de lecturas: antes de junio de 2027. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
@@ -307,3 +307,5 @@ Solo lee: la conexión es de solo lectura, no entrena ningún modelo que lea pro
 ## Lo que falta del eje
 
 Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios), el cambio de entrenador como noticia con fuente (quinto eje), repetir la medición del paso 11 con la temporada entera (junio de 2027) y el paso 10: los mejores terceros de varios grupos, que ninguna competición usa antes de junio de 2027. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.
+
+**El paso 10 tiene fecha y no depende de que nadie se acuerde.** Está en el calendario de lecturas (`config/competitions/review_calendar.yaml`, `mejores-terceros-2027`): el mensaje de la mañana «Competiciones por revisar» lo dice desde el 1 de marzo de 2027, todos los días, hasta que un cambio lo cierre; se necesita antes del 1 de junio, porque la Copa de África empieza el 19 (CAF). Los torneos que lo usan: la Copa de África (cuatro mejores terceros de seis grupos), la League Cup de Escocia (tres mejores segundos de ocho grupos, en julio), la Copa Asiática (diciembre de 2027) y la AFC Challenge League. Hasta entonces esas plazas siguen como hoy: la crónica dice el puesto y nunca que alguien se clasifica como mejor tercero.
