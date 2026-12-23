@@ -30,10 +30,10 @@ SELECT s.stage, s.kind, s.role, s.round_key, s.is_replay, s.ordinal,
 show a finished tie's outcome: it is a reader of what happened. A pre-match reader never comes through here - it goes through
 ``fbi.competitions.context``."""
 
-TIE_LEGS = """
+TIE_LEGS = f"""
 SELECT g.id AS fixture_id, g.leg, g.kickoff_at, g.home_team_id, g.away_team_id, th.name AS home, ta.name AS away,
        g.status_short AS status, g.status_group, r.goals_home, r.goals_away,
-       (r.et_goals_home IS NOT NULL OR r.et_goals_away IS NOT NULL) AS extra_time,
+       {match_state.extra_time_sql("g", "r")} AS extra_time,
        r.pen_home AS shootout_home, r.pen_away AS shootout_away
   FROM core.fixtures g
   JOIN core.teams th ON th.id = g.home_team_id

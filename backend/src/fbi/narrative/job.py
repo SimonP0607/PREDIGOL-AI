@@ -6356,6 +6356,29 @@ def _score_pair_problem(whole: str, cited: Sequence[Fact], news: Sequence[str] =
     return None
 
 
+EXTRA_TIME_TOLD: Final = "IA-527"
+"""IA-527: an extra time is told only of a match known to have gone to it, with the score it ended with. The packet said ``after_extra_time`` of every
+meeting that ended on penalties, and many cups go to them straight after 90 minutes; and it gave the score of the 90 minutes. Of the 52 sentences
+with an extra time that the model wrote in the 45 days to 23-dic-2026, in 38 chronicles, 25 told one nobody knows was played («El último duelo,
+hace 1 mes en la League Cup, terminó 1-1 tras la prórroga») and 16 a score that was not the final one («terminó 1-1 en el campo del Stuttgart tras la
+prórroga»: Stuttgart won it 2-1). The packet now says it only where the provider's data show it (``fbi.core.match_state.extra_time_sql``), the
+fact gives the final score, and a sentence about past matches that tells an extra time none of them is known to have gone to is refused."""
+EXTRA_TIME: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:prorrogas?|tiempo extra|tiempo suplementario|alargue)\b"),
+    "en": re.compile(r"\b(?:extra[- ]time|aet|overtime)\b"),
+}
+PAST_MATCHES: Final = frozenset({"h2h_meeting", "h2h", "result", "first_leg"})
+
+
+def _extra_time_problem(whole: str, lang: str, cited: Sequence[Fact]) -> str | None:
+    """IA-527: the extra time of a past match (``EXTRA_TIME``) in a sentence that cites past matches, none of which is known to have gone to one.
+    What would follow a level score today is told by the code, from the competition's rules, and cites no past match."""
+    m = EXTRA_TIME[lang].search(whole)
+    played = [f for f in cited if f.code in PAST_MATCHES]
+    if m is None or not played or any(f.params.get("after_extra_time") for f in played):
+        return None
+    return f"tells an extra time that no match it cites is known to have gone to ({m.group(0)!r})"
+
 
 # ── IA-381: the meetings told as they are ──────────────────────────────────────────────────────────────────────────────
 
@@ -7573,6 +7596,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         return why  # IA-342
     if (why := _score_pair_problem(fold(text), cited, [fold(n.claim) for n in cited_news])) is not None:
         return why  # IA-380
+    if not cited_news and (why := _extra_time_problem(fold(text), lang, cited)) is not None:
+        return why  # IA-527
     if not cited_news and (why := _total_meetings_problem(fold(text), lang)) is not None:
         return why  # IA-381
     if (why := _latest_meeting_problem(fold(text), lang, refs, cited)) is not None:
