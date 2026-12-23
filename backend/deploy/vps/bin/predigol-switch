@@ -1,0 +1,70 @@
+#!/bin/bash
+# The FORCED COMMAND of the key the sessions change the switches with (SEG-034). In /root/.ssh/authorized_keys that key reads
+#   restrict,command="/usr/local/sbin/predigol-switch" ssh-ed25519 AAAA... predigol-switch
+# so whatever the client asks for arrives here in $SSH_ORIGINAL_COMMAND, as DATA: it is never evaluated, never expanded and never given to a shell. What it can ask for:
+#   list [NAME...] | try NAME=VALUE... | set NAME=VALUE... --why TEXT | off NAME[=VALUE]... --why TEXT | status | log [N] | help
+# Each word is matched whole against the form it must have, and goes as one argument to `predigolctl switch`, which knows what each switch may be (switches.conf). Its order
+# `key`, the one that opens and closes this door, is not offered. Every call, taken or refused, is written to the log with the client's address.
+#
+# Installed as a COPY (root:root 0755) by `predigolctl switch key on`.
+set -Eeuo pipefail
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+IFS=$' \t\n'
+unset BASH_ENV ENV CDPATH GLOBIGNORE
+
+# --- constants: the tests rewrite this block ---
+CTL=/opt/predigol/backend/deploy/vps/bin/switch.sh
+LOGGER=/usr/bin/logger
+# --- end of the constants ---
+
+from="${SSH_CONNECTION-}"; from="${from%% *}"
+[[ "$from" =~ ^[0-9a-fA-F.:]{3,45}$ ]] || from="-"
+orig="${SSH_ORIGINAL_COMMAND-}"
+audit() { "$LOGGER" -t predigol-switch -p "authpriv.$1" -- "from=$from $2" 2> /dev/null || true; }
+refuse() { audit warning "REJECTED reason=$1 cmd=${orig:0:200}"; echo "predigol-switch: order refused ($1). Type: help" >&2; exit 2; }
+help() {
+  cat << 'EOF'
+predigol-switch: the switches of the application, and nothing else
+  list [NAME...]                      how each one is, the words it may take and where it goes back
+  try NAME=VALUE...                   what `set` would change, and whether it could be done now
+  set NAME=VALUE... --why TEXT        change them; if the services are not well afterwards, everything goes back
+  off NAME[=VALUE]... --why TEXT      take them back at once, also in the middle of a release
+  status | log [N]                    the change that is being made, or the last one | the last changes
+TEXT says who decided it and what for, from 8 to 300 letters: the owner gets it, and it stays written
+EOF
+}
+
+[[ -n "$orig" ]] || { help; exit 0; }
+(( ${#orig} <= 1200 )) || refuse "too_long"
+[[ "$orig" != *[[:cntrl:]]* ]] || refuse "control_characters"
+
+# what comes after --why is a text, whatever it says; what comes before are words
+why=""
+asked="$orig"
+if [[ "$orig" == *" --why "* ]]; then asked="${orig%%" --why "*}"; why="${orig#*" --why "}"; fi
+# ssh joins its arguments with spaces and keeps the quotes that the client's shell did not take
+why="${why#"${why%%[![:space:]]*}"}"; why="${why%"${why##*[![:space:]]}"}"
+if [[ ${#why} -ge 2 && ( "$why" == \"*\" || "$why" == \'*\' ) ]]; then why="${why:1:${#why}-2}"; fi
+read -r -a words <<< "$asked"
+verb="${words[0]:-}"
+words=("${words[@]:1}")
+(( ${#words[@]} <= 12 )) || refuse "too_many"
+
+case "$verb" in
+  help | --help | -h) help; exit 0 ;;
+  list) form='^FBI_[A-Z0-9_]{2,60}$' ;;
+  try | set) form='^FBI_[A-Z0-9_]{2,60}=[a-z0-9_]{1,20}$' ;;
+  off) form='^FBI_[A-Z0-9_]{2,60}(=[a-z0-9_]{1,20})?$' ;;
+  status) form='^$' ;;
+  log) form='^[1-9][0-9]{0,2}$' ;;
+  *) refuse "unknown_order" ;;
+esac
+for word in "${words[@]}"; do [[ "$word" =~ $form ]] || refuse "not_a_word_of_$verb"; done
+[[ ! "$verb" =~ ^(try|set|off)$ || ${#words[@]} -gt 0 ]] || refuse "no_switch"
+case "$verb" in
+  set | off) [[ -n "$why" ]] || refuse "no_reason"; words+=(--why "$why") ;;
+  *) [[ -z "$why" ]] || refuse "a_reason_is_for_set_and_off" ;;
+esac
+audit notice "ALLOWED ${orig:0:400}"
+exec "$CTL" "$verb" "${words[@]}"

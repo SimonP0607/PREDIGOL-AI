@@ -45,6 +45,14 @@ const PARTS: Record<string, BodyPart> = {
   adductor: "adductor",
   gluteal: "gluteal",
   "lower back": "lowerBack",
+  collarbone: "collarbone",
+  nose: "nose",
+  fibula: "fibula",
+  calfbone: "fibula",
+  shinbone: "tibia",
+  jawbone: "jaw",
+  jaw: "jaw",
+  pelvis: "pelvis",
 };
 export type BodyPart =
   | "ankle"
@@ -75,7 +83,13 @@ export type BodyPart =
   | "face"
   | "abdominal"
   | "adductor"
-  | "gluteal";
+  | "gluteal"
+  | "collarbone"
+  | "nose"
+  | "fibula"
+  | "tibia"
+  | "jaw"
+  | "pelvis";
 
 /** The provider's whole phrases → our key. */
 const WORDS: Record<string, string> = {
@@ -101,6 +115,8 @@ const WORDS: Record<string, string> = {
   "toe injury": "toe",
   "rib injury": "ribs",
   "ribs injury": "ribs",
+  "eye injury": "eye",
+  "tooth injury": "tooth",
   "acl knee injury": "acl",
   "lcl knee injury": "lcl",
   "mcl knee injury": "mcl",
@@ -112,6 +128,7 @@ const WORDS: Record<string, string> = {
   tendonitis: "tendonitis",
   "tendon irritation": "tendon",
   surgery: "surgery",
+  operation: "surgery",
   illness: "illness",
   sick: "illness",
   virus: "virus",
@@ -127,6 +144,9 @@ const WORDS: Record<string, string> = {
   suspended: "suspended",
   suspension: "suspended",
   "personal reasons": "personal",
+  "disciplinary reasons": "disciplinary",
+  doping: "doping",
+  "escape clause": "contract",
   "coach's decision": "coach",
   fitness: "fitness",
   "lack of fitness": "fitness",
@@ -161,7 +181,12 @@ export type InjuryReading =
 export function readInjury(raw: string | null | undefined): InjuryReading | null {
   const text = (raw ?? "").trim();
   if (!text) return null;
-  const low = text.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
+  const low = text
+    .toLowerCase()
+    .replace(/[’`]/g, "'")
+    .replace(/\s+/g, " ")
+    // the ligament after the part or before it: «Knee Injury - ACL» is «ACL Knee Injury» (UX-410)
+    .replace(/^(.+ injury) - ([a-z]+)$/, "$2 $1");
   const word = WORDS[low];
   if (word) return { kind: "word", key: word };
   for (const [re, shape] of SHAPES) {
@@ -236,8 +261,8 @@ export function currentAbsence(
     .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""));
 
   if (next) {
-    const same = (s: PlayerSidelined) =>
-      (s.type ?? "").trim().toLowerCase() === (next.reason ?? "").trim().toLowerCase();
+    // the same reason in the reader's words: the two lists do not always write it alike («Knee Injury - ACL», «ACL Knee Injury»)
+    const same = (s: PlayerSidelined) => injuryLabel(s.type) === injuryLabel(next.reason);
     const period = standing.find(same);
     return {
       state: /question|doubt/i.test(next.type ?? "") ? "doubt" : "out",

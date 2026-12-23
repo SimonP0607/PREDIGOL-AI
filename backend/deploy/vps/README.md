@@ -503,6 +503,28 @@ ssh predigol-diag measure ps | out MEDICIÓN [--tail 50] | stop MEDICIÓN | rm i
 * **Lo que no evita:** quien tenga la llave puede hacer consultas pesadas o retener un cerrojo de aviso de la base mientras dura su medición, y retrasar así un trabajo. No puede
   leer ni cambiar más. `predigolctl diag off` lo corta en el acto.
 
+### Los interruptores (`predigolctl switch`, SEG-034)
+
+Encender o apagar una pieza de la aplicación es cambiar una palabra de `app.env` y arrancar de nuevo quien la lee. Se hacía con un guion para cada vez, como root, que dejaba en
+el servidor una copia de `app.env` con todas las claves. Ahora es una orden, y quien la da no necesita una consola.
+
+```
+ssh predigol-switch list                                                          cómo está cada uno, qué puede ser y a qué vuelve
+ssh predigol-switch try FBI_HOME_LINES=on                                         qué cambiaría, y si se puede hacer ahora
+ssh predigol-switch "set FBI_HOME_LINES=on --why Lo decidió el dueño el 23-dic"   cambiarlo
+ssh predigol-switch "off FBI_HOME_LINES --why Sale una línea repetida"            volver atrás, en el acto
+ssh predigol-switch status                                                        el cambio que se está haciendo, o cómo acabó el último (log 50: los últimos cincuenta)
+```
+
+* **La lista es cerrada:** `deploy/vps/switches.conf` dice qué interruptores hay, qué palabras admite cada uno y a cuál vuelve. Uno nuevo, o una palabra nueva, es una línea de
+  ese fichero en el PR que trae su código, con quién lo decidió. No hay ahí claves, direcciones ni textos, ni `FBI_PICKS_SOURCE`, que es solo del dueño.
+* **`set`** no se hace con un despliegue en marcha, y espera a que nadie esté a mitad de una escritura larga: unos dos minutos y medio. **`off`** solo lleva a donde dice la lista,
+  y por eso no espera más que a los minutos en que un despliegue cambia los servicios: menos de un minuto.
+* **Si los servicios no quedan bien, todo vuelve solo a como estaba,** también si alguien lo para a mitad. Si se corta la conexión, el cambio sigue.
+* **El dueño recibe cada cambio en Telegram, con su motivo.** Queda escrito en `state/switches.jsonl`. De `app.env` no queda ninguna copia.
+* **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes: quien la tenga puede mover los
+  interruptores de la lista entre sus palabras, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
+
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
 
 Una sola llave, sin contraseña y compartida, abre una consola de root desde cualquier sitio. Al cerrarla, root solo entra con las llaves que ejecutan una única
@@ -512,7 +534,7 @@ orden (los despliegues y las auditorías de GitHub), y una persona entra con su 
    gestor. No la cargues en el agente de SSH: desde ahí la usaría cualquier programa.
 2. **Tu usuario:** se sube el fichero `.pub` y, en una terminal, `predigolctl root-door user NOMBRE LLAVE.pub`. Pide en ese momento la contraseña de `sudo`.
 3. **La última red:** entra por la consola VNC del panel de Contabo con ese usuario y escribe `sudo predigolctl root-door console-ok`.
-4. **Las sesiones** que solo miran pasan a `predigol-diag`. `predigolctl root-door status` dice quién sigue entrando como root.
+4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
 5. **Cerrar:** `ssh` con tu usuario y `sudo predigolctl root-door close`. Sin cerrar esa ventana, abre **otra** y escribe `sudo predigolctl root-door confirm`.
 
 * **No puede dejarte fuera.** `close` no hace nada si falta algo de la lista, y dice qué. Si en 10 minutos no llega la confirmación desde una conexión nueva, o si la
