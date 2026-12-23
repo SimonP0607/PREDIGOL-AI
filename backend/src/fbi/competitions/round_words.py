@@ -56,6 +56,14 @@ RoundClass = Literal["final", "semi", "quarter", "r16", "r32", "r64", "r128", "n
 (``n``), preliminary (``p``) and qualifying (``q``)."""
 
 
+Decides = Literal["title", "promotion", "stay_up", "place", "position", "advance"]
+"""IA-519: what a tie is for, as a code for the web to word (asked by UX on 22-dic-2026): the competition's ``title``; ``promotion`` -
+any round of a play-off to the division above; ``stay_up`` - a play-out between clubs of one division; ``place`` - a place somewhere
+its words name (a division after a play-off between clubs of two, a competition abroad, the next stage or edition); ``position`` - a
+final place of the table or of the competition (the third place, the seventh); ``advance`` - who goes on to the next round, and
+nothing else is named."""
+
+
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
@@ -74,6 +82,7 @@ class Words(_Model):
     en: str = Field(min_length=4, max_length=120)
     decides_es: str | None = Field(default=None, min_length=4, max_length=160)
     decides_en: str | None = Field(default=None, min_length=4, max_length=160)
+    decides: Decides | None = None
     said: tuple[RoundClass, ...] = ()
     own_es: tuple[str, ...] = ()
     own_en: tuple[str, ...] = ()
@@ -85,6 +94,8 @@ class Words(_Model):
     def _whole(self) -> Words:
         if (self.decides_es is None) != (self.decides_en is None):
             raise ValueError(f"{self.es}: what it decides is said in both languages or in none")
+        if self.decides_es is not None and self.decides is None:
+            raise ValueError(f"{self.es}: what it decides has its code too (title, promotion, stay_up, place, position, advance)")
         if not self.es.startswith(("el ", "la ", "los ", "las ")) or not (self.en.startswith("the ") or self.en[0].isupper()):
             raise ValueError(f"{self.es}: a tie is named with its article (or, in English, by its proper name)")
         if self.title and (self.own_es or self.own_en):
@@ -149,7 +160,7 @@ class Prize(_Model):
     def words(self) -> Words:
         """The words of the final whose title gives it."""
         return Words(es="la final", en="the final", decides_es=f"el título, que da una plaza en {self.es}",
-                     decides_en=f"the title, which gives a place in {self.en}", said=("final",), title=True, last=True)
+                     decides_en=f"the title, which gives a place in {self.en}", decides="title", said=("final",), title=True, last=True)
 
 
 class Stage(_Model):
@@ -308,5 +319,6 @@ def told(league: int | None, season: int | None, label: str | None, *, kind: str
     return RoundTold(None)
 
 
-__all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Division", "NamedTie", "Prize", "RoundTold", "RoundWordsFile", "Stage", "Words", "is_tie", "keys",
+__all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Decides", "Division", "NamedTie", "Prize", "RoundTold", "RoundWordsFile", "Stage", "Words",
+           "is_tie", "keys",
            "league_itself", "read", "stage_called", "told", "words_file"]

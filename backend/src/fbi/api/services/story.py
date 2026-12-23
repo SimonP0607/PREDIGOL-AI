@@ -366,8 +366,15 @@ GAMES_CODE: Final = "table_games"
 PLAYED_CODE: Final = "table_played"
 LEFT_CODE: Final = "stage_matches_left"
 STAKE_CODE: Final = "match_stake"
+CALENDAR_NEXT_CODE: Final = "calendar_next"
+CALENDAR_REST_CODE: Final = "calendar_rest"
+CALENDAR_BUSY_CODE: Final = "calendar_busy"
+CALENDAR_RUN_CODE: Final = "calendar_run"
+CALENDAR_CODES: Final = (CALENDAR_REST_CODE, CALENDAR_BUSY_CODE, CALENDAR_RUN_CODE, CALENDAR_NEXT_CODE)
+"""IA-520: the facts of the calendar the code tells (``calendar_facts``), in the order they are told: the rest each side comes with,
+its matches of the week, its run at home or away, its next match."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
-                              STAKE_CODE})
+                              STAKE_CODE, *CALENDAR_CODES})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -478,6 +485,14 @@ def move_facts(content: Mapping[str, Any]) -> list[Fact]:
 RIVAL_GAP: Final = 3
 """IA-484: the points of one win - two sides further apart do not change places with the result of their match."""
 RIVAL_ZONES: Final = frozenset({"promotion", "europe", "playoff", "relegation"})
+RIVAL_MIN_PLAYED: Final = 10
+"""IA-519: two sides are called direct rivals only once both have played this many matches in their table. Before that a table says
+little: after two match days half of a league is within three points of every line. Ten matches, not a share of the calendar: the
+packet does not always know how many matches a phase has, and a group of six match days never gets there - of a group the scenarios
+engine tells what each side needs (IA-517, IA-518), which says more."""
+RIVAL_PLACES: Final = frozenset({"promotion", "relegation"})
+"""IA-519: the zones whose two kinds of place are told one against the other - the automatic promotion places against the play-off
+ones, the relegation play-off against the automatic relegation places (``fbi.narrative.job.TABLE_ZONES``)."""
 
 
 def rival_facts(content: Mapping[str, Any]) -> list[Fact]:
@@ -511,7 +526,9 @@ def rival_facts(content: Mapping[str, Any]) -> list[Fact]:
     if _obj(standings.get("home")).get("group") != _obj(standings.get("away")).get("group"):
         return []
     inside = [side for side in SIDES if read[side][3] is not None]
-    if len(inside) != 1 or read[inside[0]][3] not in RIVAL_ZONES:
+    if len(inside) != 1:
+        return _direct_rivals(content, read)  # IA-519: both in one zone, or both outside it and next to one line
+    if read[inside[0]][3] not in RIVAL_ZONES:
         return []
     mine = inside[0]
     other = "away" if mine == "home" else "home"
@@ -522,6 +539,73 @@ def rival_facts(content: Mapping[str, Any]) -> list[Fact]:
         return []
     return [Fact(f"P:standings.{mine}.points", mine, RIVALS_CODE,
                  {"side": mine, "team": team, "rival": rival, "zone": str(zone), "gap": gap})]
+
+
+def _zone_decided(content: Mapping[str, Any], side: str, zone: str) -> bool:
+    """IA-519: whether the line of ``zone`` is already decided for a side - the table can give it nothing more (the packet's
+    ``stakes.<side>.settled``), or the scenarios engine has proved every objective of that zone reached or lost for it (the packet's
+    ``match_stakes``: none of them is open). A side with no proof is not decided."""
+    if _obj(_obj(content.get("stakes")).get(side)).get("settled") is True:
+        return True
+    mine = _obj(_obj(content.get("match_stakes")).get(side))
+    of_zone = [a for key, a in match_stakes.worded(mine)
+               if ("relegation" if key.startswith("relegation") else _ZONE_OF.get(key)) == zone] if mine else []
+    return bool(of_zone) and all(a.get("now") != "abierto" for a in of_zone)
+
+
+def _direct_rivals(content: Mapping[str, Any], read: Mapping[str, tuple[str, int, int, str | None]]) -> list[Fact]:
+    """IA-519 (the owner's second axis: «si se enfrenta a un rival directo», «rivalidades directas de tabla»): THE TWO SIDES OF THE MATCH
+    SHARE A LINE OF THEIR TABLE WITHOUT BEING ON EITHER SIDE OF IT - what ``rival_facts`` (IA-484) left untold. With its conditions (the
+    arithmetic of the match offered, one table, a win apart at most, the ranks following the points) and, by ``kind``:
+
+      ``places``  both are in the promotion zone or both in the relegation zone, in two different kinds of place (stakes-v6: the
+                  automatic places and the play-off ones) - the table as it stands, each side in its place, like IA-484's;
+      ``zone``    both are in one zone, in the same kind of place or with none told - the table as it stands: the zone and the points
+                  between them;
+      ``direct``  both are outside every zone and within ``RIVAL_GAP`` points of the same line - the relegation zone below them
+                  (``where``: ``below``) or the same zone above them (``above``). With both lines that near, the nearer one (by the two
+                  distances together); none when they are as near.
+
+    ``direct`` is the only one that gives the two sides a NAME («rivales directos por la permanencia»): each side's own sentence has
+    already told its distance, and what is left to tell is that the club it meets is after the same thing. So it has two conditions
+    more: both sides have played ``RIVAL_MIN_PLAYED`` matches, and the line is not decided for either (``_zone_decided``). Two sides
+    inside a zone are not given it: the packet does not say how far each is from leaving the zone, and two clubs ten points clear of
+    the line are after nothing together. Never of the leader's place (the table's own sentence tells the lead and what the match would
+    change in it). One fact, on the side ahead - more points, or the better rank when level - with the reference of its points
+    (``P:standings.<side>.points``)."""
+    stakes, standings = _obj(content.get("stakes")), _obj(content.get("standings"))
+    (_, h_rank, h_points, h_zone), (_, a_rank, a_points, a_zone) = read["home"], read["away"]
+    gap = abs(h_points - a_points)
+    if gap > RIVAL_GAP or h_rank == a_rank or (h_points != a_points and (h_points > a_points) != (h_rank < a_rank)):
+        return []
+    ahead = "home" if h_rank < a_rank else "away"
+    behind = "away" if ahead == "home" else "home"
+    params: dict[str, Any] = {"side": ahead, "team": read[ahead][0], "rival": read[behind][0], "gap": gap}
+    if h_zone is not None and h_zone == a_zone:
+        if h_zone not in RIVAL_ZONES:
+            return []
+        place, rival_place = (_obj(_obj(stakes.get(s)).get("places")).get("place") for s in (ahead, behind))
+        if h_zone in RIVAL_PLACES and isinstance(place, str) and isinstance(rival_place, str) and place != rival_place:
+            params |= {"zone": h_zone, "kind": "places", "place": place, "rival_place": rival_place}
+        else:
+            params |= {"zone": h_zone, "kind": "zone"}
+        return [Fact(f"P:standings.{ahead}.points", ahead, RIVALS_CODE, params)]
+    if h_zone is not None or a_zone is not None:
+        return []
+    lines: list[tuple[int, str, str]] = []  # (the two distances together, where, the zone)
+    for where, key, distance in (("below", "zone_below", "gap_down"), ("above", "zone_above", "gap_up")):
+        kinds = {_told_zone(_obj(stakes.get(s)).get(key), None) for s in SIDES}
+        far = [_int(_obj(stakes.get(s)).get(distance)) for s in SIDES]
+        kind = next(iter(kinds)) if len(kinds) == 1 else None
+        if kind in RIVAL_ZONES and (kind == "relegation") == (where == "below") and all(d is not None and 0 <= d <= RIVAL_GAP for d in far):
+            lines.append((sum(d for d in far if d is not None), where, str(kind)))
+    lines.sort()
+    if not lines or (len(lines) > 1 and lines[0][0] == lines[1][0]):
+        return []
+    _, where, zone = lines[0]
+    if any((_int(_obj(standings.get(s)).get("played")) or 0) < RIVAL_MIN_PLAYED or _zone_decided(content, s, zone) for s in SIDES):
+        return []
+    return [Fact(f"P:standings.{ahead}.points", ahead, RIVALS_CODE, {**params, "zone": zone, "kind": "direct", "where": where})]
 
 
 LAST_STAGES: Final[dict[str, tuple[str, str]]] = {
@@ -742,6 +826,98 @@ def enough_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+NEXT_WITHIN: Final = 4.0
+"""IA-520: a side's next match is told when it is in another competition and at most this many days after this one - the plan's
+threshold for a short turnaround (``fbi.ai.calendar_facts.CLOSE_NEXT``)."""
+REST_TOLD_BELOW: Final = 4.5
+"""IA-520: the rest of the two sides is told when the side with less has fewer days than this - four days or fewer, as a chronicle
+says them. The packet flags every three days of difference (``fbi.ai.context.rest_flags``), and seven days against ten is no
+difference a reader needs: of the 26 matches flagged in the week read on 23-dic-2026, 11 were of two sides with five days of rest
+or more (9 of them with a week)."""
+BUSY_WEEK: Final = 2
+"""IA-520: with this many matches played in the 7 days before it, a match is at least the side's third in a week."""
+BUSY_FORTNIGHT: Final = 4
+"""IA-520: with this many in the 14 days before it, at least its fifth in two weeks."""
+RUN_MIN: Final = 3
+"""IA-520: a run of matches at home, or away, is told from the third in a row."""
+NTH_MAX: Final = 7
+"""IA-520: the longest count the sentences of the calendar have a word for («séptimo»); beyond it nothing is said - it is a calendar
+that does not read as one."""
+
+
+def _whole_days(x: Any) -> int | None:
+    """Days as a chronicle says them: the nearest whole number of a span counted from kick-off to kick-off (4,7 -> 5; 2,9 -> 3)."""
+    return int(float(x) + 0.5) if isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 else None
+
+
+def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-520 (the owner's second axis, 5.2: «descanso entre partidos», «secuencias de encuentros como local o visitante», «congestión
+    del calendario», «próximos compromisos de copa o torneos internacionales»): WHAT EACH SIDE'S CALENDAR SAYS OF THIS MATCH - facts of
+    the story for sentences the code writes (``fbi.narrative.job.calendar_told``); no model is sent them. The reading had the rest and
+    the next match as its own facts and the story left them out (``READING_CODES``): on 22-dic-2026 a side had three days of rest or
+    fewer, and the other at least three more, in 41 matches of a week, and 2 chronicles said so. From the packet's ``schedule`` (each
+    side's calendar in EVERY competition the provider lists for it) and ``calendar_notes`` (``fbi.ai.packet.CALENDAR_NOTES``), and only
+    of a calendar that is WHOLE (read recently, nothing unconfirmed: a match missing from it would make every one of these false):
+
+      ``calendar_rest``  the rest of the two sides, when the packet flags it - a side with less than three days, or with three days
+                         fewer than the other (``fbi.ai.context.rest_flags``: the flags the reading's risks tell) - and the side with
+                         less has fewer than ``REST_TOLD_BELOW`` days. Both calendars whole. One fact, on the side with less rest;
+      ``calendar_busy``  the side has played ``BUSY_WEEK`` matches in the 7 days before this one (it is its third in a week), or else
+                         ``BUSY_FORTNIGHT`` in the 14 days before (its fifth in two weeks);
+      ``calendar_run``   this is at least the side's ``RUN_MIN``-th match in a row as the home side, or as the away side, of the
+                         fixture list - a run that ends on a match on the other side, never one as long as the calendar read;
+      ``calendar_next``  a side's next match is in ANOTHER competition and at most ``NEXT_WITHIN`` days after this one: the days, the
+                         competition, whether it is at home, the opponent.
+
+    Facts, never a reading: days and matches, not «llega cansado» nor «rotará». Days are whole (``_whole_days``), from kick-off to
+    kick-off. In the order of ``CALENDAR_CODES``, the home side first; how many are told is the chronicle's (``job.CALENDAR_CAP``).
+    References: the figure each comes from (``P:schedule.<side>.rest_days``, ``P:schedule.<side>.matches_last_7d``,
+    ``P:calendar_notes.<side>.run``, ``P:calendar_notes.<side>.next``)."""
+    schedule, notes, fixture = _obj(content.get("schedule")), _obj(content.get("calendar_notes")), _obj(content.get("fixture"))
+    scope = _obj(schedule.get("calendar"))
+    whole = {side: bool(_obj(scope.get(side)).get("complete")) for side in SIDES}
+    names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
+    if not all(isinstance(n, str) and n.strip() for n in names.values()):
+        return []
+    found: dict[str, list[Fact]] = {code: [] for code in CALENDAR_CODES}
+    for side in SIDES:
+        mine, note, team = _obj(schedule.get(side)), _obj(notes.get(side)), str(names[side])
+        noted = whole[side] and note.get("whole") is True
+        ahead = _obj(note.get("next"))
+        days, competition = _whole_days(ahead.get("days")), ahead.get("competition")
+        if noted and ahead.get("other") is True and days is not None and days >= 1 and float(ahead["days"]) <= NEXT_WITHIN \
+                and isinstance(competition, str) and competition.strip() and isinstance(ahead.get("home"), bool):
+            opponent = ahead.get("opponent")
+            found[CALENDAR_NEXT_CODE].append(Fact(f"P:calendar_notes.{side}.next", side, CALENDAR_NEXT_CODE, {
+                "side": side, "team": team, "days": days, "competition": competition.strip(), "home": ahead["home"],
+                "opponent": opponent.strip() if isinstance(opponent, str) and opponent.strip() else None}))
+        if whole[side]:
+            week, fortnight = _int(mine.get("matches_last_7d")), _int(mine.get("matches_last_14d"))
+            busy = (week + 1, 7, "matches_last_7d") if week is not None and week >= BUSY_WEEK else \
+                (fortnight + 1, 14, "matches_last_14d") if fortnight is not None and fortnight >= BUSY_FORTNIGHT else None
+            if busy is not None and busy[0] <= NTH_MAX:
+                found[CALENDAR_BUSY_CODE].append(Fact(f"P:schedule.{side}.{busy[2]}", side, CALENDAR_BUSY_CODE,
+                                                      {"side": side, "team": team, "nth": busy[0], "days": busy[1]}))
+        run = _obj(note.get("run"))
+        before = _int(run.get("before"))
+        if noted and run.get("bounded") is True and run.get("home") is (side == "home") and before is not None \
+                and RUN_MIN <= before + 1 <= NTH_MAX:
+            found[CALENDAR_RUN_CODE].append(Fact(f"P:calendar_notes.{side}.run", side, CALENDAR_RUN_CODE,
+                                                 {"side": side, "team": team, "nth": before + 1, "home": side == "home"}))
+    flags = schedule.get("flags")
+    rests = {side: _obj(schedule.get(side)).get("rest_days") for side in SIDES}
+    exact = {side: float(r) for side, r in rests.items() if isinstance(r, (int, float)) and not isinstance(r, bool) and r >= 0}
+    if all(whole.values()) and scope.get("complete") is True and isinstance(flags, list) and len(exact) == len(SIDES) \
+            and any(f"{side}_{flag}" in flags for side in SIDES for flag in ("short_rest", "rest_disadvantage")):
+        short = "home" if exact["home"] <= exact["away"] else "away"
+        other = "away" if short == "home" else "home"
+        if exact[short] < REST_TOLD_BELOW:
+            found[CALENDAR_REST_CODE].append(Fact(f"P:schedule.{short}.rest_days", short, CALENDAR_REST_CODE, {
+                "side": short, "team": str(names[short]), "rival": str(names[other]), "days": _whole_days(exact[short]),
+                "rival_days": _whole_days(exact[other])}))
+    return [f for code in CALENDAR_CODES for f in found[code]]
+
+
 STAGE_WORDS: Final = frozenset({"next", "direct", "playoff"})
 """IA-517: the words of the engine's claims that are of the places of a competition's own next phase - what IA-376 and IA-389 tell from
 the provider's table."""
@@ -815,7 +991,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
     facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *moves, *rival_facts(content),
              *played_facts(content), *last_facts(content), *left_facts(content),
              *(f for f in (*secured_facts(content), *enough_facts(content)) if f.section not in told), *proved,
-             *result_facts(results), *absence_facts(content), *meeting_facts(content)]
+             *calendar_facts(content), *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
     richness = {s: _richness(s, facts, news) for s in SIDES}

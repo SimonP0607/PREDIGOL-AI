@@ -68,14 +68,22 @@ def test_level_on_points_names_the_side_ahead_first() -> None:
 
 @pytest.mark.parametrize(("home", "away", "why"), [
     (7, 9, "more than a win apart (17 against 11)"),
-    (9, 10, "both in the relegation zone"),
+    (9, 10, "both in the relegation zone, more than a win apart (11 against 5)"),
     (1, 2, "the leader and the second: the table's own sentence tells the lead"),
-    (2, 3, "both abroad"),
-    (5, 6, "neither in a zone"),
+    (5, 6, "neither in a zone, nor a win at most from one"),
     (3, 9, "two different zones"),
 ])
 def test_what_is_not_a_fact(home: int, away: int, why: str) -> None:
     assert fact(content(league(LINE, TOP), home, away)) is None, why
+
+
+def test_two_sides_in_one_zone_are_another_kind_of_fact_since_ia519() -> None:
+    """IA-519 tells what this left untold - two sides that share a line - as facts with a ``kind`` and their own sentence
+    (``tests/unit/test_direct_rivals_ia519.py``). The fact of two sides on either side of a line has none: it is what it was."""
+    down = league([30, 28, 27, 20, 19, 18, 17, 12, 7, 5], TOP)
+    assert (fact(content(down, 9, 10)) or {}).get("kind") == "zone", "both in the relegation zone, two points apart"
+    assert (fact(content(league(LINE, TOP), 2, 3)) or {}).get("kind") == "zone", "both abroad"
+    assert "kind" not in (fact(content(league(LINE, TOP), 8, 9)) or {"kind": 1})
 
 
 def test_nothing_without_the_arithmetic_of_the_match_or_out_of_one_table() -> None:

@@ -11,6 +11,11 @@
 #   es, en          the name, with its article
 #   decides_es/_en  what the tie decides, after «El partido decide…» / «The match decides…». Only what the rules give; without it nothing is
 #                   said. {to} is the division the winner plays in
+#   decides         the same as a code, for the web to word (IA-519): title, promotion (any round of a play-off to the division above),
+#                   stay_up (a play-out between clubs of one division), place (a place somewhere the words name: a division after a
+#                   play-off between clubs of two, a competition abroad, the next stage or edition), position (a final place: the third,
+#                   the seventh) or advance (who goes on to the next round, and nothing else is named). Every tie with decides_es has it;
+#                   a final for the title and a third-place match have it without words
 #   said            the rounds a sentence about the tie may name (final, semi, quarter, r16...): its own, if it has such a name, and the next
 #   own_es, own_en  the beginnings of the words a sentence that names one of those rounds must have with it: «la final» alone is the title's
 #   title           the round is on the way to the competition's title: «la final» alone is right
@@ -30,6 +35,7 @@ ties:
   promotion_preliminary:
     es: la ronda previa del playoff de ascenso
     en: the preliminary round of the promotion play-offs
+    decides: promotion
     decides_es: quién juega las semifinales del playoff de ascenso a {to}
     decides_en: who plays in the semi-finals of the promotion play-offs to {to}
     said: [semi]
@@ -38,6 +44,7 @@ ties:
   promotion_first:
     es: la primera ronda del playoff de ascenso
     en: the first round of the promotion play-offs
+    decides: promotion
     decides_es: quién sigue en el playoff de ascenso a {to}
     decides_en: who stays in the promotion play-offs to {to}
     said: [n1, n2]
@@ -46,6 +53,7 @@ ties:
   promotion_second:
     es: la segunda ronda del playoff de ascenso
     en: the second round of the promotion play-offs
+    decides: promotion
     decides_es: quién juega la final del playoff de ascenso a {to}
     decides_en: who plays in the final of the promotion play-offs to {to}
     said: [n2, final]
@@ -54,6 +62,7 @@ ties:
   promotion_quarter:
     es: los cuartos de final del playoff de ascenso
     en: the quarter-finals of the promotion play-offs
+    decides: promotion
     decides_es: quién juega las semifinales del playoff de ascenso a {to}
     decides_en: who plays in the semi-finals of the promotion play-offs to {to}
     said: [quarter, semi]
@@ -62,6 +71,7 @@ ties:
   promotion_semi:
     es: las semifinales del playoff de ascenso
     en: the semi-finals of the promotion play-offs
+    decides: promotion
     decides_es: quién juega la final del playoff de ascenso a {to}
     decides_en: who plays in the final of the promotion play-offs to {to}
     said: [semi, final]
@@ -70,6 +80,7 @@ ties:
   promotion_final:
     es: la final del playoff de ascenso
     en: the final of the promotion play-offs
+    decides: promotion
     decides_es: una plaza en {to} la próxima temporada
     decides_en: a place in {to} next season
     said: [final]
@@ -79,11 +90,13 @@ ties:
   promotion_any:  # one label for several rounds: which one it is, is not known
     es: el playoff de ascenso
     en: the promotion play-offs
+    decides: promotion
     decides_es: quién sigue en el playoff de ascenso a {to}
     decides_en: who stays in the promotion play-offs to {to}
   promotion_second_chance:
     es: el repechaje por el ascenso
     en: the play-off for the second promotion place
+    decides: promotion
     decides_es: el segundo ascenso a {to}
     decides_en: the second promotion place to {to}
     last: true
@@ -91,6 +104,7 @@ ties:
   place_tie:
     es: el playoff por una plaza en {to}
     en: the play-off for a place in {to}
+    decides: place
     decides_es: una plaza en {to} la próxima temporada
     decides_en: a place in {to} next season
     of: false
@@ -98,6 +112,7 @@ ties:
   place_first:
     es: la primera ronda del playoff por una plaza en {to}
     en: the first round of the play-offs for a place in {to}
+    decides: place
     decides_es: quién juega las semifinales de ese playoff
     decides_en: who plays in the semi-finals of those play-offs
     said: [n1, semi]
@@ -107,6 +122,7 @@ ties:
   place_quarter:
     es: los cuartos de final del playoff por una plaza en {to}
     en: the quarter-final of the play-offs for a place in {to}
+    decides: place
     decides_es: quién juega la semifinal de ese playoff
     decides_en: who plays in the semi-final of those play-offs
     said: [quarter, semi]
@@ -116,6 +132,7 @@ ties:
   place_semi:
     es: la semifinal del playoff por una plaza en {to}
     en: the semi-final of the play-offs for a place in {to}
+    decides: place
     decides_es: quién juega la final de ese playoff
     decides_en: who plays in the final of those play-offs
     said: [semi, final]
@@ -125,6 +142,7 @@ ties:
   place_final:
     es: la final del playoff por una plaza en {to}
     en: the final of the play-offs for a place in {to}
+    decides: place
     decides_es: una plaza en {to} la próxima temporada
     decides_en: a place in {to} next season
     said: [final]
@@ -135,6 +153,7 @@ ties:
   playout:  # two clubs of the division: one stays and the other goes down
     es: el playout por la permanencia
     en: the relegation play-out
+    decides: stay_up
     decides_es: quién sigue en {to} y quién desciende
     decides_en: who stays in {to} and who goes down
     last: true
@@ -142,6 +161,7 @@ ties:
   europe_semi:
     es: la semifinal del playoff europeo
     en: the semi-final of the European play-offs
+    decides: place
     decides_es: quién juega la final del playoff europeo
     decides_en: who plays in the final of the European play-offs
     said: [semi, final]
@@ -150,6 +170,7 @@ ties:
   europe_final:
     es: la final del playoff europeo
     en: the final of the European play-offs
+    decides: place
     decides_es: la última plaza europea de la liga
     decides_en: the league's last European place
     said: [final]
@@ -159,12 +180,14 @@ ties:
   europe_tie:
     es: el playoff europeo
     en: the European play-off
+    decides: place
     decides_es: la última plaza europea de la liga
     decides_en: the league's last European place
     last: true
   conference_tie:
     es: el playoff por una plaza en la Conference League
     en: the play-off for a place in the Conference League
+    decides: place
     decides_es: una plaza en la Conference League de la próxima temporada
     decides_en: a place in next season's Conference League
     last: true
@@ -343,6 +366,7 @@ competitions:
       play_offs:
         es: el playoff de ascenso
         en: the promotion play-offs
+        decides: promotion
         decides_es: quién sigue en la carrera por el ascenso a la Ligue 1
         decides_en: who stays in the race for promotion to Ligue 1
       barrage: place_tie
@@ -442,6 +466,7 @@ competitions:
       umisteni_semifinals:
         es: las semifinales del playoff por el séptimo puesto
         en: the semi-finals of the play-offs for seventh place
+        decides: position
         decides_es: quién juega la final por el séptimo puesto
         decides_en: who plays in the final for seventh place
         said: [semi, final]
@@ -450,6 +475,7 @@ competitions:
       umisteni_final:
         es: la final del playoff por el séptimo puesto
         en: the final of the play-offs for seventh place
+        decides: position
         decides_es: el séptimo puesto de la liga
         decides_en: the league's seventh place
         said: [final]
@@ -470,7 +496,7 @@ competitions:
     title: [torneo_i.final]
     to: {es: la Primera A, en: Primera A}
     rounds:
-      torneo_ii.final: {es: la final del Clausura, en: the Clausura final, said: [final], title: true, last: true}
+      torneo_ii.final: {es: la final del Clausura, en: the Clausura final, decides: title, said: [final], title: true, last: true}
       ascenso.repechaje: promotion_second_chance
   241:  # Copa Colombia
     rounds:
@@ -487,7 +513,7 @@ competitions:
       round_one: {es: la primera ronda de los playoffs, en: the first round of the play-offs, said: [n1, semi], title: true}
       later_rounds/Quarter-finals: {es: las semifinales de conferencia, en: the conference semi-finals, said: [semi, final], own_es: [conferencia], own_en: [conference]}
       later_rounds/Semi-finals: {es: las finales de conferencia, en: the conference finals, said: [final], own_es: [conferencia, mls cup], own_en: [conference, mls cup]}
-      later_rounds/Final: {es: la final de la MLS Cup, en: the MLS Cup final, said: [final], title: true, last: true, of: false}
+      later_rounds/Final: {es: la final de la MLS Cup, en: the MLS Cup final, decides: title, said: [final], title: true, last: true, of: false}
   262:  # Liga MX
     title: [liguilla, final]
     rounds:
@@ -495,8 +521,8 @@ competitions:
   263:  # Liga de Expansión MX
     title: [liguilla, final]
     rounds:
-      final/Apertura - Play Offs: {es: la final del Apertura, en: the Apertura final, said: [final], title: true, last: true}
-      final/Clausura - Play Offs: {es: la final del Clausura, en: the Clausura final, said: [final], title: true, last: true}
+      final/Apertura - Play Offs: {es: la final del Apertura, en: the Apertura final, decides: title, said: [final], title: true, last: true}
+      final/Clausura - Play Offs: {es: la final del Clausura, en: the Clausura final, decides: title, said: [final], title: true, last: true}
   73:  # Copa do Brasil: phases with a number up to the fifth
     rounds:
       fase_1: {es: la primera fase, en: the first phase, title: true}
@@ -510,13 +536,13 @@ competitions:
       round_one: {es: la primera ronda, en: the first round, said: [n1, r16], title: true}
   11:  # CONMEBOL Sudamericana
     rounds:
-      primera_fase: {es: la primera fase, en: the first stage, title: true, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
+      primera_fase: {es: la primera fase, en: the first stage, title: true, decides: place, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
       playoffs: {es: los playoffs de octavos de final, en: the play-offs for the round of 16, said: [r16], title: true}
   13:  # CONMEBOL Libertadores
     rounds:
-      fase_1: {es: la Fase 1, en: the first qualifying stage, title: true, decides_es: quién juega la Fase 2, decides_en: who plays in the second qualifying stage}
-      fase_2: {es: la Fase 2, en: the second qualifying stage, title: true, decides_es: quién juega la Fase 3, decides_en: who plays in the third qualifying stage}
-      fase_3: {es: la Fase 3, en: the third qualifying stage, title: true, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
+      fase_1: {es: la Fase 1, en: the first qualifying stage, title: true, decides: advance, decides_es: quién juega la Fase 2, decides_en: who plays in the second qualifying stage}
+      fase_2: {es: la Fase 2, en: the second qualifying stage, title: true, decides: advance, decides_es: quién juega la Fase 3, decides_en: who plays in the third qualifying stage}
+      fase_3: {es: la Fase 3, en: the third qualifying stage, title: true, decides: place, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
   # leagues of a calendar year with no rulebook yet (config/competitions/review_calendar.yaml says when the one of 2027 is read)
   129:  # Primera Nacional (Argentina): the winners of its two zones, for the title and the first promotion (config/competitions/sheets.yaml)
     labels: [Super Final]
@@ -566,7 +592,7 @@ competitions:
     labels: [Final]  # earlier seasons
     rounds:
       elimination_finals: {es: las eliminatorias previas a las semifinales, en: the elimination finals, said: [semi], title: true}
-      grand_final: {es: la Gran Final, en: the Grand Final, said: [final], title: true, last: true}
+      grand_final: {es: la Gran Final, en: the Grand Final, decides: title, said: [final], title: true, last: true}
   294:  # Korea Cup
     rounds:
       preliminary_round: {es: la ronda preliminar, en: the preliminary round, said: [n1], title: true}
@@ -596,26 +622,26 @@ competitions:
   824:  # Emir Cup
     rounds:
       preliminary_round: {es: la ronda preliminar, en: the preliminary round, said: [r16], title: true,
-                          decides_es: quién juega los octavos de final, decides_en: who plays in the round of 16}
+                          decides: advance, decides_es: quién juega los octavos de final, decides_en: who plays in the round of 16}
   17:  # AFC Champions League Elite
     rounds:
-      preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides_es: una plaza en la fase liga, decides_en: a place in the league stage}
+      preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides: place, decides_es: una plaza en la fase liga, decides_en: a place in the league stage}
   18:  # AFC Champions League Two
     rounds:
-      preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
+      preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides: place, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
   1132:  # AFC Challenge League
     rounds:
-      preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
+      preliminary: {es: la ronda preliminar, en: the preliminary stage, title: true, decides: place, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
   # ── Europe's cups and the national teams ──
   2: &uefa  # Champions League
     rounds:
-      qualifying/Play-offs: {es: el playoff de acceso a la fase liga, en: the play-off round, title: true, decides_es: una plaza en la fase liga, decides_en: a place in the league phase}
+      qualifying/Play-offs: {es: el playoff de acceso a la fase liga, en: the play-off round, title: true, decides: place, decides_es: una plaza en la fase liga, decides_en: a place in the league phase}
       knockout/Knockout Round Play-offs: {es: el playoff de acceso a octavos de final, en: the knockout phase play-offs, said: [r16], title: true}
       knockout/Round of 32: {es: el playoff de acceso a octavos de final, en: the knockout phase play-offs, said: [r16], title: true}
   3: *uefa  # Europa League
   848:  # Conference League
     rounds:
-      qualifying/Playoff round: {es: el playoff de acceso a la fase liga, en: the play-off round, title: true, decides_es: una plaza en la fase liga, decides_en: a place in the league phase}
+      qualifying/Playoff round: {es: el playoff de acceso a la fase liga, en: the play-off round, title: true, decides: place, decides_es: una plaza en la fase liga, decides_en: a place in the league phase}
       knockout/Knockout Round Play-offs: {es: el playoff de acceso a octavos de final, en: the knockout phase play-offs, said: [r16], title: true}
       knockout/Round of 32: {es: el playoff de acceso a octavos de final, en: the knockout phase play-offs, said: [r16], title: true}
   525:  # Women's Champions League
@@ -625,20 +651,20 @@ competitions:
       knockout_playoffs: {es: el playoff de acceso a cuartos de final, en: the knockout phase play-offs, said: [quarter], title: true}
   5:  # Nations League
     rounds:
-      playoffs_ab: {es: la promoción entre las Ligas A y B, en: the League A/B play-offs, decides_es: una plaza en la Liga A de la próxima edición, decides_en: a place in League A in the next edition, last: true}
-      playoffs_bc: {es: la promoción entre las Ligas B y C, en: the League B/C play-offs, decides_es: una plaza en la Liga B de la próxima edición, decides_en: a place in League B in the next edition, last: true}
+      playoffs_ab: {es: la promoción entre las Ligas A y B, en: the League A/B play-offs, decides: place, decides_es: una plaza en la Liga A de la próxima edición, decides_en: a place in League A in the next edition, last: true}
+      playoffs_bc: {es: la promoción entre las Ligas B y C, en: the League B/C play-offs, decides: place, decides_es: una plaza en la Liga B de la próxima edición, decides_en: a place in League B in the next edition, last: true}
       quarter_finals: {es: los cuartos de final, en: the quarter-finals, said: [quarter, semi], title: true}
       semi_finals: {es: las semifinales, en: the semi-finals, said: [semi, final], title: true}
-      third_place: {es: el partido por el tercer puesto, en: the third-place match, title: true, last: true}
+      third_place: {es: el partido por el tercer puesto, en: the third-place match, decides: position, title: true, last: true}
   36:  # Africa Cup of Nations, qualifying
     rounds:
-      preliminary_round: {es: la ronda preliminar, en: the preliminary round, title: true, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
+      preliminary_round: {es: la ronda preliminar, en: the preliminary round, title: true, decides: place, decides_es: una plaza en la fase de grupos, decides_en: a place in the group stage}
   536:  # CONCACAF Nations League: a final and semi-finals for each of its three leagues
     rounds:
       play_in: {es: el Play-In, en: the Play-In, said: [quarter], title: true}
       semi_finals: {es: las semifinales de su liga, en: the semi-finals of their league, said: [semi, final], own_es: [liga], own_en: [league]}
-      third_place: {es: el partido por el tercer puesto de su liga, en: the third-place match of their league, last: true}
+      third_place: {es: el partido por el tercer puesto de su liga, en: the third-place match of their league, decides: position, last: true}
       final: {es: la final de su liga, en: the final of their league, said: [final], own_es: [liga], own_en: [league], last: true}
   895:  # League Cup (Egypt)
     rounds:
-      third_place: {es: el partido por el tercer puesto, en: the third-place match, title: true, last: true}
+      third_place: {es: el partido por el tercer puesto, en: the third-place match, decides: position, title: true, last: true}

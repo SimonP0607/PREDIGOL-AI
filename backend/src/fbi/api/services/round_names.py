@@ -28,7 +28,7 @@ def round_name(league: int | None, season: int | None, label: str | None, compet
     if told.words is None:
         return NO_NAME
     w = told.words
-    return RoundName(es=w.label("es"), en=w.label("en"), decides_es=w.decides_es, decides_en=w.decides_en)
+    return RoundName(es=w.label("es"), en=w.label("en"), decides_es=w.decides_es, decides_en=w.decides_en, decides=w.decides)
 
 
 __all__ = ["NO_NAME", "round_name"]

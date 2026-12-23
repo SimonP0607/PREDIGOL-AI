@@ -198,6 +198,16 @@ TABLE_GAMES: Final = "table-games-v1"
 story reads it for what the code writes next to a distance («con un partido menos»), of two sides that have not played the same
 matches and of the matches a side has left (``fbi.api.services.story.games_facts``, ``played_facts``, ``left_facts``). The packet's
 version is what it was: a packet with no such block reads as before."""
+CALENDAR_NOTES: Final = "calendar-notes-v1"
+"""IA-520: the packet's ``calendar_notes`` block - for each side, from the same calendar ``schedule`` is read from (every competition the
+provider lists for the team, as known at the packet's moment): whether that calendar is whole (``whole``), the matches in a row it has
+just played on the same side of the fixture list as this one - at home when it is the home side, away when it is the away side -
+(``run``: ``home``, ``before`` and ``bounded``, False when every match of the calendar's window was on that side and the run may be
+longer) and its next match within the week (``next``: the days after this one, the competition and its kind, whether it is at home,
+the opponent, and ``other``: it is another competition than this match's). A block ONLY CODE READS (``fbi.ai.views.CODE_BLOCKS``),
+like ``table_games``: no model is given it and it is no fact of the structured reading; the chronicle's story reads it for sentences
+the code writes (``fbi.api.services.story.calendar_facts``). It describes the calendar and no experiment has shown it predicts
+anything. The packet's version is what it was: a packet with no such block reads as before."""
 MAX_ODD_ROWS: Final = 2
 """IA-354: the rows of a table whose points may differ from three a win and one a draw (a deduction) before the table is taken
 for one that counts points another way - and never more than one row in four."""
@@ -558,6 +568,25 @@ def _calendar_entry(m: tc.Match, kickoff: datetime, *, ahead: bool) -> dict[str,
             "type": m.competition_type, "followed": m.followed, "home": m.home}
 
 
+def _calendar_notes(played: Sequence[tc.Match], nxt: tc.Match | None, kickoff: datetime, *, at_home: bool, whole: bool,
+                    league: Any, competition: Any) -> dict[str, Any]:
+    """One side of ``CALENDAR_NOTES``: ``played`` - its matches played before this one, newest first -, ``nxt`` - its next match within
+    the week, or None. ``run.before``: how many of the last ones in a row it played on the side it plays this one (``at_home``);
+    ``bounded``: the run ends on a match on the other side, so it is no longer than that. ``next.other``: by the provider's id of the
+    competition when both are known, else by its name. Pure."""
+    before = 0
+    for m in played:
+        if m.home != at_home:
+            break
+        before += 1
+    ahead = None
+    if nxt is not None:
+        other = nxt.league_id != league if nxt.league_id is not None and league is not None else nxt.competition != competition
+        ahead = {"days": round((nxt.kickoff_at - kickoff).total_seconds() / 86400, 1), "competition": nxt.competition,
+                 "type": nxt.competition_type, "home": nxt.home, "opponent": nxt.opponent, "other": bool(other)}
+    return {"whole": whole, "run": {"home": at_home, "before": before, "bounded": before < len(played)}, "next": ahead}
+
+
 def _rows(conn: psycopg.Connection[Any], sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(sql, params)
@@ -660,7 +689,10 @@ class PacketBuilder:
             missing.append("form")
         else:
             sources.append({"block": "form", "table": "core.fixture_results", "as_of": _ts(at)})
-        content["schedule"] = self._schedule(f, at, sources, missing)
+        content["schedule"], notes = self._schedule(f, at, sources, missing)
+        if notes is not None:  # IA-520: each side's run at home or away and its next match, for sentences the code writes
+            content["calendar_notes"] = notes
+            sources.append({"block": "calendar_notes", "derived_from": ["schedule"], "as_of": _ts(at), "version": CALENDAR_NOTES})
 
         h2h = head_to_head(conn, home_team_id=home, away_team_id=away, kickoff=kickoff, at=at,
                            competition_id=int(f["competition_id"]), competition_kind=f["competition_kind"],
@@ -727,12 +759,14 @@ class PacketBuilder:
             missing.append("factors")
             return factors.unread(), type(exc).__name__
 
-    def _schedule(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]) -> dict[str, Any]:
+    def _schedule(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
+                  ) -> tuple[dict[str, Any], dict[str, Any] | None]:
         """Each side's rest, congestion and next matches from its calendar in EVERY competition as it stood at ``at`` (plan F4,
         ``fbi.competitions.team_calendar``): the matches of the competitions PrediGol follows and the rest of what the provider
         lists for the team. ``calendar`` says, side by side, whether the list is whole (read recently, nothing unconfirmed) and
         so whether the figures are the team's real ones or the bounds they were in packet-v6; the rest-gap flags are only claimed
-        when both calendars are whole. In a savepoint: a calendar that cannot be read never costs the rest of the packet."""
+        when both calendars are whole. In a savepoint: a calendar that cannot be read never costs the rest of the packet.
+        IA-520: and, from the same calendars, the block only code reads (``CALENDAR_NOTES``) - None when they could not be read."""
         kickoff: datetime = f["kickoff_at"]
         try:
             with self.conn.transaction():
@@ -740,8 +774,9 @@ class PacketBuilder:
                         for side in ("home", "away")}
         except psycopg.Error as exc:
             missing.append("schedule")
-            return {"error": type(exc).__name__}
+            return {"error": type(exc).__name__}, None
         out: dict[str, Any] = {}
+        notes: dict[str, Any] = {"version": CALENDAR_NOTES}
         states: dict[str, dict[str, Any]] = {}
         for side, cal in cals.items():
             state = cal.state(kickoff)
@@ -759,12 +794,14 @@ class PacketBuilder:
                 "next_match": None if nxt is None else _calendar_entry(nxt, kickoff, ahead=True),
                 "upcoming": [_calendar_entry(m, kickoff, ahead=True) for m in cal.upcoming(kickoff)],
             }
+            notes[side] = _calendar_notes(cal.played_before(kickoff), nxt, kickoff, at_home=side == "home", whole=state.complete,
+                                          league=f.get("provider_league_id"), competition=f.get("competition"))
         out["calendar"] = ctx.calendar_scope(states["home"], states["away"])
         rests = (out["home"]["rest_days"], out["away"]["rest_days"])
         out["flags"] = ctx.rest_flags(*rests) if out["calendar"]["complete"] else ctx.rest_flags_recorded(*rests)
         sources.append({"block": "schedule", "tables": list(tc.TABLES), "as_of": _ts(at), "version": tc.VERSION,
                         "fetched_at": {side: s["fetched_at"] for side, s in states.items()}})
-        return out
+        return out, notes
 
     def _phase(self, fixture_id: int, at: datetime, sources: list[dict[str, Any]], missing: list[str]
                ) -> tuple[dict[str, Any] | None, phase_context.TieAsOf | None]:
