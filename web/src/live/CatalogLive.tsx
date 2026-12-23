@@ -605,7 +605,7 @@ function SquadPanel({ teamId }: { teamId: number }) {
                 </TD>
                 <TD className="text-xs text-muted-foreground">{p.position ?? "—"}</TD>
                 <TD align="right">
-                  <Numeric className="text-xs">{p.apps}</Numeric>
+                  <Numeric className="text-xs">{p.apps ?? "—"}</Numeric>
                 </TD>
                 <TD align="right">
                   <Numeric muted className="text-xs">

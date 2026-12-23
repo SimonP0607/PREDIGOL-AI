@@ -5,7 +5,9 @@ import type { VenueRef } from "@/lib/api/v1/types";
 
 /** "Estadio El Campín, Bogotá" — the name as the provider gave it, with the city when known. */
 export function venuePlace(v: VenueRef): string {
-  return v.city ? `${v.name}, ${v.city}` : v.name;
+  // the provider's city comes with its state or its country, and may repeat it: «São Paulo, São Paulo»
+  const parts = [v.name, ...(v.city ?? "").split(",")].map((x) => x.trim()).filter(Boolean);
+  return parts.filter((x, i) => parts.indexOf(x) === i).join(", ");
 }
 
 /** The provider's surface text in the reader's language ("grass" -> "césped"); an unknown text stays as sent. */

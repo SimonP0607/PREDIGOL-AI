@@ -52,8 +52,9 @@ Solo si quieres el canal de Telegram; sin esto todo lo demás funciona.
 1. Crea el canal público y el bot (con @BotFather) y haz al bot **administrador** del canal.
 2. En el servidor, en el archivo de entorno de la API, rellena `FBI_TELEGRAM_BOT_TOKEN` (ya existe para tus avisos), `FBI_TELEGRAM_CHANNEL_ID`
    (por ejemplo `@nombre_del_canal`) y `FBI_TELEGRAM_WEBHOOK_SECRET` (24 caracteres aleatorios o más). **Nunca los pegues en el chat.**
-3. Para la bienvenida, registra el webhook del bot apuntando a `https://<tu dominio>/api/v1/telegram/webhook/<el secreto>`.
-   Sin este paso el canal publica igual; solo faltaría el saludo al pulsar /start.
+3. Para la bienvenida, registra el webhook del bot (`setWebhook`) apuntando a `https://<tu dominio>/api/v1/telegram/webhook`, con el secreto
+   en el campo `secret_token`: Telegram lo manda en una cabecera y así no queda escrito en ningún registro. Solo admite letras, números,
+   `_` y `-`. Sin este paso el canal publica igual; solo faltaría el saludo al pulsar /start.
 
 ## 5. Para revisar después de desplegar
 
@@ -66,5 +67,5 @@ Solo si quieres el canal de Telegram; sin esto todo lo demás funciona.
 
 - Migración `0124_announcements`: tablas `customer.announcements` (tipos y reglas como `CHECK`, sin borrado) y `customer.announcement_log` (solo inserción). `grants.sql` da a la API `INSERT, UPDATE` en la primera e `INSERT` en la segunda.
 - Plantilla `critical_notice` (categoría servicio, crítica: no depende del interruptor del lector), con la prioridad y el tope de servicio de UX-017.
-- Rutas: consola `/api/v1/admin/announcements` (borrador, edición, vista previa, publicar, retirar, registro); pública y de solo lectura `GET /api/v1/announcements/active`; el webhook del bot `POST /api/v1/telegram/webhook/{secreto}`.
+- Rutas: consola `/api/v1/admin/announcements` (borrador, edición, vista previa, publicar, retirar, registro); pública y de solo lectura `GET /api/v1/announcements/active`; el webhook del bot `POST /api/v1/telegram/webhook`, con el secreto en la cabecera `X-Telegram-Bot-Api-Secret-Token` (SEG-028).
 - Pruebas: unitarias (reglas, código, frase, tope, Telegram falso, bot), de integración con Postgres (flujo completo, correo solo crítico y una vez por lector, direcciones rebotadas fuera, registro inmutable) y de web (banner, formulario, Novedades); e2e del banner con la respuesta de la API fijada.

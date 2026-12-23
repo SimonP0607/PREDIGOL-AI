@@ -11,6 +11,7 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Path, Request, Response
+from starlette.concurrency import run_in_threadpool
 
 from fbi.api.contracts.announcements import (
     ActiveAnnouncements,
@@ -141,14 +142,17 @@ def active_announcements(response: Response) -> ActiveAnnouncements:
 
 
 bot_router = APIRouter(tags=["announcements"])
-"""Public: Telegram's own call. The secret in the path is its authentication (it carries no session and no Origin)."""
+"""Public: Telegram's own call. The secret it sends in its header is its authentication (it carries no session and no Origin)."""
+TELEGRAM_SECRET_HEADER = "x-telegram-bot-api-secret-token"
+"""Where Telegram repeats the ``secret_token`` given to it with the webhook's address. Until SEG-028 the secret was part of the
+address, and every address is written in the logs of the front door and of the API (H-API-03, H-AZ-02)."""
 
 
-@bot_router.post("/telegram/webhook/{secret}", status_code=204)
-async def telegram_webhook(secret: Annotated[str, Path(max_length=128)], request: Request) -> Response:
+@bot_router.post("/telegram/webhook", status_code=204)
+async def telegram_webhook(request: Request) -> Response:
     """The bot says hello and gives the links when someone presses /start. It holds no conversation: anything else is
     ignored, and nothing the sender writes is read beyond that word or stored."""
-    if not svc.webhook_secret_ok(secret):
+    if not svc.webhook_secret_ok(request.headers.get(TELEGRAM_SECRET_HEADER, "")):
         raise ApiError(404, "not_found", "no such route")
     try:
         update = await request.json()
@@ -156,5 +160,6 @@ async def telegram_webhook(secret: Annotated[str, Path(max_length=128)], request
         return Response(status_code=204)
     reply = svc.bot_welcome(update) if isinstance(update, dict) else None
     if reply is not None:
-        svc.send_welcome(*reply, transport=TELEGRAM_TRANSPORT)
+        # out of the event loop: it waits for Telegram, and every other request of this process would wait with it (SEG-028)
+        await run_in_threadpool(svc.send_welcome, *reply, transport=TELEGRAM_TRANSPORT)
     return Response(status_code=204)

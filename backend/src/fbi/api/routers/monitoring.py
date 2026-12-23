@@ -53,6 +53,9 @@ PER_DAY = SlidingWindow(per_window=int(os.environ.get("FBI_MONITORING_DAILY_CAP"
 """Forwarded envelopes per API process (two on the server): at most ~1,200 web errors a month, the web's share of the
 free plan's 5,000 (review of A2: the DSN is public, so anyone could spend the month from outside; the backend has
 its own budget, fbi.core.sentry.EventBudget). Charged only for an envelope that is forwarded, so junk cannot use it."""
+CLIENT_SHARE = SlidingWindow(per_window=int(os.environ.get("FBI_MONITORING_CLIENT_DAILY_CAP", "6")), window_s=86400.0)
+"""And at most this many of the day's come from one client: a single address could spend them all, and then nobody else's
+errors reached Sentry until the next day (SEG-028, H-API-04)."""
 VITALS_PER_PROCESS = SlidingWindow(per_window=int(os.environ.get("FBI_MONITORING_VITALS_HOURLY_CAP", "2")), window_s=3600.0)
 VITALS_PER_DAY = SlidingWindow(per_window=int(os.environ.get("FBI_MONITORING_VITALS_DAILY_CAP", "6")), window_s=86400.0)
 """Load times (LCP, INP, CLS; closing plan 5.3) have their own, much smaller share, per API process: at most ~360 a
@@ -205,7 +208,7 @@ async def post_envelope(request: Request) -> EnvelopeForwarded:
     events = [e for e in events if not is_vital(e)]
     if not events and not vitals:
         return EnvelopeForwarded(events=0)
-    if events and (not PER_PROCESS.allow("all") or not PER_DAY.allow("all")):
+    if events and (not CLIENT_SHARE.allow(client_ip(request) or "unknown") or not PER_PROCESS.allow("all") or not PER_DAY.allow("all")):
         raise ApiError(429, "rate_limited", "too many error reports", headers={"retry-after": "3600"})
     if vitals and not (VITALS_PER_PROCESS.allow("all") and VITALS_PER_DAY.allow("all")):
         vitals = []  # past the readings' own share: dropped without an error

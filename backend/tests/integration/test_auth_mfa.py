@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 import pytest
@@ -290,6 +291,79 @@ def test_a_user_can_turn_a_second_factor_on_and_off_with_password_and_code(
                      json={"password": FAN_PW, "code": code(secret, after=last_step(db, accounts["fan"]))})
         assert off.status_code == 204
         assert not a.get("/api/v1/auth/me").json()["mfa_enabled"]
+
+
+def test_turning_the_second_factor_off_ends_the_other_sessions(
+        accounts: dict[str, int], db: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SEG-028 (H-AUT-09): turning it on ended them; turning it off left them open."""
+    clock = [1_900_000_000.0]
+    monkeypatch.setattr(totp, "_clock", lambda: clock[0])
+    with client() as a, client() as b:
+        login(a, FAN, FAN_PW)
+        secret, _, _ = enroll(a, password=FAN_PW)
+        clock[0] += 60
+        assert login(b, FAN, FAN_PW)["stage"] == "mfa"
+        assert b.post("/api/v1/auth/mfa/verify",
+                      json={"code": code(secret, after=last_step(db, accounts["fan"]))}).status_code == 200
+        assert b.get("/api/v1/auth/me").json()["stage"] == "full"
+        clock[0] += 60
+        assert a.post("/api/v1/auth/me/mfa/disable",
+                      json={"password": FAN_PW, "code": code(secret, after=last_step(db, accounts["fan"]))}).status_code == 204
+        assert a.get("/api/v1/auth/me").status_code == 200, "the one that asked stays"
+        assert b.get("/api/v1/auth/me").status_code == 401
+
+
+def test_a_signed_in_session_has_five_guesses_at_the_password_and_then_it_ends(accounts: dict[str, int], db: str) -> None:
+    """SEG-028 (H-AUT-03): whoever took a session could try hundreds of passwords a minute with nothing counting them. Every door that
+    asks for the password counts on the same session; the account's holder is not locked out by it."""
+    with client() as thief, client() as holder:
+        login(thief, FAN, FAN_PW)
+        login(holder, FAN, FAN_PW)
+        doors = [("/api/v1/auth/me/password", {"current_password": "Guess-one-2026", "new_password": "Whatever-long-2026"}),
+                 ("/api/v1/auth/mfa/enroll/start", {"password": "Guess-two-2026"}),
+                 ("/api/v1/auth/me/sessions/revoke-others", {"password": "Guess-three-2026"}),
+                 ("/api/v1/auth/me/password", {"current_password": "Guess-four-2026", "new_password": "Whatever-long-2026"})]
+        for path, body in doors:
+            r = thief.post(path, json=body)
+            assert (r.status_code, r.json()["error"]["code"]) == (403, "wrong_password"), path
+        last = thief.post(*doors[0][:1], json=doors[0][1])
+        assert (last.status_code, last.json()["error"]["code"]) == (429, "too_many_attempts") and int(last.headers["retry-after"]) > 0
+        right = thief.post("/api/v1/auth/me/password", json={"current_password": FAN_PW, "new_password": "Whatever-long-2026"})
+        assert right.status_code == 401, "even the right one is too late"
+        assert holder.get("/api/v1/auth/me").status_code == 200
+        with client() as again:
+            assert login(again, FAN, FAN_PW)["stage"] == "full", "and the holder signs in as always"
+    with psycopg.connect(db) as conn:
+        assert conn.execute("SELECT count(*) FROM auth.sessions WHERE revoked_reason = 'password_attempts_exhausted'").fetchone() == (1,)
+        kept = conn.execute("SELECT count(*) FROM auth.audit_events WHERE action LIKE '%%_refused' AND detail->>'reason' = 'wrong_password'")
+        assert kept.fetchone() == (5,)
+
+
+def test_a_burst_of_guesses_sent_at_once_gets_no_more_than_five(accounts: dict[str, int]) -> None:
+    _, principal = service.login(FAN, FAN_PW, ip="203.0.113.9", user_agent=None)
+
+    def guess(n: int) -> str:
+        try:
+            service.change_password(principal, current_password=f"Guess-{n}-2026", new_password="Whatever-long-2026", ip="203.0.113.9")
+        except service.AuthError as exc:
+            return exc.code
+        return "in"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        answers = sorted(pool.map(guess, range(16)))
+    assert answers == ["too_many_attempts"] + ["unauthenticated"] * 11 + ["wrong_password"] * 4
+
+
+def test_wrong_codes_end_a_signed_in_session_too(accounts: dict[str, int], db: str) -> None:
+    """With the session and the password, six digits were all that was left to guess, and nothing ended the session (SEG-028)."""
+    with client() as c:
+        login(c, FAN, FAN_PW)
+        enroll(c, password=FAN_PW)
+        codes = [c.post("/api/v1/auth/me/mfa/disable", json={"password": FAN_PW, "code": "000000"}).status_code for _ in range(5)]
+        assert codes == [401, 401, 401, 401, 429]
+        assert c.get("/api/v1/auth/me").status_code == 401
+    with psycopg.connect(db) as conn:
+        assert conn.execute("SELECT totp_enabled_at IS NOT NULL FROM auth.users WHERE email = %s", (FAN,)).fetchone() == (True,)
 
 
 def test_my_sessions_and_my_sign_in_history(accounts: dict[str, int]) -> None:

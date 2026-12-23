@@ -85,6 +85,7 @@ from fbi.api.security import (
 from fbi.api.services.ops import VERSION
 from fbi.auth import crypto
 from fbi.auth.service import Principal, record_admin_write
+from fbi.auth.settings import session_settings
 from fbi.core import sentry
 from fbi.core.config import settings
 from fbi.core.logging import configure, error_summary, error_trace
@@ -127,6 +128,11 @@ def create_app() -> FastAPI:
     # without it rather than lock the owner out at the first sign-in.
     if settings.runtime.env == "production" and not crypto.key_available():
         raise RuntimeError("FBI_AUTH_SECRET_KEY must be set (32 random bytes, base64) in production")
+    # Nor with a session cookie that could travel in the clear or be set from another host of the domain (SEG-028, H-AUT-08):
+    # the defaults suit http://localhost, and a deployment that forgot to change them would say nothing.
+    cookie = session_settings()
+    if settings.runtime.env == "production" and not (cookie.cookie_secure and cookie.cookie_name.startswith("__Host-")):
+        raise RuntimeError("FBI_SESSION_COOKIE_SECURE=1 and a __Host- FBI_SESSION_COOKIE_NAME are required in production")
     app = FastAPI(
         title="Football Intelligence Platform",
         version=VERSION,

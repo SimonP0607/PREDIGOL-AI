@@ -108,6 +108,28 @@ describe("registration", () => {
     expect(await registerServiceWorker({}, true)).toBe(false);
   });
 
+  test("with a service worker or without one, the page mends itself after a deploy (UX-386)", async () => {
+    const scope = globalThis as { window?: unknown };
+    const before = scope.window;
+    const warn = console.warn;
+    console.warn = () => undefined;
+    try {
+      for (const host of [
+        { serviceWorker: { register: () => Promise.resolve({}) } },
+        { serviceWorker: { register: () => Promise.reject(new Error("blocked")) } },
+        {}, // the browser inside another app
+      ]) {
+        const heard: string[] = [];
+        scope.window = { addEventListener: (type: string) => void heard.push(type) };
+        await registerServiceWorker(host, true);
+        expect(heard).toContain("vite:preloadError");
+      }
+    } finally {
+      scope.window = before;
+      console.warn = warn;
+    }
+  });
+
   test("a failed registration is reported and nothing else changes", async () => {
     const host = { serviceWorker: { register: () => Promise.reject(new Error("blocked")) } };
     const warn = console.warn;

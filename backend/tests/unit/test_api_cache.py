@@ -86,3 +86,42 @@ def test_recompute_without_the_cache_only_computes(monkeypatch: pytest.MonkeyPat
     assert cache.recompute(board, object(), include_shadow=False)[2] == 1 and len(calls) == 1
     board(object(), include_shadow=False)
     assert len(calls) == 2  # nothing was kept
+
+
+def test_kept_while_its_matches_are_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-389: a count of finished matches is kept by what it is made of, one answer per key, for as long as the answer says."""
+    calls: list[str] = []
+
+    def answer(key: str, mark: object, seconds: float = 30) -> str:
+        def compute() -> str:
+            calls.append(key)
+            return f"{key} {len(calls)}"
+        return cache.kept("club", key, mark, lambda _: seconds, compute)
+
+    monkeypatch.delenv("FBI_API_CACHE", raising=False)
+    assert (answer("off", 1), answer("off", 1)) == ("off 1", "off 2")
+    monkeypatch.setenv("FBI_API_CACHE", "1")
+    calls.clear()
+    assert (answer("a", {7}), answer("a", {7}), answer("b", {7})) == ("a 1", "a 1", "b 2")
+    assert (answer("a", {7, 8}), answer("a", {7, 8})) == ("a 3", "a 3"), "another match, another count"
+    assert answer("a", {7}) == "a 4", "the new one took its place"
+    answer("c", 1, seconds=0.05)
+    time.sleep(0.1)
+    assert answer("c", 1, seconds=0.05) == "c 6"
+
+
+def test_kept_is_computed_once_for_many_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_API_CACHE", "1")
+    calls: list[int] = []
+
+    def compute() -> int:
+        calls.append(1)
+        time.sleep(0.05)
+        return len(calls)
+
+    readers = [threading.Thread(target=lambda: cache.kept("season", 1, 5, lambda _: 30, compute)) for _ in range(6)]
+    for r in readers:
+        r.start()
+    for r in readers:
+        r.join()
+    assert calls == [1]

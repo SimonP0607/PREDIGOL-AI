@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          bun-version: 1.4.4  # la que ya usaba con `latest` el 22-dic-2026: fijada, para que no cambie sola (SEG-028)
       - name: Install
         run: bun install --frozen-lockfile
       - name: lint

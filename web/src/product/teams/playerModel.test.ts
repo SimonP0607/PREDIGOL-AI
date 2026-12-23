@@ -113,6 +113,19 @@ describe("season figures", () => {
     expect(rows.map((r) => `${r.season} ${r.competition}`)).toEqual(["2026 Liga", "2026 Copa"]);
   });
 
+  test("without how many matches he played, most goals first (UX-385)", () => {
+    const unknown = (competition: string, goals: number) => ({
+      ...s(2026, competition, 0, 0),
+      apps: null,
+      starts: null,
+      minutes: null,
+      goals,
+    });
+    expect(
+      latestSeasonRows([unknown("Copa", 1), unknown("Liga", 17)]).map((r) => r.competition),
+    ).toEqual(["Liga", "Copa"]);
+  });
+
   test("no rows, nothing to choose", () => {
     expect(latestSeasonRows([])).toEqual([]);
   });
@@ -129,19 +142,20 @@ describe("form and matches", () => {
     m(7, "21", 0, { substitute: true }),
   ];
 
-  test("only the matches he played, newest first", () => {
-    expect(playedMatches(matches).map((x) => x.fixture_id)).toEqual([2, 4, 3, 5, 1]);
+  test("only the matches he played, newest first; also the one nobody wrote his minutes of (UX-385)", () => {
+    expect(playedMatches(matches).map((x) => x.fixture_id)).toEqual([6, 2, 4, 3, 5, 1]);
   });
 
   test("the last n, oldest first, with the bench marked", () => {
     const pts = formPoints(matches, 3);
-    expect(pts.map((p) => p.fixtureId)).toEqual([3, 4, 2]);
-    expect(pts.map((p) => p.bench)).toEqual([true, false, false]);
+    expect(pts.map((p) => p.fixtureId)).toEqual([4, 2, 6]);
+    expect(pts.map((p) => p.bench)).toEqual([false, false, true]);
+    expect(pts.map((p) => p.minutes)).toEqual([82, 90, null]);
   });
 
   test("the line under the title adds them up", () => {
     expect(formSummary(formPoints(matches, 10))).toEqual({
-      played: 5,
+      played: 6,
       starts: 4,
       minutes: 363,
       goals: 2,

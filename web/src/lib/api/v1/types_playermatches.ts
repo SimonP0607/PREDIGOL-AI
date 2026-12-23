@@ -1,6 +1,6 @@
 /**
  * BE-126 (Módulo de Jugadores, fase 0): a player's matches of one competition season, sheet by sheet, and their sums,
- * `GET /players/{id}/matches[?competition_id&season]` (`player-matches-v1`, contract 1.1.0). BE-133 adds `?scope=all`
+ * `GET /players/{id}/matches[?competition_id&season]` (`player-matches-v1`, contract 1.2.0). BE-133 adds `?scope=all`
  * (`&limit=`, 10 by default, 1 to 20): his latest matches of every competition, each with its competition and season, and
  * only the splits of the last 5 and 10. Every figure is what the
  * provider measured in that match, read with PrediGol's rule for its empty value (BE-125): on a sheet with player statistics
@@ -19,9 +19,9 @@ export interface SheetCompetition {
 export interface SeasonChoice {
   competition: SheetCompetition;
   season: number;
-  /** His appearances (minutes > 0) of that competition season. */
-  matches: number;
-  minutes: number;
+  /** His appearances of that competition season; null, like `minutes`, when too many of its matches do not tell who played (UX-385). */
+  matches: number | null;
+  minutes: number | null;
 }
 
 /** One match's figures; null: not measured in that match (never a 0). */
@@ -68,8 +68,10 @@ export interface SheetMatch {
   goals_for: number | null;
   goals_against: number | null;
   result: "W" | "D" | "L" | null;
-  started: boolean;
-  minutes: number;
+  /** Null when his match has no line-up nor substitutions (UX-385). */
+  started: boolean | null;
+  /** Null when he played and nobody wrote how long. */
+  minutes: number | null;
   captain: boolean | null;
   /** The provider's rating of his match, 1 to 10 (`rating_label`); null when it gave none. */
   rating: number | null;
@@ -88,6 +90,7 @@ export interface SplitFigure {
   total: number | null;
   matches_with_data: number;
   minutes_with_data: number;
+  /** Null, like `per90`, when too many matches of his team do not tell who played (UX-385). */
   per_match: number | null;
   per90: number | null;
   /** Below `min_minutes` minutes with data: the rate is shown in grey. */
@@ -115,8 +118,9 @@ export type SplitKey = "season" | "last5" | "last10" | "home" | "away" | "starte
 
 export interface SheetSplit {
   key: SplitKey;
-  matches: number;
-  minutes: number;
+  /** Null, like `minutes`, when too many matches of his team do not tell who played (UX-385). */
+  matches: number | null;
+  minutes: number | null;
   figures: SplitFigure[];
   ratios: SplitRatio[];
 }
@@ -132,7 +136,7 @@ export interface PlayerMatchesOut {
   season: number | null;
   /** Every competition season with his appearances, the latest first: the selector. */
   choices: SeasonChoice[];
-  /** His appearances (minutes > 0) of that competition season, the latest first. */
+  /** His appearances of that competition season, the latest first. */
   matches: SheetMatch[];
   splits: SheetSplit[];
   /** Below these minutes with data a rate is a short sample (450). */

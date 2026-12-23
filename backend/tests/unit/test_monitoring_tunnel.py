@@ -60,6 +60,7 @@ def tunnel(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient, list[t
     monkeypatch.setattr(monitoring, "PER_CLIENT", SlidingWindow(per_window=1000, window_s=60.0))
     monkeypatch.setattr(monitoring, "PER_PROCESS", SlidingWindow(per_window=1000, window_s=3600.0))
     monkeypatch.setattr(monitoring, "PER_DAY", SlidingWindow(per_window=1000, window_s=86400.0))
+    monkeypatch.setattr(monitoring, "CLIENT_SHARE", SlidingWindow(per_window=1000, window_s=86400.0))
     monkeypatch.setattr(monitoring, "VITALS_PER_PROCESS", SlidingWindow(per_window=1000, window_s=3600.0))
     monkeypatch.setattr(monitoring, "VITALS_PER_DAY", SlidingWindow(per_window=1000, window_s=86400.0))
     sent: list[tuple[str, bytes]] = []
@@ -164,6 +165,24 @@ def test_a_client_and_the_process_have_their_limits(tunnel: tuple[TestClient, li
     monkeypatch.setattr(monitoring, "PER_DAY", SlidingWindow(per_window=0, window_s=86400.0))
     assert client.post("/api/v1/monitoring/envelope", content=envelope(), headers=SAME_SITE).status_code == 429
     assert len(sent) == 2, "past the day's share nothing is forwarded"
+
+
+def test_one_address_cannot_spend_everybodys_share(tunnel: tuple[TestClient, list[tuple[str, bytes]]],
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """SEG-028 (H-API-04): forty posts from one place left the web's errors unseen until the next day."""
+    client, sent = tunnel
+    monkeypatch.setattr(monitoring, "CLIENT_SHARE", SlidingWindow(per_window=2, window_s=86400.0))
+    monkeypatch.setattr(monitoring, "PER_DAY", SlidingWindow(per_window=3, window_s=86400.0))
+    who = ["203.0.113.9"]
+    monkeypatch.setattr(monitoring, "client_ip", lambda _request: who[0])
+
+    def post() -> int:
+        return client.post("/api/v1/monitoring/envelope", content=envelope(), headers=SAME_SITE).status_code
+
+    assert [post() for _ in range(5)] == [200, 200, 429, 429, 429]
+    who[0] = "198.51.100.4"
+    assert post() == 200, "another reader's error still arrives"
+    assert len(sent) == 3
 
 
 def test_junk_does_not_spend_the_share_real_browsers_need(tunnel: tuple[TestClient, list[tuple[str, bytes]]],

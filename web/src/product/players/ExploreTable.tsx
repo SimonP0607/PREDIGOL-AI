@@ -1,7 +1,8 @@
 /**
  * «Explorar» of «Jugadores» (lámina J01; UX-373): every player of the competition season in one table that sorts by the header
- * touched, twenty at a time. The first column stays put when the rest slides on a phone. «—» is what the league's sheets do not
- * measure, never a 0, and with few minutes a share or a mean goes in grey.
+ * touched, twenty at a time. The first column stays put when the rest slides on a phone, where the one it is sorted by goes beside it:
+ * in its place it was beyond the edge, and the table looked like in no order (UX-390). «—» is what the league's sheets do not measure,
+ * never a 0, and with few minutes a share or a mean goes in grey.
  */
 import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,8 @@ export function ExploreTable({
   const desk = useMediaQuery("(min-width: 1024px)");
   const tablet = useMediaQuery("(min-width: 640px)");
   const locale = intlTag();
-  const columns = COLUMNS.filter((c) => desk || c !== "yellow_cards");
+  const all = COLUMNS.filter((c) => desk || c !== "yellow_cards");
+  const columns = tablet ? all : [sort, ...all.filter((c) => c !== sort)];
   const head = (c: SeasonSort) => t(`playershub.explore.${desk ? "long" : "short"}.${c}`);
   const grey = rows.some((r) => r.short_sample);
   return (
@@ -81,7 +83,10 @@ export function ExploreTable({
                 >
                   <button
                     type="button"
-                    onClick={() => onSort(c)}
+                    onClick={(e) => {
+                      onSort(c);
+                      if (!tablet) e.currentTarget.closest("table")?.parentElement?.scrollTo(0, 0);
+                    }}
                     aria-label={t("playershub.explore.sortBy", {
                       col: t(`playershub.explore.name.${c}`),
                     })}

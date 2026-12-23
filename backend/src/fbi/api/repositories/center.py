@@ -53,13 +53,6 @@ SELECT s.provider_player_id, s.provider_team_id, s.appearances, s.lineups, s.min
 """The provider's season aggregate of each player of the match, for the team he plays for here, in this competition
 (REVIEW point 7: who is missing, and how much he plays)."""
 
-TEAM_SEASON_MATCHES = """
-SELECT f.id, f.kickoff_at, CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END AS side
-  FROM core.fixtures f
- WHERE f.competition_season_id = %(cs)s AND f.status_group = 'finished' AND (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
-"""
-"""A team's finished matches of a competition season, each with its side (UX-384)."""
-
 TEAM_PLAYED = """
 SELECT count(*) FILTER (WHERE f.home_team_id = %(home)s OR f.away_team_id = %(home)s) AS home,
        count(*) FILTER (WHERE f.home_team_id = %(away)s OR f.away_team_id = %(away)s) AS away
@@ -480,14 +473,23 @@ SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_da
  LIMIT %(limit)s OFFSET %(offset)s
 """
 
-PLAYER = """
+PLAYER_NUMBER = "SELECT p.provider_player_id FROM core.players p WHERE p.id = %(id)s"
+
+PLAYER_FILE = """
 SELECT p.id, p.provider_player_id, p.name, p.nationality, p.position, p.birth_date, p.photo_url, p.firstname,
-       p.lastname, p.height_cm, p.weight_kg,""" + PLAYER_TEAMS_COLUMNS + """,
-       COALESCE(a.apps, 0) AS apps, a.minutes, a.goals, a.assists, a.avg_rating, a.last_played
+       p.lastname, p.height_cm, p.weight_kg,""" + PLAYER_TEAMS_COLUMNS + """
   FROM core.players p
-  LEFT JOIN LATERAL (""" + PLAYER_AGG + """) a ON true""" + TEAMS_OF_PLAYER + """
+ {last}""" + TEAMS_OF_PLAYER + """
  WHERE p.id = %(id)s
 """
+
+PLAYER = PLAYER_FILE.format(last="""CROSS JOIN (SELECT %(last_team)s::bigint AS last_team_id, %(last_club)s::bigint AS last_club_id,
+                   %(last_national)s::bigint AS last_national_id) a""")
+"""A player's file and his teams. The ones of his last matches come from ``fbi.api.services.player_appearances``, which has just read them all;
+until UX-389 this query added his sheets up again, a third of what his page read from the disk, and what it gave was thrown away."""
+
+PLAYER_BY_SHEETS = PLAYER_FILE.format(last="LEFT JOIN LATERAL (" + PLAYER_AGG + ") a ON true")
+"""The same for a reader that has not read his matches (C-09, ``fbi.api.services.profiles``): his last teams, from his sheets after ``since``."""
 
 PLAYER_ABSENCES = """
 SELECT a.fixture_id, f.kickoff_at, a.absence_type AS type, a.reason
