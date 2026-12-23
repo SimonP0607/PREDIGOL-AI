@@ -469,52 +469,52 @@ names:
     name: "América de Cali"
     why: "The provider leaves the accent out. Win Sports lists the twenty clubs of the 2026 Liga BetPlay by name: «América de Cali»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/liga-betplay-2026-1-altas-y-bajas-en-el-mercado-de-fichajes-400435"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1137
     provider_says: "Atletico Nacional"
     name: "Atlético Nacional"
     why: "The provider leaves the accent out. Win Sports lists the twenty clubs of the 2026 Liga BetPlay by name: «Atlético Nacional»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/liga-betplay-2026-1-altas-y-bajas-en-el-mercado-de-fichajes-400435"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1128
     provider_says: "Independiente Medellin"
     name: "Independiente Medellín"
     why: "The provider leaves the accent out. Win Sports lists the twenty clubs of the 2026 Liga BetPlay by name: «Independiente Medellín»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/liga-betplay-2026-1-altas-y-bajas-en-el-mercado-de-fichajes-400435"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1132
     provider_says: "Chico"
     name: "Boyacá Chicó"
     why: "The provider cuts the name short and leaves its accents out. Win Sports lists the twenty clubs of the 2026 Liga BetPlay by name: «Boyacá Chicó»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/liga-betplay-2026-1-altas-y-bajas-en-el-mercado-de-fichajes-400435"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1470
     provider_says: "Cucuta"
     name: "Cúcuta Deportivo"
     why: "The provider cuts the name short and leaves its accent out. Win Sports lists the twenty clubs of the 2026 Liga BetPlay by name: «Cúcuta Deportivo»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/liga-betplay-2026-1-altas-y-bajas-en-el-mercado-de-fichajes-400435"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1134
     provider_says: "Internacional de Bogota"
     name: "Internacional de Bogotá"
     why: "The provider leaves the accent out. Win Sports lists the twenty clubs of the 2026 Liga BetPlay by name: «Internacional de Bogotá»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/liga-betplay-2026-1-altas-y-bajas-en-el-mercado-de-fichajes-400435"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1465
     provider_says: "Union Magdalena"
     name: "Unión Magdalena"
     why: "The provider leaves the accent out. Win Sports names the clubs of the 2026 Torneo BetPlay in its table of the first round: «Unión Magdalena»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/asi-quedo-la-tabla-de-posiciones-del-torneo-betplay-tras-la-fecha-1-404306"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1461
     provider_says: "Quindio"
     name: "Deportes Quindío"
     why: "The provider cuts the name short and leaves its accent out. Win Sports names the clubs of the 2026 Torneo BetPlay in its table of the first round: «Deportes Quindío»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/asi-quedo-la-tabla-de-posiciones-del-torneo-betplay-tras-la-fecha-1-404306"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
   - provider_team_id: 1458
     provider_says: "Bogota FC"
     name: "Bogotá FC"
     why: "The provider leaves the accent out. Win Sports lists the eight clubs through to the cuadrangulares of the 2026-I Torneo BetPlay: «Bogotá»."
     source: "https://www.winsports.co/futbol-colombiano/noticias/torneo-betplay-2026-1-conoce-los-8-clasificados-a-cuadrangulares-424134"
-    checked_on: 2026-12-23
+    checked_on: 2026-12-22
