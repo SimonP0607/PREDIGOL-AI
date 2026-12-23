@@ -211,13 +211,18 @@ export function EventList({ events, sides }: { events: MatchEvent[]; sides: Side
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone={eventTone(e)}>{eventLabel(e)}</StatusBadge>
               <span className="font-medium">
-                <PlayerName name={e.player} id={e.player_id} />
+                {/* a substitution: who comes on, for who goes off (UX-413) */}
+                {e.type === "subst" && e.assist ? (
+                  <PlayerName name={e.assist} id={e.assist_id ?? null} />
+                ) : (
+                  <PlayerName name={e.player} id={e.player_id} />
+                )}
               </span>
             </div>
             <div className="mt-0.5 text-caption text-muted-foreground">
               {e.side ? (e.side === "home" ? sides.home : sides.away) : t("center.events.noSide")}
-              {e.type === "subst" && e.assist
-                ? ` · ${t("center.events.subFor", { name: e.assist })}`
+              {e.type === "subst" && e.assist && e.player
+                ? ` · ${t("center.events.subFor", { name: e.player })}`
                 : ""}
               {e.type === "Goal" && e.assist
                 ? ` · ${t("center.events.assist", { name: e.assist })}`

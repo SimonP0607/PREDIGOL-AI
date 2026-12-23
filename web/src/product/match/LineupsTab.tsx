@@ -3,13 +3,7 @@ import { Shirt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
 import { toNumber } from "@/lib/i18n/format";
-import type {
-  LineupPlayer,
-  MatchEvent,
-  PlayerLine,
-  Side,
-  TeamLineup,
-} from "@/lib/api/v1/types_center";
+import type { LineupPlayer, PlayerLine, Side, TeamLineup } from "@/lib/api/v1/types_center";
 import type { TeamRef } from "@/lib/api/v1/types";
 import { PlayerPhoto, TeamName } from "@/components/football/Logos";
 import { sectionCodeText } from "@/components/system/sectionCode";
@@ -17,7 +11,8 @@ import { Card, EmptyState } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { AbsencesBlock } from "./ContextBlocks";
 import { PressAbsences } from "@/product/news/PressAbsences";
-import { bench, eventKind, inPlay, minuteText, pitchSpots, starters, subDirection } from "./model";
+import { marksByPlayer, type PlayerMarks } from "./marks";
+import { bench, inPlay, pitchSpots, starters } from "./model";
 import { momentsByPlayer } from "./playerCard";
 import { useMatchVizSwitches } from "@/lib/auth/AuthProvider";
 import { LineupLayers } from "./LineupLayers";
@@ -33,47 +28,6 @@ function position(code: string | null): string {
 }
 
 // ── Lists ───────────────────────────────────────────────────────────────────
-
-interface PlayerMarks {
-  goals: number;
-  ownGoals: number;
-  yellow: boolean;
-  red: boolean;
-  subIn: string | null;
-  subOut: string | null;
-}
-
-/** Goals, cards and substitutions per player, from the events that name him by id. */
-function marksByPlayer(events: MatchEvent[], lineups: TeamLineup[]): Map<number, PlayerMarks> {
-  const out = new Map<number, PlayerMarks>();
-  const get = (id: number) => {
-    const m = out.get(id) ?? {
-      goals: 0,
-      ownGoals: 0,
-      yellow: false,
-      red: false,
-      subIn: null,
-      subOut: null,
-    };
-    out.set(id, m);
-    return m;
-  };
-  for (const e of events) {
-    if (e.player_id === null) continue;
-    const kind = eventKind(e);
-    const m = get(e.player_id);
-    if (kind === "goal" || kind === "penalty") m.goals += 1;
-    else if (kind === "ownGoal") m.ownGoals += 1;
-    else if (kind === "yellow") m.yellow = true;
-    else if (kind === "red" || kind === "secondYellow") m.red = true;
-    else if (kind === "sub") {
-      const dir = subDirection(e, lineups);
-      if (dir === "playerIn") m.subIn = minuteText(e.minute, e.extra_minute);
-      if (dir === "playerOut") m.subOut = minuteText(e.minute, e.extra_minute);
-    }
-  }
-  return out;
-}
 
 function Marks({ m }: { m: PlayerMarks | undefined }) {
   if (!m) return null;
@@ -275,10 +229,10 @@ export function LineupsTab({ ctx }: { ctx: MatchCtx }) {
         {(lineups) => {
           const home = lineups.find((l) => l.side === "home");
           const away = lineups.find((l) => l.side === "away");
-          const marks = marksByPlayer(events, lineups);
+          const marks = marksByPlayer(events);
           const ratings = ratingMap(players);
           const lines = new Map(players.map((pl) => [pl.provider_player_id, pl]));
-          const moments = momentsByPlayer(events, lineups);
+          const moments = momentsByPlayer(events);
           const teamOf = { home: m.home, away: m.away };
           // lámina J05: the same card from his name in the list and from his marker on the pitch
           const cardFor = (p: LineupPlayer, side: Side): PlayerCardProps => ({

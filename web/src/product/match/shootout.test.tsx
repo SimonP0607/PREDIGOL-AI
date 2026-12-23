@@ -113,7 +113,7 @@ describe("the shoot-out is not the match", () => {
   });
 
   test("in the line-ups a taker has no goal: Moreno has his goal and his card, Patino only his card", () => {
-    const moments = momentsByPlayer(inPlay(FINAL), NO_LINEUPS);
+    const moments = momentsByPlayer(inPlay(FINAL));
     expect(moments.get(252425)?.map((m) => `${m.kind} ${m.at}`)).toEqual([
       "goal 45+2′",
       "yellow 69′",
@@ -122,7 +122,7 @@ describe("the shoot-out is not the match", () => {
     expect(moments.has(252422)).toBe(false);
     // what the page read before: Moreno with two goals, Barrios with one
     expect(
-      momentsByPlayer(FINAL, NO_LINEUPS)
+      momentsByPlayer(FINAL)
         .get(252425)
         ?.filter((m) => m.kind !== "yellow"),
     ).toHaveLength(2);
@@ -307,7 +307,7 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
       "Anota D. Moreno · 1–1",
       "Anota J. Escobar · 0–1",
       "Tanda de penaltis · 4–3",
-      "90+2' Cambio en Once Caldas: entra M. Zuleta Sale H. Guzman",
+      "90+2' Cambio en Once Caldas: entra H. Guzman Sale M. Zuleta",
     ]);
     expect(out).toContain("45+2' Gol de D. Moreno · 1–0");
     const all = out.join(" | ");

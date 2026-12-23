@@ -10,7 +10,7 @@
 import { ArrowLeftRight, CircleDot, Flag, MonitorPlay, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
-import type { MatchEvent, TeamLineup } from "@/lib/api/v1/types_center";
+import type { MatchEvent } from "@/lib/api/v1/types_center";
 import { TeamLogo } from "@/components/football/Logos";
 import type { MatchCtx } from "./context";
 import {
@@ -19,7 +19,6 @@ import {
   minuteText,
   playedExtraTime,
   reachedHalfTime,
-  subDirection,
   timeline,
   type EventKind,
   type Goals,
@@ -70,11 +69,7 @@ function varDetail(e: MatchEvent): string {
 }
 
 /** What happened, in one line of the reader's words: «Gol de N. Castaño», «Amarilla a C. Mosquera», «Cambio en Altiplano: entra S. Barragán». */
-function eventText(
-  e: MatchEvent,
-  team: string,
-  lineups: TeamLineup[] | null,
-): { main: string; sub: string } {
+function eventText(e: MatchEvent, team: string): { main: string; sub: string } {
   const kind = eventKind(e);
   const who = e.player ?? t("match.events.unknownPlayer");
   switch (kind) {
@@ -98,18 +93,14 @@ function eventText(
         main: e.player ? `${t("match.events.var")} · ${who}` : t("match.events.var"),
         sub: varDetail(e),
       };
-    case "sub": {
-      const dir = subDirection(e, lineups);
-      const inName = dir === "playerOut" ? e.assist : e.player;
-      const outName = dir === "playerOut" ? e.player : e.assist;
+    case "sub":
       return {
         main: t("match.events.list.subIn", {
           team,
-          name: inName ?? t("match.events.unknownPlayer"),
+          name: e.assist ?? t("match.events.unknownPlayer"),
         }),
-        sub: outName ? t("match.events.list.subOut", { name: outName }) : "",
+        sub: e.player ? t("match.events.list.subOut", { name: e.player }) : "",
       };
-    }
     default:
       return { main: e.player ? `${e.type} · ${who}` : e.type, sub: e.detail ?? "" };
   }
@@ -125,7 +116,6 @@ function markMinute(label: "ht" | "et" | "pens" | "ft", extraTime: boolean): str
 function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
   const { match: m, phase, center } = ctx;
   const c = center.data;
-  const lineups = c?.lineups.status === "ok" ? c.lineups.data : null;
   const states = c?.live_states.status === "ok" ? c.live_states.data : [];
   const status = ctx.live?.status ?? m.status_short;
   const halfTime: Goals | null =
@@ -204,7 +194,7 @@ function EventList({ ctx, events }: { ctx: MatchCtx; events: MatchEvent[] }) {
             </li>
           );
         }
-        const text = eventText(e, team?.name ?? "", lineups);
+        const text = eventText(e, team?.name ?? "");
         const scoring = it.running !== null;
         return (
           <li

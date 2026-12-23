@@ -2,10 +2,10 @@
  * What a player's card in the line-ups says of the match (lámina J05; UX-345), pure: the eight figures of an outfield player, the four of
  * who kept goal, and what the match's events name him for, with their minutes.
  */
-import type { MatchEvent, PlayerLine, TeamLineup } from "@/lib/api/v1/types_center";
+import type { MatchEvent, PlayerLine } from "@/lib/api/v1/types_center";
 import { localInt } from "@/lib/i18n/format";
 import { t } from "@/product/shared/matchSheetsText";
-import { eventKind, subDirection } from "./model";
+import { eventKind } from "./model";
 
 // ── The events that name him ────────────────────────────────────────────────
 
@@ -19,23 +19,28 @@ export interface PlayerMoment {
   at: string;
 }
 
-/** Each player's goals, cards and substitution with their minute, in the order of the match, by his id. */
-export function momentsByPlayer(
-  events: readonly MatchEvent[],
-  lineups: TeamLineup[],
-): Map<number, PlayerMoment[]> {
+/**
+ * Each player's goals, cards and substitution with their minute, in the order of the match, by his id. A substitution names two: who goes
+ * off (`player`) and who comes on (`assist`), as the API writes them (UX-413).
+ */
+export function momentsByPlayer(events: readonly MatchEvent[]): Map<number, PlayerMoment[]> {
   const out = new Map<number, PlayerMoment[]>();
-  for (const e of events) {
-    if (e.player_id === null) continue;
-    const kind = eventKind(e);
-    let shown: MomentKind | null = SHOWN.find((k) => k === kind) ?? null;
-    if (kind === "sub") {
-      const dir = subDirection(e, lineups);
-      shown = dir === "playerIn" ? "subIn" : dir === "playerOut" ? "subOut" : null;
-    }
-    if (!shown) continue;
+  const add = (id: number | null | undefined, kind: MomentKind | undefined, e: MatchEvent) => {
+    if (id == null || !kind) return;
     const at = e.extra_minute ? `${e.minute}+${e.extra_minute}′` : `${e.minute}′`;
-    out.set(e.player_id, [...(out.get(e.player_id) ?? []), { kind: shown, at }]);
+    out.set(id, [...(out.get(id) ?? []), { kind, at }]);
+  };
+  for (const e of events) {
+    const kind = eventKind(e);
+    if (kind === "sub") {
+      add(e.player_id, "subOut", e);
+      add(e.assist_id, "subIn", e);
+    } else
+      add(
+        e.player_id,
+        SHOWN.find((k) => k === kind),
+        e,
+      );
   }
   return out;
 }

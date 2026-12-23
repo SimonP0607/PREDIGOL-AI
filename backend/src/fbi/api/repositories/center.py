@@ -79,9 +79,11 @@ could show the second source's empty possession and xG."""
 
 EVENTS = """
 SELECT e.seq, e.minute, e.extra_minute, e.team_side AS side, e.player_name AS player, p.id AS player_id,
-       e.assist_name AS assist, e.event_type AS type, e.detail, e.comments
+       e.assist_name AS assist, a.id AS assist_id, e.event_type AS type, e.detail, e.comments,
+       e.provider_player_id AS first, e.provider_assist_id AS second
   FROM core.fixture_events e
   LEFT JOIN core.players p ON p.provider_player_id = e.provider_player_id
+  LEFT JOIN core.players a ON a.provider_player_id = e.provider_assist_id
  WHERE e.fixture_id = %(f)s
  ORDER BY e.minute, COALESCE(e.extra_minute, 0), e.seq
 """

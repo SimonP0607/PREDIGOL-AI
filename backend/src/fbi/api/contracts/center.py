@@ -53,9 +53,10 @@ class MatchEvent(Contract):
     minute: int
     extra_minute: int | None
     side: Side | None
-    player: str | None
+    player: str | None = Field(description="Who the event is about. In a substitution, who goes off (UX-413).")
     player_id: int | None = Field(description="core.players id when the provider's player is known to us.")
-    assist: str | None
+    assist: str | None = Field(description="Who gave the assist. In a substitution, who comes on.")
+    assist_id: int | None = Field(default=None, description="core.players id of ``assist`` when he is known to us.")
     type: str
     detail: str | None
     comments: str | None

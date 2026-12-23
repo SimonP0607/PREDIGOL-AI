@@ -549,19 +549,6 @@ function ownGoalSeq(scoring: readonly MatchEvent[], seq: number): boolean {
   return scoring.some((e) => e.seq === seq && eventKind(e) === "ownGoal");
 }
 
-/** For a substitution: is `player` the one coming on? Told by the line-ups, else unknown. */
-export function subDirection(
-  e: Pick<MatchEvent, "player_id">,
-  lineups: readonly TeamLineup[] | null,
-): "playerIn" | "playerOut" | null {
-  if (e.player_id === null || !lineups) return null;
-  for (const l of lineups) {
-    const p = l.players.find((x) => x.player_id === e.player_id);
-    if (p) return p.starter ? "playerOut" : "playerIn";
-  }
-  return null;
-}
-
 export type TimelineItem =
   | { kind: "event"; event: MatchEvent; running: Goals | null }
   /** A kick of the shoot-out, with the shoot-out's own count after it. */
