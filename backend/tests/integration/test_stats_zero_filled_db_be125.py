@@ -56,7 +56,7 @@ def test_the_pass_reads_the_null_as_zero_and_c13_serves_the_figure(db: psycopg.C
 
     job.write_season(db, data, 7, T0 + timedelta(days=120))
     entity = stats_profile.build_player(db, ids["Delantero BE125"], at=T0 + timedelta(days=120, hours=1)).entities[0]
-    assert entity.calc_version == sp.CALC_VERSION == "player-agg-v2"
+    assert entity.calc_version == sp.CALC_VERSION == "player-agg-v3"
     player = entity.player
     assert not isinstance(player, Missing)
     figures = {f.key: f for f in player.figures}

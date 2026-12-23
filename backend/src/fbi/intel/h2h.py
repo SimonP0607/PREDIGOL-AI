@@ -218,6 +218,8 @@ class Weighed:
     final_home_side: int
     """As it ended, extra time in and the shoot-out out: the same as the 90 minutes in nearly every meeting."""
     final_away_side: int
+    shootout: tuple[int, int] | None
+    """IA-529: the penalties of its shoot-out, or None when there was none on record."""
     result: Literal["W", "D", "L"]
     w_recency: float
     w_scope: float
@@ -266,9 +268,15 @@ def weigh_one(m: Meeting, now: Situation) -> Weighed:
     return Weighed(
         meeting=m, age_days=age, scope=scope, ground=ground, home_side_was=home_side_was,
         coach_changed_home=changed_home, coach_changed_away=changed_away, goals_home_side=gh, goals_away_side=ga,
-        final_home_side=fh, final_away_side=fa, result="W" if gh > ga else "D" if gh == ga else "L",
+        final_home_side=fh, final_away_side=fa, shootout=_shootout(m, same_ground), result="W" if gh > ga else "D" if gh == ga else "L",
         w_recency=0.5 ** (age / HALF_LIFE_DAYS), w_scope=SCOPE_WEIGHT[scope], w_ground=GROUND_WEIGHT[ground],
         w_coach=_side_weight(changed_home) * _side_weight(changed_away))
+
+
+def _shootout(m: Meeting, same_ground: bool) -> tuple[int, int] | None:
+    if m.pen_home is None or m.pen_away is None or m.pen_home == m.pen_away:
+        return None
+    return (m.pen_home, m.pen_away) if same_ground else (m.pen_away, m.pen_home)
 
 
 def _flip(same: bool | None) -> bool | None:
@@ -372,6 +380,7 @@ class HeadToHead:
                 "goals_away_side": r.goals_away_side, "after_extra_time": r.meeting.extra_time,
                 **({"final_home_side": r.final_home_side, "final_away_side": r.final_away_side}  # IA-527: decided in extra time
                    if r.meeting.extra_time and (r.final_home_side, r.final_away_side) != (r.goals_home_side, r.goals_away_side) else {}),
+                **({"shootout_home_side": r.shootout[0], "shootout_away_side": r.shootout[1]} if r.shootout is not None else {}),  # IA-529
                 "coach_changed": {"home": r.coach_changed_home, "away": r.coach_changed_away},
                 "weight": round(r.weight, 2)} for r in self.rows],
             "weights": WEIGHTS, "weights_note": NOTE_DESCRIPTIVE,

@@ -50,7 +50,7 @@ def test_a_shoot_out_alone_says_nothing_of_an_extra_time() -> None:
     (straight,) = told(met(30, final=(1, 1), pens=(4, 3)))
     assert (straight["goals_home"], straight["goals_away"], straight["winner"], straight["after_extra_time"]) == (1, 1, "draw", None)
     (usual,) = told(met(30, final=(3, 1)))
-    assert usual["after_extra_time"] is None and set(usual) == set(straight), "no new parameter: the stories of every other match are what they were"
+    assert usual["after_extra_time"] is None and set(straight) - set(usual) == {"shootout", "shootout_home", "shootout_away"}, "IA-529: and who won it"
 
 
 def test_the_packet_carries_the_final_score_only_where_it_is_another() -> None:

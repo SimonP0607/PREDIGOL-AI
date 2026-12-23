@@ -31,5 +31,5 @@ def test_the_match_centre_marks_each_side_on_its_own() -> None:
     rows = [a("home", "Kane", "Attacker", season(11, 14)), a("away", "Uno", "Attacker", season(2, 1)), a("home", "Musiala", "Midfielder", season(9, 6))]
     out = _with_importance(rows, [x.season for x in rows])
     assert [x.importance for x in out] == [["scorer", "starter"], ["scorer"], ["starter"]]
-    # UX-384: the marks are the provider's season's, whatever season the row shows, as the reading of the match marks them
+    # the marks are the ones of the seasons given, whatever season the row shows: which one weighs, ``center._weighed`` says (UX-408)
     assert [x.importance for x in _with_importance(rows, [None, season(2, 1), season(9, 6)])] == [[], ["scorer"], ["scorer", "starter"]]

@@ -18,6 +18,10 @@ import type { MatchTie, TieDecidedBy } from "@/lib/api/v1/types_center";
 import { roundDecides } from "@/product/shared/rounds";
 import { notPlayed, type Goals, type Phase } from "./model";
 
+/** A sentence under the score: narrow on a phone, because the two names beside it get what it leaves («Vancouve» over «r», UX-407). */
+export const UNDER_SCORE =
+  "max-w-[min(8rem,34vw)] text-caption leading-snug text-muted-foreground sm:max-w-[12rem]";
+
 export interface TieView {
   /** Where the match sits in its tie: "Ida", "Vuelta", "Repetición", "Partido 2 de la serie". */
   place: string | null;

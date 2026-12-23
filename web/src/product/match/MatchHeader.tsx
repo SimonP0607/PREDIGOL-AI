@@ -4,7 +4,7 @@ import { CalendarDays, MapPin, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatDate, formatDateLong, formatRelative, formatTime, relativeDay } from "@/lib/time";
-import type { TeamRef } from "@/lib/api/v1/types";
+import type { MatchSummary, TeamRef } from "@/lib/api/v1/types";
 import { CompetitionTag, TeamLogo } from "@/components/football/Logos";
 import { Freshness, LiveMinute } from "@/product/shared/Bits";
 import { Card } from "@/product/shared/States";
@@ -13,13 +13,14 @@ import { MatchBell } from "@/product/push/MatchBell";
 import { MatchCoverageChip } from "./MatchCoverageChip";
 import { venueFacts, venuePlace } from "@/product/shared/venue";
 import type { MatchCtx } from "./context";
-import { decidesText, tieView } from "./tie";
+import { decidesText, tieView, UNDER_SCORE } from "./tie";
 import { TieLines } from "./TieLines";
 import {
   ageLevel,
   capitalize,
   FINISHED_CODES,
   matchRound,
+  namesSize,
   notPlayed,
   refereeText,
   scorerName,
@@ -148,11 +149,7 @@ function Center({ ctx }: { ctx: MatchCtx }) {
         <ScoreLine score={score} {...names} />
         <StatePill tone="warning">{t("common.status.awaiting")}</StatePill>
         {wait ? (
-          <span
-            className="max-w-[12rem] text-caption leading-snug text-muted-foreground"
-            data-testid="result-wait"
-            data-code={wait}
-          >
+          <span className={UNDER_SCORE} data-testid="result-wait" data-code={wait}>
             {t(`match.header.wait.${wait}`)}
           </span>
         ) : null}
@@ -199,11 +196,14 @@ function TeamSide({
   team,
   goals,
   dim,
+  size,
   form = [],
 }: {
   team: TeamRef;
   goals: ReturnType<typeof scorers>["home"];
   dim: boolean;
+  /** `namesSize`: of both teams, so that they look alike. */
+  size: string;
   /** Last five results, newest on the right (sheets P03/P11): before kick-off only; nothing is drawn when empty. */
   form?: readonly FormChip[];
 }) {
@@ -220,7 +220,8 @@ function TeamSide({
       {/* Three lines at most, never "New England…": a 320 px phone gives a side about 95 px. */}
       <span
         className={cn(
-          "line-clamp-3 break-words font-display text-[0.9375rem] font-bold leading-tight [font-stretch:92%] sm:text-lg short:text-base",
+          "line-clamp-3 break-words font-display font-bold leading-tight [font-stretch:92%] sm:text-lg short:text-base",
+          size,
           dim && "text-muted-foreground",
         )}
         data-testid="team-name"
@@ -253,6 +254,53 @@ function TeamSide({
   );
 }
 
+/** « · », at the end of its line when the next word goes to another. */
+function Dot() {
+  return (
+    <span aria-hidden className="px-0.5 text-subtle-foreground">
+      {"\u00a0· "}
+    </span>
+  );
+}
+
+/**
+ * «Premier League · Playoff por una plaza en la Premier League rusa · Vuelta»: a line of text, not a row of boxes, where a phone broke the
+ * last word in two (UX-407).
+ */
+export function RoundLine({
+  competition,
+  round,
+  place,
+}: {
+  competition: MatchSummary["competition"];
+  round: string | null;
+  place: string | null;
+}) {
+  return (
+    <div className="relative break-words px-4 pt-3.5 text-caption text-muted-foreground sm:px-5">
+      <CompetitionTag
+        name={competition.name}
+        logo={competition.logo_url}
+        flag={competition.flag_url}
+        country={competition.country}
+        className="inline-flex max-w-full align-middle"
+      />
+      {round ? (
+        <>
+          <Dot />
+          <span>{round}</span>
+        </>
+      ) : null}
+      {place ? (
+        <>
+          <Dot />
+          <span data-testid="tie-place">{place}</span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const { match: m, venue, phase, live, score } = ctx;
   const round = matchRound(m, m.competition.name);
@@ -273,6 +321,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const goals = scorers(events, score);
   // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
   const formOf = (side: "home" | "away"): FormChip[] => headerForm(phase, center, side);
+  const size = namesSize(m.home.name, m.away.name);
   const winner =
     phase === "finished" && score && score.home !== score.away
       ? score.home > score.away
@@ -286,33 +335,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
     <Card className="surface-pitch relative overflow-hidden" data-guide="match-header">
       <span aria-hidden className="scene scene-kickoff" style={{ height: "100%" }} />
       <h1 className="sr-only">{t("match.title", { home: m.home.name, away: m.away.name })}</h1>
-      <div className="relative flex min-w-0 items-center gap-1.5 px-4 pt-3.5 text-caption text-muted-foreground sm:px-5">
-        <CompetitionTag
-          name={m.competition.name}
-          logo={m.competition.logo_url}
-          flag={m.competition.flag_url}
-          country={m.competition.country}
-          className="min-w-0 shrink"
-        />
-        {round ? (
-          <>
-            <span aria-hidden className="text-subtle-foreground">
-              ·
-            </span>
-            <span className="min-w-0 break-words">{round}</span>
-          </>
-        ) : null}
-        {tie?.place ? (
-          <>
-            <span aria-hidden className="text-subtle-foreground">
-              ·
-            </span>
-            <span className="min-w-0 break-words" data-testid="tie-place">
-              {tie.place}
-            </span>
-          </>
-        ) : null}
-      </div>
+      <RoundLine competition={m.competition} round={round} place={tie?.place ?? null} />
 
       {decides ? (
         <p
@@ -327,12 +350,24 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
       <MatchCoverageChip competitionId={m.competition.id} />
 
       <div className="relative mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 pb-4 pt-3 sm:gap-6 sm:px-6 sm:pb-6 sm:pt-4 short:pb-3 short:pt-2">
-        <TeamSide team={m.home} goals={goals.home} dim={winner === "away"} form={formOf("home")} />
+        <TeamSide
+          team={m.home}
+          goals={goals.home}
+          dim={winner === "away"}
+          size={size}
+          form={formOf("home")}
+        />
         <div className="min-w-[6.25rem] sm:min-w-[9rem]">
           <Center ctx={ctx} />
           {tie ? <TieLines view={tie} /> : null}
         </div>
-        <TeamSide team={m.away} goals={goals.away} dim={winner === "home"} form={formOf("away")} />
+        <TeamSide
+          team={m.away}
+          goals={goals.away}
+          dim={winner === "home"}
+          size={size}
+          form={formOf("away")}
+        />
       </div>
 
       <div className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-foreground/[0.08] bg-background-deep/40 px-4 py-2 text-caption text-muted-foreground sm:py-2.5">

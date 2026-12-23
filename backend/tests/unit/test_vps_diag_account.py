@@ -17,13 +17,19 @@ import pytest
 from tests.unit._vps_sandbox import BIN, Sandbox, tools_present
 
 KIT = BIN.parent
-UNITS = ("predigol-diag-pg.socket", "predigol-diag-pg.service", "predigol-diag-snapshot.service", "predigol-diag-snapshot.timer")
+UNITS = ("predigol-diag-pg.socket", "predigol-diag-pg.service", "predigol-diag-measure.socket", "predigol-diag-measure@.service",
+         "predigol-diag-snapshot.service", "predigol-diag-snapshot.timer")
+PROGRAMS = (("predigol-diag-shell", "predigol-diag-shell"), ("diag-sanitize", "predigol-diag-sanitize"), ("diag-pg-proxy.sh", "predigol-diag-pg-proxy"),
+            ("diag-measure", "predigol-diag-measure"))
+STARTED = "predigol-diag-pg.socket predigol-diag-measure.socket predigol-diag-snapshot.timer"
 pytestmark = pytest.mark.skipif(not tools_present() or shutil.which("ssh-keygen") is None, reason="bash, jq, flock, sha256sum and ssh-keygen are needed")
 
 STUBS = {
     "docker": """
     case "$*" in
       *"SELECT 1 FROM pg_roles"*) [[ ! -e "$HOME/role" ]] || echo 1 ;;
+      "ps "*) echo 0123456789ab; exit ;;
+      "rm "*) exit ;;
       *"-U postgres"*) cat > "$HOME/sql.last"; cat "$HOME/sql.last" >> "$HOME/sql"; ! grep -q 'set create true' "$HOME/sql.last" || touch "$HOME/role" ;;
       *) cat > /dev/null ;;
     esac""",
@@ -73,12 +79,12 @@ def test_it_opens_with_a_key_that_runs_one_program(sb: Sandbox, tmp_path: Path) 
     assert done.returncode == 0, done.stdout + done.stderr
     root = _root(sb)
     assert (root / "etc/ssh/predigol-diag.keys").read_text() == f'restrict,command="/usr/local/bin/predigol-diag-shell" {public.read_text().strip()}\n'
-    for source, installed in (("predigol-diag-shell", "predigol-diag-shell"), ("diag-sanitize", "predigol-diag-sanitize"), ("diag-pg-proxy.sh", "predigol-diag-pg-proxy")):
+    for source, installed in PROGRAMS:
         assert (root / "usr/local/bin" / installed).read_bytes() == (BIN / source).read_bytes()
     assert {path.name for path in (root / "etc/systemd/system").iterdir()} == set(UNITS)
     assert "Match User predigol-diag" in (root / "etc/ssh/sshd_config.d/60-predigol-diag.conf").read_text()
     calls = _calls(sb)
-    assert "usermod -p *" in calls and "systemctl reload ssh" in calls
+    assert "usermod -p *" in calls and "systemctl reload ssh" in calls and f"systemctl enable --now {STARTED}" in calls
     # its password: made here, in its own file, and PostgreSQL is given a verifier and never the password
     secret = (root / "var/lib/predigol-diag/pgpass").read_text().strip()
     assert re.fullmatch(r"/run/predigol-diag:5432:fbi:predigol_readonly:[0-9a-f]{48}", secret)
@@ -132,7 +138,8 @@ def test_it_closes_at_once_and_opens_again_with_the_same_file(sb: Sandbox, tmp_p
     assert not (root / "etc/ssh/predigol-diag.keys").exists() and (root / "etc/ssh/predigol-diag.keys.off").exists()
     calls = _calls(sb)
     assert "ALTER ROLE predigol_readonly NOLOGIN" in calls and "pkill -KILL -u predigol-diag" in calls
-    assert "systemctl disable --now predigol-diag-pg.socket predigol-diag-snapshot.timer" in calls
+    assert f"systemctl disable --now {STARTED}" in calls and "systemctl stop predigol-diag-pg.service predigol-diag-measure@*.service" in calls
+    assert "docker ps --quiet --filter label=predigol.measure --all" in calls and "docker rm --force 0123456789ab" in calls, "what it was measuring ends with it"
     assert sb.run("diag-account.sh", "on").returncode == 1, "without a key it stays closed"
     assert sb.run("diag-account.sh", "on", str(public)).returncode == 0
     assert (sb.root / "home/sql").read_text().count("ALTER ROLE predigol_readonly WITH LOGIN") == 2, "its database login opens again"
@@ -142,7 +149,8 @@ def test_the_pieces_say_the_same_of_each_other() -> None:
     account = (BIN / "diag-account.sh").read_text(encoding="utf-8")
     shell = (BIN / "predigol-diag-shell").read_text(encoding="utf-8")
     snapshot = (BIN / "diag-snapshot.sh").read_text(encoding="utf-8")
-    socket, service = ((KIT / "systemd" / "diag" / name).read_text(encoding="utf-8") for name in UNITS[:2])
+    measure = (BIN / "diag-measure").read_text(encoding="utf-8")
+    socket, service, asking, answering = ((KIT / "systemd" / "diag" / name).read_text(encoding="utf-8") for name in UNITS[:4])
 
     def constant(text: str, name: str) -> str:
         found = re.search(rf"^{name}=\"?([^\s\"]+)", text, re.M)
@@ -156,11 +164,29 @@ def test_the_pieces_say_the_same_of_each_other() -> None:
     assert "SocketGroup=predigol-diag" in socket and "SocketMode=0660" in socket
     assert constant(shell, "SANITIZE") == "/usr/local/bin/predigol-diag-sanitize"
     assert constant(shell, "PG_USER") == constant(account, "ROLE") == "predigol_readonly"
+    # the measurements (SEG-033): the same folder, the same socket, the same login and the same programs in the four places that name them
+    assert constant(shell, "MEASURE") == "/usr/local/bin/predigol-diag-measure" and "ExecStart=/usr/local/bin/predigol-diag-measure serve" in answering
+    assert 'SOCKET = os.environ.get("PREDIGOL_MEASURE_SOCKET", "/run/predigol-diag-measure/ask")' in measure and "ListenStream=/run/predigol-diag-measure/ask" in asking
+    assert "SocketGroup=predigol-diag" in asking and "SocketMode=0660" in asking and "Accept=yes" in asking
+    assert '"/var/lib/predigol-diag-measure"' in measure and "StateDirectory=predigol-diag-measure" in answering
+    assert '--find "$R/var/lib/predigol-diag-measure/results"' in account
+    assert f'PG_DIR = "{run}"' in measure and f'PGPASS = "{home}/pgpass"' in measure and "predigol_readonly@/fbi" in measure
+    assert 'LABEL = "predigol.measure"' in measure and "--filter label=predigol.measure" in account
+    assert 'SANITIZE = os.environ.get("PREDIGOL_DIAG_SANITIZE", "/usr/local/bin/predigol-diag-sanitize")' in measure
     assert "ExecStart=/usr/local/bin/predigol-diag-pg-proxy run" in service and "DynamicUser=yes" in service
     assert 'diag) shift; exec "$BIN/diag-account.sh" "$@" ;;' in (BIN / "predigolctl").read_text(encoding="utf-8")
     # the file for sshd names this account and nobody else, and gives the rest of the file back
     dropin = account.split("<<'CONF'\n", 1)[1].split("\nCONF\n", 1)[0].splitlines()
     assert [line for line in dropin if line.startswith("Match")] == ["Match User predigol-diag", "Match all"] and dropin[-1] == "Match all"
+
+
+def test_nothing_of_the_account_stops_with_docker_and_verify_notices_what_has_stopped() -> None:
+    """With Docker down is when what the account reads matters most: a unit that Requires docker.service does not run then, and its timer dies without a word."""
+    units = {unit: (KIT / "systemd" / "diag" / unit).read_text(encoding="utf-8") for unit in UNITS}
+    assert not [unit for unit, text in units.items() if re.search(r"^(Requires|BindsTo|Requisite|PartOf)=.*docker", text, re.MULTILINE)]
+    verify = (BIN / "diag-account.sh").read_text(encoding="utf-8").split("\ncmd_verify() {", 1)[1]
+    assert """for unit in "${STARTED[@]}"; do check "$unit is running" 'systemctl is-active --quiet "$unit"'; done""" in verify  # one by one: with several, one is enough for it
+    assert "snapshots/status.txt" in verify
 
 
 @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck is not installed")

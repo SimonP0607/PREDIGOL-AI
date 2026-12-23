@@ -173,7 +173,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         "f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
         "current_only": fx["status_group"] in ("scheduled", "live")})
     provider = _player_seasons(conn, fx, [r["provider_player_id"] for r in (*lineup_players, *absence_rows)])
-    seasons = provider | _counted_seasons(conn, fx)
+    counted = _counted_seasons(conn, fx)
+    seasons = provider | counted
     team_of = {"home": fx["home_pid"], "away": fx["away_pid"]}
     players_by_side: dict[str, list[LineupPlayer]] = {}
     for r in lineup_players:
@@ -183,7 +184,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
                 for r in absence_rows]
-    absences = _with_importance(absences, [provider.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
+    weighed = _weighed(provider, counted)
+    absences = _with_importance(absences, [weighed.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
     standings, no_table, standing_tables = _match_standings(conn, fx)
     facts_row = _with_referee_identity(conn, fixture_id, fetch_one(conn, repo.FIXTURE_FACTS, f))
     stage, tie = center_tie.stage_and_tie(conn, fx)
@@ -243,8 +245,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
 
 
 def _with_importance(absences: list[Absence], seasons: Sequence[MatchPlayerSeason | None]) -> list[Absence]:
-    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``), from the provider's season of each one
-    (``seasons``, in the same order), as the reading of the match marks them (``absence_marks``)."""
+    """IA-275 (C-13): each absence with its marks, side by side (``absence_importance``), from the season of each one that weighs
+    (``seasons``, in the same order: ``_weighed``), as the reading of the match marks them (``absence_marks``)."""
     out = list(absences)
     for side in {a.side for a in absences}:
         idx = [i for i, a in enumerate(absences) if a.side == side]
@@ -263,7 +265,9 @@ def absence_marks(conn: Conn, fixture_id: int) -> dict[str, dict[int, list[str]]
         return {}
     rows = fetch_all(conn, repo.ABSENCES, {"f": fixture_id, "home_pid": fx["home_pid"], "away_pid": fx["away_pid"],
                                            "current_only": fx["status_group"] in ("scheduled", "live")})
-    seasons = _player_seasons(conn, fx, [r["provider_player_id"] for r in rows])
+    known = [r for r in rows if r["provider_player_id"] is not None]
+    seasons = _weighed(_player_seasons(conn, fx, [r["provider_player_id"] for r in known]),
+                       _counted_seasons(conn, fx, [s for s in ("home", "away") if any(r["side"] == s for r in known)]))
     team_of = {"home": fx["home_pid"], "away": fx["away_pid"]}
     out: dict[str, dict[int, list[str]]] = {}
     for side in ("home", "away"):
@@ -306,13 +310,21 @@ def _team_season(conn: Conn, team_id: int, cs_id: int) -> dict[int, MatchPlayerS
         team_matches=club.played, observed_at=club.newest) for man, s in club.men.items()}
 
 
-def _counted_seasons(conn: Conn, fx: Row) -> dict[tuple[int, int | None], MatchPlayerSeason]:
-    """``_team_season`` of both teams, by man and team as ``_player_seasons`` gives the provider's (UX-384)."""
+def _counted_seasons(conn: Conn, fx: Row, sides: Sequence[str] = ("home", "away")) -> dict[tuple[int, int | None], MatchPlayerSeason]:
+    """``_team_season`` of the teams (``sides``), by man and team as ``_player_seasons`` gives the provider's (UX-384)."""
     cs = fx.get("competition_season_id")
     if cs is None:
         return {}
-    return {(man, fx[f"{side}_pid"]): season for side in ("home", "away")
+    return {(man, fx[f"{side}_pid"]): season for side in sides
             for man, season in _team_season(conn, int(fx[f"{side}_team_id"]), int(cs)).items()}
+
+
+def _weighed(provider: Mapping[tuple[int, int | None], MatchPlayerSeason],
+             counted: Mapping[tuple[int, int | None], MatchPlayerSeason]) -> dict[tuple[int, int | None], MatchPlayerSeason]:
+    """The season each absence is marked by (UX-408, with Intelligence): the one its line says, counted from the matches of his club, where
+    they tell who played them but for a few (``player_appearances.Club.tells``). Where they do not, the provider's own total, goals too:
+    half of a season would take the mark from a man who started every match we know nothing of."""
+    return dict(provider) | {who: season for who, season in counted.items() if season.lineups is not None}
 
 
 def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list[StandingsTable]]:

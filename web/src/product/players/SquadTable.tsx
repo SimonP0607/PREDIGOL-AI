@@ -15,12 +15,13 @@ import { t } from "@/product/teams/teamTableText";
 import { measured, sortSquad, squadFigure, type SquadSort } from "./squad";
 
 const SORTS: readonly SquadSort[] = ["apps", "minutes", "goals", "assists", "rating"];
+/** On a phone of 360 px the figures take what they need, so that «Donnarumma» and «Braithwaite» are whole (UX-407). */
 const WIDTH: Record<SquadSort, string> = {
-  apps: "w-9 sm:w-20 lg:w-28",
-  minutes: "w-12 sm:w-20 lg:w-28",
-  goals: "w-7 sm:w-16 lg:w-24",
-  assists: "w-7 sm:w-24 lg:w-32",
-  rating: "w-11 sm:w-24 lg:w-32",
+  apps: "w-9 max-[379px]:w-7 sm:w-20 lg:w-28",
+  minutes: "w-12 max-[379px]:w-[2.625rem] sm:w-20 lg:w-28",
+  goals: "w-7 max-[379px]:w-[1.625rem] sm:w-16 lg:w-24",
+  assists: "w-7 max-[379px]:w-[1.625rem] sm:w-24 lg:w-32",
+  rating: "w-11 max-[379px]:w-[2.375rem] sm:w-24 lg:w-32",
 };
 const STATE_TONE = {
   baja: "bg-negative-soft text-negative",

@@ -34,14 +34,15 @@ const CHIP: Record<FormLetter, string> = {
 };
 
 function FormChips({ letters }: { letters: FormLetter[] }) {
-  // lámina P04: the form in one line of small marks per side, never wrapped into two rows
+  // lámina P04: the form in one line of small marks per side, never wrapped into two rows; on a phone of 360 px a bit smaller, so that
+  // «Forma» is whole between them (UX-407)
   return (
-    <span className="inline-flex flex-nowrap justify-center gap-0.5">
+    <span className="inline-flex flex-nowrap justify-center gap-0.5 max-[379px]:gap-px">
       {letters.map((l, i) => (
         <span
           key={i}
           className={cn(
-            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.625rem] font-semibold leading-none",
+            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.625rem] font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0 max-[379px]:text-[0.5625rem]",
             CHIP[l],
           )}
         >
@@ -121,12 +122,12 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
 
 function Names({ f, crests }: { f: Figures; crests: Crests }) {
   return (
-    <div className="grid grid-cols-[1fr_minmax(0,1.1fr)_1fr] items-end gap-x-2 pb-1.5 text-xs font-semibold">
+    // half the width each: the figures leave a column between them, the names need it
+    <div className="grid grid-cols-2 items-end gap-x-3 pb-1.5 text-xs font-semibold">
       <span className="flex min-w-0 items-center gap-1.5">
         <TeamLogo src={crests.homeLogo} name={f.home.team} size={20} />
         <span className="min-w-0 break-words">{f.home.team}</span>
       </span>
-      <span aria-hidden />
       <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
         <span className="min-w-0 break-words">{f.away.team}</span>
         <TeamLogo src={crests.awayLogo} name={f.away.team} size={20} />

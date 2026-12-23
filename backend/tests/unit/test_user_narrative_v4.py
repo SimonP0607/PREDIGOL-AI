@@ -373,9 +373,9 @@ def test_the_v4s_instruction_tells_nothing_of_the_table_ia355() -> None:
     assert "- stakes_zone, stakes_gap_up, stakes_gap_down, stakes_pressure: (not sent)" in s
     assert "You are not given the table: PrediGol writes it itself." in s
     assert "the same place, the same distance" not in v4.PLAN_TEXT
-    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "a2c4fa9bd7f76343", (
-        "IA-355 (12-dic-2026), IA-418 (16-dic-2026), IA-453 and IA-463 (17-dic-2026): the v4's instruction its next sample is read with - a "
-        "change here is a change of the v4, made on purpose")
+    assert hashlib.sha256(s.encode()).hexdigest()[:16] == "8021668757d09077", (
+        "IA-355 (12-dic-2026), IA-418 (16-dic-2026), IA-453 and IA-463 (17-dic-2026), IA-529 (23-dic-2026: how a past match was settled, in the "
+        "readers' words too): the v4's instruction its next sample is read with - a change here is a change of the v4, made on purpose")
 
 
 def test_the_v4_tells_the_last_ones_as_its_checks_read_them_ia418() -> None:

@@ -1,5 +1,6 @@
-"""UX-384 against a real database: a match says of a player the season his own page says, also in a league without the provider's sheets,
-where the provider's own total is short; what it marks of him (IA-275) still reads the provider's."""
+"""UX-384 and UX-408 against a real database: a match says of a player the season his own page says, also in a league without the provider's
+sheets, where the provider's own total is short; and what it marks of him (IA-275) reads that same season, where his club's matches tell who
+played them."""
 
 from __future__ import annotations
 
@@ -58,8 +59,32 @@ def test_an_absence_says_the_season_his_page_says(db: psycopg.Connection[Any], w
     clear_cache()
     provider = absent(db, fixture)
     assert (provider[SCORER].season.appearances, provider[SCORER].season.goals) == (1, 1), "the provider's own total"
-    assert [told[p].importance for p in (SCORER, IDLE)] == [provider[p].importance for p in (SCORER, IDLE)], "the marks read what they read"
-    assert center.absence_marks(db, fixture)["home"][SCORER] == told[SCORER].importance
+    assert [provider[p].importance for p in (SCORER, IDLE)] == [["scorer"], ["scorer"]], "one goal each, and one start of three matches"
+
+
+def test_the_marks_read_the_season_the_line_says(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
+    """UX-408: he started two of the three matches and scored the three goals; the provider's own total gave him one of each."""
+    fixture = next_match(world, seed)
+    told = absent(db, fixture)
+    assert told[SCORER].importance == ["scorer", "starter"]
+    assert told[IDLE].importance == [], "his one goal, by the provider, is no longer the most of the side"
+    assert center.absence_marks(db, fixture)["home"] == {SCORER: ["scorer", "starter"], IDLE: []}, "the reading, the chronicle and the picks"
+
+
+def test_a_club_whose_matches_do_not_tell_who_played_is_marked_as_before(db: psycopg.Connection[Any], world: World, seed: Seed,
+                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-408, Intelligence's condition: two of the rival's three matches (less than 80 %) tell who played them, so the marks read the
+    provider's own total, whole: what the matches count of him (a goal, and no word of his starts) takes nothing from him."""
+    fixture = next_match(world, seed)
+    db.execute("UPDATE core.player_season_stats SET lineups = 3, goals = 4 WHERE provider_player_id = %s", (RIVAL,))
+    clear_cache()
+    told = absent(db, fixture)[RIVAL]
+    assert told.season is not None and (told.season.lineups, told.season.goals) == (None, 1), "his line says what his page says"
+    after = center.absence_marks(db, fixture)["away"]
+    monkeypatch.setattr(center, "_counted_seasons", lambda *_: {})
+    clear_cache()
+    before = center.absence_marks(db, fixture)["away"]
+    assert told.importance == after[RIVAL] == before[RIVAL] == ["scorer", "starter"]
 
 
 def test_a_line_up_says_it_too(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:
