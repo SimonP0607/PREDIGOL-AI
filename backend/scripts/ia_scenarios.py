@@ -51,18 +51,20 @@ SEASON_MATCHES_SQL: Final = """
 SELECT f.id, f.round, f.home_team_id, f.away_team_id, f.kickoff_at, r.goals_home, r.goals_away
   FROM core.fixtures f JOIN core.competition_seasons s ON s.id = f.competition_season_id
   JOIN core.competitions c ON c.id = s.competition_id
-  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
+  LEFT JOIN core.fixture_results r ON r.fixture_id = f.id AND f.status_short IN ('FT', 'AET', 'PEN', 'AWD', 'WO')
  WHERE c.provider_league_id = %(league)s AND s.season = %(season)s AND f.kickoff_at IS NOT NULL
  ORDER BY f.kickoff_at, f.id
 """
+"""IA-518: the score of a match that was abandoned or interrupted is no result (``scenario_store.FIXTURES_SQL``)."""
 
 FINAL_SQL: Final = """
 WITH cs AS (SELECT s.id FROM core.competitions c JOIN core.competition_seasons s ON s.competition_id = c.id
-             WHERE c.provider_league_id = %(league)s AND s.season = %(season)s),
-     last AS (SELECT group_key, max(snapshot_at) AS at FROM core.standings WHERE competition_season_id IN (SELECT id FROM cs) GROUP BY 1)
-SELECT st.group_key, st.rank, st.team_id FROM core.standings st JOIN last l ON l.group_key = st.group_key AND l.at = st.snapshot_at
+             WHERE c.provider_league_id = %(league)s AND s.season = %(season)s)
+SELECT st.group_key, st.rank, st.team_id FROM core.standings st
  WHERE st.competition_season_id IN (SELECT id FROM cs)
+   AND st.snapshot_at = (SELECT max(x.snapshot_at) FROM core.standings x WHERE x.competition_season_id = st.competition_season_id)
 """
+"""The provider's last tables of the season: its newest snapshot, not the newest of each name (IA-518, ``scenario_store.PROVIDER_SQL``)."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -76,6 +78,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--until", type=date.fromisoformat, help="compare: last kick-off day (UTC), included")
     ap.add_argument("--sims", type=int, default=sc.DEFAULT_SIMS)
     ap.add_argument("--no-sim", action="store_true", help="read/compare: certification only (no model, no simulation)")
+    ap.add_argument("--last-rounds", action="store_true",
+                    help="replay: read only the days before a last match of a table (IA-518: the one other match that decides)")
     ap.add_argument("--json", action="store_true", dest="as_json")
     ap.add_argument("--dsn", help="the database (default: the worker's own)")
     return ap
@@ -174,8 +178,10 @@ def cmd_replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             final[str(g)].append((int(rank), int(team)))
     if not matches:
         return {"error": "season not in the database"}, CANNOT
-    report = rp.replay(answer, matches, final=final)
-    return report, NO if report.get("false_claims") else OK
+    report = rp.replay(answer, matches, final=final, only_last=args.last_rounds)
+    # IA-517: of a match's results too; IA-518: and of the one other match that decides with a team's last one
+    false = sum(int(report.get(k) or 0) for k in ("false_claims", "match_false_claims", "hands_false", "combos_false"))
+    return report, NO if false else OK
 
 
 def cmd_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:

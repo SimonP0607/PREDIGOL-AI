@@ -361,7 +361,8 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
     # give a side to go through are the code's alone
     assert never_sent == {story.RANK_CODE, story.MOVE_CODE, story.LAST_CODE, story.SECURED_CODE, story.ENOUGH_CODE,
                           story.RIVALS_CODE,  # IA-484: and that the two sides are on either side of a line of their table
-                          story.GAMES_CODE, story.PLAYED_CODE, story.LEFT_CODE}  # IA-515: the matches played and the matches left
+                          story.GAMES_CODE, story.PLAYED_CODE, story.LEFT_CODE,  # IA-515: the matches played and the matches left
+                          story.STAKE_CODE}  # IA-517: what the match decides for each side, proved by the scenarios engine
     # - no model is sent them, no prompt explains them
     assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
     assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \

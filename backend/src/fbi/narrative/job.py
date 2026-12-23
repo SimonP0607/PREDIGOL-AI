@@ -2184,7 +2184,8 @@ def _side_table(team: str, facts: Sequence[Fact]) -> tuple[str, str, list[str], 
         used.insert(0, z)
     elif rank is not None and head is not None:  # a side of a «title» zone that is not the first, a pair ``TABLE_ZONES`` does not
         # have, a side in no zone
-        head_es, head_en = f"{team} es {rank}.º en la tabla", f"{team} is {ordinal_en(rank)} in the table"
+        where_es, where_en = ("su grupo", "its group") if head.params.get("group") is True else ("la tabla", "the table")  # IA-518
+        head_es, head_en = f"{team} es {rank}.º en {where_es}", f"{team} is {ordinal_en(rank)} in {where_en}"
         used.insert(0, head)
     else:
         head_es = head_en = ""
@@ -2557,6 +2558,300 @@ def enough_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+STAKES_BY_CODE: Final = "IA-517"
+"""IA-517 (the owner's second axis, 22-dic-2026, 5.1 «Motor de escenarios matemáticos»): WHAT THE MATCH DECIDES FOR EACH SIDE, PROVED. The
+chronicle said what a result would do «con los demás equipos en sus puntos de hoy» (IA-354) and, of the next phase's places alone, who was
+through and what a side's last match had to give it (IA-376, IA-389). The scenarios engine proves it of every objective a regulation gives
+and at any point of the season, and nobody was told: the last round of the QSL Cup's first stage (26 to 28-dic-2026) had 26 such proofs in
+its readings and its chronicles said where each side stood. The packet carries them (``fbi.ai.match_stakes``, a reading taken only when it
+was made from the season as it stands), the story keeps three a side at most (``fbi.api.services.story.stakes_facts``) and the code writes
+them after the table, in the words of what a place gives:
+
+  what is decided          «Al Shamal ya está clasificado para la siguiente fase del torneo.» · «Hatta ya ha descendido.»
+  what a result reaches    «Si gana, Al-Rayyan se clasifica para la siguiente fase del torneo, pase lo que pase en los demás partidos.»
+                           «A Al-Duhail le basta un empate para clasificarse para …»
+  what a result loses      «Si pierde, Qatar SC queda eliminado.» · «Al-Gharafa necesita ganar: con un empate o una derrota queda eliminado.»
+  the two at once          «Si gana, Muaither se clasifica para …, pase lo que pase en los demás partidos; si pierde, queda eliminado.»
+  the run-in               «A Brighton le bastan 4 puntos en los 3 partidos que le quedan para …»
+                           «Aun ganando, Getafe necesita otros resultados para evitar el descenso.»
+  its last match and the   IA-518, the owner's «necesitan combinar su resultado con lo que ocurra en el otro partido del grupo»:
+  one other that decides   «Bucaramanga necesita ganar y que Junior no gane a Tolima para clasificarse para la final.»
+
+Each is a proof on points with ties against the claim: never a likelihood, and never «asegurado» nor "sure" (``FORBIDDEN``). An objective
+with no words here - a place abroad, a play-off place on its own - is not told (``match_stakes.worded``)."""
+_TARGETS: Final[dict[str | None, tuple[str, str]]] = {
+    None: ("la siguiente fase del torneo", "the next phase of the competition"),
+    "final": ("la final", "the final"), "semi_finals": ("las semifinales", "the semi-finals"),
+    "quarter_finals": ("los cuartos de final", "the quarter-finals"), "round_of_16": ("los octavos de final", "the round of 16"),
+    "round_of_32": ("los dieciseisavos de final", "the round of 32"),
+    "semi_final_groups": ("los cuadrangulares semifinales", "the semi-final groups"),
+    "title_group": ("el grupo por el título", "the championship group"),  # IA-518: the upper group of a league that splits
+}
+"""The phase a line of the table leads to (``match_stakes.TARGETS``), after «para» / "for" or "to"."""
+
+
+@dataclass(frozen=True)
+class StakeWords:
+    """The words of one objective, each (Spanish, English) and with ``{t}`` where the phase it leads to goes: what a side has (``got``,
+    ``got_both`` of the two sides), what a result gives it (``will``, after the side) and what it is to reach it (``to``, an infinitive),
+    what it can no longer do (``lost``, ``lost_both``) and what a result takes from it (``lose``)."""
+
+    got: tuple[str, str]
+    got_both: tuple[str, str]
+    will: tuple[str, str]
+    to: tuple[str, str]
+    lost: tuple[str, str]
+    lost_both: tuple[str, str]
+    lose: tuple[str, str]
+
+
+_OUT: Final = (("ya está eliminado", "is already out"), ("ya están eliminados", "are already out"), ("queda eliminado", "is out"))
+_DOWN: Final = (("ya ha descendido", "has already been relegated"), ("ya han descendido", "have already been relegated"),
+                ("desciende", "is relegated"))
+STAKE_WORDS: Final[dict[str, StakeWords]] = {
+    "champion": StakeWords(
+        ("ya tiene el título", "has already won the title"), ("ya tienen el título", "have already won the title"),
+        ("se lleva el título", "wins the title"), ("llevarse el título", "win the title"),
+        ("ya no puede llevarse el título", "can no longer win the title"), ("ya no pueden llevarse el título", "can no longer win the title"),
+        ("ya no podrá llevarse el título", "can no longer win the title")),
+    "promotion": StakeWords(
+        ("ya ha logrado el ascenso", "has already won promotion"), ("ya han logrado el ascenso", "have already won promotion"),
+        ("asciende", "is promoted"), ("ascender", "win promotion"),
+        ("ya no puede ascender", "can no longer go up"), ("ya no pueden ascender", "can no longer go up"),
+        ("ya no podrá ascender", "can no longer go up")),
+    "promotion_direct": StakeWords(
+        ("ya ha logrado el ascenso directo", "has already won automatic promotion"),
+        ("ya han logrado el ascenso directo", "have already won automatic promotion"),
+        ("asciende directamente", "wins automatic promotion"), ("ascender directamente", "win automatic promotion"),
+        ("ya no puede ascender directamente", "can no longer win automatic promotion"),
+        ("ya no pueden ascender directamente", "can no longer win automatic promotion"),
+        ("ya no podrá ascender directamente", "can no longer win automatic promotion")),
+    "relegation": StakeWords(
+        ("ya no puede descender", "can no longer be relegated"), ("ya no pueden descender", "can no longer be relegated"),
+        ("ya no podrá descender", "can no longer be relegated"), ("evitar el descenso", "avoid relegation"), *_DOWN),
+    "relegation_direct": StakeWords(
+        ("ya no puede descender directamente", "can no longer be relegated automatically"),
+        ("ya no pueden descender directamente", "can no longer be relegated automatically"),
+        ("ya no podrá descender directamente", "can no longer be relegated automatically"),
+        ("evitar el descenso directo", "avoid automatic relegation"), *_DOWN),
+    "next": StakeWords(
+        ("ya está clasificado para {t}", "has already qualified for {t}"), ("ya están clasificados para {t}", "have already qualified for {t}"),
+        ("se clasifica para {t}", "goes through to {t}"), ("clasificarse para {t}", "go through to {t}"),
+        ("ya no puede clasificarse para {t}", "can no longer go through to {t}"),
+        ("ya no pueden clasificarse para {t}", "can no longer go through to {t}"),
+        ("ya no podrá clasificarse para {t}", "can no longer go through to {t}")),
+    "direct": StakeWords(
+        ("ya está clasificado directamente para {t}, sin pasar por el playoff", "has already qualified directly for {t}, without the play-off"),
+        ("ya están clasificados directamente para {t}, sin pasar por el playoff", "have already qualified directly for {t}, without the play-off"),
+        ("se clasifica directamente para {t}, sin pasar por el playoff", "goes straight through to {t}, without the play-off"),
+        ("clasificarse directamente para {t}, sin pasar por el playoff", "go straight through to {t}, without the play-off"),
+        ("ya no puede clasificarse directamente para {t}", "can no longer go straight through to {t}"),
+        ("ya no pueden clasificarse directamente para {t}", "can no longer go straight through to {t}"),
+        ("ya no podrá clasificarse directamente para {t}", "can no longer go straight through to {t}")),
+    "playoff": StakeWords(
+        ("ya tiene, como mínimo, un puesto en el playoff", "already has a play-off place at least"),
+        ("ya tienen, como mínimo, un puesto en el playoff", "already have a play-off place at least"),
+        ("tendrá, como mínimo, un puesto en el playoff", "will have a play-off place at least"),
+        ("tener, como mínimo, un puesto en el playoff", "have a play-off place at least"),
+        ("ya no puede alcanzar el playoff", "can no longer reach the play-off"),
+        ("ya no pueden alcanzar el playoff", "can no longer reach the play-off"),
+        ("ya no podrá alcanzar el playoff", "can no longer reach the play-off")),
+}
+"""The objectives the engine's claims are told of (``match_stakes.worded``), in the chronicle's words."""
+_WHATEVER: Final = (("", ""), (", pase lo que pase en el otro partido", ", whatever happens in the other match"),
+                    (", pase lo que pase en los demás partidos", ", whatever happens in the other matches"))
+"""… whatever the others do: nothing when the table has no other match left, the other match when it has one."""
+
+
+def _stake(p: Mapping[str, Any]) -> dict[str, tuple[str, str]] | None:
+    """IA-517: the words of one claim (``story.stakes_facts``), each (Spanish, English) - ``got``, ``both``, ``will``, ``to``, ``lost``,
+    ``lost_both``, ``lose``, ``whatever`` - or None when its objective has no words here. A line of the table below which a side is out
+    (``out``) is lost as «queda eliminado», whatever it leads to."""
+    words = STAKE_WORDS.get(str(p.get("words")))
+    target = _TARGETS.get(p.get("target"))
+    if words is None or target is None:
+        return None
+
+    def put(pair: tuple[str, str]) -> tuple[str, str]:
+        return pair[0].replace("{t}", target[0]), pair[1].replace("{t}", target[1])
+
+    out_of = bool(p.get("out")) and p.get("words") in story_service.STAGE_WORDS
+    others = int(p.get("others") or 0)
+    return {"got": put(words.got), "both": put(words.got_both), "will": put(words.will), "to": put(words.to),
+            "lost": _OUT[0] if out_of else put(words.lost), "lost_both": _OUT[1] if out_of else put(words.lost_both),
+            "lose": _OUT[2] if out_of else put(words.lose), "whatever": _WHATEVER[min(others, 2)]}
+
+
+def _joint(first: str, second: str) -> str:
+    """«A y B» - «e» before a name that begins with the sound of an i («Getafe e Ittihad»)."""
+    return f"{first} {'e' if re.match(r'h?i(?![aeo])', second, re.IGNORECASE) else 'y'} {second}"
+
+
+_THEIRS: Final[dict[tuple[str, ...], tuple[str, str, str, str]]] = {
+    ("home",): ("{x} gane a {y}", "{x} gana a {y}", "{x} to beat {y}", "{x} beats {y}"),
+    ("away",): ("{y} gane a {x}", "{y} gana a {x}", "{y} to beat {x}", "{y} beats {x}"),
+    ("draw",): ("{xy} empaten", "{xy} empatan", "{x} and {y} to draw", "{x} and {y} draw"),
+    ("home", "draw"): ("{y} no gane a {x}", "{y} no gana a {x}", "{y} not to beat {x}", "{y} does not beat {x}"),
+    ("draw", "away"): ("{x} no gane a {y}", "{x} no gana a {y}", "{x} not to beat {y}", "{x} does not beat {y}"),
+    ("home", "away"): ("{xy} no empaten", "{xy} no empatan", "{x} and {y} not to draw", "{x} and {y} do not draw"),
+}
+"""IA-518: some results of ANOTHER match (``match_stakes.OTHER``: its home side ``{x}`` wins, a draw, its away side ``{y}`` wins), as
+what a side needs of it - after «y que» / "and for", and after «si» / "if"."""
+
+
+def _theirs(results: Any, other: Any) -> tuple[str, str, str, str] | None:
+    """IA-518: those results of the other match in words - (Spanish after «que», Spanish after «si», English after "for", English
+    after "if") - or None when they are not some of them, or its sides have no names."""
+    words = _THEIRS.get(tuple(str(r) for r in results)) if isinstance(results, list | tuple) else None
+    if words is None or not isinstance(other, list | tuple) or len(other) != 2 or not all(other):
+        return None
+    x, y = str(other[0]), str(other[1])
+    return tuple(s.format(x=x, y=y, xy=_joint(x, y)) for s in words)  # type: ignore[return-value]
+
+
+def _stake_combo(team: str, p: Mapping[str, Any], w: Mapping[str, tuple[str, str]]) -> tuple[str, str] | None:
+    """IA-518: the sentence of a side's last match and the ONE other that decides with it - (Spanish, English) - or None:
+
+      nothing but a win reaches it  «Bucaramanga necesita ganar y que Junior no gane a Tolima para clasificarse para la final.»
+      a draw may reach it too       «Si gana, Bucaramanga se clasifica para la final siempre que Junior no gane a Tolima.»
+      the win is enough on its own  «Con un empate, Bucaramanga se clasifica para la final si Junior no gana a Tolima.»
+      a draw is enough on its own   «Aun perdiendo, Bucaramanga se clasifica para la final si Junior no gana a Tolima.»
+
+    The results of that match that would leave it level on points for the place follow after «;»: the regulation's criteria would
+    decide, and they are not read here."""
+    when = _theirs(p.get("when"), p.get("other"))
+    if when is None:
+        return None
+    result = p.get("result")
+    # «…, sin pasar por el playoff, siempre que…»: what a result gives may end in an aside of its own, which is closed before the condition
+    will_es, will_en = (f"{text}," if ", sin pasar" in text or ", without the" in text else text for text in w["will"])
+    if result == "win" and p.get("needs_win"):
+        es, en = f"{team} necesita ganar y que {when[0]} para {w['to'][0]}", f"{team} needs a win and for {when[2]} to {w['to'][1]}"
+    elif result == "win":
+        es, en = f"Si gana, {team} {will_es} siempre que {when[0]}", f"With a win, {team} {will_en} provided that {when[3]}"
+    elif result == "draw":
+        es, en = f"Con un empate, {team} {will_es} si {when[1]}", f"With a draw, {team} {will_en} if {when[3]}"
+    elif result == "loss":
+        es, en = f"Aun perdiendo, {team} {will_es} si {when[1]}", f"Even with a defeat, {team} {will_en} if {when[3]}"
+    else:
+        return None
+    if p.get("level"):
+        level = _theirs(p.get("level"), p.get("other"))
+        if level is None:
+            return None
+        es = f"{es}; si {level[1]}, terminaría igualado a puntos y decidirían los criterios de desempate"
+        en = f"{en}; if {level[3]}, it would finish level on points and the tie-breakers would decide"
+    return f"{es}.", f"{en}."
+
+
+def _stake_one(team: str, p: Mapping[str, Any], w: Mapping[str, tuple[str, str]], also: Mapping[str, Any] | None = None,
+               also_w: Mapping[str, tuple[str, str]] | None = None) -> tuple[str, str] | None:
+    """IA-517: the sentence of one claim of one side - (Spanish, English) - or None. ``also``: the claim of what a result LOSES on the same
+    line of the table, told in the same sentence as what a win reaches («Si gana, …; si pierde, …»)."""
+    kind, left = p.get("type"), int(p.get("left") or 0)
+    if kind == "combo":
+        return _stake_combo(team, p, w)
+    if kind == "got":
+        return f"{team} {w['got'][0]}.", f"{team} {w['got'][1]}."
+    if kind == "lost":
+        return f"{team} {w['lost'][0]}.", f"{team} {w['lost'][1]}."
+    if kind == "enough" and p.get("result") == "draw":
+        return (f"A {team} le basta un empate para {w['to'][0]}{w['whatever'][0]}.",
+                f"A draw is enough for {team} to {w['to'][1]}{w['whatever'][1]}.")
+    if kind == "enough" and p.get("result") == "win":
+        es, en = f"Si gana, {team} {w['will'][0]}{w['whatever'][0]}", f"With a win, {team} {w['will'][1]}{w['whatever'][1]}"
+        if also is not None and also_w is not None and also.get("result") == "loss":
+            return f"{es}; si pierde, {also_w['lose'][0]}.", f"{en}; with a defeat, it {also_w['lose'][1]}."
+        if also is not None and also_w is not None and also.get("result") == "draw":
+            return f"{es}; con un empate o una derrota, {also_w['lose'][0]}.", f"{en}; with a draw or a defeat, it {also_w['lose'][1]}."
+        return f"{es}.", f"{en}."
+    if kind == "fail" and p.get("result") == "loss":
+        return f"Si pierde, {team} {w['lose'][0]}.", f"With a defeat, {team} {w['lose'][1]}."
+    if kind == "fail" and p.get("result") == "draw":
+        return (f"{team} necesita ganar: con un empate o una derrota {w['lose'][0]}.",
+                f"{team} needs a win: with a draw or a defeat it {w['lose'][1]}.")
+    if kind == "points" and left > 1 and (n := int(p.get("points") or 0)) > 0:
+        return (f"A {team} le {'basta 1 punto' if n == 1 else f'bastan {n} puntos'} en los {left} partidos que le quedan para "
+                f"{w['to'][0]}{w['whatever'][0]}.",
+                f"{'1 point' if n == 1 else f'{n} points'} from its {left} remaining matches {'is' if n == 1 else 'are'} enough for {team} to "
+                f"{w['to'][1]}{w['whatever'][1]}.")
+    if kind == "hands" and p.get("hands") == "self" and left > 1:
+        return (f"{team} depende de sí mismo para {w['to'][0]}: lo consigue si gana los {left} partidos que le quedan.",
+                f"{team} has it in its own hands to {w['to'][1]}: it does so by winning its {left} remaining matches.")
+    if kind == "hands" and p.get("hands") == "others" and left == 1:
+        return f"Aun ganando, {team} necesita otros resultados para {w['to'][0]}.", f"Even with a win, {team} needs other results to {w['to'][1]}."
+    if kind == "hands" and p.get("hands") == "others" and left > 1:
+        return (f"{team} no depende de sí mismo para {w['to'][0]}: aun ganando los {left} partidos que le quedan, necesita otros resultados.",
+                f"{team} does not have it in its own hands to {w['to'][1]}: even winning its {left} remaining matches, it needs other results.")
+    return None
+
+
+def _stake_both(home: str, away: str, p: Mapping[str, Any], w: Mapping[str, tuple[str, str]]) -> tuple[str, str] | None:
+    """IA-517: the sentence of a claim the two sides share - (Spanish, English) - or None when it is told of each on its own."""
+    kind, result = p.get("type"), p.get("result")
+    if kind == "got":
+        return f"{_joint(home, away)} {w['both'][0]}.", f"{home} and {away} {w['both'][1]}."
+    if kind == "lost":
+        return f"{_joint(home, away)} {w['lost_both'][0]}.", f"{home} and {away} {w['lost_both'][1]}."
+    if kind == "enough" and result == "win":
+        return f"El que gane {w['will'][0]}{w['whatever'][0]}.", f"Whichever side wins {w['will'][1]}{w['whatever'][1]}."
+    if kind == "enough" and result == "draw":
+        return (f"A los dos equipos les basta un empate para {w['to'][0]}{w['whatever'][0]}.",
+                f"A draw is enough for both sides to {w['to'][1]}{w['whatever'][1]}.")
+    if kind == "fail" and result == "loss":
+        return f"El que pierda {w['lose'][0]}.", f"Whichever side loses {w['lose'][1]}."
+    return None
+
+
+def stakes_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
+    """IA-517: what the match decides for each side, proved, as the code writes it - {lang: its sentences}. A claim the two sides share,
+    word for word, is one sentence («El que gane se clasifica…», «A los dos equipos les basta un empate…»); the rest follow side by side,
+    the home side's first, and what a win reaches and what another result loses on the same line of the table share theirs. Empty for a
+    version whose model tells the table itself."""
+    out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
+    if not inp.table_by_code:
+        return out
+    mine: dict[str, list[Fact]] = {"home": [], "away": []}
+    for f in inp.facts:
+        if f.code == story_service.STAKE_CODE and f.params.get("side") in mine and _stake(f.params) is not None:
+            mine[str(f.params["side"])].append(f)
+
+    def add(text: tuple[str, str], refs: list[str]) -> None:
+        out["es"].append({"text": text[0], "refs": refs, "by": BY_CODE})
+        out["en"].append({"text": text[1], "refs": refs, "by": BY_CODE})
+
+    def same(a: Fact, b: Fact) -> bool:
+        return all(a.params.get(k) == b.params.get(k) for k in ("type", "words", "target", "result", "out", "others", "within"))
+
+    shared: set[str] = set()
+    for f in mine["home"]:
+        twin = next((g for g in mine["away"] if g.ref not in shared and same(f, g)), None)
+        words = _stake(f.params)
+        if twin is None or words is None:
+            continue
+        text = _stake_both(inp.home, inp.away, f.params, words)
+        if text is not None:
+            add(text, [f.ref, twin.ref])
+            shared |= {f.ref, twin.ref}
+    for side, team in (("home", inp.home), ("away", inp.away)):
+        left = [f for f in mine[side] if f.ref not in shared]
+        fails = {int(f.params.get("within") or 0): f for f in left if f.params.get("type") == "fail"}
+        merged: set[str] = set()
+        for f in left:
+            words = _stake(f.params)
+            if f.ref in merged or words is None:
+                continue
+            win = f.params.get("type") == "enough" and f.params.get("result") == "win"
+            also = fails.get(int(f.params.get("within") or 0)) if win else None
+            text = _stake_one(team, f.params, words, None if also is None else also.params, None if also is None else _stake(also.params))
+            if text is None:
+                continue
+            if also is not None:
+                merged.add(also.ref)
+            add(text, [f.ref, *([also.ref] if also is not None else [])])
+    return out
+
+
 LEVEL_BY_CODE: Final = "IA-505"
 """IA-505 (the owner's second axis, 22-dic-2026: «Copas: qué pasa si empatan, qué da ganar y la división de cada equipo»). Of 71 chronicles of
 cup ties read that day 2 said what happens if the match ends level, and the rulebook knew it for 30 of the 34 ties to come; 22 had sides of
@@ -2655,8 +2950,8 @@ def divisions_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
 def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
     last match of the stage (IA-372) or the matches each has left in its run-in (IA-515), which of them is already through to the next
-    phase (IA-376), what its last match must give a side to go through whatever the others do (IA-389), what the match would change in
-    the table (IA-354), two sides on either side of a line (IA-484) or that have not played the same matches (IA-515), the divisions of the sides of a cup
+    phase (IA-376), what its last match must give a side to go through whatever the others do (IA-389), what the match decides for each
+    side, proved (IA-517), what the match would change in the table (IA-354), two sides on either side of a line (IA-484) or that have not played the same matches (IA-515), the divisions of the sides of a cup
     tie (IA-505), what a tie decides and what a draw does (IA-504, IA-505), what each result of a second leg is worth (IA-339) and what a
     level aggregate leads to (IA-505)."""
     out = table_told(inp)
@@ -2671,6 +2966,9 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     enough = enough_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(enough[lang])
+    proved = stakes_told(inp)  # IA-517: what the match decides for each side, proved by the scenarios engine
+    for lang in ("es", "en"):
+        out[lang].extend(proved[lang])
     moves = moves_told(inp)
     for lang in ("es", "en"):
         out[lang].extend(moves[lang])
