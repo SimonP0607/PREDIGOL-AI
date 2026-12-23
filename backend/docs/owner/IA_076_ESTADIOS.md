@@ -1,4 +1,6 @@
-# IA-076 · Estadios: coordenadas, altitud y enlace del partido con su estadio
+# IA-076 e IA-524 · Estadios: coordenadas, altitud y enlace del partido con su estadio
+
+**Cargado en producción el 23-dic-2026, con el sí del dueño (comprobación DM-09). Lo que se cargó, lo que cambió en las reglas y quién lo usa: sección 8.**
 
 *Plan maestro de la arquitectura definitiva 2026, pieza AD-H04. Medido en producción (solo lectura) el 16 y 17-nov-2026.*
 
@@ -170,7 +172,8 @@ python -m scripts.venue_geo status          # cobertura
 ```
 
 - La lectura del modelo descarga unos 4 MB por cuadrícula: unos 2 GB en total la primera vez. No se guarda nada en disco.
-- `link --apply` puede repetirse cada semana para los partidos nuevos. No hay tarea del worker.
+- `link --apply` no escribe nada la segunda vez. Desde IA-524 lo hace solo la tarea nocturna del catálogo, con los partidos de los 10 días anteriores y los 14 siguientes (`fbi/ingestion/catalogue_refresh.py`, `link_grounds`).
+- La lectura del modelo de elevación va fuera de la transacción desde IA-524: tarda minutos, y el servidor corta a los 60 segundos una transacción parada. Antes, `load --dem --apply` habría fallado en producción.
 
 ## 7. Vuelta atrás
 
@@ -178,3 +181,36 @@ python -m scripts.venue_geo status          # cobertura
 - **Un QID o un enlace:** `decide ... reject --chosen <qid|venue_id> --apply`.
 - **Todo:** no leer las vistas. El dato del proveedor sigue intacto.
 - **La migración:** su `downgrade` borra solo lo añadido; se perderían las decisiones de las personas. Haz antes la copia habitual.
+
+## 8. La carga del 23-dic-2026 (IA-524)
+
+El dueño dijo que sí a cargar las coordenadas («¿Cargo las coordenadas de los estadios desde Wikidata?» — «Si»). Las usa la crónica para decir a cuánto está un equipo de su estadio: `docs/owner/IA_504_SEGUNDO_EJE_QUE_SE_JUEGA.md`, paso 6.
+
+**Sin altitud.** Solo se cargaron las coordenadas, que es lo que se preguntó. La altitud viene de otra fuente (Copernicus), con una nota obligatoria allí donde se muestre: queda para cuando se quiera contar.
+
+**Primera carga** (reglas `venue-geo-v1`, instantánea `582397488419…`, 7:11 a. m. en Colombia): 1.954 estadios con su ítem, 1.929 con coordenadas, 301 preguntas en la cola. Los 57 estadios más alejados de los demás de su país y los 35 más alejados de los de su liga se revisaron uno por uno: todos están donde deben (Jabárovsk, Perth, Belém, Tijuana, las Canarias, las Azores…).
+
+**Enlaces de partidos sin identificador** (`venue-link-v1`, 7:12 a. m.): 9.954 de los 28.110 partidos del último año y los 14 días siguientes. En la muestra de 60 revisada a mano (semilla 20261223), 0 en otra ciudad; 4 son otro estadio de la misma ciudad (dos del Ajinomoto Stadium de Tokio).
+
+**Lo que faltaba y por qué.** Arsenal, Tottenham, Boca Juniors, PSV, Friburgo o Atlético Nacional se quedaban sin estadio. Cuatro motivos, y las reglas `venue-geo-v2`:
+
+| Motivo | Ejemplo | Qué cambia |
+|---|---|---|
+| El club no tenía ítem de Wikidata en nuestro registro | Arsenal, Tottenham, Boca Juniors | Se pide a Wikidata por el número de Transfermarkt del club, que ella misma guarda (P7223): un identificador exacto, nunca un nombre. De 2.701 clubes preguntados, contesta por 195 |
+| La tabla del proveedor llama a su estadio con el nombre de otro | El del PSV figura como «Johan Cruijff ArenA, Amsterdam»; el del Friburgo, como «Signal Iduna Park, Dortmund» | El estadio también se confirma por como lo llaman los partidos en casa del propio club (56 estadios) |
+| Dos ítems con el mismo nombre en el mismo sitio | El Atanasio Girardot y su unidad deportiva | Si están a menos de 1 km son un solo sitio, no una pregunta |
+| El proveedor lo archiva en otro país | El de San Diego, en Haití; los de Bosnia o Irlanda, con otro nombre de país | Es pregunta solo si tampoco coincide la ciudad (45 estadios) |
+
+**Segunda carga** (`venue-geo-v2`, instantánea `70bf115c3df7…`; ensayo del 23-dic): 2.126 estadios con su ítem y 2.099 con coordenadas, 173 más que la primera. Ninguno de los que ya estaban se mueve. Los 8 nuevos más alejados de su liga, revisados: correctos.
+
+**Frente a la meta preregistrada** (sección 5):
+
+| Meta | Esperado en noviembre | 1.ª carga | 2.ª carga |
+|---|---:|---:|---:|
+| Coordenadas en al menos el 70 % de los estadios usados | 73,4 % | 64,6 % (1.021 de 1.581) | 69,3 % (1.096 de 1.581) |
+| Estadio en al menos el 60 % de los partidos de los próximos 14 días | 63,6 % | 54,3 % (386 de 711) | igual: depende de los enlaces |
+| 0 enlaces a otra ciudad en una muestra de 60 | 0 | 0 | — |
+
+Las dos primeras no se cumplen. La base ha crecido desde noviembre con ligas menores: 1.581 estadios usados frente a 1.301, y casi la mitad de los partidos sin identificador (13.794 de 28.110) no traen ni el nombre del estadio. En las grandes ligas la cobertura es completa: los 20 clubes de la Premier, LaLiga y la Serie A, los 18 de la Bundesliga, la Eredivisie y la Liga MX, 29 de 30 en Argentina y 16 de 20 en la Primera A de Colombia. Para la frase del viaje basta con la casa de los dos equipos, y ahí se llega al 60 % de los partidos (1.914 de 3.204).
+
+**Qué queda sin estadio**, de lo que se sigue de cerca: Mónaco, San Diego, Vancouver, y en Colombia Cúcuta, Fortaleza, Alianza y Águilas Doradas; la mitad de la Primera B de Colombia; 8 clubes de Arabia Saudí, 7 de Ecuador y 7 de Perú. Wikidata no da su estadio, da otro, o el proveedor no dice cuál es el suyo.

@@ -707,6 +707,115 @@ def with_one_other_match(boards: Sequence[Board], match: tuple[int, int], team: 
     return out if any(v is not None for v in out.values()) else None
 
 
+Standing = Literal["detras", "igualado", "por_encima"]
+RESULT_WORDS: Final = ("victoria", "empate", "derrota")
+"""A result of a match for one of its sides, in the order they are told."""
+
+
+@dataclass(frozen=True, slots=True)
+class Rival:
+    """IA-525: another member of the table whose order with a team that has no match left is still open, and what decides it."""
+
+    team: int
+    points: int
+    left: int
+    """The matches it has left in the table."""
+    by_result: Mapping[str, Standing] | None
+    """With ONE match left: where each of its results (``RESULT_WORDS``) leaves it - behind the team, level on points or above."""
+    level_with: int | None
+    """The points it would take from its matches left to end level (None: no results of them give exactly those)."""
+    above_with: int | None
+    """The fewest points from its matches left that put it above (None: it can end level at most)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Needs:
+    """IA-525: what a team with no match left needs of the others to end within the first ``n`` places: see ``needs_of_the_others``."""
+
+    points: int
+    behind: int
+    not_above: int
+    certain: bool
+    rivals: tuple[Rival, ...]
+
+
+def _gains(scheme: Points, matches: int) -> list[int]:
+    """Every number of points a side can take from so many matches, fewest first."""
+    sums = {0}
+    for _ in range(matches):
+        sums = {x + g for x in sums for g in (scheme.win, scheme.draw, scheme.loss)}
+    return sorted(sums)
+
+
+def needs_of_the_others(board: Board, team: int, n: int) -> Needs | None:
+    """IA-525 (the owner, 23-dic-2026: the combinations of three matches or more, as a table): for a ``team`` with NO match left on
+    ``board`` whose place is still open, WHAT IT NEEDS OF THE OTHERS to end within the first ``n`` places, however many matches have
+    a say - counted, so that no list of combinations is needed: every one of them that serves is one where enough rivals end behind.
+
+    ``rivals``: the members that can still end behind it or not. Every other one is already above it, level with it with no match
+    left, or behind it for good. The team is in FOR SURE exactly when at least ``behind`` of the rivals end behind it, on points:
+    then fewer than ``n`` others end level with it or above, and no criterion for level clubs can take the place from it. With at
+    least ``not_above`` of them not above it (behind or level) and fewer than ``behind`` behind, clubs level on points share the
+    place and the regulation's criteria decide, which are not read here. With fewer than ``not_above``, it is out.
+
+    ``certain``: whether some results of the matches left do give it the place without those criteria (two rivals that play each
+    other cannot both lose). None when the place is not open (``certify`` says it), a match is missing from the calendar, or whether
+    it can be certain was not counted exactly."""
+    if board.left(team) or any(board.phantom.values()) or not 0 < n < len(board.members):
+        return None
+    mine = board.points[team]
+    above = level = 0
+    rivals: list[Rival] = []
+    for u in board.members:
+        if u == team or board.max_points(u) < mine:
+            continue
+        if board.min_points(u) > mine:
+            above += 1
+            continue
+        k = board.left(u)
+        if not k:
+            level += 1
+            continue
+        points, s = board.points[u], board.scheme
+        short = mine - points  # the points it is short of the team's
+        gains = _gains(s, k)
+        by: dict[str, Standing] | None = None
+        if k == 1:
+            by = {word: "detras" if g < short else "igualado" if g == short else "por_encima"
+                  for word, g in zip(RESULT_WORDS, (s.win, s.draw, s.loss), strict=True)}
+        rivals.append(Rival(u, points, k, by, short if short in gains else None, next((g for g in gains if g > short), None)))
+    behind, not_above = len(rivals) - (n - 1 - above - level), len(rivals) - (n - 1 - above)
+    if behind <= 0 or not_above > len(rivals):
+        return None  # in whatever they do, or out
+    least, exact = rivals_above(board, team, mine - 1)
+    if not exact:
+        return None
+    if rivals_above(board, team, mine)[0] >= n:
+        return None  # out: two rivals that play each other cannot both stay below it
+    rivals.sort(key=lambda r: (-r.points, r.left, r.team))
+    return Needs(mine, behind, max(0, not_above), least <= n - 1, tuple(rivals))
+
+
+def with_the_others(boards: Sequence[Board], match: tuple[int, int], team: int, n: int) -> dict[str, Needs | None] | None:
+    """IA-525: A TEAM'S LAST MATCH AND EVERY OTHER THAT DECIDES WITH IT. For each result of ``match`` for ``team`` (``RESULT_WORDS``),
+    what it then needs of the others to end within the first ``n`` places (``needs_of_the_others``), or None for a result that
+    settles it on its own. None altogether unless ``match`` is the only one ``team`` has left and some result of it leaves the place
+    to the others; a result is None too when the versions of the points (ours, the provider's where they differ) do not say the
+    same."""
+    home, away = match
+    if team not in match:
+        return None
+    out: dict[str, Needs | None] = {}
+    for outcome in OUTCOMES:
+        rows = []
+        for board in boards:
+            if board.left(team) != 1 or match not in board.pending:
+                return None
+            rows.append(needs_of_the_others(board.fixed(home, away, outcome), team, n))
+        out[_outcome_name("home" if team == home else "away", outcome)] = rows[0] if all(r == rows[0] for r in rows) else None
+    return {w: out[w] for w in RESULT_WORDS} if any(v is not None for v in out.values()) else None
+
+
 # ── the reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -998,6 +1107,10 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
                 if found is not None and all(hit is None or hit[0] in by_pair for hit in found.values()):
                     row["con_otro_partido"] = {name: None if hit is None else {**by_pair[hit[0]], "si": hit[1]}
                                                for name, hit in found.items()}
+                row["con_los_demas"] = None  # IA-525: its last match and what it needs of every other that decides with it
+                needs = with_the_others(boards, (f.home, f.away), t, o.within) if decided_ok and not o.conditional else None
+                if needs is not None:
+                    row["con_los_demas"] = {name: None if need is None else _needs_json(need, spec, by_pair) for name, need in needs.items()}
                 per.append(row)
             sides[side] = {"team": t, "objetivos": per}
         matches[str(fid)] = sides
@@ -1014,6 +1127,17 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
                        "open_ties": sim.open_ties},
         "contradicciones": contradictions, "teams": teams, "matches": matches,
     }
+
+
+def _needs_json(need: Needs, spec: TableSpec, by_pair: Mapping[tuple[int, int], Mapping[str, int]]) -> dict[str, Any]:
+    """IA-525: what a team needs of the others, as a reading keeps it: each rival with the match it has left when it is one alone and
+    the calendar has it once."""
+    rows: list[dict[str, Any]] = []
+    for r in need.rivals:
+        theirs = [by_pair.get((g.home, g.away)) for g in spec.fixtures if not g.played and r.team in (g.home, g.away)]
+        rows.append({"team": r.team, "puntos": r.points, "restantes": r.left, "iguala_con": r.level_with, "pasa_con": r.above_with,
+                     "partido": theirs[0] if r.left == 1 and len(theirs) == 1 else None, "si": None if r.by_result is None else dict(r.by_result)})
+    return {"puntos": need.points, "detras": need.behind, "sin_pasarlo": need.not_above, "seguro": need.certain, "rivales": rows}
 
 
 def _outcome_name(side: str, outcome: Outcome) -> str:

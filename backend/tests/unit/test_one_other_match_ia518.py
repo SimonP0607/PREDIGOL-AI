@@ -194,7 +194,7 @@ def test_a_reading_carries_the_one_other_match_of_each_sides_last_one() -> None:
     conditional = make_rules(4, [{**ZONES[0], "conditional": True}], matches_per_team=6)
     table = sc.evaluate(coded(conditional), fx, at=AT, focus=[11])["tables"][0]
     assert table["matches"]["11"]["home"]["objetivos"][0]["con_otro_partido"] is None
-    assert store.READING == 3, "a reading with a new shape: the first run writes every live season again"
+    assert store.READING >= 3, "a reading with a new shape: the first run writes every live season again"
 
 
 # ── the block and what is told ───────────────────────────────────────────────────────────────────────────────

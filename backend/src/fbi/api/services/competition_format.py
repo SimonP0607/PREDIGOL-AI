@@ -243,9 +243,9 @@ def _step(t: rl.Tournament, p: rl.Phase, rules: rl.CompetitionRules, entry: sh.C
         rounds=rounds_of(p), names=called(p, rules, season, entry), teams=p.teams, groups=p.groups, group_size=p.group_size,
         matches=p.matches_per_team, twice=p.schedule == "double_round_robin", carries=bool(p.carries), halved=p.halved is not None,
         places=[_place(z, country, followed) for z in p.zones],
-        ties=[] if ranking is None else [_criterion(t) for t in ranking.tiebreakers],
-        ties_of_two=[] if ranking is None else [_criterion(t) for t in ranking.tiebreakers_if_two or ()],
-        ties_live=[] if ranking is None else [_criterion(t) for t in ranking.in_progress or ()], h2h=h2h, h2h_up_to=up_to,
+        ties=[] if ranking is None else [criterion_code(t) for t in ranking.tiebreakers],
+        ties_of_two=[] if ranking is None else [criterion_code(t) for t in ranking.tiebreakers_if_two or ()],
+        ties_live=[] if ranking is None else [criterion_code(t) for t in ranking.in_progress or ()], h2h=h2h, h2h_up_to=up_to,
         legs=None if ko is None else ko.legs, decides=[] if ko is None else list(ko.level), first=first, last=last, now=on,
         venue=ground(p, calendar))
 
@@ -285,7 +285,7 @@ def _table(kind: Literal["final", "year", "average"], t: rl.Table, rules: rl.Com
     """A zone that only says how far down the places of ``Table.places`` can reach is not told beside them."""
     told = {p.kind for p in t.places}
     return FormatTable(kind=kind, seasons=t.seasons, per_match=t.metric == "points_per_match", adds=adds_up(t, rules), halves=bool(t.within),
-                       ties=[_criterion(x) for x in t.ranking.tiebreakers], ties_over=t.ties_over if t.kind == "average" else None,
+                       ties=[criterion_code(x) for x in t.ranking.tiebreakers], ties_over=t.ties_over if t.kind == "average" else None,
                        clubs=[FormatWindow(name=w.name, seasons=sorted(w.seasons)) for w in t.windows],
                        spots=[_spots(p, rules, country, followed) for p in t.places],
                        places=[_place(z, country, followed) for z in t.zones if not (z.conditional and z.kind in told)])
@@ -300,7 +300,7 @@ def tables_of(rules: rl.CompetitionRules, country: str | None, followed: Mapping
     return [_table(kind, t, rules, country, followed) for kind, t in sorted(kinds, key=lambda x: x[0] == "average")]
 
 
-def _criterion(t: rl.Tiebreak) -> str:
+def criterion_code(t: rl.Tiebreak) -> str:
     """``goal_difference``; ``goal_difference:earlier`` on the matches of the phase before, ``:own`` on this phase's alone;
     ``playoff:decisive`` only when something is at stake, ``:complete`` once the phase is over, ``:h2h_complete`` once the level teams have
     played each other every match."""

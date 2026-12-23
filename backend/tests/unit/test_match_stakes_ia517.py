@@ -18,6 +18,7 @@ from fbi.api.services import reading, story
 from fbi.competitions import rules as rl
 from fbi.competitions import scenario_store as store
 from fbi.competitions import scenarios as sc
+from fbi.competitions import stake_words as sw
 from fbi.narrative import job as un
 
 from .test_scenarios_v2_ia082 import AT, board, coded, fixtures, make_rules
@@ -397,11 +398,11 @@ def test_an_objective_with_no_words_is_not_told_and_three_claims_a_side_at_most(
 
 
 def test_no_word_of_a_claim_is_one_a_reader_is_never_told() -> None:
-    for words in un.STAKE_WORDS.values():
+    for words in sw.STAKE_WORDS.values():
         for es, en in (words.got, words.got_both, words.will, words.to, words.lost, words.lost_both, words.lose):
             assert not un.FORBIDDEN["es"].search(un.fold(es)), es
             assert not un.FORBIDDEN["en"].search(un.fold(en)), en
-    for pair in (*un._OUT, *un._DOWN, *un._WHATEVER, *un._TARGETS.values()):
+    for pair in (*sw.OUT_OF, *sw.DOWN, *un._WHATEVER, *sw.TARGET_WORDS.values()):
         assert not un.FORBIDDEN["es"].search(un.fold(pair[0])) and not un.FORBIDDEN["en"].search(un.fold(pair[1]))
     every = [
         side(aim(win="conseguido", loss="descartado", out=True)), side(aim(win="conseguido", draw="conseguido")),
@@ -414,8 +415,8 @@ def test_no_word_of_a_claim_is_one_a_reader_is_never_told() -> None:
             for text in (*told(one, lang=lang), *told(one, one, lang=lang)):
                 assert not un.FORBIDDEN[lang].search(un.fold(text)), text
                 assert not un.SYSTEM_TOKENS.search(text), text
-    assert set(un._TARGETS) == {None, *ms.TARGETS.values()}, "every phase a line can be named after has its words"
-    assert set(un.STAKE_WORDS) == {"champion", "promotion", "promotion_direct", "relegation", "relegation_direct", "next", "direct", "playoff"}
+    assert set(sw.TARGET_WORDS) == {None, *ms.TARGETS.values()}, "every phase a line can be named after has its words"
+    assert set(sw.STAKE_WORDS) == {"champion", "promotion", "promotion_direct", "relegation", "relegation_direct", "next", "direct", "playoff"}
 
 
 # ── only the code reads it ────────────────────────────────────────────────────────────────────────────────────────────

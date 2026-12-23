@@ -252,10 +252,10 @@ def worded(side: Mapping[str, Any]) -> list[tuple[str, Mapping[str, Any]]]:
             elif kind == "promotion":
                 key = "promotion_direct" if zones & {"playoff_place", "playoff_place?", "promotion?"} else "promotion"
             elif side.get("split"):
-                if kind == "next_phase" and not unclear and a is stage[0] and _target(a) == TITLE_GROUP:
+                if kind == "next_phase" and not unclear and a is stage[0] and target_of(a) == TITLE_GROUP:
                     key = "next"
             elif kind in ("next_phase", "playoff_place") and not unclear:
-                if _target(a) == TITLE_GROUP:
+                if target_of(a) == TITLE_GROUP:
                     key = None  # a group for the title in a table that does not split as the rulebook says: not told
                 elif len(stage) == 1 and kind == "next_phase":
                     key = "next"
@@ -268,14 +268,14 @@ def worded(side: Mapping[str, Any]) -> list[tuple[str, Mapping[str, Any]]]:
     return out
 
 
-def _target(aim: Mapping[str, Any]) -> str | None:
+def target_of(aim: Mapping[str, Any]) -> str | None:
     """The phase an objective's line leads to, when its rulebook writes it exactly as one of ``TARGETS``."""
     return TARGETS.get(str(aim.get("target") or "").strip().lower())
 
 
 def _claim(kind: str, key: str, aim: Mapping[str, Any], side: Mapping[str, Any], others: int, **more: Any) -> dict[str, Any]:
     return {"type": kind, "words": key, "within": int(aim["within"]), "out": bool(aim.get("or_out")),
-            "target": _target(aim), "left": int(side.get("left") or 0), "others": max(0, others), **more}
+            "target": target_of(aim), "left": int(side.get("left") or 0), "others": max(0, others), **more}
 
 
 def combo_of(aim: Mapping[str, Any]) -> dict[str, Any] | None:

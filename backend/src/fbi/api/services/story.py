@@ -371,9 +371,13 @@ CALENDAR_REST_CODE: Final = "calendar_rest"
 CALENDAR_BUSY_CODE: Final = "calendar_busy"
 CALENDAR_RUN_CODE: Final = "calendar_run"
 CALENDAR_ROTATION_CODE: Final = "calendar_rotation"
-CALENDAR_CODES: Final = (CALENDAR_REST_CODE, CALENDAR_BUSY_CODE, CALENDAR_ROTATION_CODE, CALENDAR_RUN_CODE, CALENDAR_NEXT_CODE)
-"""IA-520: the facts of the calendar the code tells (``calendar_facts``), in the order they are told: the rest each side comes with,
-its matches of the week, what its line-ups say of a short rest (IA-521), its run at home or away, its next match."""
+CALENDAR_TRIP_CODE: Final = "calendar_trip"
+CALENDAR_CAME_CODE: Final = "calendar_came"
+CALENDAR_CODES: Final = (CALENDAR_REST_CODE, CALENDAR_TRIP_CODE, CALENDAR_CAME_CODE, CALENDAR_BUSY_CODE, CALENDAR_ROTATION_CODE,
+                         CALENDAR_RUN_CODE, CALENDAR_NEXT_CODE)
+"""IA-520: the facts of the calendar the code tells (``calendar_facts``), in the order they are told: the rest each side comes with, how
+far from its own ground it plays and how far it played its previous match (IA-524), its matches of the week, what its line-ups say of
+a short rest (IA-521), its run at home or away, its next match."""
 FORMATION_CODE: Final = "tactics_formation"
 """IA-521: a side's last match sheet has another formation than the one it uses most (``formation_facts``)."""
 RECORD_CODE: Final = "table_record"
@@ -851,6 +855,12 @@ that does not read as one."""
 ROTATION_REST: Final = 4.0
 """IA-521: what a side's line-ups say of a short rest is told when it comes to the match this many days or fewer after its previous
 one - the rest those line-ups are counted by (``fbi.ai.minutes_facts.SHORT_REST``)."""
+TRIP_KM: Final = 1000
+"""IA-524: how far from its own ground a side has to play, in a straight line, for it to be told. Of the 3,204 matches of clubs of thirty
+days read on production on 23-dic-2026 the distance was known in 1,914, and 201 were this far for a side: the cups of a continent, the
+leagues of the widest countries and the islands of Portugal and Spain."""
+CAME_WITHIN: Final = 4.0
+"""IA-524: a side's previous match, far from its own ground, is told when it was this many days before or fewer (``ROTATION_REST``)."""
 ROTATION_PAIRS: Final = 5
 """IA-521: the times a side must have played after a short rest, and after a longer one, in six months, for what its line-ups did
 to be told to a reader - the plan's private fact takes three (``fbi.ai.minutes_facts.MIN_PAIRS``); a reader is told of five or more
@@ -867,6 +877,13 @@ FORMATION_SHARE: Final = 0.7
 def _whole_days(x: Any) -> int | None:
     """Days as a chronicle says them: the nearest whole number of a span counted from kick-off to kick-off (4,7 -> 5; 2,9 -> 3)."""
     return int(float(x) + 0.5) if isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 else None
+
+
+def _far(km: Any) -> int | None:
+    """IA-524: a distance worth telling (``TRIP_KM``), to the nearest hundred: the grounds are known to the kilometre at best."""
+    if not isinstance(km, (int, float)) or isinstance(km, bool) or km < TRIP_KM:
+        return None
+    return int(km / 100 + 0.5) * 100
 
 
 def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
@@ -890,12 +907,16 @@ def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
       ``calendar_run``   this is at least the side's ``RUN_MIN``-th match in a row as the home side, or as the away side, of the
                          fixture list - a run that ends on a match on the other side, never one as long as the calendar read;
       ``calendar_next``  a side's next match is in ANOTHER competition and at most ``NEXT_WITHIN`` days after this one: the days, the
-                         competition, whether it is at home, the opponent.
+                         competition, whether it is at home, the opponent;
+      ``calendar_trip``  (IA-524: «viajes … cuando existan datos») the side plays ``TRIP_KM`` or more from its own ground, in a straight
+                         line: the distance to the nearest hundred and whether the ground is neutral. It needs no whole calendar;
+      ``calendar_came``  (IA-524) it played its previous match that far from its own ground, ``CAME_WITHIN`` days before or fewer: the
+                         distance, the days, the competition.
 
     Facts, never a reading: days and matches, not «llega cansado» nor «rotará». Days are whole (``_whole_days``), from kick-off to
     kick-off. In the order of ``CALENDAR_CODES``, the home side first; how many are told is the chronicle's (``job.CALENDAR_CAP``).
     References: the figure each comes from (``P:schedule.<side>.rest_days``, ``P:schedule.<side>.matches_last_7d``,
-    ``P:calendar_notes.<side>.run``, ``P:calendar_notes.<side>.next``)."""
+    ``P:calendar_notes.<side>.run``, ``P:calendar_notes.<side>.next``, ``P:calendar_notes.<side>.trip``, ``P:calendar_notes.<side>.came``)."""
     schedule, notes, fixture = _obj(content.get("schedule")), _obj(content.get("calendar_notes")), _obj(content.get("fixture"))
     scope = _obj(schedule.get("calendar"))
     whole = {side: bool(_obj(scope.get(side)).get("complete")) for side in SIDES}
@@ -924,6 +945,15 @@ def calendar_facts(content: Mapping[str, Any]) -> list[Fact]:
             if busy is not None and busy[0] <= NTH_MAX:
                 found[CALENDAR_BUSY_CODE].append(Fact(f"P:schedule.{side}.{busy[2]}", side, CALENDAR_BUSY_CODE,
                                                       {"side": side, "team": team, "nth": busy[0], "days": busy[1]}))
+        trip, back = _obj(note.get("trip")), _obj(note.get("came"))
+        km, since_then = _far(trip.get("km")), _whole_days(back.get("days"))
+        if km is not None and isinstance(trip.get("neutral"), bool):
+            found[CALENDAR_TRIP_CODE].append(Fact(f"P:calendar_notes.{side}.trip", side, CALENDAR_TRIP_CODE,
+                                                  {"side": side, "team": team, "km": km, "neutral": trip["neutral"]}))
+        if noted and (far := _far(back.get("km"))) is not None and since_then is not None and since_then >= 1 \
+                and float(back["days"]) <= CAME_WITHIN and isinstance(back.get("competition"), str) and back["competition"].strip():
+            found[CALENDAR_CAME_CODE].append(Fact(f"P:calendar_notes.{side}.came", side, CALENDAR_CAME_CODE, {
+                "side": side, "team": team, "km": far, "days": since_then, "competition": back["competition"].strip()}))
         turn = _obj(note.get("rotation"))
         few, many, kept_few, kept_many = (_int(turn.get(k)) for k in ("short", "longer", "kept_short", "kept_longer"))
         came = mine.get("rest_days")
@@ -1022,6 +1052,16 @@ def _named(names: Mapping[str, Any], claim: Mapping[str, Any]) -> list[str] | No
     return [str(n) for n in other] if len(other) == 2 and all(isinstance(n, str) and n.strip() for n in other) else None
 
 
+def calendar_whole(content: Mapping[str, Any], side: str) -> bool:
+    """IA-517: whether what the engine proved of a side may be told: A CALENDAR THAT MAY NOT BE WHOLE PROVES NOTHING. Of a table whose
+    regulation does not say how many matches each club plays and whose calendar nobody read whole (``match_stakes.calendar`` other than
+    ``fixed`` or ``schedule``), only when the packet's own check says the side's stage is whole (IA-347: ``table_games.<side>.matches``
+    is known only then)."""
+    if _obj(content.get("match_stakes")).get("calendar") in ("fixed", "schedule"):
+        return True
+    return _int(_obj(_obj(content.get("table_games")).get(side)).get("matches")) is not None
+
+
 def stakes_facts(content: Mapping[str, Any]) -> list[Fact]:
     """IA-517: WHAT THE MATCH DECIDES FOR EACH SIDE, PROVED - facts of the story for sentences the code writes
     (``fbi.narrative.job.stakes_told``); no model is sent them. From the packet's ``match_stakes`` (``fbi.ai.match_stakes``: the scenarios
@@ -1031,17 +1071,13 @@ def stakes_facts(content: Mapping[str, Any]) -> list[Fact]:
     side at most). One fact a claim, with the reference of its side's block and its line of the table
     (``P:match_stakes.<side>.<claim>.<places>``).
 
-    A CALENDAR THAT MAY NOT BE WHOLE PROVES NOTHING: of a table whose regulation does not say how many matches each club plays and whose
-    calendar nobody read whole (``calendar`` other than ``fixed`` or ``schedule``), a side is told only when the packet's own check
-    says its stage is whole (IA-347: ``table_games.<side>.matches`` is known only then)."""
+    Only where the calendar is whole (``calendar_whole``)."""
     block, fixture = _obj(content.get("match_stakes")), _obj(content.get("fixture"))
-    pending, games = _int(block.get("pending")), _obj(content.get("table_games"))
+    pending = _int(block.get("pending"))
     out: list[Fact] = []
     for side in SIDES:
         mine, team = _obj(block.get(side)), _obj(fixture.get(side)).get("name")
-        if not mine or not team or pending is None:
-            continue
-        if block.get("calendar") not in ("fixed", "schedule") and _int(_obj(games.get(side)).get("matches")) is None:
+        if not mine or not team or pending is None or not calendar_whole(content, side):
             continue
         names = _obj(block.get("names"))
         told = match_stakes.claims(mine, pending)

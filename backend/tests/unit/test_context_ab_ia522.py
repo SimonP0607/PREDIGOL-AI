@@ -1,4 +1,4 @@
-"""IA-522, the measurement of the owner's second axis (protocol ``context-ab-v2``): does the model that reads a circumstance of the
+"""IA-522, the measurement of the owner's second axis (protocol ``context-ab-v3``): does the model that reads a circumstance of the
 match score better? Pure: worlds made up here, where the truth about each circumstance is known, no database.
 
 A world is a list of finished matches; each has a stored feature set (the Elo difference) and the input of every circumstance. In a
@@ -60,7 +60,7 @@ def pair(diff: float, lo: float, hi: float, n: int = 3000) -> Pair:
 
 
 def test_an_arm_is_productions_eight_inputs_and_its_own() -> None:
-    assert CIRCUMSTANCES == ("short_rest", "busy", "run", "next", "rotation", "formation", "record", "rivals")
+    assert CIRCUMSTANCES == ("short_rest", "busy", "run", "next", "rotation", "formation", "record", "trip", "came", "rivals")
     assert ("production", *CIRCUMSTANCES) == ARMS and {"rivals"} == context_ab.OF_THE_MATCH
     o = Observation(1, T0, 0, {"elo_diff": 40.0, "pi_expected_gd": 0.2, "home_rest_days": 9.0, "away_rest_days": 4.0},
                     {"busy": -1.0, "record": 0.7, "rivals": 1.0, "next": None})
@@ -90,9 +90,9 @@ def test_a_match_carries_a_circumstance_when_its_input_says_something() -> None:
 
 def test_eight_circumstances_are_asked_at_once_and_the_interval_that_decides_is_the_familys() -> None:
     p = Protocol()
-    assert p.family_level == pytest.approx(1 - 0.05 / 8) and p.as_dict()["family_level"] == 0.99375
+    assert p.family_level == pytest.approx(1 - 0.05 / 10) and p.as_dict()["family_level"] == 0.995
     assert (p.step_days, p.min_train, p.min_test, p.min_flagged, p.l2, p.min_gain, p.level) == (14, 1500, 2000, 200, 1.0, 0.0005, 0.95)
-    assert p.as_dict()["protocol"] == context_ab.PROTOCOL == "context-ab-v2" and p.as_dict()["circumstances"] == list(CIRCUMSTANCES)
+    assert p.as_dict()["protocol"] == context_ab.PROTOCOL == "context-ab-v3" and p.as_dict()["circumstances"] == list(CIRCUMSTANCES)
 
 
 def test_the_verdict_is_arithmetic_and_every_way_to_be_inconclusive_says_why() -> None:
@@ -200,7 +200,7 @@ def test_a_sample_too_small_to_fit_and_test_is_inconclusive_and_says_so() -> Non
 def test_the_result_is_a_record_a_person_can_look_back_on() -> None:
     result = context_ab.run(world(4000, truth="busy", effect=-0.4, seed=7), Protocol(draws=300))
     record = result.as_dict()
-    assert record["protocol"]["protocol"] == "context-ab-v2" and record["protocol"]["circumstances"] == list(CIRCUMSTANCES)
+    assert record["protocol"]["protocol"] == "context-ab-v3" and record["protocol"]["circumstances"] == list(CIRCUMSTANCES)
     assert [f["circumstance"] for f in record["findings"]] == list(CIRCUMSTANCES)
     first = record["findings"][1]
     assert first["circumstance"] == "busy" and first["pair"]["arm"] == "busy" and first["pair"]["lo"] <= first["pair"]["lo95"]
@@ -234,15 +234,18 @@ def test_an_arm_is_asked_only_of_the_blocks_fitted_on_enough_matches_that_carry_
 def test_a_match_carries_a_circumstance_exactly_when_its_chronicle_would_tell_it() -> None:
     quiet = script.inputs_of(content())
     assert quiet == {"busy": 0.0, "run": 0.0, "next": 0.0, "rotation": 0.0, "formation": 0.0, "short_rest": 0.0, "record": None,
-                     "rivals": 0.0}
+                     "trip": 0.0, "came": 0.0, "rivals": 0.0}
     assert set(quiet) == set(CIRCUMSTANCES)
     # the home side: on a short rest the packet flags, in its third match of the week, with a history of rotation, a run at home and
-    # a cup match three days later; the away side: another formation in its last sheet
+    # a cup match three days later, back from a match 2,100 km from its ground; the away side: 1,480 km from its own, another formation in
+    # its last sheet
     c = content(side(3.8, 2, 3), side(7.1, 0, 2), flags=["home_rest_disadvantage"],
-                notes={"home": {**note(before=2, at_home=True, ahead=nxt(3.0)), "rotation": rotation()}})
+                notes={"home": {**note(before=2, at_home=True, ahead=nxt(3.0)), "rotation": rotation(),
+                                "came": {"km": 2100, "neutral": False, "days": 3.8, "competition": "X Cup"}},
+                       "away": {**note(before=0, at_home=False), "trip": {"km": 1480, "neutral": False}}})
     c["dossier"] = tactics(away=forms())["dossier"]
     assert script.inputs_of(c) == {"busy": 1.0, "run": 1.0, "next": 1.0, "rotation": 1.0, "formation": -1.0, "short_rest": 1.0,
-                                   "record": None, "rivals": 0.0}
+                                   "record": None, "trip": -1.0, "came": 1.0, "rivals": 0.0}
     away = content(side(7.1, 0, 2), side(2.9, 2, 3), flags=["away_short_rest", "away_rest_disadvantage"])
     assert script.inputs_of(away)["short_rest"] == -1.0 and script.inputs_of(away)["busy"] == -1.0
     both = content(side(2.6, 2, 3), side(2.9, 2, 3), flags=["home_short_rest", "away_short_rest"])

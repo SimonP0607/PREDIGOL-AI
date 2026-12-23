@@ -1,10 +1,10 @@
 """Does a circumstance of the match make the model that reads it score better? - the measurement the owner's second axis asks for
-(step 11; protocol ``context-ab-v2``).
+(step 11; protocol ``context-ab-v3``).
 
 THE QUESTION
 ------------
-The chronicle now tells what each side's calendar, its line-ups and its table say of a match (IA-519, IA-520, IA-521): the rest each
-side comes with, its matches of the week, its run at home or away, its next match in another competition, what its line-ups did after
+The chronicle now tells what each side's calendar, its line-ups and its table say of a match (IA-519, IA-520, IA-521, IA-524): the rest
+each side comes with, how far from its own ground it plays and has just played, its matches of the week, its run at home or away, its next match in another competition, what its line-ups did after
 a short rest, a formation that is not its usual one, what it has done against the clubs of its rival's third of the table, two sides
 that are rivals for the same line. The owner's instruction (22-dic-2026, 5.2): «No conviertas estas circunstancias automáticamente en
 una ventaja predictiva: mide si realmente aportan información». This module measures it the way plan F4.4 measured the real rest
@@ -24,6 +24,8 @@ One input each. For what is of one side, the input is the home side's flag minus
   formation    its last match sheet has another formation than the one it uses most (``tactics_formation``)
   record       points a match against the clubs of its rival's third of the table, minus its points a match in the whole table -
                the home side's minus the away side's; known only when both have five such matches (``table_record``)
+  trip         the side plays a thousand kilometres or more from its own ground, in a straight line (``calendar_trip``; v3)
+  came         it played its previous match that far from its own ground, four days before or fewer (``calendar_came``; v3)
   rivals       1 when the two sides are told as rivals of the table (``table_rivals``: either side of a line, or within three points
                of the same one), 0 otherwise - of the match, not of a side; the model has a coefficient per result, so a
                circumstance of the match can move the draw
@@ -37,9 +39,9 @@ matches; an input not known for a match is filled with the training mean, as pro
 THE VERDICT IS ARITHMETIC AND FIXED BEFORE THE RUN
 --------------------------------------------------
 As ``rest-ab-v1``: walk-forward (a block of ``step_days`` is predicted by models fitted on the matches whose result was known before it
-began), the score is the log loss of the 1X2 probabilities, the uncertainty is a bootstrap that resamples whole match DAYS. EIGHT
-circumstances are asked at once, so the interval that decides is the family's - ``1 - 0.05 / 8`` (Bonferroni) - and the plain 95 % one
-is reported beside it. For each circumstance:
+began), the score is the log loss of the 1X2 probabilities, the uncertainty is a bootstrap that resamples whole match DAYS. TEN
+circumstances are asked at once (eight until v3), so the interval that decides is the family's - ``1 - 0.05 / 10`` (Bonferroni) - and the
+plain 95 % one is reported beside it. For each circumstance:
 
   promising     the family interval of (arm - production) in log loss per match lies wholly below zero and its mean is at least
                 ``min_gain`` better: worth a full gate of its own (the seventh axis);
@@ -99,8 +101,8 @@ from fbi.models.metrics import (
     per_match_log_loss,
 )
 
-PROTOCOL: Final = "context-ab-v2"
-CIRCUMSTANCES: Final = ("short_rest", "busy", "run", "next", "rotation", "formation", "record", "rivals")
+PROTOCOL: Final = "context-ab-v3"
+CIRCUMSTANCES: Final = ("short_rest", "busy", "run", "next", "rotation", "formation", "record", "trip", "came", "rivals")
 """The circumstances asked, each one input (see the module). A change to the list, or to what one means, is a new protocol version."""
 OF_THE_MATCH: Final = frozenset({"rivals"})
 """The circumstances that are of the match and not of a side: 1 or 0."""

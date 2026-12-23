@@ -1,4 +1,4 @@
-"""IA-076 (AD-H04): which Wikidata item is one of our stadiums (venue-geo-v1) and which stadium a match without a provider id
+"""IA-076 (AD-H04): which Wikidata item is one of our stadiums (venue-geo-v2, IA-524) and which stadium a match without a provider id
 is played at (venue-link-v1)."""
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def test_one_candidate_that_neither_the_name_nor_the_city_confirms_is_a_question
 
 
 def test_two_named_candidates_and_a_country_that_differs_are_questions() -> None:
-    a, b = wd("Q2", {"Estadio Anxo Carro"}, {"Lugo"}), wd("Q3", {"Anxo Carro"}, {"Lugo"})
+    a, b = wd("Q2", {"Estadio Anxo Carro"}, {"Lugo"}), wd("Q3", {"Anxo Carro"}, {"Lugo"}, coords={(43.0, -7.55)})
     ours = OurVenue(4, "Estadio Anxo Carro", "Lugo", "Spain", ("Q1",))
     got = match_venue(ours, snap({"Q1": [("Q2", "normal", None), ("Q3", "normal", None)]}, [a, b]))
     assert isinstance(got, Question) and got.reason == "several_named"
@@ -78,6 +78,48 @@ def test_two_named_candidates_and_a_country_that_differs_are_questions() -> None
     got = match_venue(vale, snap({"Q1": [("Q9", "normal", None)]}, [wd("Q9", {"Vale Stadium"}, {"Porto"},
                                                                             country="Portugal")]))
     assert isinstance(got, Question) and got.reason == "country_differs"
+
+
+def test_v2_two_items_of_one_name_at_one_place_are_one_stadium() -> None:
+    """The Atanasio Girardot of Medellín is two items, the stadium and the complex it is in, 200 m apart."""
+    a = wd("Q963264", {"Estadio Atanasio Girardot"}, {"Medellín"}, coords={(6.2569, -75.5900)}, country="Colombia", caps={45943})
+    b = wd("Q6156079", {"Unidad Deportiva Atanasio Girardot"}, {"Medellín"}, coords={(6.2560, -75.5885)}, country="Colombia")
+    ours = OurVenue(2931, "Estadio Atanasio Girardot", "Medellín", "Colombia", ("Q1",))
+    homes: dict[str, list[tuple[str, str, str | None]]] = {"Q1": [("Q6156079", "normal", None), ("Q963264", "normal", None)]}
+    got = match_venue(ours, snap(homes, [a, b]))
+    assert got is not None and not isinstance(got, Question) and (got.qid, got.coords) == ("Q963264", (6.2569, -75.5900))
+    nowhere = wd("Q6156079", {"Unidad Deportiva Atanasio Girardot"}, {"Medellín"}, country="Colombia")
+    nowhere.coords = set()
+    asked = match_venue(ours, snap(homes, [a, nowhere]))
+    assert isinstance(asked, Question) and asked.reason == "several_named", "one of them has no coordinates to tell"
+
+
+def test_v2_a_stadium_is_confirmed_by_what_the_payloads_of_its_own_clubs_call_it() -> None:
+    """The provider files PSV's ground as another club's; 23 of its home matches name the Philips Stadion under that id."""
+    philips = wd("Q500972", {"Philips Stadion"}, {"Eindhoven"}, country="Netherlands", coords={(51.4417, 5.4675)})
+    homes: dict[str, list[tuple[str, str, str | None]]] = {"Q11938": [("Q500972", "normal", None)]}
+    filed = OurVenue(368, "Johan Cruijff ArenA", "Amsterdam", "Netherlands", ("Q11938",))
+    asked = match_venue(filed, snap(homes, [philips]))
+    assert isinstance(asked, Question) and asked.reason == "unconfirmed_single"
+    called = OurVenue(368, "Johan Cruijff ArenA", "Amsterdam", "Netherlands", ("Q11938",), (("Philips Stadion", "Eindhoven"),))
+    got = match_venue(called, snap(homes, [philips]))
+    assert got is not None and not isinstance(got, Question) and (got.method, got.confidence) == ("home_venue_name", 0.95)
+    assert got.evidence["called"] == [["Philips Stadion", "Eindhoven"]]
+    # by its city alone, as before: a sponsor's name the item does not have
+    sponsor = OurVenue(4890, "GAIN Park Stadium", "Antalya", "Turkey", ("Q1",), (("Alanya Oba Stadium", "Alanya"),))
+    oba = wd("Q12808383", {"Bahcesehir Okullari Stadyumu"}, {"Alanya"}, country="Turkey")
+    got = match_venue(sponsor, snap({"Q1": [("Q12808383", "normal", None)]}, [oba]))
+    assert got is not None and not isinstance(got, Question) and got.method == "home_venue_city"
+
+
+def test_v2_a_country_that_differs_is_a_question_only_when_the_city_does_too() -> None:
+    """The provider files San Diego's stadium in Haiti."""
+    snapdragon = wd("Q105085420", {"Snapdragon Stadium"}, {"San Diego"}, country="United States", coords={(32.7844, -117.1228)})
+    s = snap({"Q1": [("Q105085420", "normal", None)]}, [snapdragon])
+    got = match_venue(OurVenue(5175, "Snapdragon Stadium", "San Diego, California", "Haiti", ("Q1",)), s)
+    assert got is not None and not isinstance(got, Question) and got.confidence == 0.9 and got.evidence["country_differs"] == ["Q105085420"]
+    asked = match_venue(OurVenue(5175, "Snapdragon Stadium", "Port-au-Prince", "Haiti", ("Q1",)), s)
+    assert isinstance(asked, Question) and asked.reason == "country_differs"
 
 
 def test_england_is_in_the_united_kingdom_and_no_club_item_means_nothing_to_ask() -> None:

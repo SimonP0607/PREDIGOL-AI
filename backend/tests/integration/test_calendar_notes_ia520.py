@@ -53,7 +53,7 @@ def test_the_block_the_facts_and_the_sentences(db: psycopg.Connection[Any], seed
     read(db, seed, w.away, [own_followed(w, "away", 3.9)], FRESH)
     content = built(db, w)
     notes = content["calendar_notes"]
-    assert notes["version"] == packet_module.CALENDAR_NOTES == "calendar-notes-v2"
+    assert notes["version"] == packet_module.CALENDAR_NOTES == "calendar-notes-v3"
     assert notes["home"] == {"whole": True, "run": {"home": True, "before": 2, "bounded": True},
                              "next": {"days": 3.0, "competition": "Champions League", "type": None, "home": True,
                                       "opponent": "Other FC", "other": True, "round": "Round of 16", "league": 2, "season": 2026}}

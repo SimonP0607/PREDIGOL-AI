@@ -49,6 +49,7 @@ from fbi.core.env import environment
 from fbi.intel import factors, scenarios
 from fbi.intel.h2h import head_to_head
 from fbi.people.officials import referee_as_of
+from fbi.venues import trips
 
 PACKET_VERSION = "packet-v8"
 """v8 (plan F6, pre-match v3): the ``h2h`` block is the weighted head-to-head of ``fbi.intel.h2h`` (``h2h-v2``), the one the
@@ -199,7 +200,7 @@ TABLE_GAMES: Final = "table-games-v1"
 story reads it for what the code writes next to a distance («con un partido menos»), of two sides that have not played the same
 matches and of the matches a side has left (``fbi.api.services.story.games_facts``, ``played_facts``, ``left_facts``). The packet's
 version is what it was: a packet with no such block reads as before."""
-CALENDAR_NOTES: Final = "calendar-notes-v2"
+CALENDAR_NOTES: Final = "calendar-notes-v3"
 """IA-520: the packet's ``calendar_notes`` block - for each side, from the same calendar ``schedule`` is read from (every competition the
 provider lists for the team, as known at the packet's moment): whether that calendar is whole (``whole``), the matches in a row it has
 just played on the same side of the fixture list as this one - at home when it is the home side, away when it is the away side -
@@ -216,7 +217,13 @@ match ``ROTATION_REST`` days or fewer after its previous one, with a whole calen
 days say of the starters it repeats after a short rest (``rotation``: ``fbi.ai.minutes_facts.rotation_pairs`` - how many times it
 played four days or fewer after its previous match and how many with more rest, ``short`` and ``longer``, and the starters of the
 previous match it repeated in all of each, ``kept_short`` and ``kept_longer``: whole numbers, so that a mean is rounded once, by who
-tells it). What that history says is the story's to decide (``fbi.api.services.story.calendar_facts``)."""
+tells it). What that history says is the story's to decide (``fbi.api.services.story.calendar_facts``).
+
+v3 (IA-524): how far from its own ground the side plays, in a straight line (``trip``: ``km``, the two grounds, and ``neutral``;
+``fbi.venues.trips``: only of a club whose home and of a match whose ground are known for sure) and, for a side that comes to the match
+``ROTATION_REST`` days or fewer after its previous one, how far from it that one was (``came``: the same, its days and its
+competition). Not in the packet's ``travel``, which a model reads: a distance is a fact of geography the code tells, and no
+experiment has shown it predicts anything."""
 TABLE_RECORD: Final = "table-record-v1"
 """IA-521 (the owner's second axis, 5.2: «rendimiento frente a equipos de características similares»): the packet's ``table_record`` block
 - for each side, what it has done in this stage against the clubs that are TODAY in the third of the table its rival is in (``third``:
@@ -691,6 +698,8 @@ class PacketBuilder:
         self.typed_evidence = typed_evidence
         """Whether the claims of research v2 are part of the packet's ``evidence`` block (research v2 ``on``; shadow shows none)."""
         self._elo_run: dict[datetime, tuple[str, int] | None] = {}
+        self._grounds: dict[int, trips.Ground] | None = None
+        """IA-524: every stadium with coordinates, read once a run (``_trip``)."""
 
     def _elo_version(self, at: datetime) -> tuple[str, int] | None:
         key = at.replace(minute=0, second=0, microsecond=0)
@@ -891,12 +900,33 @@ class PacketBuilder:
                 rotation = self._rotation(int(f[f"{side}_team_id"]), kickoff, at)
                 if rotation is not None:
                     notes[side]["rotation"] = rotation
+                if previous is not None and (came := self._came(previous, at)) is not None:  # IA-524: how far away that match was
+                    notes[side]["came"] = {**came, "days": rest, "competition": previous.competition}
+        for side, trip in self._trips(int(f["id"]), at).items():  # IA-524: how far from its own ground each side plays
+            notes[side]["trip"] = trip.as_dict()
         out["calendar"] = ctx.calendar_scope(states["home"], states["away"])
         rests = (out["home"]["rest_days"], out["away"]["rest_days"])
         out["flags"] = ctx.rest_flags(*rests) if out["calendar"]["complete"] else ctx.rest_flags_recorded(*rests)
         sources.append({"block": "schedule", "tables": list(tc.TABLES), "as_of": _ts(at), "version": tc.VERSION,
                         "fetched_at": {side: s["fetched_at"] for side, s in states.items()}})
         return out, notes
+
+    def _trips(self, fixture_id: int, at: datetime) -> dict[str, trips.Trip]:
+        """IA-524: how far from its own ground each side of a match plays (``fbi.venues.trips``), empty when nothing of it is known for sure.
+        In a savepoint: what cannot be read is not told."""
+        try:
+            with self.conn.transaction():
+                if self._grounds is None:
+                    self._grounds = trips.grounds(self.conn)
+                return trips.load(self.conn, fixture_id, at, self._grounds) if self._grounds else {}
+        except psycopg.Error:
+            return {}
+
+    def _came(self, previous: tc.Match, at: datetime) -> dict[str, Any] | None:
+        """IA-524: how far from its own ground a side played its previous match, or None when that match is not one of ours."""
+        row = _row(self.conn, "SELECT id FROM core.fixtures WHERE provider_fixture_id = %(p)s", {"p": previous.provider_fixture_id})
+        trip = None if row is None else self._trips(int(row["id"]), at).get("home" if previous.home else "away")
+        return None if trip is None else trip.as_dict()
 
     def _rotation(self, team: int, kickoff: datetime, at: datetime) -> dict[str, Any] | None:
         """IA-521: what the side's own line-ups of the last 180 days say of the starters it repeats after a short rest

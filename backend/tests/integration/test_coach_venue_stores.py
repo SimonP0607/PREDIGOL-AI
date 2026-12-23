@@ -16,7 +16,7 @@ import psycopg
 import pytest
 
 from fbi.people import current_coach_store as coaches
-from fbi.venues import elevation, store
+from fbi.venues import elevation, store, trips, wikidata
 from fbi.venues.wikidata import parse
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
@@ -107,7 +107,7 @@ def test_the_current_coach_and_a_correction_that_is_written_once_and_can_be_retr
 
 
 def _snapshot(team_qid: str) -> dict[str, Any]:
-    return {"query_version": "venue-wd-v1", "fetched_at": "2026-11-17T00:00:00+00:00", "batches": [{
+    return {"query_version": wikidata.QUERY_VERSION, "fetched_at": "2026-11-17T00:00:00+00:00", "clubs": [], "batches": [{
         "team_qids": [team_qid], "answer": {"results": {"bindings": [{
             "team": {"value": f"http://www.wikidata.org/entity/{team_qid}"},
             "venue": {"value": "http://www.wikidata.org/entity/Q999001"},
@@ -155,6 +155,36 @@ def test_a_stadium_load_from_a_pinned_snapshot_with_its_altitude_once_and_retire
     assert "Copernicus" in licenses["dem_notice"] and licenses["wikidata"] == "CC0-1.0"
     assert store.retire(db, int(report.load_id or 0), actor="test", note="bad", apply=True)["retired"]
     assert one(db, "SELECT count(*) FROM core.venue_geo_live WHERE venue_id = %s", vid) == 0
+
+
+def test_a_club_with_no_item_is_reached_by_its_number_and_its_ground_by_what_its_matches_call_it(
+        db: psycopg.Connection[Any], seed: Seed) -> None:
+    """IA-524: the register gives the club its Transfermarkt number alone, and the provider files its ground under another stadium's name."""
+    vid = int(one(db, "INSERT INTO core.venues (provider_venue_id, name, city, country) VALUES (%s, 'Otra Arena', 'Oruro', 'Bolivia') RETURNING id",
+                  next(_ids)))
+    t, other = team(db, "Bolívar", vid), team(db, "Visitante")
+    load = int(one(db, "INSERT INTO core.entity_id_loads (source, release, rules_version, loaded_by) VALUES ('core', %s, 'test', 'test') "
+                       "RETURNING id", f"t{next(_ids)}"))
+    db.execute("INSERT INTO core.entity_ids (load_id, row_key, entity_type, entity_id, system, external_id, method, confidence, review) "
+               "VALUES (%s, %s, 'team', %s, 'transfermarkt', '4185', 'bridge_chain', 1.0, 'accepted')", (load, f"team:{t}:transfermarkt", t))
+    assert store.team_numbers(db)[t] == ["4185"] and t not in store.team_qids(db)
+    doc = _snapshot("Q999000")
+    doc["clubs"] = [{"numbers": ["4185"], "answer": {"results": {"bindings": [
+        {"id": {"value": "4185"}, "teams": {"value": "http://www.wikidata.org/entity/Q999000"}}]}}}]
+    snap = parse(doc, "c" * 64)
+    assert store.items_of(db, snap)[t] == ["Q999000"]
+    asked = store.load(db, snap, snapshot_name="wd_test.json", actor="test", apply=False)
+    assert asked.matched == 0 and asked.questions == {"unconfirmed_single": 1}, "neither the name nor the city of our table"
+    for days in (30, 60):
+        fixture(db, seed, t, other, days, venue_id=vid, venue_name="Estadio Hernando Siles", venue_city="La Paz")
+    report = store.load(db, snap, snapshot_name="wd_test.json", actor="test", apply=True)
+    assert report.by_method == {"home_venue_name": 1} and not report.questions
+    ground = trips.grounds(db)[vid]
+    assert (ground.latitude, ground.longitude) == (-16.35, -68.15) and ground.named("Estadio Hernando Siles", None)
+    assert ground.named(None, "La Paz") and not ground.named("Otra Arena", "Oruro"), "our table's name of it is not one of its names"
+    # an accepted item is not asked for again by its number
+    _team_qid(db, t, "Q5")
+    assert t not in store.team_numbers(db) and store.items_of(db, snap)[t] == ["Q5"]
 
 
 def test_links_of_matches_without_an_id_the_queue_and_a_decision(db: psycopg.Connection[Any], seed: Seed) -> None:
