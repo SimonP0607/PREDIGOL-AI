@@ -87,7 +87,7 @@
     },
     "shots": {
       "title": "Tiros, últimos 10 partidos con estadísticas",
-      "subtitle": "Estadísticas de equipo tal como se registraron; si existen ambas, se prefiere API-Football a Football-Data",
+      "subtitle": "Estadísticas de equipo tal como se registraron; si un partido tiene dos registros, se usa el principal.",
       "match": "Partido",
       "shots": "Tiros",
       "onTarget": "A puerta",
@@ -116,6 +116,7 @@
     },
     "buckets": {
       "title": "Tramos de calibración",
+      "subtitle": "Precios de cierre y de pre-cierre de la serie histórica",
       "bucket": "Tramo",
       "meanStated": "Media indicada",
       "observed": "Observada",
@@ -219,7 +220,7 @@
     },
     "historical": {
       "withPrices": "Partidos con precios históricos",
-      "seasons": "Temporadas {seasons} · {source}",
+      "seasons": "Temporadas {seasons}",
       "snapshots": "capturas",
       "liveConsensus": "Consenso en vivo",
       "liveConsensusHint": "partidos con consenso sin margen a partir de nuestras capturas",
@@ -234,12 +235,12 @@
       },
       "movement": {
         "title": "Pre-cierre → cierre",
-        "subtitle": "Pinnacle, sin margen con Shin. Cuánto se movió el precio entre las dos tomas de la fuente y cuál de las dos predijo mejor el resultado.",
+        "subtitle": "Pinnacle, sin margen con Shin. Cuánto se movió el precio entre las dos tomas y cuál de las dos predijo mejor el resultado.",
         "meanShift": "Media |Δ p(local)|",
         "favouriteShortened": "Cuota del favorito bajó",
         "preClosingLogLoss": "Log loss (pre-cierre)",
         "closingLogLoss": "Log loss (cierre)",
-        "note": "La fuente toma los precios de pre-cierre los viernes o martes por la tarde; ninguno de los dos tipos tiene una hora exacta, así que esto es el movimiento entre dos tomas etiquetadas, no un historial de la línea."
+        "note": "Los precios de pre-cierre se toman los viernes o los martes por la tarde; ninguno de los dos tipos tiene una hora exacta, así que esto es el movimiento entre dos tomas etiquetadas, no un historial de la línea."
       }
     }
   },
@@ -274,10 +275,11 @@
     "note": "Picks en sombra liquidados al precio capturado: no es un historial de apuestas reales y no se ha apostado dinero."
   },
   "historicalTables": {
-    "secondSource": "Segunda fuente",
+    "series": "Serie histórica",
+    "about": "Precios de cierre y de pre-cierre de una serie histórica: PrediGol no los capturó. El pre-cierre se recoge los viernes o los martes por la tarde, y ninguno lleva hora exacta. MAX y AVG son el máximo y la media entre casas: no son casas reales.",
     "composite": "compuesto",
     "fair": "Prob. justa L / E / V (Shin)",
-    "noPrice": "La fuente no tiene precio para esta selección.",
+    "noPrice": "No hay precio para esta selección.",
     "compositeNotBook": "Un compuesto de mejores precios no es una casa: sus precios nunca se ofrecieron juntos.",
     "compositeNotBookShort": "Un compuesto de mejores precios no es una casa.",
     "notDevigged": "No se le quitó el margen: un compuesto de mejores precios no tiene margen que eliminar.",

@@ -30,7 +30,7 @@ import {
 } from "@/product/shared/reference";
 import { dec, shortHash, utcDate, utcDateTime } from "./format";
 
-/** "API-Football /transfers · payload 1a2b3c4d5e6f · fetched 4 Oct 2026 18:30 UTC · asked 4 Oct ..." */
+/** "payload 1a2b3c4d5e6f · fetched 4 Oct 2026 18:30 UTC · asked 4 Oct ...": when it was read, not whose it is (UX-402). */
 export function ProvenanceNote({
   p,
   className,
@@ -39,11 +39,12 @@ export function ProvenanceNote({
   className?: string;
 }) {
   if (!p) return null;
-  const parts = [p.source];
+  const parts: string[] = [];
   if (p.payload_hash)
     parts.push(t("catalog.reference.payload", { hash: shortHash(p.payload_hash) }));
   if (p.observed_at) parts.push(t("catalog.reference.fetched", { at: utcDateTime(p.observed_at) }));
   if (p.checked_at) parts.push(t("catalog.reference.asked", { at: utcDateTime(p.checked_at) }));
+  if (parts.length === 0) return null;
   return (
     <p
       className={cn("flex items-start gap-1.5 text-caption text-subtle-foreground", className)}

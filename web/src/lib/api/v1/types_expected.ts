@@ -27,7 +27,7 @@ export interface ExpectedRow {
 
 export interface ExpectedTableOut {
   version: "expected-table-v1";
-  /** «xG de API-Football»: whose xG it is. */
+  /** «xG de cada partido»: what the points come from; never who supplies it (UX-401). */
   label: string;
   formula: string;
   note: string;

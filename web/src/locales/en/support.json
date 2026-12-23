@@ -175,7 +175,7 @@
     },
     "when_settled": {
       "q": "When is a pick settled?",
-      "a": "When the match ends and the data provider confirms the result, usually minutes after the final whistle. If the provider corrects a result, PrediGol settles that match's picks again and you will see the change in My picks."
+      "a": "When the match ends and its result is confirmed, usually minutes after the final whistle. If a result is corrected later, PrediGol settles that match's picks again and you will see the change in My picks."
     },
     "void_half": {
       "q": "What do refunded, void and half won mean?",

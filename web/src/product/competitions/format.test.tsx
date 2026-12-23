@@ -803,6 +803,14 @@ describe("the tab", () => {
     expect(out).toContain("Otro documento leído");
     expect(out).toContain("DIMAYOR · leído el 1 dic 2026");
   });
+
+  test("who meets whom and who is at home (UX-406)", async () => {
+    const semi = { ...tie(["Semi-finals"], 2), pairing: "draw", home: "higher_seed" } as const;
+    const out = await html(format([semi, tie(["Final"], 2)]));
+    expect(out).toContain("Ida y vuelta · Cruces por sorteo");
+    expect(out.match(/data-testid="format-home"/g)).toHaveLength(1);
+    expect(out).toContain("La vuelta, en casa del mejor clasificado");
+  });
 });
 
 describe("the days a phase is played on", () => {
@@ -1011,6 +1019,65 @@ describe("a round as the header of its matches calls it (IA-504)", () => {
       { ...tie(["Promotion Play-offs"], 2, "promotion"), names: [called("Playoff de ascenso")] },
     ]);
     expect(lines(f)[1]).toEqual(["Play-offs de ascenso", "Eliminatoria"]);
+  });
+});
+
+describe("who meets whom, and who is at home (UX-406, IA-528)", () => {
+  const line = (step: FormatStep, i = 0) => formatBlocks(format([step]))[0]?.lines[i];
+  const cup = (over: Partial<FormatStep>, legs: 1 | 2 | 3 = 2) => ({
+    ...tie(["Quarter-finals"], legs),
+    ...over,
+  });
+
+  test("beside the matches of the tie, and the side at home on its own line", () => {
+    const a = line(cup({ pairing: "draw", home: "higher_seed" }));
+    expect(a?.details).toEqual(["Ida y vuelta", "Cruces por sorteo"]);
+    expect(a?.home).toBe("La vuelta, en casa del mejor clasificado");
+    const b = line(cup({ pairing: "by_rank", home: "lower_division" }, 1));
+    expect(b?.details).toEqual(["Partido único", "Cruces según el puesto"]);
+    expect(b?.home).toBe("En casa del equipo de la división inferior");
+    setLocale("en");
+    expect(line(cup({ pairing: "bracket", home: "draw" }))?.home).toBe(
+      "The draw decides who hosts the second leg",
+    );
+  });
+
+  test("what nobody read is not said, nor by an API that does not send it yet", () => {
+    for (const step of [cup({}), cup({ pairing: null, home: null })]) {
+      expect(line(step)?.details).toEqual(["Ida y vuelta"]);
+      expect(line(step)?.home).toBeNull();
+    }
+  });
+
+  test("a single tie says no «cruces»; a best of three, nobody's home", () => {
+    expect(line(cup({ teams: 2, pairing: "by_rank" }))?.details).toEqual(["Ida y vuelta"]);
+    expect(line(cup({ home: "higher_seed" }, 3))?.home).toBeNull();
+  });
+
+  test("the organisers choose the ground of a final until the calendar has it", () => {
+    const final = { ...tie(["Final"], 1), home: "neutral" as const };
+    expect(line(final)?.home).toBe("La organización define la sede");
+    expect(line({ ...final, venue: { name: "Puskás Aréna", city: "Budapest" } })?.home).toBeNull();
+  });
+
+  test("a line of several rounds says only what all of them share", () => {
+    const rounds = ["Round of 64", "Round of 32", "Round of 16", "Quarter-finals", "Semi-finals"];
+    const steps = (homes: ReadonlyArray<NonNullable<FormatStep["home"]> | null>) =>
+      formatBlocks(
+        format([
+          ...rounds.map((r, i) => ({
+            ...tie([r], 1),
+            pairing: "draw" as const,
+            home: homes[i] ?? null,
+          })),
+          tie(["Final"], 1),
+        ]),
+      )[0]?.lines[0];
+    const same = steps(rounds.map(() => "draw"));
+    expect(same?.details).toEqual(["Partido único", "Cruces por sorteo"]);
+    expect(same?.home).toBe("El sorteo define quién es local");
+    expect(steps(["lower_division", "draw", "draw", "draw", "draw"])?.home).toBeNull();
+    expect(steps(["draw", "draw", null, "draw", "draw"])?.home).toBeNull();
   });
 });
 

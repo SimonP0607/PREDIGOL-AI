@@ -5,7 +5,7 @@
  * The provider files each kick as a goal of the 120th minute («Penalty» or «Missed Penalty», with «Penalty Shootout» as its comment and the
  * round as its added time). The web read them as goals: the header of the Copa Colombia's final of 19-dec-2026 (Once Caldas 1-0 América
  * de Cali, 4-3 on penalties) listed «Moreno 120+1' (pen.)», «Barrios 120+3' (pen.)»... under a 1-0, «Cómo fue el partido» told seven
- * «Gol de penalti» after a «Tiempo extra» that was not played, the running score was gone, and each taker had a goal in the line-ups.
+ * «Gol de penalti» after a «Prórroga» that was not played, the running score was gone, and each taker had a goal in the line-ups.
  * The events below are that match's, as production served them on 23-dec-2026.
  */
 import { afterEach, describe, expect, test } from "bun:test";
@@ -313,7 +313,7 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
     const all = out.join(" | ");
     expect(all).not.toContain("Gol de penalti");
     expect(all).not.toContain("Penalti fallado");
-    expect(all).not.toContain("Tiempo extra");
+    expect(all).not.toContain("Prórroga");
     expect(all).not.toContain("120+");
   });
 
@@ -339,6 +339,6 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
     } as unknown as MatchCtx;
     const out = lines(renderToStaticMarkup(<EventsBlock ctx={after} />));
     expect(out[0]).toBe("120' Final · 1–0");
-    expect(out).toContain("90' Tiempo extra");
+    expect(out).toContain("90' Prórroga");
   });
 });

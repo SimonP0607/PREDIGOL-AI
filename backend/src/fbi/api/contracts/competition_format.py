@@ -1,9 +1,9 @@
 """How a competition is played (UX-392): ``GET /competitions/{id}/format``.
 
-Version 1.0.0. Codes, never prose: the web writes the words in the reader's language. What it holds is what PrediGol has read - the
-regulation of the season as data (``fbi.competitions.rules``) and the competition's sheet (``fbi.competitions.sheet``) -, and a field nobody
-read is null or empty. ``text`` and the text of a change are the only sentences, in Spanish, as the sheet has them. The days a phase is
-played on are the ones of its matches in the season's calendar.
+Version 1.1.0 (``FormatStep.pairing`` and ``home``, UX-406). Codes, never prose: the web writes the words in the reader's language. What
+it holds is what PrediGol has read - the regulation of the season as data (``fbi.competitions.rules``) and the competition's sheet
+(``fbi.competitions.sheet``) -, and a field nobody read is null or empty. ``text`` and the text of a change are the only sentences, in
+Spanish, as the sheet has them. The days a phase is played on are the ones of its matches in the season's calendar.
 """
 
 from __future__ import annotations
@@ -83,6 +83,12 @@ class FormatStep(Contract):
                     "played as many. Null: always, or the list looks at none.")
     h2h_up_to: int | None = Field(description="They are not looked at when more teams than this are level.")
     legs: Literal[1, 2, 3] | None = Field(description="1: a single match. 2: home and away. 3: best of three.")
+    pairing: Literal["by_rank", "draw", "bracket"] | None = Field(
+        description="Who meets whom (IA-528): by the places of a table or a ranking, by a draw for the round, or by what was fixed before it. Null "
+                    "when the regulation read does not say it.")
+    home: Literal["higher_seed", "lower_division", "higher_division", "draw", "neutral", "fixed"] | None = Field(
+        description="Who is at home, in the second match of a tie of two (IA-528). `neutral`: a ground neither club chooses. `fixed`: the "
+                    "regulation or the bracket names which of the two. Null when the regulation read does not say it.")
     decides: list[str] = Field(description="What decides a level tie, in order. Empty when the regulation read does not say it.")
     first: datetime | None = Field(description="The kick-off of its first match in the season's calendar; null while it has none.")
     last: datetime | None = Field(description="The kick-off of the last one the calendar has.")

@@ -122,7 +122,7 @@ describe("the phase table's marks (UX-325)", () => {
     expect(html).toContain("bg-negative");
     expect(html).toContain('data-mark="playoff"');
     expect(html).toContain("Promoción o playoff de permanencia");
-    expect(html).toContain("Según el proveedor de datos");
+    expect(html).toContain("Según la tabla de la competición");
     expect(html).not.toContain("según el reglamento");
   });
 

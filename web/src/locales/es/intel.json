@@ -530,7 +530,7 @@
     "clock": {
       "title": "Reloj de precios",
       "subtitle": "Cada cuota que la API devolvió antes del partido, con su minuto exacto",
-      "explain": "Se estructura desde los cuerpos crudos de /odds que ya se guardan (RAW), sin pedirle nada nuevo al proveedor. Es solo lectura: no cambia ningún pick, ninguna probabilidad ni el modo SHADOW. Una cuota nueva queda registrada la primera vez que se vio con ese valor, no cada vez que se preguntó.",
+      "explain": "Se estructura desde los cuerpos crudos de /odds que ya se guardan (RAW), sin pedir nada nuevo. Es solo lectura: no cambia ningún pick, ninguna probabilidad ni el modo SHADOW. Una cuota nueva queda registrada la primera vez que se vio con ese valor, no cada vez que se preguntó.",
       "empty": "Todavía no se ha estructurado ningún cuerpo. El trabajo corre en el worker cada 10 minutos, unos cientos de cuerpos por vuelta.",
       "extractor": "Versión del lector",
       "rawBodies": "Cuerpos RAW de /odds",
@@ -601,14 +601,14 @@
       "providerFixture": "Partido (API)",
       "detail": "Detalle",
       "unclassified": "Mercados nuevos sin clasificar",
-      "unclassifiedHelp": "El proveedor envió estos tipos de apuesta y la taxonomía aún no los conoce. No se pierde nada: sus cuotas siguen en RAW.",
+      "unclassifiedHelp": "La taxonomía aún no conoce estos tipos de apuesta. No se pierde nada: sus cuotas siguen en RAW.",
       "runs": "Últimas ejecuciones del trabajo",
       "rows": "Cuotas escritas"
     },
     "matrix": {
       "title": "Matriz de mercados por familia",
       "subtitle": "Qué puede llegar a ser cada tipo de apuesta: su precio, sus resultados, su modelo y el veredicto",
-      "explain": "Para cada tipo de apuesta: si el proveedor la ofrece, si guardamos su precio y el dato que la liquidaría, si ya hay un modelo y el veredicto que eso merece. Se lee de la última matriz guardada, tal como se midió en el momento que indica. Es solo lectura: no cambia ningún pick, ninguna probabilidad ni el modo SHADOW.",
+      "explain": "Para cada tipo de apuesta: si hay cuotas de ella, si guardamos su precio y el dato que la liquidaría, si ya hay un modelo y el veredicto que eso merece. Se lee de la última matriz guardada, tal como se midió en el momento que indica. Es solo lectura: no cambia ningún pick, ninguna probabilidad ni el modo SHADOW.",
       "empty": "Aún no hay una matriz guardada: se genera cada semana (o con python -m scripts.markets matrix --store).",
       "stale": "Matriz de una versión anterior ({version}; la vigente es {current}): se renueva con la corrida semanal.",
       "generated": "Generada (hora de Bogotá)",
@@ -617,7 +617,7 @@
       "keysHint": "{followed} seguidas, {modelled} modeladas",
       "rules": "Reglas de liquidación",
       "rulesHint": "{n} pueden liquidar",
-      "definitions": "Apuestas del proveedor",
+      "definitions": "Tipos de apuesta",
       "definitionsHint": "{extracted} con precio guardado, {withRule} con regla de liquidación",
       "verdict": {
         "ready": "Listo",
@@ -642,7 +642,7 @@
         "H": "Futuros",
         "Z": "Otros"
       },
-      "howToRead": "Apuestas: con precio guardado / total que ofrece el proveedor. Precio: partidos con precio en los últimos {price} días, mediana de casas por partido y cobertura (la parte de los partidos con algún precio que tienen el de este mercado). Resultados: partidos terminados de las competiciones seguidas, en los últimos {results} días, que traen el dato que liquidaría el mercado, y su parte del total.",
+      "howToRead": "Apuestas: con precio guardado / total que existe. Precio: partidos con precio en los últimos {price} días, mediana de casas por partido y cobertura (la parte de los partidos con algún precio que tienen el de este mercado). Resultados: partidos terminados de las competiciones seguidas, en los últimos {results} días, que tienen el dato que liquidaría el mercado, y su parte del total.",
       "cols": {
         "market": "Mercado",
         "verdict": "Veredicto",
@@ -681,7 +681,7 @@
         "thin_price": "menos de 2 casas: el precio no se puede medir",
         "after_parent": "se mide después del total",
         "not_extracted": "la plataforma aún no guarda sus precios",
-        "not_offered": "el proveedor no la ofrece",
+        "not_offered": "no hay cuotas de ella",
         "no_period_data": "no hay dato por mitad: no se puede liquidar",
         "player_level": "se liquida con datos de un jugador",
         "out_of_scope": "fuera del plan (tiempo, especiales, otros deportes)",

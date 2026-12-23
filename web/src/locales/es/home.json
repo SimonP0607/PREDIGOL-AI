@@ -112,7 +112,7 @@
   "players": {
     "title": "Tus jugadores",
     "subtitle": "Qué dice el próximo partido de su equipo: alineación, bajas o aún nada",
-    "note": "La alineación sale poco antes del partido; las bajas son el parte de nuestro proveedor de datos.",
+    "note": "La alineación sale poco antes del partido; las bajas son las del último parte.",
     "next": "{home} – {away} · {when}",
     "state": {
       "starter": "Titular",

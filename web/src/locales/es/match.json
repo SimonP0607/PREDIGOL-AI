@@ -111,16 +111,16 @@
     "timeTbd": "Hora por confirmar",
     "startsIn": "Empieza {when}",
     "afterPenalties": "Final · penaltis",
-    "afterExtraTime": "Final · tiempo extra",
+    "afterExtraTime": "Final · prórroga",
     "penalties": "Penaltis {score}",
     "halfTime": "Descanso {score}",
     "scorers": "Goles de {team}",
     "referee": "Árbitro: {name}",
     "wait": {
-      "provider_pending": "El proveedor aún no ha confirmado el resultado final.",
-      "provider_silent": "Sin noticias del proveedor; seguimos consultando.",
+      "provider_pending": "Falta confirmar el resultado final.",
+      "provider_silent": "El resultado todavía no está disponible; seguimos comprobando.",
       "jobs_stalled": "Estamos verificando el resultado.",
-      "provider_conflict": "Datos del proveedor en revisión.",
+      "provider_conflict": "Estamos verificando el resultado.",
       "result_missing": "Estamos verificando el resultado."
     }
   },
@@ -133,11 +133,15 @@
     "global": "Global {score}",
     "advances": "Pasa {team}",
     "champion": "Campeón: {team}",
+    "goesUp": "Asciende: {team}",
+    "staysUp": "Se salva: {team}",
+    "takesPlace": "Se lleva la plaza: {team}",
+    "takesPosition": "Se lleva el puesto: {team}",
     "decides": "Decide {what}",
     "decided": "Decidía {what}",
     "theTitle": "el título",
     "by": {
-      "extraTime": "tras tiempo extra",
+      "extraTime": "tras la prórroga",
       "penalties": "en penaltis",
       "aggregate": "por el global",
       "awayGoals": "por gol de visitante",
@@ -250,8 +254,8 @@
     "points": "Pts",
     "pointsLong": "Puntos",
     "updated": "Tabla actualizada {ago}.",
-    "stale": "Aún no incluye el último partido jugado; se pedirá de nuevo.",
-    "providerLag": "El proveedor todavía no la ha actualizado tras el último partido.",
+    "stale": "Todavía no incluye el último partido jugado.",
+    "providerLag": "Todavía no incluye el último partido jugado.",
     "kind": {
       "full": "Tabla",
       "group": "Grupo",
@@ -307,8 +311,8 @@
     },
     "seasonLine": "{apps} PJ · {starts} de titular",
     "seasonShare": "Titular en {starts} de {team} partidos",
-    "source": "Fuente: parte de bajas de nuestro proveedor de datos, actualizado {when}.",
-    "sourceNoTime": "Fuente: parte de bajas de nuestro proveedor de datos."
+    "source": "Parte de bajas actualizado {when}.",
+    "sourceNoTime": "Según el último parte de bajas."
   },
   "lineups": {
     "title": "Alineaciones",
@@ -344,12 +348,12 @@
     "subWith": "Cambio con {name}",
     "subIn": "Entra",
     "subOut": "Sale",
-    "unknownPlayer": "Jugador no informado por el proveedor",
+    "unknownPlayer": "Jugador sin identificar",
     "penaltyShort": "(pen.)",
     "ownGoalShort": "(autogol)",
     "divider": {
       "ht": "Descanso",
-      "et": "Tiempo extra",
+      "et": "Prórroga",
       "pens": "Tanda de penaltis",
       "ft": "Final"
     },
@@ -617,26 +621,26 @@
   },
   "priceStatus": {
     "title": "Sin cuota de casas",
-    "PRICE_PENDING": "Aún no hay cuotas: se piden desde 3 días antes del partido.",
-    "PRICE_UNAVAILABLE": "Ninguna casa que recibimos cotiza este mercado.",
-    "NOT_COVERED": "Nuestro proveedor de cuotas no cubre esta competición.",
+    "PRICE_PENDING": "Aún no hay cuotas: salen desde 3 días antes del partido.",
+    "PRICE_UNAVAILABLE": "Ninguna casa cotiza este mercado por ahora.",
+    "NOT_COVERED": "No hay cuotas disponibles de esta competición.",
     "model": "Estimación del modelo, aún no probada frente al mercado: {selection} {probability} · cuota según PrediGol {fair}.",
     "minOdds": "Con {min} o más en tu casa, la apuesta tendría el valor que pide nuestra regla.",
     "notAPick": "No es un pick ni una cuota de casa: ningún modelo ha superado al mercado todavía."
   },
   "providerPrediction": {
     "title": "Pronóstico externo",
-    "label": "Pronóstico propio del proveedor de datos (a partir de goles, forma y comparación; sin cuotas). Auxiliar: no es el modelo de PrediGol ni el mercado, y nunca alimenta un modelo ni un pick.",
-    "none": "La predicción del proveedor aún no se ha leído para este partido (se pide 48 h, 24 h y 3 h antes del inicio).",
+    "label": "Pronóstico externo, a partir de goles, forma y comparación; sin cuotas. Auxiliar: no es el modelo de PrediGol ni el mercado, y nunca alimenta un modelo ni un pick.",
+    "none": "El pronóstico externo de este partido aún no se ha leído (se pide 48 h, 24 h y 3 h antes del inicio).",
     "home": "Local",
     "draw": "Empate",
     "away": "Visitante",
-    "advice": "Consejo del proveedor: {advice}",
-    "winner": "Ganador según el proveedor: {team} ({comment})",
-    "underOver": "Goles según el proveedor: {line}",
+    "advice": "Consejo: {advice}",
+    "winner": "Ganador previsto: {team} ({comment})",
+    "underOver": "Goles previstos: {line}",
     "versions": "{count} versiones guardadas desde {first}",
-    "askedNothing_one": "Se pidió al proveedor 1 vez y no devolvió predicción para este partido.",
-    "askedNothing_other": "Se pidió al proveedor {count} veces y no devolvió predicción para este partido."
+    "askedNothing_one": "Se pidió 1 vez y no hay pronóstico externo de este partido.",
+    "askedNothing_other": "Se pidió {count} veces y no hay pronóstico externo de este partido."
   },
   "venue": {
     "capacity": "aforo {n}",
@@ -882,24 +886,24 @@
   },
   "knowledge": {
     "title": "Postpartido",
-    "subtitle": "Lo que pasó en este partido, armado cuando el proveedor ya no lo cambia. Son hechos, no una recomendación.",
+    "subtitle": "Lo que pasó en este partido, armado cuando sus datos ya no cambian. Son hechos, no una recomendación.",
     "updated": "Actualizado {when}",
     "empty": "Este postpartido todavía no tiene nada que contar.",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
-      "not_finished": "El partido todavía no terminó para el proveedor.",
-      "not_settled_yet": "El postpartido se arma unas horas después del final, cuando el proveedor ya no cambia sus datos.",
+      "not_finished": "El partido todavía no consta como terminado.",
+      "not_settled_yet": "El postpartido se arma unas horas después del final, cuando los datos ya no cambian.",
       "not_followed": "PrediGol no sigue esta competición, así que no arma su postpartido.",
       "no_build_yet": "PrediGol todavía no armó el postpartido de este partido."
     },
     "tag": {
-      "extraTime": "Se resolvió en tiempo extra",
+      "extraTime": "Se resolvió en la prórroga",
       "penalties": "Se resolvió en penaltis",
       "comeback": "Remontada de {team}",
       "levelled": "{team} rescató el empate",
       "neutral": "Campo neutral",
-      "corrected": "Resultado corregido por el proveedor"
+      "corrected": "Resultado corregido"
     },
     "lead": {
       "ahead": "ganando por {n}",
@@ -923,7 +927,7 @@
       "firstDismissal": "Primera expulsión",
       "goals": "Goles",
       "noGoals": "Ninguno en los 90 minutos",
-      "notTold": "No se puede contar cómo fue el marcador: la lista de eventos del proveedor no coincide con el resultado."
+      "notTold": "No se puede contar cómo fue el marcador: los goles registrados no coinciden con el resultado."
     },
     "market": {
       "title": "Lo que esperaba el mercado",
@@ -962,14 +966,14 @@
     },
     "doubt": {
       "no_result": "No tenemos confirmado el resultado de este partido.",
-      "events_do_not_give_the_score": "Los goles de la lista de eventos del proveedor no suman el resultado.",
+      "events_do_not_give_the_score": "Los goles registrados no suman el resultado.",
       "events_ht_differ": "Los goles del primer tiempo según los eventos no coinciden con el marcador del descanso.",
-      "events_et_differ": "Los goles del tiempo extra según los eventos no coinciden con el resultado.",
+      "events_et_differ": "Los goles de la prórroga según los eventos no coinciden con el resultado.",
       "events_pen_differ": "Los penaltis de la tanda según los eventos no coinciden con el resultado.",
       "cards_differ_from_the_statistics": "Las tarjetas de los eventos no coinciden con las de las estadísticas.",
-      "sheets_crossed": "El proveedor cruzó las alineaciones de los dos equipos, así que no mostramos las formaciones.",
+      "sheets_crossed": "Las alineaciones de los dos equipos estaban cruzadas, así que no mostramos las formaciones.",
       "event_words_not_met": "Algún evento trae una descripción que no reconocemos y se cuenta sin interpretar.",
-      "lines_with_no_player": "A algún gol el proveedor no le puso jugador.",
+      "lines_with_no_player": "Algún gol no tiene autor registrado.",
       "odd_minutes": "Algún evento trae un minuto fuera de lo normal.",
       "other": "Hay un dato que no pudimos confirmar."
     },
@@ -983,7 +987,7 @@
       "ownLayers": "Las capas 7 a 9 (contexto, picks y post-mortems) son del administrador: un usuario nunca las ve.",
       "notes": "notas",
       "showData": "Ver datos guardados",
-      "finalTitle": "Últimos precios del proveedor antes del inicio (no son probabilidades)",
+      "finalTitle": "Últimos precios antes del inicio (no son probabilidades)",
       "finalLine": "{odds} · {count} casas · {before} antes del inicio",
       "chainTitle": "Versiones del partido (la más antigua primero)",
       "chainLine": "n.º {id} · {built} · {completeness} · {hash}"
@@ -1070,8 +1074,8 @@
     "goals": "Goles",
     "assists": "Asistencias",
     "cards": "Tarjetas",
-    "source": "Datos del proveedor, actualizados {when}",
-    "none": "El proveedor no tiene estadísticas de temporada de este jugador en esta competición.",
+    "source": "Datos actualizados {when}",
+    "none": "Cobertura limitada: no hay estadísticas de temporada de este jugador en esta competición.",
     "thisMatch": "En este partido",
     "open": "Ver resumen de {name}",
     "fullPage": "Ver ficha completa",
@@ -1392,7 +1396,7 @@
       "price": "a {odds}",
       "yourPrice": "a tu cuota de {odds}",
       "pending": "Se liquida en cuanto el resultado sea oficial.",
-      "corrected": "Se liquidó otra vez después de que el proveedor corrigiera el resultado."
+      "corrected": "Se liquidó otra vez después de corregirse el resultado."
     },
     "why": {
       "cardTitle": "Por qué terminó así",
@@ -1502,7 +1506,7 @@
       "official": "fuente oficial",
       "competition": "la competición",
       "club": "el club",
-      "provider": "proveedor de datos",
+      "provider": "parte de bajas",
       "journalist": "periodista",
       "media": "medio de comunicación",
       "aggregator": "agregador",
@@ -1814,7 +1818,7 @@
     "final": "Final · incluye este partido",
     "live": "En vivo · incluye este partido hasta ahora",
     "provisionalLive": "Provisional · aún no incluye este partido",
-    "provisionalAfter": "Provisional · el proveedor aún no la actualizó tras este partido"
+    "provisionalAfter": "Provisional · todavía no incluye este partido"
   },
   "historicPrices": {
     "title": "Cuotas de referencia",

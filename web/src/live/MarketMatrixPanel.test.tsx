@@ -426,7 +426,7 @@ describe("the matrix of markets", () => {
     expect(nameless).not.toContain("Q ·");
   });
 
-  test("says when it was generated, how many keys and rules exist and what the provider offers", () => {
+  test("says when it was generated, how many keys and rules exist and what bets there are", () => {
     setLocale("es");
     const out = render(matrix());
     expect(out).toContain("Generada (hora de Bogotá)");
@@ -435,7 +435,7 @@ describe("the matrix of markets", () => {
     expect(out).toContain(`Claves en el catálogo ${localInt(62)} 21 seguidas, 5 modeladas`);
     expect(out).toContain(`Reglas de liquidación ${localInt(21)} 18 pueden liquidar`);
     expect(out).toContain(
-      `Apuestas del proveedor ${localInt(338)} 41 con precio guardado, 120 con regla de liquidación`,
+      `Tipos de apuesta ${localInt(338)} 41 con precio guardado, 120 con regla de liquidación`,
     );
   });
 
@@ -501,7 +501,7 @@ describe("the matrix of markets", () => {
     setLocale("es");
     const d = matrix();
     expect(cells(d, "goals.team_total")[2]).toBe("rechazada por el backtest (fijado a mano)");
-    expect(cells(d, "futures")[2]).toBe("el proveedor no la ofrece (fijado a mano)");
+    expect(cells(d, "futures")[2]).toBe("no hay cuotas de ella (fijado a mano)");
     expect(cells(d, "players")[2]).not.toContain("fijado a mano");
     setLocale("en");
     expect(cells(d, "goals.team_total")[2]).toBe("rejected by the backtest (set by hand)");
@@ -536,7 +536,7 @@ describe("the matrix of markets", () => {
     expect(cells(d, "futures")).toEqual([
       "Campeón, descenso y otros futuros",
       "No viable",
-      "el proveedor no la ofrece (fijado a mano)",
+      "no hay cuotas de ella (fijado a mano)",
       "0 / 0",
       "—",
       "—",
@@ -591,7 +591,7 @@ describe("the matrix of markets", () => {
     );
     expect(c[4]).not.toContain("estimado");
     expect(c[5]).toBe(`Partidos ${localInt(8812)} Del total ${norm(localPct(0.9791, 1))}`);
-    // The bets column is "with a stored price / all the provider offers".
+    // The bets column is "with a stored price / all there are".
     expect(cells(d, "goals_half.result")[3]).toBe("1 / 3");
     expect(cells(d, "cards.total")[3]).toBe("2 / 3");
     setLocale("en");
@@ -781,7 +781,7 @@ describe("the matrix of markets", () => {
     expect(page).not.toContain("intel-market-matrix-cards");
     expect(cells(d, "result.1x2")[1]).toBe("Parcial");
     // The count of provider bets comes from the summary: a dash, not a zero, when there is none.
-    expect(text(page)).toContain("Apuestas del proveedor —");
+    expect(text(page)).toContain("Tipos de apuesta —");
   });
 
   test("a stored matrix without rows shows its figures and no table of rows", () => {

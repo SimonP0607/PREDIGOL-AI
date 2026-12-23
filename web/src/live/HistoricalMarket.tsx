@@ -1,7 +1,6 @@
 /**
- * Prices from the second source (Football-Data.co.uk), shown apart from what
- * the platform captured and in the source's own words: "closing" and
- * "pre-closing" are its labels, and neither carries a timestamp.
+ * Prices of the historical series (Football-Data.co.uk), shown apart from what the platform captured: "closing" and "pre-closing" are
+ * the series' own labels, and neither carries a timestamp. What they are is said in PrediGol's words, without whose they are (UX-402).
  */
 import { t } from "./texts/analytics";
 import { TableShell, THead, TH, TRow, TD } from "@/components/primitives/DataTable";
@@ -42,12 +41,13 @@ export function HistoricalMarketTables({ market }: { market: HistoricalMarket })
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3 text-caption text-muted-foreground">
-        <StatusBadge tone="info">{t("analytics.historicalTables.secondSource")}</StatusBadge>
         <InfoTip term="historicalClosing" className="text-caption">
-          <span>{market.source}</span>
+          <span>{t("analytics.historicalTables.series")}</span>
         </InfoTip>
       </div>
-      <p className="px-4 text-caption text-muted-foreground">{market.note}</p>
+      <p className="px-4 text-caption text-muted-foreground">
+        {t("analytics.historicalTables.about")}
+      </p>
       <TableShell>
         <THead>
           <TH>{t("analytics.common.book")}</TH>

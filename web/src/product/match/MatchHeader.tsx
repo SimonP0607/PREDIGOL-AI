@@ -310,7 +310,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
     phase,
     score,
     { home: m.home.name, away: m.away.name },
-    m.round_name?.decides ?? null,
+    m.round_name,
   );
   // UX-397: what the tie decides, under its round, when the competition's rules say it. A finished match waits for its tie: until
   // then nobody knows whether it still decides.

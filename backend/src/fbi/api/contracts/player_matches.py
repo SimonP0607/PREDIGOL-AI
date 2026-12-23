@@ -28,10 +28,11 @@ from fbi.api.contracts.common import Contract, TeamRef
 PLAYER_MATCHES_VERSION = "1.2.0"
 MIN_MINUTES = 450
 """A rate on fewer minutes is shown in grey (``short_sample``): five full matches, the minimum of the player's per-90 figures."""
-RULE_ES = ("Una cifra que el proveedor deja vacía en un partido con estadísticas por jugador cuenta como 0, desde el primer partido de la "
-           "temporada en que el proveedor la da. En los partidos sin estadísticas por jugador, la cifra no se muestra.")
-SOURCE_ES = "Datos de API-Football."
-RATING_ES = "Valoración del proveedor, de 1 a 10."
+RULE_ES = ("Una cifra vacía en un partido con estadísticas por jugador cuenta como 0, desde el primer partido de la temporada que la "
+           "tiene. En los partidos sin estadísticas por jugador, la cifra no se muestra.")
+SOURCE_ES = "Estadísticas por jugador de cada partido."
+RATING_ES = "Valoración, de 1 a 10."
+"""A reader's texts speak for PrediGol: none names a data provider (the owner's rule of 23-dic-2026, UX-401)."""
 
 SplitKey = Literal["season", "last5", "last10", "home", "away", "starter", "bench"]
 Scope = Literal["season", "all"]

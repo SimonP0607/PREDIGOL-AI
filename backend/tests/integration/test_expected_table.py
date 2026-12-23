@@ -82,7 +82,7 @@ def test_the_table_as_of_a_moment_and_the_independent_check(db: psycopg.Connecti
     shown = xt.expected_table(db, cs, at=AT)
     assert shown is not None and shown.visibility == "visible"
     j = shown.as_json()
-    assert j["exposed"] is False and j["label_es"] == "xG de API-Football" and len(j["rows"]) == 3
+    assert j["exposed"] is False and j["label_es"] == "xG de cada partido" and len(j["rows"]) == 3
     assert [r["team_id"] for r in j["rows"]] == [x.team_id for x in shown.lines]
     assert any(r["league"] == shown.league and r["visibility"] == "visible" for r in xt.eligible(db))
 

@@ -30,7 +30,7 @@
     "savePct": "save %",
     "cleanSheets": "clean sheets"
   },
-  "ratingNote": "Rating: the mean of the one the provider publishes, from 1 to 10.",
+  "ratingNote": "Mean rating, from 1 to 10.",
   "form": "Form",
   "formHowMany": "How many matches",
   "lastN": "Last {n}",
@@ -49,7 +49,7 @@
   "fromBench": "from the bench",
   "assistsN_one": "{count} assist",
   "assistsN_other": "{count} assists",
-  "matchesHint": "The provider's figures after each match; the coloured number is its rating, from 1 to 10.",
+  "matchesHint": "Figures of each match; the coloured number is his rating, from 1 to 10.",
   "careerAll": "All",
   "byCompetition": "Season by competition",
   "col": {
@@ -103,8 +103,8 @@
     "bench": "From the bench",
     "open": "See his figures in this match",
     "seeMatch": "See the match",
-    "detailNote": "The provider's figures at full time.",
-    "noDetail": "The provider gave no player figures for this match: only the minutes.",
+    "detailNote": "Figures at full time.",
+    "noDetail": "Limited coverage: only the minutes are available for this match.",
     "more_one": "See {count} more match",
     "more_other": "See {count} more matches",
     "noneVenue": "No matches at this venue.",
@@ -225,6 +225,6 @@
     },
     "shortSample": "short sample",
     "divNote": "Per 90 minutes. Under {min} minutes, in grey: a single match moves them a lot, so they are context, not for comparing.",
-    "empty": "The provider gives no player figures in this competition: only the minutes."
+    "empty": "Limited coverage: only the minutes are available in this competition."
   }
 }

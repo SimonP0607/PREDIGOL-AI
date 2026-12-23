@@ -222,7 +222,6 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
               ? t("playershub.leaders.partly")
               : null,
             out.rule,
-            out.source,
           ]
             .filter(Boolean)
             .join(" ")}

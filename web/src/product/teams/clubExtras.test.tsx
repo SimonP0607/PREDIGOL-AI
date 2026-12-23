@@ -165,7 +165,7 @@ describe("the tab «Plantilla»", () => {
     expect(html).toContain("Dorsal 9");
     const row = html.slice(at("B. Restrepo"), at("Delanteros"));
     expect(row).toContain("Sancionado");
-    expect(html).toContain("Plantilla actual según el proveedor.");
+    expect(html).toContain("Plantilla actual. Las cifras son de esta temporada");
     expect(html).toContain("Ordenar por goles");
   });
 
@@ -173,7 +173,7 @@ describe("the tab «Plantilla»", () => {
     const names = squad.map((p) => ({ ...p, apps: 0, minutes: null, goals: null, assists: null }));
     const html = await page(answer(), { tab: "squad", players: names });
     expect(html).not.toContain("squad-sort-minutes");
-    expect(html).toContain("no da cifras por jugador");
+    expect(html).toContain("Cobertura limitada: no hay cifras por jugador de esta competición.");
   });
 
   test("a side whose squad the provider does not give says who has played", async () => {

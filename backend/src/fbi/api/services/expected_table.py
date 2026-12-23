@@ -9,8 +9,7 @@ only serves it:
 * **The season**: the one asked (``season``), else the competition's newest season with a finished match.
 * **Rows only when the matrix lets them**: a league whose xG the matrix grades B or better (``visible``); otherwise ``not_available``
   with the reason (``no_es_liga``, ``sin_cobertura``, ``sin_medir``) and no rows, as the module already decides.
-* **Never a forecast nor a signal of value**: ``note``, ``formula`` and ``label`` («xG de API-Football») say so. Nothing that decides,
-  prices or judges a pick reads it.
+* **Never a forecast nor a signal of value**: ``note`` and ``formula`` say so. Nothing that decides, prices or judges a pick reads it.
 
 As of now, kept 300 s per competition and season (``fbi.api.cache.shared``): its matches change only when a result lands. Reads only;
 writes nothing; 0 provider requests.

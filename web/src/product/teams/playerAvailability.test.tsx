@@ -38,7 +38,7 @@ describe("«Baja» under his name", () => {
     const html = renderToStaticMarkup(<Availability d={d} />);
     expect(html).toContain('data-state="out"');
     expect(text(html)).toContain("Baja · Golpe para el partido del");
-    expect(text(html)).toContain("Según el proveedor de datos.");
+    expect(text(html)).toContain("Según el último parte de bajas.");
     expect(text(html)).not.toContain("desde el");
   });
 });

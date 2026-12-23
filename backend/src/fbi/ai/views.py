@@ -46,7 +46,8 @@ reviewer has always read it. What happens to it is not a question of plan F6."""
 HIDDEN_MISSING: Final = frozenset({"factors"})
 """The names in a packet's ``missing`` that speak of a block the reviewer is not given (the registry could not be read)."""
 
-CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough", "table_games", "match_stakes", "calendar_notes", "table_record", "as_ended")
+CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough", "table_games", "match_stakes", "calendar_notes", "table_record", "as_ended",
+                      "table_form")
 """IA-354: the blocks of a packet that only CODE reads: no model is given them - not the pick reviewer (``review_view``), not the
 brief, which reads the rest of the packet whole (``model_view``), and the agents' package never took a block it does not name
 (``fbi.ai.package``). ``table_moves`` is the table of the match's stage after each of its results as the stakes read it
@@ -66,7 +67,8 @@ for the sentences of the calendar (``fbi.api.services.story.calendar_facts``). I
 the clubs of the third of the table its rival is in (``fbi.ai.packet.TABLE_RECORD``), for a sentence of its own paragraph
 (``fbi.api.services.story.record_facts``). IA-529: ``as_ended``, the form, the record at a ground and the runs of a side whose matches went
 to extra time, as they ended (``fbi.ai.as_ended``): what a reader is told, while every model keeps the 90 minutes its markets are
-settled on."""
+settled on. IA-534: ``table_form``, where the rivals of each side's last matches are in the table today and the figure in which it is
+alone at an end of it (``fbi.ai.table_form``), for two more sentences of its own paragraph (``fbi.api.services.story.form_facts``)."""
 
 
 def model_view(content: dict[str, Any]) -> dict[str, Any]:

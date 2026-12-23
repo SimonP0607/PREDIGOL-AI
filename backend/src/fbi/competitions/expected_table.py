@@ -4,7 +4,7 @@ A table of expected points can be read as a forecast, so it waited for the owner
 signed it on 17-dic-2026. Readers get it through ``GET /competitions/{id}/expected-table`` (``fbi.api.services.expected_table``, BE-124)
 only while ``FBI_EXPECTED_TABLE`` is on (off by default), with the formula and the sentence that it is not a forecast; no packet reads it.
 It is never a signal of value: nothing that decides, prices or judges a pick imports it, and the xG is the provider's black box
-(``LABEL``: «xG de API-Football»). The owner reads any season's table with ``python -m scripts.expected_table`` (read only), whatever
+(a reader is told what the points come from, never who supplies it: ``LABEL``, UX-401). The owner reads any season's table with ``python -m scripts.expected_table`` (read only), whatever
 the switch says. It lives in ``fbi.competitions`` since BE-124 (``fbi.stats.expected_table`` before): the readers' route imports it, and
 ``fbi.api`` importing ``fbi.stats``, which reaches ``fbi.picks``, would have grown the import cycle (``tests/unit/test_architecture.py``).
 
@@ -42,17 +42,18 @@ from psycopg.rows import dict_row
 
 SWITCH: Final = "FBI_EXPECTED_TABLE"
 VERSION: Final = "expected-table-v1"
-LABEL: Final = "xG de API-Football"
+LABEL: Final = "xG de cada partido"
+"""Names no provider: what a reader sees speaks for PrediGol (the owner's rule of 23-dic-2026, UX-401)."""
 MAX_GOALS: Final = 30
 """The scores summed: beyond ``MAX_GOALS + 3·xG`` goals the tail of a Poisson of mean xG is below 1e-12 for any xG under 10."""
 Z95: Final = 1.96
 SHOWN: Final = frozenset({"A", "B"})
 """The levels of ``coverage-levels-v1`` with which the table may appear (the card: «solo con xG de nivel B o superior»)."""
 FORMULA: Final = (
-    "Puntos esperados de un partido = 3 · P(ganar) + P(empatar), con los goles de cada equipo como Poisson de media su xG (xG de "
-    "API-Football) e independientes. Puntos esperados de un equipo = su suma en los partidos con el xG de los dos equipos. Margen del "
-    "95 %: 1,96 por la raíz de la suma de las varianzas de los puntos de cada partido bajo el mismo modelo. Es lo que dice el xG del "
-    "proveedor de los partidos ya jugados, no un pronóstico ni una señal de valor.")
+    "Puntos esperados de un partido = 3 · P(ganar) + P(empatar), con los goles de cada equipo como Poisson de media su xG e "
+    "independientes. Puntos esperados de un equipo = su suma en los partidos con el xG de los dos equipos. Margen del 95 %: 1,96 por "
+    "la raíz de la suma de las varianzas de los puntos de cada partido bajo el mismo modelo. Es lo que dice el xG de los partidos ya "
+    "jugados, no un pronóstico ni una señal de valor.")
 TABLES: Final = ("core.fixtures", "core.fixture_results", "core.fixture_team_stats", "analytics.coverage_cells")
 
 

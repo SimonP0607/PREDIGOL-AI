@@ -3,9 +3,9 @@
     "matches": "His matches",
     "started": "started · {minutes}′",
     "cameOn": "came off the bench · {minutes}′",
-    "rating": "Provider's rating",
+    "rating": "Match rating",
     "ratingHint": "From 1 to 10, published when the match ends",
-    "matchSource": "Figures from the data provider. During the match they update with each event.",
+    "matchSource": "During the match the figures update with each event.",
     "position": {
       "goalkeeper": "Goalkeeper",
       "defender": "Defender",
@@ -193,17 +193,17 @@
     "forMatch": "for the match on {date}",
     "since": "since {date}",
     "until": "expected back on {date}",
-    "source": "According to the data provider.",
+    "source": "From the latest absence report.",
     "history": "Injuries and absences",
-    "historyNone": "The provider has no injuries or absences on record for this player.",
+    "historyNone": "There are no injuries or absences on record for this player.",
     "range": "{from} – {to}",
     "more": "See all {n}",
     "noEnd": "{date} · no end date",
-    "openNote": "No end date does not mean he is still out: the provider leaves many past injuries open."
+    "openNote": "No end date does not mean he is still out: the return from many past injuries is not on record."
   },
   "nextMatch": {
-    "notListed": "Not on the provider's injury report",
-    "listed": "The provider's injury report",
+    "notListed": "Not on the absence report",
+    "listed": "Absence report",
     "since": "listed {ago}",
     "starts": "Started {starts} of his last {played} matches.",
     "state": {

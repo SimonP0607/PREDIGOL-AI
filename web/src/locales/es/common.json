@@ -98,27 +98,27 @@
   "updateLater": "Luego",
   "resultWait": {
     "short": {
-      "provider_pending": "Pendiente del proveedor",
-      "provider_silent": "Sin noticias del proveedor",
+      "provider_pending": "Pendiente de confirmar",
+      "provider_silent": "Sin noticias del partido",
       "jobs_stalled": "Tarea de resultados detenida",
-      "provider_conflict": "Datos contradictorios del proveedor",
+      "provider_conflict": "Datos contradictorios",
       "result_missing": "Finalizado sin marcador guardado"
     },
     "long": {
-      "provider_pending": "El proveedor sigue informando «{status}» (última lectura {when}). No es un fallo nuestro: volvemos a preguntar hasta que lo cierre.",
-      "provider_silent": "El proveedor no ha dicho nada de este partido desde antes de que debiera terminar. Volvemos a preguntar, primero por los más atrasados.",
+      "provider_pending": "El partido sigue figurando como «{status}» (última lectura {when}). No es un fallo nuestro: volvemos a preguntar hasta que se cierre.",
+      "provider_silent": "No hay noticias de este partido desde antes de que debiera terminar. Volvemos a preguntar, primero por los más atrasados.",
       "jobs_stalled": "Nuestras tareas de resultados no están corriendo: el fallo es nuestro. Revisar Sistema.",
-      "provider_conflict": "El proveedor lo da por terminado pero con el saque todavía por delante. No se toma como resultado hasta que lo aclare.",
-      "result_missing": "El proveedor lo da por terminado y no tenemos el marcador guardado: revisión interna."
+      "provider_conflict": "Figura como terminado, pero con el saque todavía por delante. No se toma como resultado hasta que se aclare.",
+      "result_missing": "Figura como terminado y no tenemos el marcador guardado: revisión interna."
     }
   },
   "sectionCode": {
     "not_started": "El partido aún no ha empezado: este dato no existe antes del saque.",
-    "no_detail_yet": "El proveedor todavía no ha enviado el detalle de este partido.",
+    "no_detail_yet": "Cobertura limitada: el detalle de este partido no está disponible por ahora.",
     "no_events": "No hay eventos registrados.",
     "lineups_usually_60m": "Las alineaciones suelen publicarse alrededor de una hora antes del inicio.",
-    "lineups_not_published": "El proveedor todavía no ha publicado las alineaciones.",
-    "lineups_none": "El proveedor no publicó alineaciones para este partido.",
+    "lineups_not_published": "Las alineaciones todavía no se han publicado.",
+    "lineups_none": "Cobertura limitada: no hay alineaciones de este partido.",
     "no_absences_report": "No hay reporte de bajas para este partido (no significa que no falte nadie).",
     "no_table": "No hay tabla de posiciones para esta competición.",
     "no_form": "Ningún equipo tiene partidos terminados antes de este.",
@@ -128,7 +128,9 @@
     "no_market_data": "Todavía no hay cuotas capturadas para este partido.",
     "no_v2_passes": "Ningún pase de la ventana ejecutó la investigación v2 junto a v1: todavía no hay nada que comparar.",
     "comparison_failed": "No se pudo calcular la comparación entre v1 y v2. El resto de la página sigue siendo válido.",
-    "gate_failed": "No se pudo evaluar la puerta de la investigación v2. El resto de la página sigue siendo válido."
+    "gate_failed": "No se pudo evaluar la puerta de la investigación v2. El resto de la página sigue siendo válido.",
+    "none_on_record": "No hay datos registrados.",
+    "not_read_yet": "Todavía no se ha leído; se pide solo."
   },
   "pager": {
     "label": "Páginas",
