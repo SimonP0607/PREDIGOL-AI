@@ -111,7 +111,7 @@
     "timeTbd": "Hora por confirmar",
     "startsIn": "Empieza {when}",
     "afterPenalties": "Final · penaltis",
-    "afterExtraTime": "Final · tiempo extra",
+    "afterExtraTime": "Final · prórroga",
     "penalties": "Penaltis {score}",
     "halfTime": "Descanso {score}",
     "scorers": "Goles de {team}",
@@ -133,11 +133,13 @@
     "global": "Global {score}",
     "advances": "Pasa {team}",
     "champion": "Campeón: {team}",
+    "goesUp": "Asciende: {team}",
+    "staysUp": "Se salva: {team}",
     "decides": "Decide {what}",
     "decided": "Decidía {what}",
     "theTitle": "el título",
     "by": {
-      "extraTime": "tras tiempo extra",
+      "extraTime": "tras la prórroga",
       "penalties": "en penaltis",
       "aggregate": "por el global",
       "awayGoals": "por gol de visitante",
@@ -349,7 +351,7 @@
     "ownGoalShort": "(autogol)",
     "divider": {
       "ht": "Descanso",
-      "et": "Tiempo extra",
+      "et": "Prórroga",
       "pens": "Tanda de penaltis",
       "ft": "Final"
     },
@@ -894,7 +896,7 @@
       "no_build_yet": "PrediGol todavía no armó el postpartido de este partido."
     },
     "tag": {
-      "extraTime": "Se resolvió en tiempo extra",
+      "extraTime": "Se resolvió en la prórroga",
       "penalties": "Se resolvió en penaltis",
       "comeback": "Remontada de {team}",
       "levelled": "{team} rescató el empate",
@@ -964,7 +966,7 @@
       "no_result": "No tenemos confirmado el resultado de este partido.",
       "events_do_not_give_the_score": "Los goles registrados no suman el resultado.",
       "events_ht_differ": "Los goles del primer tiempo según los eventos no coinciden con el marcador del descanso.",
-      "events_et_differ": "Los goles del tiempo extra según los eventos no coinciden con el resultado.",
+      "events_et_differ": "Los goles de la prórroga según los eventos no coinciden con el resultado.",
       "events_pen_differ": "Los penaltis de la tanda según los eventos no coinciden con el resultado.",
       "cards_differ_from_the_statistics": "Las tarjetas de los eventos no coinciden con las de las estadísticas.",
       "sheets_crossed": "Las alineaciones de los dos equipos estaban cruzadas, así que no mostramos las formaciones.",

@@ -185,7 +185,7 @@ export function reachedHalfTime(phase: Phase, status: string | null): boolean {
 /**
  * Was extra time played, as far as the match itself says so (UX-398): it ended after it, it is being played, or the score has a goal
  * of it. A shoot-out alone does not say it: some cups go to it straight from the 90 minutes, and the provider fills a 0-0 for an
- * extra time that was never played. The list of events then says «Tiempo extra» only where an event of the match is past the
+ * extra time that was never played. The list of events then says «Prórroga» only where an event of the match is past the
  * 90th minute (`timeline`).
  */
 export function playedExtraTime(
@@ -574,7 +574,7 @@ export type TimelineItem =
  *
  * The shoot-out is told apart (UX-398): after the match's own events, a mark that opens it - with its result, the official one when
  * the score has it and the count of its kicks while it is being taken - and then each kick, with who took it and the count after
- * it. Its kicks open no extra time: «Tiempo extra» is said by an event of the match played after the 90th minute, or by whoever
+ * it. Its kicks open no extra time: «Prórroga» is said by an event of the match played after the 90th minute, or by whoever
  * calls (`reachedExtraTime`, from `playedExtraTime`).
  */
 export function timeline(

@@ -133,6 +133,8 @@
     "global": "Aggregate {score}",
     "advances": "{team} go through",
     "champion": "Champions: {team}",
+    "goesUp": "Promoted: {team}",
+    "staysUp": "Stay up: {team}",
     "decides": "Decides {what}",
     "decided": "Decided {what}",
     "theTitle": "the title",

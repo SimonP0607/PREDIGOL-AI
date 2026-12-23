@@ -9,9 +9,10 @@
  *
  * UX-397 (the owner's yes of 23-dec-2026): in a final its winner is the champion («Campeón: Once Caldas · en penaltis»), never one who
  * «pasa»; and under the round goes what the tie decides, when the competition's rules say it (`round_name`, IA-504 and IA-519).
+ * UX-403: where nothing comes after the tie (`last`, IA-526), a play-off names who goes up, and a play-out who stays up.
  */
 import { t } from "@/lib/i18n";
-import type { MatchSummary, RoundDecides } from "@/lib/api/v1/types";
+import type { MatchSummary, RoundName } from "@/lib/api/v1/types";
 import type { MatchTie, TieDecidedBy } from "@/lib/api/v1/types_center";
 import { roundDecides } from "@/product/shared/rounds";
 import { notPlayed, type Goals, type Phase } from "./model";
@@ -21,7 +22,7 @@ export interface TieView {
   place: string | null;
   /** "Ida 0–1" before the match, "Global 1–2" while it is played and once it is over. */
   score: string | null;
-  /** Who went through - the champion, in a final -, only for a match that is over and a tie that is decided. */
+  /** What its winner gets - the title, the division above, his own, the next round -, only for a match that is over and a tie decided. */
   outcome: string | null;
 }
 
@@ -82,22 +83,33 @@ function howOf(decidedBy: TieDecidedBy): string | null {
   }
 }
 
+/** What winning the tie gives: the title; the division above or staying in one's own, only where nothing comes after it; else the next round. */
+function prizeOf(
+  round: RoundName | null | undefined,
+): "champion" | "goesUp" | "staysUp" | "advances" {
+  if (round?.decides === "title") return "champion";
+  if (round?.last && round.decides === "promotion") return "goesUp";
+  if (round?.last && round.decides === "stay_up") return "staysUp";
+  return "advances";
+}
+
 function outcomeOf(
   tie: MatchTie,
   phase: Phase,
   names: { home: string; away: string },
-  stake: RoundDecides | null,
+  round: RoundName | null | undefined,
 ): string | null {
   if (phase !== "finished" || !tie.outcome) return null;
-  const champion = stake === "title";
-  // A single match says who won by its own score and its penalties line; the tie matters where it takes several matches. A final
-  // names its champion either way.
-  if (tie.format === "single" && !champion) return null;
-  // `contradicted`: what came after disagrees with the winner on the pitch (an administrative decision). Nobody is called champion on it.
-  if (champion && tie.outcome.contradicted) return null;
-  const team = names[tie.outcome.winner];
+  const prize = prizeOf(round);
+  if (prize === "advances") {
+    // A single match says who won by its own score and its penalties line; the tie matters where it takes several matches.
+    if (tie.format === "single") return null;
+  } else if (tie.outcome.contradicted) {
+    // What came after disagrees with the winner on the pitch (an administrative decision): nobody is given a prize on it.
+    return null;
+  }
   const how = howOf(tie.outcome.decided_by);
-  const said = t(champion ? "match.tie.champion" : "match.tie.advances", { team });
+  const said = t(`match.tie.${prize}`, { team: names[tie.outcome.winner] });
   return how ? `${said} · ${how}` : said;
 }
 
@@ -126,14 +138,14 @@ export function tieView(
   phase: Phase,
   live: Goals | null,
   names: { home: string; away: string },
-  /** What the tie is for (`round_name.decides`): a final names its champion. */
-  stake: RoundDecides | null = null,
+  /** What the tie is for (`round_name`): a final names its champion, the last tie of a play-off who goes up or stays up. */
+  round: RoundName | null | undefined = null,
 ): TieView | null {
   if (!tie) return null;
   const view: TieView = {
     place: placeOf(tie),
     score: scoreOf(tie, phase, live),
-    outcome: outcomeOf(tie, phase, names, stake),
+    outcome: outcomeOf(tie, phase, names, round),
   };
   return view.place || view.score || view.outcome ? view : null;
 }
