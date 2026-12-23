@@ -254,6 +254,21 @@ def stage_called(league: int | None, season: int | None, label: str | None, *, l
     return None if found is None or found[1].stage_called is None else (file or words_file()).stages.get(found[1].stage_called)
 
 
+def league_itself(league: int | None, season: int | None, label: str | None, *, on: date | None = None,
+                  library: rl.Library | None = None) -> bool:
+    """IA-515: whether a match day belongs to the competition itself: by the season's rulebook, the file has one tournament, the label is of a
+    league phase of it and that phase's first place is the champion (``Tournament.titled_by``) - whatever play-offs for promotion or against
+    relegation come after it. The Premier League's «Regular Season» is the league; the Liga MX's, the MLS's or Colombia's is a phase before the
+    one that gives the title. False when the rules do not say (a season without a rulebook, a label they do not have)."""
+    if league is None or season is None or not label or not label.strip():
+        return False
+    answer = (library or rl.library()).rules_for(int(league), int(season), on=on)
+    if not isinstance(answer, rl.Coded) or len(answer.rules.tournaments) != 1:
+        return False
+    found = answer.rules.phase_of_round(label.strip())
+    return found is not None and found[1].format == "league" and found[0].titled_by == found[1].key
+
+
 def told(league: int | None, season: int | None, label: str | None, *, kind: str | None = None, on: date | None = None,
          library: rl.Library | None = None, file: RoundWordsFile | None = None) -> RoundTold | None:
     """What is told of the round of a match: ``None`` when its label says it. ``league`` and ``season`` are the provider's; ``kind`` is the
@@ -294,4 +309,4 @@ def told(league: int | None, season: int | None, label: str | None, *, kind: str
 
 
 __all__ = ["VERSION", "WORDS_FILE", "CompetitionWords", "Division", "NamedTie", "Prize", "RoundTold", "RoundWordsFile", "Stage", "Words", "is_tie", "keys",
-           "read", "stage_called", "told", "words_file"]
+           "league_itself", "read", "stage_called", "told", "words_file"]
