@@ -134,7 +134,8 @@ KEPT_FROM_READERS: Final = Missing(missing_reason="pendiente_derechos")
 
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_short, f.status_group, f.round, f.venue_name,
-       f.home_team_id, th.name AS home_name, f.away_team_id, ta.name AS away_name,
+       f.home_team_id, th.name AS home_name, th.provider_team_id AS home_pid,
+       f.away_team_id, ta.name AS away_name, ta.provider_team_id AS away_pid,
        c.id AS competition_id, c.name AS competition, c.country
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
