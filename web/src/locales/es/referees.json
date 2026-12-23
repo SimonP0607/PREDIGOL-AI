@@ -1,6 +1,6 @@
 {
   "title": "Árbitros",
-  "description": "Los árbitros como personas: las reglas ubican cada escritura que usó el proveedor; lo que dudan espera aquí una decisión.",
+  "description": "Los árbitros como personas: las reglas ubican cada escritura de su nombre; lo que dudan espera aquí una decisión.",
   "tabs": {
     "people": "Personas",
     "queue": "Dudas"
@@ -76,7 +76,7 @@
     "force": "Unir de todos modos",
     "undo": "Deshacer",
     "pending": "Guardando…",
-    "conflict": "Tienen partidos al mismo tiempo, así que pueden ser dos personas. Une solo si los datos del proveedor están mal.",
+    "conflict": "Tienen partidos al mismo tiempo, así que pueden ser dos personas. Une solo si los datos están mal.",
     "names": {
       "merge": "Unión",
       "undo": "Deshacer",
@@ -99,7 +99,7 @@
     },
     "aliases": {
       "title": "Escrituras",
-      "subtitle": "Cada texto que el proveedor escribió para él. Marca los que son de otra persona para separarlos.",
+      "subtitle": "Cada forma en que aparece escrito su nombre. Marca las que son de otra persona para separarlas.",
       "headers": {
         "display": "Escritura",
         "basis": "Por qué es suya",

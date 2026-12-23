@@ -46,7 +46,7 @@
     "detail": {
       "title": "Detalles",
       "select": "Seleccionar una competición para ver sus temporadas y equipos.",
-      "providerLeague": "liga del proveedor {id}",
+      "providerLeague": "ID externo {id}",
       "tracked": "Seguida",
       "currentSeason": "Temporada actual",
       "noCurrentSeason": "Ninguna temporada está marcada como actual.",
@@ -126,7 +126,7 @@
     "detail": {
       "title": "Equipo",
       "select": "Seleccionar un equipo para ver su historial y sus partidos.",
-      "providerTeam": "equipo del proveedor {id}",
+      "providerTeam": "ID externo {id}",
       "record": {
         "played": "Jugados",
         "won": "Ganados",
@@ -191,7 +191,7 @@
         "position": "Posición",
         "height": "Estatura",
         "weight": "Peso",
-        "providerId": "ID del proveedor",
+        "providerId": "ID externo",
         "club": "Club",
         "clubFromSquad": "{team} (plantilla)",
         "clubFromApps": "{team} (último partido con el club)",
@@ -283,26 +283,26 @@
     "asked": "consultado {at}",
     "open": "sin fecha de fin",
     "transfers": {
-      "title": "Traspasos (proveedor)"
+      "title": "Traspasos"
     },
     "sidelined": {
-      "title": "Periodos de baja (proveedor)",
+      "title": "Periodos de baja",
       "out": "Baja"
     },
     "trophies": {
-      "title": "Títulos (proveedor)"
+      "title": "Títulos"
     },
     "leaders": {
       "title": "Líderes de la temporada",
-      "description": "Contados en los partidos de la temporada; los partidos jugados y la valoración son los del proveedor.",
+      "description": "Contados en los partidos de la temporada; los partidos jugados y la valoración vienen del registro de la temporada.",
       "topscorers": "Goleadores",
       "topassists": "Asistencias",
       "topyellowcards": "Amarillas",
       "topredcards": "Rojas",
-      "ratingTitle": "Valoración del proveedor (métrica propia)",
-      "unrated_one": "El proveedor jugó {count} partido de esta temporada sin valorarlo (valoración 0) y lo promedia como 0",
-      "unrated_other": "El proveedor jugó {count} partidos de esta temporada sin valorarlo (valoración 0) y los promedia como 0",
-      "unratedNote": "* La valoración de temporada del proveedor cuenta como 0 los partidos que no valoró; en las páginas de PrediGol un 0 no es una valoración.",
+      "ratingTitle": "Valoración de la temporada, de 1 a 10",
+      "unrated_one": "{count} partido de esta temporada no tiene valoración y cuenta como 0 en la media",
+      "unrated_other": "{count} partidos de esta temporada no tienen valoración y cuentan como 0 en la media",
+      "unratedNote": "* La valoración de la temporada cuenta como 0 los partidos sin valorar; en las páginas de PrediGol un 0 no es una valoración.",
       "figure": {
         "topscorers": "Goles",
         "topassists": "Asist.",
@@ -312,23 +312,23 @@
     },
     "rounds": {
       "title": "Calendario de jornadas",
-      "description": "Todas las jornadas de la temporada con sus fechas (proveedor).",
-      "current": "Jornada actual según el proveedor: {rounds}"
+      "description": "Todas las jornadas de la temporada con sus fechas.",
+      "current": "Jornada actual: {rounds}"
     },
     "providerSeasons": {
-      "title": "Estadísticas de temporada (proveedor)",
-      "description": "El agregado de API-Football por equipo y competición, tal como lo envía; su valoración es la métrica propia del proveedor. La tabla de arriba es la de PrediGol, calculada partido a partido: pueden diferir.",
+      "title": "Estadísticas de temporada (agregado)",
+      "description": "El agregado por equipo y competición. La tabla de arriba la calcula PrediGol partido a partido: pueden diferir.",
       "headers": {
         "lineups": "Titular"
       }
     },
     "career": {
-      "title": "Trayectoria (proveedor)",
+      "title": "Trayectoria",
       "national": "selección",
       "club": "club",
       "seasons_one": "{count} temporada",
       "seasons_other": "{count} temporadas",
-      "noSeasons": "temporadas no indicadas por el proveedor"
+      "noSeasons": "temporadas no disponibles"
     }
   }
 }

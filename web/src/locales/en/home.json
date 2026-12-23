@@ -112,7 +112,7 @@
   "players": {
     "title": "Your players",
     "subtitle": "What his team's next match says: line-up, absences or nothing yet",
-    "note": "The line-up comes out shortly before the match; absences are our data provider's report.",
+    "note": "The line-up comes out shortly before the match; absences are those of the latest report.",
     "next": "{home} – {away} · {when}",
     "state": {
       "starter": "Starter",

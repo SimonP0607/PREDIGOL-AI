@@ -474,7 +474,6 @@ function TeamView({
               <TH>{t("analytics.teams.shots.match")}</TH>
               <TH align="right">{t("analytics.teams.shots.shots")}</TH>
               <TH align="right">{t("analytics.teams.shots.onTarget")}</TH>
-              <TH>{t("analytics.teams.shots.source")}</TH>
             </THead>
             <tbody>
               {last.map((p) => (
@@ -491,9 +490,6 @@ function TeamView({
                     <Numeric>
                       {p.shots_on_target_for ?? "—"} – {p.shots_on_target_against ?? "—"}
                     </Numeric>
-                  </TD>
-                  <TD>
-                    <span className="text-caption text-muted-foreground">{p.source}</span>
                   </TD>
                 </TRow>
               ))}
@@ -633,7 +629,11 @@ function MarketTab() {
                 }))}
             />
           </ChartContainer>
-          <Panel title={t("analytics.market.buckets.title")} subtitle={m.source} bodyClassName="">
+          <Panel
+            title={t("analytics.market.buckets.title")}
+            subtitle={t("analytics.market.buckets.subtitle")}
+            bodyClassName=""
+          >
             <TableShell>
               <THead>
                 <TH>{t("analytics.market.buckets.bucket")}</TH>

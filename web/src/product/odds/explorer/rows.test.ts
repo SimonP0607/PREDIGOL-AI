@@ -37,13 +37,13 @@ const ids = (list: readonly OddsBoardRow[]) => list.map((r) => r.fixture_id);
 const none = { ...NO_FILTERS };
 
 describe("freshness", () => {
-  test("a current row reads its own age; its hint says when it was captured and when the provider changed it", () => {
+  test("a current row reads its own age; its hint says when it was captured and when it changed", () => {
     const row = rows[0]!;
     const f = rowFreshness(row, FAKE_NOW);
     expect(f.stale).toBe(false);
     expect(f.text).toBe(formatRelative(row.captured_at, FAKE_NOW));
     expect(f.text).toBe("hace 2 h");
-    expect(f.title).toBe("Capturado a las 10:00 · el proveedor lo cambió a las 09:30");
+    expect(f.title).toBe("Capturado a las 10:00 · cambió a las 09:30");
   });
 
   test("a stale row: «Antiguo», and why", () => {

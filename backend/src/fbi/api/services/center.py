@@ -102,6 +102,19 @@ def _sec[T](items: list[T], empty: str, *, status: DataStatus = DataStatus.EMPTY
     return section(items) if items else section(items, status=status, reason=empty, code=code)
 
 
+NONE_ON_RECORD: Final = "none_on_record"
+NOT_READ_YET: Final = "not_read_yet"
+"""Why a list of a person or a season is empty, for the page to say in its own words (``common.sectionCode``): it was read and has nothing, or
+it was not read yet. No reason names who supplies the list (the owner's rule of 23-dic-2026, UX-401 and UX-402)."""
+
+
+def _listed[T](items: list[T], read: bool, one: str, many: str) -> Section[list[T]]:
+    """A person's list: with nothing in it, whether that is what was read or nobody has read it yet."""
+    if read:
+        return _sec(items, f"No {one} is recorded for this player.", code=NONE_ON_RECORD)
+    return _sec(items, f"This player's {many} have not been read yet.", code=NOT_READ_YET)
+
+
 LINEUPS_EARLY = timedelta(minutes=60)
 """Line-ups are usually published about an hour before kick-off; closer than that, saying "an hour before" is
 wrong - the provider simply has not published them yet (REVIEW 11 Oct 2026, point 7)."""
@@ -110,10 +123,10 @@ wrong - the provider simply has not published them yet (REVIEW 11 Oct 2026, poin
 def lineups_reason(kickoff_at: datetime, status_group: str, at: datetime) -> tuple[str, str]:
     """(reason, code) for a match with no line-up stored, by how close the kick-off is."""
     if status_group in ("live", "finished"):
-        return ("No line-up was published by the provider for this match.", "lineups_none")
+        return ("No line-up was published for this match.", "lineups_none")
     if kickoff_at - at > LINEUPS_EARLY:
         return ("Line-ups are usually published about an hour before kick-off.", "lineups_usually_60m")
-    return ("The provider has not published the line-ups yet.", "lineups_not_published")
+    return ("The line-ups have not been published yet.", "lineups_not_published")
 
 
 def _score(fx: Row, states: list[LiveState]) -> tuple[int, int] | None:
@@ -219,8 +232,8 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         h2h=_sec(h2h, "No previous meeting with a result is stored.", code="no_h2h"),
         live_states=_sec(states, "No in-play state was captured for this match." if played else not_yet,
                          code="no_live_states" if played else pre),
-        live_odds=_sec(quotes, "In-play prices are shown only while the match is being played, and the provider "
-                               "prices only some matches in play. They are not kept after the match."
+        live_odds=_sec(quotes, "In-play prices are shown only while the match is being played, and only some "
+                               "matches have them. They are not kept after the match."
                        if played else not_yet, code="live_odds_not_kept" if played else pre),
         live_movement=_sec(moves, "No in-play price has moved in this match's current book. Movement is shown "
                                   "while the match is played and not kept afterwards." if played else not_yet,
@@ -314,9 +327,8 @@ def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list
     if found is None:
         if not fetch_value(conn, repo.SEASON_HAS_TABLE, {"cs": cs}):
             return [], "No league table is stored for this competition-season (cups often have none).", []
-        return [], (f"No stored table ranks this match's stage ({stage or 'no round label'}): the provider tables "
-                    "each phase and group apart, and none of them covers this round. A table of another phase is "
-                    "never shown in its place."), []
+        return [], (f"No stored table ranks this match's stage ({stage or 'no round label'}): each phase and group has its "
+                    "own, and none of them covers this round. A table of another phase is never shown in its place."), []
     # IA-495: the places of the regulation where the provider's order of level clubs is known not to be the official one
     places = standing_order.places(conn, cs, found.snapshot_at, league=fx.get("provider_league_id"), season=fx.get("season"))
     rows = {(int(r["team_id"]), str(r["group_key"])): r for r in standing_order.apply(
@@ -614,17 +626,12 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
         seasons=_sec(seasons, "No match of this player is stored with his statistics or his side's line-up."),
         matches=_sec(matches, "No match of this player is stored with his statistics or his side's line-up."),
         absences=_sec(absences, "No injury or suspension is recorded for this player."),
-        transfers=_sec(transfers, "No transfer is recorded for this player." if "transfers" in provenance
-                       else "The provider's transfers have not been read for this player yet."),
-        sidelined=_sec(sidelined, "The provider lists no period out for this player." if "sidelined" in provenance
-                       else "The provider's sidelined list has not been read for this player yet."),
-        trophies=_sec(trophies, "The provider lists no trophy for this player." if "trophies" in provenance
-                      else "The provider's trophies have not been read for this player yet."),
-        provider_seasons=_sec(provider_seasons, "The provider's season statistics list no entry for this player "
-                                                "(they are read weekly for the current seasons of tracked "
-                                                "competitions)."),
-        career=_sec(career, "The provider lists no team for this player." if "career" in provenance
-                    else "The provider's list of this player's teams has not been read yet."),
+        transfers=_listed(transfers, "transfers" in provenance, "transfer", "transfers"),
+        sidelined=_listed(sidelined, "sidelined" in provenance, "period out", "periods out"),
+        trophies=_listed(trophies, "trophies" in provenance, "trophy", "trophies"),
+        provider_seasons=_sec(provider_seasons, "No season aggregate is recorded for this player (they are read weekly for the current "
+                                                "seasons of tracked competitions).", code=NONE_ON_RECORD),
+        career=_listed(career, "career" in provenance, "team", "teams"),
         club_history=_sec(spells, "No club streak is built for this player yet (the history is rebuilt every few hours from squad "
                                   "sheets, statistics and transfers)."),
         national_caps=_sec(caps, "No match of a senior national team carries this player in its squad sheet."),
@@ -724,7 +731,7 @@ def competition_reference(conn: Conn, competition_id: int, *, season: int | None
     return ok(CompetitionReference(
         competition_id=competition_id, season=int(chosen["season"]),
         leaders=_sec(lists, "The matches of this season do not record who scored, assisted or was booked in full, so it has no list."),
-        rounds=_sec(rounds, "The provider's round calendar has not been read for this season yet."),
+        rounds=_sec(rounds, "The round calendar has not been read for this season yet.", code=NOT_READ_YET),
         rounds_provenance=provenance, current_rounds=current))
 
 
@@ -737,7 +744,7 @@ def provider_prediction(conn: Conn, fixture_id: int) -> Envelope[ProviderPredict
     checks = int(fetch_value(conn, repo.PREDICTION_CHECKS, {"pf": str(fx["provider_fixture_id"])}) or 0)
     view = ProviderPredictionView(fixture_id=fixture_id, history=history, checks=checks)
     if not history:
-        return unavailable(view, "The provider's prediction has not been read for this match "
+        return unavailable(view, "The external forecast has not been read for this match "
                                  + ("(asked, nothing returned)." if checks else "yet (it is asked 48 h, 24 h and 3 h "
                                                                                  "before kick-off)."),
                            status=DataStatus.EMPTY)

@@ -237,9 +237,7 @@ describe("the leaders, each as its source gives it", () => {
     );
     expect(page).not.toContain("Por 90 minutos");
     expect(page).not.toContain("estadísticas por jugador");
-    expect(page).toContain(
-      "Lo que esta liga no da. A 12 goles el proveedor de datos no les pone autor.</p>",
-    );
+    expect(page).toContain("Lo que esta liga no da. 12 goles no tienen autor registrado.</p>");
   });
 
   test("a season without the statistics of every match says of how many, and a man without a page has no way to one", async () => {
@@ -270,7 +268,7 @@ describe("the leaders, each as its source gives it", () => {
       />,
     );
     expect(markup).toContain("Temporada 2026 · 199 de 242 partidos con estadísticas por jugador");
-    expect(markup).toContain("A 1 gol el proveedor de datos no le pone autor.");
+    expect(markup).toContain("1 gol no tiene autor registrado.");
     expect(markup).toContain("Sin Ficha");
     expect(markup).not.toContain("/players/");
     expect(markup).not.toContain(" min<");

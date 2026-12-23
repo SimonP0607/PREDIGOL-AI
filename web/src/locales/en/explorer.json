@@ -220,7 +220,7 @@
   "fresh": {
     "stale": "Old · {age}",
     "captured": "Captured at {time}",
-    "provider": "the provider changed it at {time}",
+    "provider": "changed at {time}",
     "staleHelp": "a scheduled capture was missed: it may not be the price now"
   },
   "parlay": {

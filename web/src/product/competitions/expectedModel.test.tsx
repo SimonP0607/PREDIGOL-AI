@@ -14,7 +14,7 @@ import { expectedToShow, oneDecimal, outsideMargin, signedDecimal } from "./expe
 afterAll(() => setLocale("es"));
 
 const NOTE =
-  "Es lo que dice el xG del proveedor de los partidos ya jugados, no un pronóstico ni una señal de valor.";
+  "Es lo que dice el xG de los partidos ya jugados, no un pronóstico ni una señal de valor.";
 const FORMULA = "Puntos esperados de un partido = 3 · P(ganar) + P(empatar).";
 
 function row(id: number, name: string, xpts: number, margin: number, points: number): ExpectedRow {
@@ -36,7 +36,7 @@ function row(id: number, name: string, xpts: number, margin: number, points: num
 function table(over: Partial<ExpectedTableOut> = {}): ExpectedTableOut {
   return {
     version: "expected-table-v1",
-    label: "xG de API-Football",
+    label: "xG de cada partido",
     formula: FORMULA,
     note: NOTE,
     competition_id: 39,
@@ -90,7 +90,7 @@ describe("UX-333: the table", () => {
   test("label, rows in the API's order, a difference outside the margin in bold, the note and the formula", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<ExpectedTableView data={table()} />);
-    expect(out).toContain("xG de API-Football");
+    expect(out).toContain("xG de cada partido");
     expect(out).toContain(
       "Los puntos que daría el xG de los partidos ya jugados, junto a los que sumó cada equipo, de más a menos xPts.",
     );

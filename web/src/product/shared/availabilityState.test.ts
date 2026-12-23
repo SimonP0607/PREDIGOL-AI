@@ -227,7 +227,8 @@ describe("a label inside a sentence (UX-323)", () => {
   });
 
   test("an acronym, a figure or an initial keeps its case", () => {
-    expect(inSentence("xG del proveedor")).toBe("xG del proveedor");
+    expect(inSentence("xG de cada partido")).toBe("xG de cada partido");
+    expect(inSentence("xG")).toBe("xG");
     expect(inSentence("BTTS")).toBe("BTTS");
     expect(inSentence("1X2")).toBe("1X2");
     expect(inSentence("D. Carvajal")).toBe("D. Carvajal");

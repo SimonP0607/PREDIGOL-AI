@@ -570,7 +570,7 @@ describe("what a decision did not know", () => {
     expect(norm(text(table))).toContain("Qué le falta saber");
     expect(table).toContain("no cambia la decisión");
     const r = said(research());
-    expect(r).toContain("falta Las alineaciones confirmadas lo trae el proveedor");
+    expect(r).toContain("falta Las alineaciones confirmadas viene con los datos del partido");
     expect(r).toContain("falta El contexto de fuera (bajas y previa) una búsqueda");
     const lacking = [
       ...block(cell(research()), "families-research").matchAll(/<li\b[^>]*>.*?<\/li>/gs),
@@ -601,7 +601,9 @@ describe("what a decision did not know", () => {
     const html = block(cell(r), "families-research");
     const t = norm(text(html));
     expect(t).toContain("conocido Las alineaciones confirmadas");
-    expect(t).not.toContain("conocido Las alineaciones confirmadas lo trae el proveedor");
+    expect(t).not.toContain(
+      "conocido Las alineaciones confirmadas viene con los datos del partido",
+    );
     expect(t).toContain("en parte El contexto de fuera (bajas y previa) una búsqueda");
     expect(html).toContain(`title="desde ${bogotaDateTime(since)}"`);
     const [known, partial] = [...html.matchAll(/<li\b[^>]*>.*?<\/li>/gs)].map((m) => m[0]);
@@ -632,7 +634,7 @@ describe("what a decision did not know", () => {
     expect(r).not.toContain("No se sirve");
   });
 
-  test("what only the provider can bring costs no search and is not something the server declines to serve", () => {
+  test("what comes with the match costs no search and is not something the server declines to serve", () => {
     const r = said(
       research({
         needs: [
@@ -644,8 +646,8 @@ describe("what a decision did not know", () => {
         unserved: null,
       }),
     );
-    expect(r).toContain("falta El árbitro designado lo trae el proveedor");
-    expect(r).toContain("Sin búsquedas: solo lo trae el proveedor");
+    expect(r).toContain("falta El árbitro designado viene con los datos del partido");
+    expect(r).toContain("Sin búsquedas: viene con los datos del partido");
     expect(r).not.toContain("No se sirve");
     expect(r).not.toContain("si se sirviera");
   });
@@ -705,7 +707,7 @@ describe("what a decision did not know", () => {
     const t = norm(text(html));
     expect(t).toContain("What it did not know");
     const r = norm(text(block(html, "families-research")));
-    expect(r).toContain("missing The confirmed line-ups the provider brings it");
+    expect(r).toContain("missing The confirmed line-ups it comes with the match's data");
     expect(r).toContain("missing The outside context (absences and preview) a search");
     expect(r).toContain("3 searches if it were served");
     expect(r).toContain("Not served: the families are in shadow");
@@ -809,7 +811,7 @@ describe("in English", () => {
     expect(corners).toContain("Corners of the match");
     const cards = norm(text(block(html, "families-card-CARDS")));
     expect(cards).toContain("Every card shown counts one");
-    expect(cards).toContain("The provider does not state the convention");
+    expect(cards).toContain("The convention of the houses behind 'Cards Over/Under' is not known");
     const [won, lost] = rows(block(html, "families-items"));
     const first = norm(won?.text ?? "");
     expect(first).toContain("Corners · over/under");

@@ -27,13 +27,11 @@
     "leaders": "los líderes"
   },
   "table": {
-    "title": "Tabla del proveedor",
+    "title": "Tabla",
     "none": "Esta competición no tiene tabla guardada (las copas y los amistosos no suelen tenerla).",
     "stage": "Fase de la temporada",
     "other": "Otras tablas",
-    "source": "Fuente: la tabla que entrega el proveedor de datos, por fase.",
-    "computedTitle": "Tabla",
-    "computed": "Calculada por PrediGol con los resultados y el reglamento de la competición: el proveedor de datos no da esta tabla.",
+    "computed": "Calculada por PrediGol con los resultados y el reglamento de la competición.",
     "groups_one": "Un grupo",
     "groups_other": "{count} grupos: cada equipo juega contra los de su grupo.",
     "groupLabel": "{table} · grupo {n} de {count}",
@@ -46,8 +44,8 @@
       "home": "Local",
       "away": "Visitante",
       "note": {
-        "home": "Solo los partidos de local. El proveedor no da los puntos por campo: se cuentan 3 por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento.",
-        "away": "Solo los partidos de visitante. El proveedor no da los puntos por campo: se cuentan 3 por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento."
+        "home": "Solo los partidos de local: 3 puntos por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento.",
+        "away": "Solo los partidos de visitante: 3 puntos por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento."
       }
     }
   },
@@ -123,7 +121,7 @@
     "pending": "Tabla provisional: faltan {n} partidos que cuentan en ella.",
     "averageNote": "El promedio se ordena por el cociente exacto; se muestra cortado a tres decimales, como en las tablas publicadas.",
     "unverified": "Incluye {n} resultados decididos fuera de la cancha, aún sin verificar por PrediGol.",
-    "source": "Calculada por PrediGol con los resultados del proveedor y el reglamento de la competición (versión {version} de sus reglas). No es un pronóstico."
+    "source": "Calculada por PrediGol con los resultados y el reglamento de la competición (versión {version} de sus reglas). No es un pronóstico."
   },
   "calendar": {
     "upcoming": "Próximos partidos",
@@ -135,18 +133,17 @@
   "leaders": {
     "title": "Líderes",
     "choose": "Clasificación",
-    "none": "Los partidos de esta competición no traen los datos completos para dar sus líderes.",
+    "none": "Cobertura limitada: esta competición no tiene datos completos para mostrar sus líderes.",
     "kind": {
       "topscorers": "Goleadores",
       "topassists": "Asistencias",
       "topyellowcards": "Amarillas",
       "topredcards": "Rojas"
     },
-    "source": "Fuente: los líderes que publica el proveedor de datos.",
     "counted_one": "Contados por PrediGol en el partido jugado de la temporada.",
     "counted_other": "Contados por PrediGol en los {count} partidos jugados de la temporada.",
-    "unnamed_one": "A {count} gol el proveedor de datos no le pone autor.",
-    "unnamed_other": "A {count} goles el proveedor de datos no les pone autor.",
+    "unnamed_one": "{count} gol no tiene autor registrado.",
+    "unnamed_other": "{count} goles no tienen autor registrado.",
     "allPlayers": "Más líderes en Jugadores: tiros, pases clave, regates y valoración"
   },
   "format": {
@@ -412,7 +409,7 @@
   },
   "coverage": {
     "title": "Qué datos tiene PrediGol",
-    "intro": "El nivel mide los datos que de verdad llegaron en la temporada, no la calidad de la liga. Cada sección se muestra según el nivel de su propio dato.",
+    "intro": "El nivel mide los datos disponibles de la temporada, no la calidad de la liga. Cada sección se muestra según el nivel de su propio dato.",
     "family": {
       "base": "Eventos y alineaciones",
       "team_stats": "Estadísticas de equipo",
@@ -430,7 +427,7 @@
       "MI": "Muestra insuficiente: menos de 10 partidos"
     },
     "unmeasured": "Sin medir todavía",
-    "note": "Se recalcula cada noche con lo que llegó en la temporada actual."
+    "note": "Se recalcula cada noche con los datos de la temporada actual."
   },
   "directory": {
     "closed": "El directorio de competiciones aún no está abierto.",
@@ -465,7 +462,7 @@
     "seeAll": "Ver las {n} de {region}",
     "none": "Ninguna competición coincide con lo que buscas.",
     "clear": "Quitar filtros",
-    "note": "El nivel se mide sobre lo que de verdad llegó en la temporada actual, no sobre lo que anuncia el proveedor, y se recalcula cada noche. Mide los datos disponibles, no la calidad de la liga."
+    "note": "El nivel se mide con los datos disponibles de la temporada actual y se recalcula cada noche. Mide los datos, no la calidad de la liga."
   },
   "whatIf": {
     "title": "¿Qué pasa si…?",
@@ -485,6 +482,6 @@
     "down": "baja {n}",
     "same": "sin cambio",
     "clear": "Borrar resultados",
-    "disclaimer": "Es un cálculo tuyo sobre el reglamento, no un pronóstico: no usa modelos ni publica probabilidades. Suma los puntos de cada resultado que eliges; nunca inventa marcadores. Fuente: resultados del proveedor y reglamento de la competición."
+    "disclaimer": "Es un cálculo tuyo sobre el reglamento, no un pronóstico: no usa modelos ni publica probabilidades. Suma los puntos de cada resultado que eliges; nunca inventa marcadores. Parte de los resultados ya jugados y del reglamento de la competición."
   }
 }

@@ -85,13 +85,13 @@ describe("which match, and what C-09 says of it", () => {
 });
 
 describe("the state, with who says it and since when", () => {
-  test("the provider: not on its report, or on it", () => {
+  test("the report of absences: not on it, or on it", () => {
     expect(text(renderToStaticMarkup(<StateTile state={state()} />))).toBe(
-      "Apto No figura en el parte de bajas del proveedor · hace 9 h",
+      "Apto No figura en el parte de bajas · hace 9 h",
     );
     const out = text(renderToStaticMarkup(<StateTile state={state({ status: "sancionado" })} />));
     // since when he is on it: «hace 42 d» alone read as an old report
-    expect(out).toBe("Sancionado Parte de bajas del proveedor · desde hace 9 h");
+    expect(out).toBe("Sancionado Parte de bajas · desde hace 9 h");
     expect(out).not.toContain("API-Football");
   });
 

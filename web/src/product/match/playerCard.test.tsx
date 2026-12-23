@@ -167,10 +167,10 @@ describe("his season, in the card and under the name of an absent man", () => {
   });
 });
 
-describe("the provider's rating", () => {
+describe("the rating of the match", () => {
   test("its own tile; «al terminar el partido» only once it is over", () => {
     const live = text(renderToStaticMarkup(<ThisMatch line={line()} />));
-    expect(live).toContain("Valoración del proveedor 7,4");
+    expect(live).toContain("Valoración del partido 7,4");
     expect(live).not.toContain("al terminar");
     expect(text(renderToStaticMarkup(<ThisMatch line={line()} finished />))).toContain(
       "De 1 a 10, publicada al terminar el partido",

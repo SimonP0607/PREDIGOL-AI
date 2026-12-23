@@ -133,6 +133,6 @@ def test_the_route_follows_the_profiles_switch(db: psycopg.Connection[Any], seed
     assert answer.status_code == 200, answer.text
     data = answer.json()["data"]
     assert data["version"] == "player-matches-v1" and len(data["matches"]) == 90 and data["min_minutes"] == 450
-    assert data["rule"].startswith("Una cifra que el proveedor deja vacía") and data["source"] == "Datos de API-Football."
+    assert data["rule"].startswith("Una cifra vacía") and data["source"] == "Estadísticas por jugador de cada partido."
     assert [s["key"] for s in data["splits"]] == ["season", "last5", "last10", "home", "away", "starter", "bench"]
     assert client(db).get(ROUTE.format(p=ids["Delantero BE126"]) + "?season=2033").status_code == 404

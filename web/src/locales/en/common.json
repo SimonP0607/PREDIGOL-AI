@@ -98,27 +98,27 @@
   "updateLater": "Later",
   "resultWait": {
     "short": {
-      "provider_pending": "Waiting for the provider",
-      "provider_silent": "No word from the provider",
+      "provider_pending": "To be confirmed",
+      "provider_silent": "No word of the match",
       "jobs_stalled": "Result jobs stalled",
-      "provider_conflict": "Provider data conflict",
+      "provider_conflict": "Conflicting data",
       "result_missing": "Finished, score not stored"
     },
     "long": {
-      "provider_pending": "The provider still reports \"{status}\" (last read {when}). Not our fault: we keep asking until it closes the match.",
-      "provider_silent": "The provider has said nothing about this match since before it should have ended. We keep asking, the most overdue first.",
+      "provider_pending": "The match is still listed as \"{status}\" (last read {when}). Not our fault: we keep asking until it closes.",
+      "provider_silent": "There has been no word of this match since before it should have ended. We keep asking, the most overdue first.",
       "jobs_stalled": "Our result jobs are not running: the fault is ours. Check System.",
-      "provider_conflict": "The provider says it finished, with its kick-off still ahead. It is not taken as a result until that is cleared.",
-      "result_missing": "The provider says it finished and we have no score stored: an internal check."
+      "provider_conflict": "It is listed as finished, with its kick-off still ahead. It is not taken as a result until that is cleared.",
+      "result_missing": "It is listed as finished and we have no score stored: an internal check."
     }
   },
   "sectionCode": {
     "not_started": "The match has not started: this does not exist before kick-off.",
-    "no_detail_yet": "The provider has not sent this match's detail yet.",
+    "no_detail_yet": "Limited coverage: this match's detail is not available for now.",
     "no_events": "No event recorded.",
     "lineups_usually_60m": "Line-ups are usually published about an hour before kick-off.",
-    "lineups_not_published": "The provider has not published the line-ups yet.",
-    "lineups_none": "The provider published no line-ups for this match.",
+    "lineups_not_published": "The line-ups have not been published yet.",
+    "lineups_none": "Limited coverage: there are no line-ups for this match.",
     "no_absences_report": "No injury report for this match (that does not mean nobody is missing).",
     "no_table": "There is no league table for this competition.",
     "no_form": "Neither team has a finished match before this one.",
@@ -128,7 +128,9 @@
     "no_market_data": "No prices captured for this match yet.",
     "no_v2_passes": "No pass of the window ran research v2 beside v1: there is nothing to compare yet.",
     "comparison_failed": "The comparison between v1 and v2 could not be computed. The rest of the page is still valid.",
-    "gate_failed": "The gate of research v2 could not be evaluated. The rest of the page is still valid."
+    "gate_failed": "The gate of research v2 could not be evaluated. The rest of the page is still valid.",
+    "none_on_record": "Nothing on record.",
+    "not_read_yet": "Not read yet; it is asked for on its own."
   },
   "pager": {
     "label": "Pages",

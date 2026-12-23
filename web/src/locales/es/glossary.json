@@ -145,7 +145,7 @@
     "settlement": {
       "name": "Liquidación",
       "short": "Cuando termina el partido, PrediGol decide el resultado de cada pick con el marcador de los 90 minutos y la cuota que quedó registrada.",
-      "long": "Tu pick se liquida a la cuota que indicaste o, si no indicaste ninguna, a la que se mostraba al guardarlo. Si el proveedor de datos corrige un marcador, se liquida de nuevo y queda constancia de lo que decía antes."
+      "long": "Tu pick se liquida a la cuota que indicaste o, si no indicaste ninguna, a la que se mostraba al guardarlo. Si se corrige un marcador, se liquida de nuevo y queda constancia de lo que decía antes."
     },
     "push": {
       "name": "Devuelto",
@@ -245,7 +245,7 @@
     "xg": {
       "name": "xG (goles esperados)",
       "short": "Los goles que se esperarían de las ocasiones que tuvo un equipo, según lo difícil que era cada tiro. Dice cuánto mereció marcar.",
-      "long": "Un penalti vale mucho más que un tiro de lejos. Sumar esos valores da el xG del partido: si un equipo marca mucho más que su xG, suele haber tenido suerte o acierto fuera de lo normal. Es una estimación del proveedor de datos, no un resultado."
+      "long": "Un penalti vale mucho más que un tiro de lejos. Sumar esos valores da el xG del partido: si un equipo marca mucho más que su xG, suele haber tenido suerte o acierto fuera de lo normal. Es una estimación, no un resultado."
     },
     "goalPulse": {
       "name": "Pulso de goles",

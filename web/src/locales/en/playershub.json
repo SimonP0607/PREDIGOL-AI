@@ -47,18 +47,18 @@
     },
     "ties": "At the same figure, fewer minutes go first.",
     "per90Rule": "«Per 90 minutes» and the rating only count players with {n} minutes or more.",
-    "unnamed_one": "The data provider names no scorer for {count} goal.",
-    "unnamed_other": "The data provider names no scorer for {count} goals.",
+    "unnamed_one": "{count} goal has no scorer on record.",
+    "unnamed_other": "{count} goals have no scorer on record.",
     "none": "This competition does not have player statistics for enough of this season's matches.",
-    "noneMore": "You see what the matches tell; what does not arrive is never shown as 0.",
+    "noneMore": "You see what the matches tell; what is not available is never shown as 0.",
     "empty": "No leaders in this competition yet."
   },
   "highlights": {
     "title": "Best rated",
-    "rating": "The provider's rating, from 1 to 10",
+    "rating": "Rating, from 1 to 10",
     "all": "All",
     "fewer": "See fewer",
-    "note": "The data provider publishes it when each match ends. PrediGol shows it as it is.",
+    "note": "The rating comes out when each match ends.",
     "goals_one": "{count} goal",
     "goals_other": "{count} goals",
     "assists_one": "{count} assist",
@@ -121,9 +121,9 @@
       "yellow_cards": "yellow cards",
       "rating": "rating"
     },
-    "hint": "Tap a header to sort. «Rtg»: the provider's mean rating.",
-    "hintPhone": "Swipe for more columns; tap a header to sort. «Rtg»: the provider's mean rating.",
-    "hintDesktop": "Click a header to sort. A player opens his profile. «Rating»: the mean of the ones the provider publishes.",
+    "hint": "Tap a header to sort. «Rtg»: mean rating, 1 to 10.",
+    "hintPhone": "Swipe for more columns; tap a header to sort. «Rtg»: mean rating, 1 to 10.",
+    "hintDesktop": "Click a header to sort. A player opens his profile. «Rating»: the mean of his matches, 1 to 10.",
     "more": "Show {n} more"
   },
   "updated": "Figures updated when each match ends."

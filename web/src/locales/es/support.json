@@ -175,7 +175,7 @@
     },
     "when_settled": {
       "q": "¿Cuándo se liquida un pick?",
-      "a": "Cuando el partido termina y el resultado queda confirmado por el proveedor de datos, normalmente minutos después del final. Si el proveedor corrige un resultado, PrediGol vuelve a liquidar los picks de ese partido y verás el cambio en Mis picks."
+      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente minutos después del final. Si más tarde se corrige un resultado, PrediGol vuelve a liquidar los picks de ese partido y verás el cambio en Mis picks."
     },
     "void_half": {
       "q": "¿Qué significan devuelto, anulado o medio ganado?",
