@@ -35,12 +35,17 @@ d=$FAKE_DOCKER_DIR
 [[ -n "${FAKE_DOCKER_SLEEP:-}" ]] && sleep "$FAKE_DOCKER_SLEEP"
 case "$1" in
   ps) if [[ " $* " == *"{{.Names}} {{.Image}}"* ]]; then cat "$d/ps-images.txt"; else cat "$d/ps.txt"; fi ;;
-  inspect) name=${!#}; [[ "$*" != *".Config.Env"* ]] || name=env; if [[ -r "$d/inspect.$name" ]]; then cat "$d/inspect.$name"; else echo "Error: No such object: $name" >&2; exit 1; fi ;;
+  inspect) rc=0
+    if [[ "$*" == *".Config.Env"* ]]; then cat "$d/inspect.env"; exit; fi
+    for name in "$@"; do [[ "$name" == predigol-* ]] || continue; cat "$d/inspect.$name" 2> /dev/null || { echo "Error: No such object: $name" >&2; rc=1; }; done
+    exit $rc ;;
   logs)
-    name=${!#}; since=""; prev=""
-    for a in "$@"; do [[ "$prev" == --since ]] && since=$a; prev=$a; done
+    name=${!#}; since=""; prev=""; end=all
+    for a in "$@"; do [[ "$prev" == --since ]] && since=$a; [[ "$prev" == --tail ]] && end=$a; prev=$a; done
+    echo "$name $end" >> "$d/logs.calls"
+    from_the_end() { if [[ "$end" == all ]]; then cat; else tail -n "$end"; fi; }
     [[ -r "$d/logs.$name" ]] || { echo "Error response from daemon: No such container: $name" >&2; exit 1; }
-    if [[ "$since" =~ ^[0-9]{4}- ]]; then awk -v s="$since" '$1 >= s' "$d/logs.$name"; else cat "$d/logs.$name"; fi
+    if [[ "$since" =~ ^[0-9]{4}- ]]; then awk -v s="$since" '$1 >= s' "$d/logs.$name"; else cat "$d/logs.$name"; fi | from_the_end
     [[ -r "$d/logs.$name.err" ]] && cat "$d/logs.$name.err" >&2
     exit 0 ;;
   exec) last=${!#}
@@ -263,6 +268,14 @@ run; eq "$(wc -l < "$OPS/snapshots/logs/api.log" | tr -d ' ')" 4 "logs: nothing 
 echo "2026-10-26T23:51:00.000000000Z new line without secrets" >> "$FAKE/logs.predigol-api"
 run; eq "$(wc -l < "$OPS/snapshots/logs/api.log" | tr -d ' ')" 5 "logs: one new line, one added"
 eq "$(tail -n 1 "$OPS/snapshots/logs/api.log")" "2026-10-26T23:51:00.000000000Z new line without secrets" "logs: ... the right one"
+# docker is asked for the end of the log, and only when that many lines come, for all of it
+: > "$FAKE/logs.calls"; run; eq "$(grep -c . "$FAKE/logs.calls") $(grep -c ' all$' "$FAKE/logs.calls")" "6 0" "logs: with little that is new, each service is read once and from the end"
+sed 's/^LOG_TAIL_LINES=.*/LOG_TAIL_LINES=20/' "$BIN/diag-snapshot.sh" > "$BIN/few.sh"; chmod +x "$BIN/few.sh"
+for i in $(seq 10 59); do echo "2026-10-26T23:51:$i.000000000Z burst $i"; done >> "$FAKE/logs.predigol-api"; : > "$FAKE/logs.calls"
+SNAP_NOW=$NOW "$BIN/few.sh" --only logs > /dev/null 2>&1; eq "$(grep -c burst "$OPS/snapshots/logs/api.log")" 50 "logs: more lines than were asked for: all of them come"
+eq "$(grep predigol-api "$FAKE/logs.calls" | tr '\n' ' ')" "predigol-api 20 predigol-api all " "logs: ... because it was read again whole"; rm -f "$BIN/few.sh"
+rm -f "$FAKE/inspect.predigol-caddy"; run --only status; has "$(snap status.txt)" "/predigol-caddy: no such container" "status: a container that is not there is said"; has "$(snap status.txt)" "/predigol-web restarts=0" "status: ... and the others are there"
+echo "/predigol-caddy restarts=0" > "$FAKE/inspect.predigol-caddy"
 printf '%s\n' "not a time stamp at the start" >> "$FAKE/logs.predigol-api"; run
 eq "$(grep -c 'not a time stamp' "$OPS/snapshots/logs/api.log")" 0 "logs: a line without a time stamp is not taken"
 

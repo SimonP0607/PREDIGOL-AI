@@ -46,6 +46,7 @@ DIAG_KEYS="${DIAG_KEYS:-/root/.ssh/authorized_keys /etc/ssh/predigol-diag.keys}"
 LOG_KEEP_SECS=$((48 * 3600))
 LOG_MAX_BYTES=$((20 * 1024 * 1024))
 LOG_BATCH_LINES=200000
+LOG_TAIL_LINES=20000
 FULL_EVERY=290
 NOW="${SNAP_NOW:-$(date +%s)}"
 BACKEND_DIR="$(cd "$KIT/../.." && pwd)"
@@ -121,11 +122,11 @@ sec_status() {
   timeout 20 docker ps -a --filter 'name=^predigol-' --format '{{.Names}} | {{.State}} | {{.Status}} | {{.Image}}' 2> /dev/null | sort || echo "(docker did not answer)"
   echo
   echo "restarts and start time (a count that grows is a restart loop):"
-  local svc
-  for svc in $SERVICES; do
-    timeout 10 docker inspect -f '{{.Name}} restarts={{.RestartCount}} started={{.State.StartedAt}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}}' "predigol-$svc" 2> /dev/null \
-      || echo "/predigol-$svc: no such container"
-  done
+  local svc now
+  local -a names
+  read -r -a names <<< "$SERVICES"
+  now=$(timeout 10 docker inspect -f '{{.Name}} restarts={{.RestartCount}} started={{.State.StartedAt}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}}' "${names[@]/#/predigol-}" 2> /dev/null || true)
+  for svc in $SERVICES; do grep "^/predigol-$svc " <<< "$now" || echo "/predigol-$svc: no such container"; done
   echo
   echo "units that failed:"
   systemctl --failed --no-legend --plain --no-pager 2> /dev/null | sed 's/^/  /' | grep . || echo "  none"
@@ -198,7 +199,10 @@ collect_releases() {
   while IFS= read -r r; do
     [[ -d "$RELEASES/$r" && "$r" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$ ]] || continue
     kept+="$r "
-    if [[ ! -e "$SNAP/deploys/$r.txt" || -n "$(find "$RELEASES/$r" -maxdepth 1 -type f -mmin -120 -print -quit)" ]]; then RELEASE=$r; render "deploys/$r" sec_release; fi
+    # again when something of it is newer than what is written, or so new that it could have come while that was being written
+    if [[ ! -e "$SNAP/deploys/$r.txt" || -n "$(find "$RELEASES/$r" -maxdepth 1 -type f ! -name 'lockwatch*' \( -newer "$SNAP/deploys/$r.txt" -o -mmin -3 \) -print -quit)" ]]; then
+      RELEASE=$r; render "deploys/$r" sec_release
+    fi
   done < <(ls -1t "$RELEASES" 2> /dev/null | head -n "$RELEASES_KEPT" || true)
   for f in "$SNAP"/deploys/*.txt; do
     r=${f##*/}; r=${r%.txt}
@@ -322,11 +326,16 @@ append_log() {  # name raw-file
 }
 
 collect_service_log() {  # service
-  local svc=$1 cur="$PRIV/cursors/$1" since last="" raw
+  local svc=$1 cur="$PRIV/cursors/$1" since last="" raw end read=0
   if [[ -s "$cur" ]]; then since=$(< "$cur"); last=$since; else since="48h"; fi
   raw=$(mktemp "$PRIV/.raw.XXXXXX")
   # docker prints the container's stderr on its own stderr: both are the log; the time stamp is fixed-width, so a plain sort puts them in order
-  if timeout 30 docker logs --timestamps --since "$since" "predigol-$svc" 2>&1 | tail -n "$LOG_BATCH_LINES" | sort -s -k1,1 > "$raw.all"; then
+  # Every minute there is little new, and told how many lines docker reads from the end, not 100 MB from the start: only when that many come does it read them all.
+  for end in "$LOG_TAIL_LINES" all; do
+    timeout 30 docker logs --timestamps --since "$since" --tail "$end" "predigol-$svc" 2>&1 | tail -n "$LOG_BATCH_LINES" | sort -s -k1,1 > "$raw.all" || { read=1; break; }
+    (( $(wc -l < "$raw.all") >= LOG_TAIL_LINES )) || break
+  done
+  if (( read == 0 )); then
     awk -v last="$last" '$1 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/ && $1 > last' "$raw.all" > "$raw"
     if [[ -s "$raw" ]] && append_log "$svc" "$raw"; then tail -n 1 "$raw" | cut -d' ' -f1 > "$cur"; fi
   fi
@@ -339,7 +348,8 @@ collect_access_log() {
   if [[ -s "$cur" ]]; then since=$(< "$cur"); else since=$((NOW - LOG_KEEP_SECS)); fi
   raw=$(mktemp "$PRIV/.raw.XXXXXX")
   # one short line per request: no headers, no cookies, no query string (jq cuts it here; the sanitizer would too). Column 1 is Caddy's own time (the cursor).
-  tail -n "$LOG_BATCH_LINES" "$ACCESS_LOG" | jq -rR --argjson since "$since" '
+  # And from the end of the file: the lines after the cursor are the last ones, and the other 20 MB are not read.
+  tac "$ACCESS_LOG" | awk -v since="$since" 'match($0, /"ts":[0-9.]+/) { if (substr($0, RSTART + 5, RLENGTH - 5) + 0 <= since + 0) exit } { print }' | head -n "$LOG_BATCH_LINES" | tac | jq -rR --argjson since "$since" '
     fromjson? | select(type == "object" and ((.ts // 0) > $since))
     | "\(.ts)\t\(.ts | floor | strftime("%Y-%m-%dT%H:%M:%SZ")) \(.status // "-") \(.request.method // "-") \(.request.host // "-") \((.request.uri // "-") | split("?")[0]) \(((.duration // 0) * 1000) | floor)ms \(.size // 0)B ip=\(.request.client_ip // .request.remote_ip // "-")"' \
     2> /dev/null | sort -s -k1,1n > "$raw.all" || true
