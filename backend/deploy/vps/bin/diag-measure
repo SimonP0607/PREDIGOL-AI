@@ -10,6 +10,9 @@ predigol_readonly (no accounts, no readers' data, no writes: db/grants.sql), the
 settings that are plain words as production has them, one core, MEMORY and its minutes. What it prints is its result.
 WHAT IT HAS NOT. A network (there is none: the database comes through a socket), a secret of the server, a disk to write on (/work and /tmp are memory), a
 privilege, or a way to outlast its time. When the server is short of memory, it is the first to go.
+AND WITH --lab, Claude (SEG-037): the package of a branch asks the real model before anybody merges it. Only while the LAB is open (`predigolctl lab open`,
+bin/lab.sh), and through a gate of its own that has the key, answers for the money and lets nothing else through (backend/src/fbi/ai/lab_gate.py). The script finds
+it where it always looks for Claude (FBI_AI_BASE_URL_ANTHROPIC), and asks as the LAB (`lab=True`).
 
 WHO TALKS TO WHOM. The account predigol-diag runs `ask` (through predigol-diag-shell, the only program its key opens): it hands its words and the folder to a socket
 that only that account may open. At the other end systemd starts `serve` as root, one for each question (predigol-diag-measure@.service). `serve` takes the words as
@@ -17,8 +20,9 @@ DATA: it matches each against a closed form, never gives one to a shell nor lets
 container, by nobody in particular. What comes out has been through diag-sanitize, which as root knows the server's own secrets by their value.
 
     put NAME < folder.tgz                          leave a folder (tar -cz), to measure with it as many times as needed
-    run   [--minutes N] NAME|- FILE.py [WORD...]   measure and wait for the result; `-`: the folder comes now, with the question, and is not kept
-    start [--minutes N] NAME|- FILE.py [WORD...]   the same, without waiting
+    run   [--minutes N] [--lab] NAME|- FILE.py [WORD...]   measure and wait for the result; `-`: the folder comes now, with the question, and is not kept
+    start [--minutes N] [--lab] NAME|- FILE.py [WORD...]   the same, without waiting
+    run | start [--minutes N] [--lab] -m scripts.NAME [WORD...]    a script of the package, as production has it, with no folder: to look, since here it can write nothing
     ps                                             what is running, and the last results
     out JOB [--tail N]                             what a measurement printed, also while it runs
     stop JOB | rm NAME                             end one now | throw a folder away
@@ -55,14 +59,16 @@ SOCKET = os.environ.get("PREDIGOL_MEASURE_SOCKET", "/run/predigol-diag-measure/a
 HOME = Path(os.environ.get("PREDIGOL_MEASURE_DIR", "/var/lib/predigol-diag-measure"))
 STATE = Path(os.environ.get("PREDIGOL_STATE_DIR", "/srv/predigol/state"))
 SANITIZE = os.environ.get("PREDIGOL_DIAG_SANITIZE", "/usr/local/bin/predigol-diag-sanitize")
+LAB = os.environ.get("PREDIGOL_MEASURE_LAB", "/opt/predigol/backend/deploy/vps/bin/lab.sh")
 DOCKER = "docker"
 PG_DIR = "/run/predigol-diag"  # the socket of predigol-diag-pg.socket
 PGPASS = "/var/lib/predigol-diag/pgpass"
 RAW = "/srv/predigol/raw"  # the provider's answers: football, no person's
-FOLDERS, RESULTS = HOME / "folders", HOME / "results"
+FOLDERS, RESULTS, GATES = HOME / "folders", HOME / "results", HOME / "gates"
 
 PREFIX = "predigol-measure-"
 LABEL = "predigol.measure"
+GATE = "predigol-lab-gate-"  # the container that bin/lab.sh starts beside the one of a measurement with --lab
 MAX_WORDS = 8192
 MAX_FOLDER = 40 << 20
 MAX_FOLDERS = 20
@@ -80,6 +86,7 @@ _NAME = r"[a-z0-9][a-z0-9_-]{0,39}"
 NAME = re.compile(_NAME)
 JOB = re.compile(rf"{_NAME}-\d{{8}}T\d{{6}}Z-[0-9a-f]{{4}}")
 FILE = re.compile(r"(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,118}\.py")
+MODULE = re.compile(r"scripts\.[a-z][a-z0-9_]{1,38}")
 WORD = re.compile(r"[A-Za-z0-9 _.:@=/,+%-]{1,200}")
 
 # A setting reaches the script when its name does not speak of a secret, an address or a person AND its value is a plain word or a short number.
@@ -91,10 +98,29 @@ PLAIN_VALUE = re.compile(
 )
 KEY_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS")
 NOT_HERE = "not-here"  # what a script finds in the place of a key
+MODEL = re.compile(r"FBI_AI_MODEL_[A-Z]{1,20}=anthropic:claude-[a-z0-9.-]{1,60}")  # with --lab, the model of each tier too
+GATE_PORT = 8787
 
-# What runs inside the container: it opens the folder there (as that nobody, in memory) and becomes the script.
-START = """import os, sys, tarfile
-with tarfile.open("/folder.tgz", "r:gz") as folder: folder.extractall("/work", filter="data")
+# What runs inside the container: it opens the folder there (as that nobody, in memory), gives the gate of the LAB an address of this container if there is a gate, and
+# becomes the script.
+START = f"""import os, socket, sys, tarfile, threading
+if os.path.exists("/folder.tgz"):
+    with tarfile.open("/folder.tgz", "r:gz") as folder: folder.extractall("/work", filter="data")
+if os.path.exists("/gate"):
+    door = socket.create_server(("127.0.0.1", {GATE_PORT}), backlog=16)
+    if os.fork() == 0:
+        def pass_on(a, b):
+            try:
+                while some := a.recv(65536): b.sendall(some)
+            except OSError: pass
+            for end, how in ((a, socket.SHUT_RD), (b, socket.SHUT_WR)):
+                try: end.shutdown(how)
+                except OSError: pass
+        while True:
+            caller, gate = door.accept()[0], socket.socket(socket.AF_UNIX)
+            try: gate.connect("/gate/claude.sock")
+            except OSError: caller.close(); continue
+            for ways in ((caller, gate), (gate, caller)): threading.Thread(target=pass_on, args=ways, daemon=True).start()
 os.execv(sys.executable, [sys.executable, *sys.argv[1:]])"""
 
 
@@ -110,9 +136,10 @@ class FailedError(Exception):
 class Question:
     verb: str
     name: str = ""  # a folder's, or a job's
-    file: str = ""
+    file: str = ""  # of the folder; or `-m scripts.NAME`, of the package, and then there is no folder
     words: tuple[str, ...] = ()
     minutes: int = MINUTES
+    lab: bool = False
     tail: int = 0
 
     @property
@@ -161,15 +188,19 @@ def understand(words: list[str]) -> Question:
         case "put", [name]:
             return Question(verb, fits(NAME, name, "the name of a folder"))
         case ("run" | "start"), _:
-            minutes = MINUTES
-            if rest[:1] == ["--minutes"]:
-                minutes, rest = number(rest[1] if len(rest) > 1 else "", MAX_MINUTES, "--minutes"), rest[2:]
+            minutes, lab = MINUTES, False
+            while rest[:1] in (["--minutes"], ["--lab"]):
+                if rest[0] == "--lab":
+                    lab, rest = True, rest[1:]
+                else:
+                    minutes, rest = number(rest[1] if len(rest) > 1 else "", MAX_MINUTES, "--minutes"), rest[2:]
             if len(rest) < 2 or len(rest) > 40:
-                raise RefusedError(f"{verb} [--minutes N] NAME|- FILE.py [WORD...]")
+                raise RefusedError(f"{verb} [--minutes N] [--lab] NAME|- FILE.py [WORD...], or -m scripts.NAME [WORD...]")
+            told = tuple(fits(WORD, w, "a word for the script") for w in rest[2:])
+            if rest[0] == "-m":
+                return Question(verb, "", f"-m {fits(MODULE, rest[1], 'a script of the package')}", told, minutes, lab)
             name = rest[0] if rest[0] == "-" else fits(NAME, rest[0], "the name of a folder")
-            return Question(
-                verb, name, fits(FILE, rest[1], "the script"), tuple(fits(WORD, w, "a word for the script") for w in rest[2:]), minutes
-            )
+            return Question(verb, name, fits(FILE, rest[1], "the script"), told, minutes, lab)
         case "ps", []:
             return Question(verb)
         case "out", [job]:
@@ -225,9 +256,9 @@ def containers() -> dict[str, dict[str, Any]]:
     return {c["Name"].removeprefix("/").removeprefix(PREFIX): c["State"] for c in json.loads(seen or "[]")}
 
 
-def sanitized(**where: Any) -> bytes:
+def sanitized(*how: str, **where: Any) -> bytes:
     """Through diag-sanitize, as root: it knows the server's secrets by their value. If it fails, nothing is shown."""
-    done = subprocess.run([SANITIZE], env=os.environ | {"PREDIGOL_DIAG_MAX_LINE": str(LINE_CHARS)}, check=False, **where)
+    done = subprocess.run([SANITIZE, *how], env=os.environ | {"PREDIGOL_DIAG_MAX_LINE": str(LINE_CHARS)}, check=False, **where)
     if done.returncode != 0:
         raise FailedError("the sanitizer failed: the result is not shown")
     return done.stdout or b""
@@ -237,7 +268,7 @@ def printed(job: str, out: IO[bytes], tail: int = 0) -> None:
     """What a container has printed so far, its errors among the rest, sanitized."""
     args = ["logs", *(["--tail", str(tail)] if tail else []), PREFIX + job]
     with subprocess.Popen([DOCKER, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as logs:
-        sanitized(stdin=logs.stdout, stdout=out)
+        sanitized("--results", stdin=logs.stdout, stdout=out)
 
 
 def newest(folder: Path, pattern: str) -> list[Path]:
@@ -270,10 +301,35 @@ def collect(job: str, state: dict[str, Any]) -> None:
     new.replace(RESULTS / f"{job}.txt")
     why = {124: "out of time", 137: "out of memory" if state.get("OOMKilled") else "stopped"}
     code = int(state.get("ExitCode", 1))
-    write_note(job, {**note_of(job), "ended": str(state.get("FinishedAt", ""))[:19] + "Z", "code": code, "why": why.get(code, "")})
+    write_note(job, {**note_of(job), "ended": str(state.get("FinishedAt", ""))[:19] + "Z", "code": code, "why": why.get(code, ""), "lab": spent_by(job)})
     docker("rm", "--force", PREFIX + job)
     (FOLDERS / f"{job}.tgz").unlink(missing_ok=True)  # the folder that came with the question
     say(f"measure: ended job={job} code={code} {why.get(code, '')}".rstrip())
+
+
+def open_gate(job: str, minutes: int) -> Path:
+    """Claude for one measurement: the folder where its gate answers. bin/lab.sh says whether the LAB is open, and starts it. Called alone()."""
+    done = subprocess.run([LAB, "gate", job, str(GATES / job), str(minutes)], capture_output=True, text=True, timeout=150, stdin=subprocess.DEVNULL, check=False)
+    if done.returncode != 0:
+        say(f"measure: the gate of the LAB: {done.stderr.strip()[-600:]}")
+        close_gate(job)
+        raise FailedError(done.stdout.strip()[-300:] or "the gate of the LAB did not open (the journal of the server says why)")
+    return GATES / job
+
+
+def spent_by(job: str) -> dict[str, Any]:
+    """What a measurement asked Claude and what it cost, as its gate wrote it down; nothing if it had none."""
+    try:
+        return dict(json.loads((GATES / job / "spent.json").read_text()))
+    except (OSError, ValueError):
+        return {}
+
+
+def close_gate(job: str) -> None:
+    """The gate goes by itself, when the call it may be making has ended and is written."""
+    if (GATES / job).exists():
+        docker("kill", "--signal", "TERM", GATE + job)
+        shutil.rmtree(GATES / job, ignore_errors=True)
 
 
 def tidy() -> None:
@@ -286,6 +342,10 @@ def tidy() -> None:
             docker("rm", "--force", PREFIX + job)
         else:
             collect(job, state)
+
+    for folder in GATES.iterdir():
+        if folder.name not in running:  # its measurement ended, or whoever was starting it died half way
+            close_gate(folder.name)
 
     def older(path: Path, seconds: float) -> bool:
         return time.time() - path.stat().st_mtime > seconds
@@ -351,10 +411,18 @@ def plain_settings(env: list[str]) -> dict[str, str]:
     return plain | dict.fromkeys(filter(KEY_NAME.search, pairs), NOT_HERE)
 
 
-def container_of(job: str, folder: Path, asked: Question, image: str, settings: dict[str, str]) -> list[str]:
+def container_of(job: str, folder: Path | None, asked: Question, image: str, settings: dict[str, str], gate: Path | None = None) -> list[str]:
     """The whole order for docker. The words of the question are its last ones, after the program's own: none can be an option."""
     who = pwd.getpwnam(ACCOUNT)
-    mounts = {folder: "/folder.tgz", PG_DIR: PG_DIR, PGPASS: "/pgpass", RESULTS: "/prev", RAW: "/app/data/raw"}
+    mounts: dict[str | Path, str] = {PG_DIR: PG_DIR, PGPASS: "/pgpass", RESULTS: "/prev", RAW: "/app/data/raw"}
+    program = asked.file.split(" ")  # of the package: `-m scripts.NAME`, where production keeps it
+    if folder is not None:
+        mounts[folder] = "/folder.tgz"
+    if gate is not None:  # and what it asks is written by the gate: it has nowhere to
+        mounts[gate] = "/gate"
+        settings = settings | {"FBI_AI_BASE_URL_ANTHROPIC": f"http://127.0.0.1:{GATE_PORT}", "FBI_AI_LEDGER": "gate"}
+    if folder is not None or gate is not None:
+        program = ["-c", START, *program]
     env = settings | {
         "FBI_DATABASE_URL": f"postgresql+psycopg://predigol_readonly@/fbi?host={PG_DIR}",
         "FBI_ENV": "production",
@@ -373,11 +441,11 @@ def container_of(job: str, folder: Path, asked: Question, image: str, settings: 
         "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
         "--user", f"{who.pw_uid}:{who.pw_gid}", "--pids-limit", "128", "--ulimit", "core=0",
         "--memory", MEMORY, "--memory-swap", MEMORY, "--oom-score-adj", "1000", "--cpus", "1", "--cpu-shares", "64",
-        "--tmpfs", f"/work:{own}", "--tmpfs", f"/tmp:{own}", "--workdir", "/work",
+        "--tmpfs", f"/work:{own}", "--tmpfs", f"/tmp:{own}", "--workdir", "/work" if folder is not None else "/app",
         "--log-driver", "local", "--log-opt", "max-size=15m", "--log-opt", "max-file=2", "--log-opt", "compress=false",
         *(x for src, dst in mounts.items() for x in ("--mount", f"type=bind,src={src},dst={dst},readonly")),
         *(x for k, v in env.items() for x in ("--env", f"{k}={v}")),
-        "--entrypoint", "timeout", image, "--kill-after=10", str(asked.minutes * 60), "python", "-c", START, asked.file, *asked.words,
+        "--entrypoint", "timeout", image, "--kill-after=10", str(asked.minutes * 60), "python", *program, *asked.words,
     ]  # fmt: skip
 
 
@@ -390,14 +458,24 @@ def begin(asked: Question, came: Path | None) -> str:
         raise FailedError("a deploy is changing the server: try again in five minutes")
     if (free := available_mb()) < FREE_MB:
         raise FailedError(f"the server has {free} MB available, and one more needs {FREE_MB}: try again later")
-    job = f"{'once' if came else asked.name}-{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{secrets.token_hex(2)}"
+    package = asked.file.startswith("-m ")
+    job = f"{'once' if came else asked.file.rpartition('.')[2] if package else asked.name}-{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{secrets.token_hex(2)}"
     folder = FOLDERS / f"{job if came else asked.name}.tgz"
     if came:
         came.replace(folder)
-    elif not folder.is_file():
+    elif not package and not folder.is_file():
         raise FailedError(f"there is no folder {asked.name}: tar -cz FILES | ssh ... measure put {asked.name}")
     image, env = production()
-    order = container_of(job, folder, asked, image, plain_settings(env))
+    settings, gate = plain_settings(env), None
+    if asked.lab:
+        settings |= dict(x.split("=", 1) for x in env if MODEL.fullmatch(x))
+        try:
+            gate = open_gate(job, asked.minutes)
+        except FailedError:
+            if came:
+                folder.unlink(missing_ok=True)
+            raise
+    order = container_of(job, None if package else folder, asked, image, settings, gate)
     try:
         made = docker(*order, timeout=120)
         why = (made.stderr.strip()[:300] or "it does not say why") if made.returncode else ""
@@ -405,6 +483,7 @@ def begin(asked: Question, came: Path | None) -> str:
         why = "no answer in two minutes"
     if why:
         docker("rm", "--force", PREFIX + job)
+        close_gate(job)
         if came:
             folder.unlink(missing_ok=True)
         say(f"measure: docker did not start job={job}: {why}")
@@ -431,7 +510,8 @@ def how_it_is(job: str, note: dict[str, Any], state: dict[str, Any] | None) -> s
     took = ""
     with contextlib.suppress(KeyError, ValueError):
         took = f" in {int((datetime.fromisoformat(note['ended']) - since).total_seconds())} s"
-    return f"ended with {note.get('code', '?')}{why}{took}"
+    lab = f"; Claude: calls {note['lab'].get('calls')}, USD {note['lab'].get('usd')}" if note.get("lab") else ""
+    return f"ended with {note.get('code', '?')}{why}{took}{lab}"
 
 
 def answer(asked: Question, body: IO[bytes]) -> Answer:
@@ -523,7 +603,7 @@ answers = {"put": put, "rm": rm, "start": start, "run": run, "stop": stop, "ps":
 def serve() -> int:
     """One question of the account, on the connection systemd hands over as stdin and stdout."""
     os.umask(0o027)
-    for folder in (HOME, FOLDERS, RESULTS):
+    for folder in (HOME, FOLDERS, RESULTS, GATES):
         folder.mkdir(mode=0o750, parents=True, exist_ok=True)
     os.chown(RESULTS, -1, pwd.getpwnam(ACCOUNT).pw_gid)  # the containers read it, as the account; the account itself does not get past HOME
     connection = socket.socket(fileno=os.dup(0))

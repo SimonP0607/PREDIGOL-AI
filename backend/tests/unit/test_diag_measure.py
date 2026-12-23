@@ -1,4 +1,4 @@
-"""SEG-033: diag-measure, a script of a session beside production instead of inside it.
+"""SEG-033 and SEG-037: diag-measure, a script of a session beside production instead of inside it, and with the LAB if it asks for it.
 
 Two things are held here. What can be asked: every word of a question is matched whole against a closed form, and nothing in it can become an option of docker. And what
 happens with it: the program runs for real on both sides of a real socket, with a stand-in for docker that keeps its containers in a folder. That the container itself keeps
@@ -8,13 +8,17 @@ its promises (no network, no privilege, no disk, no accounts) is tried on the se
 from __future__ import annotations
 
 import getpass
+import http.server
 import importlib.machinery
 import importlib.util
 import io
 import itertools
 import json
 import os
+import shutil
+import signal
 import socket
+import socketserver
 import subprocess
 import sys
 import tarfile
@@ -47,7 +51,7 @@ elif verb == "inspect" and args[-1] == "predigol-worker":
 elif verb == "inspect": print(json.dumps([state(box(n)) for n in args if box(n).exists()]))
 elif verb == "run":
     if (home / "broken").exists(): print("no space left on device", file=sys.stderr); sys.exit(125)
-    name = args[args.index("--name") + 1]; words = args[args.index("-c") + 2:]
+    name = args[args.index("--name") + 1]; words = args[args.index("python") + 1:]; words = words[2:] if words[0] == "-c" else words[1:]
     lasts = float(words[words.index("lasts") + 1]) if "lasts" in words else 0
     code = int(words[words.index("ends") + 1]) if "ends" in words else 0
     box(name).write_text(json.dumps({"Name": "/" + name, "until": time.time() + lasts, "State": {"Running": True, "Status": "running", "ExitCode": code, "OOMKilled": False}}))
@@ -62,6 +66,16 @@ elif verb == "kill":
     if not box(args[0]).exists() or not state(box(args[0]))["State"]["Running"]: sys.exit(1)
     c = json.loads(box(args[0]).read_text()); c["until"] = 0; c["State"]["ExitCode"] = 137; box(args[0]).write_text(json.dumps(c))
 '''
+
+
+# bin/lab.sh, as serve meets it
+LAB = """#!/usr/bin/env bash
+echo "$*" >> "@fake@/lab"
+[[ ! -e "@fake@/lab.closed" ]] || { echo "el laboratorio está cerrado"; exit 1; }
+mkdir "$3"
+[[ ! -e "@fake@/lab.broken" ]] || { echo "la puerta no se abrió"; echo "por esto" >&2; exit 1; }
+echo '{"calls": 12, "usd": "0.4312"}' > "$3/spent.json"
+"""
 
 
 @pytest.fixture(scope="module")
@@ -85,6 +99,12 @@ def test_what_can_be_asked(dm: ModuleType) -> None:
     assert dm.understand(["run", "-", "x.py"]).brings_folder and dm.understand(["put", "ia525"]).brings_folder
     assert not dm.understand(["run", "ia525", "x.py"]).brings_folder
     assert dm.understand(["out", "ia525-20261223T142501Z-9f3a", "--tail", "50"]).tail == 50
+    q = dm.understand(["run", "--minutes", "5", "-m", "scripts.venue_geo", "status", "--limit", "3"])
+    assert (q.file, q.words, q.minutes, q.brings_folder) == ("-m scripts.venue_geo", ("status", "--limit", "3"), 5, False), "a script of the package needs no folder"
+    assert not q.lab, "the LAB only when it is asked for"
+    for words in (["--lab", "--minutes", "60", "-", "x.py"], ["--minutes", "60", "--lab", "-", "x.py"], ["--lab", "--minutes", "60", "-m", "scripts.ia_narrator"]):
+        q = dm.understand(["start", *words, "--lab"])
+        assert (q.lab, q.minutes, q.words) == (True, 60, ("--lab",)), "and after the script, it is a word of the script's"
 
 
 @pytest.mark.parametrize(
@@ -93,10 +113,13 @@ def test_what_can_be_asked(dm: ModuleType) -> None:
         [], ["serve"], ["bash"], ["put"], ["put", "a", "b"], ["ps", "x"], ["run", "ia525"], ["run", "ia525", "x.py", *["w"] * 60],
         # a name is a name: neither a path nor an option of docker
         ["put", "../x"], ["put", "a/b"], ["put", "/etc/x"], ["put", "."], ["put", ""], ["put", "A"], ["put", "a" * 41], ["put", "a\n"], ["rm", "x,readonly=false"],
+        ["run", "--lab"], ["run", "--lab", "ia525"], ["put", "--lab", "ia525"], ["run", "--labo", "ia525", "x.py"],
         ["run", "--privileged", "x.py"], ["run", "--minutes", "0", "a", "x.py"], ["run", "--minutes", "121", "a", "x.py"], ["run", "--minutes"], ["start", "--minutes", "5"],
         # the script is a .py of the folder
         ["run", "a", "/etc/x.py"], ["run", "a", "../x.py"], ["run", "a", "b/../../x.py"], ["run", "a", "-c"], ["run", "a", "--network=host.py"], ["run", "a", "x.sh"], ["run", "a", "x.py\n"],
         ["run", "a", "x.py", "$(id)"], ["run", "a", "x.py", "a;b"], ["run", "a", "x.py", 'a"b'], ["run", "a", "x.py", "a\nb"], ["run", "a", "x.py", ""], ["run", "a", "x.py", "w" * 201],
+        # and of the package, only what is in scripts/
+        ["run", "-m"], ["run", "-m", "fbi.api.main"], ["run", "-m", "scripts"], ["run", "-m", "scripts.a.b"], ["run", "-m", "scripts.../x"], ["run", "-m", "http.server"], ["run", "-m", "scripts.x", "a;b"], ["put", "-m"],
         ["out", "a"], ["out", "../../etc/passwd"], ["out", "a-20261223T142501Z-9f3a/../b"], ["out", "a-20261223T142501Z-9f3a", "--tail", "-1"],
         ["stop", "predigol-postgres"], ["stop", "--all"],
     ],
@@ -144,6 +167,74 @@ def test_the_container_has_nothing_it_could_do_harm_with(order: list[str]) -> No
     assert env["FBI_X"] == "on" and env["FBI_DATABASE_URL"] == "postgresql+psycopg://predigol_readonly@/fbi?host=/run/predigol-diag"
 
 
+def test_with_the_lab_it_has_one_more_folder_and_still_no_network(dm: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(dm, "ACCOUNT", getpass.getuser())
+    job, gate = "ia525-20261223T142501Z-9f3a", Path("/g/ia525-20261223T142501Z-9f3a")
+
+    def of(*words: str, gate: Path | None) -> tuple[list[str], set[tuple[str, str]]]:
+        folder = None if words[0] == "-m" else Path("/f/ia525.tgz")
+        made = dm.container_of(job, folder, dm.understand(["run", *words]), "sha256:abc", {"FBI_X": "on"}, gate)
+        return made[made.index("sha256:abc") :], {pair for pair in itertools.pairwise(made[: made.index("sha256:abc")]) if pair[0].startswith("--")}
+
+    program, with_it = of("ia525", "x.py", gate=gate)
+    plain, without = of("ia525", "x.py", gate=None)
+    assert program == plain and not without - with_it, "all that it cannot do, it still cannot"
+    assert {b for a, b in with_it - without if a in ("--env", "--mount")} == {
+        f"type=bind,src={gate},dst=/gate,readonly", "FBI_AI_BASE_URL_ANTHROPIC=http://127.0.0.1:8787", "FBI_AI_LEDGER=gate"}  # fmt: skip
+    assert of("-m", "scripts.ia_narrator", "7", gate=gate)[0][3:] == ["python", "-c", dm.START, "-m", "scripts.ia_narrator", "7"]
+    assert of("-m", "scripts.ia_narrator", "7", gate=None)[0][3:] == ["python", "-m", "scripts.ia_narrator", "7"]
+
+
+def test_the_script_finds_claude_at_an_address_of_its_own_container(dm: ModuleType, tmp_path: Path) -> None:
+    """What START leaves behind it: whoever speaks to that port speaks to the gate's socket, both ways, and at once when there is nobody there."""
+    gate = Path(f"/tmp/lab-gate-{os.getpid()}-{time.monotonic_ns()}")  # a socket's path is short
+    gate.mkdir()
+    with socket.create_server(("127.0.0.1", 0)) as free:
+        port = free.getsockname()[1]
+
+    class Claude(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            asked = self.rfile.read(int(self.headers["content-length"]))
+            if self.path == "/cae":  # it goes without answering
+                return
+            answer = f"{self.path} {len(asked)} ".encode() + bytes(500_000)
+            self.send_response(200)
+            self.send_header("content-length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    claude = socketserver.ThreadingUnixStreamServer(str(gate / "claude.sock"), Claude)
+    threading.Thread(target=claude.serve_forever, daemon=True).start()
+    (tmp_path / "x.py").write_text(f"""
+import concurrent.futures, os, sys, time, urllib.request
+def ask(n, path="/v1/messages"):
+    with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:{port}" + path, data=bytes(300_000 + n)), timeout=20) as answer: said = answer.read()
+    return said[:20].decode().split()[:2], len(said)
+with concurrent.futures.ThreadPoolExecutor(8) as many: print(sys.argv[1:], [one for one in many.map(ask, range(8))])
+for path in ("/cae", "/v1/messages"):
+    began = time.monotonic()
+    try: print("answered", ask(0, path))
+    except OSError as exc: print("nobody", "at once" if time.monotonic() - began < 10 else "late")
+    if path == "/cae": os.unlink("{gate}/claude.sock")
+""")
+    start = dm.START.replace("/folder.tgz", str(tmp_path / "none.tgz")).replace("/gate", str(gate)).replace("8787", str(port))
+    with open(tmp_path / "said", "w") as said:
+        script = subprocess.Popen([sys.executable, "-c", start, str(tmp_path / "x.py"), "dos palabras", "7"], stdout=said, stderr=said, start_new_session=True)
+        try:
+            assert script.wait(60) == 0, (tmp_path / "said").read_text()
+        finally:
+            os.killpg(script.pid, signal.SIGKILL)  # what is left of it ends with its container; here, by hand
+    claude.shutdown()
+    claude.server_close()
+    shutil.rmtree(gate)
+    first, *others = (tmp_path / "said").read_text().splitlines()
+    assert first.startswith("['dos palabras', '7'] ") and first.count("'/v1/messages'") == 8 and all(f"'{300_000 + n}'" in first for n in range(8)), first
+    assert others == ["nobody at once"] * 2, "neither when the gate goes half way nor when it is not there does it wait"
+
+
 def test_of_the_settings_only_the_plain_words_go(dm: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     (tmp_path / "app.env").write_text(f"SOME_TOKEN={SECRET}\n")
     monkeypatch.setattr(dm, "SANITIZE", str(BIN / "diag-sanitize"))
@@ -183,7 +274,9 @@ def server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     fake.mkdir()
     (stubs / "docker").write_text(f"#!{sys.executable}\n{DOCKER}")
     (stubs / "docker").chmod(0o755)
-    (fake / "env").write_text(json.dumps(["FBI_AI_MODE=shadow", f"FBI_AI_KEY={SECRET}"]))
+    (fake / "env").write_text(json.dumps(["FBI_AI_MODE=shadow", f"FBI_AI_KEY={SECRET}", "FBI_AI_MODEL_FINAL=anthropic:claude-opus-5-5", "FBI_AI_MODEL_BULK=otro:modelo"]))
+    (stubs / "lab.sh").write_text(LAB.replace("@fake@", str(fake)))
+    (stubs / "lab.sh").chmod(0o755)
     (tmp_path / "secrets.env").write_text(f"SOME_TOKEN={SECRET}\n")
     (tmp_path / "state").mkdir()
     path = f"/tmp/diag-measure-{os.getpid()}-{time.monotonic_ns()}"  # a socket's path is short, and pytest's folders are not
@@ -191,6 +284,7 @@ def server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
         "PATH": f"{stubs}:{os.environ['PATH']}", "FAKE_DOCKER": str(fake), "FAKE_SECRET": SECRET, "PREDIGOL_MEASURE_SOCKET": path, "PREDIGOL_MEASURE_ACCOUNT": getpass.getuser(),
         "PREDIGOL_MEASURE_DIR": str(tmp_path / "measure"), "PREDIGOL_MEASURE_FREE_MB": "1", "PREDIGOL_MEASURE_WAIT": "20", "PREDIGOL_STATE_DIR": str(tmp_path / "state"),
         "PREDIGOL_DIAG_SANITIZE": str(BIN / "diag-sanitize"), "PREDIGOL_DIAG_SECRET_FILES": str(tmp_path / "secrets.env"), "PREDIGOL_DIAG_SALT_FILE": str(tmp_path / "salt"),
+        "PREDIGOL_MEASURE_LAB": str(stubs / "lab.sh"),
     }.items():  # fmt: skip
         monkeypatch.setenv(name, value)
     door = socket.socket(socket.AF_UNIX)
@@ -241,12 +335,22 @@ def calls(server: Path, verb: str) -> list[list[str]]:
 
 
 def test_a_script_with_its_folder_runs_and_its_result_comes_back(ask: Ask, server: Path) -> None:
-    code, out, err = ask("run", "-", "x.py", "one", folder=tgz(x="print(1)"))
-    assert (code, out.splitlines()) == (0, ["first", "x.py", "one", "<masked>", "last"]), "what it printed, and the server's secrets masked by their value"
+    code, out, err = ask("run", "-", "x.py", "ab12" * 16, folder=tgz(x="print(1)"))
+    assert (code, out.splitlines()) == (0, ["first", "x.py", "ab12" * 16, "<masked>", "last"]), "what it printed, a hash too, and the server's secrets masked by their value"
     assert "ended with 0" in err and err.startswith("measure: once-")
     assert len(calls(server, "rm")) == 1, "its container is gone"
     assert not list((server / "measure" / "folders").iterdir()), "and so is a folder that came with the question"
     assert SECRET not in (server / "journal").read_text()
+
+
+def test_a_script_of_the_package_runs_where_production_keeps_it(ask: Ask, server: Path) -> None:
+    code, out, err = ask("run", "-m", "scripts.venue_geo", "status")
+    assert code == 0 and out.splitlines()[1:3] == ["scripts.venue_geo", "status"], (out, err)
+    assert err.startswith("measure: venue_geo-")
+    [order] = calls(server, "run")
+    assert order[order.index("--workdir") + 1] == "/app" and order[-3:] == ["-m", "scripts.venue_geo", "status"]
+    assert not [x for x in order if "folder.tgz" in x], "nothing came with it"
+    assert ("--network", "none") in set(itertools.pairwise(order)) and "predigol_readonly" in " ".join(order), "and it can only look"
 
 
 def test_a_folder_that_stays(ask: Ask, server: Path) -> None:
@@ -321,6 +425,58 @@ def test_a_folder_that_is_not_one_is_not_kept(ask: Ask, server: Path) -> None:
         code, _, err = ask("put", "ia525", folder=folder)
         assert code == 64 and why in err
     assert not list((server / "measure" / "folders").iterdir())
+
+
+def gates(server: Path) -> tuple[list[str], list[str]]:
+    """The gates that were asked to go, and the folders that are left of them."""
+    told = [c[-1] for c in calls(server, "kill") if c[1:3] == ["--signal", "TERM"]]
+    return told, [p.name for p in (server / "measure" / "gates").iterdir()]
+
+
+def test_with_the_lab_it_asks_claude_and_says_what_it_cost(ask: Ask, server: Path) -> None:
+    code, out, err = ask("run", "--lab", "--minutes", "60", "-", "x.py", "b", "30", folder=tgz(x="1"))
+    assert code == 0 and out.splitlines()[:4] == ["first", "x.py", "b", "30"], (out, err)
+    job = err.removeprefix("measure: ").split()[0]
+    assert err.rstrip().endswith("; Claude: calls 12, USD 0.4312") and "; Claude: calls 12, USD 0.4312" in ask("ps")[1]
+    gate = server / "measure" / "gates" / job
+    assert (server / "docker" / "lab").read_text() == f"gate {job} {gate} 60\n"
+    [order] = calls(server, "run")
+    assert {f"type=bind,src={gate},dst=/gate,readonly", "FBI_AI_LEDGER=gate", "FBI_AI_MODEL_FINAL=anthropic:claude-opus-5-5", "FBI_AI_KEY=not-here"} <= set(order)
+    assert not [x for x in order if "FBI_AI_MODEL_BULK" in x], "only a model of Claude"
+    assert gates(server) == ([f"predigol-lab-gate-{job}"], []), "its gate goes with it"
+    ask("run", "-", "x.py", folder=tgz(x="1"))
+    assert not [x for x in calls(server, "run")[1] if x.startswith(("type=bind", "FBI_AI")) and ("gate" in x or "MODEL" in x)], "and without --lab there is nothing of that"
+
+
+def test_when_there_is_no_lab_nothing_starts(ask: Ask, server: Path) -> None:
+    (server / "docker" / "lab.closed").touch()
+    code, out, err = ask("run", "--lab", "-", "x.py", folder=tgz(x="1"))
+    assert (code, out) == (1, "") and "el laboratorio está cerrado" in err
+    (server / "docker" / "lab.closed").unlink()
+    (server / "docker" / "lab.broken").touch()
+    code, out, err = ask("run", "--lab", "-", "x.py", folder=tgz(x="1"))
+    assert (code, out) == (1, "") and "la puerta no se abrió" in err and "por esto" not in err and "por esto" in (server / "journal").read_text()
+    (server / "docker" / "lab.broken").unlink()
+    assert not calls(server, "run") and not list((server / "measure" / "folders").iterdir()) and gates(server)[1] == []
+    (server / "docker" / "broken").touch()
+    assert "docker did not start it" in ask("run", "--lab", "-", "x.py", folder=tgz(x="1"))[2]
+    told, left = gates(server)
+    assert len(told) == 2 and left == [], "a gate without a measurement goes"
+
+
+def test_each_measurement_has_its_own_gate_and_it_goes_when_that_one_is_stopped(ask: Ask, server: Path) -> None:
+    ask("put", "ia525", folder=tgz(x="1"))
+    job, other = (ask("start", "--lab", "ia525", "x.py", "lasts", "300")[1].strip() for _ in range(2))
+    assert ask("run", "ia525", "x.py")[0] == 0 and (gates(server)[0], set(gates(server)[1])) == ([], {job, other}), "one that ends leaves the others alone"
+    assert ask("stop", job)[0] == 0
+    for _ in range(100):
+        if gates(server)[1] == [other]:
+            break
+        time.sleep(0.05)
+    assert gates(server) == ([f"predigol-lab-gate-{job}"], [other])
+    (server / "measure" / "gates" / "ia525-20261223T142501Z-9f3a").mkdir()  # of a server that died half way
+    ask("ps")
+    assert gates(server) == ([f"predigol-lab-gate-{job}", "predigol-lab-gate-ia525-20261223T142501Z-9f3a"], [other])
 
 
 def test_without_the_sanitizer_nothing_is_shown(ask: Ask, server: Path, monkeypatch: pytest.MonkeyPatch) -> None:

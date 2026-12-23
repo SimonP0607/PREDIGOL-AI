@@ -47,7 +47,7 @@ BASE64 = "7Gx2kQ9mZp4Vn8Lr3Tw6Yb1Hc5Jd0Fs/aE+uIoPxRnQwe1234567890"
 
 # (what the line says, the pieces of it that must NOT come out)
 MUST_GO = [
-    ("login failed for simon.p1506@gmail.com", ["simon.p1506", "gmail.com"]),
+    ("login failed for marta.lectora77@gmail.com", ["marta.lectora77", "gmail.com"]),
     ('{"email":"ana.perez@example.org","ok":false}', ["ana.perez", "example.org"]),
     ("DETAIL:  Key (email)=(simon@x.com) already exists.", ["simon@x.com"]),
     ("DETAIL:  Key (phone)=(3001234567) already exists.", ["3001234567"]),
@@ -459,6 +459,28 @@ def test_as_a_program_it_reads_the_secrets_of_the_server_by_itself(tmp_path: Pat
     assert known.returncode == 0 and known.stdout == b"401 Invalid API key: <masked>\n"
     # whoever cannot read the files (the account itself) gets the rules of shape, and no error
     assert _run(line, tmp_path / "salt", secret_files=str(tmp_path / "no")).stdout == line
+
+
+def test_the_result_of_a_script_keeps_what_was_asked_for(tmp_path: Path) -> None:
+    """`--results`: a fingerprint to sign, the hash of a set, a rule called `pass_rule`, a long name: nothing goes for its look alone."""
+    asked = [f'  "fingerprint": "{HEX64}",', '  "pass_rule": "ECE de 0,03 como mucho",', f"dataset {HEX64[:40]}", "k" * 20 + "-1234567890-abcdefghijklmno", '{"key": "AD-K02", "token_count": "muchos"}',
+             "https://www.wikidata.org/wiki/Q1?uselang=es", "7Gx2kQ9mZp4Vn8Lr3Tw6Yb1Hc5Jd0FsaEuIoPxRnQwe12"]  # fmt: skip
+    files, salt = _settings(tmp_path), tmp_path / "salt"
+    data = ("\n".join(asked) + "\n").encode()
+    assert _run(data, salt, "--results", secret_files=files).stdout == data
+    assert _run(data, salt, secret_files=files).stdout.count(b"<masked>") >= 4, "a log does lose them"
+
+
+def test_the_result_of_a_script_loses_the_secrets_all_the_same(tmp_path: Path) -> None:
+    files, salt = _settings(tmp_path), tmp_path / "salt"
+    gone = [f"401 Invalid API key: {UUID_SHAPED}", f"session {JWT}", "postgresql://predigol_worker" + ":hunter2hunter2@postgres/fbi", "Authorization: Bearer abc.def.ghi-JKLMNOPQRSTUV",
+            "ana.perez@example.org", "DETAIL:  Failing row contains (12, me deben dinero).", "-----BEGIN PRIVATE KEY-----"]  # fmt: skip
+    said = _run(("\n".join(gone) + "\n").encode(), salt, "--results", secret_files=files).stdout.decode()
+    for piece in (UUID_SHAPED, JWT, "hunter2hunter2", "abc.def.ghi", "ana.perez", "dinero", "BEGIN PRIVATE"):
+        assert piece not in said, piece
+    # and where the secrets of the server are not known, nothing is shown
+    blind = _run(b"hola\n", salt, "--results", secret_files=str(tmp_path / "no"))
+    assert (blind.returncode, blind.stdout) == (3, b"")
 
 
 def test_it_finds_a_secret_that_got_through_and_never_says_which(tmp_path: Path) -> None:

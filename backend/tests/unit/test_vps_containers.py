@@ -66,6 +66,10 @@ USES = {
             "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
     # sends to the readers: Resend, the devices' notices, the unsubscribe links it signs
     "messenger": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_API_KEY", "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # the scripts that a session runs by hand (SEG-035): none; bin/task.sh hands the LAB's key to the ones that tasks.conf says
+    "task": {"FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # the gate of the LAB (SEG-037): none either; bin/lab.sh hands it the LAB's key
+    "lab-gate": {"FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
 }
 """The secrets each container may receive from app.env. A new one is handed to every container unless its line in docker-compose.yml says
 otherwise: whoever adds it writes here who uses it, or blanks it there."""
@@ -73,8 +77,8 @@ otherwise: whoever adds it writes here who uses it, or blanks it there."""
 
 @pytest.mark.parametrize("name", sorted(USES))
 def test_a_container_gets_only_the_secrets_it_uses(name: str) -> None:
-    known = set(SECRET.findall((ROOT / "backend" / "deploy" / "vps" / "app.env.example").read_text(encoding="utf-8"))) | {"FBI_THEODDSAPI_KEY"}
-    assert {"FBI_APIFOOTBALL_KEY", "FBI_AI_KEY_ANTHROPIC", "FBI_AI_KEY_ANTHROPIC_LAB", "EXA_API_KEY", "FBI_AUTH_SECRET_KEY"} <= known
+    known = set(SECRET.findall((ROOT / "backend" / "deploy" / "vps" / "app.env.example").read_text(encoding="utf-8")))
+    assert {"FBI_APIFOOTBALL_KEY", "FBI_THEODDSAPI_KEY", "FBI_AI_KEY_ANTHROPIC", "FBI_AI_KEY_ANTHROPIC_LAB", "EXA_API_KEY", "FBI_AUTH_SECRET_KEY"} <= known
     environment = SERVICES[name]["environment"]
     blanked = {k: v for k, v in environment.items() if k in known}
     assert set(blanked.values()) == {"not-here"}, blanked

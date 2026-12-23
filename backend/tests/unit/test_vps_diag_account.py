@@ -7,9 +7,11 @@ machine: what it refuses before it makes anything, that root's way in is never t
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -143,6 +145,18 @@ def test_it_closes_at_once_and_opens_again_with_the_same_file(sb: Sandbox, tmp_p
     assert sb.run("diag-account.sh", "on").returncode == 1, "without a key it stays closed"
     assert sb.run("diag-account.sh", "on", str(public)).returncode == 0
     assert (sb.root / "home/sql").read_text().count("ALTER ROLE predigol_readonly WITH LOGIN") == 2, "its database login opens again"
+
+
+def test_its_status_does_not_speak_of_a_snapshot_nobody_took(sb: Sandbox, tmp_path: Path) -> None:
+    closed = sb.run("diag-account.sh", "status")
+    assert closed.returncode == 0 and "user: does not exist" in closed.stdout and "none yet" in closed.stdout, closed.stdout + closed.stderr
+    assert "min ago" not in closed.stdout, "production said «the last one 0 min ago» with the account closed (23-dic-2026)"
+    assert sb.run("diag-account.sh", "on", str(_key(tmp_path, "sesiones"))).returncode == 0
+    taken = _root(sb) / "var/lib/predigol-diag/snapshots/status.txt"
+    taken.parent.mkdir(exist_ok=True)
+    taken.write_text("a snapshot\n")
+    os.utime(taken, (time.time() - 7 * 60 - 5,) * 2)
+    assert "the last one 7 min ago" in sb.run("diag-account.sh", "status").stdout
 
 
 def test_the_pieces_say_the_same_of_each_other() -> None:

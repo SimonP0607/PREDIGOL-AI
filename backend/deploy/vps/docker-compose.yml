@@ -66,6 +66,15 @@ x-worker-only: &worker-only
   FBI_AI_KEY_ANTHROPIC_LAB: not-here
   FBI_SYNTHETIC_PASSWORD: not-here
 
+# The secrets that serve the readers and the owner's messages: with the ones above, what a container for a script (`task`, `lab-gate`) does not get either.
+x-readers-only: &readers-only
+  FBI_AUTH_SECRET_KEY: not-here
+  FBI_RESEND_API_KEY: not-here
+  FBI_RESEND_WEBHOOK_SECRET: not-here
+  FBI_TELEGRAM_BOT_TOKEN: not-here
+  FBI_TELEGRAM_WEBHOOK_SECRET: not-here
+  FBI_VAPID_PRIVATE_KEY: not-here
+
 services:
   postgres:
     # Tagged with the git tree of postgres/ (lib.sh): the image changes only when its definition does, so a
@@ -302,6 +311,40 @@ services:
       FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
     mem_limit: ${EXPERIMENTS_MEM_LIMIT:-1792m}
     cpus: ${EXPERIMENTS_CPUS:-1}
+
+  # The scripts of tasks.conf, which a session runs by hand and which write (`predigolctl task run`, bin/task.sh; SEG-035): the loads of football and the owner's signatures.
+  # A container of its own with the worker's rights over the database, so that nobody needs root to go into the worker with a script, nor takes its memory. No secret but the
+  # database's: bin/task.sh hands the LAB's key to the scripts that tasks.conf says. /task is the folder of their files.
+  task:
+    <<: *backend
+    container_name: predigol-task
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python", "-c", "print('run it with: predigolctl task run SCRIPT')"]
+    environment:
+      <<: [*backend-env, *worker-only, *readers-only]
+      FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
+      PGAPPNAME: predigol-task
+    volumes:
+      - ${PREDIGOL_DATA:-/srv/predigol}/tasks:/task
+      - ${PREDIGOL_DATA:-/srv/predigol}/raw:/app/data/raw:ro
+    mem_limit: ${TASK_MEM_LIMIT:-1792m}
+    cpus: ${TASK_CPUS:-1}
+
+  # The gate of the LAB (`predigolctl lab`, bin/lab.sh; SEG-037): Claude for a measurement of a session, which has no network and no key. Production's package, for as long as that
+  # measurement lasts: it puts the LAB's key, that bin/lab.sh hands it, counts the money, and writes in the ledger what each call cost (backend/src/fbi/ai/lab_gate.py).
+  lab-gate:
+    <<: *backend
+    container_name: predigol-lab-gate
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python", "-c", "print('it is opened with: predigolctl lab open')"]
+    environment:
+      <<: [*backend-env, *worker-only, *readers-only]
+      FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
+      PGAPPNAME: predigol-lab-gate
+    mem_limit: ${LAB_GATE_MEM_LIMIT:-512m}
+    cpus: ${LAB_GATE_CPUS:-0.5}
 
   web:
     <<: *confined
