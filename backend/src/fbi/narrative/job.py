@@ -7995,12 +7995,14 @@ def candidates(rows: Sequence[Mapping[str, Any]]) -> list[int]:
     return [int(r["fixture_id"]) for r in ranked if int(r["fixture_id"]) in chosen]
 
 
-def priority(row: Mapping[str, Any]) -> tuple[int, int, int, int, datetime]:
+def priority(row: Mapping[str, Any]) -> tuple[int, int, int, int, datetime, int]:
     """Where the money goes first: a match with a pick a reader may be shown, then the first tier of competitions, then the
-    rest by how much there is to say (named absences, news that can be told), then the nearest kick-off."""
+    rest by how much there is to say (named absences, news that can be told), then the nearest kick-off - and, of two matches level
+    on all of it, the one stored first: ``DUE_SQL`` gives its rows in no order, so two matches of the same kick-off came out as the
+    table's pages had them (the run of the same two matches could start with either, as CI saw on 23-dic-2026)."""
     first = 0 if row["has_pick"] else 1 if int(row["tier"]) == 1 else 2
     richness = min(int(row["absences"]), 8) + 2 * min(int(row["news"]), 4)
-    return (first, -richness, int(row["tier"]), 0, row["kickoff_at"])
+    return (first, -richness, int(row["tier"]), 0, row["kickoff_at"], int(row["fixture_id"]))
 
 
 @dataclass

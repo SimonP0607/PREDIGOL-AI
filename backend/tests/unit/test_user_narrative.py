@@ -399,6 +399,9 @@ def test_the_money_goes_first_to_a_match_with_a_pick_then_the_first_tier_then_wh
     order = [r["fixture_id"] for r in sorted(rows, key=un.priority)]
     assert order == [4, 6, 3, 2, 5, 7, 1], order
     assert un.priority(row(8, tier=9, absences=50, web=50))[1] == -(8 + 8), "what a match can claim is capped"
+    # the same kick-off and as much to say: the query gives them in no order, and the run takes them in one
+    for level in ([row(12, tier=3), row(11, tier=3)], [row(11, tier=3), row(12, tier=3)]):
+        assert [r["fixture_id"] for r in sorted(level, key=un.priority)] == [11, 12]
 
 
 @pytest.mark.parametrize(("raw", "mode"), [(None, "off"), ("", "off"), ("0", "off"), ("off", "off"), ("maybe", "off"),
