@@ -179,7 +179,14 @@ export interface RoundName {
   /** What the tie decides, after «El partido decide…»; null when its rules do not say. */
   decides_es: string | null;
   decides_en: string | null;
+  /** IA-519: what the tie is for, as a code for the page to word. Absent from an older API; null when its rules do not say. */
+  decides?: RoundDecides | null;
 }
+
+/** `promotion`: any round of a play-off to the division above. `stay_up`: a play-out between clubs of one division. `place`: a place
+ *  somewhere `decides_es` names (a division, a competition abroad, the next stage or edition). `position`: a final place (the third,
+ *  the seventh). `advance`: who goes on to the next round. */
+export type RoundDecides = "title" | "promotion" | "stay_up" | "place" | "position" | "advance";
 
 export interface MatchSummary {
   id: number;

@@ -1,6 +1,6 @@
-# IA-504, IA-505, IA-515, IA-517 e IA-518 · Segundo eje: qué se juega en cada partido
+# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519 e IA-520 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 3 del orden que aprobó el dueño, desplegados; el paso 4 (IA-517 e IA-518), en un solo PR. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 3 del orden que aprobó el dueño, desplegados; el paso 4 (IA-517 e IA-518), fusionado (#1011); los pasos 5 y 6 (IA-519 e IA-520), en un solo PR. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
@@ -24,6 +24,13 @@ Las frases de abajo van al final de la entradilla. Las escribe el código, no el
 | 4 (IA-518) | El puesto en una tabla que el proveedor no da | «Lusail City es 1.º en la tabla.» · «X es 2.º en su grupo.» |
 | 4 (IA-518) | El último partido de los dos, donde lo dice el reglamento | «Es el último partido de los dos equipos en esta fase del torneo.» · «…en su grupo.» |
 | 4 (IA-518) | Una liga que se parte en dos grupos | «Si gana, X se clasifica para el grupo por el título, pase lo que pase en los demás partidos.» |
+| 5 (IA-519) | Dos equipos fuera de toda zona y a 3 puntos o menos de la misma línea | «St Mirren y Dundee son rivales directos por la permanencia: los separa 1 punto.» |
+| 5 (IA-519) | Dos equipos en la misma zona | «Los dos equipos están en zona de descenso: los separa 1 punto.» |
+| 5 (IA-519) | Dos equipos en dos tipos de plaza de la misma zona | «X, en puestos de ascenso directo, tiene 1 punto más que Y, que está en puestos de playoff de ascenso.» |
+| 6 (IA-520) | El descanso de los dos, cuando uno llega con 4 días o menos y hay diferencia | «Blackpool llega con 4 días de descanso y Huddersfield, con 7.» |
+| 6 (IA-520) | La carga de partidos | «Es el tercer partido de Blackpool en una semana.» |
+| 6 (IA-520) | Una racha de partidos como local o como visitante | «Es el tercer partido seguido de Folkestone Invicta como local y de Dover como visitante.» |
+| 6 (IA-520) | El próximo partido, si es de otra competición y a 4 días o menos | «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League).» |
 
 Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hecho deportivo confirmado), son ilustrativos. Los demás salen de lo medido en producción.
 
@@ -129,6 +136,67 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 - **Las tablas que suman fases** (la reclasificación, una tabla anual): no se cuentan.
 - **Combinaciones de tres o más partidos:** no caben en una frase que se pueda comprobar leyendo.
 
+## Paso 5 · Rival directo dentro de la misma zona (IA-519)
+
+- **Qué faltaba.** Desde IA-484 la crónica cuenta a dos equipos que una línea de la tabla separa («Sassuolo tiene 1 punto más que Parma, que está en zona de descenso»). De dos que la comparten no decía nada: cada uno tenía su frase, y ninguna decía los puntos entre ellos ni que el club de enfrente persigue lo mismo.
+- **Qué dice ahora**, en el mismo sitio que la frase de IA-484 y nunca las dos a la vez:
+
+  | Caso | Frase | Condiciones propias |
+  |---|---|---|
+  | Los dos fuera de toda zona y a 3 puntos o menos de la misma línea | «St Mirren y Dundee son rivales directos por la permanencia: los separa 1 punto.» · «…por el ascenso…» · «…por las plazas internacionales…» · «…por la clasificación a la siguiente fase…» | Los dos han jugado 10 partidos o más, y la línea no está decidida para ninguno |
+  | Los dos en la misma zona | «Los dos equipos están en zona de descenso: los separa 1 punto.» | Ninguna: es la tabla como está |
+  | Los dos en zona de ascenso o de descenso, en dos tipos de plaza | «X, en puestos de ascenso directo, tiene 1 punto más que Y, que está en puestos de playoff de ascenso.» | Ninguna: es la tabla como está |
+
+- **La regla de «rivales directos», escrita.** Es un nombre que pone el código, así que solo sale cuando se cumple todo esto: los dos equipos están en la misma tabla; los separan 3 puntos o menos (una victoria); los dos están fuera de toda zona y a 3 puntos o menos de la misma línea (la zona de descenso por debajo, o la misma zona por encima); los dos han jugado al menos 10 partidos en esa tabla (antes una tabla dice poco: tras dos jornadas media liga está a 3 puntos de cualquier línea); y la línea no está decidida para ninguno de los dos, ni por la tabla ni por el motor de escenarios. Con las dos líneas igual de cerca no se dice nada; con una más cerca, esa.
+- **Por qué no se llama así a dos equipos dentro de una zona.** El paquete no dice a cuántos puntos está cada uno de salir de ella: dos clubes diez puntos por encima del corte no pelean juntos por nada. De ellos se dice la tabla como está: la zona y los puntos entre los dos.
+- **Qué no dice.** Nada del líder y el segundo: su frase de tabla ya cuenta la ventaja, y la del movimiento, quién sería líder. Nada de lo que el partido «decide»: eso es de IA-354 e IA-517.
+- **Medido en producción (23-dic, solo lectura; los 204 partidos de seis días con un paquete de su fecha, 174 con los dos equipos en una tabla).** Junto a los 11 partidos que ya contaba IA-484, 9 nuevos: 5 por la permanencia (Sukhothai – BG Pathum United, Al Nasr – Khorfakkan, Hemel Hempstead – Chesham, Dundee – St Mirren, Harborough – Bedford), 1 por el ascenso (Fleetwood – Crewe), 2 en zona de ascenso (Maidstone – Billericay, Livingston – Stenhousemuir) y 1 en zona de descenso (Walton & Hersham – Hampton & Richmond). Las nueve, leídas contra su tabla. Ninguna de las 624 crónicas de esas dos semanas decía «rival directo»: el modelo no recibe la tabla.
+- **Para UX: lo que decide un cruce, como código.** El partido lleva `round_name.decides`: `title`, `promotion` (cualquier ronda de un playoff de ascenso), `stay_up` (un playout entre clubes de la misma división), `place` (una plaza que las palabras nombran: una división, un torneo internacional, la fase o la edición siguiente), `position` (un puesto final: el tercero, el séptimo) o `advance` (quién sigue en el torneo). Lo tienen todas las eliminatorias con `decides_es`, las finales por un título y los partidos por el tercer puesto. Las palabras y el dibujo son de UX.
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| El hecho y su clase (`places`, `zone`, `direct`) | `fbi/api/services/story.py` (`rival_facts`, `_direct_rivals`, `_zone_decided`, `RIVAL_MIN_PLAYED`, `RIVAL_PLACES`) |
+| Las frases | `fbi/narrative/job.py` (`rivals_told`, `_rivals_sharing`, `RIVAL_GOALS`) |
+| El código de lo que decide un cruce | `config/competitions/round_words.yaml` (`decides`), `fbi/competitions/round_words.py` (`Decides`), `fbi/api/contracts/common.py` (`RoundName.decides`), `web/src/lib/api/v1/types.ts` |
+| Pruebas | `tests/unit/test_direct_rivals_ia519.py`, `tests/unit/test_table_rivals_ia484.py` |
+
+## Paso 6 · Calendario: descanso, carga, rachas y próximo partido (IA-520)
+
+- **Qué faltaba.** La ficha del partido ya decía el descanso de cada equipo y su próximo partido; la crónica no. El 22-dic, en 41 partidos de una semana un equipo llegaba con tres días de descanso o menos y el otro con tres más, y lo decían 2 crónicas.
+- **Qué dice ahora**, después de las frases de tabla, tres como mucho:
+
+  | Qué | Cuándo | Frase |
+  |---|---|---|
+  | El descanso de los dos | El paquete lo marca (un equipo con menos de 3 días, o con 3 menos que el otro) y el que menos descansa tiene 4 días o menos | «Blackpool llega con 4 días de descanso y Huddersfield, con 7.» · «Los dos equipos llegan con 3 días de descanso.» |
+  | La carga | El equipo jugó 2 partidos en los 7 días anteriores, o 4 en los 14 | «Es el tercer partido de Blackpool en una semana.» · «Es el quinto partido de X en dos semanas.» |
+  | La racha de local o de visitante | Es al menos su tercer partido seguido en ese lado de la lista de partidos | «Es el tercer partido seguido de Dover como visitante.» |
+  | El próximo partido | Es de otra competición y se juega 4 días después o antes | «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League).» (ilustrativo: esa semana no hubo ninguno) |
+
+- **Solo de un calendario completo.** El calendario es el de TODAS las competiciones que el proveedor lista para el equipo, también las que PrediGol no sigue. Si la lista del equipo no se leyó hace poco o tiene un partido sin confirmar, no se dice nada de ese equipo: un partido que falte haría falsa cualquiera de estas frases. El descanso de los dos necesita los dos calendarios completos.
+- **Hechos, no lecturas.** Días y partidos, contados de saque a saque y en días enteros (4,7 días son «5»). Nunca «llega cansado» ni «rotará». «Como local» y «como visitante» son las palabras de la lista de partidos: una final en campo neutral también tiene un local.
+- **No es una ventaja.** Ningún modelo recibe estos hechos, y no entran en ningún pronóstico ni pick. El encargo lo dice así: «No conviertas estas circunstancias automáticamente en una ventaja predictiva: mide si realmente aportan información». Medirlo es el paso 11.
+- **Cuáles se quedan cuando hay más de tres.** Por este orden: el próximo partido en otra competición, el descanso, la carga y las rachas. Se escriben en el orden natural: descanso, carga, racha, próximo partido.
+- **Medido en producción (23-dic, solo lectura, con el código de este paso sobre los calendarios reales; los 204 partidos de seis días con un paquete de su fecha, 394 de 408 calendarios completos).** 42 partidos llevarían alguna frase, 10 de ellos dos: 15 de descanso, 14 equipos en su tercer partido de la semana y 26 en racha de local o de visitante (la más larga, el quinto seguido). Ninguno tenía otra competición a 4 días o menos: es la semana de Navidad; la anterior, la tenían 119 equipos. Las frases se leyeron una por una; la lectura encontró un «el tercer de» que no es español, corregido («el tercero de»). De los 26 partidos que el paquete marca por descanso, 11 no se cuentan: en todos, el que menos descansa tiene cinco días o más, y en nueve, una semana («7 días contra 10» no es noticia).
+- **Los viajes: no se cuentan.** La tabla de coordenadas de los estadios (`core.venue_geo`) sigue vacía. Cargarla es la tarea PM-07-02 del Plan PM, que espera la decisión DM-09; sin distancias no hay nada comprobado que decir.
+
+- **Un paquete es de una fecha (corrección hallada al medir).** Tres partidos de la liga de Emiratos, aplazados de finales de octubre al 29-dic, seguían teniendo como paquete más nuevo el de octubre: su ficha contaba la tabla de octubre y «3,9 días de descanso» para un partido de dos meses después. Un paquete hecho para un saque a más de un día del que el partido tiene ahora ya no se lee (`reading.built_for_another_date`): ni la ficha, ni la lista de Inicio, ni la crónica. El partido queda sin lectura hasta que tiene un paquete de su fecha, como cualquier partido lejano. Un cambio de hora del mismo día no cuenta.
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| El bloque que solo lee el código (`calendar_notes`, `calendar-notes-v1`): la racha y el próximo partido con su rival | `fbi/ai/packet.py` (`CALENDAR_NOTES`, `_calendar_notes`, `_schedule`), `fbi/ai/views.py` (`CODE_BLOCKS`), `fbi/api/services/reading.py` (`PACKET_BLOCKS`) |
+| Los hechos | `fbi/api/services/story.py` (`calendar_facts`, `CALENDAR_CODES`, `REST_TOLD_BELOW`, `NEXT_WITHIN`, `BUSY_WEEK`, `BUSY_FORTNIGHT`, `RUN_MIN`) |
+| Las frases | `fbi/narrative/job.py` (`calendar_told`, `CALENDAR_CAP`) |
+| Un paquete de otra fecha no se lee | `fbi/api/services/reading.py` (`built_for_another_date`, `MOVED`, `reading_basis`, `glances`) |
+| Pruebas | `tests/unit/test_calendar_told_ia520.py`, `tests/unit/test_packet_of_its_date_ia520.py`, `tests/integration/test_calendar_notes_ia520.py` |
+
+### Qué no cambia
+
+Ni los avisos de descanso de la ficha, ni ningún paquete que lea un modelo: el bloque nuevo no llega a ninguno, así que no compra ninguna revisión ni reescribe ninguna crónica con el modelo. Las frases llegan a una crónica ya escrita sin volver a pedirla. La ficha solo cambia para un partido aplazado cuyo paquete es de otra fecha: deja de contar la de antes.
+
 ## Lo que falta del eje
 
-Lo que queda del paso 4 y los pasos 5 a 11: rival directo dentro de la misma zona; calendario (descanso, carga, rachas de local o visitante, próximo partido y viajes); entrenador y rotaciones probables; rendimiento ante rivales parecidos; importancia del partido; mejores terceros; y la medición de qué aporta cada circunstancia. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.
+Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios) y los pasos 7 a 11: entrenador, planteamiento y rotaciones probables; rendimiento ante rivales parecidos; importancia del partido y de cada competición; mejores terceros; y la medición de qué aporta cada circunstancia. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.

@@ -2348,6 +2348,34 @@ one, 4 on the next phase's and 1 on the international places'. The story keeps i
 
 The zone in its own words alone (``TABLE_ZONES`` of the zone, never an exact place of stakes-v6: the two sides may be several places
 apart). The table as it stands: no «duelo directo», no «se juegan», nothing of what a result would decide - that is ``moves_told``."""
+DIRECT_BY_CODE: Final = "IA-519"
+"""IA-519 (23-dic-2026, the owner's second axis: «si se enfrenta a un rival directo», «rivalidades directas de tabla»): THE TWO SIDES SHARE A
+LINE OF THE TABLE WITHOUT BEING ON EITHER SIDE OF IT. IA-484 told the two sides a line separates; two sides both in the relegation zone
+read «Walton & Hersham es 23.º, en zona de descenso» and «Hampton & Richmond es 24.º, en zona de descenso», and nothing said that one
+point separates them; two sides just above it read each its own margin, and nothing said that the club each one meets is after the
+same thing. Read on production on 23-dic-2026 (the newest packet of the 204 matches of seven days built for their date; 174 with both
+sides in one table):
+beside the 11 matches IA-484 tells, 9 more put together two sides a win apart at most that share a line - 3 inside one zone (2 in the
+promotion zone, 1 in the relegation zone) and 6 outside every zone and within three points of the same line (5 above the relegation
+zone, 1 below the promotion zone). None of the 624 chronicles of those two weeks said «rival directo»: no model is given the table.
+The story keeps it as a fact only the code tells (``fbi.api.services.story.rival_facts``, ``kind``) and the code writes it where
+IA-484's sentence goes:
+
+  «St Mirren y Dundee son rivales directos por la permanencia: los separa 1 punto.»                                   (``direct``)
+  «Sukhothai FC y BG Pathum United son rivales directos por la permanencia: están igualados a puntos.»
+  «Los dos equipos están en zona de descenso: los separa 1 punto.»                                                    (``zone``)
+  «Local, en puestos de ascenso directo, tiene 1 punto más que Visitante, que está en puestos de playoff de ascenso.» (``places``)
+
+«Rivales directos» is a name the code gives by a written rule (``story._direct_rivals``: one table, a win apart at most, both outside
+every zone and a win at most from the same line, ten matches played by each, the line not decided for either), never a reading of
+what the match «decides». The other two are the table as it stands, as IA-484's."""
+RIVAL_GOALS: Final[dict[str, tuple[str, str]]] = {
+    "relegation": ("por la permanencia", "to avoid relegation"),
+    "promotion": ("por el ascenso", "for promotion"),
+    "europe": ("por las plazas internacionales", "for the international places"),
+    "playoff": ("por la clasificación a la siguiente fase", "for a place in the next phase"),
+}
+"""IA-519: what two direct rivals are after, by the zone of the line they share (``story.RIVAL_ZONES``), in Spanish and in English."""
 
 
 def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
@@ -2359,6 +2387,8 @@ def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     if len(facts) != 1:
         return None
     p = facts[0].params
+    if p.get("kind") is not None:
+        return _rivals_sharing(inp, facts[0])  # IA-519: both in one zone, or both outside it and next to one line
     zone, gap, side = TABLE_ZONES.get((str(p.get("zone")), None)), _whole(p.get("gap")), p.get("side")
     if zone is None or gap is None or not 0 <= gap <= story_service.RIVAL_GAP or side not in ("home", "away"):
         return None
@@ -2378,6 +2408,43 @@ def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
         en = f"{mine}, in {zone.en}, have {pts_en} more than {other}, who are outside {zone.it_en}."
     refs = [facts[0].ref]
     return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
+
+
+def _rivals_sharing(inp: NarrativeInput, fact: story_service.Fact) -> dict[str, dict[str, Any]] | None:
+    """IA-519: the sentence of two sides that share a line of their table (``story._direct_rivals``) - {lang: the sentence} - or None
+    for a kind, a zone or a place with no words here. The side ahead first."""
+    p = fact.params
+    kind, zone, gap, side = p.get("kind"), str(p.get("zone")), _whole(p.get("gap")), p.get("side")
+    if gap is None or not 0 <= gap <= story_service.RIVAL_GAP or side not in ("home", "away"):
+        return None
+    first, second = (inp.home, inp.away) if side == "home" else (inp.away, inp.home)
+    pts_es, pts_en = _points(gap)
+    apart_es = "están igualados a puntos" if gap == 0 else f"los separa{'' if gap == 1 else 'n'} {pts_es}"
+    apart_en = "they are level on points" if gap == 0 else f"{pts_en} separate{'s' if gap == 1 else ''} them"
+    if kind == "direct":
+        goal = RIVAL_GOALS.get(zone)
+        if goal is None:
+            return None
+        es = f"{_joint(first, second)} son rivales directos {goal[0]}: {apart_es}."
+        en = f"{first} and {second} are direct rivals {goal[1]}: {apart_en}."
+    elif kind == "zone":
+        both = TABLE_ZONES.get((zone, None))
+        if both is None:
+            return None
+        es, en = f"Los dos equipos están en {both.es}: {apart_es}.", f"Both sides are in {both.en}: {apart_en}."
+    elif kind == "places":
+        mine, other = (TABLE_ZONES.get((zone, str(p.get(key)))) for key in ("place", "rival_place"))
+        if mine is None or other is None or mine == other:
+            return None
+        if gap == 0:
+            es = f"{_joint(first, second)} están igualados a puntos: {first} está en {mine.es} y {second}, en {other.es}."
+            en = f"{first} and {second} are level on points: {first} are in {mine.en} and {second} are in {other.en}."
+        else:
+            es = f"{first}, en {mine.es}, tiene {pts_es} más que {second}, que está en {other.es}."
+            en = f"{first}, in {mine.en}, have {pts_en} more than {second}, who are in {other.en}."
+    else:
+        return None
+    return {"es": {"text": es, "refs": [fact.ref], "by": BY_CODE}, "en": {"text": en, "refs": [fact.ref], "by": BY_CODE}}
 
 
 LAST_BY_CODE: Final = "IA-372"
@@ -2485,6 +2552,128 @@ def played_told(inp: NarrativeInput, *, points_told: bool = False) -> dict[str, 
         en = f"{mine} have {pts_en} fewer than {other} and have played {g_en} fewer."
     refs = [facts[0].ref]
     return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
+
+
+CALENDAR_BY_CODE: Final = "IA-520"
+"""IA-520 (23-dic-2026, the owner's second axis, 5.2: «descanso entre partidos», «secuencias de encuentros como local o visitante»,
+«congestión del calendario», «próximos compromisos de copa o torneos internacionales»): WHAT EACH SIDE'S CALENDAR SAYS OF THE MATCH. The
+match's page told each side's rest and its next match; the chronicle did not: no model is sent a figure that moves with the calendar,
+and on 22-dic-2026 two of the 41 chronicles of a week whose sides had three days of rest between them said so. Read on production on
+23-dic-2026 (the 204 matches of six days with a packet built for their date, the block made from their two calendars as they stood;
+394 of the 408 calendars whole): 15 matches with a side on four days of rest or fewer that the packet flags, 14 sides with two
+matches in the seven days before theirs, 26 on at least their third match in a row at home or away, none with another competition
+within four days (Christmas week; 119 sides the week before) - 42 matches with a sentence, 10 of them with two. The story keeps
+them as facts only the code tells
+(``fbi.api.services.story.calendar_facts``: a calendar that is whole) and the code writes them after the table, three at most
+(``CALENDAR_CAP``):
+
+  «Blackpool llega con 4 días de descanso y Huddersfield, con 7.»
+  «Es el tercer partido de Blackpool en una semana.»
+  «Es el tercer partido seguido de Folkestone Invicta como local y de Dover como visitante.»
+  «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League).»   (no match of that week had one: X and Y)
+
+Days and matches, as the calendar has them - from kick-off to kick-off, in whole days. Never what they would do to a side («llega
+cansado», «rotará»): the owner's rule for these circumstances is that they are told, not turned into an advantage. «Como local» and
+«como visitante» are the fixture list's words: a match on neutral ground has a home side too."""
+_CALENDAR_NTH: Final[dict[int, tuple[str, str]]] = {3: ("tercer", "third"), 4: ("cuarto", "fourth"), 5: ("quinto", "fifth"),
+                                           6: ("sexto", "sixth"), 7: ("séptimo", "seventh")}
+"""IA-520: the count of a match in words, Spanish and English (``story.RUN_MIN`` to ``story.NTH_MAX``)."""
+_CALENDAR_SPANS: Final[dict[int, tuple[str, str]]] = {7: ("una semana", "a week"), 14: ("dos semanas", "two weeks")}
+"""IA-520: the spans of ``calendar_busy`` in words: three matches from one Saturday to the next are «en una semana» however their
+days are counted."""
+CALENDAR_CAP: Final = 3
+"""IA-520: the most sentences of the calendar a chronicle carries. With more to tell, the ones kept are, in this order, a side's
+next match in another competition, the rest of the two sides, the matches of the week and the runs at home or away
+(``_CALENDAR_KEPT``); they are written in the story's order."""
+_CALENDAR_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_REST_CODE, story_service.CALENDAR_BUSY_CODE,
+                         story_service.CALENDAR_RUN_CODE)
+
+
+def _calendar_days(n: int) -> tuple[str, str]:
+    return f"{n} {'día' if n == 1 else 'días'}", f"{n} {'day' if n == 1 else 'days'}"
+
+
+def _calendar_rest(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    team, rival, days, theirs = p.get("team"), p.get("rival"), _whole(p.get("days")), _whole(p.get("rival_days"))
+    if not isinstance(team, str) or not isinstance(rival, str) or not team or not rival or days is None or theirs is None \
+            or days < 1 or theirs < days:
+        return None  # less than half a day since its last match: a calendar that does not read as one
+    d_es, d_en = _calendar_days(days)
+    d_en = f"{d_en}'s" if days == 1 else f"{d_en}'"  # "1 day's rest", "3 days' rest"
+    if days == theirs:
+        return f"Los dos equipos llegan con {d_es} de descanso.", f"Both sides come into the match on {d_en} rest."
+    return (f"{team} llega con {d_es} de descanso y {rival}, con {theirs}.",
+            f"{team} come into the match on {d_en} rest and {rival} on {theirs}.")
+
+
+def _calendar_next(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    team, days, competition, home, opponent = p.get("team"), _whole(p.get("days")), p.get("competition"), p.get("home"), p.get("opponent")
+    if not isinstance(team, str) or not team or days is None or days < 1 or not isinstance(competition, str) or not competition \
+            or not isinstance(home, bool):
+        return None
+    d_es, d_en = _calendar_days(days)
+    if isinstance(opponent, str) and opponent:
+        return (f"{team} vuelve a jugar {d_es} después, como {'local' if home else 'visitante'} ante {opponent} ({competition}).",
+                f"{team} play again {d_en} later, {'at home' if home else 'away'} to {opponent} ({competition}).")
+    return f"{team} vuelve a jugar {d_es} después ({competition}).", f"{team} play again {d_en} later ({competition})."
+
+
+def _calendar_busy(facts: Sequence[story_service.Fact]) -> list[tuple[str, str, list[str]]]:
+    """«Es el tercer partido de Blackpool en una semana.» - one sentence for the two sides when both are on the same count."""
+    read = [(f, _CALENDAR_NTH.get(_whole(f.params.get("nth")) or 0), _CALENDAR_SPANS.get(_whole(f.params.get("days")) or 0)) for f in facts]
+    told = [(f, nth, span) for f, nth, span in read if nth is not None and span is not None and isinstance(f.params.get("team"), str)]
+    if len(told) == 2 and told[0][1:] == told[1][1:]:
+        (f, nth, span), (g, _, _) = told
+        return [(f"Es el {nth[0]} partido de los dos equipos en {span[0]}.", f"It is the {nth[1]} match in {span[1]} for both sides.",
+                 [f.ref, g.ref])]
+    return [(f"Es el {nth[0]} partido de {f.params['team']} en {span[0]}.", f"It is the {nth[1]} match in {span[1]} for {f.params['team']}.",
+             [f.ref]) for f, nth, span in told]
+
+
+def _calendar_run(facts: Sequence[story_service.Fact]) -> list[tuple[str, str, list[str]]]:
+    """«Es el tercer partido seguido de Dover como visitante.» - one sentence for the home side's run at home and the away side's
+    away: «…de Folkestone Invicta como local y de Dover como visitante», «…y el cuarto de Dover como visitante»."""
+    told = [(f, nth) for f in facts if (nth := _CALENDAR_NTH.get(_whole(f.params.get("nth")) or 0)) is not None
+            and isinstance(f.params.get("team"), str) and isinstance(f.params.get("home"), bool)]
+    words = {True: ("local", "home"), False: ("visitante", "away")}
+    if len(told) == 2 and told[0][0].params["home"] is not told[1][0].params["home"]:
+        (f, nth), (g, other) = told
+        (f_es, f_en), (g_es, g_en) = words[f.params["home"]], words[g.params["home"]]
+        # «el tercero de …»: «tercer» is the form before its noun only
+        again_es, again_en = ("", "") if nth == other else (f"el {'tercero' if other[0] == 'tercer' else other[0]} ", f"the {other[1]} ")
+        return [(f"Es el {nth[0]} partido seguido de {f.params['team']} como {f_es} y {again_es}de {g.params['team']} como {g_es}.",
+                 f"It is the {nth[1]} match in a row as the {f_en} side for {f.params['team']} and {again_en}as the {g_en} side for "
+                 f"{g.params['team']}.", [f.ref, g.ref])]
+    return [(f"Es el {nth[0]} partido seguido de {f.params['team']} como {words[f.params['home']][0]}.",
+             f"It is the {nth[1]} match in a row as the {words[f.params['home']][1]} side for {f.params['team']}.", [f.ref])
+            for f, nth in told]
+
+
+def calendar_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
+    """IA-520: the sentences of the calendar, as the code writes them - {lang: the sentences}: the rest of the two sides, each side's
+    matches of the week, its run at home or away and its next match (``story.CALENDAR_CODES``), ``CALENDAR_CAP`` at most. Nothing for
+    a version whose model tells the table itself."""
+    out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
+    if not inp.table_by_code:
+        return out
+    by: dict[str, list[story_service.Fact]] = {code: [f for f in inp.facts if f.code == code] for code in story_service.CALENDAR_CODES}
+    written: dict[str, list[tuple[str, str, list[str]]]] = {
+        story_service.CALENDAR_REST_CODE: [(*text, [f.ref]) for f in by[story_service.CALENDAR_REST_CODE][:1]
+                                           if (text := _calendar_rest(f.params)) is not None],
+        story_service.CALENDAR_BUSY_CODE: _calendar_busy(by[story_service.CALENDAR_BUSY_CODE]),
+        story_service.CALENDAR_RUN_CODE: _calendar_run(by[story_service.CALENDAR_RUN_CODE]),
+        story_service.CALENDAR_NEXT_CODE: [(*text, [f.ref]) for f in by[story_service.CALENDAR_NEXT_CODE]
+                                           if (text := _calendar_next(f.params)) is not None]}
+    room = CALENDAR_CAP
+    kept: dict[str, int] = {}
+    for code in _CALENDAR_KEPT:
+        kept[code] = min(room, len(written[code]))
+        room -= kept[code]
+    for code in story_service.CALENDAR_CODES:
+        for es, en, refs in written[code][:kept[code]]:
+            out["es"].append({"text": es, "refs": refs, "by": BY_CODE})
+            out["en"].append({"text": en, "refs": refs, "by": BY_CODE})
+    return out
 
 
 SECURED_BY_CODE: Final = "IA-376"
@@ -2951,9 +3140,10 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     """What the code writes of a chronicle, at the end of its lead: each side's place in the table (IA-351), that this is both sides'
     last match of the stage (IA-372) or the matches each has left in its run-in (IA-515), which of them is already through to the next
     phase (IA-376), what its last match must give a side to go through whatever the others do (IA-389), what the match decides for each
-    side, proved (IA-517), what the match would change in the table (IA-354), two sides on either side of a line (IA-484) or that have not played the same matches (IA-515), the divisions of the sides of a cup
-    tie (IA-505), what a tie decides and what a draw does (IA-504, IA-505), what each result of a second leg is worth (IA-339) and what a
-    level aggregate leads to (IA-505)."""
+    side, proved (IA-517), what the match would change in the table (IA-354), two sides on either side of a line (IA-484) or that
+    share one (IA-519) or that have not played the same matches (IA-515), what each side's calendar says of the match (IA-520), the
+    divisions of the sides of a cup tie (IA-505), what a tie decides and what a draw does (IA-504, IA-505), what each result of a second
+    leg is worth (IA-339) and what a level aggregate leads to (IA-505)."""
     out = table_told(inp)
     last = last_told(inp) or left_told(inp)  # IA-515: or, in the run-in, the matches each side has left
     if last is not None:
@@ -2980,6 +3170,9 @@ def code_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]]:
     if played is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(played[lang]))
+    calendar = calendar_told(inp)  # IA-520: each side's rest, its next match, its matches of the week and its run at home or away
+    for lang in ("es", "en"):
+        out[lang].extend(calendar[lang])
     for told in (divisions_told(inp), decides_told(inp), tie_told(inp), level_told(inp)):
         if told is not None:
             for lang in ("es", "en"):

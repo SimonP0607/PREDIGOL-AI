@@ -46,7 +46,7 @@ reviewer has always read it. What happens to it is not a question of plan F6."""
 HIDDEN_MISSING: Final = frozenset({"factors"})
 """The names in a packet's ``missing`` that speak of a block the reviewer is not given (the registry could not be read)."""
 
-CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough", "table_games", "match_stakes")
+CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough", "table_games", "match_stakes", "calendar_notes")
 """IA-354: the blocks of a packet that only CODE reads: no model is given them - not the pick reviewer (``review_view``), not the
 brief, which reads the rest of the packet whole (``model_view``), and the agents' package never took a block it does not name
 (``fbi.ai.package``). ``table_moves`` is the table of the match's stage after each of its results as the stakes read it
@@ -60,7 +60,9 @@ whatever the others give (``fbi.ai.context.next_phase_with``), for one more (``f
 ``table_games``, the matches each side has played and those of the clubs its distances are measured to (``fbi.ai.context.Stakes.games``),
 for what the code writes next to a distance and of the matches left (``fbi.api.services.story.games_facts``). IA-517:
 ``match_stakes``, what the scenarios engine has proved of each side's objectives now and after each result of the match
-(``fbi.ai.match_stakes``), for the sentences of what the match decides (``fbi.api.services.story.stakes_facts``)."""
+(``fbi.ai.match_stakes``), for the sentences of what the match decides (``fbi.api.services.story.stakes_facts``). IA-520:
+``calendar_notes``, each side's run of matches at home or away and its next match with its opponent (``fbi.ai.packet.CALENDAR_NOTES``),
+for the sentences of the calendar (``fbi.api.services.story.calendar_facts``)."""
 
 
 def model_view(content: dict[str, Any]) -> dict[str, Any]:

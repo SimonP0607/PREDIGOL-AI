@@ -36,7 +36,7 @@ import json
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 
 import structlog
@@ -677,12 +677,13 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "match_stakes", "form", "schedule", "h2h", "absences", "lineups", "market", "quality")
+                        "match_stakes", "form", "schedule", "calendar_notes", "h2h", "absences", "lineups", "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
 (``fbi.api.services.story.secured_facts``), IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``), IA-515 ``table_games``
-(``fbi.api.services.story.games_facts``) and IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``)."""
+(``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``) and IA-520
+``calendar_notes`` (``fbi.api.services.story.calendar_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
@@ -708,13 +709,36 @@ reaches this process. IA-416: of ``stats``, only how many of each side's last te
 (``n_xg``)."""
 
 
+MOVED: Final = timedelta(hours=24)
+"""IA-520: a packet built for a kick-off further than this from the one its match has now is the packet of another date."""
+
+
+def built_for_another_date(packet_fixture: Any, kickoff: datetime) -> bool:
+    """IA-520: WHETHER A PACKET WAS BUILT FOR ANOTHER DATE OF ITS MATCH. A packet is built for a kick-off: its table, each side's rest,
+    its last results and its next match are those of that day. When the match is moved, the packet stays until the match is near
+    enough to be built again - on 23-dic-2026 three matches of the UAE's Pro League moved from the end of October to 29-dic still had
+    the packet of October as their newest, and their reading told October's table and «3,9 días de descanso» for a match two months
+    later. Such a packet is not read (``reading_basis``, ``glances``): the match has no reading until it has a packet of its date, as
+    any match too far ahead to have one. By the kick-off the packet's own ``fixture`` block says; a packet that does not say it is
+    read as before. An hour's move - a television slot - is the same day's match."""
+    said = _obj(packet_fixture).get("kickoff_at")
+    if not isinstance(said, str):
+        return False
+    try:
+        then = datetime.fromisoformat(said)
+    except ValueError:
+        return False
+    return then.tzinfo is not None and kickoff.tzinfo is not None and abs(then - kickoff) > MOVED
+
+
 def users_may_see() -> bool:
     return user_switch(USERS_SWITCH, default=True)
 
 
 GLANCES_SQL = """
-SELECT w.id AS fixture_id, p.fixture, p.stakes, p.phase, p.schedule, p.dossier
+SELECT w.id AS fixture_id, f.kickoff_at, p.fixture, p.stakes, p.phase, p.schedule, p.dossier
   FROM unnest(%(ids)s::bigint[]) AS w(id)
+  JOIN core.fixtures f ON f.id = w.id
   CROSS JOIN LATERAL (
     SELECT p.content->'fixture' AS fixture, p.content->'stakes' AS stakes, p.content->'phase' AS phase,
            p.content->'schedule' AS schedule, jsonb_build_object('context', p.content->'dossier'->'context') AS dossier
@@ -725,7 +749,8 @@ SELECT w.id AS fixture_id, p.fixture, p.stakes, p.phase, p.schedule, p.dossier
 """
 """The newest packet of each match, one per match through its index (``fixture_id, as_of DESC, id DESC``): packets are kept
 as they are rebuilt - about 50 per match in production on 26 Oct 2026, 29,713 (299 MB) for the 600 matches of Home's window -
-and a DISTINCT ON over all of them took longer than the API's 10 s (UX A13's baseline)."""
+and a DISTINCT ON over all of them took longer than the API's 10 s (UX A13's baseline). IA-520: with the match's kick-off as it stands
+now, to leave out a packet built for another date (``built_for_another_date``)."""
 GLANCE_BLOCKS: Final = ("fixture", "stakes", "phase", "schedule", "dossier")
 
 
@@ -736,7 +761,8 @@ def glances(conn: Conn, fixture_ids: list[int], *, at: datetime | None = None) -
     if not fixture_ids or not users_may_see():
         return {}
     return {int(r["fixture_id"]): glance({k: r[k] for k in GLANCE_BLOCKS if r.get(k) is not None})
-            for r in fetch_all(conn, GLANCES_SQL, {"ids": fixture_ids, "at": at or now()})}
+            for r in fetch_all(conn, GLANCES_SQL, {"ids": fixture_ids, "at": at or now()})
+            if not built_for_another_date(r.get("fixture"), r["kickoff_at"])}  # IA-520
 
 
 LEG_SQL = """
@@ -904,12 +930,15 @@ def _absence_marks(conn: Conn, fixture_id: int, content: Mapping[str, Any]) -> M
 def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
                   fixture: Mapping[str, Any] | None = None) -> Basis:
     """The reading of a match as a reader gets it at ``at`` (now by default), whatever the switches say; 404 for an unknown
-    match. ``fixture``: its row of ``FIXTURE_SQL`` when the caller has read it already."""
+    match. ``fixture``: its row of ``FIXTURE_SQL`` when the caller has read it already. IA-520: from the newest packet built for
+    the match's date as it stands (``built_for_another_date``)."""
     fixture = fixture if fixture is not None else fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fixture is None:
         raise ApiError(404, "not_found", "no such fixture")
     moment = min(at or now(), fixture["kickoff_at"])  # IA-261: never a packet built after kick-off
     row = fetch_one(conn, PACKET_SQL, {"f": fixture_id, "at": moment})
+    if row is not None and built_for_another_date(row.get("fixture"), fixture["kickoff_at"]):
+        row = None  # IA-520: the packet of another date of the match is not this match's: no reading until it has its own
     content: dict[str, Any] = {}
     missing: list[str] = []
     if row is not None:
