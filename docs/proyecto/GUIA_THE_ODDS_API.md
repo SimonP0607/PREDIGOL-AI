@@ -20,7 +20,7 @@ Nada lo llama todavía: conectarlo a una tarea (con un almacén de créditos per
 ## Lo que tienes que hacer tú (y solo si quieres encenderlo)
 
 1. Abre una cuenta **gratuita** en https://the-odds-api.com con tu correo (500 créditos al mes; no pide tarjeta). No contrates ningún plan de pago: costaría desde 30 USD al mes y es una decisión tuya que no se toma por defecto ni por configuración.
-2. Copia la clave en un archivo de tu portátil (por ejemplo `fbi_scratch\the_odds_api_key.txt`), **sin pegarla en el chat**. Avísame y la subo al servidor sin imprimirla, a `app.env` como `FBI_THEODDSAPI_KEY`, y tomo la línea base de configuración (`predigolctl config-baseline`).
+2. Pon la clave tú mismo, **sin pegarla en el chat**: `ssh -t predigol "predigolctl secret set FBI_THEODDSAPI_KEY"` la pide sin enseñarla, comprueba que el proveedor la acepta y la deja en `app.env` (SEG-038).
 3. Aun con la clave puesta no pasa nada hasta que una tarea lo llame; esa tarea se prepara y se prueba antes (con los 500 créditos de prueba, que alcanzan para validar unos pocos partidos).
 
 ## Aviso legal (revisión pendiente)

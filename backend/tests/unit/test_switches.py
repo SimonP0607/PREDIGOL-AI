@@ -500,8 +500,8 @@ def test_the_scripts_are_clean_for_shellcheck() -> None:
 KEYS = {row[0]: row[1:] for row in (line.split() for line in (KIT / "secrets.conf").read_text(encoding="utf-8").splitlines()) if row and row[0] != "#"}
 # made up, and in two pieces: written whole, a scanner takes them for real ones
 NEW = {"FBI_APIFOOTBALL_KEY": "ab12" * 8, "FBI_AI_KEY_ANTHROPIC": "sk-" + "ant-" + "a" * 90, "FBI_AI_KEY_ANTHROPIC_LAB": "sk-" + "ant-" + "b" * 90, "EXA_API_KEY": "01234567" + "-89ab" * 3 + "-0123456789ab",
-       "FBI_RESEND_API_KEY": "re" + "_" + "c" * 30, "FBI_TELEGRAM_BOT_TOKEN": "7654321" + ":" + "d" * 35}  # fmt: skip
-GOOD = {"apifootball": "200", "anthropic": "200", "exa": "400", "resend": "422", "telegram": "200"}
+       "FBI_THEODDSAPI_KEY": "cd34" * 8, "FBI_RESEND_API_KEY": "re" + "_" + "c" * 30, "FBI_TELEGRAM_BOT_TOKEN": "7654321" + ":" + "d" * 35}  # fmt: skip
+GOOD = {"apifootball": "200", "anthropic": "200", "exa": "400", "theoddsapi": "200", "resend": "422", "telegram": "200"}
 
 
 def _secret(sb: Sandbox, name: str, key: str, **env: str) -> tuple[int, str]:

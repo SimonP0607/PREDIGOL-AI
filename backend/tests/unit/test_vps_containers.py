@@ -77,8 +77,8 @@ otherwise: whoever adds it writes here who uses it, or blanks it there."""
 
 @pytest.mark.parametrize("name", sorted(USES))
 def test_a_container_gets_only_the_secrets_it_uses(name: str) -> None:
-    known = set(SECRET.findall((ROOT / "backend" / "deploy" / "vps" / "app.env.example").read_text(encoding="utf-8"))) | {"FBI_THEODDSAPI_KEY"}
-    assert {"FBI_APIFOOTBALL_KEY", "FBI_AI_KEY_ANTHROPIC", "FBI_AI_KEY_ANTHROPIC_LAB", "EXA_API_KEY", "FBI_AUTH_SECRET_KEY"} <= known
+    known = set(SECRET.findall((ROOT / "backend" / "deploy" / "vps" / "app.env.example").read_text(encoding="utf-8")))
+    assert {"FBI_APIFOOTBALL_KEY", "FBI_THEODDSAPI_KEY", "FBI_AI_KEY_ANTHROPIC", "FBI_AI_KEY_ANTHROPIC_LAB", "EXA_API_KEY", "FBI_AUTH_SECRET_KEY"} <= known
     environment = SERVICES[name]["environment"]
     blanked = {k: v for k, v in environment.items() if k in known}
     assert set(blanked.values()) == {"not-here"}, blanked

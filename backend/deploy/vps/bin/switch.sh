@@ -216,6 +216,7 @@ takes_it() {  # how key: 0 its provider takes it, 1 it does not, 2 it does not a
     apifootball) code="$(printf 'url = "https://v3.football.api-sports.io/status"\nheader = "x-apisports-key: %s"\n' "$2" | ask_with "$said")" good=200
       if [[ "$code" == 200 ]] && ! jq -e '.response.subscription.active == true' "$said" > /dev/null 2>&1; then code=401; fi ;;   # it says 200 to any key
     anthropic) code="$(printf 'url = "https://api.anthropic.com/v1/models?limit=1"\nheader = "x-api-key: %s"\nheader = "anthropic-version: 2023-06-01"\n' "$2" | ask_with "$said")" good=200 ;;
+    theoddsapi) code="$(printf 'url = "https://api.the-odds-api.com/v4/sports/?apiKey=%s"\n' "$2" | ask_with "$said")" good=200 ;;   # its list of sports costs no credit
     # these two are asked for something that is missing what it needs: the key is looked at before that is
     exa) code="$(printf 'url = "https://api.exa.ai/search"\nheader = "x-api-key: %s"\nheader = "content-type: application/json"\ndata = "{}"\n' "$2" | ask_with "$said")" good=400 ;;
     resend) code="$(printf 'url = "https://api.resend.com/emails"\nheader = "authorization: Bearer %s"\nheader = "content-type: application/json"\ndata = "{}"\n' "$2" | ask_with "$said")" good=422 ;;
