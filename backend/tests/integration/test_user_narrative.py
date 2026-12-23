@@ -36,6 +36,7 @@ from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.competitions import side_division
 from fbi.core.clock import FrozenClock, SystemClock, set_clock
+from fbi.narrative import basic
 from fbi.narrative import job as un
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
@@ -1197,6 +1198,152 @@ def test_the_chronicle_of_the_model_comes_before_the_basic_one_ia343(
     assert later.counts["basic"] == 1, "the new story gets its basic chronicle at the next run"
     told = narrative(db, monkeypatch, fid, mode="on")
     assert told is not None and told["level"] == "basic", "… and the reader is shown it until the model's is written"
+
+
+def refused_by_the_model(ids: dict[str, int]) -> dict[str, Any]:
+    """An answer the checks refuse whole: the match is left to the code's chronicle."""
+    bad = answer(ids)
+    bad["es"]["summary"][0]["text"] = "Partido de la Premier League, jornada 9: el resultado es seguro para el Manchester United."
+    return bad
+
+
+def basic_rows(db: psycopg.Connection[Any], fid: int) -> list[tuple[Any, ...]]:
+    return db.execute("SELECT id, status, model, created_at, packet_id, data_at, content, rejected, cost_usd FROM ai.user_narratives "
+                      "WHERE fixture_id = %s AND version = %s ORDER BY id", (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchall()
+
+
+def test_a_basic_chronicle_already_shown_is_written_again_with_the_words_of_today_ia537(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-537, the release: the code's chronicle of a story was written once, so a wording corrected by a release reached only the
+    stories still to come (23-dic-2026: «de su proveedor de datos», corrected seven minutes later, stayed on the chronicles a run had
+    written in between). Now the pass writes what the code says of the story today and, when its row says something else, stores it
+    again: no call, nothing paid, the moment and the data of the chronicle it replaces - and nothing more once it says the same."""
+    fid, packet, ids = match(db, world, seed)
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    bad, turn = refused_by_the_model(ids), timedelta(minutes=10)
+    with monkeypatch.context() as before:  # the release before: its words for what PrediGol does not have
+        before.setattr(un, "GAP_WORDS", {**un.GAP_WORDS, "stats": ("el parte de estadísticas de su proveedor de datos",
+                                                                      "the statistics report of its data provider")})
+        first = run(db, Model(bad, copy.deepcopy(bad)))
+        assert first.counts["rejected"] == 1 and first.counts["basic"] == 1, first.counts
+        was = narrative(db, monkeypatch, fid, mode="on")
+        assert was is not None and was["level"] == "basic"
+        assert was["es"][-1]["sentences"][-1]["text"] == "De este partido PrediGol no tiene el parte de estadísticas de su proveedor de datos."
+        same = run(db, Model(), later=turn)
+        assert same.counts["basic"] == 0 and same.counts["basic_again"] == 0 and len(basic_rows(db, fid)) == 1, "the same words: once"
+    spent = count(db, "ai.user_usage")
+    newer_packet(db, fid, 5)  # the data of the match are built again every few minutes, and its story is the same
+    again = run(db, Model(), later=2 * turn)
+    assert again.counts["basic_again"] == 1 and again.counts["basic"] == 0 and again.counts["errors"] == 0, again.counts
+    assert again.cost_usd == 0 and count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["level"] == "basic"
+    for lang, said in (("es", "De este partido PrediGol no tiene estadísticas de juego de sus últimos partidos."),
+                       ("en", "For this match PrediGol has no match statistics of their latest matches.")):
+        assert shown[lang][-1]["sentences"][-1]["text"] == said, "the words of today"
+        assert [s["sentences"] for s in shown[lang][:-1]] == [s["sentences"] for s in was[lang][:-1]], "everything else as it was"
+    assert (shown["written_at"], shown["data_at"]) == (was["written_at"], was["data_at"]), "the chronicle of the same story, of the same data"
+    old, new = basic_rows(db, fid)
+    assert (new[1], new[2], new[8]) == ("ok", "template", Decimal("0")) and new[3:6] == old[3:6] and new[4] == packet
+    assert new[6]["rechecked"] == {"of": old[0], "at": (RUN_AT + 2 * turn).isoformat()} and new[6]["level"] == "basic"
+    assert "proveedor" in old[6]["es"][-1]["sentences"][-1]["text"], "the table is append-only: the row a reader was shown stays"
+    after = run(db, Model(), later=3 * turn)
+    assert after.counts["basic_again"] == 0 and len(basic_rows(db, fid)) == 2, "it says what the code writes: nothing more to change"
+
+
+def test_a_worker_tells_each_story_once_in_its_life_ia537(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-537: what the code writes of a story changes only when the worker starts (a release, or a switch read at its start), so a
+    worker tells each story once - at its first look after it starts, or when the story is new - and then only looks for the story's
+    row, as before: no more work at each run, and never more than one row stored again for a story by one worker."""
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    bad = refused_by_the_model(ids)
+    assert run(db, Model(bad, copy.deepcopy(bad))).counts["basic"] == 1
+
+    def words(n: int) -> None:
+        monkeypatch.setattr(un, "GAP_WORDS", {**un.GAP_WORDS, "stats": (f"estadísticas, dicho de la manera {n}", f"statistics, said the way {n}")})
+
+    def said() -> str:
+        shown = narrative(db, monkeypatch, fid, mode="on")
+        assert shown is not None and shown["level"] == "basic"
+        return str(shown["es"][-1]["sentences"][-1]["text"])
+
+    monkeypatch.setattr(basic, "_TOLD", {})
+    monkeypatch.setattr(basic, "_FAR", {})
+    note: dict[int, int] = {}
+
+    def look(minutes: int) -> dict[str, int]:
+        return dict(basic.sweep(db, at=RUN_AT + timedelta(minutes=minutes), memo=note))
+
+    words(1)  # a worker starts with other words than the row was written with
+    assert look(10) == {"basic_again": 1} and len(basic_rows(db, fid)) == 2
+    assert said() == "De este partido PrediGol no tiene estadísticas, dicho de la manera 1."
+    assert look(20) == {} and len(basic_rows(db, fid)) == 2, "the same packet: the match is not even built again"
+    told: list[int] = []
+    real = basic.told
+
+    def counted(inp: un.NarrativeInput) -> un.Verdict:
+        told.append(inp.fixture_id)
+        return real(inp)
+
+    monkeypatch.setattr(basic, "told", counted)
+    words(2)  # cannot happen in a worker's life: if it did, the story it has told already would not be stored at each look
+    newer_packet(db, fid, 5)
+    assert look(30) == {} and len(basic_rows(db, fid)) == 2 and told == [], "a newer packet of the same story: its row is all it looks for"
+    newer_packet(db, fid, 6, absences={"home": {"players": []}, "away": {"players": []}})
+    assert look(40) == {"basic": 1} and told == [fid], "a new story is told, as ever"
+    newer_packet(db, fid, 7, absences=STORY["absences"])  # … and the first story is the one the data tell again
+    assert look(50) == {} and told == [fid] and said().endswith("dicho de la manera 1."), "told already by this worker"
+    monkeypatch.setattr(basic, "_TOLD", {})  # the next release: a worker that has told nothing yet
+    assert dict(basic.sweep(db, at=RUN_AT + timedelta(minutes=60), memo={})) == {"basic_again": 1}
+    assert said() == "De este partido PrediGol no tiene estadísticas, dicho de la manera 2." and len(basic_rows(db, fid)) == 4
+
+
+def test_a_basic_chronicle_the_checks_of_today_cannot_keep_is_taken_back_ia537(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-537: what a release's checks refuse of a story is not left on a reader's screen because it was written before - the pass
+    stores a row with no text in its place (the reader keeps the facts, and the coverage does not count it), and a story that was
+    refused gets its chronicle the day the code can tell it."""
+    from fbi.api.services import chronicle_coverage as coverage
+
+    db.execute("UPDATE core.competitions SET is_tracked = true")
+    ko, turn = RUN_AT + timedelta(hours=3), timedelta(minutes=10)
+    fid, _, ids = match(db, world, seed, ko=ko)
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    bad = refused_by_the_model(ids)
+    cannot = un.Verdict(None, [un.Problem("home", "", "no sentence of this side stands")], [], [])
+
+    def levels() -> dict[str, int]:
+        return dict(next(d for d in coverage.of_days(db, at=ko + timedelta(hours=7))["days"] if d["eligible"])["levels"])
+
+    with monkeypatch.context() as stricter:  # a release whose checks cannot keep this story
+        stricter.setattr(basic, "told", lambda inp: cannot)
+        first = run(db, Model(bad, copy.deepcopy(bad)))
+        assert first.counts["basic_refused"] == 1 and first.counts["basic"] == 0, first.counts
+        assert run(db, Model(), later=turn).counts["basic_refused"] == 0, "refused once for each story"
+        assert narrative(db, monkeypatch, fid, mode="on") is None and levels()["basic"] == 0
+    told = run(db, Model(), later=2 * turn)  # … and the next one can tell it
+    assert told.counts["basic"] == 1 and told.counts["basic_again"] == 0, told.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["level"] == "basic" and levels()["basic"] == 1
+    with monkeypatch.context() as stricter:
+        stricter.setattr(basic, "told", lambda inp: cannot)
+        taken = run(db, Model(), later=3 * turn)
+        assert taken.counts["basic_withdrawn"] == 1 and taken.counts["errors"] == 0, taken.counts
+        assert narrative(db, monkeypatch, fid, mode="on") is None, "the reader keeps the facts"
+        assert levels() == {"advanced": 0, "contextual": 0, "basic": 0, "insufficient": 0, "none": 1}, "… and nobody counts it as told"
+        assert run(db, Model(), later=4 * turn).counts["basic_withdrawn"] == 0, "taken back once"
+    back = run(db, Model(), later=5 * turn)
+    assert back.counts["basic"] == 1, back.counts
+    again = narrative(db, monkeypatch, fid, mode="on")
+    assert again is not None and again["es"] == shown["es"] and levels()["basic"] == 1
+    rows = basic_rows(db, fid)
+    assert [(r[1], bool((r[6] or {}).get("withdrawn"))) for r in rows] == [("rejected", False), ("ok", False), ("ok", True), ("ok", False)]
+    assert rows[2][3] == rows[1][3] and rows[2][6]["rechecked"]["of"] == rows[1][0] and rows[2][6]["es"] == []
+    assert rows[2][7][0]["why"] == "no sentence of this side stands", "why it was taken back, in the row"
+    assert rows[3][3] == RUN_AT + 5 * turn, "a chronicle of today, with its own moment"
+    assert all(r[8] == 0 for r in rows)
 
 
 def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(

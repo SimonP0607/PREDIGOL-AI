@@ -9439,8 +9439,9 @@ def run_job(conn: psycopg.Connection[Any], *, at: datetime | None = None, settin
     report = RunReport("failed")
     try:
         report = run(conn, settings or AiSettings.from_env(), at=at or now(), memo=_STANDING)
-        counters.rows_inserted = sum(report.counts[k] for k in ("ok", "rejected", "invalid_output", "failed", "rechecked", "withdrawn",
-                                                                "carried", "basic", "basic_refused")) + report.counts["translations"]
+        counters.rows_inserted = sum(report.counts[k] for k in (
+            "ok", "rejected", "invalid_output", "failed", "rechecked", "withdrawn", "carried", "basic", "basic_refused", "insufficient",
+            "basic_again", "basic_withdrawn")) + report.counts["translations"]  # IA-537: every row the basic pass stores
         counters.errors.extend(["a match raised (see the log: user_narrative.match_failed)"] * report.counts["errors"])
     finally:
         notes = ", ".join(f"{k} {v}" for k, v in sorted(report.counts.items()))
