@@ -39,7 +39,7 @@ EXPECTED = {
     "test_weekly_summary.sh": ("weekly-summary.sh: the Monday message", 9),
     "test_notify.sh": (
         "lib.sh: notify_ok / notify, the host's bot first, alert_channel in step with them, and ping_hc",
-        38,
+        48,
     ),
     "test_alert_test.sh": ("alert-test.sh: the owner's test message, which bot took it", 27),
     "test_alert_drill.sh": (
@@ -57,11 +57,11 @@ EXPECTED = {
     ),
     "test_diag_shell.sh": (
         "predigol-diag-shell: the forced command of the diagnostic account (SEG-025)",
-        448,
+        570,
     ),
     "test_diag_snapshot.sh": (
-        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 126 when root runs it, with the real groups",
-        120,
+        "diag-snapshot.sh: what root writes for the diagnostic account to read (SEG-025); 159 when root runs it, with the real groups",
+        153,
     ),
     "test_root_door.sh": (
         "root-door.sh: root's own way in by SSH closes to the keys that open a shell, and goes back by itself if nobody confirms (SEG-027)",

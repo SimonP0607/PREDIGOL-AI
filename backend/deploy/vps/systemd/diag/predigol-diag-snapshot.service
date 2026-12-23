@@ -1,6 +1,6 @@
 [Unit]
 Description=PrediGol: what the diagnostic account reads of the server (status, health, versions, alerts, sanitized logs)
-Requires=docker.service
+# after Docker, and without needing it: with Docker down is when what this writes matters most
 After=docker.service predigol.service
 
 [Service]

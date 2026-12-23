@@ -50,6 +50,10 @@ MUST_GO = [
     ("login failed for simon.p1506@gmail.com", ["simon.p1506", "gmail.com"]),
     ('{"email":"ana.perez@example.org","ok":false}', ["ana.perez", "example.org"]),
     ("DETAIL:  Key (email)=(simon@x.com) already exists.", ["simon@x.com"]),
+    ("DETAIL:  Key (phone)=(3001234567) already exists.", ["3001234567"]),
+    ("DETAIL:  Key (user_id, nickname)=(12, La Pulga de Cali) already exists.", ["Pulga", "Cali"]),
+    ("DETAIL:  Failing row contains (12, Ana (la de Cali), 3001234567, null, 2026-12-23).", ["Ana", "Cali", "3001234567"]),
+    ('{"exc": "CheckViolation: ...\\nDETAIL:  Failing row contains (12, me deben dinero).\\nCONTEXT: x"}', ["dinero"]),
     ("from 86.48.25.4 port 22", ["86.48.25.4"]),
     ("from 2a01:4f8:c17:1234::1 ok", ["2a01:4f8"]),
     ("client ::ffff:8.8.8.8 closed", ["8.8.8.8"]),
@@ -267,6 +271,33 @@ def test_a_private_key_block_is_masked_whole_and_the_line_after_it_is_not() -> N
     out = [san.line(x) for x in lines]
     assert out[:4] == [mod.KEY_LINE] * 4
     assert out[4] == "next line is normal"
+
+
+def test_a_row_that_postgresql_refused_is_not_told() -> None:
+    """Its error carries the whole row, with a reader's words: also when they had a line end, and then the row goes on in the lines that follow."""
+    lines = [
+        "t1 ERROR:  new row for relation \"tickets\" violates check constraint \"ck_size\"",
+        "t2 DETAIL:  Failing row contains (12, me deben (a mí)",
+        "t3 \tdinero (mucho) y no",
+        "t4 \tcontestan, 2026-12-23).",
+        "t5 STATEMENT:  INSERT INTO customer.tickets ...",
+        "t6 DETAIL:  Failing row contains (13, corto).",
+        "t7 LOG:  checkpoint starting: time",
+    ]
+    sanitizer = mod.Sanitizer(salt=SALT, secrets_here=[])
+    assert [sanitizer.line(x) for x in lines] == [
+        lines[0], "t2 DETAIL:  Failing row contains (<masked>", "<masked>", "<masked>", lines[4], "t6 DETAIL:  Failing row contains (<masked>).", lines[6]]  # fmt: skip
+    wide = sanitizer.line(f"DETAIL:  Failing row contains (ana@example.com, {', '.join(['token=x9y8z7w6v5, palabra (una)'] * 300)}).")
+    assert "palabra" not in wide and sanitizer.line(lines[6]) == lines[6], "one so long that it is cut ends where it ends"
+    lost = [sanitizer.line(x) for x in ["Failing row contains (1, sin final", *(f"linea {n}" for n in range(60))]]
+    assert lost[40] == "<masked>" and lost[41] == "linea 40", "one that never ends does not hide the log for ever"
+
+
+def test_of_a_repeated_key_the_numbers_stay_and_the_words_go() -> None:
+    sanitizer = mod.Sanitizer(salt=SALT, secrets_here=[])
+    for line in ("DETAIL:  Key (fixture_id, at)=(1234567, 2026-12-23 14:05:00+00) already exists.", 'DETAIL:  Key (team_id)=(5) is not present in table "teams".'):
+        assert sanitizer.line(line) == line
+    assert sanitizer.line('Key (id, name)=(5, Ana, la de Cali) is still referenced from table "x".') == 'Key (id, name)=(5, <masked>, <masked>) is still referenced from table "x".'
 
 
 def test_a_lone_base64_line_is_taken_for_the_body_of_a_key() -> None:

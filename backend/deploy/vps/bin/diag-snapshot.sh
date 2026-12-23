@@ -8,13 +8,16 @@
 #   status.txt     containers, restarts, load, failed units, timers          | quick: every minute
 #   health.txt     the last verdict of the health check                      |
 #   versions.txt   what runs: backend, web, database image, migration, kernel|
-#   deploys.txt    the release that runs now and the last ones, step by step |
+#   deploys.txt    the release that runs now and the last ones               |
+#   deploys/RELEASE.txt  each of the last eight, step by step: what the chain wrote and the end of what each of its steps wrote (again while it moves)
 #   alerts.txt     the alerts that are open now                              |
 #   incidents.txt  the last events of the incident register                  |
 #   logs/SERVICE.log  postgres api worker messenger web caddy + access (Caddy's access log, compacted): the last 48 h, 20 MB at most per file
+#   logs/kit.log   what the units of the kit wrote (copies, PITR, maintenance...), without the routine of the health check    | full: every 5 minutes
 #   disk.txt       space, the biggest folders, docker                        | full: every 5 minutes
 #   backups.txt    local dumps, the restore test, the off-server copy, PITR  |
-#   config.txt     the names of the settings (SET / EMPTY, never a value) and the baseline of the alert "the configuration changed"
+#   config.txt     the names of the settings (SET / EMPTY), the value of those that are a plain word as the worker runs with them (bin/diag-measure says which), and
+#                  the baseline of the alert "the configuration changed"
 #   access.txt     who can sign in and how: the keys by fingerprint, what each may run, and what sshd allows
 #
 #   bin/diag-snapshot.sh [--full] [--only NAME]       --full: do the five-minute sections too | --only: just that one (status, health, ...)
@@ -38,10 +41,12 @@ export PREDIGOL_DIAG_SALT_FILE="${PREDIGOL_DIAG_SALT_FILE:-$PRIV/ip-salt}"
 ACCESS_LOG="${ACCESS_LOG:-$PREDIGOL_DATA/caddy/data/access.log}"
 SERVICES="postgres api worker messenger web caddy"
 RELEASES="${RELEASES:-/root/releases}"
+RELEASES_KEPT=8
 DIAG_KEYS="${DIAG_KEYS:-/root/.ssh/authorized_keys /etc/ssh/predigol-diag.keys}"
 LOG_KEEP_SECS=$((48 * 3600))
 LOG_MAX_BYTES=$((20 * 1024 * 1024))
 LOG_BATCH_LINES=200000
+LOG_TAIL_LINES=20000
 FULL_EVERY=290
 NOW="${SNAP_NOW:-$(date +%s)}"
 BACKEND_DIR="$(cd "$KIT/../.." && pwd)"
@@ -62,10 +67,10 @@ done
 GROUP_ARGS=()
 if getent group "$DIAG_GROUP" > /dev/null 2>&1; then GROUP_ARGS=(-g "$DIAG_GROUP"); fi
 install -d -m 0750 -o root "${GROUP_ARGS[@]}" "$DIAG_DIR"
-install -d -m 2750 -o root "${GROUP_ARGS[@]}" "$SNAP" "$SNAP/logs"
+install -d -m 2750 -o root "${GROUP_ARGS[@]}" "$SNAP" "$SNAP/logs" "$SNAP/deploys"
 install -d -m 0700 -o root -g root "$PRIV" "$PRIV/cursors"
 # install -m 2750 does not always keep the setgid bit on a directory that exists already
-chmod g+s "$SNAP" "$SNAP/logs" 2> /dev/null || true
+chmod g+s "$SNAP" "$SNAP/logs" "$SNAP/deploys" 2> /dev/null || true
 
 exec 9> "$STATE/diag-snapshot.lock"
 flock -n 9 || { log "diag-snapshot: the previous run is still going"; exit 0; }
@@ -73,7 +78,7 @@ flock -n 9 || { log "diag-snapshot: the previous run is still going"; exit 0; }
 # --- helpers ------------------------------------------------------------------------------------------------------------------------------
 stamp() { date -u -d "@$NOW" +%FT%TZ; }
 age_min() { echo $(( (NOW - $(stat -c %Y "$1" 2> /dev/null || echo "$NOW")) / 60 )); }
-newtmp() { mktemp "$SNAP/.${1}.XXXXXX"; }   # in the same folder, so that mv is atomic
+newtmp() { mktemp "$SNAP/.${1//\//-}.XXXXXX"; }   # in the same place, so that mv is atomic
 
 # Publish a finished temporary file: readable by the group, the owner root.
 publish() {  # tmp dest
@@ -117,11 +122,11 @@ sec_status() {
   timeout 20 docker ps -a --filter 'name=^predigol-' --format '{{.Names}} | {{.State}} | {{.Status}} | {{.Image}}' 2> /dev/null | sort || echo "(docker did not answer)"
   echo
   echo "restarts and start time (a count that grows is a restart loop):"
-  local svc
-  for svc in $SERVICES; do
-    timeout 10 docker inspect -f '{{.Name}} restarts={{.RestartCount}} started={{.State.StartedAt}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}}' "predigol-$svc" 2> /dev/null \
-      || echo "/predigol-$svc: no such container"
-  done
+  local svc now
+  local -a names
+  read -r -a names <<< "$SERVICES"
+  now=$(timeout 10 docker inspect -f '{{.Name}} restarts={{.RestartCount}} started={{.State.StartedAt}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}}' "${names[@]/#/predigol-}" 2> /dev/null || true)
+  for svc in $SERVICES; do grep "^/predigol-$svc " <<< "$now" || echo "/predigol-$svc: no such container"; done
   echo
   echo "units that failed:"
   systemctl --failed --no-legend --plain --no-pager 2> /dev/null | sed 's/^/  /' | grep . || echo "  none"
@@ -168,8 +173,41 @@ sec_deploys() {
     (( n > 1 )) || tail -n 6 "$RELEASES/$r/chain.log" 2> /dev/null | cut -c1-240 | sed 's/^/      /' || true
   done < <(ls -1t "$RELEASES" 2> /dev/null | head -n 12 || true)
   (( n > 0 )) || echo "  none"
+  echo "one of the last $RELEASES_KEPT, step by step: deploys NAME, or deploys COMMIT"
   echo "last deploys (time UTC | backend | web | previous backend | previous web | note):"
   if [[ -s "$STATE/deploys.log" ]]; then tail -n 40 "$STATE/deploys.log" | sed 's/\t/ | /g; s/^/  /'; else echo "  none recorded"; fi
+}
+
+# One release, step by step: what the chain wrote, and of each step the lines that say NOT OK and the end of what it wrote.
+RELEASE=""
+sec_release() {
+  local d="$RELEASES/$RELEASE" f n
+  echo "# release $RELEASE, written $(stamp)"
+  if [[ -s "$d/chain.status" ]]; then echo "status: $(tr '\n' ' ' < "$d/chain.status" | head -c 200)"; else echo "status: none yet (it is running, or it never started)"; fi
+  for f in chain.log precheck.log backup.log step_backup.out restore.log model_code_guard.out deploy_with_retries.log deploy.log smoke.log verify.log post_reads.log \
+           followups.log followup.10min.log followup.30min.log followup.60min.log; do
+    [[ -s "$d/$f" ]] || continue
+    case "$f" in chain.log) n=200 ;; deploy.log) n=120 ;; *) n=40 ;; esac
+    echo
+    echo "== $f: $(wc -l < "$d/$f") lines, the last one at $(date -u -r "$d/$f" +%H:%M:%S) UTC; the end of it"
+    { head -n "-$n" "$d/$f" | grep -F 'NOT OK' | head -n 20 || true; tail -n "$n" "$d/$f"; } | cut -c1-300 | sed 's/^/  /'
+  done
+}
+# The last ones, each in its file: made when it is not there and again while anything of that release moves; the older ones go.
+collect_releases() {
+  local r f kept=" "
+  while IFS= read -r r; do
+    [[ -d "$RELEASES/$r" && "$r" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$ ]] || continue
+    kept+="$r "
+    # again when something of it is newer than what is written, or so new that it could have come while that was being written
+    if [[ ! -e "$SNAP/deploys/$r.txt" || -n "$(find "$RELEASES/$r" -maxdepth 1 -type f ! -name 'lockwatch*' \( -newer "$SNAP/deploys/$r.txt" -o -mmin -3 \) -print -quit)" ]]; then
+      RELEASE=$r; render "deploys/$r" sec_release
+    fi
+  done < <(ls -1t "$RELEASES" 2> /dev/null | head -n "$RELEASES_KEPT" || true)
+  for f in "$SNAP"/deploys/*.txt; do
+    r=${f##*/}; r=${r%.txt}
+    [[ "$kept" == *" $r "* ]] || rm -f "$f"
+  done
 }
 
 sec_alerts() {
@@ -225,13 +263,16 @@ sec_backups() {
 sec_config() {
   local f
   for f in /etc/predigol/predigol.env /etc/predigol/app.env; do
-    echo "== $(basename "$f"): the names of the settings; SET has a value, EMPTY has none (no value is ever shown)"
+    echo "== $(basename "$f"): the names of the settings; SET has a value, EMPTY has none"
     if [[ -r "$f" ]]; then
       awk '/^[A-Za-z_][A-Za-z0-9_]*=/ { n = $0; sub(/=.*/, "", n); v = substr($0, length(n) + 2); print "  " n "=" (v == "" ? "EMPTY" : "SET") }' "$f" | sort
     else
       echo "  (cannot read it)"
     fi
   done
+  echo
+  echo "== the settings that are a plain word or a number, as the worker runs with them (a change in app.env reaches it when it starts again)"
+  PREDIGOL_DIAG_SANITIZE="$SANITIZE" "$HERE/diag-measure" settings 2> /dev/null | sed 's/^/  /' || echo "  (the worker did not answer)"
   echo
   echo "== the baseline of the alert \"the configuration changed\""
   "$HERE/config-baseline.sh" --status 2>&1 || true
@@ -285,11 +326,16 @@ append_log() {  # name raw-file
 }
 
 collect_service_log() {  # service
-  local svc=$1 cur="$PRIV/cursors/$1" since last="" raw
+  local svc=$1 cur="$PRIV/cursors/$1" since last="" raw end read=0
   if [[ -s "$cur" ]]; then since=$(< "$cur"); last=$since; else since="48h"; fi
   raw=$(mktemp "$PRIV/.raw.XXXXXX")
   # docker prints the container's stderr on its own stderr: both are the log; the time stamp is fixed-width, so a plain sort puts them in order
-  if timeout 30 docker logs --timestamps --since "$since" "predigol-$svc" 2>&1 | tail -n "$LOG_BATCH_LINES" | sort -s -k1,1 > "$raw.all"; then
+  # Every minute there is little new, and told how many lines docker reads from the end, not 100 MB from the start: only when that many come does it read them all.
+  for end in "$LOG_TAIL_LINES" all; do
+    timeout 30 docker logs --timestamps --since "$since" --tail "$end" "predigol-$svc" 2>&1 | tail -n "$LOG_BATCH_LINES" | sort -s -k1,1 > "$raw.all" || { read=1; break; }
+    (( $(wc -l < "$raw.all") >= LOG_TAIL_LINES )) || break
+  done
+  if (( read == 0 )); then
     awk -v last="$last" '$1 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/ && $1 > last' "$raw.all" > "$raw"
     if [[ -s "$raw" ]] && append_log "$svc" "$raw"; then tail -n 1 "$raw" | cut -d' ' -f1 > "$cur"; fi
   fi
@@ -302,7 +348,8 @@ collect_access_log() {
   if [[ -s "$cur" ]]; then since=$(< "$cur"); else since=$((NOW - LOG_KEEP_SECS)); fi
   raw=$(mktemp "$PRIV/.raw.XXXXXX")
   # one short line per request: no headers, no cookies, no query string (jq cuts it here; the sanitizer would too). Column 1 is Caddy's own time (the cursor).
-  tail -n "$LOG_BATCH_LINES" "$ACCESS_LOG" | jq -rR --argjson since "$since" '
+  # And from the end of the file: the lines after the cursor are the last ones, and the other 20 MB are not read.
+  tac "$ACCESS_LOG" | awk -v since="$since" 'match($0, /"ts":[0-9.]+/) { if (substr($0, RSTART + 5, RLENGTH - 5) + 0 <= since + 0) exit } { print }' | head -n "$LOG_BATCH_LINES" | tac | jq -rR --argjson since "$since" '
     fromjson? | select(type == "object" and ((.ts // 0) > $since))
     | "\(.ts)\t\(.ts | floor | strftime("%Y-%m-%dT%H:%M:%SZ")) \(.status // "-") \(.request.method // "-") \(.request.host // "-") \((.request.uri // "-") | split("?")[0]) \(((.duration // 0) * 1000) | floor)ms \(.size // 0)B ip=\(.request.client_ip // .request.remote_ip // "-")"' \
     2> /dev/null | sort -s -k1,1n > "$raw.all" || true
@@ -313,10 +360,29 @@ collect_access_log() {
   rm -f "$raw" "$raw.all"
 }
 
+# What the units of the kit wrote. Without the health check's routine (thousands of lines a day; its verdict is health.txt) nor systemd's own when all goes well.
+collect_kit_log() {
+  local cur="$PRIV/cursors/kit" since raw
+  if [[ -s "$cur" ]]; then since=$(< "$cur"); else since=$(( (NOW - LOG_KEEP_SECS) * 1000000 )); fi
+  raw=$(mktemp "$PRIV/.raw.XXXXXX")
+  timeout 60 journalctl -q --no-pager -o json --output-fields=MESSAGE,PRIORITY,_SYSTEMD_UNIT,UNIT -u 'predigol-*' --since "@$((since / 1000000))" 2> /dev/null | jq -rR --argjson since "$since" '
+    fromjson? | (.__REALTIME_TIMESTAMP | tonumber) as $at | select($at > $since)
+    | (.UNIT // ._SYSTEMD_UNIT // "-" | sub("\\.service$"; "")) as $unit | (.PRIORITY // "6" | tonumber) as $priority
+    | select(($unit | startswith("predigol-diag") | not) and ($priority <= 5 or (.UNIT == null and $unit != "predigol-health")))
+    | "\($at)\t\($at / 1000000 | floor | strftime("%Y-%m-%dT%H:%M:%SZ")) \($unit): \(.MESSAGE | if type == "string" then gsub("[\\n\\r\\t]"; " ") else "(not text, or too long)" end)"' \
+    2> /dev/null | tail -n "$LOG_BATCH_LINES" > "$raw.all" || true
+  if [[ -s "$raw.all" ]]; then
+    cut -f2- "$raw.all" > "$raw"
+    if append_log "kit" "$raw"; then tail -n 1 "$raw.all" | cut -f1 > "$cur"; fi
+  fi
+  rm -f "$raw" "$raw.all"
+}
+
 collect_logs() {
   local svc
   for svc in $SERVICES; do collect_service_log "$svc" || log "diag-snapshot: the $svc log could not be collected"; done
   collect_access_log || log "diag-snapshot: Caddy's access log could not be collected"
+  if [[ "$mode" == full || "$only" == logs ]]; then collect_kit_log || log "diag-snapshot: what the units of the kit wrote could not be collected"; fi
 }
 
 # --- what to do this minute -------------------------------------------------------------------------------------------------------------
@@ -337,6 +403,7 @@ run_section status sec_status quick
 run_section health sec_health quick
 run_section versions sec_versions quick
 run_section deploys sec_deploys quick
+if [[ -z "$only" || "$only" == deploys ]]; then collect_releases; fi
 run_section alerts sec_alerts quick
 run_section incidents sec_incidents quick
 run_section disk sec_disk full
