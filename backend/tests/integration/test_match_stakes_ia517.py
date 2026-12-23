@@ -151,7 +151,8 @@ def test_a_reading_that_does_not_say_what_it_was_made_from_or_a_competition_with
     assert match_stakes_store.block(db, fid, lg.team[1], lg.team[2], **args) is None, "made from something else"
     assert store.write(db, {**made, "input_hash": "2" * 64}) is not None
     assert match_stakes_store.block(db, fid, lg.team[1], lg.team[2], **args) is not None
-    assert match_stakes_store.block(db, fid, lg.team[1], lg.team[2], **{**args, "league": None}) is None
+    no_league: dict[str, Any] = {**args, "league": None}
+    assert match_stakes_store.block(db, fid, lg.team[1], lg.team[2], **no_league) is None
     monkeypatch.undo()  # no regulation for the league: the engine asserts nothing of it, whatever a reading says
     assert match_stakes_store.block(db, fid, lg.team[1], lg.team[2], **args) is None
 
