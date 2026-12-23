@@ -9,11 +9,15 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
+import httpx
 import psycopg
 import pytest
 
@@ -1127,3 +1131,51 @@ def test_the_anonymisation_still_works_as_the_api(granted: str, monkeypatch: pyt
     finally:
         with psycopg.connect(granted) as conn:
             _forget_users(conn, [owner, gone], [owner_email, gone_email, f"deleted-{gone}@deleted.invalid"])
+
+
+def test_a_script_of_the_lab_writes_nothing_and_its_gate_writes_what_it_costs(granted: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """SEG-037, the two sides with their own rights: the script of a session reads as predigol_readonly and asks through the gate; the gate, as the worker, leaves one row for
+    each call, and the envelope of the LAB counts it as it counts any other."""
+    from fbi.ai.config import AiSettings, TierModel
+    from fbi.ai.lab_gate import Door, Gate
+    from fbi.ai.providers.base import JsonRequest
+    from fbi.ai.usage import call_json, lab_spent_month
+
+    model = TierModel("anthropic", "claude-opus-5-5")
+    settings = AiSettings(tiers={"analysis": model}, keys={"anthropic": "not-here"}, lab_keys={"anthropic": "not-here"}, monthly_budget=Decimal(185), daily_budget=Decimal(6),
+                          lab_monthly_budget=Decimal(15), base_urls={"anthropic": "http://claude"})
+    message = {"model": model.model, "stop_reason": "tool_use", "usage": {"input_tokens": 1000, "output_tokens": 1000},
+               "content": [{"type": "tool_use", "id": "t1", "name": "submit", "input": {"word": "alfa"}}]}
+
+    with psycopg.connect(granted) as conn:  # one transaction for the two sides, undone at the end: a row of the ledger cannot be deleted
+        @contextmanager
+        def as_the_worker() -> Iterator[psycopg.Connection]:
+            conn.execute("SET ROLE predigol_worker")  # while the script waits for its answer
+            yield conn
+            conn.execute("SET ROLE predigol_readonly")
+
+        started = datetime.now(UTC)
+        gate = Gate(settings, started, Decimal(1), as_the_worker, httpx.MockTransport(lambda _: httpx.Response(200, json=message)))
+        door = Door(tmp_path / "claude.sock", gate)
+        threading.Thread(target=door.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+
+        def ask() -> Any:
+            return call_json(conn, settings, tier="analysis", purpose="other", request=JsonRequest("s", "u", {"type": "object"}, "submit", max_tokens=2000), at=datetime.now(UTC),
+                             prompt_version="t", input_hash="h", lab=True, transport=httpx.HTTPTransport(uds=str(door.server_address)))
+
+        try:
+            monkeypatch.setenv("FBI_AI_LEDGER", "gate")
+            conn.execute("SET ROLE predigol_readonly")
+            done = ask()
+            assert done.error is None and done.result is not None and done.result.data == {"word": "alfa"} and done.usage_id == 0
+            rows = conn.execute("SELECT scope, workspace, agent, cost_usd, status FROM ai.usage_scoped WHERE at >= %s", (started,)).fetchall()
+            assert rows == [("lab", "PREDIGOL-LAB", "lab-gate", Decimal("0.024"), "ok")]
+            assert lab_spent_month(conn, datetime.now(UTC)) >= Decimal("0.024")
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
+                conn.execute("INSERT INTO ai.usage (at, purpose, tier, provider, model, status) VALUES (now(), 'other', 'bulk', 'x', 'x', 'ok')")
+            gate.usd = Decimal("0.03")  # and what was spent before counts, whoever had asked for it
+            assert ask().error == "over_budget"
+        finally:
+            conn.rollback()
+            door.shutdown()
+            door.server_close()

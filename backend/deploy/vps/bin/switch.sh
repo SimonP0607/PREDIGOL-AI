@@ -7,7 +7,7 @@
 #   predigolctl switch off NAME[=VALUE]... --why TEXT     take them back AT ONCE: only to where switches.conf says, and then without waiting for a quiet server
 #   predigolctl switch status                             the change that is being made, or how the last one ended
 #   predigolctl switch log [N]                            the last changes: when, what, why and how they ended
-#   predigolctl switch key on KEY.pub | off | status      the key of the sessions, whose only order is bin/predigol-switch: these orders, without this last one, and `task`
+#   predigolctl switch key on KEY.pub | off | status      the key of the sessions, whose only order is bin/predigol-switch: these orders, without this last one, `task` and `lab`
 #
 # WHAT A CHANGE IS. The words in app.env, the services that read them (api, worker, messenger: if any other would move, nothing is done) started again with the version
 # that runs, and a look at them: healthy, still the same a minute later, and with the words inside. If they are not, the file goes back to what it was and they start again.
@@ -235,7 +235,7 @@ cmd_key() {
       done < <(grep -hvE '^[[:space:]]*(#|$)' "$KEYS" "$R/etc/ssh/predigol-diag.keys" 2> /dev/null | grep -vF "command=\"$GATE\"" || true)
       install -m 0755 "$HERE/predigol-switch" "$R$GATE"
       without_key "restrict,command=\"$GATE\" $line"$'\n' || die "No se pudo escribir la llave: nada ha cambiado"
-      say "La llave $print ya puede cambiar los interruptores de switches.conf y correr los guiones de tasks.conf, y nada más"
+      say "La llave $print ya puede cambiar los interruptores de switches.conf, correr los guiones de tasks.conf y abrir el laboratorio, y nada más"
       ;;
     off)
       [[ -n "$(key_lines)" ]] || die "No hay ninguna llave que cerrar"

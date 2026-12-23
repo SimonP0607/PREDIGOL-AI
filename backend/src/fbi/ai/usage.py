@@ -83,6 +83,14 @@ def ledger_connection() -> Iterator[psycopg.Connection[Any]]:
         conn.close()
 
 
+def written_by_the_gate() -> bool:
+    """SEG-037: whether this process is a measurement of the LAB (``FBI_AI_LEDGER=gate``, which only its container has): it can write nothing in the
+    database, and the gate that makes its calls (``fbi.ai.lab_gate``) writes the row of each one."""
+    from fbi.core.env import environment
+
+    return environment().get("FBI_AI_LEDGER") == "gate"
+
+
 def shared(conn: psycopg.Connection[Any]) -> Connect:
     """A connector handing out one existing connection (tests, a caller's own transaction)."""
 
@@ -372,7 +380,9 @@ class UsageLedger:
                run_id: int | None = None, agent: str | None = None) -> int:
         """One call, priced. ``workspace`` and ``key_label`` are NAMES (never a key): they say whose money it was - the
         LAB's or production's - and a search has none (it is Exa's). A result of a Batch carries its ``batch_id`` and
-        ``custom_id``: the database refuses to record the same result twice."""
+        ``custom_id``: the database refuses to record the same result twice. Returns the row's id (0 where the gate writes it)."""
+        if self._connect is ledger_connection and written_by_the_gate():
+            return 0
         u = usage or LlmUsage()
         with self._connect() as conn, conn.cursor(row_factory=tuple_row) as cur:
             cur.execute(
@@ -394,6 +404,8 @@ class UsageLedger:
                          http_status: int, request_id: str | None = None, purpose: str | None = None) -> None:
         """The provider said a spend limit is spent (``ai.limit_hits``, append-only): the budget treats the workspace as
         exhausted for a while and asks again later, once - never in a loop."""
+        if self._connect is ledger_connection and written_by_the_gate():
+            return
         kind = kind if kind in ("workspace_limit", "tier_cap") else "workspace_limit"
         with self._connect() as conn, conn.cursor(row_factory=tuple_row) as cur:
             cur.execute("INSERT INTO ai.limit_hits (at, provider, workspace, key_label, kind, http_status, request_id, "

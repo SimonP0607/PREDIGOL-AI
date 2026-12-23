@@ -309,7 +309,7 @@ def test_the_pieces_say_the_same_of_each_other() -> None:
     gate, ctl, script = (((BIN / name).read_text(encoding="utf-8")) for name in ("predigol-switch", "predigolctl", "task.sh"))
     assert "TASK=/opt/predigol/backend/deploy/vps/bin/task.sh" in gate and 'task) shift; exec "$BIN/task.sh" "$@" ;;' in ctl
     assert "UNIT=predigol-task" in script and "container_name: predigol-task" in (KIT / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "|task)" in (BIN / "rotate-db-passwords.sh").read_text(encoding="utf-8"), "the passwords of the database do not change under one"
+    assert "|task|" in (BIN / "rotate-db-passwords.sh").read_text(encoding="utf-8"), "the passwords of the database do not change under one"
     assert signal.SIGTERM + 128 == 143
 
 

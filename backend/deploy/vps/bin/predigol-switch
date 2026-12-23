@@ -1,12 +1,14 @@
 #!/bin/bash
-# The FORCED COMMAND of the key the sessions change things with: the switches (SEG-034) and the scripts of tasks.conf (SEG-035). In /root/.ssh/authorized_keys that key reads
+# The FORCED COMMAND of the key the sessions change things with: the switches (SEG-034), the scripts of tasks.conf (SEG-035) and the LAB (SEG-037). In /root/.ssh/authorized_keys
+# that key reads
 #   restrict,command="/usr/local/sbin/predigol-switch" ssh-ed25519 AAAA... predigol-switch
 # so whatever the client asks for arrives here in $SSH_ORIGINAL_COMMAND, as DATA: it is never evaluated, never expanded and never given to a shell. What it can ask for:
 #   list [NAME...] | try NAME=VALUE... | set NAME=VALUE... --why TEXT | off NAME[=VALUE]... --why TEXT | status | log [N] | help
 #   task list | run SCRIPT [WORD...] --why TEXT | status | stop | log [N] | out JOB [LINES] | put FILE | get FILE | rm FILE | files
-# Each word is matched whole against the form it must have, and goes as one argument to `predigolctl switch`, which knows what each switch may be (switches.conf), or to
-# `predigolctl task`, which knows the scripts there are (tasks.conf). The order `key`, the one that opens and closes this door, is not offered. Every call, taken or refused,
-# is written to the log with the client's address.
+#   lab open --usd N [--hours H] --why TEXT | close | status
+# Each word is matched whole against the form it must have, and goes as one argument to `predigolctl switch`, which knows what each switch may be (switches.conf), to
+# `predigolctl task`, which knows the scripts there are (tasks.conf), or to `predigolctl lab`, which knows how much and for how long. The order `key`, the one that opens and
+# closes this door, is not offered. Every call, taken or refused, is written to the log with the client's address.
 #
 # Installed as a COPY (root:root 0755) by `predigolctl switch key on`.
 set -Eeuo pipefail
@@ -18,6 +20,7 @@ unset BASH_ENV ENV CDPATH GLOBIGNORE
 # --- constants: the tests rewrite this block ---
 CTL=/opt/predigol/backend/deploy/vps/bin/switch.sh
 TASK=/opt/predigol/backend/deploy/vps/bin/task.sh
+LAB=/opt/predigol/backend/deploy/vps/bin/lab.sh
 LOGGER=/usr/bin/logger
 # --- end of the constants ---
 
@@ -28,7 +31,7 @@ audit() { "$LOGGER" -t predigol-switch -p "authpriv.$1" -- "from=$from $2" 2> /d
 refuse() { audit warning "REJECTED reason=$1 cmd=${orig:0:200}"; echo "predigol-switch: order refused ($1). Type: help" >&2; exit 2; }
 help() {
   cat << 'EOF'
-predigol-switch: the switches of the application and the scripts that write by hand, and nothing else
+predigol-switch: the switches of the application, the scripts that write by hand and the LAB, and nothing else
   list [NAME...]                      how each one is, the words it may take and where it goes back
   try NAME=VALUE...                   what `set` would change, and whether it could be done now
   set NAME=VALUE... --why TEXT        change them; if the services are not well afterwards, everything goes back
@@ -38,6 +41,8 @@ predigol-switch: the switches of the application and the scripts that write by h
   task run SCRIPT [WORD...] --why TEXT    run one with the worker's rights, and wait for what it prints; a phrase goes between quotes
   task status | stop | log [N] | out JOB [LINES]    the one that is running | end it | the last ones | what one printed
   task put FILE < file | get FILE | rm FILE | files    the folder the scripts see as /task
+  lab open --usd N [--hours H] --why TEXT    Claude with the LAB's money for `ssh predigol-diag measure run --lab`, up to N dollars and for H hours (24)
+  lab close | status                  no more questions | whether it is open and what it has spent
 TEXT says who decided it and what for, from 8 to 300 letters: the owner gets it, and it stays written
 EOF
 }
@@ -77,6 +82,22 @@ if [[ "$verb" == task ]]; then
   if [[ "$verb" == run ]]; then [[ -n "$why" ]] || refuse "no_reason"; words+=(--why "$why"); else [[ -z "$why" ]] || refuse "a_reason_is_for_run"; fi
   audit notice "ALLOWED ${orig:0:800}"
   exec "$TASK" "${words[@]}"
+fi
+
+if [[ "$verb" == lab ]]; then
+  words=("${words[@]:1}")
+  verb="${words[0]:-}"
+  form='^(--usd|--hours|[1-9][0-9]?)$' few=1 many=1
+  case "$verb" in
+    open) few=3 many=5; [[ -n "$why" ]] || refuse "no_reason" ;;
+    close | status) [[ -z "$why" ]] || refuse "a_reason_is_for_open" ;;
+    *) refuse "unknown_order" ;;
+  esac
+  (( ${#words[@]} >= few && ${#words[@]} <= many )) || refuse "words_of_$verb"
+  for word in "${words[@]:1}"; do [[ "$word" =~ $form ]] || refuse "not_a_word_of_$verb"; done
+  [[ -z "$why" ]] || words+=(--why "$why")
+  audit notice "ALLOWED ${orig:0:400}"
+  exec "$LAB" "${words[@]}"
 fi
 
 (( ${#orig} <= 1200 )) || refuse "too_long"

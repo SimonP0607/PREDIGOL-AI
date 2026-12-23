@@ -68,6 +68,8 @@ USES = {
     "messenger": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_API_KEY", "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
     # the scripts that a session runs by hand (SEG-035): none; bin/task.sh hands the LAB's key to the ones that tasks.conf says
     "task": {"FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # the gate of the LAB (SEG-037): none either; bin/lab.sh hands it the LAB's key
+    "lab-gate": {"FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
 }
 """The secrets each container may receive from app.env. A new one is handed to every container unless its line in docker-compose.yml says
 otherwise: whoever adds it writes here who uses it, or blanks it there."""
