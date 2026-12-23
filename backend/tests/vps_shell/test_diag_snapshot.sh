@@ -245,7 +245,7 @@ echo '{"checked_at":"2026-10-26T23:50:00Z","status":"ok","problems":[],"warnings
 
 # --- logs ------------------------------------------------------------------------------------------------------------------------------------------
 cat > "$FAKE/logs.predigol-api" <<'L'
-2026-10-26T23:50:01.100000000Z INFO login ok email=simon.p1506@gmail.com ip=86.48.25.4
+2026-10-26T23:50:01.100000000Z INFO login ok email=marta.lectora77@gmail.com ip=86.48.25.4
 2026-10-26T23:50:02.200000000Z GET /api/v1/auth/verify?token=uno-dos-tres 200
 2026-10-26T23:50:03.300000000Z connecting postgresql://fbi:S3cretPassw0rd@127.0.0.1:5432/fbi
 L
@@ -255,7 +255,7 @@ run
 L1=$(cat "$OPS/snapshots/logs/api.log")
 eq "$(wc -l < "$OPS/snapshots/logs/api.log" | tr -d ' ')" 4 "logs: the three lines and the one from stderr, in time order"
 eq "$(awk '{print $1}' "$OPS/snapshots/logs/api.log" | sort -c 2>&1 | wc -l | tr -d ' ')" 0 "logs: the lines are sorted by time"
-lacks "$L1" "simon.p1506" "logs: the e-mail is masked"; lacks "$L1" "86.48.25.4" "logs: the public address is masked"
+lacks "$L1" "marta.lectora77" "logs: the e-mail is masked"; lacks "$L1" "86.48.25.4" "logs: the public address is masked"
 lacks "$L1" "uno-dos-tres" "logs: the query string is masked"; lacks "$L1" "S3cretPassw0rd" "logs: the password of the address is masked"
 lacks "$L1" "eyJhbGci" "logs: a token that came on stderr is masked"
 has "$L1" "2026-10-26T23:50:01.100000000Z INFO login ok" "logs: the time stamp stays at the start of the line"

@@ -105,6 +105,7 @@ predigol-diag-shell: what this account can ask for (everything else is refused a
   schema [SCHEMA.TABLE]            the tables that role can read, or the columns of one
   measure run [--minutes N] - FILE.py [WORD...]   a script of yours beside production, with the folder on stdin: tar -cz FILES | ssh ... measure run - FILE.py
   measure put NAME | run NAME FILE.py | start NAME FILE.py | ps | out JOB [--tail N] | stop JOB | rm NAME   the same with a folder that stays, and without waiting
+  measure run [--minutes N] -m scripts.NAME [WORD...]    a script of the package, as production has it; it can look, and write nothing
       it reads the database as predigol_readonly (settings.database.psycopg_url), your src/ before the installed package, and /prev (the results before it); it prints
 EOF
 }

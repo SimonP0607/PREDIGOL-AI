@@ -48,7 +48,7 @@ it, with a banner and an exit button. It changes presentation only: the session 
 
 | Account | Role | Language / zone | Credentials file (mode 0600, never in Git) |
 |---|---|---|---|
-| simon.p1506@gmail.com (owner) | SUPER_ADMIN | es · America/Bogota | `~/.fbi/predigol-admin.txt` |
+| the owner's | SUPER_ADMIN | es · America/Bogota | `~/.fbi/predigol-admin.txt` |
 | qa.admin@predigol.local | SUPER_ADMIN | en · UTC | `~/.fbi/qa-admin.txt` |
 | qa.user@predigol.local | USER | es · America/Bogota | `~/.fbi/qa-user.txt` |
 | qa.user.en@predigol.local | USER | en · Europe/Madrid | `~/.fbi/qa-user-en.txt` |

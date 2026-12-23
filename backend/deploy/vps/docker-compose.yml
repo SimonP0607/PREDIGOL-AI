@@ -303,6 +303,31 @@ services:
     mem_limit: ${EXPERIMENTS_MEM_LIMIT:-1792m}
     cpus: ${EXPERIMENTS_CPUS:-1}
 
+  # The scripts of tasks.conf, which a session runs by hand and which write (`predigolctl task run`, bin/task.sh; SEG-035): the loads of football and the owner's signatures.
+  # A container of its own with the worker's rights over the database, so that nobody needs root to go into the worker with a script, nor takes its memory. No secret but the
+  # database's: bin/task.sh hands the LAB's key to the scripts that tasks.conf says. /task is the folder of their files.
+  task:
+    <<: *backend
+    container_name: predigol-task
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python", "-c", "print('run it with: predigolctl task run SCRIPT')"]
+    environment:
+      <<: [*backend-env, *worker-only]
+      FBI_AUTH_SECRET_KEY: not-here
+      FBI_RESEND_API_KEY: not-here
+      FBI_RESEND_WEBHOOK_SECRET: not-here
+      FBI_TELEGRAM_BOT_TOKEN: not-here
+      FBI_TELEGRAM_WEBHOOK_SECRET: not-here
+      FBI_VAPID_PRIVATE_KEY: not-here
+      FBI_DATABASE_URL: postgresql+psycopg://predigol_worker:${POSTGRES_WORKER_PASSWORD}@postgres:5432/fbi
+      PGAPPNAME: predigol-task
+    volumes:
+      - ${PREDIGOL_DATA:-/srv/predigol}/tasks:/task
+      - ${PREDIGOL_DATA:-/srv/predigol}/raw:/app/data/raw:ro
+    mem_limit: ${TASK_MEM_LIMIT:-1792m}
+    cpus: ${TASK_CPUS:-1}
+
   web:
     <<: *confined
     image: predigol-web:${PREDIGOL_WEB_VERSION:-local}

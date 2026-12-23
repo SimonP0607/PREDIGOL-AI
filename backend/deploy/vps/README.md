@@ -494,6 +494,7 @@ tar -cz src medir.py | ssh predigol-diag measure run - medir.py 2026-12-23    la
 tar -cz src medir.py | ssh predigol-diag measure put ia525                    una carpeta que se queda una semana, para medir varias veces
 ssh predigol-diag measure start --minutes 90 ia525 medir.py                   sin esperar: contesta con el nombre de la medición
 ssh predigol-diag measure ps | out MEDICIÓN [--tail 50] | stop MEDICIÓN | rm ia525
+ssh predigol-diag measure run -m scripts.competition_tables show --league 239 un guion del paquete, el que tiene producción, sin carpeta: mira y no puede escribir
 ```
 
 * **Lo que encuentra el guion:** la base en `settings.database.psycopg_url`, con el mismo usuario de lectura; su `src/` por delante del paquete instalado; las respuestas
@@ -522,8 +523,29 @@ ssh predigol-switch status                                                      
   y por eso no espera más que a los minutos en que un despliegue cambia los servicios: menos de un minuto.
 * **Si los servicios no quedan bien, todo vuelve solo a como estaba,** también si alguien lo para a mitad. Si se corta la conexión, el cambio sigue.
 * **El dueño recibe cada cambio en Telegram, con su motivo.** Queda escrito en `state/switches.jsonl`. De `app.env` no queda ninguna copia.
-* **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes: quien la tenga puede mover los
-  interruptores de la lista entre sus palabras, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
+* **La llave:** `predigolctl switch key on LLAVE.pub`, con una pública que no abra nada más; `switch key off` la quita. Solo da estas órdenes y las de abajo: quien la tenga puede
+  mover los interruptores de la lista entre sus palabras, correr los guiones de la otra lista, y nada más. Desde el servidor, `sudo predigolctl switch ...` hace lo mismo sin llave.
+
+### Las cargas y las firmas (`predigolctl task`, SEG-035)
+
+Lo que una sesión escribe a mano en la base (una carga de estadios, una firma del dueño) era un `docker exec` como root dentro del worker. Ahora es una orden, con la misma
+llave que los interruptores.
+
+```
+ssh predigol-switch task list                                                              los guiones que hay y para qué es cada uno
+ssh predigol-switch "task run venue_geo link --apply --why Lo aprobó el dueño el 23-dic"   correr uno y esperar a lo que imprime
+ssh predigol-switch task status | stop | log 20 | out TAREA                                el que está corriendo, pararlo, los últimos, lo que imprimió uno
+cmd /c "ssh predigol-switch task put wd.json < wd.json"                                    un fichero para el guion, que lo ve en /task/wd.json (files, get, rm)
+```
+
+* **La lista es cerrada:** `deploy/vps/tasks.conf`. Son guiones del paquete, los que producción tiene desplegados: ninguno es de la sesión ni toca cuentas, datos de lectores,
+  contraseñas o la estructura de la base. Uno nuevo es una línea de ese fichero en el PR que lo trae.
+* **Dónde corre:** en un contenedor propio (`task`, en `docker-compose.yml`), con los permisos del worker sobre la base, un núcleo, 1,8 GB y los minutos que dice la lista. No tiene
+  más claves que la del laboratorio, y solo los guiones que la lista marca con `lab`.
+* **Una frase va entre comillas** (`--reason 'FIRMO...'`) y nada de ella se ejecuta. Un fichero solo puede ser de `/task`.
+* **Una tarea cada vez,** y ninguna mientras un despliegue cambia los servicios. Si se corta la conexión, sigue. Pararla deshace lo que no hubiera confirmado todavía en la base.
+* **El dueño recibe cada una en Telegram con su motivo y cómo acabó.** Queda escrito en `state/tasks.jsonl`.
+* **Para mirar con un guion del paquete no hace falta esto:** `ssh predigol-diag measure run -m scripts.NOMBRE`.
 
 ### Cerrar la entrada directa como root (`predigolctl root-door`, SEG-027)
 
@@ -534,7 +556,7 @@ orden (los despliegues y las auditorías de GitHub), y una persona entra con su 
    gestor. No la cargues en el agente de SSH: desde ahí la usaría cualquier programa.
 2. **Tu usuario:** se sube el fichero `.pub` y, en una terminal, `predigolctl root-door user NOMBRE LLAVE.pub`. Pide en ese momento la contraseña de `sudo`.
 3. **La última red:** entra por la consola VNC del panel de Contabo con ese usuario y escribe `sudo predigolctl root-door console-ok`.
-4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
+4. **Las sesiones** miran y miden con `predigol-diag`, y mueven los interruptores y hacen las cargas con `predigol-switch`. `predigolctl root-door status` dice quién sigue entrando como root.
 5. **Cerrar:** `ssh` con tu usuario y `sudo predigolctl root-door close`. Sin cerrar esa ventana, abre **otra** y escribe `sudo predigolctl root-door confirm`.
 
 * **No puede dejarte fuera.** `close` no hace nada si falta algo de la lista, y dice qué. Si en 10 minutos no llega la confirmación desde una conexión nueva, o si la

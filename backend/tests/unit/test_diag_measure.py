@@ -47,7 +47,7 @@ elif verb == "inspect" and args[-1] == "predigol-worker":
 elif verb == "inspect": print(json.dumps([state(box(n)) for n in args if box(n).exists()]))
 elif verb == "run":
     if (home / "broken").exists(): print("no space left on device", file=sys.stderr); sys.exit(125)
-    name = args[args.index("--name") + 1]; words = args[args.index("-c") + 2:]
+    name = args[args.index("--name") + 1]; words = args[args.index("python") + 1:]; words = words[2:] if words[0] == "-c" else words[1:]
     lasts = float(words[words.index("lasts") + 1]) if "lasts" in words else 0
     code = int(words[words.index("ends") + 1]) if "ends" in words else 0
     box(name).write_text(json.dumps({"Name": "/" + name, "until": time.time() + lasts, "State": {"Running": True, "Status": "running", "ExitCode": code, "OOMKilled": False}}))
@@ -85,6 +85,8 @@ def test_what_can_be_asked(dm: ModuleType) -> None:
     assert dm.understand(["run", "-", "x.py"]).brings_folder and dm.understand(["put", "ia525"]).brings_folder
     assert not dm.understand(["run", "ia525", "x.py"]).brings_folder
     assert dm.understand(["out", "ia525-20261223T142501Z-9f3a", "--tail", "50"]).tail == 50
+    q = dm.understand(["run", "--minutes", "5", "-m", "scripts.venue_geo", "status", "--limit", "3"])
+    assert (q.file, q.words, q.minutes, q.brings_folder) == ("-m scripts.venue_geo", ("status", "--limit", "3"), 5, False), "a script of the package needs no folder"
 
 
 @pytest.mark.parametrize(
@@ -97,6 +99,8 @@ def test_what_can_be_asked(dm: ModuleType) -> None:
         # the script is a .py of the folder
         ["run", "a", "/etc/x.py"], ["run", "a", "../x.py"], ["run", "a", "b/../../x.py"], ["run", "a", "-c"], ["run", "a", "--network=host.py"], ["run", "a", "x.sh"], ["run", "a", "x.py\n"],
         ["run", "a", "x.py", "$(id)"], ["run", "a", "x.py", "a;b"], ["run", "a", "x.py", 'a"b'], ["run", "a", "x.py", "a\nb"], ["run", "a", "x.py", ""], ["run", "a", "x.py", "w" * 201],
+        # and of the package, only what is in scripts/
+        ["run", "-m"], ["run", "-m", "fbi.api.main"], ["run", "-m", "scripts"], ["run", "-m", "scripts.a.b"], ["run", "-m", "scripts.../x"], ["run", "-m", "http.server"], ["run", "-m", "scripts.x", "a;b"], ["put", "-m"],
         ["out", "a"], ["out", "../../etc/passwd"], ["out", "a-20261223T142501Z-9f3a/../b"], ["out", "a-20261223T142501Z-9f3a", "--tail", "-1"],
         ["stop", "predigol-postgres"], ["stop", "--all"],
     ],
@@ -241,12 +245,22 @@ def calls(server: Path, verb: str) -> list[list[str]]:
 
 
 def test_a_script_with_its_folder_runs_and_its_result_comes_back(ask: Ask, server: Path) -> None:
-    code, out, err = ask("run", "-", "x.py", "one", folder=tgz(x="print(1)"))
-    assert (code, out.splitlines()) == (0, ["first", "x.py", "one", "<masked>", "last"]), "what it printed, and the server's secrets masked by their value"
+    code, out, err = ask("run", "-", "x.py", "ab12" * 16, folder=tgz(x="print(1)"))
+    assert (code, out.splitlines()) == (0, ["first", "x.py", "ab12" * 16, "<masked>", "last"]), "what it printed, a hash too, and the server's secrets masked by their value"
     assert "ended with 0" in err and err.startswith("measure: once-")
     assert len(calls(server, "rm")) == 1, "its container is gone"
     assert not list((server / "measure" / "folders").iterdir()), "and so is a folder that came with the question"
     assert SECRET not in (server / "journal").read_text()
+
+
+def test_a_script_of_the_package_runs_where_production_keeps_it(ask: Ask, server: Path) -> None:
+    code, out, err = ask("run", "-m", "scripts.venue_geo", "status")
+    assert code == 0 and out.splitlines()[1:3] == ["scripts.venue_geo", "status"], (out, err)
+    assert err.startswith("measure: venue_geo-")
+    [order] = calls(server, "run")
+    assert order[order.index("--workdir") + 1] == "/app" and order[-3:] == ["-m", "scripts.venue_geo", "status"]
+    assert not [x for x in order if "folder.tgz" in x], "nothing came with it"
+    assert ("--network", "none") in set(itertools.pairwise(order)) and "predigol_readonly" in " ".join(order), "and it can only look"
 
 
 def test_a_folder_that_stays(ask: Ask, server: Path) -> None:

@@ -66,6 +66,8 @@ USES = {
             "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
     # sends to the readers: Resend, the devices' notices, the unsubscribe links it signs
     "messenger": {"FBI_AUTH_SECRET_KEY", "FBI_RESEND_API_KEY", "FBI_VAPID_PRIVATE_KEY", "FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
+    # the scripts that a session runs by hand (SEG-035): none; bin/task.sh hands the LAB's key to the ones that tasks.conf says
+    "task": {"FBI_SENTRY_DSN", "FBI_SENTRY_WEB_DSN"},
 }
 """The secrets each container may receive from app.env. A new one is handed to every container unless its line in docker-compose.yml says
 otherwise: whoever adds it writes here who uses it, or blanks it there."""

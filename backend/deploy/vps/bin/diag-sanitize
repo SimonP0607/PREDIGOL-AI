@@ -20,8 +20,13 @@ nobody who debugs the server needs to see and what must not leave it:
 What stays: timestamps, UUIDs, hashes after `sha256`, the fingerprints of SSH keys, paths, private and loopback addresses (docker's, the tunnel's), counts, status codes,
 stack traces. A rule can only err on the side of masking too much.
 
+`diag-sanitize --results` (root) is for what a script printed in a container of its own (diag-measure, task.sh), over tables that hold nobody's data: the rules that go by the
+look of a text would take from it what was asked for - a fingerprint to sign, the hash of a set, a rule called `pass_rule`. There go this server's own secrets by their value,
+the keys that have a shape of their own, the credentials of a header or of an address, e-mail addresses and refused rows; the rest stays as it was printed. When it does not
+know the server's secrets it shows nothing and exits 3.
+
 The salt of the address hashes is a root-only file (PREDIGOL_DIAG_SALT_FILE, default /var/lib/predigol-diag/private/ip-salt), made on first use.
-Python 3 standard library only. Exit status 0 always, unless stdin cannot be read.
+Python 3 standard library only. Without a word, exit status 0 always, unless stdin cannot be read.
 
 `diag-sanitize --find FOLDER` (root) reads what is in a folder instead, and says which files hold one of this server's own secrets: 0 = none, 1 = some
 (the names of the files, never a value), 2 = it does not know the secrets, so it cannot tell. `predigolctl diag verify` asks it about the snapshots.
@@ -229,12 +234,17 @@ def _public(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
 class Sanitizer:
     """Stateful only for private-key blocks, which span lines. One instance per stream."""
 
-    def __init__(self, salt: bytes | None = None, secrets_here: list[str] | None = None) -> None:
+    def __init__(self, salt: bytes | None = None, secrets_here: list[str] | None = None, *, results: bool = False) -> None:
         self.salt = salt if salt is not None else load_salt()
+        self.results = results  # what a script printed: nothing goes for its look alone
         self._known = load_secrets() if secrets_here is None else secrets_here
         # lines left to mask after a BEGIN ... PRIVATE KEY line (a block never has 200)
         self._in_key_block = 0
         self._in_row = 0  # and after a refused row that goes on
+
+    @property
+    def knows_the_server(self) -> bool:
+        return bool(self._known)
 
     # -- the rules ---------------------------------------------------------------------------------------------------------------------
 
@@ -319,17 +329,19 @@ class Sanitizer:
             if _KEY_END.search(text) is None and "AGE-SECRET-KEY-" not in text:
                 self._in_key_block = 200
             return KEY_LINE
-        if _BASE64_LINE.match(text):
+        if not self.results and _BASE64_LINE.match(text):
             return KEY_LINE
         text = _HEADER_QUOTED.sub(lambda m: f"{m.group(1)}{m.group(2)}{MASK}{m.group(2)}", text)
         text = _HEADER_PLAIN.sub(lambda m: f"{m.group(1)}{MASK}", text)
         text = _BEARER.sub(lambda m: f"{m.group(1)}{m.group(2)}{MASK}", text)
         # the query strings first (before an address gets a `<masked>` inside, and before the key=value rule): the whole query goes at once
-        text = _QUERY_URL.sub(lambda m: f"{m.group(1)}?<query>", text)
-        text = _QUERY_PATH.sub(lambda m: f"{m.group(1)}?<query>", text)
+        if not self.results:
+            text = _QUERY_URL.sub(lambda m: f"{m.group(1)}?<query>", text)
+            text = _QUERY_PATH.sub(lambda m: f"{m.group(1)}?<query>", text)
         text = _URL_PASS.sub(lambda m: f"{m.group(1)}{m.group(2)}:{MASK}@", text)
         text = _URL_USER_TOKEN.sub(lambda m: f"{m.group(1)}{MASK}@", text)
-        text = _KV.sub(self._kv, text)
+        if not self.results:
+            text = _KV.sub(self._kv, text)
         for shape in _SHAPES:
             text = shape.sub(MASK, text)
         text = _EMAIL.sub("<email>", text)
@@ -337,6 +349,8 @@ class Sanitizer:
             self._in_row = 40 if row_goes_on else 0
             text = whole_row.sub(lambda m: m.group(1) + MASK, text)
         text = _ROW_KEY.sub(self._row_key, text)
+        if self.results:
+            return text
         text = _IPV6.sub(lambda m: self._ip(m, v6=True), text)
         text = _IPV4.sub(lambda m: self._ip(m, v6=False), text)
         current = text
@@ -382,7 +396,10 @@ def main() -> int:
         files = files_with(values, sys.argv[2])
         print("\n".join(f"{name} holds one of this server's secrets" for name in files) or "none")
         return 1 if files else 0
-    san = Sanitizer()
+    san = Sanitizer(results=sys.argv[1:] == ["--results"])
+    if san.results and not san.knows_the_server:
+        print("diag-sanitize: this server's secrets are not known: nothing is shown", file=sys.stderr)
+        return 3
     out = sys.stdout.buffer
     for raw in read_lines(sys.stdin.buffer):
         out.write(

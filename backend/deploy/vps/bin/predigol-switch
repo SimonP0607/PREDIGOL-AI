@@ -1,10 +1,12 @@
 #!/bin/bash
-# The FORCED COMMAND of the key the sessions change the switches with (SEG-034). In /root/.ssh/authorized_keys that key reads
+# The FORCED COMMAND of the key the sessions change things with: the switches (SEG-034) and the scripts of tasks.conf (SEG-035). In /root/.ssh/authorized_keys that key reads
 #   restrict,command="/usr/local/sbin/predigol-switch" ssh-ed25519 AAAA... predigol-switch
 # so whatever the client asks for arrives here in $SSH_ORIGINAL_COMMAND, as DATA: it is never evaluated, never expanded and never given to a shell. What it can ask for:
 #   list [NAME...] | try NAME=VALUE... | set NAME=VALUE... --why TEXT | off NAME[=VALUE]... --why TEXT | status | log [N] | help
-# Each word is matched whole against the form it must have, and goes as one argument to `predigolctl switch`, which knows what each switch may be (switches.conf). Its order
-# `key`, the one that opens and closes this door, is not offered. Every call, taken or refused, is written to the log with the client's address.
+#   task list | run SCRIPT [WORD...] --why TEXT | status | stop | log [N] | out JOB [LINES] | put FILE | get FILE | rm FILE | files
+# Each word is matched whole against the form it must have, and goes as one argument to `predigolctl switch`, which knows what each switch may be (switches.conf), or to
+# `predigolctl task`, which knows the scripts there are (tasks.conf). The order `key`, the one that opens and closes this door, is not offered. Every call, taken or refused,
+# is written to the log with the client's address.
 #
 # Installed as a COPY (root:root 0755) by `predigolctl switch key on`.
 set -Eeuo pipefail
@@ -15,6 +17,7 @@ unset BASH_ENV ENV CDPATH GLOBIGNORE
 
 # --- constants: the tests rewrite this block ---
 CTL=/opt/predigol/backend/deploy/vps/bin/switch.sh
+TASK=/opt/predigol/backend/deploy/vps/bin/task.sh
 LOGGER=/usr/bin/logger
 # --- end of the constants ---
 
@@ -25,18 +28,22 @@ audit() { "$LOGGER" -t predigol-switch -p "authpriv.$1" -- "from=$from $2" 2> /d
 refuse() { audit warning "REJECTED reason=$1 cmd=${orig:0:200}"; echo "predigol-switch: order refused ($1). Type: help" >&2; exit 2; }
 help() {
   cat << 'EOF'
-predigol-switch: the switches of the application, and nothing else
+predigol-switch: the switches of the application and the scripts that write by hand, and nothing else
   list [NAME...]                      how each one is, the words it may take and where it goes back
   try NAME=VALUE...                   what `set` would change, and whether it could be done now
   set NAME=VALUE... --why TEXT        change them; if the services are not well afterwards, everything goes back
   off NAME[=VALUE]... --why TEXT      take them back at once, also in the middle of a release
   status | log [N]                    the change that is being made, or the last one | the last changes
+  task list                           the scripts there are (tasks.conf) and what each one is for
+  task run SCRIPT [WORD...] --why TEXT    run one with the worker's rights, and wait for what it prints; a phrase goes between quotes
+  task status | stop | log [N] | out JOB [LINES]    the one that is running | end it | the last ones | what one printed
+  task put FILE < file | get FILE | rm FILE | files    the folder the scripts see as /task
 TEXT says who decided it and what for, from 8 to 300 letters: the owner gets it, and it stays written
 EOF
 }
 
 [[ -n "$orig" ]] || { help; exit 0; }
-(( ${#orig} <= 1200 )) || refuse "too_long"
+(( ${#orig} <= 6000 )) || refuse "too_long"
 [[ "$orig" != *[[:cntrl:]]* ]] || refuse "control_characters"
 
 # what comes after --why is a text, whatever it says; what comes before are words
@@ -48,6 +55,31 @@ why="${why#"${why%%[![:space:]]*}"}"; why="${why%"${why##*[![:space:]]}"}"
 if [[ ${#why} -ge 2 && ( "$why" == \"*\" || "$why" == \'*\' ) ]]; then why="${why:1:${#why}-2}"; fi
 read -r -a words <<< "$asked"
 verb="${words[0]:-}"
+
+if [[ "$verb" == task ]]; then
+  # A script may be told a phrase, between quotes: shlex cuts the text into words as a shell would, and expands nothing of it.
+  # (a last line of its own, so that an empty word at the end is not lost)
+  cut="$(/usr/bin/python3 -I -c 'import shlex, sys; print("\n".join([*shlex.split(sys.argv[1]), "end"]))' "$asked" 2> /dev/null)" || refuse "quotes"
+  mapfile -t words <<< "$cut"
+  words=("${words[@]:1:${#words[@]}-2}")
+  verb="${words[0]:-}"
+  form='^$' few=1 many=1
+  case "$verb" in
+    list | status | stop | files) ;;
+    log) form='^[1-9][0-9]{0,2}$' many=2 ;;
+    out) form='^([a-z][a-z0-9_]{2,60}-[0-9]{8}T[0-9]{6}Z|[1-9][0-9]{0,5})$' few=2 many=3 ;;
+    put | get | rm) form='^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$' few=2 many=2 ;;
+    run) form='' few=2 many=62; [[ "${words[1]:-}" =~ ^[a-z][a-z0-9_]{2,60}$ ]] || refuse "not_a_script" ;;   # and what it is told is for task.sh to look at
+    *) refuse "unknown_order" ;;
+  esac
+  (( ${#words[@]} >= few && ${#words[@]} <= many )) || refuse "words_of_$verb"
+  for word in "${words[@]:1}"; do [[ -z "$form" || "$word" =~ $form ]] || refuse "not_a_word_of_$verb"; done
+  if [[ "$verb" == run ]]; then [[ -n "$why" ]] || refuse "no_reason"; words+=(--why "$why"); else [[ -z "$why" ]] || refuse "a_reason_is_for_run"; fi
+  audit notice "ALLOWED ${orig:0:800}"
+  exec "$TASK" "${words[@]}"
+fi
+
+(( ${#orig} <= 1200 )) || refuse "too_long"
 words=("${words[@]:1}")
 (( ${#words[@]} <= 12 )) || refuse "too_many"
 
