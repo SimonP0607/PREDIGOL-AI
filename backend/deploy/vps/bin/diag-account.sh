@@ -211,7 +211,7 @@ for what, good in found.items():
 
 # Every promise, tried as the account: what it may do works, what it may not is refused. The database is asked through the account's own socket and file.
 cmd_verify() {
-  local fails=0 out pair folder promise
+  local fails=0 out pair unit folder promise
   pass() { printf 'PASS  %s\n' "$1"; }
   fail() { printf 'FAIL  %s\n' "$1"; fails=$((fails + 1)); }
   check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
@@ -229,6 +229,8 @@ cmd_verify() {
   check "it cannot reach Docker" '! runuser -u "$WHO" -- test -w /var/run/docker.sock'
   check "it cannot change the programs it runs, nor its key, nor its folder" '! runuser -u "$WHO" -- sh -c "test -w /usr/local/bin/predigol-diag-shell -o -w /usr/local/bin/predigol-diag-sanitize -o -w $KEYS -o -w $HOME_DIR -o -w $HOME_DIR/snapshots"'
   for pair in "${PROGRAMS[@]}"; do check "/usr/local/bin/${pair##*:} is the one of this release" 'cmp -s "$HERE/${pair%%:*}" "/usr/local/bin/${pair##*:}"'; done
+  for unit in "${STARTED[@]}"; do check "$unit is running" 'systemctl is-active --quiet "$unit"'; done
+  check "what it reads of the server is from the last five minutes" '(( $(date +%s) - $(stat -c %Y "$R$HOME_DIR/snapshots/status.txt" 2> /dev/null || echo 0) < 300 ))'
   out="$(sshd_of "$WHO")"
   check "sshd runs one program for it" 'grep -qxF "forcecommand /usr/local/bin/predigol-diag-shell" <<< "$out"'
   check "sshd gives it no terminal and forwards nothing" 'grep -qx "permittty no" <<< "$out" && grep -qx "disableforwarding yes" <<< "$out"'

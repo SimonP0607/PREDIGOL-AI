@@ -180,6 +180,15 @@ def test_the_pieces_say_the_same_of_each_other() -> None:
     assert [line for line in dropin if line.startswith("Match")] == ["Match User predigol-diag", "Match all"] and dropin[-1] == "Match all"
 
 
+def test_nothing_of_the_account_stops_with_docker_and_verify_notices_what_has_stopped() -> None:
+    """With Docker down is when what the account reads matters most: a unit that Requires docker.service does not run then, and its timer dies without a word."""
+    units = {unit: (KIT / "systemd" / "diag" / unit).read_text(encoding="utf-8") for unit in UNITS}
+    assert not [unit for unit, text in units.items() if re.search(r"^(Requires|BindsTo|Requisite|PartOf)=.*docker", text, re.MULTILINE)]
+    verify = (BIN / "diag-account.sh").read_text(encoding="utf-8").split("\ncmd_verify() {", 1)[1]
+    assert """for unit in "${STARTED[@]}"; do check "$unit is running" 'systemctl is-active --quiet "$unit"'; done""" in verify  # one by one: with several, one is enough for it
+    assert "snapshots/status.txt" in verify
+
+
 @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck is not installed")
 def test_the_scripts_are_clean_for_shellcheck() -> None:
     names = ("diag-account.sh", "diag-snapshot.sh", "predigol-diag-shell", "diag-pg-proxy.sh")
