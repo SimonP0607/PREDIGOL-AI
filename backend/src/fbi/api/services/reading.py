@@ -1017,7 +1017,7 @@ def story_hash(conn: Conn, basis: Basis) -> str | None:
     told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
                           away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"],
                           data_at=basis.data_at)
-    return None if told.thin or not told.caps else told.hash
+    return told.hash if told.caps or told.brief else None  # IA-532: a thin story with a brief chronicle has an identity too
 
 
 def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrative | None:
@@ -1113,8 +1113,9 @@ NarrativeState = Literal["written", "pending", "insufficient"]
 
 def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None, *, preview: bool) -> NarrativeState | None:
     """IA-366: whether the match's chronicle can be shown (``MatchReading.narrative_state``). ``written`` with ``narrative``;
-    ``insufficient`` when the match has no story to tell - a side lacks its last results (``story.Story.thin``), so neither the
-    model's chronicle nor the code's (IA-343) is written; ``pending`` for any other match with a packet. None while the readers'
+    ``insufficient`` when the match has no story to tell - a side lacks its last results and nothing else of it can be checked
+    (``story.Story.insufficient``; IA-532: with something to check it gets the code's brief chronicle), so neither the model's
+    chronicle nor the code's (IA-343) is written; ``pending`` for any other match with a packet. None while the readers'
     chronicle is off, and for a match with no packet yet: PrediGol has not gathered its context, which says nothing of its data.
     The story is read again only for a match with no chronicle to show."""
     if not (preview or narrative_mode() == "on"):
@@ -1127,7 +1128,7 @@ def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None
 
     told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
                           away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"], data_at=basis.data_at)
-    return "insufficient" if told.thin else "pending"
+    return "insufficient" if told.insufficient is not None else "pending"  # IA-532: a thin story may have its brief chronicle to come
 
 
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None

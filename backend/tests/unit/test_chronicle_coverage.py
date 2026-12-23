@@ -1,4 +1,4 @@
-"""The coverage of the readers' chronicle (IA-341, ``chronicle-coverage-v1``): one cause for every match that was not told, a day's
+"""The coverage of the readers' chronicle (IA-341, ``chronicle-coverage-v2``): one cause for every match that was not told, a day's
 figures from its rows and its one line - pure, no database (the count itself is ``tests/integration/test_user_narrative.py``)."""
 
 from __future__ import annotations
@@ -38,7 +38,8 @@ def test_a_days_figures_and_its_line() -> None:
                             {"competition": "Amistosos", "eligible": 1, "not_told": 1}]
     assert coverage.line(day) == ("2 de 6 partidos con crónica aceptada antes del pitido (33%); con la lectura de datos 5. Sin crónica: "
                                   "sin preparar 1, rechazada por los controles 1, sin datos mínimos (información insuficiente) 1, nunca "
-                                  "intentada 1. Coste US$0.02 (US$0.0090 por partido con crónica).")
+                                  "intentada 1. Por nivel: avanzada 0, contextual 2, básica 0, información insuficiente 1, sin crónica 3. "
+                                  "Coste US$0.02 (US$0.0090 por partido con crónica).")
     assert (day["told_basic"], day["share_with_basic"]) == (0, 0.3333)
     with_basic = coverage.summary([row(told=True), row(refused=True, basic=True), row(basic=True), row(told=True, basic=True)])
     assert (with_basic["told"], with_basic["told_basic"], with_basic["share_with_basic"]) == (2, 2, 1.0), \

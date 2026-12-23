@@ -176,14 +176,21 @@ WRITTEN: Final = ("ok", "rejected", "invalid_output", "failed")
 
 # ── what the model returns ────────────────────────────────────────────────────────────────────────────────────────────
 
+EXTRA_KEYS: Final = "IA-532"
+"""IA-532 (14 days of readers' chronicles to 23-dic-2026): 11 of 2.138 answers were refused whole, after three attempts, for a key the
+contract does not have - «news.0.claim_es», «en.en_placeholder», «news.2.headline_en_check» - beside everything it asks for. A key nobody
+reads is dropped and the answer is judged by what it has: every sentence and every translation is still checked one by one, and what the
+contract asks for and is missing still makes the answer invalid."""
+
+
 class SentenceOut(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
     text: str
     refs: list[str]
 
 
 class LanguageOut(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
     summary: list[SentenceOut]
     home: list[SentenceOut]
     away: list[SentenceOut]
@@ -192,7 +199,7 @@ class LanguageOut(BaseModel):
 
 
 class NewsOut(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
     id: int
     headline_es: str | None = None
     headline_en: str | None = None
@@ -200,7 +207,7 @@ class NewsOut(BaseModel):
 
 
 class NarrativeOut(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # IA-532 (``EXTRA_KEYS``)
     es: LanguageOut
     en: LanguageOut
     news: list[NewsOut] = []
@@ -499,6 +506,9 @@ class NarrativeInput:
     story_unranked: str = ""
     """IA-352: the hash of the same story without each side's position (``fbi.api.services.story.Story.unranked``): the story a
     chronicle may have been written from before the position was a fact of it (``carry``). Not part of the hash."""
+    insufficient: str | None = None
+    """IA-532: why a thin story has no chronicle of any level (``fbi.api.services.story.Story.insufficient``); None for a story with
+    one to write. Only an input built for the code's own chronicle carries it (``build_input(brief=True)``). Not part of the hash."""
     league_itself: bool = False
     """IA-515: the match day belongs to the competition itself - by its rules, the one league whose first place is the champion
     (``fbi.competitions.round_words.league_itself``) - so the provider's «Regular Season» is told as «la liga», not as «la fase regular»
@@ -963,9 +973,11 @@ def _tie_by_rules(conn: psycopg.Connection[Any], fixture: Mapping[str, Any], lab
     return out
 
 
-def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> NarrativeInput | str:
+def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, brief: bool = False) -> NarrativeInput | str:
     """The call's input for a match at ``at``, or why there is none (a code for the run's counts): the readers do not see the
-    reading, the match has no packet yet or no story to tell (a side without its last results)."""
+    reading, the match has no packet yet or no story to tell (a side without its last results). ``brief`` (IA-532, the code's own
+    chronicle): a thin story has an input too - with the paragraphs of its brief chronicle, or with none and the reason
+    (``NarrativeInput.insufficient``)."""
     if not reading_service.users_may_see():
         return "reading_off"
     basis = reading_service.reading_basis(conn, fixture_id, at=at)
@@ -974,7 +986,7 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
     told = story_service.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
                                   away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"],
                                   data_at=basis.data_at)
-    if told.thin or not told.caps:
+    if (told.thin or not told.caps) and not (brief and told.thin):
         return "thin"
     fx = _obj(basis.content.get("fixture"))
     home = str(_obj(fx.get("home")).get("name") or basis.fixture["home_name"])
@@ -998,7 +1010,8 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
         del tie["kind"]  # the rules give the tie two legs: the other one is not in the provider's calendar yet
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
-                          facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
+                          facts=told.facts, news=news, caps=dict(told.brief if told.thin else told.caps), validated=validated,
+                          insufficient=told.insufficient,
                           country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
                           tie=tie, story_unranked=told.unranked,
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),

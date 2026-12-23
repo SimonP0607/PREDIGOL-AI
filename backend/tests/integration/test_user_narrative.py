@@ -95,6 +95,8 @@ STORY: dict[str, Any] = {
     "h2h": {**CONTENT["h2h"], "meetings": MEETINGS},
 }
 """The packet of a match with a story: the reading's blocks, two named absences with the provider's reasons and two meetings."""
+BARE: dict[str, Any] = {"fixture": {**CONTENT["fixture"], "competition_tier": 1}}
+"""IA-532: the packet of a match of which only the fixture list is known - no table, no meeting, nobody out."""
 
 
 _teams = counter(880_001)
@@ -380,13 +382,38 @@ def test_the_reading_says_whether_its_chronicle_can_be_shown_ia366(
 
 def test_a_match_with_no_story_to_tell_is_insufficient_and_never_shown_as_a_chronicle_ia366(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
-    """IA-366: a side without its last results - the story is thin, the job writes nothing (``thin``) - and the reading says so."""
-    fid, _, _ = match(db, world, seed, past=False)
-    history(db, seed, home=3, away=1)
+    """IA-366: a side without its last results - the story is thin, the model writes nothing (``thin``) - and the reading says so. IA-532:
+    «insufficient» is the match with nothing to check; one with something waits for the code's brief chronicle."""
+    fid, _, _ = match(db, world, seed, past=False, content=BARE)
     report = run(db, Model())
     assert report.counts["thin"] == 1, report.counts
     assert narrative(db, monkeypatch, fid, mode="on") is None
-    assert state(db, monkeypatch, fid, mode="on") == "insufficient"
+    assert state(db, monkeypatch, fid, mode="on") == "insufficient", "no result of either side, and nothing else to check"
+    history(db, seed, home=3, away=1)
+    assert state(db, monkeypatch, fid, mode="on") == "pending", "IA-532: its brief chronicle is to come"
+
+
+def test_a_side_without_its_results_gets_a_brief_chronicle_and_a_match_with_nothing_its_reason_ia532(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-532: the code tells what is known and what is not, three days ahead; with nothing to check, the row says why and no chronicle is shown."""
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    fid, _, _ = match(db, world, seed, past=False, content=BARE)
+    first = run(db, Model())
+    assert first.counts["thin"] == 1 and first.counts["insufficient"] == 1 and first.counts["basic"] == 0, first.counts
+    stored = db.execute("SELECT status, content, rejected FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
+                        (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchall()
+    assert [(r[0], r[1]) for r in stored] == [("rejected", None)] and stored[0][2][0]["why"] == "insufficient: nothing_to_check"
+    assert run(db, Model(), later=timedelta(minutes=10)).counts["insufficient"] == 0, "once for each story"
+    assert state(db, monkeypatch, fid, mode="on") == "insufficient" and narrative(db, monkeypatch, fid, mode="on") is None
+
+    history(db, seed, home=3, away=1)
+    report = run(db, Model(), later=timedelta(minutes=20))
+    assert report.counts["thin"] == 1 and report.counts["basic"] == 1 and report.counts["errors"] == 0, report.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["level"] == "basic" and state(db, monkeypatch, fid, mode="on") == "written"
+    away = next(sec for sec in shown["es"] if sec["key"] == "away")["sentences"]
+    assert away[-1]["text"].startswith("Es el único resultado reciente de ") and away[-1]["text"].endswith("no alcanza para decir cómo llega.")
+    assert db.execute("SELECT content->'basic'->>'brief' FROM ai.user_narratives WHERE fixture_id = %s AND status = 'ok'", (fid,)).fetchone() == ("true",)
 
 
 def test_any_pass_of_intelligence_is_enough_to_be_narrated(
@@ -1182,7 +1209,9 @@ def test_the_coverage_of_the_day_counts_who_was_told_and_why_the_rest_was_not_ia
     assert report.counts["ok"] == 1 and report.counts["rejected"] == 1, report.counts
     out = coverage.of_days(db, at=ko + timedelta(hours=7))
     day = next(d for d in out["days"] if d["eligible"])
-    assert out["version"] == "chronicle-coverage-v1" and len(out["days"]) == coverage.DAYS
+    assert out["version"] == "chronicle-coverage-v2" and len(out["days"]) == coverage.DAYS
+    assert day["levels"] == {"advanced": 1, "contextual": 0, "basic": 0, "insufficient": 0, "none": 3}, "IA-532: one level for each match"
+    assert day["ready"]["model_under_3h"] == 0 and day["ready"]["model_median_hours"] is not None and day["ready"]["any_24h"] in (0, 1), day["ready"]
     assert (day["eligible"], day["with_facts"], day["told"], day["share"]) == (4, 3, 1, 0.25), day
     assert day["not_told"] == {"no_packet": 1, "taken_back": 0, "refused": 1, "invalid": 0, "no_story": 0, "never_tried": 1}, day
     assert day["cost_usd"] > 0 and day["cost_per_told"] == day["cost_usd"] and out["total"]["told"] == 1
@@ -1192,4 +1221,4 @@ def test_the_coverage_of_the_day_counts_who_was_told_and_why_the_rest_was_not_ia
     assert {told, refused, never, bare} == {r[0] for r in db.execute("SELECT id FROM core.fixtures WHERE kickoff_at >= %s", (ko,))}
     shown = client(db, monkeypatch, mode="on", role="SUPER_ADMIN").get("/api/v1/admin/ai/overview")
     assert shown.status_code == 200, shown.text
-    assert shown.json()["data"]["user_ai"]["coverage"]["version"] == "chronicle-coverage-v1"
+    assert shown.json()["data"]["user_ai"]["coverage"]["version"] == "chronicle-coverage-v2"

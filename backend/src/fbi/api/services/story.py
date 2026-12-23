@@ -27,7 +27,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
@@ -128,7 +128,18 @@ class Story:
     richness: Mapping[str, int]
     news: tuple[NewsKey, ...]
     thin: bool
-    """The match lacks the last results of a side: nothing is written."""
+    """The match lacks the last results of a side: no model writes it."""
+    brief: Mapping[str, int] = field(default_factory=dict)
+    """IA-532: the paragraphs of the BRIEF chronicle of a thin story - the code's own, the third level - when something of the match can
+    be checked (``BRIEF_PROOF``): what it is, what is known of each side and what is not. Empty: not a thin story, or one with nothing to
+    check - the explicit state of «información insuficiente» (``insufficient``)."""
+
+    @property
+    def insufficient(self) -> str | None:
+        """IA-532: why a thin story has no chronicle of any level, as a code for the record; None when it has one to write."""
+        if not self.thin or self.brief:
+            return None
+        return "no_match_intro" if not any(f.code == "match_intro" for f in self.facts) else "nothing_to_check"
 
     @property
     def hash(self) -> str:
@@ -406,8 +417,14 @@ FORMATION_CODE: Final = "tactics_formation"
 """IA-521: a side's last match sheet has another formation than the one it uses most (``formation_facts``)."""
 RECORD_CODE: Final = "table_record"
 """IA-521: what a side has done against the clubs of the third of the table its rival is in (``record_facts``)."""
+UNKNOWN_CODE: Final = "results_unknown"
+"""IA-532: a side of a thin story whose last results PrediGol does not have (``known``: the ones it has, fewer than ``MIN_RESULTS``). Only of a
+thin story, which no model is sent: the brief chronicle says it in the code's words (``fbi.narrative.basic``)."""
+BRIEF_PROOF: Final = frozenset({"result", "first_leg", "h2h_meeting", RANK_CODE, STAKE_CODE, "stakes_zone", "stakes_pressure"})
+"""IA-532: what makes a thin story worth a brief chronicle - a fact a reader can check about the match or about a side: a result, the first
+leg, a meeting of the two, a place in a table, what the match decides. With none of them there is only the fixture list to repeat."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
-                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE})
+                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -1149,6 +1166,15 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
              *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
+    brief: dict[str, int] = {}
+    if thin:  # IA-532: what is not known is a fact of the story too, and what little is known may be told
+        teams = _obj(content.get("fixture"))
+        facts += [Fact(f"P:results.{s}", s, UNKNOWN_CODE, {"side": s, "team": str(_obj(teams.get(s)).get("name") or ""), "known": have[s]})
+                  for s in SIDES if have[s] < MIN_RESULTS]
+        if any(f.code == "match_intro" for f in facts) and any(f.code in BRIEF_PROOF for f in facts):
+            brief = {"summary": LEAD_CAP, **dict.fromkeys(SIDES, SIDE_BASE + 1)}
+            if any(f.code == "h2h_meeting" for f in facts):
+                brief["h2h"] = H2H_CAP
     richness = {s: _richness(s, facts, news) for s in SIDES}
     caps: dict[str, int] = {}
     if not thin:
@@ -1161,7 +1187,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
             caps["risks"] = RISKS_CAP
     order = {s: i for i, s in enumerate(SECTIONS)}
     ordered = {s: caps[s] for s in sorted(caps, key=lambda k: order[k])}
-    return Story(tuple(facts), ordered, richness, tuple(news), thin)
+    return Story(tuple(facts), ordered, richness, tuple(news), thin, brief)
 
 
 # ── the API's side: the identity of the story as it stands now ────────────────────────────────────────────────────────
