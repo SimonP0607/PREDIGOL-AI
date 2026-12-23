@@ -1044,6 +1044,15 @@ export function scorerName(name: string): string {
   return parts.length >= 2 ? parts.slice(1).join(" ") : full;
 }
 
+/**
+ * The size on a phone of the two names beside the score, by the longest word of both: the column of each has about 94 px at 390 px wide,
+ * and «Middlesbrough» or «Mönchengladbach» at the usual size broke in two (UX-407).
+ */
+export function namesSize(...names: string[]): string {
+  const longest = Math.max(0, ...names.flatMap((n) => n.split(/[\s-]+/)).map((w) => w.length));
+  return longest >= 15 ? "text-xs" : longest >= 11 ? "text-[0.8125rem]" : "text-[0.9375rem]";
+}
+
 /** 1,25 / 7,8 in the reader's language. */
 export function fmtDecimal(value: number | null | undefined, digits: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
