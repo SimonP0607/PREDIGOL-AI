@@ -844,7 +844,7 @@ class LeaderList(Contract):
 class SeasonRound(Contract):
     ordinal: int
     round: str
-    round_name: RoundName | None = Field(default=None, description="The round by its competition's rules, when the label is not its name (IA-504).")
+    round_name: RoundName | None = Field(default=None, description="As ``MatchSummary.round_name`` (IA-504, IA-526).")
     stage: str
     phase: str
     dates: list[date]

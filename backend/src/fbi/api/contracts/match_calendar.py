@@ -31,7 +31,7 @@ class CalendarMatch(Contract):
                     "international); null for a competition it has never been told about.")
     country: str | None
     round: str | None
-    round_name: RoundName | None = Field(default=None, description="The round by its competition's rules, when the label is not its name (IA-504).")
+    round_name: RoundName | None = Field(default=None, description="As ``MatchSummary.round_name`` (IA-504, IA-526).")
     home: bool = Field(description="Was the team at home.")
     opponent: str | None
     result: str | None = Field(description="From the team's side ('2-1'), once the match is played and its score is known.")
