@@ -38,11 +38,11 @@
 	-Via
 }
 
-# Every release puts a new API and a new web in the place of the ones that run, several times a day, and the API is away for about 15 seconds (OPS-029). A request that
+# Every release puts a new API and a new web in the place of the ones that run, several times a day, and the API is away for 15 to 25 seconds (OPS-029). A request that
 # finds nobody at the other end waits for the new one instead of answering with an error: nothing of it had been sent, whatever it asks for. One that was cut half way is
-# asked again only if it is a GET. /health does not wait: who watches the site must see that it is down.
+# asked again only if it is a GET. /health does not wait: who watches the site must see that it is down. (30 seconds were nearly too few: on 23-dic-2026 one waited 26.5.)
 (wait_for_the_new_one) {
-	lb_try_duration 30s
+	lb_try_duration 45s
 	lb_try_interval 250ms
 }
 

@@ -258,7 +258,7 @@ solo fichero, `git checkout` lo sustituye por otro con otro inodo y el contenedo
 por la entrada estándar. Lo toma sin cortar ninguna petición, no hace nada si nada cambió y, si no es válido, sigue con el que tenía y avisa.
 A mano: `predigolctl front-door`. Un cambio de la **imagen** o de las variables de Caddy sí recrea el contenedor, con `compose up`.
 
-**Qué ve un lector mientras se despliega.** La API falta unos 15 segundos y la web unos pocos. Desde OPS-029 la petición que llega en ese rato espera a la nueva, 30 segundos
+**Qué ve un lector mientras se despliega.** La API falta entre 15 y 25 segundos y la web unos pocos. Desde OPS-029 la petición que llega en ese rato espera a la nueva, 45 segundos
 como mucho, en vez de recibir un error; `/health` no espera, para que quien vigila el sitio vea que está caído. Un reinicio de PostgreSQL es otra cosa: la API sigue ahí y
 responde con error hasta que la base vuelve.
 
