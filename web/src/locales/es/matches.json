@@ -77,7 +77,14 @@
     "oddsHelp_other": "Cuotas de {count} casas de apuestas",
     "oddsOpen": "Ver sus cuotas en Mercados",
     "pick": "Pick",
-    "top": "Más probable: {what} ({pct})"
+    "top": "Más probable: {what} ({pct})",
+    "stake": {
+      "title": "Por el título",
+      "promotion": "Por el ascenso",
+      "stay_up": "Por la permanencia",
+      "place": "Por una plaza",
+      "position": "Por un puesto"
+    }
   },
   "empty": {
     "dayTitle": "No hay partidos este día",

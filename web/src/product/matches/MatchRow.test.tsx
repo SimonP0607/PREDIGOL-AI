@@ -13,7 +13,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { MatchSummary } from "@/lib/api/v1/types";
+import type { MatchSummary, RoundDecides } from "@/lib/api/v1/types";
 import { setLocale } from "@/lib/i18n";
 import { AppliedFilters } from "./Filters";
 import { MatchRow } from "./MatchRow";
@@ -115,6 +115,52 @@ describe("a row of the list", () => {
     const out = await html(<MatchRow item={item(1)} />);
     expect(out).toContain("1 book");
     expect(out).toContain("See its odds in Markets");
+  });
+});
+
+describe("what the match is for, under its teams (UX-397, lámina P18)", () => {
+  const of = (decides: RoundDecides | null, group: MatchItem["group"] = "scheduled"): MatchItem => {
+    const it = item(6, group);
+    return {
+      ...it,
+      match: {
+        ...it.match,
+        round_name: { es: "Final", en: "Final", decides_es: null, decides_en: null, decides },
+      },
+    };
+  };
+  const label = async (it: MatchItem): Promise<string | null> => {
+    const out = await html(<MatchRow item={it} />);
+    const tag = /<span data-testid="match-stake"[^>]*>([\s\S]*?)<\/span>/.exec(out)?.[1] ?? null;
+    // its words, after the icon when it has one
+    return tag === null ? null : tag.slice(tag.lastIndexOf(">") + 1);
+  };
+
+  test("the five of its rules, each in the owner's words", async () => {
+    setLocale("es");
+    expect(await label(of("title"))).toBe("Por el título");
+    expect(await label(of("promotion"))).toBe("Por el ascenso");
+    expect(await label(of("stay_up"))).toBe("Por la permanencia");
+    expect(await label(of("place"))).toBe("Por una plaza");
+    expect(await label(of("position"))).toBe("Por un puesto");
+    setLocale("en");
+    expect(await label(of("title"))).toBe("For the title");
+    expect(await label(of("position"))).toBe("Placement tie");
+    setLocale("es");
+  });
+
+  test("it stays on a match that is over, and inside the row's link, where a screen reader reads it", async () => {
+    const out = await html(<MatchRow item={of("title", "finished")} />);
+    const link = /<a\b[^>]*data-testid="match-row"[^>]*>[\s\S]*?<\/a>/.exec(out)?.[0] ?? "";
+    expect(link).toContain("Por el título");
+  });
+
+  test("nothing for a round that only says who goes on, for one its rules do not say, nor for a match that is off", async () => {
+    expect(await label(of("advance"))).toBeNull();
+    expect(await label(of(null))).toBeNull();
+    expect(await label(item(6))).toBeNull();
+    expect(await label(of("title", "cancelled"))).toBeNull();
+    expect(await label(of("title", "postponed"))).toBe("Por el título");
   });
 });
 

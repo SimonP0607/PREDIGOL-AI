@@ -7,7 +7,7 @@
 import type { ChartReview } from "@/components/analytics/evidence";
 import type { MatchEvent, Side, TeamStatLine } from "@/lib/api/v1/types_center";
 import { toNumber } from "@/lib/i18n/format";
-import { eventKind, goalCredit, type Goals } from "../model";
+import { eventKind, goalCredit, inPlay, type Goals } from "../model";
 
 export interface FunnelSide {
   shots: number;
@@ -48,11 +48,6 @@ function lineOf(lines: readonly TeamStatLine[], side: Side): TeamStatLine | unde
   return lines.find((l) => l.side === side);
 }
 
-/** A kick of the shoot-out is not a shot of the match: the provider files it as a goal with this comment. */
-function shootout(e: Pick<MatchEvent, "comments">): boolean {
-  return (e.comments ?? "").toLowerCase().includes("shootout");
-}
-
 /**
  * The goals each side scored from its own shots. With the events, the scoring events credited to the side that took the shot
  * (an own goal counts for the rival but was not its shot: left out and reported apart), and only when they add up to the score;
@@ -64,7 +59,8 @@ export function funnelGoals(
 ): { goals: Goals; from: "events" | "score"; ownGoals: Goals } | null {
   const none: Goals = { home: 0, away: 0 };
   if (events && events.length > 0) {
-    const play = events.filter((e) => !shootout(e));
+    // a kick of the shoot-out is not a shot of the match
+    const play = inPlay(events);
     const { credit, reliable } = goalCredit(play, score);
     if (reliable) {
       const goals: Goals = { home: 0, away: 0 };

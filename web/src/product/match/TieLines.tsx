@@ -3,6 +3,8 @@ import type { TieView } from "./tie";
 
 export function TieLines({ view }: { view: TieView }) {
   if (!view.score && !view.outcome) return null;
+  // «Campeón: Once Caldas · en penaltis» is wider than the column on a phone: how it was won goes whole to the next line
+  const [who, ...how] = (view.outcome ?? "").split(" · ");
   return (
     <div className="mt-1.5 flex flex-col items-center gap-0.5 text-center" data-testid="match-tie">
       {view.score ? (
@@ -18,7 +20,13 @@ export function TieLines({ view }: { view: TieView }) {
           className="max-w-[12rem] break-words text-caption leading-snug text-muted-foreground"
           data-testid="tie-outcome"
         >
-          {view.outcome}
+          {who}
+          {how.length ? (
+            <>
+              {" "}
+              <span className="whitespace-nowrap">· {how.join(" · ")}</span>
+            </>
+          ) : null}
         </span>
       ) : null}
     </div>

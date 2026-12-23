@@ -18,7 +18,7 @@ describe("venue", () => {
     );
     expect(venueFacts({ id: 1, name: "A", city: null })).toEqual([]);
     expect(venueFacts({ id: 1, name: "A", city: null, capacity: 40943, surface: "grass" })).toEqual(
-      ["40.943 espectadores", "césped"],
+      ["aforo 40.943", "césped"],
     );
   });
 
