@@ -75,7 +75,7 @@ export function parse(md: string): Block[] {
         rows.push(lines[i]!);
         i += 1;
       }
-      const body = rows.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r.replace(/\|/g, "|")));
+      const body = rows.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
       const [head, ...rest] = body;
       blocks.push({
         kind: "table",

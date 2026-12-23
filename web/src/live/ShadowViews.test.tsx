@@ -31,9 +31,9 @@ const text = (html: string) =>
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;/g, "'")
     .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
     .replace(/&gt;/g, ">")
     .replace(/&lt;/g, "<")
+    .replace(/&amp;/g, "&") // the last one: what it leaves is not read again
     .replace(/\s+/g, " ");
 
 beforeEach(() => setLocale("es"));

@@ -398,6 +398,7 @@ def main() -> int:
         print(f"{len(accounts)} accounts for {max(levels)} users: each account must be one person", file=sys.stderr)
         return 2
     ctx = ssl.create_default_context(cafile=args.cacert) if args.cacert else ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2  # what the front door speaks
 
     probe = Client(args.base, args.resolve, ctx, args.timeout)
     status, _, _ = probe.request("POST", f"{API}/auth/login", {"email": accounts[0][0], "password": accounts[0][1]})

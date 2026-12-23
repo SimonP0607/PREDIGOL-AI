@@ -166,7 +166,7 @@ export function zoneName(tz: string = zone, value: string | number | Date = Date
   };
   const offset = part("shortOffset");
   const name = part("long") ?? part("longGeneric");
-  if (name && offset && !/^(GMT|UTC)[+-−]?[\d:]*$/.test(name)) return `${name} (${offset})`;
+  if (name && offset && !/^(GMT|UTC)[+\-−]?[\d:]*$/.test(name)) return `${name} (${offset})`;
   return offset ?? tz;
 }
 
